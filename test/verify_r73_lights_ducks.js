@@ -130,41 +130,46 @@ function startServer() {
 
   // =========================================================================
   // PART 1: Leader duck ("papa duck with red beak", LINE[0]) sprite & flock
+  //         Must stay ORIGINAL YELLOW when light is ON, and PURE BLACK (not brown) when OFF!
   // =========================================================================
-  console.log('--- 1. Checking dark-skinned leader duck sprite ---');
+  console.log('--- 1. Checking leader duck sprite (lit=yellow, dark=pure black) ---');
   const duckStats = await page.evaluate(() => {
     const D = window.__game.DUCKS;
-    const scan = (kind) => {
-      const cv = D.sprite(kind, 0, 1);
+    const scan = (kind, dark) => {
+      const cv = D.sprite(kind, 0, 1, dark);
       const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-      let yellow = 0, brown = 0, red = 0, orange = 0, white = 0, total = 0;
+      let yellow = 0, brown = 0, black = 0, red = 0, white = 0, total = 0;
       for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] < 128) continue;
         total++;
         const r = d[i], g = d[i + 1], b = d[i + 2];
         if (r > 200 && g > 170 && b < 110) yellow++;
+        else if (r <= 58 && g <= 58 && b <= 64 && Math.abs(r - g) <= 8 && (r - b) <= 8) black++;
         else if (r >= 40 && r <= 155 && g >= 20 && g <= 108 && b >= 10 && b <= 82 && r > g && g >= b) brown++;
         else if (r > 170 && g < 95 && b < 95) red++;
-        else if (r > 190 && g >= 95 && g < 165 && b < 70) orange++;
         else if (r > 235 && g > 235 && b > 235) white++;
       }
-      return { w: cv.width, h: cv.height, yellow, brown, red, orange, white, total };
+      return { w: cv.width, h: cv.height, yellow, brown, black, red, white, total };
     };
     return {
       firstId: D.LINE[0].id,
       firstKind: D.LINE[0].kind,
-      leader: scan(D.LINE[0].kind),
-      kid: scan('kid'),
-      otherBig: scan('papa'),
+      leaderLit: scan(D.LINE[0].kind, false),
+      leaderDark: scan(D.LINE[0].kind, true),
+      kidLit: scan('kid', false),
+      kidDark: scan('kid', true),
     };
   });
   console.log('Duck stats:', JSON.stringify(duckStats));
   assert.strictEqual(duckStats.firstKind, 'mama', 'Leader with red beak stays first in LINE');
-  assert.strictEqual(duckStats.leader.yellow, 0, 'Leader duck must have dark skin (0 bright yellow body pixels)');
-  assert(duckStats.leader.brown >= 35, 'Leader duck must have rich dark-brown body/head pixels, got ' + duckStats.leader.brown);
-  assert(duckStats.leader.red >= 4, 'Leader duck must retain bright red beak pixels, got ' + duckStats.leader.red);
-  assert(duckStats.leader.white >= 1, 'Leader duck eye highlight should remain crisp against dark skin');
-  assert(duckStats.kid.yellow >= 12 && duckStats.otherBig.yellow >= 20, 'Other ducks stay yellow');
+  assert(duckStats.leaderLit.yellow >= 40, 'When lights ON, leader duck MUST remain original yellow, got ' + duckStats.leaderLit.yellow);
+  assert.strictEqual(duckStats.leaderLit.black, 0, 'When lights ON, leader duck must NOT be painted black');
+  assert.strictEqual(duckStats.leaderDark.yellow, 0, 'When lights OFF, leader duck must have 0 yellow body pixels');
+  assert.strictEqual(duckStats.leaderDark.brown, 0, 'When lights OFF, leader duck must NOT be brown, got ' + duckStats.leaderDark.brown);
+  assert(duckStats.leaderDark.black >= 70, 'When lights OFF, leader duck must be pure black/charcoal, got ' + duckStats.leaderDark.black);
+  assert(duckStats.leaderDark.red >= 5, 'Dark leader duck must keep bright red beak, got ' + duckStats.leaderDark.red);
+  assert(duckStats.leaderDark.white >= 1, 'Dark leader duck keeps eye highlight');
+  assert(duckStats.kidLit.yellow >= 12 && duckStats.kidDark.yellow >= 12, 'Other ducks stay yellow');
 
   // =========================================================================
   // PART 2: Room light switches & deep darkness (kitchen, hall, bath, zal, !balcony)
@@ -232,7 +237,7 @@ function startServer() {
   console.log('Kitchen candles in dark:', kCandles);
   assert(kCandles.maxR > 190 && kCandles.maxL > 140, 'Kitchen candles should still glow in dark room');
 
-  // Leader duck in dark kitchen should subtly glow vs dark empty floor nearby
+  // Leader duck in dark kitchen should turn pure black, keep red beak, and subtly glow vs empty dark floor
   const duckGlowCheck = await page.evaluate(() => {
     const H = window.__game.HOME;
     const D = window.__game.DUCKS;
@@ -240,42 +245,63 @@ function startServer() {
     window.advanceTime(32);
     const ty = H.topY ? H.topY() : 0;
     const lead = D.pos()[0];
-    const kid = D.pos()[3];
     const cv = document.getElementById('cv');
     const c = cv.getContext('2d');
     const measure = (cx, cy, r) => {
       const d = c.getImageData(Math.round(cx - r), Math.round(cy + ty - r), r * 2, r * 2).data;
-      let sumL = 0, warmPx = 0, maxR = 0, count = (r * 2) * (r * 2);
-      for (let i = 0; i < d.length; i += 4) {
-        const L = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      let sumL = 0, blackPx = 0, redPx = 0, brownPx = 0, haloSumL = 0, haloN = 0, maxR = 0, maxL = 0, count = (r * 2) * (r * 2);
+      for (let py = 0; py < r * 2; py++) for (let px = 0; px < r * 2; px++) {
+        const i = (py * r * 2 + px) * 4;
+        const R = d[i], G = d[i + 1], B = d[i + 2];
+        const L = 0.299 * R + 0.587 * G + 0.114 * B;
         sumL += L;
-        if (d[i] > maxR) maxR = d[i];
-        if (d[i] > d[i + 2] + 15) warmPx++;
+        const dist = Math.hypot(px - r, py - r);
+        if (dist >= 8 && dist <= 13) { haloSumL += L; haloN++; }
+        if (R > maxR) maxR = R;
+        if (L > maxL) maxL = L;
+        if (Math.abs(px - r) <= 7 && Math.abs(py - r) <= 5) {
+          if (R <= 45 && G <= 45 && B <= 52 && (R - B) <= 8) blackPx++;
+          else if (R >= 55 && R <= 145 && G >= 25 && G <= 105 && B >= 10 && B <= 75 && (R - B) > 20 && (R - G) < 38) brownPx++;
+        }
+        if (R > 150 && G < 80 && B < 80) redPx++;
       }
-      return { avgL: Math.round(sumL / count), warmPx, maxR };
+      return { avgL: Math.round(sumL / count), haloAvgL: haloN ? Math.round(haloSumL / haloN) : 0, blackPx, brownPx, redPx, maxR, maxL: Math.round(maxL) };
     };
     return {
       leadPos: lead,
-      leaderDarkBox: measure(lead.x, lead.y - 6, 10),
-      kidDarkBox: measure(kid.x, kid.y - 4, 6),
-      emptyDarkFloor: measure(150, lead.y - 6, 10),
+      leaderDarkBox: measure(lead.x, lead.y - 6, 14),
+      emptyDarkFloor: measure(150, lead.y - 6, 14),
     };
   });
   console.log('Duck glow in dark kitchen:', JSON.stringify(duckGlowCheck));
-  assert(duckGlowCheck.leaderDarkBox.maxR > duckGlowCheck.emptyDarkFloor.maxR + 30,
-    'Glowing dark leader duck (and red beak/glow) must visibly stand out from empty dark floor');
-  assert(duckGlowCheck.leaderDarkBox.warmPx >= 8,
-    'Leader duck warm glow aura/duck pixels must stay warm-toned in dark room');
+  assert(duckGlowCheck.leaderDarkBox.blackPx >= 20, 'Dark leader duck must visibly render pure black body pixels on canvas, got ' + duckGlowCheck.leaderDarkBox.blackPx);
+  assert.strictEqual(duckGlowCheck.leaderDarkBox.brownPx, 0, 'Dark leader duck must NOT appear brown on canvas, got ' + duckGlowCheck.leaderDarkBox.brownPx);
+  assert(duckGlowCheck.leaderDarkBox.redPx >= 3, 'Dark leader duck keeps visible red beak in dark, got ' + duckGlowCheck.leaderDarkBox.redPx);
+  assert(duckGlowCheck.leaderDarkBox.haloAvgL > duckGlowCheck.emptyDarkFloor.haloAvgL + 10, 'Leader duck outer halo must glow brighter than empty dark floor: ' + JSON.stringify(duckGlowCheck));
+  assert(duckGlowCheck.leaderDarkBox.maxR > duckGlowCheck.emptyDarkFloor.maxR + 40, 'Leader duck red beak + glow must stand out in dark');
 
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_dark_duck.png') });
 
-  // Turn kitchen light back ON
+  // Turn kitchen light back ON and verify leader duck returns to ORIGINAL YELLOW
   await tapRoomSpot('kitchen', (sp) => sp.ceilingLight);
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('kitchen')), true, 'Kitchen light toggles back ON');
-  await page.evaluate(() => {
-    window.__game.DUCKS._place('kitchen', 120, 1);
+  const litYellowCount = await page.evaluate(() => {
+    const H = window.__game.HOME;
+    const D = window.__game.DUCKS;
+    D._place('kitchen', 120, 1);
     window.advanceTime(32);
+    const ty = H.topY ? H.topY() : 0;
+    const lead = D.pos()[0];
+    const c = document.getElementById('cv').getContext('2d');
+    const d = c.getImageData(Math.round(lead.x - 9), Math.round(lead.y - 12 + ty), 18, 14).data;
+    let yellowPx = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] > 200 && d[i + 1] > 165 && d[i + 2] < 100) yellowPx++;
+    }
+    return yellowPx;
   });
+  console.log('Leader duck yellow pixels when lit:', litYellowCount);
+  assert(litYellowCount >= 25, 'When light is back ON, leader duck on canvas MUST be yellow again, got ' + litYellowCount);
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_lit_duck.png') });
 
   // --- 2B. HALL ---
@@ -307,7 +333,7 @@ function startServer() {
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('hall')), true, 'Hall light toggles back ON via sconce');
 
   // --- 2C. BATH ---
-  console.log('--- 2C. Testing Bath ceiling light + independent mirror sconces + glowing duck ---');
+  console.log('--- 2C. Testing Bath 2 upper wall sconces + independent mirror sconces + glowing duck ---');
   await page.evaluate(() => {
     window.__game.HOME.goTo('bath', true);
     window.__game.DUCKS._place('bath', 105, -1);
@@ -316,10 +342,11 @@ function startServer() {
   await page.waitForTimeout(180);
   const bLitWall = await avgBox(20, 140, 24, 30);
   const bathSpots = await page.evaluate(() => window.__game.ROOMS.spots('bath', window.__game.GAME.S.home.items));
-  assert(bathSpots.light && bathSpots.ceilingLight, 'Bath must expose light/ceilingLight hotspot');
+  assert(bathSpots.topSconces && bathSpots.topSconces.length === 2, 'Bath must expose 2 upper wall sconces');
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_lit.png') });
 
-  await tapRoomSpot('bath', (sp) => sp.light);
+  // Tap first upper wall sconce -> bathLight OFF
+  await tapRoomSpot('bath', (sp) => sp.topSconces[0]);
   const bDarkState = await page.evaluate(() => ({
     lightOn: window.__game.HOME.lightOn('bath'),
     bathLight: window.__game.HOME.things().bathLight,
@@ -331,7 +358,7 @@ function startServer() {
   const bDarkWall = await avgBox(20, 140, 24, 30);
   const bSconceGlowOn = await avgBox(128, bDarkState.ty + 90, 12, 16);
   console.log('Bath dark state:', bDarkState, { bLitWall, bDarkWall, bSconceGlowOn });
-  assert.strictEqual(bDarkState.lightOn, false, 'Bath main light must toggle OFF');
+  assert.strictEqual(bDarkState.lightOn, false, 'Bath main light must toggle OFF via upper sconce');
   assert.strictEqual(bDarkState.bathLight, false, 'things().bathLight must be false');
   assert.strictEqual(bDarkState.sleeping, false, 'Bath light off must NOT put monkey to sleep');
   assert(bDarkWall.lum < bLitWall.lum - 60, 'Bath wall must darken deeply');
@@ -349,11 +376,11 @@ function startServer() {
   assert(bSconceGlowOff.lum < bSconceGlowOn.lum - 10, 'Turning off mirror sconces dims their local glow in dark');
 
   await tapRoomSpot('bath', (sp) => [85, 8, 10, 10]); // center of fresco (90,13)
-  assert.strictEqual(await page.evaluate(() => window.__game.GAGS.info().last), 'fresco', 'Fresco angels gag still works above bath light');
+  assert.strictEqual(await page.evaluate(() => window.__game.GAGS.info().last), 'fresco', 'Fresco angels gag still works on ceiling');
 
-  // Turn bath light back ON
-  await tapRoomSpot('bath', (sp) => sp.light);
-  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('bath')), true, 'Bath light toggles back ON');
+  // Turn bath light back ON using SECOND upper wall sconce
+  await tapRoomSpot('bath', (sp) => sp.topSconces[1]);
+  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('bath')), true, 'Bath light toggles back ON via second upper sconce');
 
   // --- 2D. ZAL ---
   console.log('--- 2D. Testing Zal light + glowing leader duck ---');
