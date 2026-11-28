@@ -52,9 +52,12 @@ const UI = (() => {
   }
   const CROP = { hat: -74, glasses: -66, top: -36, bottom: -18, neck: -50, feet: -6 };
   function clothThumb(id) {
-    if (thumbs['c_' + id]) return thumbs['c_' + id]; const C = DATA.CLOTHES[id]; const cl = { [C.slot]: id };
-    const sp = MONKEY.compose({ s: 0.8, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 }); const c = PX.canvas(32, 32);
-    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32); return (thumbs['c_' + id] = c.toDataURL());
+    const qt = (typeof GAME !== 'undefined' && GAME.clothDirtTier && S().ownedC && S().ownedC[id]) ? GAME.clothDirtTier(id) : 0;
+    const tk = 'c_' + id + (qt ? '_' + qt : '');
+    if (thumbs[tk]) return thumbs[tk];
+    const C = DATA.CLOTHES[id]; const cl = { [C.slot]: id }, cd = qt ? { [C.slot]: qt } : null;
+    const sp = MONKEY.compose({ s: 0.8, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1 }); const c = PX.canvas(32, 32);
+    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32); return (thumbs[tk] = c.toDataURL());
   }
   // ---- init ----
   function init() {
@@ -244,7 +247,9 @@ const UI = (() => {
     const tabs = Object.entries(DATA.SLOTS).map(([id, n]) => ({ id, name: n }));
     openSheet('wardrobe', 'Гардероб', tabs, slot || 'hat', (t) => {
       const body = $('#sh-body'), s = S(); const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
-      body.innerHTML = `<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.</div>`;
+      const dirtyAll = GAME.dirtyClothes ? GAME.dirtyClothes() : [];
+      body.innerHTML = `${dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : ''}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.'}</div>`;
+      const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
       body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
           if (!b) { click(); HOME.tryOn(s.ownedC[id] ? null : id); if (s.ownedC[id]) { GAME.wear(id); } HOME.react('happy'); rerender(); return; }
@@ -412,7 +417,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 71 · Фикс озвучки и пробуждения звука на iPhone</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 72 · Пачкающаяся одежда, стирка и новые фразы</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');

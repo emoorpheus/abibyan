@@ -143,7 +143,7 @@ const BATH = (() => {
   // ---------- live parts (Round 5 D: GAGS.view() → st.g) ----------
   const WCOL = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
   function washer(ctx, P, w, t) { // the drum through the porthole: water level, tumbling clothes, suds; a blur on the spin; the door swings open to load/unload
-    const dx = w ? w.dx : 0, cx = PORT[0] + dx, cy = PORT[1], run = w && w.ph !== 'done';
+    const dx = w ? w.dx : 0, cx = PORT[0] + dx, cy = PORT[1], run = w && w.ph !== 'done', WC = (w && w.cols && w.cols.length) ? w.cols : WCOL;
     R.sprAt(ctx, spr('washer'), WASH[0] + dx, WASH[1]);
     if (run) { const n = w.ph === 'load' ? 1 : w.ph === 'fill' ? 2 : w.ph === 'wash' ? 3 : 4; for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, '#7af09a'); if (Math.floor(t * 2) % 2) P.p(cx - 8, 181, '#ffb040'); }
     if (!w) return;
@@ -151,7 +151,7 @@ const BATH = (() => {
     if (door > 0.05) { // open: the dark drum + gasket, the door seen edge-on to the left
       P.circ(cx, cy, 11, '#9aa0a8'); P.circ(cx, cy, 10, '#343a44'); P.circ(cx, cy, 8, '#3e4652');
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; P.p(Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6), '#59616e'); }
-      const lie = w.ph === 'load' ? Math.min(4, Math.floor(w.k * 6)) : 4; for (let i = 0; i < lie; i++) { const c = WCOL[i]; P.ell(cx - 5 + i * 3, cy + 6 - (i % 2), 2.4, 1.6, c[0]); P.p(cx - 5 + i * 3, cy + 5 - (i % 2), c[1]); }
+      const lie = w.ph === 'load' ? Math.min(4, Math.floor(w.k * 6)) : 4; for (let i = 0; i < lie; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 6 - (i % 2), 2.4, 1.6, c[0]); P.p(cx - 5 + i * 3, cy + 5 - (i % 2), c[1]); }
       const rx = Math.max(2, 13 * (1 - 0.8 * door)), ox = Math.round(cx - 13 - door * 4 + (13 - rx));
       P.ell(ox, cy, rx, 13, '#c2c8d0'); P.ell(ox, cy, Math.max(1, rx - 2.5), 10, '#8fb4d8'); P.r(Math.round(ox - rx), cy - 1, 1, 3, '#8a929c');
       return;
@@ -159,10 +159,10 @@ const BATH = (() => {
     const wl = cy + 9 - Math.round(18 * (w.water || 0)), spin = w.ph === 'spin' && w.k > 0.25;
     for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) { if (x * x + y * y > 92) continue; const Y = cy + y; P.p(cx + x, Y, Y === wl ? '#a8d4f4' : Y > wl ? ((x + y + Math.floor(t * 8)) % 7 ? '#3f78b0' : '#4f88c0') : '#56769c'); }
     if (spin) { // a colourful blur ring
-      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + w.a, r = 4 + (i % 3) * 1.5; P.p(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), WCOL[i % 4][i % 2]); }
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + w.a, r = 4 + (i % 3) * 1.5; P.p(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), WC[i % WC.length][i % 2]); }
       ctx.globalAlpha = 0.35; P.circ(cx, cy, 3, '#e8eef6'); ctx.globalAlpha = 1;
     } else if (w.ph !== 'load') {
-      for (let i = 0; i < 4; i++) { const a = w.a + i * Math.PI / 2, r = 4.5 + (i % 2) * 1.5, c = WCOL[i], x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.9 + (w.ph === 'fill' ? 3 : 0)); P.ell(x, y, 2.4, 1.7, c[0]); P.p(x - 1, y - 1, c[1]); }
+      for (let i = 0; i < 4; i++) { const a = w.a + i * Math.PI / 2, r = 4.5 + (i % 2) * 1.5, c = WC[i % WC.length], x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.9 + (w.ph === 'fill' ? 3 : 0)); P.ell(x, y, 2.4, 1.7, c[0]); P.p(x - 1, y - 1, c[1]); }
       if (w.ph === 'wash') for (let i = 0; i < 6; i++) { const x = cx - 7 + i * 3 + Math.round(Math.sin(t * 5 + i) * 1), y = wl - 1 - (i % 2); if ((x - cx) ** 2 + (y - cy) ** 2 < 80) { P.p(x, y, '#ffffff'); P.p(x + 1, y, '#e8f4ff'); } }
     }
     P.p(cx - 6, cy - 5, '#e6f2ff'); P.p(cx - 5, cy - 6, '#e6f2ff'); P.p(cx - 4, cy - 7, '#ffffff'); // glass shine
@@ -179,6 +179,18 @@ const BATH = (() => {
     if (g.bsc !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of [MIR[0] - 3, MIR[0] + MIR[2] + 3]) for (const r of [10, 6]) P.circ(x, MIR[1] + 16, r, '#fff1c0'); ctx.restore(); }
     else for (const x of SCX) { P.r(x + 1, MIR[1] + 11, 6, 11, '#cfc4ae'); for (let y = MIR[1] + 12; y < MIR[1] + 21; y += 2) P.r(x + 1, y, 6, 1, '#beb29a'); } // the shades go dull when off
     if (H.items.washer) washer(ctx, P, g.wash, t);
+    if (g.sinkWash) {
+      const sw = g.sinkWash, cols = (sw.cols && sw.cols.length) ? sw.cols : WCOL;
+      const wob = sw.ph === 'wash' ? Math.round(Math.sin(t * 11) * 1.5) : 0;
+      for (let i = 0; i < Math.min(3, cols.length); i++) {
+        const c = cols[i], cx = 148 + i * 8 + wob, cy = 169 - (i % 2);
+        P.ell(cx, cy, 4, 2.2, c[0]); P.p(cx - 1, cy - 1, c[1]);
+      }
+      for (let i = 0; i < 7; i++) {
+        const bx = 143 + i * 5 + Math.round(Math.sin(t * 6 + i) * 1), by = 167 - (i & 1) - (sw.ph === 'wash' ? (Math.floor(t * 5 + i) & 1) : 0);
+        P.ell(bx, by, 2.2, 1.5, i % 3 ? '#ffffff' : '#d8f0ff');
+      }
+    }
     if (g.tap > 0) { // the faucet runs
       ctx.globalAlpha = Math.min(1, g.tap * 1.5); for (let y = 164; y < 170; y++) { P.p(152, y, (y + Math.floor(t * 20)) % 3 ? '#9fd8ff' : '#e6f6ff'); P.p(153, y, '#c8ecff'); }
       const sp = Math.floor(t * 12) % 2; P.p(150 - sp, 168, '#bfe6ff'); P.p(155 + sp, 168, '#bfe6ff'); P.r(148, 169, 10, 1, '#d8f0ff'); ctx.globalAlpha = 1;

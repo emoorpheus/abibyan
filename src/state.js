@@ -11,7 +11,7 @@ const GAME = (() => {
     coins: 60, xp: 0, lvl: 1, totalCoins: 0,
     st: { food: 70, fun: 75, energy: 85, clean: 80 }, kg: 1.28,
     inv: { milk: 3, puree: 1, banana: 2 }, tried: {},
-    owned: {}, ownedC: {},
+    owned: {}, ownedC: {}, clothDirt: {},
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
     home: { items: { tv: 'none', pc: 'none' } }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
@@ -102,7 +102,7 @@ const GAME = (() => {
   function upgrade(k) { const u = upgradeInfo(k), nx = u.next; if (!nx || S.lvl < nx.lvl || !spend(nx.price)) return false; S.home.items[k] = nx.v; S.stats.boughtDecor++; addXP(5); emit('home'); save(); checkAch(); return true; }
   let refund = 0, flatRefund = 0, kettleRefund = 0, rugRefund = 0, hallRefund = 0, shopGift = false; const takeRefund = () => { const r = { sum: refund, flat: flatRefund, kettle: kettleRefund, rug: rugRefund, hall: hallRefund, shop: shopGift }; refund = 0; flatRefund = 0; kettleRefund = 0; rugRefund = 0; hallRefund = 0; shopGift = false; return r; };
   // saved dictionaries replace the defaults (otherwise eaten starter food would come back on reload)
-  function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); S.v = o.v || 1; }
+  function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); if (!S.clothDirt || typeof S.clothDirt !== 'object') S.clothDirt = {}; S.v = o.v || 1; }
   function load() {
     // Round 23: «abibyan-test.html#fresh» — the test build starts over (the gift box, her party again); the real save is never touched
     if (TEST && typeof location !== 'undefined' && /(^|[#&])fresh\b/.test(location.hash)) { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
@@ -141,12 +141,71 @@ const GAME = (() => {
   const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
   // decay per hour while awake (energy decay increased to 18 per hour)
   const RATE = { food: 20, fun: 16, energy: 18, clean: 11 };
+  const CLOTH_RATE = { top: 20, bottom: 22, feet: 26, neck: 14, hat: 10, glasses: 8 };
+  const DIRT_TIERS = [10, 32, 60, 82];
+  function clothDirt(id) { return S.clothDirt ? Math.round(S.clothDirt[id] || 0) : 0; }
+  function clothDirtTier(id) { const v = S.clothDirt ? (S.clothDirt[id] || 0) : 0; let t = 0; for (let i = 0; i < DIRT_TIERS.length; i++) if (v >= DIRT_TIERS[i]) t = i + 1; return t; }
+  function isClothDirty(id) { return !!(S.ownedC && S.ownedC[id] && S.clothDirt && (S.clothDirt[id] || 0) >= DIRT_TIERS[0]); }
+  function wornDirtAvg() { let sum = 0, n = 0; for (const sl in S.wear) { const id = S.wear[sl]; if (id && S.ownedC[id]) { sum += (S.clothDirt && S.clothDirt[id] || 0) / 100; n++; } } return n ? sum / n : 0; }
+  function soilCloth(id, amt, silent) {
+    if (!id || !S.ownedC[id] || !(amt > 0)) return false;
+    if (!S.clothDirt) S.clothDirt = {};
+    const prevT = clothDirtTier(id);
+    S.clothDirt[id] = Math.round(clamp((S.clothDirt[id] || 0) + amt) * 100) / 100;
+    if (!silent && clothDirtTier(id) !== prevT) emit('wear');
+    return true;
+  }
+  function soilWorn(base = 8) {
+    let ch = false;
+    for (const sl in CLOTH_RATE) {
+      const id = S.wear[sl]; if (!id || !S.ownedC[id]) continue;
+      if (soilCloth(id, base * (CLOTH_RATE[sl] / 20), true)) ch = true;
+    }
+    if (ch) emit('wear');
+    return ch;
+  }
+  function dirtyClothes() {
+    const worn = new Set(Object.values(S.wear || {}).filter(Boolean));
+    return Object.keys(S.ownedC || {}).filter((id) => isClothDirty(id)).sort((a, b) => {
+      const wa = worn.has(a) ? 1 : 0, wb = worn.has(b) ? 1 : 0;
+      if (wa !== wb) return wb - wa;
+      return clothDirt(b) - clothDirt(a);
+    });
+  }
+  function wornDirt() {
+    const out = {}; let any = false;
+    for (const sl in S.wear) { const id = S.wear[sl], qt = id && S.ownedC[id] ? clothDirtTier(id) : 0; if (qt) { out[sl] = qt; any = true; } }
+    return any ? out : null;
+  }
+  function washClothes(ids) {
+    if (!S.clothDirt) { S.clothDirt = {}; return 0; }
+    const all = !Array.isArray(ids), list = all ? Object.keys(S.clothDirt) : ids;
+    let n = 0;
+    for (const id of list) { if (S.clothDirt[id] > 0) n++; delete S.clothDirt[id]; }
+    if (all) S.clothDirt = {};
+    emit('wear'); save();
+    return n;
+  }
   function simulate(dtSec, offline) {
-    const h = dtSec / 3600;
+    const h = dtSec / 3600, cAvg = wornDirtAvg();
     for (const k in RATE) {
       let r = RATE[k]; if (k === 'energy' && S.sleeping) r = offline ? -26 : 0; if (k === 'fun' && S.sleeping) r *= 0.3; if (k === 'food' && S.sleeping) r *= 0.5;
+      if (k === 'clean' && cAvg > 0.12) r *= 1 + 0.45 * cAvg;
       let v = S.st[k] - r * h; if (offline) v = Math.max(Math.min(S.st[k], 12), v); S.st[k] = clamp(v);
     }
+    // worn clothes periodically get dirty (much slower during sleep; dirty fur transfers faster)
+    const sleepK = S.sleeping ? 0.15 : 1, muddy = !S.sleeping && S.st.clean < 40 ? 6 : 0;
+    let clothCh = false;
+    for (const sl in CLOTH_RATE) {
+      const id = S.wear[sl]; if (!id || !S.ownedC[id]) continue;
+      if (!S.clothDirt) S.clothDirt = {};
+      const prevT = clothDirtTier(id), cur = S.clothDirt[id] || 0;
+      const add = (CLOTH_RATE[sl] + ((sl === 'top' || sl === 'bottom' || sl === 'neck') ? muddy : 0)) * sleepK * h;
+      let nv = clamp(cur + add); if (offline) nv = Math.max(cur, Math.min(cur < 75 ? 75 : cur, nv));
+      if (nv > 0) S.clothDirt[id] = Math.round(nv * 100) / 100;
+      if (clothDirtTier(id) !== prevT) clothCh = true;
+    }
+    if (clothCh) emit('wear');
     // slow natural weight loss
     S.kg = Math.max(DATA.KG0 * kgK(), S.kg - 0.05 * kgK() * h * (S.st.food < 40 ? 2 : 1));
     // tree growth: depends on treeStage (max 1..5)
@@ -247,6 +306,7 @@ const GAME = (() => {
   function gameReward(gid, levelsDone, coins, lastLevel) {
     S.best[gid] = Math.max(S.best[gid] || 0, lastLevel); S.stats.games++; S.stats.levels += levelsDone;
     stat('fun', 4 * levelsDone + 3); stat('energy', -5 * levelsDone - 3); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
+    if (levelsDone > 0) soilWorn(11 * levelsDone);
     if (gid === 'gym') setKg(S.kg - 0.15 * levelsDone);
     addXP(3 * levelsDone); if (levelsDone > 0) fulfill('play'); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
   }
@@ -405,6 +465,7 @@ const GAME = (() => {
   return { giftCloth, saveKey: () => KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
     tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, checkTreeGrow,
+    clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)
     get S() { return S; }, get storageOK() { return storageOK; } };
 })();

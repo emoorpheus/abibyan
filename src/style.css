@@ -122,6 +122,10 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .card{position:relative;display:flex;flex-direction:column;align-items:center;gap:1.5u;padding:3u 2u 3u;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2);text-align:center;cursor:pointer}
 .card.sel{border-color:var(--ink);background:#fffbe8}
 .card.wearing{background:#eaf8e0;border-color:var(--grnD)}
+.card.dirty{background:#f7efe4;border-color:#9e7856}
+.card .dtag{position:absolute;top:2u;right:2u;font-size:4.8u;line-height:1.15;padding:0.5u 1.8u;background:#6d4f37;color:#fff7ea;border:0.5u solid #3f2b1c}
+.wbar{display:flex;align-items:center;justify-content:space-between;gap:2u;margin:0 0 2.5u;padding:2u 3u;background:#f7efe4;border:1u solid #9e7856;font-size:6u;color:#4f3723}
+.wbar .btn{flex:none}
 .card img.ic{width:32u;height:32u}
 .card .nm{font-size:6.5u;line-height:1.1;min-height:14u;display:flex;align-items:center}
 .card .stp{font-size:5.5u;line-height:1.1;color:var(--ink2,#7a5a6a);margin-top:-1u}

@@ -29,7 +29,8 @@ PRIORITY_KEYS = [
     'буп', 'мой нос', 'пип', 'голова кружится', 'не мешай я сплю', 'хррр что',
     'шпашибо', 'шпашибо друзья мне так нравитшя', 'ш днем рождения дашулик',
     'фу-у-х', 'уединение', 'не подглядывай', 'кайф', 'жур-жур', 'буль', 'тут занято', 'крышка деревянная',
-    'м-м-м кайф', 'как приятно', 'шпашибо пушя', 'вот это машшаж'
+    'м-м-м кайф', 'как приятно', 'шпашибо пушя', 'вот это машшаж',
+    'это мой любимый персонаж гумба', 'интереееесный вариант'
 ]
 def _lisp_key(s): return s.replace('с', 'ш').replace('С', 'Ш')
 PRIORITY_KEYS = list(dict.fromkeys(PRIORITY_KEYS + [_lisp_key(k) for k in PRIORITY_KEYS]))
@@ -119,7 +120,7 @@ function pwa() {{
     navigator.serviceWorker.addEventListener('controllerchange', function () {{
       if (hadCtrl && !refreshing) {{ refreshing = true; window.location.reload(); }}
     }});
-    navigator.serviceWorker.register('sw.js?v=71').then(function (reg) {{
+    navigator.serviceWorker.register('sw.js?v=72').then(function (reg) {{
       try {{ reg.update(); }} catch (e) {{}}
     }}).catch(function () {{}});
   }}
@@ -206,7 +207,7 @@ manifest = {
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
 ver = hashlib.sha1(html.encode()).hexdigest()[:10] # the one-file html holds the voice too → a new voice is a new version
 voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdigest()[:10]
-sw = '''const CACHE = 'abibyan-v71-voice-fix-%s';
+sw = '''const CACHE = 'abibyan-v72-laundry-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
 const CORE = ['./', './index.html', './manifest.webmanifest', %s];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });

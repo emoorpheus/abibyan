@@ -581,3 +581,9 @@
   - Added `SP.pendWake` / `SP.pendFx` queuing when `say()` or `fx()` fires before `ac.state === 'running'` (e.g., `pointerup` `HOME.up` before iOS `touchend`), flushed immediately by `flushWake()` via `ac.resume()` / `statechange`.
   - Switched `sw.js` voice caching to persistent `VOICE_CACHE` (`abibyan-voice-<hash>`) preserved across app updates, matched `voiceFetch()` CORS/credentials cleanly against `<link rel="preload" as="fetch" crossorigin>` (single download per file instead of `2×`), and gated `controllerchange` auto-reload on `hadCtrl` (`!!navigator.serviceWorker.controller`) to eliminate double-reloading during `#t-update`.
 - Rebuilt `v=71` (`Версия 71 · Фикс озвучки и пробуждения звука на iPhone`, `abibyan-v71-voice-fix-%s`), added `test/verify_r71_voice.js` (`7/7` under strict `--autoplay-policy=document-user-activation-required`), and passed `tools/compat.js` + all 14 verification suites.
+
+
+### Round 72 / Version 72 — Dirtying Clothes, Washer/Sink Laundry & Goomba/Variant Lines (2026-11-28)
+- Added persisted per-garment dirt (`S.clothDirt` in `src/state.js`) accumulating over time while worn and after mini-games (`gameReward` / pancake head slap), with visual pixel stains per slot (`gslot`/`drawClothDirt` in `src/monkey.js`), cache-keyed `SPR` (`src/home.js`), dirty Wardrobe thumbnails + `.dtag`/`.wbar` (`src/ui.js`, `src/style.css`).
+- Connected laundry to both `washer` (`washTap` with actual garment colors in drum) and sink fallback (`!it.washer` -> `sinkWash` hand-wash with running water, suds, and wet clothes in basin in `src/bath.js` / `src/gags.js`), fixing the `sp.sink` (`VAN`) vs `sp.washer` hotspot overlap in `src/home.js`.
+- Added `'Это мой любимый персонаж - ГУМБА!!'` (`idle` & `g_figGoomba`), `'Интереееесный Вариаант'` (`idle`), and laundry lines (`src/data.js`), synthesized MP3 voice clips via `tools/tts_add.py` with `LINE_TTS`/`STRESS` (`tools/tts.py`), and rebuilt `v=72` (`abibyan-v72-laundry-%s`).
