@@ -120,7 +120,7 @@ function pwa() {{
     navigator.serviceWorker.addEventListener('controllerchange', function () {{
       if (hadCtrl && !refreshing) {{ refreshing = true; window.location.reload(); }}
     }});
-    navigator.serviceWorker.register('sw.js?v=72').then(function (reg) {{
+    navigator.serviceWorker.register('sw.js?v=73').then(function (reg) {{
       try {{ reg.update(); }} catch (e) {{}}
     }}).catch(function () {{}});
   }}
@@ -207,7 +207,7 @@ manifest = {
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
 ver = hashlib.sha1(html.encode()).hexdigest()[:10] # the one-file html holds the voice too → a new voice is a new version
 voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdigest()[:10]
-sw = '''const CACHE = 'abibyan-v72-laundry-%s';
+sw = '''const CACHE = 'abibyan-v73-lights-ducks-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
 const CORE = ['./', './index.html', './manifest.webmanifest', %s];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });

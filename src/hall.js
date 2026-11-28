@@ -113,13 +113,13 @@ const HALL = (() => {
       d.px(c - 4, 5, '#5a5458'); d.px(c + 4, 5, '#5a5458');
     }); },
     // round frosted bowl plafond (like the photo): short bronze stem, dark rim, frosted dome with a lace pattern, a little finial
-    plafond: () => SP(36, 22, (a) => {
+    plafond: (off) => SP(36, 22, (a) => {
       const br = a.mat('hBr', '#6a4a2a', 2);
       a.tube([[18, 0, 0.8], [18, 4, 0.8]], IT, br); a.ell(18, 4, 4, 1.5, IT, br);
-      a.ell(18, 7, 17, 13, IT, a.mat('hPlaf', '#f4eee2', 3), { clip: (x, y) => y >= 7 }); a.box(0, 5, 36, 8, IT, br);
+      a.ell(18, 7, 17, 13, IT, a.mat(off ? 'hPlafOff' : 'hPlaf', off ? '#9e978b' : '#f4eee2', 3), { clip: (x, y) => y >= 7 }); a.box(0, 5, 36, 8, IT, br);
       a.ell(18, 20, 2, 1.5, IT, br);
-    }, (d) => { for (let k = 0; k < 7; k++) { const an = Math.PI * (0.15 + k * 0.7 / 6), x = Math.round(18 - Math.cos(an) * 12), y = Math.round(8 + Math.sin(an) * 8); d.px(x, y, '#d8ccb4'); d.px(x + 1, y + 1, '#e4dac6'); }
-      for (let x = 4; x < 33; x += 3) d.px(x, 9, '#e0d4bc'); d.px(10, 11, '#ffffff'); d.px(11, 11, '#ffffff'); d.px(12, 12, '#ffffff'); d.hline(1, 34, 5, '#8a6a42'); }),
+    }, (d) => { for (let k = 0; k < 7; k++) { const an = Math.PI * (0.15 + k * 0.7 / 6), x = Math.round(18 - Math.cos(an) * 12), y = Math.round(8 + Math.sin(an) * 8); d.px(x, y, off ? '#827b70' : '#d8ccb4'); d.px(x + 1, y + 1, off ? '#8d867b' : '#e4dac6'); }
+      for (let x = 4; x < 33; x += 3) d.px(x, 9, off ? '#8a8278' : '#e0d4bc'); if (!off) { d.px(10, 11, '#ffffff'); d.px(11, 11, '#ffffff'); d.px(12, 12, '#ffffff'); } d.hline(1, 34, 5, '#8a6a42'); }),
     // lantern sconce: wooden frame, warm frosted glass
     sconce: (soft) => SP(10, 18, (a) => {
       const wd = a.mat('hScW', '#3a2414'); a.box(0, 2, 10, 17, IT, wd); a.box(2, 4, 8, 15, IT, soft ? a.mat('hScS', '#f3f0e8', 3) : a.mat('hScG', '#f5d690', 3));
@@ -283,12 +283,36 @@ const HALL = (() => {
     ctx.restore();
   }
   function dyn(ctx, P, H, t, st) {
-    const g = st.g || {};
+    const g = st.g || {}, on = st.sconces !== false;
     reflect(ctx, P, st.me); frontDoor(ctx, st); rack(ctx, P, g.rack); figs(ctx, P, g, t, H.items);
-    R.sprAt(ctx, spr('plafond'), 72, 25);
-    const ph = R.phase(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
-    for (const r of [16, 11, 7]) P.circ(90, 38, r, '#fff1c0'); if (st.sconces !== false) for (const [x, y, soft] of SCONCES) for (const r of [12, 8, 5]) P.circ(x + 5, y + 8, r, soft ? '#fff6ea' : '#ffcf7a'); ctx.restore();
-    if (st.sconces === false) for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
+    R.sprAt(ctx, spr('plafond', on ? 0 : 1), 72, 25);
+    const ph = R.phase();
+    if (on) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+      for (const r of [16, 11, 7]) P.circ(90, 38, r, '#fff1c0');
+      for (const [x, y, soft] of SCONCES) for (const r of [12, 8, 5]) P.circ(x + 5, y + 8, r, soft ? '#fff6ea' : '#ffcf7a');
+      ctx.restore();
+    } else {
+      for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
+    }
+  }
+  function night(ctx, P, H, t, st) { // light off: tiny router, Linux box and vacuum dock LEDs stay visible
+    const it = H.items, g = (st && st.g) || {};
+    if (it.router) {
+      const [rx, ry] = ROUTER, rk = g.router === undefined ? -1 : g.router;
+      for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.floor(t * 14 + i * 3) % 2) : i === 0 || Math.floor(t * (2 + i) + i) % 3; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }
+      if (!(rk >= 0 && rk < 0.25)) P.p(rx + 15, ry + 5, '#3a8aff');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; P.circ(rx + 6, ry + 5, 4, '#5aa8ff'); P.circ(rx + 15, ry + 5, 3, '#3a8aff'); ctx.restore();
+    }
+    if (it.linux) {
+      const lx = 145, ly = LIPS[2] - 8, lk = g.linux;
+      P.p(lx + 13, ly + 5, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#3a8aff');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(lx + 13, ly + 5, 3, '#3a8aff'); ctx.restore();
+    }
+    if (it.vacuum) {
+      P.p(DOCK[0] + DOCK[2] / 2, DOCK[1] + 5, '#e8f4ff');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; P.circ(DOCK[0] + DOCK[2] / 2, DOCK[1] + 5, 3, '#bfe6ff'); ctx.restore();
+    }
   }
   function front() { } // Round 10 #3: no ficus in the hall any more
   function spots(it) {
@@ -304,7 +328,7 @@ const HALL = (() => {
     const rows = wid(ms) <= 32 ? [ms] : [ms.slice(0, Math.ceil(ms.length / 2)), ms.slice(Math.ceil(ms.length / 2))], hs = rows.map((r) => Math.max(...r.map((m) => m.height)));
     const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0)), x = c.getContext('2d');
     rows.forEach((r, j) => { let px = Math.floor((c.width - wid(r)) / 2); const by = j ? c.height : hs[0]; for (const m of r) { x.drawImage(m, px, by - m.height); px += m.width + 1; } }); return c; };
-  R.register('hall', { bg, floor, dyn, front, spots, thumbs: {
+  R.register('hall', { bg, floor, dyn, front, night, spots, thumbs: {
     router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: () => cut([138, LIPS[2] - 11, 30, 26], (c, P) => linuxBox(P)),
     hornets: () => figCut(1, { hornets: 1 }), toys: () => figCut(2, { toys: 1 }), figsN: () => figCut(4, { figsN: 1 }), figsSP: () => figCut(4, { figsSP: 1 }),
     vacuum: () => cut([132, DOCK[1] - 1, 44, 40], (c, P) => { dock(P); GAGS.vacBody(P, 160, 232, false, 0); }) } });

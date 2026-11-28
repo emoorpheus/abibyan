@@ -43,6 +43,11 @@ const BATH = (() => {
     mirror: () => SP(MIR[2], MIR[3], (a) => { a.rbox(0, 0, 36, 54, 2, IT, a.mat('bMirF', '#d8d2c6')); a.box(2, 2, 34, 52, IT, a.mat('bMirG', '#bccad2', 3), { flat: 0.8 }); },
       (d) => { for (let k = 0; k < 12; k++) { d.px(6 + k, 30 - k, '#eef4f6'); d.px(10 + k, 40 - k, '#e2ecf0'); } for (let y = 14; y < 50; y++) { d.px(13, y, '#46505c'); d.px(23, y, '#46505c'); } d.hline(13, 23, 14, '#46505c'); }),
     sconce: () => SP(8, 16, (a) => { a.box(3, 0, 5, 16, IT, a.mat('chrome', '#c2c8d0')); a.rbox(0, 2, 8, 14, 2, IT, a.mat('bSc', '#f6ead0', 3)); }, (d) => { for (let y = 4; y < 13; y += 2) d.hline(1, 6, y, '#e0cfaa'); }),
+    ceilLamp: (off) => SP(26, 9, (a) => {
+      const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat(off ? 'bCeilOff' : 'bCeilOn', off ? '#92969c' : '#fff7e2', 3);
+      a.rbox(1, 0, 25, 3, 1, IT, ch);
+      a.ell(13, 3, 10, 5.5, IT, gl, { clip: (x, y) => y >= 3 });
+    }, (d) => { d.hline(4, 21, 1, '#eef2f6'); if (!off) { d.hline(10, 15, 5, '#ffffff'); d.px(9, 4, '#ffffff'); } else { d.hline(8, 17, 5, '#7c8086'); } }),
     wc: () => SP(WC[2], WC[3], (a) => { // wall-hung toilet seen from the side: white bowl, dark wooden lid
       const wh = a.mat('bWc', '#f6f6f4'), wd = a.mat('bLid', '#6a3c1e', 2), wl = a.mat('bLidL', '#8a5430', 2);
       a.box(0, 8, 8, 40, IT, wh);
@@ -176,6 +181,9 @@ const BATH = (() => {
   }
   function dyn(ctx, P, H, t, st) {
     const g = (st && st.g) || {};
+    const blOn = !st || st.bathLight !== false;
+    R.sprAt(ctx, spr('ceilLamp', blOn ? 0 : 1), 77, 23);
+    if (blOn) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07; for (const r of [16, 10, 6]) P.circ(90, 29, r, '#fff4d4'); ctx.restore(); }
     if (g.bsc !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of [MIR[0] - 3, MIR[0] + MIR[2] + 3]) for (const r of [10, 6]) P.circ(x, MIR[1] + 16, r, '#fff1c0'); ctx.restore(); }
     else for (const x of SCX) { P.r(x + 1, MIR[1] + 11, 6, 11, '#cfc4ae'); for (let y = MIR[1] + 12; y < MIR[1] + 21; y += 2) P.r(x + 1, y, 6, 1, '#beb29a'); } // the shades go dull when off
     if (H.items.washer) washer(ctx, P, g.wash, t);
@@ -198,12 +206,31 @@ const BATH = (() => {
     if (g.rail > 0) railHeat(ctx, P, g.rail, t);
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); } // the cat rug opens its eyes
   }
+  function night(ctx, P, H, t, st) { // light off: mirror sconces (when enabled), glowing cat-rug eyes, washer LED
+    const g = (st && st.g) || {};
+    if (g.bsc !== false) {
+      for (const x of SCX) {
+        P.r(x + 1, MIR[1] + 10, 6, 11, '#f4e3b8');
+        for (let y = MIR[1] + 12; y < MIR[1] + 20; y += 2) P.r(x + 1, y, 6, 1, '#dfc896');
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09;
+        for (const r of [14, 9, 5]) P.circ(x + 4, MIR[1] + 16, r, '#ffe9a8');
+        ctx.restore();
+      }
+    }
+    if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
+    if (H.items.washer && g.wash && g.wash.ph !== 'done') {
+      const cx = PORT[0] + (g.wash.dx || 0), n = g.wash.ph === 'load' ? 1 : g.wash.ph === 'fill' ? 2 : g.wash.ph === 'wash' ? 3 : 4;
+      for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, '#7af09a');
+      if (Math.floor(t * 2) % 2) P.p(cx - 8, 181, '#ffb040');
+    }
+  }
   function spots(it) {
     return { catrug: CATRUG.slice(), shower: [CAB[0], CAB[1], CAB[2], 150], head: HEAD.slice(), mirror: MIR.slice(), sink: VAN.slice(), toilet: WC.slice(), sponge: SPONGE.slice(), duck: [CAB[0] + 8, CAB[1] + 150, 18, 15],
       washer: it.washer ? WASH.slice() : null, porthole: it.washer ? PORT.slice() : null, faucet: [148, 158, 16, 16], rail: RAIL.slice(), aid: [8, 44, 20, 18], fern: it.fern ? [146, 240, 34, 50] : null, fresco: [0, 0, 180, 27], bathmat: it.bathmat ? [64, 236, 52, 18] : null,
+      light: [72, 20, 36, 14], ceilingLight: [72, 20, 36, 14],
       sconceL: [SCX[0], MIR[1] + 8, 8, 16], sconceR: [SCX[1], MIR[1] + 8, 8, 16],
       kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
   }
-  R.register('bath', { bg, floor, dyn, front, spots, thumbs: { washer: () => spr('washer'), bathmat: () => spr('bathmat') } });
+  R.register('bath', { bg, floor, dyn, front, night, spots, thumbs: { washer: () => spr('washer'), bathmat: () => spr('bathmat') } });
   return { spots };
 })();
