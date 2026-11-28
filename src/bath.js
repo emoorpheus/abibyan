@@ -5,7 +5,7 @@
 // machine under it (Round 5), mirror between two sconces (= зеркало); floor: big beige tiles, the cat rug.
 const BATH = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
-  const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 58], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [133, 175], CATRUG = [127, 232, 50, 28], MIR = [140, 82, 36, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
+  const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 58], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [133, 175], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [140, 82, 36, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
   const S = {
     cabin: () => SP(CAB[2], CAB[3], (a) => { // shower cabin: chrome frame, dark smoky glass, inner panel with jets, white tray with a rounded apron
       const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#2f3742', 3), gi = a.mat('bGlassIn', '#3c4654', 3), wh = a.mat('bTray', '#f4f4f2');
@@ -43,11 +43,6 @@ const BATH = (() => {
     mirror: () => SP(MIR[2], MIR[3], (a) => { a.rbox(0, 0, 36, 54, 2, IT, a.mat('bMirF', '#d8d2c6')); a.box(2, 2, 34, 52, IT, a.mat('bMirG', '#bccad2', 3), { flat: 0.8 }); },
       (d) => { for (let k = 0; k < 12; k++) { d.px(6 + k, 30 - k, '#eef4f6'); d.px(10 + k, 40 - k, '#e2ecf0'); } for (let y = 14; y < 50; y++) { d.px(13, y, '#46505c'); d.px(23, y, '#46505c'); } d.hline(13, 23, 14, '#46505c'); }),
     sconce: () => SP(8, 16, (a) => { a.box(3, 0, 5, 16, IT, a.mat('chrome', '#c2c8d0')); a.rbox(0, 2, 8, 14, 2, IT, a.mat('bSc', '#f6ead0', 3)); }, (d) => { for (let y = 4; y < 13; y += 2) d.hline(1, 6, y, '#e0cfaa'); }),
-    ceilLamp: (off) => SP(26, 9, (a) => {
-      const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat(off ? 'bCeilOff' : 'bCeilOn', off ? '#92969c' : '#fff7e2', 3);
-      a.rbox(1, 0, 25, 3, 1, IT, ch);
-      a.ell(13, 3, 10, 5.5, IT, gl, { clip: (x, y) => y >= 3 });
-    }, (d) => { d.hline(4, 21, 1, '#eef2f6'); if (!off) { d.hline(10, 15, 5, '#ffffff'); d.px(9, 4, '#ffffff'); } else { d.hline(8, 17, 5, '#7c8086'); } }),
     wc: () => SP(WC[2], WC[3], (a) => { // wall-hung toilet seen from the side: white bowl, dark wooden lid
       const wh = a.mat('bWc', '#f6f6f4'), wd = a.mat('bLid', '#6a3c1e', 2), wl = a.mat('bLidL', '#8a5430', 2);
       a.box(0, 8, 8, 40, IT, wh);
@@ -128,6 +123,7 @@ const BATH = (() => {
     R.wallAt(ctx, spr('rail'), RAIL[0], RAIL[1], 2);
     R.wallAt(ctx, spr('sponge'), SPONGE[0], SPONGE[1], 2);
     R.wallAt(ctx, spr('mirror'), MIR[0], MIR[1], 2); R.wallAt(ctx, spr('sconce'), MIR[0] - 7, MIR[1] + 8, 1); R.wallAt(ctx, spr('sconce'), MIR[0] + MIR[2] - 1, MIR[1] + 8, 1);
+    for (const x of TOP_SCX) R.wallAt(ctx, spr('sconce'), x, TOP_SCY, 1);
     P.shadow(CAB[0] + CAB[2] / 2, FLOOR + 6, 44, 4, 0.28); R.wallAt(ctx, spr('cabin'), CAB[0], CAB[1], 2, FLOOR + 6);
     if (it.duck) R.sprAt(ctx, fur('duck', () => UI_DUCK()), CAB[0] + 8, CAB[1] + 150);
     if (it.washer) P.shadow(158, FLOOR + 2, 22, 3, 0.28); else siphon(P); // Round 9 #2: the washer is bought — till then the sink's chrome trap shows under the counter
@@ -179,13 +175,17 @@ const BATH = (() => {
     ctx.globalAlpha = 0.3 * k; for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { const y = y0 - 2 - j * 2 - ((t * 10) % 2), x = x0 + 3 + i * 5 + Math.round(Math.sin(t * 4 + j * 0.9 + i) * 1.2); P.p(x, Math.round(y), '#fff4e8'); }
     ctx.globalAlpha = 1;
   }
+  function drawSconceOff(P, x, y) {
+    P.r(x + 1, y + 3, 6, 11, '#cfc4ae');
+    for (let yy = y + 4; yy < y + 13; yy += 2) P.r(x + 1, yy, 6, 1, '#beb29a');
+  }
   function dyn(ctx, P, H, t, st) {
     const g = (st && st.g) || {};
     const blOn = !st || st.bathLight !== false;
-    R.sprAt(ctx, spr('ceilLamp', blOn ? 0 : 1), 77, 23);
-    if (blOn) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07; for (const r of [16, 10, 6]) P.circ(90, 29, r, '#fff4d4'); ctx.restore(); }
+    if (blOn) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of TOP_SCX) for (const r of [11, 6]) P.circ(x + 4, TOP_SCY + 8, r, '#fff1c0'); ctx.restore(); }
+    else for (const x of TOP_SCX) drawSconceOff(P, x, TOP_SCY);
     if (g.bsc !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of [MIR[0] - 3, MIR[0] + MIR[2] + 3]) for (const r of [10, 6]) P.circ(x, MIR[1] + 16, r, '#fff1c0'); ctx.restore(); }
-    else for (const x of SCX) { P.r(x + 1, MIR[1] + 11, 6, 11, '#cfc4ae'); for (let y = MIR[1] + 12; y < MIR[1] + 21; y += 2) P.r(x + 1, y, 6, 1, '#beb29a'); } // the shades go dull when off
+    else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
     if (H.items.washer) washer(ctx, P, g.wash, t);
     if (g.sinkWash) {
       const sw = g.sinkWash, cols = (sw.cols && sw.cols.length) ? sw.cols : WCOL;
@@ -227,7 +227,7 @@ const BATH = (() => {
   function spots(it) {
     return { catrug: CATRUG.slice(), shower: [CAB[0], CAB[1], CAB[2], 150], head: HEAD.slice(), mirror: MIR.slice(), sink: VAN.slice(), toilet: WC.slice(), sponge: SPONGE.slice(), duck: [CAB[0] + 8, CAB[1] + 150, 18, 15],
       washer: it.washer ? WASH.slice() : null, porthole: it.washer ? PORT.slice() : null, faucet: [148, 158, 16, 16], rail: RAIL.slice(), aid: [8, 44, 20, 18], fern: it.fern ? [146, 240, 34, 50] : null, fresco: [0, 0, 180, 27], bathmat: it.bathmat ? [64, 236, 52, 18] : null,
-      light: [72, 20, 36, 14], ceilingLight: [72, 20, 36, 14],
+      topSconces: TOP_SCX.map((x) => [x - 2, TOP_SCY - 2, 12, 20]), light: [TOP_SCX[1] - 2, TOP_SCY - 2, 12, 20], ceilingLight: [TOP_SCX[0] - 2, TOP_SCY - 2, 12, 20],
       sconceL: [SCX[0], MIR[1] + 8, 8, 16], sconceR: [SCX[1], MIR[1] + 8, 8, 16],
       kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
   }

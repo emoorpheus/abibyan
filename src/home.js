@@ -1330,8 +1330,9 @@ const HOME = (() => {
         || H(sp.light, () => { AUDIO.play('switch'); kitchenLamp = !kitchenLamp; updateCeilColor(room); });
     }
     if (room === 'bath') {
-      return H(sp.ceilingLight, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
-        || H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
+      const ts = (sp.topSconces || []).find((r) => inR(x, y, ...r));
+      if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); } };
+      return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
         || (it.duck ? H(sp.duck, () => { AUDIO.play('boop'); const [dx, dy] = sp.duck; fx.spawn('ring', dx + 9, dy + 9, { r0: 2, r1: 8, life: 0.3 }); fx.spawn('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); }) : null)
         || H(sp.sponge, () => soapTap())
         || H(sp.mirror, () => { if (!trip) { act('mirror'); say(pick(['Крашавчик!', 'Ну я и пушиштик!', GAME.isSkuf() ? 'Шолидный мужчина.' : GAME.ageDef().age < 0.4 ? 'Какой я милашка!' : 'Какой штройный!'])); } })
