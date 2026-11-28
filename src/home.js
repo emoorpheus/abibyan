@@ -4,8 +4,8 @@ const SPR = (() => {
   const cache = new Map(), MAX = 160, lastBy = {}; let budget = 1;
   const J = (a) => (a ? a.join(',') : '');
   function key(p) {
-    const e = p.eyes || {}, c = p.cloth || {};
-    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${e.mode || ''}|${J(e.look)}|${J(e.lid)}|${e.noSkuf ? 1 : 0}|${p.mouth || ''}|${p.open || 0}|${c.hat || ''}.${c.glasses || ''}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}|${p.t || 0}|${p.noStubble ? 1 : 0}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.back ? 1 : 0}`;
+    const e = p.eyes || {}, c = p.cloth || {}, cd = p.cDirt;
+    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${e.mode || ''}|${J(e.look)}|${J(e.lid)}|${e.noSkuf ? 1 : 0}|${p.mouth || ''}|${p.open || 0}|${c.hat || ''}.${c.glasses || ''}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}|${p.t || 0}|${p.noStubble ? 1 : 0}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.back ? 1 : 0}`;
   }
   function get(p, ch = 'main', force) {
     const k = key(p); let e = cache.get(k);
@@ -295,7 +295,8 @@ const HOME = (() => {
   }
   function params() {
     const s = S(), st = s.st; const f = Math.round(GAME.fat() * 50) / 50;
-    const ag = GAME.ageDef(); const p = { s: ag.s, age: ag.age, f, cloth: clothes(), pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
+    const ag = GAME.ageDef(), cl = clothes(); const p = { s: ag.s, age: ag.age, f, cloth: cl, pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
+    if (GAME.clothDirtTier) { const cd = {}; let anyD = 0; for (const sl in cl) { const id = cl[sl], qt = id && s.ownedC[id] ? GAME.clothDirtTier(id) : 0; if (qt) { cd[sl] = qt; anyD = 1; } } if (anyD) p.cDirt = cd; }
     p.tail = (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
     p.bob = s.sleeping ? (Math.sin(t * 1.4) > 0 ? 1 : 0) : (Math.sin(t * 2.3) > 0.45 ? 1 : 0);
     p.dirt = st.clean < 65 ? Math.min(1, Math.ceil((65 - st.clean) / 65 * 4) / 4) : 0;
@@ -392,6 +393,7 @@ const HOME = (() => {
     const s = S(), st = s.st; let pool = L.idle;
     if (s.want && Math.random() < 0.5) { say(wantLine(s.want)); return; }
     if (st.food < 25) pool = L.hungry; else if (st.energy < 20) pool = L.tired; else if (st.clean < 25) pool = L.dirty; else if (st.fun < 25) pool = L.bored;
+    else if (GAME.dirtyClothes && L.dirtyCloth && Object.values(s.wear || {}).some((id) => id && GAME.isClothDirty(id)) && Math.random() < 0.45) pool = L.dirtyCloth;
     else if (GAME.isSkuf() && !GAME.ageDef().babble && Math.random() < 0.65) pool = L.skuf;
     else if (GAME.ageDef().babble && Math.random() < 0.55) { whine(); return; }
     else if (GAME.ageDef().lines && Math.random() < 0.6) pool = L[GAME.ageDef().lines];
@@ -1320,8 +1322,6 @@ const HOME = (() => {
         || H(sp.sponge, () => soapTap())
         || H(sp.mirror, () => { if (!trip) { act('mirror'); say(pick(['Крашавчик!', 'Ну я и пушиштик!', GAME.isSkuf() ? 'Шолидный мужчина.' : GAME.ageDef().age < 0.4 ? 'Какой я милашка!' : 'Какой штройный!'])); } })
         || H(sp.shower, () => shower())
-        || H(sp.sink, () => soapTap())
-        || H(sp.faucet, () => soapTap())
         || H(sp.toilet, () => { if (trip && trip.kind === 'toilet') { if (trip.ph === 'do') { trip.ph = 'back'; trip.t = 0; tripLeave(trip); } } else tripStart('toilet'); });
     }
     if (room === 'balcony') {

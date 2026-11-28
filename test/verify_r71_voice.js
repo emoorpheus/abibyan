@@ -230,7 +230,7 @@ const CHROMIUM_BIN = '/Users/emoorpheus/Library/Caches/ms-playwright/chromium_he
       await page.evaluate(() => { while (__game.UI.hasModal()) __game.UI.closeModal(); __game.UI.openSettings(); });
       await page.waitForTimeout(150);
       const ver = await page.evaluate(() => ([...document.querySelectorAll('.mbox')].pop() || {}).textContent || '');
-      assert(ver.includes('Версия 71'), 'Settings must show Версия 71, got ' + ver.slice(0, 120));
+      assert(/Версия\s+7\d/.test(ver), 'Settings must show Версия 7x, got ' + ver.slice(0, 120));
 
       reqLog = [];
       await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#t-update')]);

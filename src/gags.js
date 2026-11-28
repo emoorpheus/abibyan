@@ -30,7 +30,7 @@ const GAGS = (() => {
 
   // ---------- what the rooms draw ----------
   const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, clock: -1, gondola: -1, chair: 0,
-    wash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
+    wash: null, sinkWash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
     curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, vac: { x: 160, y: 234, on: false, t: 0 },
     knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, w: 0, n: 0, nT: 0, puff: 0 } }; // Round 10 #5: the radiator's right valve knob
   const anim = {}; // id → { t, dur } one-shot timelines (k = t / dur)
@@ -224,7 +224,7 @@ const GAGS = (() => {
     else if (c.ph === 'fry') { c.done = (c.burnt ? 1 : 0.5) * k; if (k >= 1) { cookPh(c, 'flip'); sfx('flip'); c.head = !c.burnt && (force.head || (!c.first && Math.random() < 0.18)); force.head = false; c.first = false; } }
     else if (c.ph === 'flip') { if (k >= 1) {
       if (c.burnt) { c.lump = true; sfx('fail'); line('g_burnt'); HOME.face('closed', 'wavy', 1.2); cookPh(c, 'toss'); }
-      else if (c.head) { sfx('splat'); line('g_head'); cookPh(c, 'head'); }
+      else if (c.head) { sfx('splat'); line('g_head'); if (GAME.soilCloth && S().wear && S().wear.hat) GAME.soilCloth(S().wear.hat, 18); cookPh(c, 'head'); }
       else { sfx('pop'); cookPh(c, 'fry2'); sfx('fry'); }
     } }
     else if (c.ph === 'head') { if (k >= 1) pancakeDone(c); }
@@ -257,15 +257,40 @@ const GAGS = (() => {
     } else if (cv.ph === 'toss' && cv.k > 0.15) { const k = (cv.k - 0.15) / 0.85, x = pan[0] - k * 60, y = pan[1] - Math.sin(k * Math.PI) * 20 + k * 40; P.ell(Math.round(x), Math.round(y), 3, 2, '#2a1a12'); P.p(Math.round(x) - 1, Math.round(y) - 1, '#5a3a26'); }
   }
 
-  // ================= the washing machine =================
-  let wash = null;
+  // ================= the washing machine & sink laundry =================
+  let wash = null, sinkWash = null;
   const WP = { load: 1.0, fill: 1.4, wash: 5.0, spin: 3.2, done: 1.6 };
+  const SWP = { wash: 3.2, rinse: 1.1, done: 0.5 };
+  const WCOL_DEF = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
+  const CLOTH_COL = {
+    tshirt: ['#d8453f', '#9a2a26'], tank: ['#e9e6e0', '#b8b3aa'], hoodie: ['#4f9a4a', '#316a2e'], sailor: ['#e9e6e0', '#2f4a8a'],
+    hawaii: ['#2aa5a0', '#186a66'], tux: ['#3a3540', '#1e1a22'], foncor_hoodie: ['#3a3540', '#3fb6ff'], cyber_jacket: ['#3a3540', '#00b4c8'],
+    kimono: ['#8f3446', '#5a1e2a'], leather: ['#4b3129', '#2b1a14'], royal_robe: ['#521888', '#f0c43a'],
+    sweats: ['#2d3550', '#1b2032'], shorts: ['#4d78b5', '#2d4e7d'], cargo: ['#d9c78e', '#9c8a56'], royal_pants: ['#521888', '#330d58'],
+    slippers: ['#8f3446', '#5a1e2a'], sneakers: ['#e9e6e0', '#d8453f'], keds: ['#3e6fd2', '#234796'], cyber_boots: ['#3a3540', '#00f0ff'], golden_boots: ['#e8b830', '#a87d14'],
+    headband: ['#d8453f', '#9a2a26'], cap: ['#d8453f', '#ffe14d'], bonnet: ['#a6cdf2', '#6fa2d4'], panama: ['#d9c78e', '#2f4a8a'],
+    ushanka: ['#7a5236', '#d9c7a8'], propeller: ['#f0c43a', '#3fb6ff'], party_hat: ['#e98aa8', '#f0c43a'], headphones: ['#3a3540', '#d8453f'],
+    beret: ['#3a3540', '#1e1a22'], fedora: ['#6b5847', '#3a2d22'], cowboy: ['#a86f3c', '#5c3418'], tophat: ['#3a3540', '#c23a3a'],
+    sombrero: ['#d9c78e', '#d8453f'], viking: ['#707886', '#e8b830'], crown: ['#e8b830', '#9c6a0c'], halo: ['#e8b830', '#fff6c8'], bday_hat: ['#f0c43a', '#7ed4cf'],
+    scarf: ['#d8453f', '#9a2a26'], bib: ['#e9e6e0', '#a6cdf2'], bowtie: ['#d8453f', '#8f2422'], tie: ['#d8453f', '#2f4a8a'],
+    medal: ['#e8b830', '#3b6fd8'], chain: ['#e8b830', '#c98f12'], diamond_chain: ['#5cb6e8', '#00a8cc'], cape: ['#c8283a', '#7e1a2c'],
+    round: ['#b8862a', '#7a5614'], sun: ['#3a3540', '#16121a'], aviator: ['#e8b830', '#304858'], pixel: ['#3a3540', '#16121a'], monocle: ['#e8b830', '#8f6614'], cyber_visor: ['#00f0ff', '#00a8cc'],
+  };
+  function washCols(dirty) {
+    const out = [];
+    for (const id of dirty || []) { if (CLOTH_COL[id]) out.push(CLOTH_COL[id]); if (out.length >= 4) break; }
+    const worn = Object.values(S().wear || {}).filter(Boolean);
+    for (const id of worn) { if (out.length >= 4) break; if (CLOTH_COL[id]) out.push(CLOTH_COL[id]); }
+    for (let i = 0; out.length < 4; i++) out.push(WCOL_DEF[i % WCOL_DEF.length]);
+    return out;
+  }
   function washTap() {
     if (wash) { if (wash.ph === 'done') return; sfx('boop'); HOME.face('wide', 'o', 0.8); line('g_washOpen'); return; }
-    wash = { ph: 'load', t: 0, a: 0, dir: 1, dx: 0, walk: 0, dizzy: false };
+    const dirty = GAME.dirtyClothes ? GAME.dirtyClothes() : [], cols = washCols(dirty);
+    wash = { ph: 'load', t: 0, a: 0, dir: 1, dx: 0, walk: 0, dizzy: false, dirty, cols };
     sfx('whoosh'); line('g_wash', 'happy');
-    const mk = HOME.mk, s = ag(), C = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
-    for (let i = 0; i < 4; i++) later(0.12 + i * 0.16, () => { const [c, d] = C[i], x0 = mk.x + 8 * s, y0 = mk.y - 60 * s, T = 0.5, tx = 158, ty = 204; fxs('cloth', x0, y0, { c, d, vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * 300 * T * T) / T, g: 300, life: T }); sfx('whoosh'); });
+    const mk = HOME.mk, s = ag();
+    for (let i = 0; i < 4; i++) later(0.12 + i * 0.16, () => { const [c, d] = cols[i % cols.length], x0 = mk.x + 8 * s, y0 = mk.y - 60 * s, T = 0.5, tx = 158, ty = 204; fxs('cloth', x0, y0, { c, d, vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * 300 * T * T) / T, g: 300, life: T }); sfx('whoosh'); });
   }
   function washTick(dt) {
     const w = wash; if (!w) return; w.t += dt; const k = Math.min(1, w.t / WP[w.ph]), inB = here('bath'), next = (ph) => { w.ph = ph; w.t = 0; return ph; };
@@ -283,11 +308,60 @@ const GAGS = (() => {
     } else if (w.ph === 'done') { w.walk = Math.round(w.walk * (1 - k)); if (k >= 1) { wash = null; if (inB) sfx('thunk'); } }
   }
   function washDone(inB) {
-    const s = S(); s.stats.washes = (s.stats.washes || 0) + 1; GAME.stat('fun', 3); GAME.care(1, 'wash'); GAME.checkAch(); GAME.save();
+    const s = S(), hadDirty = !!(wash && wash.dirty && wash.dirty.length);
+    if (hadDirty && GAME.washClothes) { GAME.washClothes(); GAME.stat('fun', 4); GAME.stat('clean', 6); GAME.care(3, 'wash'); GAME.addXP(3); }
+    else { GAME.stat('fun', 3); GAME.care(1, 'wash'); }
+    s.stats.washes = (s.stats.washes || 0) + 1; GAME.checkAch(); GAME.save();
     if (!inB) return; sfx('washDone');
-    later(0.5, () => { const lost = Math.random() < 0.35 || force.sock; force.sock = false; fxs('cloth', 150, 206, { c: '#ffffff', d: '#c8c8d0', vx: -50, vy: -70, g: 300, life: 3.2, floor: 262 }); later(0.5, () => { if (lost) { line('g_sock'); HOME.act('look'); } else line('g_clean', 'happy'); }); });
+    if (hadDirty) {
+      for (let i = 0; i < 6; i++) fxs('spark', HOME.mk.x + rnd(-20, 20), HOME.mk.y - rnd(20, 85), { life: rnd(0.5, 0.9) });
+      UI.toast('Вещи постираны в машинке!', UI.I('clean'), 'gold');
+    }
+    later(0.5, () => { const lost = !hadDirty && (Math.random() < 0.35 || force.sock); force.sock = false; fxs('cloth', 150, 206, { c: '#ffffff', d: '#c8c8d0', vx: -50, vy: -70, g: 300, life: 3.2, floor: 262 }); later(0.5, () => { if (lost) { line('g_sock'); HOME.act('look'); } else line('g_clean', 'happy'); }); });
   }
-  function washView() { const w = wash; if (!w) return null; const k = Math.min(1, w.t / WP[w.ph]); return { ph: w.ph, k, a: w.a, dx: w.dx + w.walk, water: w.ph === 'fill' ? 0.55 * k : w.ph === 'wash' ? 0.55 : w.ph === 'spin' ? 0.55 * (1 - Math.min(1, k * 2)) : 0, door: w.ph === 'load' ? (k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25) : w.ph === 'done' ? Math.min(1, k * 3) : 0 }; }
+  function washView() { const w = wash; if (!w) return null; const k = Math.min(1, w.t / WP[w.ph]); return { ph: w.ph, k, a: w.a, dx: w.dx + w.walk, cols: w.cols, water: w.ph === 'fill' ? 0.55 * k : w.ph === 'wash' ? 0.55 : w.ph === 'spin' ? 0.55 * (1 - Math.min(1, k * 2)) : 0, door: w.ph === 'load' ? (k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25) : w.ph === 'done' ? Math.min(1, k * 3) : 0 }; }
+
+  function sinkTap(sp, it) {
+    if (!it.washer && sinkWash) { sfx('boop'); line('g_sinkWashBusy'); return; }
+    const dirty = !it.washer && GAME.dirtyClothes ? GAME.dirtyClothes() : [];
+    if (dirty.length > 0) {
+      sinkWash = { ph: 'wash', t: 0, sudsT: 0, scrubT: 0, dirty, cols: washCols(dirty) };
+      play('tap', SWP.wash + SWP.rinse + 0.2); sfx('faucet');
+      if (!zzz()) {
+        HOME.lookAt(156, 168, 3.8); HOME.act('rub');
+        if (HOME.walkTo && Math.hypot(HOME.mk.x - 126, HOME.mk.y - 232) > 16) HOME.walkTo(126, 232, () => { if (sinkWash && here('bath')) { HOME.lookAt(156, 168, 3); HOME.act('rub'); } });
+      }
+      later(0.25, () => line('g_sinkWash', 'happy'));
+      return;
+    }
+    play('tap', 2.6); sfx('faucet'); if (!zzz()) { HOME.act('rub'); GAME.stat('clean', 1); } later(0.3, () => line('g_paws', 'happy'));
+  }
+  function sinkWashTick(dt) {
+    const sw = sinkWash; if (!sw) return; sw.t += dt; const k = Math.min(1, sw.t / SWP[sw.ph]), inB = here('bath');
+    if (sw.ph === 'wash') {
+      sw.sudsT -= dt; sw.scrubT -= dt;
+      if (inB && sw.sudsT <= 0) { sw.sudsT = 0.22; fxs('bubble', 154 + rnd(-11, 11), 165, { r: Math.floor(rnd(0, 3)), vy: rnd(-20, -10), vx: rnd(-7, 7), wob: 4, life: 1.0 }); }
+      if (inB && sw.scrubT <= 0) { sw.scrubT = 0.55; sfx('scrub'); if (!zzz() && !HOME.trip && (!HOME.mk.act || HOME.mk.act.filler)) HOME.act('rub'); }
+      if (k >= 1) { sw.ph = 'rinse'; sw.t = 0; if (inB) sfx('splash'); }
+    } else if (sw.ph === 'rinse') {
+      if (inB && Math.random() < dt * 8) fxs('drop', 153 + rnd(-6, 6), 166, { vx: rnd(-14, 14), vy: rnd(-20, -6), g: 220, life: 0.45, c: '#c8ecff' });
+      if (k >= 1) { sw.ph = 'done'; sw.t = 0; sinkWashDone(inB); }
+    } else if (sw.ph === 'done') {
+      if (k >= 1) sinkWash = null;
+    }
+  }
+  function sinkWashDone(inB) {
+    if (GAME.washClothes) GAME.washClothes();
+    const s = S(); s.stats.washes = (s.stats.washes || 0) + 1;
+    GAME.stat('clean', 3); GAME.care(2, 'wash'); GAME.addXP(2); GAME.checkAch(); GAME.save();
+    if (!inB) return;
+    sfx('washDone');
+    for (let i = 0; i < 6; i++) fxs('spark', 156 + rnd(-16, 16), 166 + rnd(-10, 6), { life: rnd(0.5, 0.9) });
+    for (let i = 0; i < 4; i++) fxs('spark', HOME.mk.x + rnd(-16, 16), HOME.mk.y - rnd(20, 75), { life: rnd(0.5, 0.8) });
+    UI.toast('Вещи постираны в раковине!', UI.I('clean'), 'gold');
+    later(0.35, () => line('g_sinkDone', 'happy'));
+  }
+  function sinkWashView() { const sw = sinkWash; if (!sw) return null; return { ph: sw.ph, k: Math.min(1, sw.t / SWP[sw.ph]), cols: sw.cols }; }
 
   // ================= the doorbell & the parcel =================
   let parcel = null, frontWant = 0;
@@ -442,7 +516,7 @@ const GAGS = (() => {
     bath: [
       ['washer', (sp) => sp.washer, () => washTap()],
       ['sconce', (sp) => sp.sconceL, () => bscTap()], ['sconce', (sp) => sp.sconceR, () => bscTap()],
-      ['sink', (sp) => sp.faucet, () => { play('tap', 2.6); sfx('faucet'); if (!zzz()) { HOME.act('rub'); GAME.stat('clean', 1); } later(0.3, () => line('g_paws', 'happy')); }],
+      ['sink', (sp, it) => (it && it.washer ? [135, 158, 46, 18] : [135, 158, 46, 70]), (sp, it) => sinkTap(sp, it || {})],
       ['rail', (sp) => sp.rail, () => { play('rail', 5); sfx('switch'); sfx('hum'); later(1.2, () => line('g_warm', 'happy')); }],
       ['aid', (sp) => sp.aid, () => { play('aid', 1.4); sfx('rustle'); later(0.5, () => { plaster = 9; sfx('pop'); line('g_aid'); }); }],
       ['frog', (sp, it) => (it.fern ? sp.fern : null), () => { play('frog', 2.2); sfx('rustle'); later(0.45, () => sfx('ribbit')); later(1.1, () => line('g_frog')); }],
@@ -514,7 +588,7 @@ const GAGS = (() => {
     for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     for (const id in anim) { const a = anim[id]; a.t += dt; if (a.t >= a.dur && !a.hold) delete anim[id]; }
     knobTick(dt);
-    winTick(dt); cookTick(dt); washTick(dt); parcelTick(dt); vacTick(dt); curtainTick(dt);
+    winTick(dt); cookTick(dt); washTick(dt); sinkWashTick(dt); parcelTick(dt); vacTick(dt); curtainTick(dt);
     V.fig = anim.fig && figSel ? { id: figSel.id, k: ak('fig') } : null; V.router = ak('router'); V.linux = ak('linux'); V.mask = ak('mask');
     if (moth) { moth.t += dt; if (moth.t > 6) moth = null; }
     if (fly) { fly.t += dt; if (fly.t > 5) fly = null; }
@@ -531,7 +605,7 @@ const GAGS = (() => {
     V.cat = anim.cat ? 1 : 0; V.wink = anim.wink ? 1 : 0;
     V.ham = anim.ham ? Math.sin(anim.ham.t * 3.4) * (1 - anim.ham.t / anim.ham.dur) : 0;
     V.gnome = anim.gnome ? Math.abs(Math.sin(anim.gnome.t * 14)) * (1 - anim.gnome.t / anim.gnome.dur) : 0;
-    V.cook = cookView(); V.wash = washView();
+    V.cook = cookView(); V.wash = washView(); V.sinkWash = sinkWashView();
   }
   function leave(from) { // he left the room: the pancakes stop (hob off), little flyers go
     if (from === 'kitchen' && cook) cookEnd(false);
@@ -547,7 +621,7 @@ const GAGS = (() => {
   function info() {
     const c = cook, w = wash;
     return { last, n: nHit, win: { zal: V.win.zal >= 1 ? 'open' : V.win.zal <= 0 ? 'closed' : 'moving', balcony: V.win.balcony >= 1 ? 'open' : V.win.balcony <= 0 ? 'closed' : 'moving' },
-      cook: c ? { ph: c.ph, n: c.n, burnt: c.burnt, head: c.head } : null, wash: w ? { ph: w.ph, dx: w.dx + w.walk } : null,
+      cook: c ? { ph: c.ph, n: c.n, burnt: c.burnt, head: c.head } : null, wash: w ? { ph: w.ph, dx: w.dx + w.walk } : null, sinkWash: sinkWash ? { ph: sinkWash.ph } : null,
       pigeon: pig ? pig.st : null, pigeonAt: pig ? [Math.round(pig.x), Math.round(pig.y - 5)] : null, parcel: parcel && parcel.st !== 'open' ? parcel.st : null, parcelAt: parcel ? [Math.round(parcel.x), Math.round(parcel.y - 5)] : null,
       candles: V.candles, garland: V.garland, poster: V.poster, rack: V.rack.fall > 0.5 ? 'down' : 'up', sconces: V.bsc, plaster: plaster > 0,
       curtain: V.curtain >= 1 ? 'closed' : V.curtain <= 0 ? 'open' : 'moving', torsher: V.torsher, vacuum: vac ? 'go' : 'dock', vacRide: !!(vac && vac.ride), vacAt: [Math.round(V.vac.x), Math.round(V.vac.y)], fig: V.fig ? V.fig.id : null, knob: V.knob.st };
@@ -558,7 +632,7 @@ const GAGS = (() => {
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
   return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
-    _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
+    _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
       curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },
     _force: (o) => Object.assign(force, o), get t() { return t; } };
 })();

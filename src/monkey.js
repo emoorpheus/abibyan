@@ -2,6 +2,7 @@
 // ===== Procedural pixel-art monkey (based on the grey shaggy plush) =====
 const MONKEY = (() => {
   const K = { TAIL: 1, LEG: 2, FOOT: 3, BODY: 4, BELLY: 5, ARM: 6, HAND: 7, EAR: 8, HEAD: 9, FACE: 10, NOSE: 11, HOOD: 12, HAT: 13, ACC: 14, TUFT: 15, IT: 20, ITC: 21, ITR: 22 };
+  const SL = { top: 1, bottom: 2, feet: 3, hat: 4, neck: 5, glasses: 6 };
   const bit = (...ks) => ks.reduce((a, k) => a | (1 << k), 0);
   const mats = []; const M = {};
   function defMat(name, cols, fur = 0) { if (M[name] !== undefined) return M[name]; M[name] = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur, tex: fur }); return M[name]; }
@@ -22,14 +23,15 @@ const MONKEY = (() => {
 
   const LX = -0.446, LY = -0.595, LZ = 0.669, AMB = 0.1, DIF = 0.92;
   let W = 0, H = 0, S = 1, OX = 0, OY = 0, zc = 0, AGEH = 1;
-  let gk, gm, gv, gt, gu, gz, gcol, gside, gla, glb, gq, mark;
+  let gk, gm, gv, gt, gu, gz, gcol, gside, gla, glb, gq, mark, gslot, curSlot = 0;
   const zKind = new Uint8Array(256), zEdge = new Uint8Array(256), zEM = new Uint32Array(256);
   function alloc(w, h) {
     if (w !== W || h !== H) {
       W = w; H = h; const n = w * h;
       gk = new Uint8Array(n); gm = new Uint16Array(n); /* Round 13b: material ids go past 255 in a long session (shop, wardrobe, games) — a Uint8 wrapped them into other colours (the bongo drums) */ gv = new Float32Array(n); gt = new Float32Array(n); gu = new Float32Array(n);
-      gz = new Uint8Array(n); gcol = new Uint32Array(n); gside = new Int8Array(n); gla = new Float32Array(n); glb = new Float32Array(n); gq = new Uint8Array(n); mark = new Uint8Array(n);
-    } else { gk.fill(0); gz.fill(0); gcol.fill(0); }
+      gz = new Uint8Array(n); gcol = new Uint32Array(n); gside = new Int8Array(n); gla = new Float32Array(n); glb = new Float32Array(n); gq = new Uint8Array(n); mark = new Uint8Array(n); gslot = new Uint8Array(n);
+    } else { gk.fill(0); gz.fill(0); gcol.fill(0); gslot.fill(0); }
+    curSlot = 0;
   }
   const SHADOW_RECV = new Uint8Array(32), SHADOW_CAST = new Uint8Array(32);
   [K.BODY, K.BELLY, K.FACE, K.LEG, K.HEAD, K.FOOT, K.HOOD, K.ITR].forEach(k => SHADOW_RECV[k] = 1);
@@ -190,9 +192,9 @@ const MONKEY = (() => {
   }
   // decal helpers (pixel coords)
   const toPX = (mx) => Math.floor(OX + mx * S), toPY = (my) => Math.floor(OY + my * S);
-  function dpx(x, y, col, allow) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (allow && !(allow & (1 << gk[i]))) return; gcol[i] = col; }
+  function dpx(x, y, col, allow) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (allow && !(allow & (1 << gk[i]))) return; gcol[i] = col; if (curSlot) gslot[i] = curSlot; }
   const hx = PX.hex;
-  const C = { eyeP: hx('#140b0a'), eyeI: hx('#3a2318'), eyeL: hx('#6e4630'), eyeH: hx('#ffffff'), eyeH2: hx('#d6c1b3'), line: hx('#2a1d20'), mouthIn: hx('#3d1a20'), tongue: hx('#c65a6b'), tongueL: hx('#e07f8c'), blush: hx('#e39a96'), blushL: hx('#f0b7ae'), dirt: hx('#5d4838'), dirtD: hx('#47362a'), white: hx('#ffffff'), sweat: hx('#8fd3ff'), sweatD: hx('#4a9fd8'), tear: hx('#7cc6ff') };
+  const C = { eyeP: hx('#140b0a'), eyeI: hx('#3a2318'), eyeL: hx('#6e4630'), eyeH: hx('#ffffff'), eyeH2: hx('#d6c1b3'), line: hx('#2a1d20'), mouthIn: hx('#3d1a20'), tongue: hx('#c65a6b'), tongueL: hx('#e07f8c'), blush: hx('#e39a96'), blushL: hx('#f0b7ae'), dirt: hx('#5d4838'), dirtD: hx('#47362a'), clothDirt: hx('#634b39'), clothDirtD: hx('#473427'), clothDirtL: hx('#8c7763'), clothDirtLD: hx('#6f5b4a'), white: hx('#ffffff'), sweat: hx('#8fd3ff'), sweatD: hx('#4a9fd8'), tear: hx('#7cc6ff') };
   const FACE_OK = bit(K.FACE, K.HEAD, K.NOSE, K.TUFT, 31), FACE_ONLY = bit(K.FACE);
 
   function drawEye(cx, cy, r, side, e) {
@@ -431,18 +433,21 @@ const MONKEY = (() => {
     const hem = -19.5 - 13.5 * smooth(0.3, 1.0, f), waist = -23 + 1.5 * f;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, k = gk[i]; if (!k) continue; const mx = (x + 0.5 - OX) / S, my = (y + 0.5 - OY) / S;
+      if (k === K.HOOD) gslot[i] = SL.top;
+      else if (k === K.HAT) gslot[i] = SL.hat;
+      else if (k === K.ACC) gslot[i] = SL.neck;
       if (top && (k === K.BODY || k === K.BELLY || (k === K.ARM && gt[i] < top.sl))) {
         let ok = k === K.ARM || my <= (k === K.BELLY ? hem : hem + 1.5);
         if (top.tank && (k === K.BODY || k === K.BELLY)) { const yy = my - bob, ax = Math.abs(mx), inner = shX - 6.4;
           if (yy < -38) { const t = (yy + 47) / 9; if (ax < inner * Math.sqrt(Math.max(0, 1 - t * t))) ok = false; }
           if (yy < -40 && ax > shX - 2.4 + (yy + 47) * 1.1) ok = false; }
-        if (ok) { let mm = M[top.mat]; if (top.stripes && (Math.floor((my - bob) / 2.2) & 1)) mm = M[top.stripes]; if (top.tux && !back && k !== K.ARM && Math.abs(mx) < 1.2 + Math.max(0, (my - (-50 + bob))) * 0.32 && my < -30 + bob) mm = M.white; if (top.open && !back && k !== K.ARM && Math.abs(mx) < 1.8 + Math.max(0, (my - (-50 + bob))) * 0.09) mm = M.white; gm[i] = mm; if (mats[mm].fur === 0) gv[i] = gv[i] * 0.9 + 0.08; }
+        if (ok) { let mm = M[top.mat]; if (top.stripes && (Math.floor((my - bob) / 2.2) & 1)) mm = M[top.stripes]; if (top.tux && !back && k !== K.ARM && Math.abs(mx) < 1.2 + Math.max(0, (my - (-50 + bob))) * 0.32 && my < -30 + bob) mm = M.white; if (top.open && !back && k !== K.ARM && Math.abs(mx) < 1.8 + Math.max(0, (my - (-50 + bob))) * 0.09) mm = M.white; gm[i] = mm; gslot[i] = SL.top; if (mats[mm].fur === 0) gv[i] = gv[i] * 0.9 + 0.08; }
       }
       if (bot && (k === K.LEG || (k === K.BODY && my >= waist))) {
         const legOk = k === K.LEG ? (bot.full || gt[i] < 0.6) : true;
-        if (legOk) { gm[i] = M[bot.mat]; if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) gm[i] = M.white; }
+        if (legOk) { gm[i] = M[bot.mat]; gslot[i] = SL.bottom; if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) gm[i] = M.white; }
       }
-      if (feet && k === K.FOOT) { gm[i] = (feet.sole && my > -2.2) ? M[feet.sole] : M[feet.mat]; }
+      if (feet && k === K.FOOT) { gm[i] = (feet.sole && my > -2.2) ? M[feet.sole] : M[feet.mat]; gslot[i] = SL.feet; }
     }
     shadePass(); edgePass(); outlinePass();
 
@@ -461,12 +466,13 @@ const MONKEY = (() => {
     const showBB = f > 0.33 && (!top || ec[1] + er[1] * 0.35 > hem);
     if (showBB) { const bx = toPX(0), by = toPY(ec[1] + er[1] * 0.38); dpx(bx, by, mats[M.furL].ramp[1], bit(K.BELLY)); dpx(bx - 1, by, mats[M.furL].ramp[2], bit(K.BELLY)); dpx(bx, by - 1, mats[M.furL].ramp[2], bit(K.BELLY)); }
     } // front only
-    // dirt
-    if (p.dirt > 0.05) { const n = Math.ceil(p.dirt * 9); for (let k2 = 0; k2 < n; k2++) { if (k2 % 3 === 0) hOn(); else hOff(); const a = PX.hash(k2, 3, 77), b = PX.hash(k2, 9, 77); let mx, my; if (k2 % 3 === 0) { mx = (a - 0.5) * 26; my = -76 + b * 8; } else { mx = (a - 0.5) * (br[0] * 1.6); my = bc[1] - br[1] * 0.6 + b * br[1] * 1.4; } const cx = OX + mx * S, cy = OY + (my + bob) * S, rr = (1.3 + PX.hash(k2, 5, 7) * 1.4) * S; for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) { const d = Math.hypot((x + 0.5 - cx) / (rr * 1.3), (y + 0.5 - cy) / rr); if (d <= 1 && PX.hash(x, y, 5) > 0.15) dpx(x, y, d > 0.6 ? C.dirt : C.dirtD, bit(K.BODY, K.BELLY, K.HEAD, K.ARM, K.LEG)); } } }
+    // dirt (only on uncovered skin/fur pixels so clean clothes stay spotless)
+    if (p.dirt > 0.05) { const n = Math.ceil(p.dirt * 9); for (let k2 = 0; k2 < n; k2++) { if (k2 % 3 === 0) hOn(); else hOff(); const a = PX.hash(k2, 3, 77), b = PX.hash(k2, 9, 77); let mx, my; if (k2 % 3 === 0) { mx = (a - 0.5) * 26; my = -76 + b * 8; } else { mx = (a - 0.5) * (br[0] * 1.6); my = bc[1] - br[1] * 0.6 + b * br[1] * 1.4; } const cx = OX + mx * S, cy = OY + (my + bob) * S, rr = (1.3 + PX.hash(k2, 5, 7) * 1.4) * S; for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) { if (x < 0 || y < 0 || x >= W || y >= H || gslot[y * W + x]) continue; const d = Math.hypot((x + 0.5 - cx) / (rr * 1.3), (y + 0.5 - cy) / rr); if (d <= 1 && PX.hash(x, y, 5) > 0.15) dpx(x, y, d > 0.6 ? C.dirt : C.dirtD, bit(K.BODY, K.BELLY, K.HEAD, K.ARM, K.LEG)); } } }
     hOff();
     // cloth decals (prints, pocket, chain, bow tie are on the front)
     if (!back) {
-    if (top) clothDecals(top, bc, br, ec, er, hem, bob, f);
+    if (top) { curSlot = SL.top; clothDecals(top, bc, br, ec, er, hem, bob, f); curSlot = 0; }
+    curSlot = SL.neck;
     if (cl.neck === 'chain') { const cy0 = -49.2 + bob; for (let x = Math.round(-8.5 - 2.5 * f); x <= Math.round(8.5 + 2.5 * f); x++) { const yy = cy0 + 0.045 * x * x * (1 - f * 0.3); const px = toPX(x), py = toPY(yy); dpx(px, py, (x & 1) ? hx('#ffe27a') : hx('#c98f12'), 0); if (S > 0.8) dpx(px, py + 1, hx('#8a5c08'), 0); } const pxc = toPX(0), pyc = toPY(cy0 + 3); [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a + b) & 1 ? hx('#ffe27a') : hx('#e8b830'), 0)); }
     if (cl.neck === 'diamond_chain') {
       const cy0 = -49.2 + bob;
@@ -498,12 +504,16 @@ const MONKEY = (() => {
         for (let x = tx - hw2; x <= tx + hw2 - 1; x++) dpx(x, y, ((x + y) % 4 === 0) ? nv : (x === tx - hw2 ? rd : red), CB); }
     }
     if (top && top.open) { // Round 17: the jacket's zip edges and the collar
+      curSlot = SL.top;
       const CB = bit(K.BODY, K.BELLY), y0 = toPY(-49 + bob), y1 = toPY(hem - 0.5), sv = hx('#c8ccd4'), dk = mats[M.leather].ramp[0];
       for (let y = y0 + 1; y <= y1; y++) { const my2 = (y + 0.5 - OY) / S, hw2 = (1.8 + Math.max(0, my2 - (-50 + bob)) * 0.09) * S; dpx(Math.floor(OX - hw2) - 1, y, (y & 1) ? sv : dk, CB); dpx(Math.ceil(OX + hw2), y, (y & 1) ? sv : dk, CB); }
       for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3 * S); a++) dpx(OX + sd * (Math.round(3.4 * S) + a) - (sd > 0 ? 1 : 0), y0 + a, dk, CB);
     }
+    curSlot = SL.feet;
     if (feet && feet.toe && lAnk) for (const a of [lAnk, rAnk]) { const fx = toPX(a[0]), fy = toPY(a[1] + 1.6), r2 = Math.max(1, Math.round(1.6 * S)); for (let x = fx - r2; x <= fx + r2; x++) dpx(x, fy, hx('#f4f2ee'), bit(K.FOOT)); dpx(fx, fy - 1, hx('#f4f2ee'), bit(K.FOOT)); } // Round 17: keds' white toe caps
-    if (cl.neck === 'bowtie' || (top && top.tux)) { const bx = toPX(0), by = toPY(-48.6 + bob); const col = cl.neck === 'bowtie' ? hx('#d8453f') : hx('#1e1a22'), cd = cl.neck === 'bowtie' ? hx('#8f2422') : hx('#000000'); const sc = Math.max(1, Math.round(S * 1.2)); for (let a = -3 * sc; a <= 3 * sc; a++) { const hh = Math.round(Math.abs(a) * 0.55) + (Math.abs(a) < sc ? 0 : 0); for (let b = -hh; b <= hh; b++) dpx(bx + a, by + b, Math.abs(a) < sc ? cd : (b === -hh || b === hh ? cd : col), 0); } }
+    curSlot = SL.neck;
+    if (cl.neck === 'bowtie' || (top && top.tux)) { curSlot = top && top.tux && cl.neck !== 'bowtie' ? SL.top : SL.neck; const bx = toPX(0), by = toPY(-48.6 + bob); const col = cl.neck === 'bowtie' ? hx('#d8453f') : hx('#1e1a22'), cd = cl.neck === 'bowtie' ? hx('#8f2422') : hx('#000000'); const sc = Math.max(1, Math.round(S * 1.2)); for (let a = -3 * sc; a <= 3 * sc; a++) { const hh = Math.round(Math.abs(a) * 0.55) + (Math.abs(a) < sc ? 0 : 0); for (let b = -hh; b <= hh; b++) dpx(bx + a, by + b, Math.abs(a) < sc ? cd : (b === -hh || b === hh ? cd : col), 0); } }
+    curSlot = 0;
     }
     // face: eyes, mouth, blush, stubble (head space)
     hOn();
@@ -533,10 +543,11 @@ const MONKEY = (() => {
     if (p.blush) for (const sd of [-1, 1]) { const bx = toPX(sd * (8.7 + 0.9 * f)), by = toPY(ym - 3.6); for (let a = -1; a <= 1; a++) dpx(bx + a, by, a === 0 ? C.blushL : C.blush, FACE_ONLY); if (S > 0.8) { dpx(bx - 1, by + 1, C.blush, FACE_ONLY); dpx(bx + 1, by + 1, C.blush, FACE_ONLY); dpx(bx, by + 1, C.blush, FACE_ONLY); } }
     if (p.tear) { const tx = toPX(-6.5), ty = toPY(eyY + 3); dpx(tx, ty, C.tear, 0); dpx(tx, ty + 1, C.tear, 0); dpx(tx - 1, ty + 1, C.sweat, 0); }
     if (p.sweat) { const tx = toPX(hr[0] - 2), ty = toPY(hc[1] - 6); dpx(tx, ty, C.white, 0); dpx(tx, ty + 1, C.sweat, 0); dpx(tx - 1, ty + 2, C.sweat, 0); dpx(tx, ty + 2, C.sweat, 0); dpx(tx, ty + 3, C.sweatD, 0); }
-    drawGlasses(cl.glasses, eyY, hr, bob);
+    curSlot = SL.glasses; drawGlasses(cl.glasses, eyY, hr, bob); curSlot = 0;
     }
-    drawHatDecals(cl.hat, hc, hr, p.t || 0, back);
+    curSlot = SL.hat; drawHatDecals(cl.hat, hc, hr, p.t || 0, back); curSlot = 0;
     hOff();
+    if (p.cDirt) drawClothDirt(p.cDirt, br, hem, waist, bob, hc, hr, lAnk, rAnk, hOn, hOff);
 
     // output
     const cv = PX.canvas(W, H); const id = new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H); cv.getContext('2d').putImageData(id, 0, 0);
@@ -701,6 +712,47 @@ const MONKEY = (() => {
       dpx(ppx, ppy - 1, hx('#ffffff'), HB);
       dpx(ppx + 1, ppy + 1, hx('#58aba5'), HB);
     }
+  }
+  function clothStain(slotId, n, seed, hOn, hOff, boxFn) {
+    for (let k = 0; k < n; k++) {
+      const a = PX.hash(k, 3, seed), b = PX.hash(k, 9, seed);
+      const [mx, my, rrBase, headSpace] = boxFn(k, a, b);
+      if (headSpace) hOn(); else hOff();
+      const cx = OX + mx * S, cy = OY + my * S, rr = (rrBase + PX.hash(k, 5, seed + 17) * 1.1) * S;
+      for (let y = Math.floor(cy - rr); y <= cy + rr; y++) {
+        for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) {
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const i = y * W + x; if (gslot[i] !== slotId) continue;
+          const d = Math.hypot((x + 0.5 - cx) / (rr * 1.25), (y + 0.5 - cy) / rr);
+          if (d <= 1 && PX.hash(x, y, seed + 29) > 0.14) {
+            const p32 = gcol[i], lum = (p32 & 0xff) + ((p32 >> 8) & 0xff) + ((p32 >> 16) & 0xff);
+            const darkBg = lum < 245;
+            gcol[i] = d > 0.55 ? (darkBg ? C.clothDirtL : C.clothDirt) : (darkBg ? C.clothDirtLD : C.clothDirtD);
+          }
+        }
+      }
+    }
+    hOff();
+  }
+  function drawClothDirt(cd, br, hem, waist, bob, hc, hr, lAnk, rAnk, hOn, hOff) {
+    const q = (sl) => Math.max(0, Math.min(4, cd[sl] | 0));
+    if (q('top')) clothStain(SL.top, 1 + q('top') * 2, 113, hOn, hOff, (k, a, b) => {
+      const topY = -47 + bob, botY = Math.max(topY + 8, hem - 1);
+      return [(a - 0.5) * br[0] * 1.65, topY + b * (botY - topY), 1.35, 0];
+    });
+    if (q('bottom')) clothStain(SL.bottom, 1 + Math.ceil(q('bottom') * 1.5), 217, hOn, hOff, (k, a, b) => {
+      return [(a - 0.5) * br[0] * 1.6, waist + b * Math.max(10, -7 - waist), 1.3, 0];
+    });
+    if (q('feet') && lAnk) clothStain(SL.feet, 1 + q('feet'), 319, hOn, hOff, (k, a, b) => {
+      const ak = (k & 1) ? rAnk : lAnk;
+      return [ak[0] + (a - 0.5) * 9, ak[1] + 0.5 + b * 4.5, 1.2, 0];
+    });
+    if (q('hat')) clothStain(SL.hat, 1 + q('hat'), 421, hOn, hOff, (k, a, b) => {
+      const top = hc[1] - hr[1];
+      return [(a - 0.5) * hr[0] * 1.4, top - 3 + b * 11, 1.15, 1];
+    });
+    if (q('neck')) clothStain(SL.neck, 1 + q('neck'), 523, hOn, hOff, (k, a, b) => [(a - 0.5) * 14, -49 + bob + b * 14, 1.1, 0]);
+    if (q('glasses')) clothStain(SL.glasses, Math.min(3, q('glasses')), 631, hOn, hOff, (k, a, b) => [(k & 1 ? 5 : -5) + (a - 0.5) * 5, -69 + bob + (b - 0.5) * 3, 0.9, 1]);
   }
   function drawGlasses(g, eyY, hr, bob) {
     if (!g) return; const ok = bit(K.FACE, K.HEAD, K.NOSE, K.TUFT, K.EAR, 31);
