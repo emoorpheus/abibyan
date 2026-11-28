@@ -309,8 +309,6 @@ const KITCHEN = (() => {
     if (it.clock) clockLive(ctx, P, t, g.clock === undefined ? -1 : g.clock);
     if (st.lamp === false) {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
-      const cvH = (ctx.canvas && ctx.canvas.height) || RH;
-      ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#b8b4c8'; ctx.fillRect(0, -100, RW, cvH + 200); ctx.restore();
     } else {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08;
       for (const x of [30, 90, 150]) for (const r of [16, 10, 6]) P.circ(x, 10, r, '#fff4cc');
@@ -320,15 +318,29 @@ const KITCHEN = (() => {
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
       for (let k = 0; k < 14; k++) { const ph = (t * 0.6 + k * 0.37) % 1, cyc = Math.floor(t * 0.6 + k * 0.37); const x = (hash(k, 1, cyc) * RW) | 0, y = 50 + ((hash(k, 2, cyc) * 170) | 0); ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.6; P.r(x, y, 2, 2, ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'][k % 5]); } ctx.globalAlpha = 1; }
   }
+  function night(ctx, P, H, t, st) { // light off: glowing candles, kettle LED, microwave window, stove glow
+    const it = H.items, g = (st && st.g) || {};
+    if (it.kettle && st.th && st.th.kettle && st.th.kettle.ph === 'boil') {
+      kettleLive(ctx, P, t, st.th.kettle);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; for (const r of [18, 12]) P.circ(KET[0] + 11, KET[1] + 14, r, '#4ca0ff'); ctx.restore();
+    }
+    if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') microLive(ctx, P, t, st.th.micro);
+    if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
+    if (st && st.fridge > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08 * Math.min(1, st.fridge); for (const r of [24, 15]) P.circ(FRIDGE[0] + 19, FRIDGE[1] + 22, r, '#dff4ff'); ctx.restore(); }
+    if (it.candles && g.candles) {
+      candles(P); candlesLive(ctx, P, t, true);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 + Math.sin(t * 7) * 0.015; for (const r of [18, 12]) P.circ(126, 202, r, '#ffcf6a'); ctx.restore();
+    }
+  }
   function spots(it) {
     return { fridge: FRIDGE.slice(), sofa: SOFA.slice(), table: [TABLE[0], TABLE[1], 46, 44], chair: [CHAIR[0], CHAIR[1], 22, 52], kettle: it && it.kettle ? KET.slice() : null, micro: it && it.micro ? MW.slice() : null,
       counter: [CAB[0], CTR, CAB[1] - CAB[0], FLOOR - CTR], stool: STOOL.slice(), stoolAt: [PAN[0] - 14, FLOOR + 8], // Round 14b #8: the step stool (its home on the floor; where it stands at the counter)
       stove: [PAN[0], PAN[1] - 2, PAN[2], OVEN[1] + OVEN[3] - PAN[1] + 2], pan: PAN.slice(), oven: OVEN.slice(), cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
-      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [44, FLOOR - 96, 36, 104], ceilingLight: [10, 0, 135, 65], light: [10, 0, 135, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
+      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [44, FLOOR - 96, 36, 104], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
   }
   // when he walks behind the table to the fridge, the table and chairs are drawn again over him
   function front(ctx, P, H, t, st) { if (st.behind) { R.sprAt(ctx, spr('chair'), CHAIR2[0], CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (H.items.candles) { candles(P); candlesLive(ctx, P, t, !!(st.g && st.g.candles)); } R.sprAt(ctx, spr('chair'), CHAIR[0] + Math.round(st.chairDx || 0), CHAIR[1]); } }
   const thumb = (fn, w, h, x0, y0) => { const c = PX.canvas(w, h), x = c.getContext('2d'); x.translate(-x0, -y0); fn(x, Painter(x)); return c; };
-  R.register('kitchen', { bg, floor, dyn, front, spots, thumbs: { kettle: () => spr('kettle'), micro: () => spr('micro'), candles: () => thumb((c, P) => candles(P), 13, 16, 120, 201) } });
+  R.register('kitchen', { bg, floor, dyn, front, night, spots, thumbs: { kettle: () => spr('kettle'), micro: () => spr('micro'), candles: () => thumb((c, P) => candles(P), 13, 16, 120, 201) } });
   return { spots };
 })();

@@ -192,10 +192,10 @@ const HOME = (() => {
 
   // ---------- room management ----------
   const CEIL_COLS = {
-    zal: '#eee6d8',
-    kitchen: '#ece7e0',
-    hall: '#42281a',
-    bath: '#e8e4de',
+    zal: () => (S().light === false ? '#373a66' : '#eee6d8'),
+    kitchen: () => (kitchenLamp === false ? '#353866' : '#ece7e0'),
+    hall: () => (th.sconces === false ? '#0e090a' : '#42281a'),
+    bath: () => (bathLight === false ? '#373b6c' : '#e8e4de'),
     balcony: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night' ? '#181828' : ph === 'evening' ? '#e89078' : '#9ed2ea';
@@ -214,18 +214,21 @@ const HOME = (() => {
     },
     kitchen: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
-      if (kitchenLamp === false) return { rgb: '38,34,48', pill: 'rgba(46,40,58,.84)', ceil: '#343043', hdr: '#2e2a3c', topA: 0.64 };
+      if (kitchenLamp === false) return { rgb: '38,40,74', pill: 'rgba(34,36,68,.86)', ceil: '#353866', hdr: '#2d3058', topA: 0.72 };
       return ph === 'night'
         ? { rgb: '30,28,46', pill: 'rgba(38,36,56,.82)', ceil: '#2b293f', hdr: '#27253a', topA: 0.64 }
         : { rgb: '66,46,28', pill: 'rgba(84,56,34,.80)', ceil: '#573f2a', hdr: '#4b3624', topA: 0.60 };
     },
     bath: () => {
+      if (bathLight === false) return { rgb: '40,44,82', pill: 'rgba(34,38,72,.86)', ceil: '#373b6c', hdr: '#2e325c', topA: 0.72 };
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
         ? { rgb: '26,34,52', pill: 'rgba(36,48,70,.84)', ceil: '#253147', hdr: '#212c40', topA: 0.64 }
         : { rgb: '44,58,74', pill: 'rgba(56,74,94,.82)', ceil: '#3c4c5d', hdr: '#344252', topA: 0.60 };
     },
-    hall: () => ({ rgb: '62,36,22', pill: 'rgba(48,26,16,.80)', ceil: '#3e2416', hdr: '#382014', topA: 0.16 }),
+    hall: () => (th.sconces === false
+      ? { rgb: '14,9,10', pill: 'rgba(20,14,18,.86)', ceil: '#0e090a', hdr: '#0e090a', topA: 0.72 }
+      : { rgb: '62,36,22', pill: 'rgba(48,26,16,.80)', ceil: '#3e2416', hdr: '#382014', topA: 0.16 }),
     balcony: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
@@ -501,7 +504,7 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
+    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
     if (pad > 0 && room === 'balcony') {
       for (let yy = -pad; yy < 0; yy++) c.drawImage(off, 0, ty + 14 + (((yy % 7) + 7) % 7), RW, 1, 0, yy, RW, 1);
     }
@@ -531,8 +534,10 @@ const HOME = (() => {
     if (s.st.clean < 20 && !showerSt) drawStink(c);
     ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, chairDx, g: GAGS.view() });
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
-    ROOMS.ambient(c, room, s.light, roomH, -pad);
-    if (room === 'zal' && !s.light) ROOMS.night(c, H, t, roomH, -pad);
+    const lit = roomLightOn(room);
+    ROOMS.ambient(c, room, lit, roomH, -pad);
+    if (!lit) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, bathLight, sconces: th.sconces, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0 });
+    if (!lit && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
     if (s.st.clean < 30 && !showerSt) drawFlies(c);
@@ -702,9 +707,16 @@ const HOME = (() => {
   function dizzy() { mk.dizzy = 2.6; mk.act = null; AUDIO.play('whoosh'); later(0.3, () => say(pick(L.dizzy), 'sad')); }
   function sleepyPoke() { if (t < mk.sleepyCD) return; mk.sleepyCD = t + 2.5; face(null, null, 1.2, { poke: 1 }); say(pick(L.sleepy), 'tired'); }
 
-  let kitchenLamp = true;
-  // ---------- live things: kettle, microwave, balcony table lamp, hall sconces (the kitchen floor lamp is kitchenLamp) ----------
+  let kitchenLamp = true, bathLight = true;
+  // ---------- live things: kettle, microwave, balcony table lamp, hall sconces (kitchenLamp & bathLight track room lights) ----------
   const th = { kettle: null, micro: null, balLamp: null, sconces: true, radio: null };
+  function roomLightOn(r = room) {
+    if (r === 'zal') return S().light !== false;
+    if (r === 'kitchen') return kitchenLamp !== false;
+    if (r === 'hall') return th.sconces !== false;
+    if (r === 'bath') return bathLight !== false;
+    return true;
+  }
   const balLampOn = () => !S().home.items.lava ? false : th.balLamp === null ? (ROOMS.phase() === 'evening' || ROOMS.phase() === 'night') : th.balLamp; // the bought lava lamp (Round 7 #5): on by default in the evening
   const RADIO_T = 6.4;
   // Round 7 #7: the soundbar — its LED is on with the TV; a tap plays a bass test: a boom, sound rings from both ends, he bops to it
@@ -724,7 +736,7 @@ const HOME = (() => {
     const k = th.kettle; if (k) { k.t += dt; if (k.ph === 'boil' && k.t >= 5) { th.kettle = { ph: 'steam', t: 0 }; AUDIO.play('switch'); if (room === 'kitchen' && !busy()) face('happy', 'smile', 1.2); } else if (k.ph === 'steam' && k.t >= 4.5) th.kettle = null; }
     const m = th.micro; if (m) { m.t += dt; if (m.ph === 'run' && m.t >= 4) { th.micro = { ph: 'ding', t: 0 }; AUDIO.play('ding'); if (room === 'kitchen' && !busy()) { hop(40); face('happy', 'smile', 1); } } else if (m.ph === 'ding' && m.t >= 1.6) th.micro = null; }
   }
-  function things() { return { kettle: th.kettle ? th.kettle.ph : 'off', micro: th.micro ? th.micro.ph : 'off', lamp: balLampOn(), radio: th.radio ? 'on' : 'off', guitar: guitarCase(), bag: bagDx() || (trip && trip.kind === 'guitar' && trip.baby && trip.shake > 0) ? 'shake' : 'still', soundbar: sbOn() ? 'on' : 'off', tvGame: tvGame(), sconces: th.sconces, floorLamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' && trip.door > 0.5 ? 'open' : 'closed', chair: chairDx >= CHAIR_DX - 0.5 ? 'pulled' : chairDx <= 0.5 ? 'in' : 'moving', stool }; }
+  function things() { return { kettle: th.kettle ? th.kettle.ph : 'off', micro: th.micro ? th.micro.ph : 'off', lamp: balLampOn(), radio: th.radio ? 'on' : 'off', guitar: guitarCase(), bag: bagDx() || (trip && trip.kind === 'guitar' && trip.baby && trip.shake > 0) ? 'shake' : 'still', soundbar: sbOn() ? 'on' : 'off', tvGame: tvGame(), sconces: th.sconces, floorLamp: kitchenLamp, bathLight, fridge: trip && trip.kind === 'fridge' && trip.door > 0.5 ? 'open' : 'closed', chair: chairDx >= CHAIR_DX - 0.5 ? 'pulled' : chairDx <= 0.5 ? 'in' : 'moving', stool }; }
   function kettleTap(r) {
     AUDIO.play('switch'); lookAt(r[0] + r[2] / 2, r[1] + r[3] / 2, 1.6);
     if (th.kettle && th.kettle.ph === 'boil') { th.kettle = null; AUDIO.stop('boil'); return; }
@@ -1303,8 +1315,8 @@ const HOME = (() => {
     }
     if (room === 'hall') {
       const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
-      if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; } };
-      return H(sp.plafond, () => { AUDIO.play('switch'); th.sconces = !th.sconces; })
+      if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); } };
+      return H(sp.plafond, () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); })
         || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') tripOpen(); else tripStart('wardrobe'); })
         || H(sp.mirror, () => tripStart('mirror'));
     }
@@ -1318,7 +1330,9 @@ const HOME = (() => {
         || H(sp.light, () => { AUDIO.play('switch'); kitchenLamp = !kitchenLamp; updateCeilColor(room); });
     }
     if (room === 'bath') {
-      return (it.duck ? H(sp.duck, () => { AUDIO.play('boop'); const [dx, dy] = sp.duck; fx.spawn('ring', dx + 9, dy + 9, { r0: 2, r1: 8, life: 0.3 }); fx.spawn('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); }) : null)
+      return H(sp.ceilingLight, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
+        || H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
+        || (it.duck ? H(sp.duck, () => { AUDIO.play('boop'); const [dx, dy] = sp.duck; fx.spawn('ring', dx + 9, dy + 9, { r0: 2, r1: 8, life: 0.3 }); fx.spawn('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); }) : null)
         || H(sp.sponge, () => soapTap())
         || H(sp.mirror, () => { if (!trip) { act('mirror'); say(pick(['Крашавчик!', 'Ну я и пушиштик!', GAME.isSkuf() ? 'Шолидный мужчина.' : GAME.ageDef().age < 0.4 ? 'Какой я милашка!' : 'Какой штройный!'])); } })
         || H(sp.shower, () => shower())
@@ -1627,7 +1641,7 @@ const HOME = (() => {
     lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || camY !== camT || flash > 0.05 || (typeof FRIENDS !== 'undefined' && FRIENDS.busy()),
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
     say, wake: (silent) => wakeUp(false, silent), react, celebrate, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
-    micToggle, micActive: () => mic.on, toggleLight, waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
+    micToggle, micActive: () => mic.on, toggleLight, lightOn: (r) => roomLightOn(r), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, get sneaking() { return sneaking; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,

@@ -226,12 +226,13 @@ const ROOMS = (() => {
   // time-of-day ambience over the whole scene (room + monkey): warm evening, dimmer lamp-lit night
   const AMB = { evening: '#fff0dc', night: '#dcd8ee' };
   function ambient(ctx, room, lightOn, H = RH, y0 = 0) {
-    if (room === 'zal' && !lightOn) return; const c = AMB[phase()]; if (!c) return;
+    if (!lightOn) return; const c = AMB[phase()]; if (!c) return;
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
   }
-  function night(ctx, H_state, t, H = RH, y0 = 0) { // bedroom light off
+  function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off
     const P = Painter(ctx); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#3b4078'; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
-    if (EXT.zal && EXT.zal.night) EXT.zal.night(ctx, P, H_state, t, H);
+    const ext = EXT[room];
+    if (ext && ext.night) ext.night(ctx, P, H_state, t, st, H);
   }
   // named hotspot rects of a hand-drawn room (one place for the layout: art, taps and tests read the same numbers)
   const spots = (room, items) => (EXT[room] && EXT[room].spots ? EXT[room].spots(items || {}) : null);
