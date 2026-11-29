@@ -72,7 +72,7 @@ function startServer() {
       st: { food: 90, fun: 90, energy: 90, clean: 90 },
       grow: { stage: 0, pts: 10, day: 1 },
       home: { room: 'zal', light: true, items: { candles: 1, kettle: 1, washer: 1, router: 1, linux: 1, lamp: 1 } },
-      ownedC: { hoodie: 1 },
+      ownedC: { hoodie: 1, tshirt: 1, shorts: 1 },
       wear: { top: 'hoodie' },
     }));
   });
@@ -332,8 +332,8 @@ function startServer() {
   await tapRoomSpot('hall', (sp) => sp.sconces[0]);
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('hall')), true, 'Hall light toggles back ON via sconce');
 
-  // --- 2C. BATH ---
-  console.log('--- 2C. Testing Bath 2 upper wall sconces + independent mirror sconces + glowing duck ---');
+  // --- 2C. BATH (3 lighting levels: lit -> dim -> dark, plus dim from sink only -> lit) ---
+  console.log('--- 2C. Testing Bath 3 lighting levels (top off = dim, sink off = dim, both off = dark) ---');
   await page.evaluate(() => {
     window.__game.HOME.goTo('bath', true);
     window.__game.DUCKS._place('bath', 105, -1);
@@ -343,44 +343,69 @@ function startServer() {
   const bLitWall = await avgBox(20, 140, 24, 30);
   const bathSpots = await page.evaluate(() => window.__game.ROOMS.spots('bath', window.__game.GAME.S.home.items));
   assert(bathSpots.topSconces && bathSpots.topSconces.length === 2, 'Bath must expose 2 upper wall sconces');
+  assert(bathSpots.bathStool, 'Bath must expose bathStool spot near sink');
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_lit.png') });
 
-  // Tap first upper wall sconce -> bathLight OFF
+  // Case 1: Turn OFF upper sconces ONLY -> should become DIM (not completely dark!), duck stays lit/yellow
   await tapRoomSpot('bath', (sp) => sp.topSconces[0]);
-  const bDarkState = await page.evaluate(() => ({
-    lightOn: window.__game.HOME.lightOn('bath'),
+  const bDimTopOff = await page.evaluate(() => ({
+    mode: window.__game.HOME.lightMode('bath'),
     bathLight: window.__game.HOME.things().bathLight,
     bsc: window.__game.GAGS.view().bsc,
     sleeping: window.__game.GAME.S.sleeping,
     ceilBg: getComputedStyle(document.documentElement).getPropertyValue('--ceil-bg').trim(),
     ty: window.__game.HOME.topY(),
   }));
-  const bDarkWall = await avgBox(20, 140, 24, 30);
-  const bSconceGlowOn = await avgBox(128, bDarkState.ty + 90, 12, 16);
-  console.log('Bath dark state:', bDarkState, { bLitWall, bDarkWall, bSconceGlowOn });
-  assert.strictEqual(bDarkState.lightOn, false, 'Bath main light must toggle OFF via upper sconce');
-  assert.strictEqual(bDarkState.bathLight, false, 'things().bathLight must be false');
-  assert.strictEqual(bDarkState.sleeping, false, 'Bath light off must NOT put monkey to sleep');
-  assert(bDarkWall.lum < bLitWall.lum - 60, 'Bath wall must darken deeply');
-  assert(hexLum(bDarkState.ceilBg) < 95, 'Bath --ceil-bg must darken to match dark bath ceiling');
-  assert(bSconceGlowOn.maxL > 150, 'Bath mirror sconces stay gently glowing in dark when bsc is on');
+  const bDimTopWall = await avgBox(20, 140, 24, 30);
+  const bDimSconceGlow = await avgBox(128, bDimTopOff.ty + 90, 12, 16);
+  console.log('Bath DIM (top off, sink on):', bDimTopOff, { bLitWall, bDimTopWall, bDimSconceGlow });
+  assert.strictEqual(bDimTopOff.mode, 'dim', 'Top off + sink on must enter DIM mode');
+  assert.strictEqual(bDimTopOff.bathLight, false, 'things().bathLight must be false');
+  assert.strictEqual(bDimTopOff.bsc, true, 'Sink sconces remain on');
+  assert.strictEqual(bDimTopOff.sleeping, false, 'Bath dim must NOT put monkey to sleep');
+  assert(bDimTopWall.lum < bLitWall.lum - 45 && bDimTopWall.lum > 75, 'Top off ONLY must make room simply dimmer (lum ~80..145), got ' + bDimTopWall.lum);
+  assert(bDimSconceGlow.maxL > 180, 'Sink sconces stay lit in dim mode');
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dim_top_off.png') });
 
+  // Case 2: Turn OFF mirror/sink sconces TOO -> now BOTH off -> COMPLETELY DARK, black glowing duck!
+  await tapRoomSpot('bath', (sp) => sp.sconceL);
+  const bDarkState = await page.evaluate(() => ({
+    mode: window.__game.HOME.lightMode('bath'),
+    isDark: window.__game.HOME.isDark('bath'),
+    bathLight: window.__game.HOME.things().bathLight,
+    bsc: window.__game.GAGS.view().bsc,
+    ceilBg: getComputedStyle(document.documentElement).getPropertyValue('--ceil-bg').trim(),
+    ty: window.__game.HOME.topY(),
+  }));
+  const bDarkWall = await avgBox(20, 140, 24, 30);
+  const bDarkSconceGlowOff = await avgBox(128, bDarkState.ty + 90, 12, 16);
+  console.log('Bath DARK (both off):', bDarkState, { bDarkWall, bDarkSconceGlowOff });
+  assert.strictEqual(bDarkState.mode, 'dark', 'Both off must enter DARK mode');
+  assert.strictEqual(bDarkState.isDark, true, 'isDark must be true when both off');
+  assert(bDarkWall.lum < bDimTopWall.lum - 25 && bDarkWall.lum < 68, 'Both off must make bath completely dark, got ' + bDarkWall.lum);
+  assert(hexLum(bDarkState.ceilBg) < 95, 'Bath --ceil-bg must darken to deep night when completely dark');
+  assert(bDarkSconceGlowOff.lum < bDimSconceGlow.lum - 20, 'Turning off mirror sconces dims their glow too');
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dark_duck.png') });
 
-  // Turn off mirror sconce too -> local sconce glow dims; tap fresco -> still angels gag
-  await tapRoomSpot('bath', (sp) => sp.sconceL);
-  const bSconceOffState = await page.evaluate(() => window.__game.GAGS.view().bsc);
-  const bSconceGlowOff = await avgBox(128, bDarkState.ty + 90, 12, 16);
-  console.log('Bath sconces off in dark:', bSconceOffState, bSconceGlowOff);
-  assert.strictEqual(bSconceOffState, false, 'Bath sconceL toggles V.bsc independently');
-  assert(bSconceGlowOff.lum < bSconceGlowOn.lum - 10, 'Turning off mirror sconces dims their local glow in dark');
+  // Case 3: Turn ON upper sconces while leaving sink sconces OFF -> back to DIM (not completely dark)!
+  await tapRoomSpot('bath', (sp) => sp.topSconces[1]);
+  const bDimSinkOff = await page.evaluate(() => ({
+    mode: window.__game.HOME.lightMode('bath'),
+    bathLight: window.__game.HOME.things().bathLight,
+    bsc: window.__game.GAGS.view().bsc,
+  }));
+  const bDimSinkOffWall = await avgBox(20, 140, 24, 30);
+  console.log('Bath DIM (top on, sink off):', bDimSinkOff, { bDimSinkOffWall });
+  assert.strictEqual(bDimSinkOff.mode, 'dim', 'Top on + sink off must also enter DIM mode');
+  assert(bDimSinkOffWall.lum > bDarkWall.lum + 25 && bDimSinkOffWall.lum < bLitWall.lum - 45,
+    'Sink off ONLY must make room dimmer (brighter than full dark, dimmer than full lit), got ' + bDimSinkOffWall.lum);
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dim_sink_off.png') });
 
+  // Restore sink sconces -> full LIT again; fresco gag check
+  await tapRoomSpot('bath', (sp) => sp.sconceL);
+  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightMode('bath')), 'lit', 'Restored to full lit');
   await tapRoomSpot('bath', (sp) => [85, 8, 10, 10]); // center of fresco (90,13)
   assert.strictEqual(await page.evaluate(() => window.__game.GAGS.info().last), 'fresco', 'Fresco angels gag still works on ceiling');
-
-  // Turn bath light back ON using SECOND upper wall sconce
-  await tapRoomSpot('bath', (sp) => sp.topSconces[1]);
-  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('bath')), true, 'Bath light toggles back ON via second upper sconce');
 
   // --- 2D. ZAL ---
   console.log('--- 2D. Testing Zal light + glowing leader duck ---');
@@ -416,6 +441,145 @@ function startServer() {
   const bAfter = await avgBox(50, 120, 40, 40);
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('balcony')), true, 'Balcony lightOn must remain true');
   assert(Math.abs(bAfter.lum - bBefore.lum) < 5, 'Tapping balcony sky/ceiling must NOT darken balcony');
+
+  // =========================================================================
+  // PART 3: Washer loading throw animation & Bath sink stool (wash paws + sink laundry)
+  // =========================================================================
+  console.log('--- 3A. Testing proper washer loading animation (monkey approaches & throws real clothes into open drum) ---');
+  await page.evaluate(() => {
+    const { HOME, GAME, GAGS, ROOMS } = window.__game;
+    GAME.S.owned.washer = 1;
+    GAME.S.home.items.washer = 1;
+    GAME.soilCloth('tshirt', 80);
+    GAME.soilCloth('hoodie', 70);
+    HOME.goTo('bath', true);
+    GAGS._reset();
+    HOME.mk.x = 55; HOME.mk.y = 248;
+    window.advanceTime(60);
+    const sp = ROOMS.spots('bath', GAME.S.home.items);
+    const wx = sp.washer[0] + sp.washer[2] / 2, wy = sp.washer[1] + sp.washer[3] / 2 + HOME.topY() - HOME.camY;
+    HOME.down(wx, wy); HOME.up(wx, wy);
+  });
+  const washFrames = await page.evaluate(() => {
+    const { HOME, GAGS } = window.__game;
+    const snap = [];
+    for (let i = 0; i < 22; i++) {
+      window.advanceTime(100);
+      const v = GAGS.view().wash;
+      const fxClothes = HOME.fx ? HOME.fx.list.filter((f) => f.type === 'cloth') : [];
+      snap.push({
+        t: (i + 1) * 100,
+        mkX: Math.round(HOME.mk.x),
+        trip: HOME.trip && HOME.trip.kind,
+        ph: v && v.ph,
+        inCount: v && v.inCount,
+        door: v && +v.door.toFixed(2),
+        fxCount: fxClothes.length,
+        fxShapes: fxClothes.map((f) => f.shape || 'box'),
+      });
+    }
+    return snap;
+  });
+  // Re-trigger wash and snap mid-throw screenshot for visual inspection
+  await page.evaluate(() => {
+    const { HOME, GAME, GAGS, ROOMS } = window.__game;
+    for (let i = 0; i < 160 && GAGS.info().wash; i++) window.advanceTime(100);
+    GAME.soilCloth('tshirt', 80);
+    GAME.soilCloth('shorts', 70);
+    HOME.mk.x = 75; HOME.mk.y = 248;
+    const sp = ROOMS.spots('bath', GAME.S.home.items);
+    const wx = sp.washer[0] + sp.washer[2] / 2, wy = sp.washer[1] + sp.washer[3] / 2 + HOME.topY() - HOME.camY;
+    HOME.down(wx, wy); HOME.up(wx, wy);
+    for (let i = 0; i < 7; i++) window.advanceTime(100);
+  });
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_wash_throw.png') });
+  console.log('Wash throw timeline:', JSON.stringify(washFrames.slice(0, 12)));
+  const maxMkX = Math.max(...washFrames.map((f) => f.mkX));
+  const sawApproach = washFrames.some((f) => f.trip === 'wash') && maxMkX >= 100;
+  const sawGradualLoad = washFrames.some((f) => f.ph === 'load' && f.inCount === 0) && washFrames.some((f) => (f.inCount || 0) >= 2);
+  const sawClothesFlight = washFrames.some((f) => f.fxCount > 0 && f.fxShapes.some((s) => s !== 'box'));
+  assert(sawApproach, 'Monkey must walk over near washer to load clothes (maxMkX=' + maxMkX + ')');
+  assert(sawGradualLoad, 'Drum clothes inside porthole must build up as thrown items land (0 -> >=2)');
+  assert(sawClothesFlight, 'Flying clothes must spawn with recognizable garment shapes');
+  await page.evaluate(() => {
+    for (let i = 0; i < 160 && window.__game.GAGS.info().wash; i++) window.advanceTime(100);
+  });
+  assert.strictEqual(await page.evaluate(() => window.__game.GAME.dirtyClothes().length), 0, 'Washer must clean clothes');
+
+  console.log('--- 3B. Testing Bath stool for washing paws AND sink laundry when no washer ---');
+  // Put clean clothes -> tap faucet -> climbs bath stool & washes paws
+  await page.evaluate(() => {
+    const { HOME, GAME, GAGS, ROOMS } = window.__game;
+    GAME.washClothes();
+    GAGS._reset();
+    HOME.goTo('bath', true);
+    HOME.mk.x = 70; HOME.mk.y = 250;
+    window.advanceTime(80);
+    const sp = ROOMS.spots('bath', GAME.S.home.items);
+    const fx = sp.faucet[0] + sp.faucet[2] / 2, fy = sp.faucet[1] + sp.faucet[3] / 2 + HOME.topY() - HOME.camY;
+    HOME.down(fx, fy); HOME.up(fx, fy);
+  });
+  await page.evaluate(() => { for (let i = 0; i < 22; i++) window.advanceTime(100); });
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_paws.png') });
+  const pawTimeline = await page.evaluate(() => {
+    const { HOME, GAGS } = window.__game;
+    const out = [{
+      t: 2200,
+      trip: HOME.trip && HOME.trip.kind,
+      ph: HOME.trip && HOME.trip.ph,
+      mkY: Math.round(HOME.mk.y),
+      bathStool: HOME.things().bathStool,
+      tap: +(GAGS.view().tap || 0).toFixed(2),
+    }];
+    for (let i = 0; i < 70 && HOME.trip; i++) {
+      window.advanceTime(100);
+      out.push({
+        t: 2200 + (i + 1) * 100,
+        trip: HOME.trip && HOME.trip.kind,
+        ph: HOME.trip && HOME.trip.ph,
+        mkY: Math.round(HOME.mk.y),
+        bathStool: HOME.things().bathStool,
+        tap: +(GAGS.view().tap || 0).toFixed(2),
+      });
+    }
+    return out;
+  });
+  const minPawY = Math.min(...pawTimeline.map((x) => x.mkY));
+  const sawOnStoolPaws = pawTimeline.some((x) => x.trip === 'sink' && x.ph === 'do' && x.mkY <= 222);
+  console.log('Bath paws stool timeline minY:', minPawY, 'sawOnStool:', sawOnStoolPaws);
+  assert(sawOnStoolPaws, 'Monkey must climb onto bath stool at sink while washing paws (minY=' + minPawY + ')');
+  assert.strictEqual(pawTimeline[pawTimeline.length - 1].bathStool, 'home', 'Bath stool returns home after paws wash');
+
+  // Remove washer + dirty clothes -> tap sink/faucet -> climbs bath stool & washes dirty clothes in sink
+  await page.evaluate(() => {
+    const { HOME, GAME, GAGS, ROOMS } = window.__game;
+    delete GAME.S.home.items.washer;
+    delete GAME.S.owned.washer;
+    GAME.washClothes();
+    GAME.soilCloth('hoodie', 80);
+    GAME.soilCloth('tshirt', 75);
+    GAME.soilCloth('shorts', 65);
+    if (GAME.dirtyClothes().length < 2) throw new Error('Expected dirty clothes before sinkWash test');
+    GAGS._reset();
+    HOME.goTo('bath', true);
+    HOME.mk.x = 70; HOME.mk.y = 250;
+    window.advanceTime(80);
+    const sp = ROOMS.spots('bath', GAME.S.home.items);
+    const fx = sp.faucet[0] + sp.faucet[2] / 2, fy = sp.faucet[1] + sp.faucet[3] / 2 + HOME.topY() - HOME.camY;
+    HOME.down(fx, fy); HOME.up(fx, fy);
+  });
+  await page.evaluate(() => { for (let i = 0; i < 22; i++) window.advanceTime(100); });
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_stool_wash.png') });
+  const sinkWashRes = await page.evaluate(() => {
+    const { HOME, GAME, GAGS } = window.__game;
+    const mid = { mkY: Math.round(HOME.mk.y), trip: HOME.trip && HOME.trip.kind, ph: HOME.trip && HOME.trip.ph, stool: HOME.things().bathStool, sinkWash: GAGS.info().sinkWash };
+    for (let i = 0; i < 65 && (GAGS.info().sinkWash || HOME.trip); i++) window.advanceTime(100);
+    return { mid, dirtyAfter: GAME.dirtyClothes().length, stoolEnd: HOME.things().bathStool };
+  });
+  console.log('Bath sink wash on stool:', JSON.stringify(sinkWashRes));
+  assert(sinkWashRes.mid.trip === 'sink' && sinkWashRes.mid.mkY <= 222 && sinkWashRes.mid.sinkWash, 'Monkey stands on bath stool while sinkWash is active: ' + JSON.stringify(sinkWashRes.mid));
+  assert.strictEqual(sinkWashRes.dirtyAfter, 0, 'Sink wash on stool must clean clothes');
+  assert.strictEqual(sinkWashRes.stoolEnd, 'home', 'Bath stool returns home after sink wash');
 
   // Verify Version 73 label in Settings
   const verTxt = await page.evaluate(() => {

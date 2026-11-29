@@ -229,8 +229,8 @@ const ROOMS = (() => {
     if (!lightOn) return; const c = AMB[phase()]; if (!c) return;
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
   }
-  function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off
-    const P = Painter(ctx); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#3b4078'; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
+  function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off or dim
+    const P = Painter(ctx); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = st && st.dim ? '#8488ad' : '#3b4078'; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
     const ext = EXT[room];
     if (ext && ext.night) ext.night(ctx, P, H_state, t, st, H);
   }
