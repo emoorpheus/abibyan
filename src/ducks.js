@@ -106,12 +106,12 @@ const DUCKS = (() => {
   function moved() { walk(STEP); } // HOME: he went to another room
   function render(c, P, filterFn) {
     const p = st(); if (HOME.room !== p.room) return;
-    const lit = !HOME.lightOn || HOME.lightOn(p.room);
+    const isDark = !!(HOME.isDark ? HOME.isDark(p.room) : (HOME.lightOn && !HOME.lightOn(p.room)));
     pos().forEach((d, i) => {
       if (filterFn && !filterFn(d)) return;
       if (drawnDucks.has(d.id)) return;
       drawnDucks.add(d.id);
-      const step = Math.floor(t * 2.6 + i * 0.5) % 2, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, !lit);
+      const step = Math.floor(t * 2.6 + i * 0.5) % 2, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, isDark);
       if (d.x < -d.w || d.x > RW + d.w) return;
       P.shadow(d.x, d.y + 1, d.w / 2, 1.5, 0.22); c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up);
     });

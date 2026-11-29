@@ -152,7 +152,7 @@ const BATH = (() => {
     if (door > 0.05) { // open: the dark drum + gasket, the door seen edge-on to the left
       P.circ(cx, cy, 11, '#9aa0a8'); P.circ(cx, cy, 10, '#343a44'); P.circ(cx, cy, 8, '#3e4652');
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; P.p(Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6), '#59616e'); }
-      const lie = w.ph === 'load' ? Math.min(4, Math.floor(w.k * 6)) : 4; for (let i = 0; i < lie; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 6 - (i % 2), 2.4, 1.6, c[0]); P.p(cx - 5 + i * 3, cy + 5 - (i % 2), c[1]); }
+      const lie = w.ph === 'load' ? Math.min(4, w.inCount || 0) : 4; for (let i = 0; i < lie; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 6 - (i % 2), 2.4, 1.6, c[0]); P.p(cx - 5 + i * 3, cy + 5 - (i % 2), c[1]); }
       const rx = Math.max(2, 13 * (1 - 0.8 * door)), ox = Math.round(cx - 13 - door * 4 + (13 - rx));
       P.ell(ox, cy, rx, 13, '#c2c8d0'); P.ell(ox, cy, Math.max(1, rx - 2.5), 10, '#8fb4d8'); P.r(Math.round(ox - rx), cy - 1, 1, 3, '#8a929c');
       return;
@@ -201,22 +201,24 @@ const BATH = (() => {
     }
     if (g.tap > 0) { // the faucet runs
       ctx.globalAlpha = Math.min(1, g.tap * 1.5); for (let y = 164; y < 170; y++) { P.p(152, y, (y + Math.floor(t * 20)) % 3 ? '#9fd8ff' : '#e6f6ff'); P.p(153, y, '#c8ecff'); }
-      const sp = Math.floor(t * 12) % 2; P.p(150 - sp, 168, '#bfe6ff'); P.p(155 + sp, 168, '#bfe6ff'); P.r(148, 169, 10, 1, '#d8f0ff'); ctx.globalAlpha = 1;
+      const sp = Math.floor(t * 12) % 2; P.p(150 - sp, 168, '#bfe6ff'); P.p(155 + sp, 168, '#bfe6ff'); P.r(148, 169, 10, 1, '#d8f0ff');
+      if (!g.sinkWash) { for (let i = 0; i < 4; i++) P.ell(147 + i * 4, 169 - (i & 1), 1.6, 1.1, i % 2 ? '#ffffff' : '#dff2ff'); }
+      ctx.globalAlpha = 1;
     }
     if (g.rail > 0) railHeat(ctx, P, g.rail, t);
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); } // the cat rug opens its eyes
   }
-  function night(ctx, P, H, t, st) { // light off: mirror sconces (when enabled), glowing cat-rug eyes, washer LED
+  function litSconce(ctx, P, x, y, rList, alpha) {
+    P.r(x + 1, y + 2, 6, 11, '#f4e3b8');
+    for (let yy = y + 4; yy < y + 12; yy += 2) P.r(x + 1, yy, 6, 1, '#dfc896');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alpha;
+    for (const r of rList) P.circ(x + 4, y + 8, r, '#ffe9a8');
+    ctx.restore();
+  }
+  function night(ctx, P, H, t, st) { // dim/dark: whichever lamp group stays on glows through dimness; completely dark keeps cat eyes & washer LED
     const g = (st && st.g) || {};
-    if (g.bsc !== false) {
-      for (const x of SCX) {
-        P.r(x + 1, MIR[1] + 10, 6, 11, '#f4e3b8');
-        for (let y = MIR[1] + 12; y < MIR[1] + 20; y += 2) P.r(x + 1, y, 6, 1, '#dfc896');
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09;
-        for (const r of [14, 9, 5]) P.circ(x + 4, MIR[1] + 16, r, '#ffe9a8');
-        ctx.restore();
-      }
-    }
+    if (st && st.bathLight !== false) for (const x of TOP_SCX) litSconce(ctx, P, x, TOP_SCY, [14, 9, 5], 0.08);
+    if (g.bsc !== false) for (const x of SCX) litSconce(ctx, P, x, MIR[1] + 8, [14, 9, 5], st && st.dim ? 0.07 : 0.09);
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
     if (H.items.washer && g.wash && g.wash.ph !== 'done') {
       const cx = PORT[0] + (g.wash.dx || 0), n = g.wash.ph === 'load' ? 1 : g.wash.ph === 'fill' ? 2 : g.wash.ph === 'wash' ? 3 : 4;
@@ -227,6 +229,7 @@ const BATH = (() => {
   function spots(it) {
     return { catrug: CATRUG.slice(), shower: [CAB[0], CAB[1], CAB[2], 150], head: HEAD.slice(), mirror: MIR.slice(), sink: VAN.slice(), toilet: WC.slice(), sponge: SPONGE.slice(), duck: [CAB[0] + 8, CAB[1] + 150, 18, 15],
       washer: it.washer ? WASH.slice() : null, porthole: it.washer ? PORT.slice() : null, faucet: [148, 158, 16, 16], rail: RAIL.slice(), aid: [8, 44, 20, 18], fern: it.fern ? [146, 240, 34, 50] : null, fresco: [0, 0, 180, 27], bathmat: it.bathmat ? [64, 236, 52, 18] : null,
+      bathStool: [110, 214, 20, 22], bathStoolAt: [152, 232],
       topSconces: TOP_SCX.map((x) => [x - 2, TOP_SCY - 2, 12, 20]), light: [TOP_SCX[1] - 2, TOP_SCY - 2, 12, 20], ceilingLight: [TOP_SCX[0] - 2, TOP_SCY - 2, 12, 20],
       sconceL: [SCX[0], MIR[1] + 8, 8, 16], sconceR: [SCX[1], MIR[1] + 8, 8, 16],
       kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
