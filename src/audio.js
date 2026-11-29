@@ -125,7 +125,7 @@ const AUDIO = (() => {
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
     sfxG = ac.createGain(); sfxG.gain.value = st.sfx ? 0.55 : 0; sfxG.connect(comp);
     const voxComp = ac.createDynamicsCompressor();
-    voxComp.threshold.value = -17; voxComp.knee.value = 12; voxComp.ratio.value = 2.8; voxComp.attack.value = 0.002; voxComp.release.value = 0.075;
+    voxComp.threshold.value = -13; voxComp.knee.value = 10; voxComp.ratio.value = 2.2; voxComp.attack.value = 0.004; voxComp.release.value = 0.070;
     voxComp.connect(comp);
     voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.68 : 0; voxG.connect(voxComp);
     musG = ac.createGain(); musG.gain.value = st.music ? 0.16 : 0; musG.connect(comp);
@@ -498,7 +498,7 @@ const AUDIO = (() => {
     }
   }
   // Pure neural monkey voice (Silero TTS -> WORLD -> EQ matched to assets/voice_src)
-  const TTS_UP = 1.04, WHINE = 'э-э-э-э-э';
+  const TTS_UP = 1.06, WHINE = 'э-э-э-э-э';
   const normT = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\- ]+/g, ' ').replace(/(^|\s)-+|-+(\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   function b2u(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   // decoded clip (LRU cache): {buf, off = first audible sample (skips the mp3 decoder delay), env = 25 ms loudness 0..1}
@@ -544,11 +544,11 @@ const AUDIO = (() => {
       g.gain.linearRampToValueAtTime(0.0001, tEnd);
     } catch (e) { try { g.gain.value = v; } catch (e2) {} }
     let node = src; const via = (type, f, q, gain) => { try { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; node.connect(b); node = b; } catch (e) {} };
-    via('highpass', 190, 0.707);
-    via('peaking', 420, 1.2, -1.5);
-    via('peaking', 1800, 1.0, 1.4);
-    via('highshelf', 4000, 0.7, -3.5);
-    via('lowpass', o.lp || 7800, 0.707);
+    via('highpass', 240, 0.707);
+    via('peaking', 580, 1.1, -2.0);
+    via('peaking', 1650, 1.1, 2.5);
+    via('peaking', 5200, 1.5, -3.5);
+    via('lowpass', o.lp || 8400, 0.707);
     const targetBus = voxG || sfxG || master;
     node.connect(g);
     if (targetBus) g.connect(targetBus);
