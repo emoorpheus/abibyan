@@ -304,31 +304,77 @@ function startServer() {
   assert(litYellowCount >= 25, 'When light is back ON, leader duck on canvas MUST be yellow again, got ' + litYellowCount);
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_lit_duck.png') });
 
-  // --- 2B. HALL ---
-  console.log('--- 2B. Testing Hall switchable light ---');
+  // --- 2B. HALL (3 lighting levels: lit -> dim via plafond/sconces -> dark when both off) ---
+  console.log('--- 2B. Testing Hall 3 lighting levels (plafond off = dim, sconces off = dim, both off = dark) ---');
   await page.evaluate(() => {
     window.__game.HOME.goTo('hall', true);
     window.__game.DUCKS._place('hall', 110, 1);
     window.advanceTime(32);
   });
   await page.waitForTimeout(180);
-  const hLitWall = await avgBox(50, 180, 30, 30);
+  const hLitWall = await avgBox(42, 100, 18, 22);
+  // Case 1: Turn OFF plafond ONLY -> hall becomes DIM (half-lit), sconces still glow, leader duck stays yellow!
   await tapRoomSpot('hall', (sp) => sp.plafond);
+  const hDimPlOff = await page.evaluate(() => ({
+    mode: window.__game.HOME.lightMode('hall'),
+    isDark: window.__game.HOME.isDark('hall'),
+    plafond: window.__game.HOME.things().plafond,
+    sconces: window.__game.HOME.things().sconces,
+    sleeping: window.__game.GAME.S.sleeping,
+  }));
+  const hDimWall = await avgBox(42, 100, 18, 22);
+  const hDimSconceGlow = await avgBox(60, 70 + (await page.evaluate(() => window.__game.HOME.topY())), 8, 12);
+  console.log('Hall DIM (plafond off, sconces on):', hDimPlOff, { hLitWall, hDimWall, hDimSconceGlow });
+  assert.strictEqual(hDimPlOff.mode, 'dim', 'Plafond OFF only must set hall to DIM');
+  assert.strictEqual(hDimPlOff.plafond, false, 'things().plafond is false');
+  assert.strictEqual(hDimPlOff.sconces, true, 'things().sconces remains true');
+  assert.strictEqual(hDimPlOff.isDark, false, 'isDark is false in dim mode');
+  assert(hDimWall.lum < hLitWall.lum - 30 && hDimWall.lum > 60, 'Hall DIM must sit clearly between lit and dark: lit=' + hLitWall.lum + ' dim=' + hDimWall.lum);
+  assert(hDimSconceGlow.maxL > 180, 'Sconces keep glowing in hall dim mode');
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dim_plafond_off.png') });
+
+  // Case 2: Turn OFF sconces TOO -> BOTH off -> completely DARK + dark ceiling + black glowing leader duck!
+  await tapRoomSpot('hall', (sp) => sp.sconces[0]);
   const hDarkState = await page.evaluate(() => ({
+    mode: window.__game.HOME.lightMode('hall'),
+    isDark: window.__game.HOME.isDark('hall'),
     lightOn: window.__game.HOME.lightOn('hall'),
+    plafond: window.__game.HOME.things().plafond,
     sconces: window.__game.HOME.things().sconces,
     sleeping: window.__game.GAME.S.sleeping,
     ceilBg: getComputedStyle(document.documentElement).getPropertyValue('--ceil-bg').trim(),
+    ty: window.__game.HOME.topY(),
   }));
-  const hDarkWall = await avgBox(50, 180, 30, 30);
+  const hDarkWall = await avgBox(42, 100, 18, 22);
   console.log('Hall dark state:', hDarkState, { hLitWall, hDarkWall });
-  assert.strictEqual(hDarkState.lightOn, false, 'Hall light must toggle OFF via plafond');
-  assert.strictEqual(hDarkState.sconces, false, 'things().sconces remains synced for r45..r49 compat');
+  assert.strictEqual(hDarkState.mode, 'dark', 'Both hall fixtures OFF must make hall DARK');
+  assert.strictEqual(hDarkState.isDark, true, 'Hall isDark true when both fixtures OFF');
+  assert.strictEqual(hDarkState.plafond, false);
+  assert.strictEqual(hDarkState.sconces, false);
   assert.strictEqual(hDarkState.sleeping, false, 'Hall light off must NOT put monkey to sleep');
-  assert(hDarkWall.lum < hLitWall.lum - 60, 'Hall wall must become deeply dark when light off');
+  assert(hDarkWall.lum < hDimWall.lum - 30 && hDarkWall.lum < 65, 'Hall DARK must be noticeably darker than DIM: dim=' + hDimWall.lum + ' dark=' + hDarkWall.lum);
   assert(hexLum(hDarkState.ceilBg) < 50, 'Hall --ceil-bg must darken to match dark coffered ceiling');
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dark_duck.png') });
-  // Turn back ON via sconce
+
+  // Case 3: Turn ON plafond while leaving sconces OFF -> back to DIM, plafond glows!
+  await tapRoomSpot('hall', (sp) => sp.plafond);
+  const hDimScOff = await page.evaluate(() => ({
+    mode: window.__game.HOME.lightMode('hall'),
+    plafond: window.__game.HOME.things().plafond,
+    sconces: window.__game.HOME.things().sconces,
+    ty: window.__game.HOME.topY(),
+  }));
+  const hDimScOffWall = await avgBox(42, 100, 18, 22);
+  const hDimPlafondGlow = await avgBox(82, hDimScOff.ty + 28, 16, 12);
+  console.log('Hall DIM (plafond on, sconces off):', hDimScOff, { hDimScOffWall, hDimPlafondGlow });
+  assert.strictEqual(hDimScOff.mode, 'dim', 'Hall with plafond ON and sconces OFF must be DIM');
+  assert.strictEqual(hDimScOff.plafond, true);
+  assert.strictEqual(hDimScOff.sconces, false);
+  assert(hDimScOffWall.lum > hDarkWall.lum + 20 && hDimScOffWall.lum < hLitWall.lum - 30, 'Hall DIM (sconces off) wall luminance between dark and lit');
+  assert(hDimPlafondGlow.maxL > 180, 'Plafond keeps glowing when sconces are off');
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dim_sconces_off.png') });
+
+  // Restore sconces -> back to full LIT
   await tapRoomSpot('hall', (sp) => sp.sconces[0]);
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('hall')), true, 'Hall light toggles back ON via sconce');
 

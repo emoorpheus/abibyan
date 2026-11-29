@@ -283,21 +283,41 @@ const HALL = (() => {
     ctx.restore();
   }
   function dyn(ctx, P, H, t, st) {
-    const g = st.g || {}, on = st.sconces !== false;
+    const g = st.g || {}, scOn = st.sconces !== false, plOn = st.plafond !== false;
     reflect(ctx, P, st.me); frontDoor(ctx, st); rack(ctx, P, g.rack); figs(ctx, P, g, t, H.items);
-    R.sprAt(ctx, spr('plafond', on ? 0 : 1), 72, 25);
-    const ph = R.phase();
-    if (on) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+    R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
+    const ph = R.phase(), ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+    if (plOn) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga;
       for (const r of [16, 11, 7]) P.circ(90, 38, r, '#fff1c0');
+      ctx.restore();
+    }
+    if (scOn) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga;
       for (const [x, y, soft] of SCONCES) for (const r of [12, 8, 5]) P.circ(x + 5, y + 8, r, soft ? '#fff6ea' : '#ffcf7a');
       ctx.restore();
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
   }
-  function night(ctx, P, H, t, st) { // light off: tiny router, Linux box and vacuum dock LEDs stay visible
+  function night(ctx, P, H, t, st) { // dim/dark: active fixtures keep glowing through dimness; completely dark keeps only tiny LEDs
     const it = H.items, g = (st && st.g) || {};
+    if (st && st.plafond !== false) {
+      R.sprAt(ctx, spr('plafond', 0), 72, 25);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = st.dim ? 0.07 : 0.09;
+      for (const r of [18, 12, 7]) P.circ(90, 38, r, '#fff1c0');
+      ctx.restore();
+    }
+    if (st && st.sconces !== false) {
+      for (const [x, y, soft] of SCONCES) {
+        P.r(x + 2, y + 4, 6, 11, soft ? '#f3f0e8' : '#f5d690');
+        P.r(x + 2, y + 9, 6, 1, '#5a3a20');
+        P.p(x + 5, y + 6, soft ? '#ffffff' : '#fff4cc'); P.p(x + 4, y + 7, soft ? '#ffffff' : '#fff4cc');
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = st && st.dim ? 0.07 : 0.09;
+        for (const r of [14, 9, 5]) P.circ(x + 5, y + 8, r, soft ? '#fff6ea' : '#ffcf7a');
+        ctx.restore();
+      }
+    }
     if (it.router) {
       const [rx, ry] = ROUTER, rk = g.router === undefined ? -1 : g.router;
       for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.floor(t * 14 + i * 3) % 2) : i === 0 || Math.floor(t * (2 + i) + i) % 3; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }

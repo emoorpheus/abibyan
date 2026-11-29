@@ -207,7 +207,10 @@ const HOME = (() => {
   const CEIL_COLS = {
     zal: () => (S().light === false ? '#373a66' : '#eee6d8'),
     kitchen: () => (kitchenLamp === false ? '#353866' : '#ece7e0'),
-    hall: () => (th.sconces === false ? '#0e090a' : '#42281a'),
+    hall: () => {
+      const m = roomLightMode('hall');
+      return m === 'dark' ? '#0e090a' : m === 'dim' ? '#20130f' : '#42281a';
+    },
     bath: () => {
       const m = roomLightMode('bath');
       return m === 'dark' ? '#373b6c' : m === 'dim' ? '#7c7d9c' : '#e8e4de';
@@ -244,9 +247,12 @@ const HOME = (() => {
         ? { rgb: '26,34,52', pill: 'rgba(36,48,70,.84)', ceil: '#253147', hdr: '#212c40', topA: 0.64 }
         : { rgb: '44,58,74', pill: 'rgba(56,74,94,.82)', ceil: '#3c4c5d', hdr: '#344252', topA: 0.60 };
     },
-    hall: () => (th.sconces === false
-      ? { rgb: '14,9,10', pill: 'rgba(20,14,18,.86)', ceil: '#0e090a', hdr: '#0e090a', topA: 0.72 }
-      : { rgb: '62,36,22', pill: 'rgba(48,26,16,.80)', ceil: '#3e2416', hdr: '#382014', topA: 0.16 }),
+    hall: () => {
+      const m = roomLightMode('hall');
+      if (m === 'dark') return { rgb: '14,9,10', pill: 'rgba(20,14,18,.86)', ceil: '#0e090a', hdr: '#0e090a', topA: 0.72 };
+      if (m === 'dim') return { rgb: '32,19,15', pill: 'rgba(30,18,16,.84)', ceil: '#20130f', hdr: '#1c110d', topA: 0.56 };
+      return { rgb: '62,36,22', pill: 'rgba(48,26,16,.80)', ceil: '#3e2416', hdr: '#382014', topA: 0.16 };
+    },
     balcony: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
@@ -522,7 +528,7 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
+    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
     if (pad > 0 && room === 'balcony') {
       for (let yy = -pad; yy < 0; yy++) c.drawImage(off, 0, ty + 14 + (((yy % 7) + 7) % 7), RW, 1, 0, yy, RW, 1);
     }
@@ -554,7 +560,7 @@ const HOME = (() => {
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     const lMode = roomLightMode(room);
     ROOMS.ambient(c, room, lMode === 'lit', roomH, -pad);
-    if (lMode !== 'lit') ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, bathLight, sconces: th.sconces, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, dim: lMode === 'dim' });
+    if (lMode !== 'lit') ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, dim: lMode === 'dim' });
     if (lMode === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
@@ -728,11 +734,16 @@ const HOME = (() => {
 
   let kitchenLamp = true, bathLight = true;
   // ---------- live things: kettle, microwave, balcony table lamp, hall sconces (kitchenLamp & bathLight track room lights) ----------
-  const th = { kettle: null, micro: null, balLamp: null, sconces: true, radio: null };
+  const th = { kettle: null, micro: null, balLamp: null, sconces: true, plafond: true, radio: null };
   function roomLightMode(r = room) {
     if (r === 'zal') return S().light === false ? 'dark' : 'lit';
     if (r === 'kitchen') return kitchenLamp === false ? 'dark' : 'lit';
-    if (r === 'hall') return th.sconces === false ? 'dark' : 'lit';
+    if (r === 'hall') {
+      const scOn = th.sconces !== false, plOn = th.plafond !== false;
+      if (scOn && plOn) return 'lit';
+      if (!scOn && !plOn) return 'dark';
+      return 'dim';
+    }
     if (r === 'bath') {
       const topOn = bathLight !== false;
       const sinkOn = typeof GAGS !== 'undefined' && GAGS.view ? GAGS.view().bsc !== false : true;
@@ -762,7 +773,7 @@ const HOME = (() => {
     const k = th.kettle; if (k) { k.t += dt; if (k.ph === 'boil' && k.t >= 5) { th.kettle = { ph: 'steam', t: 0 }; AUDIO.play('switch'); if (room === 'kitchen' && !busy()) face('happy', 'smile', 1.2); } else if (k.ph === 'steam' && k.t >= 4.5) th.kettle = null; }
     const m = th.micro; if (m) { m.t += dt; if (m.ph === 'run' && m.t >= 4) { th.micro = { ph: 'ding', t: 0 }; AUDIO.play('ding'); if (room === 'kitchen' && !busy()) { hop(40); face('happy', 'smile', 1); } } else if (m.ph === 'ding' && m.t >= 1.6) th.micro = null; }
   }
-  function things() { return { kettle: th.kettle ? th.kettle.ph : 'off', micro: th.micro ? th.micro.ph : 'off', lamp: balLampOn(), radio: th.radio ? 'on' : 'off', guitar: guitarCase(), bag: bagDx() || (trip && trip.kind === 'guitar' && trip.baby && trip.shake > 0) ? 'shake' : 'still', soundbar: sbOn() ? 'on' : 'off', tvGame: tvGame(), sconces: th.sconces, floorLamp: kitchenLamp, bathLight, fridge: trip && trip.kind === 'fridge' && trip.door > 0.5 ? 'open' : 'closed', chair: chairDx >= CHAIR_DX - 0.5 ? 'pulled' : chairDx <= 0.5 ? 'in' : 'moving', stool, bathStool }; }
+  function things() { return { kettle: th.kettle ? th.kettle.ph : 'off', micro: th.micro ? th.micro.ph : 'off', lamp: balLampOn(), radio: th.radio ? 'on' : 'off', guitar: guitarCase(), bag: bagDx() || (trip && trip.kind === 'guitar' && trip.baby && trip.shake > 0) ? 'shake' : 'still', soundbar: sbOn() ? 'on' : 'off', tvGame: tvGame(), sconces: th.sconces, plafond: th.plafond, floorLamp: kitchenLamp, bathLight, fridge: trip && trip.kind === 'fridge' && trip.door > 0.5 ? 'open' : 'closed', chair: chairDx >= CHAIR_DX - 0.5 ? 'pulled' : chairDx <= 0.5 ? 'in' : 'moving', stool, bathStool }; }
   function kettleTap(r) {
     AUDIO.play('switch'); lookAt(r[0] + r[2] / 2, r[1] + r[3] / 2, 1.6);
     if (th.kettle && th.kettle.ph === 'boil') { th.kettle = null; AUDIO.stop('boil'); return; }
@@ -782,7 +793,7 @@ const HOME = (() => {
   // Round 14b #8: the wooden step stool — 'home' (by the sofa) | 'held' (in his paws) | 'placed' (at the counter, he stands on it to cook)
   // Round 15b #4: the zal radiator knob is high up — he climbs onto the bed's corner: floor in front of the footboard → bed rail → the footboard post; knob = where his paw goes
   const HOP_T = 0.42, KNOB_BED = { foot: [86, 246], hops: [[82, 213], [93, 176]], knob: [112, 161] };
-  let stool = 'home', bathStool = 'home'; const STOOL_TOP = 24, BATH_STOOL_TOP = 16;
+  let stool = 'home', bathStool = 'home'; const STOOL_TOP = 24, BATH_STOOL_TOP = 21;
   let sneaking = false; const sneak = (on) => { sneaking = !!on; }; // Round 15b #3: the heist with Жучок — on tiptoe, paws up, looking around
   let chairDx = 0, chairMv = false; const CHAIR_DX = 9; // the kitchen chair by the fridge: pulled aside while he squeezes past the table
   const TRIPS = {
@@ -1190,11 +1201,12 @@ const HOME = (() => {
     P.r(x + 2, y + 22, 16, 1, D); // the brace
     P.r(x, y, 20, 2, L); P.r(x, y + 2, 20, 3, W); P.r(x, y + 5, 20, 1, D); P.r(x + 7, y + 3, 6, 1, DD); P.p(x, y, W); P.p(x + 19, y, W); // the top, the hand hole
   }
-  function bathStoolArt(P, cx, by) { // compact bathroom step-stool: white molded body, teal non-slip pad, chrome legs
-    const x = Math.round(cx) - 9, y = Math.round(by) - 18, WH = '#f4f4f2', SH = '#d6d8dc', CH = '#9aa2ac', PAD = '#6d869e', PAD_L = '#96b2cc';
-    for (let j = 5; j < 18; j++) { const o = j >= 11 ? 1 : 0; P.r(x + 3 + o, y + j, 2, 1, CH); P.r(x + 13 - o, y + j, 2, 1, CH); }
-    for (let j = 4; j < 18; j++) { const o = j >= 11 ? 1 : 0; P.r(x + 1 - o, y + j, 2, 1, WH); P.r(x + 15 + o, y + j, 2, 1, SH); }
-    P.r(x + 2, y + 10, 14, 2, SH); P.r(x + 2, y + 12, 14, 1, CH);
+  function bathStoolArt(P, cx, by) { // compact taller bathroom step-stool: white molded body, teal non-slip pad, two rungs, chrome legs
+    const x = Math.round(cx) - 9, y = Math.round(by) - 23, WH = '#f4f4f2', SH = '#d6d8dc', CH = '#9aa2ac', PAD = '#6d869e', PAD_L = '#96b2cc';
+    for (let j = 5; j < 23; j++) { const o = j >= 14 ? 1 : 0; P.r(x + 3 + o, y + j, 2, 1, CH); P.r(x + 13 - o, y + j, 2, 1, CH); }
+    for (let j = 4; j < 23; j++) { const o = j >= 14 ? 1 : 0; P.r(x + 1 - o, y + j, 2, 1, WH); P.r(x + 15 + o, y + j, 2, 1, SH); }
+    P.r(x + 2, y + 12, 14, 2, WH); P.r(x + 2, y + 14, 14, 1, CH);
+    P.r(x + 2, y + 19, 14, 1, CH);
     P.r(x, y + 1, 18, 3, WH); P.r(x, y + 4, 18, 1, SH);
     P.r(x + 2, y, 14, 2, PAD); P.r(x + 3, y, 12, 1, PAD_L);
     for (let px = x + 4; px <= x + 13; px += 3) P.p(px, y + 1, '#587088');
@@ -1214,7 +1226,7 @@ const HOME = (() => {
       if (stool !== 'held') P.shadow(q[0], q[1], 12, 2, 0.25); stoolArt(P, q[0], q[1]);
     } else if (room === 'bath') {
       const sp = ROOMS.spots('bath', S().home.items) || {}, st = sp.bathStool, at = sp.bathStoolAt; if (!st) return;
-      const q = stoolPosFor(bathStool, [st[0] + st[2] / 2, st[1] + st[3]], at && [at[0], at[1]], 18, true); if (!q) return;
+      const q = stoolPosFor(bathStool, [st[0] + st[2] / 2, st[1] + st[3]], at && [at[0], at[1]], 23, true); if (!q) return;
       const isFront = bathStool === 'held' || (bathStool === 'home' && mk.y < q[1]); if (isFront !== front) return;
       if (bathStool !== 'held') P.shadow(q[0], q[1], 10, 2, 0.24); bathStoolArt(P, q[0], q[1]);
     }
@@ -1403,7 +1415,7 @@ const HOME = (() => {
     if (room === 'hall') {
       const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
       if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); } };
-      return H(sp.plafond, () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); })
+      return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; updateCeilColor(room); })
         || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') tripOpen(); else tripStart('wardrobe'); })
         || H(sp.mirror, () => tripStart('mirror'));
     }
