@@ -28,10 +28,10 @@ REFS = [os.path.join(ROOT, 'assets', 'voice_src', 'v%d.ogg' % i) for i in (2, 3,
 SR = 48000
 WDUR = 0.85  # words / syllables slightly unhurried for clear gluing
 N_WORDS = 1700
-# v=5: brighter pitched & "bratty" cartoon monkey voice (with AUDIO TTS_UP=1.06 => live F0 ~650Hz), crisp nasal mid edge, zero explosive sibilants, 48k/32k MP3
-P = dict(f0t=612.0, rng=0.64, fs=1.66, fs_u=1.28, dur=0.95, spk='xenia', v=5)
-BR_LINE, BR_WORD = '48k', '32k'
-CUT = {'48k': 10500, '40k': 10500, '32k': 9500, '24k': 9200}
+# v=6: pitched (+0.9 st vs v73) & "bratty" nasal cartoon monkey voice (live F0 ~660 Hz with TTS_UP=1.07), crystal-clear vowel body, lookahead plosive/sibilant control, compact 32k/24k MP3
+P = dict(f0t=616.0, rng=0.56, fs=1.65, fs_u=1.24, dur=0.95, spk='xenia', v=6)
+BR_LINE, BR_WORD = '32k', '24k'
+CUT = {'48k': 10500, '40k': 10500, '32k': 10200, '24k': 9400}  # crisp formant cutoff matched to mono voice bitrates
 os.makedirs(CACHE, exist_ok=True)
 
 # ---------------------------------------------------------------- text helpers (keep in sync with audio.js norm())
@@ -97,18 +97,23 @@ def world_xf(x, sr=SR, f0t=None, rng=None, fs=None, dur=None, fp=4.0):
     f0, t = pw.dio(x, sr, f0_floor=70, f0_ceil=700, frame_period=fp); f0 = pw.stonemask(x, f0, t, sr)
     sp = pw.cheaptrick(x, f0, t, sr); ap = pw.d4c(x, f0, t, sr)
     v = f0 > 0
-    med = 216.0  # true xenia median so target F0 (~612 Hz, live ~650 Hz) lands accurately
-    f0n = np.where(v, f0t * (f0 / med) ** rng, 0.0)
+    med = 216.0  # true xenia median so target F0 (~616 Hz, live ~660 Hz) lands accurately
+    ratio = np.where(v, f0 / med, 1.0)
+    # Soft-compress >1.2x upward spikes so pitch stays expressive & pitched without thin >780Hz vowel breakup
+    ratio = np.where(ratio > 1.0, 1.0 + (ratio - 1.0) / (1.0 + 0.30 * (ratio - 1.0)), ratio)
+    f0n = np.where(v, f0t * (ratio ** rng), 0.0)
     vm = gaussian_filter1d(v.astype(np.float64), sigma=2.5)
-    nb = sp.shape[1]; k = np.arange(nb, dtype=np.float64); fr_bins = np.linspace(0, sr / 2, nb); hi_mask = fr_bins > 3800
+    nb = sp.shape[1]; k = np.arange(nb, dtype=np.float64); fr_bins = np.linspace(0, sr / 2, nb)
+    lo_ap = (fr_bins >= 900) & (fr_bins <= 4200); hi_ap = fr_bins > 4200
     lsp = np.log(sp + 1e-16); spn = np.empty_like(sp); apn = np.empty_like(ap)
     for i in range(sp.shape[0]):
         fi = fs_u + (fs - fs_u) * vm[i]
         src = k / fi
         spn[i] = np.exp(np.interp(src, k, lsp[i]))
         ap_row = np.interp(src, k, ap[i])
-        ap_row[hi_mask] *= (1.0 - (1.0 - vm[i]) * 0.18)
-        apn[i] = np.clip(ap_row, 0.0, 0.999)
+        ap_row[lo_ap] *= (0.72 + 0.28 * vm[i])
+        ap_row[hi_ap] *= (0.75 + 0.15 * vm[i])
+        apn[i] = np.clip(ap_row, 0.0, 0.995)
     if dur != 1.0:
         n = sp.shape[0]; m = max(2, int(round(n * dur))); pos = np.linspace(0, n - 1, m)
         i0 = np.floor(pos).astype(int); i1 = np.minimum(i0 + 1, n - 1); w = (pos - i0)[:, None]
@@ -133,12 +138,16 @@ def _smooth_env(sig, att_ms, rel_ms, la_ms=2.0, sr=SR):
 
 def dyn_deess(y, ref_rms, sr=SR):
     if len(y) < 64: return y
-    # Dedicated lookahead de-esser strictly > 3.75 kHz so crisp 1-3.4 kHz nasal character stays 100% open while explosive ш/щ/ч bursts are tamed
-    band_sib = sosfiltfilt(butter(4, [3750, 10500], btype='bandpass', fs=sr, output='sos'), y)
-    rest = y - band_sib
-    es = _smooth_env(band_sib, 0.5, 22.0, 2.2, sr)
-    gs = np.maximum(0.22, np.maximum(1.0, es / (ref_rms * 0.42 + 1e-9)) ** (-0.82))
-    return rest + band_sib * gs
+    # Multi-band lookahead plosive (1100-4000 Hz) + sibilant (4000-10200 Hz) burst control:
+    # tames п/т/к/б/д/ч and ш/щ/ч cracks before vowel normalization while keeping steady vowels bright & readable
+    band_plos = sosfiltfilt(butter(4, [1100, 4000], btype='bandpass', fs=sr, output='sos'), y)
+    band_sib = sosfiltfilt(butter(4, [4000, 10200], btype='bandpass', fs=sr, output='sos'), y)
+    rest = y - band_plos - band_sib
+    ep_mid = _smooth_env(band_plos, 0.3, 12.0, 2.5, sr)
+    gp_mid = np.maximum(0.24, np.maximum(1.0, ep_mid / (ref_rms * 1.15 + 1e-9)) ** (-0.78))
+    ep_sib = _smooth_env(band_sib, 0.3, 15.0, 2.5, sr)
+    gp_sib = np.maximum(0.20, np.maximum(1.0, ep_sib / (ref_rms * 0.42 + 1e-9)) ** (-0.82))
+    return rest + band_plos * gp_mid + band_sib * gp_sib
 
 def ltas(x, sr, n=2048, hop=512):
     w = np.hanning(n); fr = []; pk = np.abs(x).max() + 1e-9
@@ -166,61 +175,68 @@ def load_refs():
     return np.concatenate(xs)
 
 def design_eq(tts_corpus, ntaps=1023, clamp=12):
-    # Matches reference tonal character + nasal cartoon monkey edge (dry <540Hz, crisp nasal 1.1-2.8kHz, controlled >4.1kHz)
+    # Matches reference tonal character + cheeky nasal cartoon monkey bite without scooping vowel core
     ref = load_refs()
     fr, Pr = ltas(ref, SR); ft, Pt = ltas(tts_corpus, SR)
     d = 10 * np.log10(smooth_oct(fr, Pr) + 1e-20) - 10 * np.log10(smooth_oct(ft, Pt) + 1e-20)
-    band = (ft > 500) & (ft < 4000); d -= d[band].mean()
-    # Target bratty/nasal contour anchored to measurement
-    f_pts = np.array([0, 200, 360, 540, 760, 1080, 1420, 1950, 2600, 3250, 4100, 5500, 7800, 10000, 24000], dtype=float)
-    d_pts = np.array([-40,-24,-13, -6, -3.5, +2.0, +6.2, +5.2, +4.2, +1.0, -1.2, -3.2, -5.0, -12.0, -40], dtype=float)
+    band = (ft > 450) & (ft < 3800); d -= d[band].mean()
+    f_pts = np.array([0, 200, 340, 520, 760, 1020, 1380, 1850, 2350, 3050, 3900, 5500, 7800, 10000, 24000], dtype=float)
+    d_pts = np.array([-42, -24, -10, -2.2, -1.6, +2.0, +5.2, +4.8, +3.0, -0.2, -2.0, -4.0, -6.2, -13.5, -42], dtype=float)
     d_bias = np.interp(ft, f_pts, d_pts)
-    d = 0.25 * np.clip(d, -10, 6) + 0.75 * d_bias
-    d[ft >= 3900] = np.minimum(d[ft >= 3900], d_bias[ft >= 3900])
+    d = 0.18 * np.clip(d, -8, 5) + 0.82 * d_bias
+    d[ft >= 3200] = np.minimum(d[ft >= 3200], d_bias[ft >= 3200])
     d[ft < 240] = np.minimum(d[ft < 240], -24)
     g = np.where(ft > 0, 10 ** (d / 20), 0.0)
     return firwin2(ntaps, ft / (SR / 2), g)
 
 def finish(y, h, sr=SR):
     if len(y) > 48:
-        y = sosfiltfilt(butter(4, 240, btype='highpass', fs=sr, output='sos'), y)
+        y = sosfiltfilt(butter(4, 220, btype='highpass', fs=sr, output='sos'), y)
     y = fftconvolve(y, h, mode='same')
     win = int(0.01 * sr); n = len(y) // win
     if n < 3: return y
-    r = np.sqrt((y[:n * win].reshape(n, win) ** 2).mean(1) + 1e-12); pk = r.max()
-    on = r > pk * 10 ** (-38 / 20)
+    # Median-referenced gate & trim so plosive peaks never chop soft consonant onsets
+    r = np.sqrt((y[:n * win].reshape(n, win) ** 2).mean(1) + 1e-12)
+    on_med = float(np.median(r[r > r.max() * 0.05])) if np.any(r > r.max() * 0.05) else float(r.max())
+    on = r > on_med * 10 ** (-30 / 20)
     idx = np.where(on)[0]
-    a = max(0, idx[0] - 2) * win if len(idx) else 0; b = min(len(y), (idx[-1] + 3) * win) if len(idx) else len(y)
-    g = np.clip((20 * np.log10(r / pk) + 48) / 10, 0, 1); g = np.repeat(g, win); g = np.concatenate([g, np.full(len(y) - len(g), g[-1])])
+    a = max(0, idx[0] - 3) * win if len(idx) else 0; b = min(len(y), (idx[-1] + 4) * win) if len(idx) else len(y)
+    g = np.clip((20 * np.log10(r / (on_med + 1e-12)) + 36) / 8, 0, 1); g = np.repeat(g, win); g = np.concatenate([g, np.full(len(y) - len(g), g[-1])])
     g = np.convolve(g, np.ones(win) / win, mode='same'); y = y * g
     y = y[a:b]
     if len(y) < 3000:
         y = np.concatenate([y, np.zeros(3000 - len(y))])
-    # Voiced nasal/reedy cartoon monkey texture ("противность") strictly in 950-2900 Hz after noise-gating
-    if len(y) > 64:
-        mid = sosfiltfilt(butter(2, [950, 2900], btype='bandpass', fs=sr, output='sos'), y)
-        pk_m = float(np.abs(mid).max()) + 1e-9
-        drive = mid / (pk_m * 0.22 + 1e-9)
-        edge = np.tanh(drive + 0.22 * (drive ** 2)) - 0.14 * drive
-        y = y + 0.17 * edge * (pk_m * 0.22)
     n2 = len(y) // win
     r2 = np.sqrt((y[:n2 * win].reshape(n2, win) ** 2).mean(1) + 1e-12)
-    on2 = r2 > r2.max() * 10 ** (-26 / 20)
+    on2 = r2 > r2.max() * 10 ** (-24 / 20)
     act_rms = float(np.median(r2[on2])) if on2.any() else float(np.sqrt((y ** 2).mean()))
+    # Cheeky nasal cartoon edge strictly on steady low-crest voiced vowels (zero transient/plosive splatter!)
+    if len(y) > 64:
+        mid_v = sosfiltfilt(butter(2, [850, 2200], btype='bandpass', fs=sr, output='sos'), y)
+        e_fast = _smooth_env(y, 1.0, 12.0, 2.0, sr)
+        steady = np.clip(1.9 - e_fast / (act_rms * 1.45 + 1e-9), 0.0, 1.0)
+        drive = np.clip(mid_v / (act_rms * 0.85 + 1e-9), -1.8, 1.8)
+        edge = (np.tanh(drive * 1.35 + 0.10 * (drive ** 2)) - 0.80 * drive) * (act_rms * 0.85)
+        y = y + 0.17 * steady * edge
     y = dyn_deess(y, act_rms, sr)
-    ef = _smooth_env(y, 5.0, 50.0, 1.0, sr)
-    thr_c = act_rms * 1.75
-    y = y * np.where(ef > thr_c, (ef / (thr_c + 1e-9)) ** (-0.28), 1.0)
     if len(y) > 48:
-        y = sosfiltfilt(butter(4, 9600, btype='lowpass', fs=sr, output='sos'), y)
+        y = sosfiltfilt(butter(4, 9400, btype='lowpass', fs=sr, output='sos'), y)
+    # Gentle syllable leveler
+    ef = _smooth_env(y, 6.0, 40.0, 1.5, sr)
     n3 = len(y) // win
     r3 = np.sqrt((y[:n3 * win].reshape(n3, win) ** 2).mean(1) + 1e-12)
-    on3 = r3 > r3.max() * 10 ** (-26 / 20)
-    act = float(r3[on3].mean()) if on3.any() else float(np.sqrt((y ** 2).mean()))
-    y = y * (10 ** (-16.0 / 20) / (act + 1e-9))
-    ep = _smooth_env(y, 0.3, 25.0, 2.2, sr)
-    y = y * np.minimum(1.0, 0.80 / (ep + 1e-9))
-    y = np.tanh(y / 0.88) * 0.88
+    on3 = r3 > r3.max() * 10 ** (-24 / 20)
+    act_med = float(np.median(r3[on3])) if on3.any() else float(np.sqrt((y ** 2).mean()))
+    thr_c = act_med * 1.55
+    y = y * np.where(ef > thr_c, (ef / (thr_c + 1e-9)) ** (-0.42), 1.0)
+    # Normalize strictly by active voiced median RMS (-15.1 dBFS ~ 0.175) so short & long lines match evenly!
+    r4 = np.sqrt((y[:n3 * win].reshape(n3, win) ** 2).mean(1) + 1e-12)
+    on4 = r4 > r4.max() * 10 ** (-18 / 20)
+    v_med = float(np.median(r4[on4])) if on4.any() else float(np.sqrt((y ** 2).mean()))
+    y = y * (0.175 / (v_med + 1e-9))
+    ep = _smooth_env(y, 0.2, 12.0, 2.2, sr)
+    y = y * np.minimum(1.0, 0.72 / (ep + 1e-9))
+    y = np.tanh(y / 0.84) * 0.84
     fi = min(len(y) // 4, int(0.006 * sr)); fo = min(len(y) // 4, int(0.008 * sr))
     if fi: y[:fi] *= np.linspace(0, 1, fi)
     if fo: y[-fo:] *= np.linspace(1, 0, fo)

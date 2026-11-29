@@ -99,7 +99,7 @@ const AUDIO = (() => {
         flushWake();
       }
       if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
-      if (voxG) voxG.gain.value = st.sfx ? 0.68 : 0;
+      if (voxG) voxG.gain.value = st.sfx ? 0.72 : 0;
       if (musG) {
         const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
         try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
@@ -125,9 +125,9 @@ const AUDIO = (() => {
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
     sfxG = ac.createGain(); sfxG.gain.value = st.sfx ? 0.55 : 0; sfxG.connect(comp);
     const voxComp = ac.createDynamicsCompressor();
-    voxComp.threshold.value = -13; voxComp.knee.value = 10; voxComp.ratio.value = 2.2; voxComp.attack.value = 0.004; voxComp.release.value = 0.070;
+    voxComp.threshold.value = -10; voxComp.knee.value = 8; voxComp.ratio.value = 1.5; voxComp.attack.value = 0.001; voxComp.release.value = 0.035;
     voxComp.connect(comp);
-    voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.68 : 0; voxG.connect(voxComp);
+    voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.72 : 0; voxG.connect(voxComp);
     musG = ac.createGain(); musG.gain.value = st.music ? 0.16 : 0; musG.connect(comp);
     const sr = ac.sampleRate || 44100;
     noiseBuf = ac.createBuffer(1, sr, sr);
@@ -191,7 +191,7 @@ const AUDIO = (() => {
       flushWake();
     }
     if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
-    if (voxG) voxG.gain.value = st.sfx ? 0.68 : 0;
+    if (voxG) voxG.gain.value = st.sfx ? 0.72 : 0;
     if (musG) {
       const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
       try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
@@ -498,7 +498,7 @@ const AUDIO = (() => {
     }
   }
   // Pure neural monkey voice (Silero TTS -> WORLD -> EQ matched to assets/voice_src)
-  const TTS_UP = 1.06, WHINE = 'э-э-э-э-э';
+  const TTS_UP = 1.07, WHINE = 'э-э-э-э-э';
   const normT = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\- ]+/g, ' ').replace(/(^|\s)-+|-+(\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   function b2u(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   // decoded clip (LRU cache): {buf, off = first audible sample (skips the mp3 decoder delay), env = 25 ms loudness 0..1}
@@ -519,11 +519,11 @@ const AUDIO = (() => {
   }
   function prep(buf) {
     const d = buf.getChannelData(0), sr = buf.sampleRate; let mx = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > mx) mx = a; }
-    let i0 = 0; const th = Math.max(0.003, mx * 0.02); while (i0 < d.length && Math.abs(d[i0]) < th) i0++;
+    let i0 = 0; const th = Math.max(0.002, mx * 0.012); while (i0 < d.length && Math.abs(d[i0]) < th) i0++;
     const W = Math.round(sr * 0.025), n = Math.max(1, Math.ceil((d.length - i0) / W)), env = new Float32Array(n); let em = 1e-4;
     for (let j = 0; j < n; j++) { let q = 0; const a = i0 + j * W, b = Math.min(d.length, a + W); for (let x = a; x < b; x++) q += d[x] * d[x]; env[j] = Math.sqrt(q / Math.max(1, b - a)); if (env[j] > em) em = env[j]; }
     for (let j = 0; j < n; j++) env[j] = Math.min(1, env[j] / em * 1.3);
-    const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.003));
+    const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.005));
     return { buf, off: safeOff, env };
   }
   // play a decoded clip at a pitch/speed rate (optional glide to rate*glide); returns wall-clock seconds
@@ -535,7 +535,7 @@ const AUDIO = (() => {
       src.playbackRate.setValueAtTime(rate, tStart);
       if (gl !== 1) src.playbackRate.linearRampToValueAtTime(rate * gl, tEnd);
     } catch (e) { try { src.playbackRate.value = rate; } catch (e2) {} }
-    const g = ac.createGain(), v = 0.82 * (o.vol || 1), fa = Math.min(o.cut ? 0.02 : 0.008, wall / 3);
+    const g = ac.createGain(), v = 0.84 * (o.vol || 1), fa = Math.min(o.cut ? 0.02 : 0.008, wall / 3);
     const attackEnd = tStart + Math.min(0.008, wall * 0.25), fadeStart = Math.max(attackEnd, tEnd - fa);
     try {
       g.gain.setValueAtTime(0.0001, tStart);
@@ -544,11 +544,11 @@ const AUDIO = (() => {
       g.gain.linearRampToValueAtTime(0.0001, tEnd);
     } catch (e) { try { g.gain.value = v; } catch (e2) {} }
     let node = src; const via = (type, f, q, gain) => { try { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; node.connect(b); node = b; } catch (e) {} };
-    via('highpass', 240, 0.707);
-    via('peaking', 580, 1.1, -2.0);
-    via('peaking', 1650, 1.1, 2.5);
-    via('peaking', 5200, 1.5, -3.5);
-    via('lowpass', o.lp || 8400, 0.707);
+    via('highpass', 220, 0.707);
+    via('peaking', 540, 1.1, -1.2);
+    via('peaking', 1500, 1.0, 1.6);
+    via('peaking', 4900, 1.5, -2.5);
+    via('lowpass', o.lp || 8500, 0.707);
     const targetBus = voxG || sfxG || master;
     node.connect(g);
     if (targetBus) g.connect(targetBus);
@@ -798,7 +798,7 @@ const AUDIO = (() => {
     return { start() { if (!ac) return; if (timer) clearInterval(timer); next = ac.currentTime + 0.05; timer = setInterval(sched, 50); }, stop() { if (timer) clearInterval(timer); timer = null; }, running: () => !!timer, track, get id() { return cur; }, log };
   })();
   function track(id) { if (!ac && st.music) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
-  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.68 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
+  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.72 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
   let duckF = false, quietF = false;
   function duck(on) { duckF = !!on; if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + (on ? 0.08 : 0.3)); } catch (e) { musG.gain.value = v; } } }
   function quiet(on) { quietF = !!on; if (on) stop('hbd'); if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + 0.08); } catch (e) { musG.gain.value = v; } } }
