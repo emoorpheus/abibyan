@@ -229,7 +229,7 @@ const BATH = (() => {
   function spots(it) {
     return { catrug: CATRUG.slice(), shower: [CAB[0], CAB[1], CAB[2], 150], head: HEAD.slice(), mirror: MIR.slice(), sink: VAN.slice(), toilet: WC.slice(), sponge: SPONGE.slice(), duck: [CAB[0] + 8, CAB[1] + 150, 18, 15],
       washer: it.washer ? WASH.slice() : null, porthole: it.washer ? PORT.slice() : null, faucet: [148, 158, 16, 16], rail: RAIL.slice(), aid: [8, 44, 20, 18], fern: it.fern ? [146, 240, 34, 50] : null, fresco: [0, 0, 180, 27], bathmat: it.bathmat ? [64, 236, 52, 18] : null,
-      bathStool: [110, 214, 20, 22], bathStoolAt: [152, 232],
+      bathStool: [110, 211, 20, 25], bathStoolAt: [152, 232],
       topSconces: TOP_SCX.map((x) => [x - 2, TOP_SCY - 2, 12, 20]), light: [TOP_SCX[1] - 2, TOP_SCY - 2, 12, 20], ceilingLight: [TOP_SCX[0] - 2, TOP_SCY - 2, 12, 20],
       sconceL: [SCX[0], MIR[1] + 8, 8, 16], sconceR: [SCX[1], MIR[1] + 8, 8, 16],
       kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
