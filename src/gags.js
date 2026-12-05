@@ -31,7 +31,7 @@ const GAGS = (() => {
   // ---------- what the rooms draw ----------
   const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, clock: -1, gondola: -1, chair: 0,
     wash: null, sinkWash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
-    curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, vac: { x: 160, y: 234, on: false, t: 0 },
+    curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, fmouse: -1, vac: { x: 160, y: 234, on: false, t: 0 },
     knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, w: 0, n: 0, nT: 0, puff: 0 } }; // Round 10 #5: the radiator's right valve knob
   const anim = {}; // id → { t, dur } one-shot timelines (k = t / dur)
   const play = (id, dur) => { anim[id] = { t: 0, dur }; };
@@ -474,11 +474,13 @@ const GAGS = (() => {
     vacGo(false);
   }
   function vacGo(ride) { // the drive itself; ride: he is standing on top
-    vac = { i: 0, x: VAC_PATH[0][0], y: VAC_PATH[0][1], t: 0, hop: !!ride, ride: !!ride, dx: 0 }; sfx('vacuum'); later(0.3, () => line(ride ? 'g_vacRide' : 'g_vacuum', 'happy'));
+    const isMijia = S().home.items.vacuum === 'mijia';
+    vac = { i: 0, x: VAC_PATH[0][0], y: VAC_PATH[0][1], t: 0, hop: !!ride, ride: !!ride, dx: 0 }; sfx('vacuum'); later(0.3, () => line(ride ? 'g_vacRide' : (isMijia ? 'g_vacMijia' : 'g_vacuum'), 'happy'));
   }
   function vacTick(dt) {
     const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; return; }
-    v.t += dt; let step = VAC_V * dt; const x0 = v.x;
+    const spd = S().home.items.vacuum === 'mijia' ? 64 : VAC_V;
+    v.t += dt; let step = spd * dt; const x0 = v.x;
     while (step > 0 && v.i < VAC_PATH.length - 1) { const [tx, ty] = VAC_PATH[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy); if (d <= step) { v.x = tx; v.y = ty; v.i++; step -= d; } else { v.x += dx / d * step; v.y += dy / d * step; step = 0; } }
     if (Math.abs(v.x - x0) > 1e-3) v.dx = Math.sign(v.x - x0);
     const mk = HOME.mk; // it drives right under his feet: he hops over it
@@ -488,10 +490,25 @@ const GAGS = (() => {
     if (v.i >= VAC_PATH.length - 1) { vac = null; AUDIO.stop('vacuum'); sfx('beep'); }
   }
   function drawVac(c, P, layer) { // the round robot vacuum (28 px): behind him while it is further back or he rides it, in front of him when it is nearer
-    if (HOME.room !== 'hall' || !S().home.items.vacuum) return; const o = V.vac, tr = HOME.trip, on = !!(tr && tr.kind === 'vac' && tr.ph !== 'go'), front = !on && o.y > HOME.mk.y; if ((layer === 'top') !== front) return; // Round 9 #2: bought
-    vacBody(P, Math.round(o.x), Math.round(o.y), o.on, Math.floor(o.t * 16) % 2);
+    const vMode = S().home.items.vacuum;
+    if (HOME.room !== 'hall' || !vMode || vMode === 'none') return; const o = V.vac, tr = HOME.trip, on = !!(tr && tr.kind === 'vac' && tr.ph !== 'go'), front = !on && o.y > HOME.mk.y; if ((layer === 'top') !== front) return;
+    vacBody(P, Math.round(o.x), Math.round(o.y), o.on, Math.floor(o.t * 16) % 2, vMode === 'mijia');
   }
-  function vacBody(P, x, y, on, f) {
+  function vacBody(P, x, y, on, f, isMijia) {
+    if (isMijia) {
+      // Low-profile matte charcoal/slate Xiaomi Mijia Pro robot without tall turret, with glowing cyan arc LED & brass front contacts
+      P.shadow(x, y + 3, 16, 3, 0.34);
+      P.ell(x, y, 14, 4.6, '#14161b'); P.ell(x, y - 2, 14, 4.2, '#252830'); P.ell(x, y - 3, 13, 3.8, '#323640');
+      P.ell(x - 1, y - 3.5, 9, 2.2, '#414652'); P.r(x - 13, y - 1, 26, 1, '#4c525f'); P.r(x - 10, y + 1, 20, 1, '#1c1e24');
+      P.r(x - 2, y - 5, 5, 1, on ? (f ? '#6cf0ff' : '#28b8e0') : '#4ee8ff'); // cyan ring LED bar
+      P.p(x + 4, y - 4, on ? '#4ee8ff' : '#2aa8cc');
+      P.p(x - 2, y + 1, '#d4b46a'); P.p(x + 1, y + 1, '#d4b46a'); // brass charging contacts
+      if (on) {
+        for (const sx of [-12, 12]) { P.p(x + sx + (f ? 1 : -1), y + 3, '#d8dde4'); P.p(x + sx, y + 4 - f, '#9aa4b2'); }
+        if (f) for (let i = 0; i < 2; i++) P.p(x + Math.round(rnd(-15, 15)), y + 4, '#c8bca8');
+      }
+      return;
+    }
     P.shadow(x, y + 3, 16, 3, 0.32); P.ell(x, y, 14, 5, '#141518'); P.ell(x, y - 2, 14, 4.6, '#2a2c31'); P.ell(x, y - 3, 13, 4.2, '#383b42');
     P.ell(x - 3, y - 4, 7, 1.8, '#4a4e57'); P.r(x - 13, y - 1, 26, 1, '#55585f'); P.r(x - 11, y + 1, 22, 1, '#202125');
     P.r(x - 3, y - 8, 7, 3, '#1f2025'); P.r(x - 2, y - 8, 5, 1, '#5d6068'); P.p(x + 3, y - 7, '#2c2e33'); // the lidar turret
@@ -532,13 +549,14 @@ const GAGS = (() => {
       ['rack', (sp) => (V.rack.fall > 0.5 ? [24, 214, 62, 26] : sp.rack), () => rackTap(), 1], // before the wardrobe (it leans on it)
       ['plafond', (sp) => sp.plafond, () => { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }],
       ['router', (sp) => sp.router, (sp) => { if (ak('router') >= 0) return; play('router', 2.8); sfx('beep'); later(0.5, () => sfx('modem')); later(0.6, () => line('g_router', 'happy')); HOME.lookAt(C(sp.router)[0], C(sp.router)[1], 2.5); }],
-      ['linux', (sp) => sp.linux, (sp) => { if (ak('linux') >= 0) return; play('linux', 3); sfx('boot'); later(0.6, () => line('g_linux', 'happy')); HOME.lookAt(C(sp.linux)[0], C(sp.linux)[1], 2.5); }],
+      ['linux', (sp) => sp.linux, (sp) => { if (ak('linux') >= 0) return; const isMini = S().home.items.linux === 'minipc'; play('linux', 3); sfx('boot'); later(0.6, () => line(isMini ? 'g_minipc' : 'g_linux', 'happy')); HOME.lookAt(C(sp.linux)[0], C(sp.linux)[1], 2.5); }],
       ['hornet', (sp) => sp.hornet, (sp, it, x) => figTap(1, x)], // Round 8: the two Hornets by the router («Шоу!»)
       ['toys', (sp) => sp.toys, (sp, it, x) => figTap(2, x)],
       ['figs', (sp) => sp.figs, (sp, it, x) => figTap(4, x)],
       ['vacuum', (sp) => (vac ? [V.vac.x - 15, V.vac.y - 9, 30, 14] : sp.vacuum), () => vacTap()],
     ],
     kitchen: [
+      ['fridgeMouse', (sp) => (HOME.fridgeOpen ? [sp.fridge[0], sp.fridge[1], 22, 26] : null), () => fmouseTap(), 1],
       ['stove', (sp) => sp.stove, () => stoveTap(), 1],
       ['cactus', (sp, it) => (it.cactus ? sp.cactus : null), (sp) => { sfx('ouch'); const [x, y] = C(sp.cactus); fxs('spark', x, y, { life: 0.4 }); if (!zzz()) { HOME.hop(80); HOME.face('closed', 'frown', 0.9); } line('g_cactus'); }],
       ['clock', (sp, it) => (it.clock ? sp.clock : null), () => { play('clock', 2.6); sfx('ticks'); later(1.3, () => { sfx('cuckoo'); line('g_cuckoo', 'happy'); }); }],
@@ -618,6 +636,14 @@ const GAGS = (() => {
     return null;
   }
 
+  function fmouseTap() {
+    if (ak('fmouse') >= 0) return;
+    play('fmouse', 1.5); sfx('squeak');
+    if (HOME.holdFridge) HOME.holdFridge();
+    if (!zzz()) { HOME.hop(85); HOME.face('wide', 'o', 0.9); HOME.lookAt(147, 178, 1.8); }
+    later(0.25, () => line('g_fridgeMouse', 'happy'));
+  }
+
   // ---------- tick ----------
   function update(dt) {
     t += dt;
@@ -625,7 +651,7 @@ const GAGS = (() => {
     for (const id in anim) { const a = anim[id]; a.t += dt; if (a.t >= a.dur && !a.hold) delete anim[id]; }
     knobTick(dt);
     winTick(dt); cookTick(dt); washTick(dt); sinkWashTick(dt); parcelTick(dt); vacTick(dt); curtainTick(dt);
-    V.fig = anim.fig && figSel ? { id: figSel.id, k: ak('fig') } : null; V.router = ak('router'); V.linux = ak('linux'); V.mask = ak('mask');
+    V.fig = anim.fig && figSel ? { id: figSel.id, k: ak('fig') } : null; V.router = ak('router'); V.linux = ak('linux'); V.mask = ak('mask'); V.fmouse = ak('fmouse');
     if (moth) { moth.t += dt; if (moth.t > 6) moth = null; }
     if (fly) { fly.t += dt; if (fly.t > 5) fly = null; }
     if (plaster > 0) plaster -= dt;
@@ -647,7 +673,7 @@ const GAGS = (() => {
     if (from === 'kitchen' && cook) cookEnd(false);
     if (from === 'zal' && pig) pig = null; if (from === 'hall') { moth = null; if (parcel && parcel.st !== 'wait') parcel = null; frontWant = 0; if (vac) { vac = null; AUDIO.stop('vacuum'); } } if (from === 'balcony') fly = null;
     AUDIO.stop('fry'); AUDIO.stop('gondola'); if (from === 'bath') { AUDIO.stop('wash'); AUDIO.stop('spin'); } // the machine keeps going, quietly
-    for (const id of ['stars', 'cab', 'drawer', 'tap', 'aid', 'frog', 'cat', 'chair', 'ham', 'desk', 'clock', 'gondola', 'wink', 'fig', 'router', 'linux', 'mask']) delete anim[id];
+    for (const id of ['stars', 'cab', 'drawer', 'tap', 'aid', 'frog', 'cat', 'chair', 'ham', 'desk', 'clock', 'gondola', 'wink', 'fig', 'router', 'linux', 'mask', 'fmouse']) delete anim[id];
   }
   function draw(c, P, layer) {
     const r = HOME.room;
@@ -669,6 +695,6 @@ const GAGS = (() => {
   return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, washTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
     _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
-      curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },
+      curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },
     _force: (o) => Object.assign(force, o), get t() { return t; } };
 })();

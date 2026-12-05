@@ -183,10 +183,30 @@ const HALL = (() => {
     if (it.router) for (let y = top; y < FLOOR; y++) P.p(ex + ew - 5 + (Math.floor(y / 9) % 2), y, CABLE);
     LIPS.forEach((L) => tray(P, L));
     for (const x of [ex, ex + ew - 2]) { P.r(x, top + 1, 2, FLOOR - top + 1, POLE); P.r(x, top + 1, 1, FLOOR - top + 1, POLE_L); P.r(x - 1, FLOOR, 4, 2, '#2e3133'); P.r(x, top, 2, 1, POLE_L); }
-    // tier 3: the Linux TV box (black, the orange swirl and the triangle logo on top, HDMI + a blue LED at the front) and its cables (IMG_7813 / 7821)
-    if (it.linux) linuxBox(P);
-    // floor: the robot vacuum's dock under the bottom tray (IMG_7817: a black tower with a silver strip and a light)
-    if (it.vacuum) dock(P);
+    // tier 3: the Linux TV box (old) or silver aluminum Mini PC (IMG_1072 upgrade) + LED & cables
+    if (it.linux && it.linux !== 'none') {
+      if (it.linux === 'minipc') miniPc(P);
+      else linuxBox(P);
+    }
+    // floor: robot vacuum dock under the bottom tray (basic black tower or Xiaomi Mijia Pro silver station IMG_1073)
+    if (it.vacuum && it.vacuum !== 'none') dock(P, it.vacuum === 'mijia');
+  }
+  function miniPc(P) {
+    const lx = 143, ly = LIPS[2] - 9;
+    P.r(lx + 1, ly - 1, 19, 1, '#eaedf2');
+    P.r(lx, ly, 21, 7, '#c4c8ce');
+    P.r(lx, ly + 1, 21, 1, '#dce0e6');
+    P.r(lx + 15, ly + 1, 5, 5, '#b2b7be');
+    P.r(lx, ly + 7, 21, 2, '#92979f');
+    P.r(lx + 1, ly + 9, 19, 1, '#4c5058');
+    // Front I/O black slot + twin blue USB 3.0 ports + glowing power LED
+    P.r(lx + 13, ly + 1, 6, 6, '#14161a');
+    P.r(lx + 14, ly + 2, 2, 2, '#2a7ae0'); P.p(lx + 14, ly + 2, '#6ec0ff');
+    P.r(lx + 14, ly + 5, 2, 2, '#2a7ae0'); P.p(lx + 14, ly + 5, '#6ec0ff');
+    P.p(lx + 17, ly + 2, '#e8f8ff'); P.p(lx + 17, ly + 3, '#6ad4ff');
+    // Rear cables & power lead looping cleanly
+    for (let k = 0; k <= 9; k++) P.p(lx + 18 + k, ly + 7 + Math.round(Math.sin(k / 9 * Math.PI) * 1.5), CABLE);
+    for (let k = 0; k < 8; k++) P.p(lx - 5 + k, LIPS[1] + 5 + Math.round(Math.sin(k / 7 * Math.PI) * 2), CABLE);
   }
   function linuxBox(P) {
     const lx = 145, ly = LIPS[2] - 8;
@@ -198,7 +218,20 @@ const HALL = (() => {
     for (let k = 0; k <= 10; k++) P.p(lx + 16 + k, ly + 6 + Math.round(Math.sin(k / 10 * Math.PI) * 1.5), CABLE);
     for (let k = 0; k < 9; k++) P.p(lx - 6 + k, LIPS[1] + 5 + Math.round(Math.sin(k / 8 * Math.PI) * 2), CABLE); // the power lead loops down from the tray above
   }
-  function dock(P) {
+  function dock(P, isMijia) {
+    if (isMijia) {
+      const dx = 148, dy = 211, dw = 23, dh = 19;
+      P.r(dx - 3, dy + dh - 1, dw + 6, 4, '#1b1d21'); P.r(dx - 2, dy + dh - 1, dw + 4, 1, '#2f3239');
+      P.r(dx + 1, dy, dw - 2, 1, '#e2e6ec');
+      P.r(dx, dy + 1, dw, dh - 2, '#b9bec7');
+      P.r(dx, dy + 1, 4, dh - 2, '#d4d9e1');
+      P.r(dx + dw - 4, dy + 1, 4, dh - 2, '#999fa8');
+      P.r(dx, dy + 6, dw, 1, '#787e88');
+      P.p(dx + 11, dy + 3, '#6ad8ff'); P.p(dx + 11, dy + 4, '#3aa8e8');
+      P.r(dx + 10, dy + 8, 3, 2, '#3a3d42'); P.p(dx + 11, dy + 9, '#b9bec7');
+      P.r(dx + 3, dy + dh - 5, dw - 6, 5, '#131519'); P.r(dx + 4, dy + dh - 5, dw - 8, 1, '#292c33');
+      return;
+    }
     const [dx, dy, dw, dh] = DOCK; P.r(dx + 1, dy, dw - 2, 1, '#2a2b30'); P.r(dx, dy + 1, dw, dh - 3, '#1e1f23'); P.r(dx + 1, dy + 1, 2, dh - 4, '#33353a'); P.r(dx + 4, dy + 3, dw - 8, 1, '#8a8e96');
     P.r(dx - 1, dy + dh - 2, dw + 2, 2, '#26272b'); P.p(dx + dw / 2, dy + 5, '#e8f4ff');
   }
@@ -221,9 +254,20 @@ const HALL = (() => {
       if (up) P.shadow(x + c.width / 2, figFoot(tier, row) + 1, c.width / 2, 1, 0.3);
       R.sprAt(ctx, c, x, figFoot(tier, row) - c.height + 1 - up);
     } if (tier === 1 && it.router) router(ctx, P, g.router, t); }
-    if (!it.linux) return;
+    if (!it.linux || it.linux === 'none') return;
+    const isMini = it.linux === 'minipc';
+    const lx = isMini ? 143 : 145, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
+    if (isMini) {
+      P.p(lx + 17, ly + 2, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#40b8ff') : '#b8eeff');
+      P.p(lx + 17, ly + 3, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
+      if (lk >= 0) {
+        const up = Math.round(Math.min(1, lk * 5, (1 - lk) * 5) * 7), c = pmap('tux');
+        if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 21, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 * Math.min(1, lk * 6); P.circ(lx + 17, ly + 3, 4, '#6ee0ff'); ctx.restore();
+      }
+      return;
+    }
     // Linux box: the blue LED; on a tap the swirl glows and Tux pops up from behind it
-    const lx = 145, ly = LIPS[2] - 8, lk = g.linux;
     P.p(lx + 13, ly + 5, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
     if (lk >= 0) { const up = Math.round(Math.min(1, lk * 5, (1 - lk) * 5) * 7), c = pmap('tux'); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 19, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * Math.min(1, lk * 6); P.r(lx + 2, ly - 1, 15, 4, '#e8782a'); ctx.restore(); }
@@ -324,14 +368,18 @@ const HALL = (() => {
       if (!(rk >= 0 && rk < 0.25)) P.p(rx + 15, ry + 5, '#3a8aff');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; P.circ(rx + 6, ry + 5, 4, '#5aa8ff'); P.circ(rx + 15, ry + 5, 3, '#3a8aff'); ctx.restore();
     }
-    if (it.linux) {
-      const lx = 145, ly = LIPS[2] - 8, lk = g.linux;
-      P.p(lx + 13, ly + 5, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#3a8aff');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(lx + 13, ly + 5, 3, '#3a8aff'); ctx.restore();
+    if (it.linux && it.linux !== 'none') {
+      const isMini = it.linux === 'minipc';
+      const lx = isMini ? 143 : 145, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
+      const px = isMini ? lx + 17 : lx + 13, py = isMini ? ly + 2 : ly + 5;
+      P.p(px, py, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#6ad4ff');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(px, py, 3, '#3a8aff'); ctx.restore();
     }
-    if (it.vacuum) {
-      P.p(DOCK[0] + DOCK[2] / 2, DOCK[1] + 5, '#e8f4ff');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; P.circ(DOCK[0] + DOCK[2] / 2, DOCK[1] + 5, 3, '#bfe6ff'); ctx.restore();
+    if (it.vacuum && it.vacuum !== 'none') {
+      const isMijia = it.vacuum === 'mijia';
+      const vx = isMijia ? 159 : DOCK[0] + DOCK[2] / 2, vy = isMijia ? 214 : DOCK[1] + 5;
+      P.p(vx, vy, isMijia ? '#6ad8ff' : '#e8f4ff');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07; P.circ(vx, vy, 3, '#6ad8ff'); ctx.restore();
     }
   }
   function front() { } // Round 10 #3: no ficus in the hall any more
@@ -339,7 +387,7 @@ const HALL = (() => {
     const on = it || {}, wa = null; // Round 10 #3: no wall art
     return { wardrobe: WARD.slice(), mirror: MIRROR.slice(), rack: RACK.slice(), sconces: SCONCES.map(([x, y]) => [x, y, 10, 18]), plafond: [68, 20, 44, 45], wallart: wa, front: FRONT.slice(),
       etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [134, LIPS[0] - 15, 42, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [134, TIERS[1][1], 42, LIPS[1] - TIERS[1][1]] : null,
-      linux: on.linux ? [144, LIPS[2] - 11, 22, 12] : null, figs: on.figsN || on.figsSP ? [134, LIPS[3] - 15, 42, 15] : null, vacuum: on.vacuum ? [DOCK[0] - 6, DOCK[1] - 1, DOCK[2] + 12, 22] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
+      linux: on.linux && on.linux !== 'none' ? [143, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [134, LIPS[3] - 15, 42, 15] : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 4, DOCK[2] + 12, 25] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
   }
   // «Дом» thumbnails: the thing drawn where it stands, cut out of an empty room-sized canvas
   const cut = (r, fn) => { const c = PX.canvas(r[2], r[3]), x = c.getContext('2d'); x.translate(-r[0], -r[1]); fn(x, Painter(x)); return c; };
@@ -349,8 +397,8 @@ const HALL = (() => {
     const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0)), x = c.getContext('2d');
     rows.forEach((r, j) => { let px = Math.floor((c.width - wid(r)) / 2); const by = j ? c.height : hs[0]; for (const m of r) { x.drawImage(m, px, by - m.height); px += m.width + 1; } }); return c; };
   R.register('hall', { bg, floor, dyn, front, night, spots, thumbs: {
-    router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: () => cut([138, LIPS[2] - 11, 30, 26], (c, P) => linuxBox(P)),
+    router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([138, LIPS[2] - 12, 30, 26], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
     hornets: () => figCut(1, { hornets: 1 }), toys: () => figCut(2, { toys: 1 }), figsN: () => figCut(4, { figsN: 1 }), figsSP: () => figCut(4, { figsSP: 1 }),
-    vacuum: () => cut([132, DOCK[1] - 1, 44, 40], (c, P) => { dock(P); GAGS.vacBody(P, 160, 232, false, 0); }) } });
+    vacuum: (v) => cut([132, 210, 46, 42], (c, P) => { dock(P, v === 'mijia'); GAGS.vacBody(P, 160, 232, false, 0, v === 'mijia'); }) } });
   return { spots, figList, FIGS, FM, FP, figFoot, LIPS, DOCK, GLASS };
 })();
