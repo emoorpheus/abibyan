@@ -1,5 +1,5 @@
-const CACHE = 'abibyan-v73-lights-ducks-412e89feaa';
-const VOICE_CACHE = 'abibyan-voice-db018c6e23';
+const CACHE = 'abibyan-v73-lights-ducks-024aa2c037';
+const VOICE_CACHE = 'abibyan-voice-3f56b4ac5c';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

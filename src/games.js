@@ -46,7 +46,7 @@ const MINI = (() => {
     w.querySelector('#g-go').onclick = () => { snd('click'); UI.closeModal(w); start(gid, chosen); };
   }
   const HINT = { catch: 'веди пальцем или ← →; прыжок — смахни вверх, тапни по Абибяну или ↑', vine: 'держи палец слева/справа или ← →', balloon: 'тапай или пробел', bongo: 'тапай барабаны или 1–4', gym: 'тапай или пробел', stack: 'тапай или пробел — ящик падает', super: 'тапай — прыжок, держи — выше', race: 'веди пальцем или ← →', roofs: 'тапай — прыжок, держи — выше, тап в воздухе — кувырок' };
-  const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, super: 3, race: 3, roofs: 3 };
+  const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, super: 2, race: 3, roofs: 3 };
   // Round 6 E / Round 7 #4: no game (or duel) before the tutorial is done and the phone is bought; a computer game needs its computer.
   // Checked at every way in (the sheets, the intro, a friend's duel button, «Ещё раз», MINI.start) — true = may play
   function canGo(gid) { // false (with a toast) while the games are locked or this one needs a better device
@@ -1096,18 +1096,18 @@ const MINI = (() => {
   // bees and pits take one (a pit drops him back in after it). Pays ×3 per level (DATA.GAMES.pay).
   // =====================================================================
   const SU = { GY: 250, MS: 0.34, MW: 12, MH: 26, JV: 250, GH: 500, G: 1100, CUT: 90, VMAX: 420, PW: 18, SHORT: 14, TALL: 30, PIT_MAX: 48, BEE_Y: 42, BEE_LOW: 37, BLOCK: 44, EW: 12, EH: 11 };
-  const suV = (L) => 66 + 14 * Math.sqrt(Math.max(0, L - 1));
-  function suGen(L, seed) { // the level: obstacles left → right with room to land after each, forced tall pipe + wide pit, blocks, the flag
-    const r = mul(mix(seed * 7919 + L * 104729)), v = suV(L), len = 1300 + 120 * Math.min(L, 10), obs = [], blocks = [];
+  const suV = (L) => 82 + 16 * Math.sqrt(Math.max(0, L - 1));
+  function suGen(L, seed) { // harder & tighter layout (bees + pairs from L1, taller pipes, faster pacing)
+    const r = mul(mix(seed * 7919 + L * 104729)), v = suV(L), len = 1480 + 140 * Math.min(L, 10), obs = [], blocks = [];
     const pickW = (a) => { let s = 0; for (const q of a) s += q[1]; let k = r() * s; for (const q of a) { k -= q[1]; if (k <= 0) return q[0]; } return a[0][0]; };
-    const kinds = [['pipeS', 2], ['pipeT', 2], ['pit', 3], ['enemy', 3]].concat(L >= 3 ? [['pair', 1.4]] : [], L >= 2 ? [['bee', 1.6 + Math.min(1.5, L * 0.15)]] : []);
-    let x = 150, prev = null;
+    const kinds = [['pipeS', 1.8], ['pipeT', 2.4], ['pit', 3], ['enemy', 3], ['pair', L >= 2 ? 1.8 : 1.0], ['bee', 1.8 + Math.min(1.6, L * 0.2)]];
+    let x = 140, prev = null;
     while (true) {
-      const k = pickW(kinds), base = Math.max(48, v * 0.7) + 8, extra = (k === 'enemy' || k === 'pair' ? 40 : k === 'bee' ? 56 : 0) + (prev === 'bee' ? 30 : 0);
-      if (obs.length) x += base + extra + r() * Math.max(24, 120 - 9 * Math.min(L, 10));
-      if (x > len - 160) break;
-      if (k === 'pipeS' || k === 'pipeT') obs.push({ type: 'pipe', x, w: SU.PW, h: k === 'pipeT' ? SU.TALL + (L >= 4 && r() < 0.4 ? 4 : 0) : SU.SHORT });
-      else if (k === 'pit') obs.push({ type: 'pit', x: Math.ceil(x / 12) * 12, w: [24, 36, 48][Math.min(2, Math.floor(r() * (L >= 2 ? 3 : 2.6)))] });
+      const k = pickW(kinds), base = Math.max(46, v * 0.62) + 6, extra = (k === 'enemy' || k === 'pair' ? 34 : k === 'bee' ? 46 : 0) + (prev === 'bee' ? 22 : 0);
+      if (obs.length) x += base + extra + r() * Math.max(20, 96 - 8 * Math.min(L, 10));
+      if (x > len - 150) break;
+      if (k === 'pipeS' || k === 'pipeT') obs.push({ type: 'pipe', x, w: SU.PW, h: k === 'pipeT' ? SU.TALL + (L >= 3 && r() < 0.45 ? 4 : 0) : SU.SHORT });
+      else if (k === 'pit') obs.push({ type: 'pit', x: Math.ceil(x / 12) * 12, w: [24, 36, 48][Math.min(2, Math.floor(r() * (L >= 2 ? 3 : 2.7)))] });
       else if (k === 'enemy') obs.push({ type: 'enemy', x, w: SU.EW });
       else if (k === 'pair') { obs.push({ type: 'enemy', x, w: SU.EW, pairA: 1 }); x += 18; obs.push({ type: 'enemy', x, w: SU.EW, pair: 1 }); }
       else obs.push({ type: 'bee', x, w: 10 });
@@ -1171,7 +1171,7 @@ const MINI = (() => {
         const hold = heldBtn, ph0 = m.h; phys(m, dt, hold);
         if (m.vy < 0) { const b = blockAt(m.x); if (b && m.h + SU.MH > b.y && m.h < b.y + 10) { m.h = Math.min(m.h, b.y - SU.MH); m.vy = 40; if (b.used) snd('thunk'); else bonk(b); } } // the head bonks a block (from below, or rising into its side)
         let floor = groundAt(m.x) ? 0 : -999; const pq = pipeAt(m.x); if (pq) floor = Math.max(floor, pq.h); const bq = blockAt(m.x); if (bq && ph0 >= bq.y + 12 - 1) floor = Math.max(floor, bq.y + 12);
-        if (m.vy >= 0 && m.h <= floor && ph0 >= floor - 0.01) { const air = !m.ground; m.h = floor; m.vy = 0; m.ground = true; coy = 0.08; chain = 0; if (air) { landFx(); if (buf > 0) jump(); } }
+        if (m.vy >= 0 && m.h <= floor && ph0 >= floor - 0.01) { const air = !m.ground; m.h = floor; m.vy = 0; m.ground = true; coy = 0.06; chain = 0; if (air) { landFx(); if (buf > 0) jump(); } }
         else if (m.h > floor + 0.01 || floor < -900) { if (m.ground) { m.ground = false; } }
         if (!m.ground && coy > 0) coy -= dt; if (buf > 0) buf -= dt;
         if (m.h < -34) { pitFall(); return; }
@@ -1180,11 +1180,11 @@ const MINI = (() => {
           const blocked = lv.obs.some((o) => (o.type === 'pit' && nx > o.x - 4 && nx < o.x + o.w + 4) || (o.type === 'pipe' && nx + 6 > o.x && nx - 6 < o.x + o.w)); if (blocked) e.vx = -e.vx; else e.x = nx;
           if (Math.abs(e.x - m.x) < (SU.MW + SU.EW) / 2 - 1 && m.h < SU.EH && m.h + SU.MH > 0) {
             if (m.vy > 0 && ph0 >= SU.EH - 7) stomp(e); else if (m.inv <= 0) { hurt('shroom'); m.kb = 0.3; m.vy = -140; m.ground = false; } } }
-        for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 24 * dt; b.ph += dt; b.y = SU.BEE_Y + Math.sin(b.ph * 4) * 2;
+        for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 28 * dt; b.ph += dt; b.y = SU.BEE_Y + Math.sin(b.ph * 4.5) * 3.5;
           if (b.alive && Math.abs(b.x - m.x) < (SU.MW + 9) / 2 && m.h + SU.MH > b.y - 4 && m.h < b.y + 4) { if (m.vy > 0 && ph0 >= b.y + 1) { b.alive = 0; stomp(b); } else if (m.inv <= 0) { hurt('bee'); b.alive = 0; for (let k = 0; k < 5; k++) fx.spawn('crumb', b.x - cam, GY - b.y, { c: '#ffd23a', sz: 2, vx: rnd(-40, 40) - v, vy: rnd(-40, 20), g: 200, life: 0.6 }); } } }
         bees = bees.filter((b) => b.alive && b.x > cam - 20);
         cam = Math.max(cam, m.x - 52); api.prog(Math.min(1, m.x / lv.flag));
-        if (m.x >= lv.flag - 4) { phase = 'flag'; pt = 0; flagH = m.h; const n = m.h >= 40 ? 2 : m.h >= 16 ? 1 : 0; snd('star'); if (n) api.bonus(n, lv.flag - cam, GY - m.h - 30); flt(lv.flag - cam, GY - 70, n === 2 ? 'Высоко!' : 'Флаг!'); m.x = lv.flag - 3; m.vy = 0; }
+        if (m.x >= lv.flag - 4) { phase = 'flag'; pt = 0; flagH = m.h; const n = m.h >= 46 ? 1 : 0; snd('star'); if (n) api.bonus(n, lv.flag - cam, GY - m.h - 30); flt(lv.flag - cam, GY - 70, n === 1 ? 'Высоко!' : 'Флаг!'); m.x = lv.flag - 3; m.vy = 0; }
       },
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
@@ -1245,10 +1245,10 @@ const MINI = (() => {
       if (L === api.st0) tip('Тапай — прыжок, держи — выше!');
     }
     function landFx() { for (let k = 0; k < 3; k++) fx.spawn('crumb', m.x - cam + rnd(-5, 5), GY - m.h, { c: '#e8e0c8', sz: 2, vx: rnd(-20, 20) - v * 0.5, vy: rnd(-30, -10), g: 200, life: 0.35 }); }
-    function bonk(b) { b.used = true; b.bump = 0.15; used++; snd('pop'); hop.push({ x: b.x, y: b.y + 12, t: 0 }); api.bonus(1, b.x - cam + 6, GY - b.y - 34); }
+    function bonk(b) { b.used = true; b.bump = 0.15; used++; snd('pop'); if (used === 1 || used === 3) { hop.push({ x: b.x, y: b.y + 12, t: 0 }); api.bonus(1, b.x - cam + 6, GY - b.y - 34); } else flt(b.x - cam + 6, GY - b.y - 24, 'Пусто!'); }
     function stomp(e) { e.alive = 0; e.flat = 0.45; stomps++; chain++; mood = 'yay'; moodT = 0.5; snd('squeak'); m.vy = -(heldBtn ? 230 : 190); m.ground = false;
-      for (let k = 0; k < 5; k++) fx.spawn('spark', e.x - cam + rnd(-6, 6), GY - rnd(2, 10), { life: 0.35, vx: -v }); if (chain >= 2) api.bonus(1, e.x - cam, GY - 30); else flt(e.x - cam, GY - 26, 'Бум!'); }
-    function hurt(why) { mood = 'hurt'; moodT = 0.6; m.inv = 1.2; if (api.hurt()) die(); }
+      for (let k = 0; k < 5; k++) fx.spawn('spark', e.x - cam + rnd(-6, 6), GY - rnd(2, 10), { life: 0.35, vx: -v }); if (chain >= 3) api.bonus(1, e.x - cam, GY - 30); else flt(e.x - cam, GY - 26, 'Бум!'); }
+    function hurt(why) { mood = 'hurt'; moodT = 0.6; m.inv = 0.85; if (api.hurt()) die(); }
     function pitFall() { const o = lv.obs.find((q) => q.type === 'pit' && m.x > q.x - SU.MW && m.x < q.x + q.w + SU.MW); mood = 'hurt'; moodT = 0.6;
       if (api.hurt()) { die(); return; } m.inv = 1.5; m.x = o ? o.x + o.w + SU.MW : m.x + 30; m.h = 64; m.vy = 0; m.ground = false; m.kb = 0; snd('whoosh'); }
     function die() { phase = 'dead'; m.vy = -260; snd('fail'); }

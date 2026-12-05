@@ -208,10 +208,12 @@ const KITCHEN = (() => {
   }
   // ---------- the fridge opens while he rummages in it (walk-to trip): cold light, glass shelves with food;
   // the door (hinge on the left, handle on the right) swings toward us and ends up as a narrow panel left of the fridge ----------
-  function fridgeOpen(ctx, P, t, k) {
+  function fridgeOpen(ctx, P, t, k, mouseK = -1) {
     const [x0, y0, W] = FRIDGE, DH = 92, e = 1 - Math.pow(1 - Math.min(1, k), 2), ix = x0 + 2, iw = W - 4, iy = y0 + 2, ih = DH - 3;
     P.r(ix, iy, iw, ih, '#bfd5e2'); P.r(ix, iy, iw, 3, '#e6f4fa'); P.r(ix, iy + 3, iw, 2, '#d2e4ee');
-    P.r(ix, iy, 1, ih, '#b4cad6'); P.r(ix + iw - 1, iy, 1, ih, '#b4cad6'); P.r(ix, iy + ih - 1, iw, 1, '#a8bcc8'); P.r(ix + 13, iy + 1, 8, 2, '#ffffff');
+    P.r(ix, iy, 1, ih, '#b4cad6'); P.r(ix + iw - 1, iy, 1, ih, '#b4cad6'); P.r(ix, iy + ih - 1, iw, 1, '#a8bcc8');
+    // Top thermostat dial & cold ceiling bulb housing (IMG_1074 / 1075)
+    P.r(ix + 10, iy + 1, 13, 4, '#eef3f6'); P.r(ix + 11, iy + 2, 3, 3, '#d4dbe0'); P.p(ix + 12, iy + 3, '#9aa4ae'); P.r(ix + 16, iy + 1, 6, 3, '#fff9d6'); P.r(ix + 17, iy + 2, 4, 1, '#ffffff');
     for (const r of [27, 51, 73]) { P.r(ix + 1, y0 + r, iw - 2, 1, '#9fbccb'); P.r(ix + 1, y0 + r - 1, iw - 2, 1, '#f4fbff'); }
     // top shelf: milk, cheese, eggs
     P.r(ix + 3, y0 + 16, 5, 11, '#ffffff'); P.r(ix + 3, y0 + 20, 5, 3, '#4f8ee8'); P.r(ix + 4, y0 + 14, 3, 2, '#dcdcdc');
@@ -229,6 +231,18 @@ const KITCHEN = (() => {
     P.r(ix + 2, y0 + 76, iw - 4, 12, '#bfe0cc'); P.r(ix + 2, y0 + 76, iw - 4, 1, '#e8f8ee');
     for (let j = 0; j < 5; j++) P.circ(ix + 6 + j * 6, y0 + 80, 2.6, j % 2 ? '#6cc24a' : '#4f9a3a');
     P.r(ix + 9, y0 + 82, 6, 2, '#f08a2a');
+    // Plush dark-grey toy mouse tucked left of the thermostat (bounces/dangles on its black cord tail when tapped)
+    if (e > 0.35) {
+      const drop = mouseK >= 0 ? Math.sin(Math.min(1, mouseK) * Math.PI) * 11 * Math.abs(Math.cos(mouseK * Math.PI * 2.5)) : 0;
+      const sway = mouseK >= 0 ? Math.round(Math.sin(mouseK * Math.PI * 5) * 2.5) : 0;
+      const mx = ix + 5 + sway, my = Math.round(y0 + 7 + drop), wig = Math.floor(t * 4) % 2;
+      P.line(ix + 5, y0 + 4, mx, my, '#16161a');
+      if (mouseK < 0) { P.p(ix + 4, y0 + 11 + wig, '#16161a'); P.p(ix + 3, y0 + 12, '#16161a'); }
+      P.ell(mx, my + 1, 3.8, 2.5, '#3b3d42'); P.r(mx - 2, my, 5, 2, '#4e5158'); // plush charcoal body
+      P.p(mx - 2, my - 1, '#4b4e56'); P.p(mx + 1, my - 1, '#4b4e56'); // felt ears
+      P.p(mx - 1, my + 1, '#0e0e12'); P.p(mx + 2, my + 1, '#0e0e12'); // bead eyes
+      P.p(mx - 3, my + 2, '#e8e4dc'); P.p(mx + 3, my + 2, '#e8e4dc'); // white whiskers
+    }
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06 * e; for (const r of [26, 16]) P.circ(x0 + 19, y0 + 22, r, '#dff4ff'); ctx.restore();
     const xe = Math.round(x0 + W - (W + 12) * e); // the free edge of the door
     if (xe > x0 + 1) { // still turning: its white outside with the handle covers part of the inside
@@ -302,7 +316,7 @@ const KITCHEN = (() => {
     const it = H.items, g = st.g || {};
     if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
     stoveLive(ctx, P, t, g.cook); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
-    if (st.fridge > 0) fridgeOpen(ctx, P, t, st.fridge);
+    if (st.fridge > 0) fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
     gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
     { const cx = CHAIR[0] + Math.round(st.chairDx || 0); P.shadow(cx + 11, CHAIR[1] + 52, 12, 2, 0.25); R.sprAt(ctx, spr('chair'), cx, CHAIR[1]); }

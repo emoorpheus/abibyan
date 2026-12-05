@@ -403,7 +403,7 @@ const HOME = (() => {
     if (trip && trip.ride) { const o = GAGS.view().vac; trip.mx = o.x; trip.my = o.y - VAC_TOP; trip.shY = null; if (o.dx) trip.dir = o.dx; mk.x = trip.mx; mk.y = trip.my; } // stays on top of the vacuum
     if (!busy() && APP.scene === 'home') {
       mk.nextIdle -= dt; if (mk.nextIdle <= 0) { idleAct(); mk.nextIdle = rnd(4.5, 9); }
-      mk.nextTalk -= dt; if (mk.nextTalk <= 0) { if (!FRIENDS.busy()) idleTalk(); mk.nextTalk = rnd(22, 40); } // not over a friend's scene
+      mk.nextTalk -= dt; if (mk.nextTalk <= 0) { if (!FRIENDS.busy()) idleTalk(); mk.nextTalk = rnd(14, 24); } // not over a friend's scene
     }
     if (s.st.clean < 30 && !showerSt) { mk.flyT -= dt; if (mk.flyT <= 0) { mk.flyT = rnd(4, 8); AUDIO.play('fly'); } }
     fx.update(dt, (p) => { if (p.type === 'drop' && Math.random() < 0.5) fx.spawn('crumb', p.x, p.y, { c: '#bfe6ff', vx: rnd(-20, 20), vy: rnd(-30, -10), g: 300, life: 0.25 }); });
@@ -416,15 +416,17 @@ const HOME = (() => {
     let sum = 0; for (const w of W) sum += w[1]; let r = Math.random() * sum; for (const [n, w] of W) { r -= w; if (r <= 0) { act(n, { filler: 1 }); return; } } // Round 17: a fidget — «живёт сам» may drop it
   }
   function dropFiller() { if (mk.act && mk.act.filler) mk.act = null; }
+  const OFF_TOPIC = ['Интереееесный вариант', 'Это мой любимый персонаж - ГУМБА!!'];
   function idleTalk() {
     const s = S(), st = s.st; let pool = L.idle;
+    if (!GAME.ageDef().babble && Math.random() < 0.35) { say(pick(OFF_TOPIC)); return; }
     if (s.want && Math.random() < 0.5) { say(wantLine(s.want)); return; }
     if (st.food < 25) pool = L.hungry; else if (st.energy < 20) pool = L.tired; else if (st.clean < 25) pool = L.dirty; else if (st.fun < 25) pool = L.bored;
     else if (GAME.dirtyClothes && L.dirtyCloth && Object.values(s.wear || {}).some((id) => id && GAME.isClothDirty(id)) && Math.random() < 0.45) pool = L.dirtyCloth;
     else if (GAME.isSkuf() && !GAME.ageDef().babble && Math.random() < 0.65) pool = L.skuf;
     else if (GAME.ageDef().babble && Math.random() < 0.55) { whine(); return; }
     else if (GAME.ageDef().lines && Math.random() < 0.6) pool = L[GAME.ageDef().lines];
-    else if (Math.random() < 0.35) return;
+    else if (Math.random() < 0.25) return;
     say(pick(pool));
   }
   function wantLine(w) { if (w.type === 'food') { const f = DATA.FOODS[w.id]; return 'Хочу ' + (f.acc || f.name.toLowerCase()) + '!'; } return { play: 'Давай поиграем в игру!', pet: 'Погладь меня по голове!', wash: 'Хочу в душ ш мыльной пеной!', harvest: 'Шорви мне банан ш дерева!', tickle: 'Пощекочи мне пузико!' }[w.type] || 'Хочу кое-что!'; }
@@ -728,7 +730,7 @@ const HOME = (() => {
     face('wide', 'o', 0.35); later(0.35, () => face('closed', 'laugh', 0.5)); hop(60);
     if (Math.random() < 0.3 && t - lastSay > 3) say(pick(L.boop));
   }
-  function poke(x, y) { AUDIO.play('giggle'); face('closed', 'laugh', 0.6); hop(50); fx.spawn('spark', x, y, { life: 0.4 }); }
+  function poke(x, y) { AUDIO.play('giggle'); face('closed', 'laugh', 0.6); hop(50); fx.spawn('spark', x, y, { life: 0.4 }); if (!GAME.ageDef().babble && t - lastSay > 3.5 && Math.random() < 0.28) say(pick(OFF_TOPIC)); }
   function dizzy() { mk.dizzy = 2.6; mk.act = null; AUDIO.play('whoosh'); later(0.3, () => say(pick(L.dizzy), 'sad')); }
   function sleepyPoke() { if (t < mk.sleepyCD) return; mk.sleepyCD = t + 2.5; face(null, null, 1.2, { poke: 1 }); say(pick(L.sleepy), 'tired'); }
 
@@ -1748,5 +1750,6 @@ const HOME = (() => {
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; mirrorPose(trip, id); } },
     get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
+    idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, 0.15); },
   };
 })();

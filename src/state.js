@@ -13,7 +13,7 @@ const GAME = (() => {
     inv: { milk: 3, puree: 1, banana: 2 }, tried: {},
     owned: {}, ownedC: {}, clothDirt: {},
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
-    home: { items: { tv: 'none', pc: 'none' } }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
+    home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' } }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
     best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0 },
     stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0 },
@@ -76,13 +76,16 @@ const GAME = (() => {
     flat();
   }
   const HALL10 = { art_painting: 70, art_carpet: 160, plant: 60 };
-  function ownAll() { const it = S.home.items; for (const id of DATA.BOUGHT9) { const D = DATA.DECOR[id]; S.owned[id] = 1; it[D.key] = D.v; } }
+  function ownAll() { const it = S.home.items; for (const id of DATA.BOUGHT9) { const D = DATA.DECOR[id]; if (!D) continue; S.owned[id] = 1; it[D.key] = D.v; } it.vacuum = 'basic'; it.linux = 'tvbox'; }
   // the house became the real flat: new room ids; wallpapers, floors, sofas, pool and grill are refunded; plasma owners get the TCL
   const ROOM_OF = { living: 'hall', yard: 'balcony', bed: 'zal' }, GONE = ['sofa', 'pool', 'grill'];
   const TV_OF = { plasma: 'tcl', big: 'digma', crt: 'none' }; // the 3-step TVs became 5 real models; the start has no TV at all (the old CRT is gone)
   const REFUND = { wall_banana: 90, wall_hearts: 100, wall_plaid: 110, wall_jungle: 120, wall_sovok: 150, wall_space: 180, floor_lino: 80, floor_checker: 90, floor_parquet: 100, floor_carpet: 120, sofa_leather: 220, sofa_banana: 300, pool: 220, grill: 260 };
   function flat() {
     const it = S.home.items; if (TV_OF[it.tv]) it.tv = TV_OF[it.tv]; S.room = ROOM_OF[S.room] || S.room; if (!DATA.ROOMS.some((r) => r.id === S.room)) S.room = 'zal';
+    if (it.vacuum === 1 || it.vacuum === true || (S.owned.vacuum && (!it.vacuum || it.vacuum === 'none'))) it.vacuum = 'basic';
+    if (it.linux === 1 || it.linux === true || (S.owned.linux && (!it.linux || it.linux === 'none'))) it.linux = 'tvbox';
+    delete S.owned.vacuum; delete S.owned.linux;
     for (const id of Object.keys(S.owned)) { if (DATA.DECOR[id]) continue; if (id === 'tv_plasma' && !UP_STEP('tv', it.tv)) it.tv = 'tcl'; const c = REFUND[id] || 0; S.coins += c; refund += c; if (c) flatRefund += c; delete S.owned[id]; }
     for (const k of GONE) delete it[k]; delete S.home.wall; delete S.home.floor;
     for (const k in DATA.UPGRADES) if (UP_STEP(k, it[k]) < 0) it[k] = DATA.UPGRADES[k].steps[0].v;
@@ -301,7 +304,7 @@ const GAME = (() => {
     { const cur = S.home.items[D.key]; if (cur === D.v && !force && !D.fixed) delete S.home.items[D.key]; else S.home.items[D.key] = D.v; }
     emit('home'); save();
   }
-  function placed(id) { const D = DATA.DECOR[id]; if (!D) return false; return S.home.items[D.key] === D.v; }
+  function placed(id) { if (DATA.UPGRADES[id]) return hasUp(id); const D = DATA.DECOR[id]; if (!D) return false; return S.home.items[D.key] === D.v; }
   // ---- games ----
   function gameReward(gid, levelsDone, coins, lastLevel) {
     S.best[gid] = Math.max(S.best[gid] || 0, lastLevel); S.stats.games++; S.stats.levels += levelsDone;

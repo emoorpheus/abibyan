@@ -19,7 +19,7 @@ const DATA = (() => {
     burger: { name: 'Бургер', price: 15, food: 38, kg: 0.9, fun: 5, lvl: 6, age: 'teen', desc: 'Двойной сыр. Путь к скуфу.' },
     cake: { name: 'Торт', price: 22, food: 30, kg: 1.1, fun: 20, lvl: 7, desc: 'Праздник каждый день.' },
     energy: { name: 'Энергетик', price: 15, food: 2, kg: 0.05, energy: 50, lvl: 3, age: 'teen', special: 1, desc: '+50 энергии.' },
-    tea: { name: 'Диет-чай', price: 25, food: 2, kg: -1, lvl: 4, age: 'kid', special: 1, desc: 'Волшебный: −1 кг.' },
+    tea: { name: 'Диет-чай', price: 22, food: 2, kg: -1, lvl: 1, special: 1, desc: 'Волшебный: −1 кг.' },
     potion: { name: 'Зелье радости', price: 20, food: 0, kg: 0, fun: 40, lvl: 5, special: 1, desc: '+40 веселья.' },
     fertilizer: { name: 'Удобрение', price: 18, lvl: 2, special: 1, nonfood: 1, desc: 'Дерево сразу даст 3 банана. Используй во дворе.' },
   };
@@ -114,13 +114,11 @@ const DATA = (() => {
     washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3 },
 
     // hall:
-    linux: { kind: 'item', room: 'hall', key: 'linux', v: 1, name: 'Приставка на Linux', desc: 'Тапни — из-за неё выглянет пингвин Tux', price: 60, lvl: 2 },
     router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1 },
     figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2 },
     toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2 },
     hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2 },
     figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3 },
-    vacuum: { kind: 'item', room: 'hall', key: 'vacuum', v: 1, name: 'Робот-пылесос', desc: 'Убирает прихожую и катает Абибяна', price: 200, lvl: 3 },
 
     // balcony:
     gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2 },
@@ -143,13 +141,15 @@ const DATA = (() => {
       { v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4 }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6 }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8 }] },
     // Round 6 E: the balcony desk starts empty; phone games need only the phone, the rest a computer (DATA.DEVS)
     pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2 }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3 }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6 }] },
+    vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3 }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6 }] },
+    linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2 }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5 }] },
   };
   const ROOMS = [
     { id: 'balcony', name: 'Балкон' }, { id: 'kitchen', name: 'Кухня' }, { id: 'hall', name: 'Прихожая' }, { id: 'zal', name: 'Зал' }, { id: 'bath', name: 'Ванная' },
   ];
   // Round 6 E: where a game runs — the phone, or a computer at least this good (index in DEVS)
   const DEVS = ['phone', 'old', 'laptop', 'tower'], DEV_NAME = { phone: 'Телефон', old: 'Старый компьютер', laptop: 'Ноутбук', tower: 'Мощный компьютер', switch2: 'Nintendo Switch 2', ps5: 'PS5 Pro' };
-  const BOUGHT9 = ['kettle', 'micro', 'candles', 'guitar', 'vacuum', 'router', 'hornets', 'toys', 'linux', 'figsN', 'figsSP', 'washer']; // Round 9 #2: free before v6
+  const BOUGHT9 = ['kettle', 'micro', 'candles', 'guitar', 'router', 'hornets', 'toys', 'figsN', 'figsSP', 'washer']; // Round 9 #2: free before v6
   const CONSOLES = ['switch2', 'ps5']; // Round 7 #6: console games run on the zal TV (GAMES.dev = the console's DECOR id); pay = coins per level × pay
   const PHONE = { name: 'Телефон', price: 50, desc: 'В нём мини-игры. Без телефона игры закрыты!' }; // Round 7: bought in the tutorial with the starting 60 coins
   // Round 7 #4: the tutorial (GAME.S.tut = index of the current step; done at TUT.length); games stay locked until it is done AND the phone is bought
@@ -179,7 +179,7 @@ const DATA = (() => {
     { id: 'bongo', dev: 'phone', name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
     { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
-    { id: 'super', dev: 'switch2', pay: 3, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, бей блоки «?» снизу, не падай в ямы.' },
+    { id: 'super', dev: 'switch2', pay: 1, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
     { id: 'roofs', dev: 'phone', age: 'kid', pay: 2, name: 'Крыши', icon: 'roofs', iconKind: 'i', desc: 'Беги по крышам города до флажка! Под бельём — прыгай низко, на козырёк — не прыгай: он подбросит сам. Упадёшь — шарик спасёт.' },
     { id: 'race', dev: 'ps5', pay: 4, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
   ];
@@ -498,8 +498,8 @@ const DATA = (() => {
   };
   // Round 16: the gag map names (the album page «Приколы»)
   const GAG_NAMES = { pigeon: 'Голубь', bed: 'Кровать', curtains: 'Шторы', nightlight: 'Ночник', window: 'Окно', knob: 'Ручка батареи', valve: 'Вентиль', radiator: 'Батарея', poster: 'Постер', rug: 'Ковёр', garland: 'Гирлянда',
-    parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Линукс', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос',
-    stove: 'Плита', cactus: 'Кактус', clock: 'Часы', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола',
+    parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Мини-ПК', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос',
+    stove: 'Плита', cactus: 'Кактус', clock: 'Часы', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола', fridgeMouse: 'Мышка в холодильнике',
     washer: 'Стиралка', sconce: 'Бра', sink: 'Кран', rail: 'Змеевик', aid: 'Аптечка', frog: 'Лягушка', cat: 'Коврик-кот', bathmat: 'Коврик', fresco: 'Ангелы',
     gnome: 'Гномик', flowers: 'Цветы', flamingo: 'Фламинго', hammock: 'Гамак', dig: 'Грядка' };
   const FCHAT = {
@@ -2208,7 +2208,8 @@ const DATA = (() => {
     g_toyOrang: ['Ух-ух! Родштвенники!', 'Привет, орангутан!'], g_toyHorse: ['Иго-го!', 'Лошадка!'], g_toyGnome: ['Гномики в шапочках!'], g_toyCoins: ['Монетки на шчаштье!'], g_toyCat: ['Киш-киш!', 'Котик ш бантиком!'],
     g_figSpike: ['Шпайк! Какой гребешок!', 'Зелёный, ш шиним хохолком!'], g_figAlien: ['Пришелец! Мы ш миром!'], g_figHankey: ['Хауди-хо!'], g_figBear: ['Рашпишной мишка!'], g_figMole: ['Монти, ты и на полке?', 'Кротик Монти!'], g_figShy: ['Шкромник! Не прячьшя под машкой!', 'Шай Гай, привет!'], g_hornet: ['Хорнет! Шоу!', 'Иголка наготове!'], g_figGoomba: ['Гумба! Прыг на него!', 'Это мой любимый персонаж - ГУМБА!!'], g_figTowel: ['Не забудь полотенце!'],
     ducks: ['Уточки-путешештвенницы!', 'Папа впереди, мама шзади!', 'Кря-кря! Куда идёте?', 'Утята, не отштавайте!'], // Round 9 #12: a tap on a rubber duck
-    g_router: ['Интернет ешть!', 'Вай-фай ловит!'], g_linux: ['Линукш! Тут вшё шерьёзно.', 'Пингвин!'], g_vacuum: ['Пылешош, вперёд!', 'Уборка!'], g_vacuumHop: ['Ой, по ногам!', 'Прыг!'], g_vacRide: ['Поехали!', 'Я на пылешоше!', 'Би-бип, дорогу!'],
+    g_router: ['Интернет ешть!', 'Вай-фай ловит!'], g_linux: ['Линукш! Тут вшё шерьёзно.', 'Пингвин!'], g_minipc: ['Вот это мини-ПК!', 'Вшё летает на Линукше!', 'Тихий и быштрый!'], g_vacuum: ['Пылешош, вперёд!', 'Уборка!'], g_vacMijia: ['Ого, новый пылешош!', 'Шяоми Миджа Про! Крашота!', 'Вот это уборка!'], g_vacuumHop: ['Ой, по ногам!', 'Прыг!'], g_vacRide: ['Поехали!', 'Я на пылешоше!', 'Би-бип, дорогу!'],
+    g_fridgeMouse: ['Ой! Мышка в холодильнике!', 'Она же игрушечная! Хи-хи!', 'Пушя, это твоя мышка?'],
     g_curtainDay: ['Темно и уютно!', 'Шторы закрыты — как в кино!'], g_curtainNight: ['Шпокойной ночи, улица!'], g_curtainOpen: ['Привет, окошко!', 'Да будет швет!'],
     // Round 6 D: the hall mirror — one set per pose (hips: a little one is cute, a skuf is solid)
     m_flex: ['Качок!', 'Вот это бицепш!', 'Мушкулы что надо!'], m_hips: ['Крашавчик!', 'Ну я и пушиштик!'], m_comb: ['Причёшка — огонь!', 'Шёрштка блештит!'],
