@@ -292,6 +292,7 @@ const GAGS = (() => {
   }
   function washTap() {
     if (wash) { if (wash.ph === 'done') return; sfx('boop'); HOME.face('wide', 'o', 0.8); line('g_washOpen'); return; }
+    if ((HOME.trip && HOME.trip.kind !== 'walk' && HOME.trip.ph !== 'back') || (HOME.showerOn && HOME.showerOn())) { sfx('boop'); return; }
     const dirty = GAME.dirtyClothes ? GAME.dirtyClothes() : [], { cols, shapes } = washItems(dirty);
     wash = { ph: 'load', t: 0, a: 0, dir: 1, dx: 0, walk: 0, dizzy: false, dirty, cols, shapes, thrown: 0, inCount: 0, ready: false, readyT: 0, closeT: null, throwAt: -9 };
     sfx('click'); line('g_wash', 'happy');
@@ -470,6 +471,7 @@ const GAGS = (() => {
   let vac = null, figSel = null; // vac: { i, x, y, t, hop } while it drives its loop; figSel: { tier, id }
   function vacTap() { // Round 8 #12: a tap sends him over — he climbs on and rides it round the hall (asleep / busy elsewhere: it drives alone)
     if (vac) { sfx('boop'); return; }
+    if (HOME.trip && HOME.trip.kind !== 'walk' && HOME.trip.ph !== 'back') { sfx('boop'); return; }
     if (here('hall') && !zzz() && HOME.vacRide && HOME.vacRide()) return;
     vacGo(false);
   }
@@ -670,9 +672,11 @@ const GAGS = (() => {
     V.cook = cookView(); V.wash = washView(); V.sinkWash = sinkWashView(); V.washThrow = wash ? wash.throwAt : -9;
   }
   function leave(from) { // he left the room: the pancakes stop (hob off), little flyers go
+    timers = [];
+    if (WIN[from] && WIN[from].want === 1) WIN[from].said = false;
     if (from === 'kitchen' && cook) cookEnd(false);
     if (from === 'zal' && pig) pig = null; if (from === 'hall') { moth = null; if (parcel && parcel.st !== 'wait') parcel = null; frontWant = 0; if (vac) { vac = null; AUDIO.stop('vacuum'); } } if (from === 'balcony') fly = null;
-    AUDIO.stop('fry'); AUDIO.stop('gondola'); if (from === 'bath') { AUDIO.stop('wash'); AUDIO.stop('spin'); } // the machine keeps going, quietly
+    AUDIO.stop('fry'); AUDIO.stop('gondola'); if (from === 'bath') { AUDIO.stop('wash'); AUDIO.stop('spin'); sinkWash = null; V.sinkWash = null; } // the machine keeps going, quietly
     for (const id of ['stars', 'cab', 'drawer', 'tap', 'aid', 'frog', 'cat', 'chair', 'ham', 'desk', 'clock', 'gondola', 'wink', 'fig', 'router', 'linux', 'mask', 'fmouse']) delete anim[id];
   }
   function draw(c, P, layer) {
@@ -691,8 +695,9 @@ const GAGS = (() => {
   // Round 14b: the rack in Абибян's paws — fall 1 (flat) … 0 (upright), its angle follows; settle: the last push, a clank and a small wobble
   function rackSet(f, settle) { const r = V.rack; delete anim.rack; r.held = !settle; r.fall = Math.max(0, Math.min(1, f)); r.a = r.fall * 1.42; if (settle) { r.fall = 0; r.a = 0; anim.rack = { t: 0, dur: 0.7, wob: true }; sfx('clank'); } }
   function cookPose() { return cook ? cook.ph : null; }
+  function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
-  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, washTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
+  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, washTap, mothTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
     _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
       curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },

@@ -56,9 +56,10 @@ const DUCKS = (() => {
         if (Math.abs(cdy) > Math.abs(dy)) dy = cdy;
       }
     }
-    if (typeof FRIENDS !== 'undefined' && FRIENDS.info) {
-      const here = (FRIENDS.info().here || []).filter((f) => f.id !== 'mosq');
+    if (typeof FRIENDS !== 'undefined' && FRIENDS.hereCoords) {
+      const here = FRIENDS.hereCoords(room);
       for (const f of here) {
+        if (f.id === 'mosq') continue;
         const fx = f.x, fy = f.y;
         const dx = Math.abs(x - fx);
         if (dx < 34 && fy > 220 && fy <= 292) {
@@ -111,6 +112,7 @@ const DUCKS = (() => {
       if (filterFn && !filterFn(d)) return;
       if (drawnDucks.has(d.id)) return;
       drawnDucks.add(d.id);
+      if (isDark && i === 0) return; // leader duck + halo are rendered once on top in renderGlow()
       const step = Math.floor(t * 2.6 + i * 0.5) % 2, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, isDark);
       if (d.x < -d.w || d.x > RW + d.w) return;
       P.shadow(d.x, d.y + 1, d.w / 2, 1.5, 0.22); c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up);

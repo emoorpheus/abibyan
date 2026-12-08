@@ -15,8 +15,8 @@ const GAME = (() => {
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
     home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' } }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
-    best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0 },
-    stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0 },
+    best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, roofs: 0, race: 0 },
+    stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
     // growth: care points (pts), stage index in DATA.AGES, care today (capped), days with 30+ care
     grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 }, // party: Round 17 — the growth party still to come (stage)
     tasks: { day: '', list: [], base: {}, bonus: 0 },
@@ -34,7 +34,16 @@ const GAME = (() => {
     dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
   });
   let S = DEF(); let storageOK = true; const listeners = [];
-  function deepMerge(base, o) { for (const k in o) { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && base[k] && typeof base[k] === 'object') deepMerge(base[k], o[k]); else base[k] = o[k]; } return base; }
+  function deepMerge(base, o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return base;
+    for (const k in o) {
+      if (!Object.prototype.hasOwnProperty.call(o, k) || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      const v = o[k], bv = base[k];
+      if (v && typeof v === 'object' && !Array.isArray(v) && bv && typeof bv === 'object' && !Array.isArray(bv)) deepMerge(bv, v);
+      else if (v !== undefined) base[k] = v;
+    }
+    return base;
+  }
   // v1 saves (adult «Мартын») start the new growth path as a baby; coins, items and achievements stay
   function migrate() {
     const v0 = S.v || 1; // the version the save came with (the steps below bump S.v)
@@ -86,7 +95,7 @@ const GAME = (() => {
     if (it.vacuum === 1 || it.vacuum === true || (S.owned.vacuum && (!it.vacuum || it.vacuum === 'none'))) it.vacuum = 'basic';
     if (it.linux === 1 || it.linux === true || (S.owned.linux && (!it.linux || it.linux === 'none'))) it.linux = 'tvbox';
     delete S.owned.vacuum; delete S.owned.linux;
-    for (const id of Object.keys(S.owned)) { if (DATA.DECOR[id]) continue; if (id === 'tv_plasma' && !UP_STEP('tv', it.tv)) it.tv = 'tcl'; const c = REFUND[id] || 0; S.coins += c; refund += c; if (c) flatRefund += c; delete S.owned[id]; }
+    for (const id of Object.keys(S.owned)) { if (DATA.DECOR[id]) continue; if (id === 'tv_plasma' && UP_STEP('tv', it.tv) <= 0) it.tv = 'tcl'; const c = REFUND[id] || 0; S.coins += c; refund += c; if (c) flatRefund += c; delete S.owned[id]; }
     for (const k of GONE) delete it[k]; delete S.home.wall; delete S.home.floor;
     for (const k in DATA.UPGRADES) if (UP_STEP(k, it[k]) < 0) it[k] = DATA.UPGRADES[k].steps[0].v;
   }
@@ -118,7 +127,9 @@ const GAME = (() => {
         }
       } catch (e) { }
     }
-    try { const raw = localStorage.getItem(KEY); if (raw) fromSave(JSON.parse(raw)); } catch (e) { storageOK = false; }
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+    if (raw) { try { fromSave(JSON.parse(raw)); } catch (e) { console.error('Bad save JSON', e); } }
     migrate(); tasksRoll(); if (TEST && TEST.coins && !(S.coins >= TEST.coins)) S.coins = TEST.coins; if (TEST && TEST.top) testTop(); return S;
   }
   // Round 15b #1: the test build — the top level any shop item asks for and the last growth stage («Легенда»), so everything is unlocked
@@ -128,15 +139,19 @@ const GAME = (() => {
     const G = S.grow, last = DATA.AGES.length - 1, A = DATA.AGES[last]; if (G.stage < last) { const k0 = (DATA.AGES[G.stage] || DATA.AGES[0]).kg; G.stage = last; G.seen = last; S.kg *= A.kg / k0; }
     G.pts = Math.max(G.pts || 0, A.pts); G.days = Math.max(G.days || 0, A.days);
   }
-  let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; } }
+  let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; } }
   // portable save code (to move progress between devices / from the file to the website)
   const b64e = (str) => { const b = new TextEncoder().encode(str); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
   const b64d = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
-  function exportCode() { save(true); return 'ABIBYAN1:' + b64e(JSON.stringify(S)); }
+  function exportCode() { save(true); const cp = JSON.parse(JSON.stringify(S)); if (cp.dasha) delete cp.dasha.key; return 'ABIBYAN1:' + b64e(JSON.stringify(cp)); }
+  function isPlainObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
   function importCode(code) {
     const m = String(code || '').replace(/\s+/g, '').match(/^(?:ABIBYAN1|MARTYN1):([A-Za-z0-9+/=]+)$/); if (!m) return false;
     let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return false; }
-    if (!o || typeof o !== 'object' || typeof o.coins !== 'number' || !o.st || typeof o.kg !== 'number') return false;
+    if (!isPlainObj(o) || !Number.isFinite(o.coins) || o.coins < 0 || !Number.isFinite(o.kg) || o.kg <= 0 || !isPlainObj(o.st)) return false;
+    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
+    if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
+    if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
     fromSave(o); migrate(); tasksRoll(); S.last = Date.now(); saveT = 0; save(true); return storageOK;
   }
   function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
@@ -243,7 +258,7 @@ const GAME = (() => {
   function nextAge() { return DATA.AGES[S.grow.stage + 1] || null; }
   function checkGrow() {
     const G = S.grow, nx = nextAge(); if (!nx || G.pts < nx.pts || G.days < nx.days) return false;
-    const k0 = kgK(); G.stage++; S.kg *= kgK() / k0; G.grownAt = Date.now(); S.coins += 25; S.totalCoins += 25; addXP(10); checkAch(); save(true); emit('grow', G.stage); return true;
+    const k0 = kgK(); G.stage++; S.kg *= kgK() / k0; if (adult()) S.stats.maxKgA = Math.max(S.stats.maxKgA || 0, S.kg); G.grownAt = Date.now(); S.coins += 25; S.totalCoins += 25; addXP(10); checkAch(); save(true); emit('grow', G.stage); return true;
   }
   // ---- daily tasks ----
   function tasksRoll() {
@@ -297,7 +312,8 @@ const GAME = (() => {
   function buyCloth(id) { const C = DATA.CLOTHES[id]; if (!C || S.ownedC[id] || S.lvl < C.lvl || !ageOK(C)) return false; if (!spend(C.price)) return false; S.ownedC[id] = 1; S.stats.boughtClothes++; addXP(5); wear(id); checkAch(); return true; }
   // Round 17: the friends' gift at the growth party — his at once and worn; one he already has → 30 coins instead
   function giftCloth(id) { const C = DATA.CLOTHES[id]; if (!C) return null; if (S.ownedC[id]) { addCoins(30, 'gift'); save(); return 'coins'; } S.ownedC[id] = 1; S.wear[C.slot] = id; emit('wear'); checkAch(); save(); return 'cloth'; }
-  function wear(id) { const C = DATA.CLOTHES[id]; if (!C || !S.ownedC[id]) return; S.wear[C.slot] = S.wear[C.slot] === id ? null : id; emit('wear'); save(); }
+  function wear(id) { const C = DATA.CLOTHES[id]; if (!C || !S.ownedC[id]) return; S.wear[C.slot] = S.wear[C.slot] === id ? null : id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(); }
+  function tryCloth() { S.stats.cloth = (S.stats.cloth || 0) + 1; save(); }
   function buyDecor(id) { const D = DATA.DECOR[id]; if (!D || S.owned[id] || S.lvl < D.lvl || (D.need && !hasUp(D.need))) return false; /* Round 7: TV gear needs a TV */ if (!spend(D.price)) return false; S.owned[id] = 1; S.stats.boughtDecor++; addXP(5); place(id, true); checkAch(); return true; }
   function place(id, force) {
     const D = DATA.DECOR[id]; if (!D || !S.owned[id]) return;
@@ -466,7 +482,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

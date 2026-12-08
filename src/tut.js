@@ -5,8 +5,8 @@
 // shop + wardrobe, tasks, achievements): «Дальше» on every tour step, and each one also passes by itself when he does the thing.
 // «Пропустить обучение» on every step: the first tap asks «Точно пропустить?» (back after 3 s), the second one skips it all. =====
 const TUT = (() => {
-  let el = null, cur = -1, curRoom = null, base = null, hiEl = null, gifted = false, sure = 0;
-  const S = () => GAME.S, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let el = null, cur = -1, curRoom = null, base = null, hiEl = null, gifted = false, sure = 0, lastTuth = -1;
+  const S = () => GAME.S, esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const step = () => (GAME.tutDone() ? null : DATA.TUT[S().tut]);
   const room = () => (typeof HOME !== 'undefined' ? HOME.room : null);
   const at = (D) => (typeof D.at === 'function' ? D.at(room()) : D.at) || null;
@@ -39,8 +39,13 @@ const TUT = (() => {
     if (D.id === 'phone' && !s.phone && s.coins < DATA.PHONE.price && !gifted) { // spent the starting coins (or an old save): a gift up to the price
       gifted = true; const n = DATA.PHONE.price - s.coins; GAME.addCoins(n, 'gift'); UI.toast(`Подарок на телефон: +${n}`, UI.I('coin'), 'gold');
     }
-    const show = (APP.scene === 'home' || APP.scene === 'boot') && !UI.hasModal() && !DASHA.busy(); // Round 22: not over her gift box / her party
-    e.classList.toggle('hidden', !show); const ui = document.getElementById('ui'); ui.classList.toggle('tutting', show); if (show) ui.style.setProperty('--tuth', e.offsetHeight + 'px');
+    const show = APP.scene === 'home' && !UI.hasModal() && !DASHA.busy(); // Round 22: not over her gift box / her party / boot
+    e.classList.toggle('hidden', !show); const ui = document.getElementById('ui');
+    if (ui) {
+      ui.classList.toggle('tutting', show);
+      if (show) { const h = e.offsetHeight; if (h !== lastTuth) { lastTuth = h; ui.style.setProperty('--tuth', h + 'px'); } }
+      else lastTuth = -1;
+    }
     const a = at(D), ae = a && document.querySelector(a), inHud = !!(ae && ae.closest('#hud')); // HUD buttons stay visible above a sheet
     glow(show && (!UI.sheetKind || inHud) ? a : null);
   }

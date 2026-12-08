@@ -73,7 +73,7 @@ const MINI = (() => {
   function start(gid, L0) {
     const s = S(); if (!canGo(gid)) { if (G) home(); return; }
     if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
-    HOME.pause(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
+    HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
     const D = DUEL(gid);
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
     st = { gid, level: L0, start: L0, coins: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, kg0: s.kg };
@@ -200,12 +200,25 @@ const MINI = (() => {
     w.querySelector('#r-again').onclick = () => { snd('click'); UI.closeModal(w); start(gid, 1); };
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
-  function home() { AUDIO.track('home'); G = null; st = null; fx.clear(); const gm = document.getElementById('gmsg'); if (gm) gm.remove(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
+  function clearKeys() { if (!G || !G.key) return; for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyD', 'Enter']) G.key(k, false); }
+  function home() { AUDIO.track('home'); G = null; st = null; fx.clear(); const gm = document.getElementById('gmsg'); if (gm) gm.remove(); if (UI.clearFloats) UI.clearFloats(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
   function pause() {
-    if (!st || st.over || st.paused) return; st.paused = true; const g = DATA.GAMES.find((x) => x.id === st.gid) || DUEL(st.gid);
+    if (!st || st.over || st.paused) return; st.paused = true; clearKeys(); const g = DATA.GAMES.find((x) => x.id === st.gid) || DUEL(st.gid);
     const w = UI.modal(`<h2>Пауза</h2>${st.duel ? `<p>${g.name} · счёт ${st.duel.me} : ${st.duel.fr}</p><p style="opacity:.75">Если выйти — дуэль не засчитается.</p>` : `<p>${g.name} · уровень ${st.level}</p><p>Заработано: ${st.coins} ${coinWord(st.coins)}</p>`}<div class="bt"><button class="btn g" id="p-go">Продолжить</button><button class="btn r" id="p-exit">Выйти</button></div>`);
     w.querySelector('#p-go').onclick = () => { snd('click'); UI.closeModal(w); if (st) st.paused = false; };
-    w.querySelector('#p-exit').onclick = () => { snd('click'); UI.closeModal(w); if (st.duel) { home(); return; } const c = st.coins; GAME.gameReward(st.gid, st.done, st.coins, st.level); if (typeof TOUR !== 'undefined') TOUR.onResult(st.gid, st.level); home(); if (c) UI.toast(`+${c} ${coinWord(c)} за игру`, UI.I('coin')); };
+    w.querySelector('#p-exit').onclick = () => {
+      snd('click'); UI.closeModal(w);
+      if (st.duel) { if (st.duel.me + st.duel.fr > 0) { GAME.stat('energy', -4); GAME.save(true); } home(); return; }
+      const c = st.coins;
+      if (st.done > 0 || c > 0) {
+        GAME.gameReward(st.gid, st.done, c, st.level);
+        if (st.done > 0 && typeof TOUR !== 'undefined') TOUR.onResult(st.gid, st.level);
+      } else if (gT > 3) {
+        GAME.stat('energy', -2); GAME.save(true);
+      }
+      home();
+      if (c) UI.toast(`+${c} ${coinWord(c)} за игру`, UI.I('coin'));
+    };
   }
   function snapshot(gid) {
     try {
@@ -220,7 +233,7 @@ const MINI = (() => {
   const down = (x, y) => { if (G && st && !st.over && !st.paused && G.down) G.down(x, y); };
   const move = (x, y) => { if (G && st && !st.over && !st.paused && G.move) G.move(x, y); };
   const up = (x, y) => { if (G && st && G.up) G.up(x, y); };
-  const key = (k, d) => { if (k === 'Escape' && d) { pause(); return; } if (G && st && !st.over && !st.paused && G.key) G.key(k, d); };
+  const key = (k, d) => { if (k === 'Escape' && d) { pause(); return; } if (G && st && G.key && (!d || (!st.over && !st.paused))) G.key(k, d); };
 
   // =====================================================================
   // 1) Банановый ливень — catch falling bananas
@@ -1113,7 +1126,7 @@ const MINI = (() => {
       else obs.push({ type: 'bee', x, w: 10 });
       x = obs[obs.length - 1].x + obs[obs.length - 1].w; prev = k === 'pair' ? 'enemy' : k;
     }
-    const force = (test, make) => { if (obs.some(test)) return; const c = obs.filter((o) => !o.pair && !o.pairA && !(o.type === 'pipe' && o.h >= SU.TALL) && !(o.type === 'pit' && o.w >= 36)); const o = c.length ? c[Math.floor(r() * c.length)] : null; if (!o) return; const w0 = o.w; Object.assign(o, make()); const d = o.w - w0; for (const q of obs) if (q.x > o.x) q.x += d; };
+    const force = (test, make) => { if (obs.some(test)) return; const c = obs.filter((o) => !o.pair && !o.pairA && !(o.type === 'pipe' && o.h >= SU.TALL) && !(o.type === 'pit' && o.w >= 36)); const o = c.length ? c[Math.floor(r() * c.length)] : null; if (!o) return; const w0 = o.w, x0 = o.x; Object.assign(o, make()); if (o.type === 'pit') o.x = Math.ceil(o.x / 12) * 12; const d = (o.x + o.w) - (x0 + w0); for (const q of obs) if (q !== o && q.x > x0) q.x += d; };
     force((o) => o.type === 'pipe' && o.h >= SU.TALL, () => ({ type: 'pipe', w: SU.PW, h: SU.TALL }));
     force((o) => o.type === 'pit' && o.w >= 36, () => ({ type: 'pit', w: 36 + (r() < 0.5 ? 12 : 0) }));
     for (const o of obs) if (o.type === 'pit') o.x = Math.ceil(o.x / 12) * 12; // pits on the 12-px tile grid (the bricks are cut cleanly)
@@ -1646,7 +1659,7 @@ const MINI = (() => {
       if (q.vy < 0) for (const l of lv.lines) if (q.x > l.x0 - 2 && q.x < l.x1 + 2) { const y = lineH(l, q.x); if (ph0 + RF.MH < y + 0.01 && q.h + RF.MH >= y) { q.h = y - RF.MH; q.vy = 0; q.tg = 0.35; q.ground = false; return 'line'; } }
       for (const o of lv.obs) if (o.type === 'antenna' && q.x + HW > o.x && q.x - HW < o.x + o.w && q.h < o.base + o.h && ph0 >= o.base + o.h - 0.01) return 'hit';
       const fl = q.vy >= 0 ? floorAt(q.x, t, ph0 + RF.TOL) : null;
-      if (fl && q.h <= fl.y) { const air = !q.ground; q.h = fl.y; q.vy = 0; q.ground = true; q.dbl = false; q.nb = false; q.coy = 0.08; q.on = fl.p;
+      if (fl && q.h <= fl.y) { const air = !q.ground; q.h = fl.y; q.vy = 0; q.ground = true; q.dbl = false; q.nb = false; q.coy = 0.08; q.on = fl.p; q.free = 0; q.sheet = null;
         if (fl.p.awning && q.x >= fl.p.x + fl.p.w - RF.AWN + 2) { q.vy = -RF.BOUNCE; q.ground = false; q.nb = true; q.coy = 0; q.from = fl.p; return 'bounce'; }
         if (air) { if (q.buf > 0) { jumpQ(q); return 'jump'; } return 'land'; } }
       else if (q.ground) q.ground = false;
@@ -1832,5 +1845,5 @@ const MINI = (() => {
     return g;
   }
   const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, roofs: Roofs, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-  return { intro, duelIntro, seed: (n) => { seed = n >>> 0; }, start, update, render, down, move, up, key, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+  return { intro, duelIntro, seed: (n) => { seed = n >>> 0; }, start, update, render, down, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();

@@ -9,7 +9,8 @@ const UI = (() => {
   const I = (id) => ART.url('i', id), F = (id) => ART.url('f', id);
   const im = (src, cls = 'px') => `<img class="${cls}" src="${src}" draggable="false" alt="">`;
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeImg = (s) => (typeof s === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '');
   const S = () => GAME.S;
   let root, hud, bar, sheet, modalEl, toasts, fx, roomt, ghud, view; let sheetKind = null, sheetTab = null, sheetSub = null; let modalStack = [];
   // ---- tiny painter icons ----
@@ -144,8 +145,9 @@ const UI = (() => {
   function showRoomTitle(name) { roomt.textContent = name; roomt.classList.add('show'); clearTimeout(roomt._t); roomt._t = setTimeout(() => roomt.classList.remove('show'), 1100); }
   function homeVisible(v) { hud.classList.toggle('hidden', !v); bar.classList.toggle('hidden', !v); }
   // ---- fx ----
-  function toast(text, icon, cls = '', ms = 3000) { const t = el('div', 'toast notch ' + cls, (icon ? im(icon) : '') + `<span>${esc(text)}</span>`); toasts.appendChild(t); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => t.remove(), ms); }
+  function toast(text, icon, cls = '', ms = 3000) { const t = el('div', 'toast notch ' + cls, (icon ? im(icon) : '') + `<span>${esc(text)}</span>`); t.style.setProperty('--toast-d', Math.max(0.5, (ms - 350) / 1000) + 's'); toasts.appendChild(t); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => t.remove(), ms); }
   function float(x, y, text, icon) { const f = el('div', 'float', (icon ? im(icon) : '') + `<span>${esc(text)}</span>`); f.style.left = UX(x); f.style.top = UY(y); fx.appendChild(f); setTimeout(() => f.remove(), 1150); }
+  function clearFloats() { if (!fx) return; fx.querySelectorAll('.float').forEach((f) => f.remove()); }
   // speech bubbles: the monkey's (.bubble) + one for friends/pillows (.bubble.fb), each follows its speaker
   function mkBubble(cls) {
     let b = null, until = 0;
@@ -172,7 +174,7 @@ const UI = (() => {
   // ---- sheets ----
   function openSheet(kind, title, tabs, tab, render) {
     sheetKind = kind; sheetTab = tab; HOME.setPreview(true);
-    sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${title}</div><div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
+    sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${esc(title)}</div><div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
       ${tabs ? `<div class="tabs${tabs.length >= 4 ? ' many' : ''}">${tabs.map((t) => `<button class="tab notch ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.icon ? im(t.icon) : ''}${t.name}</button>`).join('')}</div>` : ''}<div class="sh-body" id="sh-body"></div>`;
     sheet.classList.add('open'); root.classList.add('sheeting'); if (!APP.lay.ct) hud.classList.add('hidden'); bar.classList.add('hidden'); if (wantEl) wantEl.style.visibility = 'hidden';
     $('#sh-x').onclick = () => { click(); closeSheet(); };
@@ -252,7 +254,7 @@ const UI = (() => {
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
       body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
-          if (!b) { click(); HOME.tryOn(s.ownedC[id] ? null : id); if (s.ownedC[id]) { GAME.wear(id); } HOME.react('happy'); rerender(); return; }
+          if (!b) { click(); HOME.tryOn(s.ownedC[id] ? null : id); if (s.ownedC[id]) { GAME.wear(id); } else { GAME.tryCloth(); } HOME.react('happy'); rerender(); return; }
           if (s.ownedC[id]) { GAME.wear(id); AUDIO.play('pop'); HOME.react('happy'); }
           else if (!GAME.ageOK(C)) { AUDIO.play('nope'); ageToast(C, C.name); return; }
           else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); } else { AUDIO.play('nope'); return; }
@@ -275,7 +277,7 @@ const UI = (() => {
         const btn = !dv || !open ? `<button class="btn sm" disabled>${im(I('lock'))}</button>` : al ? `<button class="btn sm" disabled>${im(I('sprout'))}</button>` : far ? (t === 'tv' ? '<button class="btn sm" data-totv="1">К ТВ</button>' : '<button class="btn sm" data-topc="1">К ПК</button>') : '<button class="btn g sm" data-play="1">Играть</button>';
         return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-g="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`; }).join('')}</div>
         <div class="bt"><button class="btn sm" id="g-shop">${im(I('shop'))}Магазин техники</button></div>
-        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. Самые щедрые: в 3–4 раза больше монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
+        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. Повышенные награды: в 2–4 раза больше монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
       $('#g-shop').onclick = () => { click(); closeSheet(); openShop('tech'); };
       body.querySelectorAll('.li').forEach((r) => r.onclick = (e) => { const gid = r.dataset.g, g = DATA.GAMES.find((x) => x.id === gid);
         if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
@@ -349,7 +351,7 @@ const UI = (() => {
       if (t === 'photos') {
         const L = ALBUM.list().reverse();
         body.innerHTML = `<button class="btn g notch alb-shot" id="alb-shot">${im(I('camera'))}<span>Сделать фото</span></button>
-          ${L.length ? `<div class="alb">${L.map((e) => `<div class="ph" data-id="${esc(e.id)}"><img class="px" src="${e.src}" alt=""><div class="pt">${esc(e.title)}</div><div class="pd">${esc(ALBUM.ds(e.d))}</div></div>`).join('')}</div>` : ''}
+          ${L.length ? `<div class="alb">${L.map((e) => `<div class="ph" data-id="${esc(e.id)}"><img class="px" src="${safeImg(e.src)}" alt=""><div class="pt">${esc(e.title)}</div><div class="pd">${esc(ALBUM.ds(e.d))}</div></div>`).join('')}</div>` : ''}
           <div class="hint">${L.length ? `Фото: ${L.length} из ${ALBUM.MAX}. ` : 'Пока пусто. '}Яркие моменты ${esc(s.name)} снимает сам: первый танец, новый этап роста, гости, «Все вместе», вылазка с Жучком.</div>`;
         $('#alb-shot').onclick = () => { click(); closeSheet(); HOME.photo(); };
         body.querySelectorAll('.ph').forEach((c) => c.onclick = () => { click(); const e = L.find((x) => x.id === c.dataset.id); if (e) bigPhoto(e); });
@@ -367,8 +369,8 @@ const UI = (() => {
     });
   }
   function bigPhoto(e) {
-    const w = modal(`<h2>${esc(e.title)}</h2><img class="photo" src="${e.src}" alt="Фото"><div class="bt"><button class="btn g" data-save disabled>Сохранить</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
-    ALBUM.view(e).then((p) => { if (!p) return; const img = w.querySelector('img.photo'); if (img) img.src = p.url; const b = w.querySelector('[data-save]'); if (b) { b.disabled = false; b.onclick = () => ALBUM.save(p.url, p.fn, p.file); } });
+    const w = modal(`<h2>${esc(e.title)}</h2><img class="photo" src="${safeImg(e.src)}" alt="Фото"><div class="bt"><button class="btn g" data-save disabled>Сохранить</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
+    ALBUM.view(e).then((p) => { if (!p || !w.isConnected) return; const img = w.querySelector('img.photo'); if (img) img.src = safeImg(p.url) || p.url; const b = w.querySelector('[data-save]'); if (b) { b.disabled = false; b.onclick = () => ALBUM.save(p.url, p.fn, p.file); } });
     return w;
   }
   // ---- modals ----
@@ -398,7 +400,7 @@ const UI = (() => {
   function closeModal(w) { w = w || modalStack[modalStack.length - 1]; if (!w) return; w.remove(); modalStack = modalStack.filter((x) => x !== w); }
   const hasModal = () => modalStack.length > 0;
   // a game / duel takes the whole screen: nothing from the house (sheets, cards, bubbles) may stay on top of it
-  function reset() { closeSheet(); while (modalStack.length) closeModal(); hideBubble(); }
+  function reset() { closeSheet(); while (modalStack.length) closeModal(); hideBubble(); clearFloats(); }
   // Round 20: iPhone / iPad (iPadOS says «Mac» but has touch), installed to the home screen, opened as a website (not a file)
   let platC = null;
   function plat() { if (platC) return platC; const n = navigator, ua = n.userAgent || ''; const ios = /iPad|iPhone|iPod/.test(ua) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
@@ -417,7 +419,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 73 · Свет во всех комнатах и светящийся папа-утка</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 75 · Большой аудит и исправления</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -426,14 +428,14 @@ const UI = (() => {
     const upBtn = $('#t-update', w);
     if (upBtn) upBtn.onclick = () => {
       click();
+      if (navigator.onLine === false) { toast('Нет интернета — обновление сейчас недоступно'); return; }
       toast('Обновляем...');
-      try { localStorage.removeItem('abi_pwa_ver'); } catch (e) {}
       const doReload = () => { window.location.href = window.location.pathname + '?_t=' + Date.now(); };
       if ('caches' in window) {
-        caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).then(() => {
+        caches.keys().then((ks) => Promise.all(ks.filter((k) => !k.startsWith('abibyan-voice-')).map((k) => caches.delete(k)))).then(() => {
           if (navigator.serviceWorker) {
             navigator.serviceWorker.getRegistrations().then((regs) => {
-              Promise.all(regs.map((r) => r.unregister())).then(doReload).catch(doReload);
+              Promise.all(regs.map((r) => r.update().catch(() => {}))).then(doReload).catch(doReload);
             }).catch(doReload);
           } else {
             doReload();
@@ -508,6 +510,6 @@ const UI = (() => {
   function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) setT($('#g-lvl'), 'Ур. ' + o.level); if (o.prog !== undefined) { const p = $('#g-prog'), w = Math.min(100, o.prog * 100).toFixed(1) + '%'; if (p && p._w !== w) { p._w = w; p.style.width = w; } } if (o.coins !== undefined) setT($('#g-coins span'), '+' + o.coins); if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
-  function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${sub}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, get gamesDev() { return gamesDev; }, esc, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGames, openGrow, growUp, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, esc, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
+  return { plat, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGames, openGrow, growUp, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

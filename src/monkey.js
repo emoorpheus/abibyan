@@ -180,8 +180,11 @@ const MONKEY = (() => {
     }
     for (let i = 0; i < W * H; i++) if (mark[i]) gcol[i] = mats[gm[i]].ramp[mark[i] === 2 ? 0 : Math.min(gq[i], 1)];
   }
+  let ocBuf = null;
   function outlinePass() {
-    mark.fill(0); const oc = new Uint32Array(W * H);
+    mark.fill(0);
+    if (!ocBuf || ocBuf.length < W * H) ocBuf = new Uint32Array(W * H);
+    const oc = ocBuf;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (gk[i]) continue; let bz = 0, bm = 0;
       const chk = (j) => { if (gk[j] && gz[j] > bz) { bz = gz[j]; bm = gm[j]; } };

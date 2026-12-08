@@ -63,7 +63,7 @@ const TOUR = (() => {
   }
   // ---- the results, the next week at home ----
   function check() {
-    if (APP.scene !== 'home' || UI.hasModal() || UI.sheetOpen || S().sleeping || HOME.inTrans() || (typeof FRIENDS !== 'undefined' && FRIENDS.busy())) return;
+    if (APP.scene !== 'home' || UI.hasModal() || UI.sheetOpen || S().sleeping || HOME.inTrans() || HOME.trip || HOME.showerOn() || HOME.tool || (typeof DASHA !== 'undefined' && DASHA.busy()) || (typeof FRIENDS !== 'undefined' && FRIENDS.busy())) return;
     roll(); const t = S().tour, r = t && t.res; if (!r) return;
     t.res = null; if (r.place === 1) t.wins = (t.wins || 0) + 1; GAME.save(true);
     const w = UI.modal(`<h2>Итоги турнира</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt="">${r.place === 1 ? `<img class="px cup" src="${UI.I('trophy')}" alt="">` : ''}</div><p>Игра недели: <b>${gname(r.gid)}</b> · твой уровень ${r.score}</p>

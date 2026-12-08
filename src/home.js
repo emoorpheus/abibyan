@@ -141,7 +141,7 @@ const HOME = (() => {
   }
   const fx = FX.make();
   let t = 0, room = 'zal', trans = null, camY = 0, camT = 0, preview = false, tvOn = true, tryCloth = null, flash = 0, tailPh = 0;
-  let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = { k: '', url: '' };
+  let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map();
   const mic = { on: false, rec: false, pb: null, pbT: 0, quiet: 0 };
   const tree = [false, false, false, false, false];
   const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0 };
@@ -291,10 +291,13 @@ const HOME = (() => {
   function setRoom(r, instant) {
     if (r === room) return; const s = S(); GAGS.leave(room); rest.x = MX; rest.y = GY; if (trip && trip.kind === 'walk') trip = null;
     if (th.radio) { th.radio = null; AUDIO.stop('radio'); } // the radio is switched off when he leaves
+    if (th.kettle) { th.kettle = null; AUDIO.stop('boil'); }
+    if (th.micro) { th.micro = null; AUDIO.stop('micro'); }
     if (mk.act && mk.act.name === 'jig') { mk.act = null; AUDIO.stop('jig'); for (const q of fx.list) if (q.type === 'note') q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); } // Round 12 #1: the dance (and its tune) stays in the zal
     if (room === 'zal' && s.sleeping) wakeUp(false, true);
     if (mic.on) micStop();
     if (showerSt) { showerSt = null; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff') q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
+    foam.length = 0; timers.length = 0;
     cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null;
     if (r === 'zal' && !s.light) { s.light = true; }
     if (r === 'balcony') syncTree(true);
@@ -412,11 +415,11 @@ const HOME = (() => {
   }
   function idleAct() {
     const s = S(), st = s.st, f = GAME.fat(); const skuf = f >= 0.72;
-    const W = [['look', 3], ['wave', 1.1], ['scratch', 1.4], ['think', 0.9], ['shrug', 0.6], ['hop', st.fun > 60 ? 1.1 : 0.2], ['dance', st.fun > 70 && st.energy > 45 ? 0.8 : 0], ['belly', f > 0.3 ? 2 : 0.5], ['rub', skuf ? 2.2 : 0], ['yawn', st.energy < 40 ? 3 : 0.35], ['sad', (st.food < 20 || st.fun < 20) ? 2.5 : 0], ['tv', room === 'living' && tvOn ? 1.4 : 0]];
+    const W = [['look', 3], ['wave', 1.1], ['scratch', 1.4], ['think', 0.9], ['shrug', 0.6], ['hop', st.fun > 60 ? 1.1 : 0.2], ['dance', st.fun > 70 && st.energy > 45 ? 0.8 : 0], ['belly', f > 0.3 ? 2 : 0.5], ['rub', skuf ? 2.2 : 0], ['yawn', st.energy < 40 ? 3 : 0.35], ['sad', (st.food < 20 || st.fun < 20) ? 2.5 : 0], ['tv', room === 'zal' && tvOn ? 1.4 : 0]];
     let sum = 0; for (const w of W) sum += w[1]; let r = Math.random() * sum; for (const [n, w] of W) { r -= w; if (r <= 0) { act(n, { filler: 1 }); return; } } // Round 17: a fidget — «живёт сам» may drop it
   }
   function dropFiller() { if (mk.act && mk.act.filler) mk.act = null; }
-  const OFF_TOPIC = ['Интереееесный вариант', 'Это мой любимый персонаж - ГУМБА!!'];
+  const OFF_TOPIC = ['Интереееесный Вариаант', 'Это мой любимый персонаж - ГУМБА!!'];
   function idleTalk() {
     const s = S(), st = s.st; let pool = L.idle;
     if (!GAME.ageDef().babble && Math.random() < 0.35) { say(pick(OFF_TOPIC)); return; }
@@ -431,8 +434,10 @@ const HOME = (() => {
   }
   function wantLine(w) { if (w.type === 'food') { const f = DATA.FOODS[w.id]; return 'Хочу ' + (f.acc || f.name.toLowerCase()) + '!'; } return { play: 'Давай поиграем в игру!', pet: 'Погладь меня по голове!', wash: 'Хочу в душ ш мыльной пеной!', harvest: 'Шорви мне банан ш дерева!', tickle: 'Пощекочи мне пузико!' }[w.type] || 'Хочу кое-что!'; }
   const lisp = (s) => String(s).replace(/с/g, 'ш').replace(/С/g, 'Ш');
-  function say(text, mood) {
-    if (APP.scene !== 'home' && APP.scene !== 'boot') return; lastSay = t;
+  function say(text, mood, opts) {
+    if (APP.scene !== 'home' && APP.scene !== 'boot') return;
+    if (S().sleeping && !(opts && opts.force)) return 0;
+    lastSay = t;
     text = lisp(text);
     if (!mood && S().st.energy < 20) mood = 'tired';
     const r = AUDIO.say(text, { mood }); let dur = (r && r.dur) || 0; if (!dur) dur = Math.min(2.2, 0.35 + text.length * 0.045);
@@ -732,7 +737,7 @@ const HOME = (() => {
   }
   function poke(x, y) { AUDIO.play('giggle'); face('closed', 'laugh', 0.6); hop(50); fx.spawn('spark', x, y, { life: 0.4 }); if (!GAME.ageDef().babble && t - lastSay > 3.5 && Math.random() < 0.28) say(pick(OFF_TOPIC)); }
   function dizzy() { mk.dizzy = 2.6; mk.act = null; AUDIO.play('whoosh'); later(0.3, () => say(pick(L.dizzy), 'sad')); }
-  function sleepyPoke() { if (t < mk.sleepyCD) return; mk.sleepyCD = t + 2.5; face(null, null, 1.2, { poke: 1 }); say(pick(L.sleepy), 'tired'); }
+  function sleepyPoke() { if (t < mk.sleepyCD) return; mk.sleepyCD = t + 2.5; face(null, null, 1.2, { poke: 1 }); say(pick(L.sleepy), 'tired', { force: true }); }
 
   let kitchenLamp = true, bathLight = true;
   // ---------- live things: kettle, microwave, balcony table lamp, hall sconces (kitchenLamp & bathLight track room lights) ----------
@@ -886,10 +891,10 @@ const HOME = (() => {
     if (trip && trip.kind === 'walk') { rest.x = trip.mx; rest.y = trip.my; trip = null; } // a thing tapped on the way: he goes from where he is
     if (trip) {
       if (trip.kind === kind && !trip.opened && (trip.ph === 'go' || trip.ph === 'sit' || trip.ph === 'do') && !(trip.stool && trip.ph !== 'do') && !(trip.bStool && trip.ph !== 'do')) tripOpen(); // impatient second tap
-      else if (trip.ph === 'back' && (trip.t >= trip.D.lead || trip.kind === 'sink') && !UI.sheetOpen) { trip = null; stool = 'home'; bathStool = 'home'; tripStart(kind, con, quiet); } // changed his mind on the way back
+      else if (trip.ph === 'back' && trip.t >= trip.D.lead && !UI.sheetOpen) { trip = null; stool = 'home'; bathStool = 'home'; tripStart(kind, con, quiet); } // changed his mind on the way back
       return;
     }
-    const D = TRIPS[kind]; if (!D || S().sleeping || APP.scene !== 'home' || trans) return;
+    const D = TRIPS[kind]; if (!D || S().sleeping || showerSt || mk.eat || APP.scene !== 'home' || trans) return;
     if (kind === 'pc' && !GAME.hasUp('pc')) { noPc(); return; } // Round 6 E: the desk is empty until a computer is bought
     if (kind === 'console' && !conOf(con)) return;
     if (!quiet) AUDIO.play('click'); mk.act = null; cancelTool();
@@ -1407,7 +1412,6 @@ const HOME = (() => {
     const sp = ROOMS.spots(room, it) || {}, flip = () => { AUDIO.play('click'); }, tvTap = () => { tvOn = !tvOn; AUDIO.play('click'); if (S().sleeping) return; if (tvOn) act('tv'); else face('open', 'o', 0.6); };
     if (room === 'zal') {
       return H(sp.light, () => toggleLight())
-        || H(sp.bed, () => toggleLight())
         || H(sp.tv, tvTap)
         || H(sp.soundbar, () => sbTap(sp.soundbar))
         || H(sp.switch2, () => tripStart('console', 'switch2'))
@@ -1417,7 +1421,7 @@ const HOME = (() => {
     if (room === 'hall') {
       const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
       if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); } };
-      return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; updateCeilColor(room); })
+      return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; updateCeilColor(room); if (th.plafond && GAGS.mothTap) GAGS.mothTap(); })
         || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') tripOpen(); else tripStart('wardrobe'); })
         || H(sp.mirror, () => tripStart('mirror'));
     }
@@ -1692,7 +1696,8 @@ const HOME = (() => {
       const draw = () => {
         const p = ALBUM.polaroid(shot, e.cap, e.sub, e.d); lastPhoto = p;
         later(0.35, () => {
-          const w = UI.modal(`<h2>${UI.esc(e.title)}</h2><img class="photo" src="${p.url}" alt="Фото"><div class="bt"><button class="btn g" data-save>Сохранить</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
+          const safeUrl = (UI.safeImg && UI.safeImg(p.url)) || p.url;
+          const w = UI.modal(`<h2>${UI.esc(e.title)}</h2><img class="photo" src="${safeUrl}" alt="Фото"><div class="bt"><button class="btn g" data-save>Сохранить</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
           const b = w.querySelector('[data-save]'); if (b) b.addEventListener('click', () => ALBUM.save(p.url, p.fn, p.file));
         });
       };
@@ -1702,12 +1707,16 @@ const HOME = (() => {
   let lastPhoto = null;
   function portrait(stage) {
     const s = S(); const cur = stage === undefined || stage === s.grow.stage, A = DATA.AGES[cur ? s.grow.stage : stage] || DATA.AGES[0];
-    const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), k = JSON.stringify(s.wear) + f.toFixed(2) + A.id; if (cur && portraitC.k === k) return portraitC.url;
+    const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), k = JSON.stringify(s.wear) + '|' + f.toFixed(2) + '|' + A.id;
+    if (portraitC.has(k)) return portraitC.get(k);
     const sp = MONKEY.compose({ s: 0.6 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: s.wear, pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1, noStubble: A.age < 1 ? 1 : 0 });
     const c = PX.canvas(64, 64), x = c.getContext('2d'), Pp = Painter(x);
     Pp.circ(32, 32, 31, '#3b2433'); Pp.circ(32, 32, 30, '#ffd98a'); Pp.circ(32, 30, 25, '#ffe6a8'); Pp.circ(32, 28, 19, '#fff0c8');
     const m = PX.canvas(64, 64), mx = m.getContext('2d'); mx.drawImage(sp.cv, Math.round(32 - sp.ox), Math.round(61 - sp.oy)); const mk2 = PX.canvas(64, 64); Painter(mk2.getContext('2d')).circ(32, 32, 30, '#000'); mx.globalCompositeOperation = 'destination-in'; mx.drawImage(mk2, 0, 0);
-    x.drawImage(m, 0, 0); const url = c.toDataURL(); if (cur) portraitC = { k, url }; return url;
+    x.drawImage(m, 0, 0); const url = c.toDataURL();
+    if (portraitC.size >= 24) portraitC.delete(portraitC.keys().next().value);
+    portraitC.set(k, url);
+    return url;
   }
 
   // ---------- misc API ----------
@@ -1750,6 +1759,6 @@ const HOME = (() => {
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; mirrorPose(trip, id); } },
     get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
-    idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, 0.15); },
+    idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, -0.45); },
   };
 })();

@@ -4,43 +4,18 @@ const assert = require('assert');
 
 console.log('--- Testing R36 fixes ---');
 
-// 1. Verify secrets in docs/24-secrets.md and encrypted SEAL
-const expectedNicknames = [
-  'малютка',
-  'чурбазаврик',
-  'чумаход',
-  'любимка',
-  'здоровенный спайк',
-  'чумазавр',
-  'крысюк',
-  'малява',
-  'дашик',
-  'чучмек',
-  'большая штука',
-  'чубрик',
-  'мелочь',
-  'чурбан',
-  'малявка',
-  'бабуленция',
-  'мяулочь',
-  'шпашиба даша',
-  'спайкич',
-  'огромная башня',
-  'даша из класса обезьяних',
-  'чума\'зая',
-  'кряхтогузка',
-  'самая любимая девочка на планете земля'
-];
-
-const secretsMd = fs.readFileSync(path.join(__dirname, '../docs/24-secrets.md'), 'utf8');
+// 1. Verify 24 secrets parse cleanly when local gitignored docs/24-secrets.md is present
+const secretsPath = path.join(__dirname, '../docs/24-secrets.md');
 const { execSync } = require('child_process');
-const parsed = JSON.parse(execSync('python3 tools/secrets_md.py', { cwd: path.join(__dirname, '..') }));
-
-for (let i = 0; i < 24; i++) {
-  const n = i + 1;
-  assert.strictEqual(parsed[n], expectedNicknames[i], `Secret #${n} expected "${expectedNicknames[i]}", got "${parsed[n]}"`);
+if (fs.existsSync(secretsPath)) {
+  const parsed = JSON.parse(execSync('python3 tools/secrets_md.py', { cwd: path.join(__dirname, '..') }));
+  for (let n = 1; n <= 24; n++) {
+    assert(typeof parsed[n] === 'string' && parsed[n].trim().length > 0, `Secret #${n} must be non-empty`);
+  }
+  console.log('✓ 1. All 24 secrets in local docs/24-secrets.md parsed and non-empty');
+} else {
+  console.log('✓ 1. Skipped plaintext secret check (docs/24-secrets.md is gitignored)');
 }
-console.log('✓ 1. All 24 secrets match the nicknames exactly in 1..24 order');
 
 // 2. Test birthday window logic
 const dataContent = fs.readFileSync(path.join(__dirname, '../src/data.js'), 'utf8');

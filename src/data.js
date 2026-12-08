@@ -217,6 +217,7 @@ const DATA = (() => {
     { id: 'g_gym', name: 'Качок', desc: '10 уровень в «Качалке»', goal: 10, val: (s) => s.best.gym, coins: 40, tier: 'gold' },
     { id: 'g_stack', name: 'Прораб', desc: '10 уровень в «Банановой башне»', goal: 10, val: (s) => s.best.stack || 0, coins: 50, tier: 'gold' },
     { id: 'g_super', name: 'Супер-прыгун', desc: '10 уровень в «Супер Абибяне»', goal: 10, val: (s) => s.best.super || 0, coins: 60, tier: 'gold' },
+    { id: 'g_roofs', name: 'Паркурщик', desc: '10 уровень в «Крышах»', goal: 10, val: (s) => s.best.roofs || 0, coins: 50, tier: 'gold' },
     { id: 'g_race', name: 'Гонщик', desc: '10 уровень в «Банановых гонках»', goal: 10, val: (s) => s.best.race || 0, coins: 70, tier: 'gold' },
 
     // --- Богатство ---
@@ -497,7 +498,7 @@ const DATA = (() => {
     photo: ['Праздничное фото! Вше в кадр!'], bye: ['Это лучший праздник!', 'Шпашибо, друзья! Приходите ещё!'],
   };
   // Round 16: the gag map names (the album page «Приколы»)
-  const GAG_NAMES = { pigeon: 'Голубь', bed: 'Кровать', curtains: 'Шторы', nightlight: 'Ночник', window: 'Окно', knob: 'Ручка батареи', valve: 'Вентиль', radiator: 'Батарея', poster: 'Постер', rug: 'Ковёр', garland: 'Гирлянда',
+  const GAG_NAMES = { pigeon: 'Голубь', bed: 'Кровать', curtains: 'Шторы', nightlight: 'Ночник', window: 'Окно', knob: 'Ручка батареи', valve: 'Вентиль', valveR: 'Правый вентиль', radiator: 'Батарея', poster: 'Постер', rug: 'Ковёр', garland: 'Гирлянда',
     parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Мини-ПК', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос',
     stove: 'Плита', cactus: 'Кактус', clock: 'Часы', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола', fridgeMouse: 'Мышка в холодильнике',
     washer: 'Стиралка', sconce: 'Бра', sink: 'Кран', rail: 'Змеевик', aid: 'Аптечка', frog: 'Лягушка', cat: 'Коврик-кот', bathmat: 'Коврик', fresco: 'Ангелы',

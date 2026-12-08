@@ -307,17 +307,17 @@
 - Проверено скриншотами Playwright на всех комнатах и состояниях (зал, кухня, ванная, балкон, шторка, мини-игра) — 100% экран без полей.
 - Тесты `test/r28.js` на Armbian homelab: 63/63 PASS. Мутации `test/r28mut.sh` работают.
 
-## Round 30 (2026-11-11): шифрование 24 секретов («Вонючка») и сброс тестового билда для первого входа
-- Секреты Даши зашифрованы AES-GCM (PBKDF2-SHA256, 600k раундов) с ключом из ключевого слова («Вонючка»).
+## Round 30 (2026-11-11): шифрование 24 секретов и сброс тестового билда для первого входа
+- Секреты Даши зашифрованы AES-GCM (PBKDF2-SHA256, 600k раундов) с ключом из секретной фразы (хранится локально вне git).
 - В открытом коде страниц лежит только шифротекст; ни в git, ни в html открытого текста нет.
 - В тестовый билд добавлен `resetToken` ("20261111_fresh1"), очищающий старые тестовые сохранения при первом запуске нового билда.
-- Игра стартует как в самый первый раз: коробка с бантом на ковре, затем сердечко №1 на камине за статуэткой, по клику — окно ввода пароля («Вонючка»).
+- Игра стартует как в самый первый раз: коробка с бантом на ковре, затем сердечко №1 на камине за статуэткой, по клику — окно ввода кодового слова.
 - Тесты r23 (8/8), r26 (19/19), r28 (63/63) полностью зеленые. На GitHub ничего не отправлено (коммиты только локальные).
 
 ## Round 31 (2026-11-11): позиция Жука на праздничном фото, 24 секрета и вопрос про обезьянку
 - Жук на общем праздничном фото в Зале подвинут ближе к обезьянке (`src/zal.js`: `party.zhuk` из `[18, 290]` в `[50, 283]`). Теперь он не срезается краем полароидной рамки (`sx = 15..165`), а гармонично виден рядом с Пусей и Абибяном.
 - В игре задействованы все 24 сердечка-секрета (и финальная записка): заполнен `docs/24-secrets.md`, зашифрован `build.py` (24 секрета + финал), карточка показывает «Найдено 1 из 24 | Искать следующее».
-- Секретный вопрос уточнен: «Вонючка» — это то, как Даша иногда любя называет плюшевую обезьянку. Вопрос обновлен в `~/.config/abibyan/phrase.txt` («Как ты иногда любя называешь эту обезьянку?») и в тексте Записки №1.
+- Секретный вопрос уточнен и обновлён в `~/.config/abibyan/phrase.txt` («Как ты иногда любя называешь эту обезьянку?»).
 - Верификация: Playwright скриншот полароида, тесты r23 (8/8), r26 (19/19), r28 (63/63) на Armbian homelab. Коммиты строго локальные.
 
 ## Round 32 (2026-11-11): оптимизация производительности в Safari (iPhone 17 и Mac), защита секретов
@@ -603,3 +603,10 @@
 - **Switch 2 «Супер Абибян» nerf (`src/data.js`, `src/games.js`):** Reduced `pay: 3 -> 1`, `MAXH.super: 3 -> 2`, raised `suV(L) = 82 + 16*sqrt(L-1)`, lengthened stages (`1480 + 140*min(L,10)`), enabled bees & paired shrooms from L1, shortened `m.inv = 0.85`, capped `?` block coin drops to at most 2 per level (`used === 1 || used === 3`), capped flag bonus to `+1` (`m.h >= 46`), and shifted stomp chain bonus to `chain >= 3`.
 - **Diet Tea & Fridge Plush Mouse (`src/data.js`, `src/ui.js`, `src/kitchen.js`, `src/gags.js`, `src/home.js`):** Exposed `FOODS.tea` in both Shop «Еда» (`openShop('food')`) and «Особое» from `lvl: 1` (`price: 22`, no age lock). Added white thermostat + light housing and charcoal plush toy mouse on black cord tail in `fridgeOpen()`, plus `fridgeMouse` pre-hotspot tap interaction (`squeak`, dangling bounce anim `fmouse`, `holdFridge()`, hop/lookAt, `g_fridgeMouse` speech).
 - **Voice & Verification:** Synthesized `9` new lines atop restored `v73` via `tools/tts_add.py` (`554` lines in `src/speech.js`); verified `build.py`, `tools/compat.js`, `test/verify_r74.js` (`7/7`), visual screenshot inspection (`r74_*.png`), and regression test suites.
+
+### Round 75 / Version 75 — Full Audit Fixes (Security, Voice, SW, iOS Safari, Perf, Hitboxes, Mini-Games) (2026-12-08)
+- **Security & Persistence (`src/state.js`, `src/ui.js`, `src/dasha.js`, `test/verify_r36.js`, `NOTES.md`):** Blocked Prototype Pollution in `deepMerge()`, added strict type/range validation in `importCode()`, reset `storageOK = true` on successful `save()`, stripped `dasha.key` from `exportCode()`, fixed `tv_plasma` migration (`UP_STEP <= 0`), added `UI.safeImg()` & `'` escaping in `UI.esc()`/`TUT`, removed plaintext secret texts from `src/dasha.js` (`slots()`), `test/verify_r36.js`, and `NOTES.md`.
+- **Voice, Audio & Build (`src/home.js`, `src/audio.js`, `build.py`):** Fixed `OFF_TOPIC[0]` typo (`'Интереееесный Вариаант'`) so it hits `SPEECH.lines` directly; fixed `_lisp_key` (`ё -> е`) and `PRIORITY_KEYS` (`142` embedded lines); deduplicated `SPEECH.fx` in `voiceText()`; fixed `warm()` (`lisp(normT(k))`), `SP.cache` cleanup on `prep()` error, `SFX.hbd` `duckF` leak, and `AUDIO.stopLive()` on room change/game start; removed duplicate lifecycle listeners; synced `APP_VER = 75` across `build.py`, `sw.js`, and `src/ui.js`; fixed `testify()` regex to strip `sw.js?v=...` and `preload` tags; hardened `sw.js` (`status === 200`, `.catch()` on `cache.put()`, offline `503`/index fallback).
+- **World, Perf, Hitboxes & iOS/PWA (`src/ducks.js`, `src/friends.js`, `src/home.js`, `src/gags.js`, `src/balcony.js`, `src/kitchen.js`, `src/album.js`, `src/monkey.js`, `src/main.js`, `src/style.css`, `src/tut.js`, `src/routine.js`, `src/tour.js`):** Replaced `FRIENDS.info()` in `DUCKS.laneY()` with lightweight `FRIENDS.hereCoords(room)` and stopped double-drawing dark leader duck; cleared `foam`, `timers`, `sinkWash`, `boil`/`micro` on room change and reset `WIN[r].said` on interrupted `winClose`; fixed `ALBUM.crop` cache key collision (`JSON.stringify(H.items)` + bounded `Map`) and cached all 10 `HOME.portrait(stage)` entries; cached `balcony.js` PC screen gradient and reused `outlinePass` `Uint32Array`; fixed `plafond` moth trigger, narrowed `palm` & kitchen `lamp` hitboxes, extended `holdFridge()` for mouse anim; fixed `isMobileView()` / `--vh` for mobile Safari & landscape tablets, `#t-update` offline guard, toast duration `--toast-d`, and iOS input `16px` anti-zoom.
+- **Tasks, DATA & Mini-Games (`src/state.js`, `src/data.js`, `src/games.js`):** Made daily task `cloth` completable via `wear()` / `tryCloth()`; added `valveR` to `GAG_NAMES`, `g_roofs` to `ACH`, and `maxKgA` update on `checkGrow()`; fixed `Roofs` `m.free` reset on landing, `MINI.key` `keyup` on pause + `MINI.clearKeys()`, `UI.clearFloats()` in `MINI.home()`, `suGen` pit-alignment offset, and pause-exit exploits in duels & weekly tournament.
+- **Verification:** Added `test/verify_r75_audit_fixes.js` (`7/7` PASS) and ran `build.py`, `tools/compat.js`, and full regression suite `R75–R58` + `R36` + `test_drum_synthesis.js`.

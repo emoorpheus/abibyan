@@ -246,11 +246,17 @@ const BALCONY = (() => {
     for (let i = 0; i < 6; i++) for (let y = 33; y < 130; y++) P.p(x0 + 2 + i * 9 + Math.round(A * Math.sin(y / 10 + t * 2.4 + i)), y, '#ffffff');
     ctx.globalAlpha = 1;
   }
+  const pcBgC = {};
+  function pcBg(lvl, w, h, cols) {
+    const k = lvl + '_' + w + 'x' + h;
+    if (!pcBgC[k]) { const c = PX.canvas(w, h); R.vgrad(Painter(c.getContext('2d')), 0, 0, w, h, cols); pcBgC[k] = c; }
+    return pcBgC[k];
+  }
   function pcScreen(ctx, P, lvl, t) { // the screen is always on: DOS text (old), a desktop (laptop), a running game (tower)
     const [x, y, w, h] = PCS[lvl].scr;
     if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.floor(t * 2) % 2) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
-    else if (lvl === 'laptop') { R.vgrad(P, x, y, w, h, ['#2e5fae', '#59a1e8']); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
-    else { R.vgrad(P, x, y, w, h, ['#69b9ee', '#bfe6f8']); P.r(x, y + h - 5, w, 5, '#5fae45'); P.r(x, y + h - 5, w, 1, '#8fd36a');
+    else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
+    else { ctx.drawImage(pcBg(lvl, w, h, ['#69b9ee', '#bfe6f8']), x, y); P.r(x, y + h - 5, w, 5, '#5fae45'); P.r(x, y + h - 5, w, 1, '#8fd36a');
       const sc = (t * 14) % 60; for (const px of [10, 34, 52]) { const bx = x + ((px - sc + 60) % 60) * w / 60; P.r(bx, y + h - 9, 4, 4, '#b8844e'); }
       const jy = Math.abs(Math.sin(t * 3.2)) * 7; P.ell(x + 9, y + h - 8 - jy, 2.6, 2.6, '#8a8890'); P.p(x + 10, y + h - 9 - jy, '#1a1414');
       for (let k = 0; k < 2; k++) { const cx = x + ((k * 23 - t * 4) % w + w) % w; P.r(cx, y + 3 + k * 4, 6, 2, '#ffffff'); }
@@ -272,7 +278,7 @@ const BALCONY = (() => {
     it = it || {}; const lvl = pcLvl(it), c = lvl ? spr(lvl) : null, at = lvl ? PCS[lvl].at : null;
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
-    return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 64, 240 - TREE_Y[stg]], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
+    return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0], FEED[1], 18, 26], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }

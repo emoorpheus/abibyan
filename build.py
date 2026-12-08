@@ -1,4 +1,5 @@
-import re, base64, pathlib, json, hashlib
+import re, base64, pathlib, json, hashlib, shutil, zipfile
+APP_VER = 75
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 def voice_bank():
     sp = (src / 'speech.js').read_text(); rec = (src / 'voice_rec.js').read_text()
@@ -30,14 +31,14 @@ PRIORITY_KEYS = [
     'шпашибо', 'шпашибо друзья мне так нравитшя', 'ш днем рождения дашулик',
     'фу-у-х', 'уединение', 'не подглядывай', 'кайф', 'жур-жур', 'буль', 'тут занято', 'крышка деревянная',
     'м-м-м кайф', 'как приятно', 'шпашибо пушя', 'вот это машшаж',
-    'это мой любимый персонаж гумба', 'интереееесный вариант',
+    'это мой любимый персонаж гумба', 'интереееесный вариаант',
     'ой мышка в холодильнике', 'она же игрушечная хи-хи', 'пуся это твоя мышка',
-    'вот это мини-пк', 'всё летает на линуксе', 'тихий и быстрый',
+    'вот это мини-пк', 'все летает на линуксе', 'тихий и быстрый',
     'ого новый пылесос', 'сяоми миджа про красота', 'вот это уборка',
     # Common first-minute interactions across all rooms so they speak at 0ms while voice1.txt streams:
-    'привет абибян', 'о ты вернулся', 'ура гости', 'доброе утро', 'выспался', 'я полон сил',
+    'доброе утро', 'выспался', 'я полон сил',
     'мур то есть ух-ух', 'приятно', 'еще погладь', 'хи-хи-хи', 'щекотно', 'ха-ха перестань',
-    'голова кружится', 'ой-ой-ой', 'я голодный', 'пузико урчит', 'покорми меня пожалуйста',
+    'ой-ой-ой', 'я голодный', 'пузико урчит', 'покорми меня пожалуйста',
     'я так устал', 'пора спатеньки', 'фу я весь грязный', 'помоешь меня',
     'фу одежда испачкалась', 'надо бы постирать вещи', 'пятна на мне пора в стирку',
     'мне скууучно', 'поиграй со мной', 'ням-ням', 'вкуснятина', 'еще', 'объедение',
@@ -54,7 +55,7 @@ PRIORITY_KEYS = [
     'спасибо', 'ура ты лучший', 'обожаю тебя', 'хочу кое-что', 'давай поиграем в игру',
     'погладь меня по голове', 'хочу в душ с мыльной пеной', 'пощекочи мне пузико'
 ]
-def _lisp_key(s): return s.replace('с', 'ш').replace('С', 'Ш')
+def _lisp_key(s): return s.replace('ё', 'е').replace('Ё', 'Е').replace('с', 'ш').replace('С', 'Ш')
 PRIORITY_KEYS = list(dict.fromkeys(PRIORITY_KEYS + [_lisp_key(k) for k in PRIORITY_KEYS]))
 prio_lines = {k: BANK['lines'][k] for k in PRIORITY_KEYS if k in BANK['lines']}
 prio_fx = BANK.get('fx', {})
@@ -84,10 +85,8 @@ if _txt or _img:
     if not _ph: sys.exit('build.py: есть записки, но нет фразы — впиши «вопрос: …» и «ответ: …» в %s (файл вне репозитория, chmod 600)' % secret_box.phrase_path())
     _seal = dict(secret_box.seal({'t': _txt, 'i': _img}, _ph), n=sorted(k for k in _txt if k != 'final'), fin='final' in _txt)
 assert js.count('/*DASHA_SEAL*/null') == 1; js = js.replace('/*DASHA_SEAL*/null', json.dumps(_seal, ensure_ascii=False).replace('</', '<\\/'), 1)
-_ticket_file = dist / 'ticket_clean.png'
-if not _ticket_file.exists():
-    _ticket_file = dist / 'ticket_preview.png'
-if _ticket_file.exists() and '/*TICKET_IMG*/null' in js:
+_ticket_file = next((p for p in [dist / 'ticket_clean.png', root / 'ticket_clean.png', dist / 'ticket_preview.png', root / 'ticket_preview.png'] if p.exists()), None)
+if _ticket_file and '/*TICKET_IMG*/null' in js:
     _t_b64 = 'data:image/png;base64,' + base64.b64encode(_ticket_file.read_bytes()).decode('ascii')
     js = js.replace('/*TICKET_IMG*/null', json.dumps(_t_b64), 1)
 print('secrets: %d texts%s, %d pictures%s' % (len([k for k in _txt if k != 'final']), ' + the final note' if 'final' in _txt else '', len(_img), ' — locked with her phrase (question: «%s»)' % _seal['q'] if _seal else ''))
@@ -142,7 +141,7 @@ function pwa() {{
     navigator.serviceWorker.addEventListener('controllerchange', function () {{
       if (hadCtrl && !refreshing) {{ refreshing = true; window.location.reload(); }}
     }});
-    navigator.serviceWorker.register('sw.js?v=73').then(function (reg) {{
+    navigator.serviceWorker.register('sw.js?v={APP_VER}').then(function (reg) {{
       try {{ reg.update(); }} catch (e) {{}}
     }}).catch(function () {{}});
   }}
@@ -199,8 +198,9 @@ def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_to
       }
     })();"""
     h = h.replace('<script>\n', f'<script>window.ABI_TEST = {cfg_json};\n' + SHIFT + '\n' + kill_cache + '</script>\n<script>\n', 1)
-    h = h.replace("navigator.serviceWorker.register('sw.js')", "// test build: no sw")
-    assert 'window.ABI_TEST = ' in h and title in h and 'T.shifted = true' in h
+    h = re.sub(r"navigator\.serviceWorker\.register\([^)]+\)", "// test build: no sw", h)
+    h = re.sub(r'<link rel="preload" href="voice[12]\.txt[^"]*"[^>]*>\n?', '', h)
+    assert 'window.ABI_TEST = ' in h and title in h and 'T.shifted = true' in h and 'serviceWorker.register' not in h
     return h
 test_html = testify(html)
 (root / 'dist' / 'abibyan-test.html').write_text(test_html); print('built test', root / 'dist' / 'abibyan-test.html')
@@ -208,7 +208,6 @@ fresh_html = testify(html, coins=0, top=False, key='martyn_tamagotchi_fresh_v1',
 (root / 'dist' / 'abibyan-fresh.html').write_text(fresh_html); print('built fresh', root / 'dist' / 'abibyan-fresh.html')
 
 # ---- website / phone-app package (GitHub Pages, Netlify, any static hosting) ----
-import json, hashlib, shutil, zipfile
 site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkdir(parents=True)
 (site / 'index.html').write_text(html_site)
 (site / 'test.html').write_text(testify(html_site)) # Round 23: …/abibyan/test.html — the rehearsal on the phone (https → the microphone works)
@@ -227,9 +226,9 @@ manifest = {
   'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
             {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-ver = hashlib.sha1(html.encode()).hexdigest()[:10] # the one-file html holds the voice too → a new voice is a new version
+ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
 voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdigest()[:10]
-sw = '''const CACHE = 'abibyan-v73-lights-ducks-%s';
+sw = '''const CACHE = 'abibyan-v%d-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
 const CORE = ['./', './index.html', './manifest.webmanifest', %s];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -241,21 +240,21 @@ self.addEventListener('fetch', (e) => {
       caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return fetch(r).then((res) => {
-          if (res && res.status === 200) { const copy = res.clone(); vc.put(r, copy); }
+          if (res && res.status === 200) { const copy = res.clone(); vc.put(r, copy).catch(() => {}); }
           return res;
         });
-      })).catch(() => fetch(r.url))
+      })).catch(() => new Response('', { status: 503 }))
     );
     return;
   }
   const isHtml = r.mode === 'navigate' || r.url.endsWith('index.html') || r.url.endsWith('/') || (r.headers.get('accept') && r.headers.get('accept').includes('text/html'));
   const req = isHtml ? new Request(r.url, { cache: 'no-cache' }) : r;
   e.respondWith(fetch(req).then((res) => {
-    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy)); }
+    if (res && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy).catch(() => {})); }
     return res;
-  }).catch(() => caches.match(r, { ignoreSearch: true })));
+  }).catch(() => caches.match(r, { ignoreSearch: true }).then((c) => c || (isHtml ? caches.match('./index.html') : null) || new Response('', { status: 503 }))));
 });
-''' % (ver, voice_ver, ', '.join("'./%s'" % n for n in icons))
+''' % (APP_VER, ver, voice_ver, ', '.join("'./%s'" % n for n in icons))
 (site / 'sw.js').write_text(sw)
 (site / '.nojekyll').write_text('')
 zp = root / 'dist' / 'moy-abibyan-site.zip'

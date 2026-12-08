@@ -368,15 +368,15 @@ const DASHA = (() => {
     const ms = S().moments || (S().moments = {}); ms['dasha:' + b.y] = 1; GAME.save(true);
   }
   function secretsHint() { const D = st(); D.seen = 1; GAME.save(true); lastHint = t; const d = HOME.say(pick(LN().dSecrets), 'happy') || 3; return d + 0.6; }
-  function abort() { micRelease(); AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false); const w = panel(); if (w) w.remove(); blow = null; finger = null; cake = null; introUntil = t + 3; bdayGreeting = false; }
+  function abort() { timers.length = 0; micRelease(); AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false); const w = panel(); if (w) w.remove(); blow = null; finger = null; cake = null; introUntil = t + 3; bdayGreeting = false; }
 
   // ---------- (3) «24 секрета» (Round 23: one at a time) ----------
   function slots() { // the secrets with a text, in order
     const c = C(), isTest = TEST();
     if (isTest) {
-      // Test build: unencrypted secrets 23 & 24 only, to quickly test ticket #24
-      const t23 = TXT[23] || 'кряхтогузка';
-      const t24 = TXT[24] || 'самая любимая девочка на планете земля';
+      // Test build: two demo secrets to test ticket #24 without exposing real texts in source
+      const t23 = TXT[23] || 'Тестовый секрет №23';
+      const t24 = TXT[24] || 'Тестовый секрет №24';
       return [
         { n: 23, spot: 'radiator', text: t23, img: IMG[23] || '', locked: false },
         { n: 24, spot: 'sconce', text: t24, img: IMG[24] || '', locked: false }
@@ -445,7 +445,8 @@ const DASHA = (() => {
   }
   function card(n) {
     const x = slots().find((q) => q.n === n); if (!x) return; if (x.locked) { withNotes(() => card(n)); return; } /* Round 26: her question first */ const k = foundN(), N = slots().length, all = k >= N, fin = all && (C().final || TXT.final || (TEST() ? 'Ура! Ты нашла абсолютно все 24 сердечка! 🎉❤️\nДашулик, с днём рождения тебя! Ты самая удивительная, умная, красивая и любимая!' : ''));
-    const w = UI.modal(`<div class="hcard"><img class="px hero" src="${art().heart.toDataURL()}" alt=""><h2>Секрет №${n}</h2>${x.img ? `<img class="hpic" src="${x.img}" alt="">` : ''}<p class="htxt">${UI.esc(x.text)}</p>${fin ? `<p class="htxt fin">${UI.esc(fin)}</p>` : ''}<div class="hint">Найдено ${k} из ${N}${all ? ' — все 24 секрета раскрыты!' : ''}</div>${all ? '<button class="btn g pulse" id="btn-ticket">🎫 Получить билет в ресторан!</button>' : '<button class="btn g" data-close>Искать следующее</button>'}</div>`, { dismiss: true });
+    const safePic = UI.safeImg ? UI.safeImg(x.img) : '';
+    const w = UI.modal(`<div class="hcard"><img class="px hero" src="${art().heart.toDataURL()}" alt=""><h2>Секрет №${n}</h2>${safePic ? `<img class="hpic" src="${safePic}" alt="">` : ''}<p class="htxt">${UI.esc(x.text)}</p>${fin ? `<p class="htxt fin">${UI.esc(fin)}</p>` : ''}<div class="hint">Найдено ${k} из ${N}${all ? ' — все 24 секрета раскрыты!' : ''}</div>${all ? '<button class="btn g pulse" id="btn-ticket">🎫 Получить билет в ресторан!</button>' : '<button class="btn g" data-close>Искать следующее</button>'}</div>`, { dismiss: true });
     if (all) {
       const bt = w.querySelector('#btn-ticket');
       if (bt) bt.onclick = () => { UI.closeModal(); ticketModal(); };
@@ -483,7 +484,7 @@ const DASHA = (() => {
     const s = S(), D = st(), b = due();
     if (b) {
       if (t < introUntil || FRIENDS.partyOn() || UI.hasModal() || UI.sheetOpen || HOME.inTrans() || goingZal) return;
-      if (HOME.room !== 'zal') { goingZal = true; HOME.say(pick(LN().dGoZal), 'happy'); later(1.6, () => { goingZal = false; HOME.goTo('zal'); }); return; }
+      if (HOME.room !== 'zal') { goingZal = true; HOME.say(pick(LN().dGoZal), 'happy'); later(1.6, () => { goingZal = false; if (APP.scene === 'home' && !UI.hasModal()) HOME.goTo('zal'); }); return; }
       if (s.sleeping) { HOME.wake(); HOME.say(pick(LN().dWake), 'happy'); introUntil = t + 2.4; return; }
       if (FRIENDS.dashaParty(b)) $ui().classList.add('bday');
       return;

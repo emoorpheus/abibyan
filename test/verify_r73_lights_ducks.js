@@ -632,7 +632,7 @@ function startServer() {
     window.__game.UI.openSettings();
     return ([...document.querySelectorAll('.mbox')].pop() || {}).textContent || '';
   });
-  assert(verTxt.includes('Версия 73'), 'Settings must show Версия 73, got ' + verTxt.slice(0, 120));
+  assert(/Версия (7[3-9]|[89]\d|\d{3,})/.test(verTxt), 'Settings must show Версия >= 73, got ' + verTxt.slice(0, 120));
 
   assert.strictEqual(errs.length, 0, 'Unexpected console/page errors: ' + errs.join('; '));
   console.log('ALL ROUND 73 CHECKS PASSED!');

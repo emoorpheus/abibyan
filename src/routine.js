@@ -46,21 +46,21 @@ const ROUTINE = (() => {
         HOME.act('exercise', { keep: true, then: () => { if (!live()) return; today().ex = 1; GAME.stat('fun', 8); GAME.stat('energy', 5); GAME.stat('clean', -3); GAME.care(2, 'routine'); GAME.save(); say('rt_exDone', 'happy'); end(); } });
       })) cur = null;
     } else if (id === 'snack') {
-      snackCD = 240; today().snacks++; say('rt_snackGo');
-      if (!HOME.travel('kitchen', 104, 250, () => { if (!live()) return;
+      say('rt_snackGo');
+      if (HOME.travel('kitchen', 104, 250, () => { if (!live()) return;
         const ok = HOME.fridgeSnack(() => { // at the open fridge: the most filling thing he may eat
           const s = S(), ids = Object.keys(s.inv).filter((f) => s.inv[f] > 0 && DATA.FOODS[f] && !DATA.FOODS[f].nonfood && !DATA.FOODS[f].special && GAME.ageOK(DATA.FOODS[f]));
           ids.sort((a, b) => (DATA.FOODS[b].food || 0) - (DATA.FOODS[a].food || 0)); return ids[0] || null;
         }, (f) => { if (live()) { if (f) HOME.feed(f); else { say('rt_empty', 'sad'); UI.toast('Холодильник пуст — загляни в магазин', UI.I('food')); } } end(); });
         if (!ok) end();
-      })) cur = null;
+      })) { snackCD = 240; today().snacks++; } else cur = null;
     } else if (id === 'bath') {
-      today().bath = 1; say('rt_bathGo');
-      if (!HOME.travel('bath', 90, 258, () => { if (!live()) return; GAME.wish('wash'); end(); })) cur = null; // the wish bubble + «Хочу в душ…» (HOME.onWant)
+      say('rt_bathGo');
+      if (HOME.travel('bath', 90, 258, () => { if (!live()) return; GAME.wish('wash'); end(); })) today().bath = 1; else cur = null; // the wish bubble + «Хочу в душ…» (HOME.onWant)
     } else if (id === 'free') { // something of his own: not the same thing twice in a row, rather in another room (so you see him walk over)
       const all = FREE.filter((f) => f.ok() && f.id !== lastFree), away = all.filter((f) => f.room && f.room !== HOME.room), pool = away.length && Math.random() < 0.8 ? away : all;
       const f = (force && FREE.find((q) => q.id === force)) || pick(pool.length ? pool : FREE.filter((q) => q.id === 'dance')); force = null; lastFree = f.id; freeCD = FREE_CD;
-      const start = () => { if (!live()) return; if (!f.go()) { end(); return; } tok.until = () => !HOME.trip && !(HOME.mk.act && HOME.mk.act.keep); };
+      const start = () => { if (!live()) return; if (!f.go()) { end(); return; } tok.until = () => !HOME.trip && !(HOME.mk.act && HOME.mk.act.keep) && !(f.id === 'heist' && FRIENDS.hosting && FRIENDS.hosting()); };
       if (!f.room) start();
       else { const x = f.id === 'tv' ? HOME.tvSpot()[0] : f.x, y = f.id === 'tv' ? HOME.tvSpot()[1] : f.y; if (!HOME.travel(f.room, x, y, start)) cur = null; }
     } else if (id === 'night') {

@@ -16,7 +16,15 @@ const ALBUM = (() => {
   }
   // the oldest plain photo first, then the oldest moment; Round 22: her birthday photos ('dasha:<year>') are never dropped
   function drop() { let i = list.findIndex((e) => e.k === 'photo'); if (i < 0) i = list.findIndex((e) => !/^dasha/.test(e.k || '')); list.splice(i >= 0 ? i : 0, 1); }
-  function store() { for (let i = 0; i < 40; i++) { try { localStorage.setItem(key(), JSON.stringify(list)); return true; } catch (e) { if (list.length <= 1) return false; drop(); } } return false; }
+  function store() {
+    const snapList = list.slice();
+    for (let i = 0; i < 40; i++) {
+      try { localStorage.setItem(key(), JSON.stringify(list)); return true; }
+      catch (e) { if (list.length <= 1) { list = snapList; return false; } drop(); }
+    }
+    list = snapList;
+    return false;
+  }
   const ds = (d) => { d = new Date(d); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
   const sub = (d) => ds(d) + ' · ' + GAME.ageDef().name;
   function add(e) {
@@ -66,17 +74,20 @@ const ALBUM = (() => {
     return 'download';
   }
   // the gag map: a 48×48 picture of the place in the room (found → in colour, not yet → a dark silhouette)
-  const cropC = {};
+  const cropC = new Map();
   function crop(room, r, on) {
-    const H = S().home, bg = ROOMS.build(room, H), k = room + '|' + r.join(',') + '|' + (on ? 1 : 0) + '|' + JSON.stringify(H.items).length + ROOMS.phase();
-    if (cropC[k]) return cropC[k];
+    const H = S().home, bg = ROOMS.build(room, H), k = room + '|' + r.join(',') + '|' + (on ? 1 : 0) + '|' + JSON.stringify(H.items) + '|' + ROOMS.phase();
+    if (cropC.has(k)) return cropC.get(k);
     const side = Math.min(120, Math.max(24, r[2] + 8, r[3] + 8)), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
     const sx = Math.max(0, Math.min(bg.width - side, Math.round(cx - side / 2))), sy = Math.max(0, Math.min(bg.height - side, Math.round(cy - side / 2)));
     const c = PX.canvas(48, 48), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(bg, sx, sy, side, side, 0, 0, 48, 48);
     if (!on) { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, 48, 48); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(43,29,51,.7)'; x.fillRect(0, 0, 48, 48); }
-    return (cropC[k] = c.toDataURL('image/png'));
+    const url = c.toDataURL('image/png');
+    if (cropC.size > 60) cropC.delete(cropC.keys().next().value);
+    cropC.set(k, url);
+    return url;
   }
-  function clear() { list = []; timers = []; try { localStorage.removeItem(key()); } catch (e) { } }
+  function clear() { list = []; timers = []; cropC.clear(); try { localStorage.removeItem(key()); } catch (e) { } }
   GAME.on((ev) => { if (ev === 'reset') clear(); });
   function update(dt) { t += dt; for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } } }
   return { MAX, list: () => load().slice(), add, snap, moment, got, polaroid, view, save, fontsReady, fontsOK, crop, sub, ds, update, _reset: () => { clear(); } };

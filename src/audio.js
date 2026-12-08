@@ -130,7 +130,7 @@ const AUDIO = (() => {
     noiseBuf = ac.createBuffer(1, sr, sr);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    if (st.music) music.start();
+    if (st.music && ac.state === 'running') music.start();
     if (SP.ok) setTimeout(warm, 50);
     return true;
   }
@@ -148,6 +148,7 @@ const AUDIO = (() => {
     try { music.stop(); } catch (e) { }
     try { hush(); } catch (e) { }
     if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
+    duckF = false;
     for (const k in live) {
       try { stop(k); } catch (e) { }
     }
@@ -194,7 +195,7 @@ const AUDIO = (() => {
       try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
       musG.gain.value = mv;
     }
-    if (st.music && !music.running()) music.start();
+    if (st.music && ac.state === 'running' && !music.running()) music.start();
     return true;
   }
 
@@ -428,13 +429,13 @@ const AUDIO = (() => {
     twinkle: () => { [1568, 2093, 2637, 2093, 3136].forEach((f, i) => tone(f, 0.12, { type: 'sine', vol: 0.05, delay: i * 0.09 })); },
     // Round 22: «Happy Birthday» on a music box when her cake comes in (a live bus: blowing / the mic stops it) and a candle going out —
     // a short pure sine blip (no noise: with the mic open our own sound must never look like a blow)
-    hbd: () => { const B = 0.34, M = [[67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 2], [67, .75], [67, .25], [69, 1], [67, 1], [74, 1], [72, 2], [67, .75], [67, .25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 2], [77, .75], [77, .25], [76, 1], [72, 1], [74, 1], [72, 2.5]];
+    hbd: () => { if (!st.sfx) return; const B = 0.34, M = [[67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 2], [67, .75], [67, .25], [69, 1], [67, 1], [74, 1], [72, 2], [67, .75], [67, .25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 2], [77, .75], [77, .25], [76, 1], [72, 1], [74, 1], [72, 2.5]];
       const tot = M.reduce((a, m) => a + m[1], 0) * B, g = liveBus('hbd', tot + 1); let d = 0.05;
       if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
       duck(true);
       hbdTimer = setTimeout(() => {
         hbdTimer = null;
-        if (typeof DASHA !== 'undefined' && DASHA.cakeLit && DASHA.cakeLit() > 0 && !quietF) {
+        if (typeof DASHA !== 'undefined' && DASHA.cakeLit && DASHA.cakeLit() > 0 && !quietF && st.sfx) {
           play('hbd');
         } else {
           duck(false);
@@ -446,7 +447,8 @@ const AUDIO = (() => {
     peel: () => noise(0.3, { f: 1800, f2: 4200, q: 1.2, vol: 0.08 }),
     chime: (p) => { const pitch = typeof p === 'number' ? p : 1, f = Math.round(1100 * pitch); tone(f, 0.16, { type: 'sine', vol: 0.14 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.06, delay: 0.02 }); tone(f * 2.01, 0.18, { type: 'sine', vol: 0.04, delay: 0.03 }); },
   };
-  function play(name, a) { if (!ac || suspended || (typeof document !== 'undefined' && document.hidden)) return; try { if (SP.ok && st.sfx && VOX[name]) { if (VOX[name](a)) return; } SFX[name] && SFX[name](a); } catch (e) { } }
+  function stopLive() { for (const k in live) { try { stop(k); } catch (e) { } } }
+  function play(name, a) { if (!ac || suspended || (typeof document !== 'undefined' && document.hidden)) return; try { if (SP.ok && st.sfx && VOX[name]) { if (VOX[name](a)) return; } if (ac.state !== 'running') return; SFX[name] && SFX[name](a); } catch (e) { } }
 
   // ---------- voice: SPEECH (built by tools/tts.py) — every line pre-spoken in the monkey's voice + word/syllable bank for typed text ----------
   const SP = { ok: typeof SPEECH !== 'undefined', cache: new Map(), rate: 1, active: [], busy: 0, tok: 0, pend: null, pendWake: null, played: 0, warm: 0 };
@@ -457,7 +459,8 @@ const AUDIO = (() => {
       ln = ln.trim();
       if (!ln) continue;
       if (ln.charCodeAt(0) === 64) { const n = ln.slice(1); sec = SPEECH[n] || (SPEECH[n] = {}); fx = n === 'fx'; continue; }
-      const f = ln.split('\t'), e = [f[1]]; for (let i = 2; i < f.length; i++) e.push(+f[i]); if (fx) (sec[f[0]] || (sec[f[0]] = [])).push(e); else sec[f[0]] = e;
+      const f = ln.split('\t'), e = [f[1]]; for (let i = 2; i < f.length; i++) e.push(+f[i]);
+      if (fx) { const arr = sec[f[0]] || (sec[f[0]] = []); if (!arr.some((x) => x[0] === e[0])) arr.push(e); } else sec[f[0]] = e;
     }
   }
   let v1Done = false;
@@ -476,21 +479,19 @@ const AUDIO = (() => {
     const rev = (typeof window !== 'undefined' && window.ABI_REV) || ('v36_' + Date.now());
     const get = (f) => fetch(f + '?v=' + rev, { mode: 'cors', credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); });
     const step = v1Done ? Promise.resolve() : get('voice1.txt').then((t) => { voiceText(t); v1Done = true; voiceDone(1); });
-    step.then(() => { if (!(SPEECH.ready & 2)) return get('voice2.txt').then((t) => { voiceText(t); voiceDone(2); }); }).catch(() => { if (n < 4) setTimeout(() => voiceFetch(n + 1), 1500 * (n + 1)); else SP.failed = 1; }); // no voice files at all → the synth babble
+    step.then(() => { if (!(SPEECH.ready & 2)) return get('voice2.txt').then((t) => { voiceText(t); voiceDone(2); }); }).catch(() => { if (n < 4) setTimeout(() => voiceFetch(n + 1), 1500 * (n + 1)); else { SP.failed = 1; SP.pend = null; } }); // no voice files at all → the synth babble
   }
   if (typeof window !== 'undefined' && window.ABI_VOICE === 'files' && SP.ok) voiceFetch();
   function warm() {
     if (!ac || SP.warm) return;
     SP.warm = 1;
     const prio = [
-      'с днем рождения дашулик', 'кто там', 'открой меня',
-      'сегодня твой праздник я позвал друзей', 'привет я так скучал',
-      'привет', 'дашулик', 'я абибян', 'теперь я живу у тебя',
-      'оставшиеся кусочки я положил в холодильник',
-      'а еще я спрятал сердечки с секретами найдешь',
-      'ура все пришли поздравить дашулика', 'ура желание обязательно сбудется'
+      'привет я так скучал', 'о ты вернулся', 'ура гости', 'привет',
+      'это мой любимый персонаж гумба', 'интереееесный вариаант',
+      'кто там', 'открой меня', 'доброе утро', 'ням-ням'
     ];
-    for (const k of prio) {
+    for (const raw of prio) {
+      const k = lisp(normT(raw));
       if (SPEECH.lines && SPEECH.lines[k]) clip('L' + k, SPEECH.lines[k][0]).catch(() => { });
     }
   }
@@ -503,7 +504,7 @@ const AUDIO = (() => {
     let p = SP.cache.get(id);
     if (p) { SP.cache.delete(id); SP.cache.set(id, p); return p; }
     p = new Promise((res, rej) => {
-      let done = false; const ok = (buf) => { if (done) return; done = true; try { res(prep(buf)); } catch (e) { rej(e); } };
+      let done = false; const ok = (buf) => { if (done) return; done = true; try { res(prep(buf)); } catch (e) { SP.cache.delete(id); rej(e); } };
       const bad = (e) => { if (done) return; done = true; SP.cache.delete(id); rej(e); };
       try {
         if (!ac) { rej(new Error('no ac')); return; }
@@ -631,7 +632,7 @@ const AUDIO = (() => {
       const wall = len / (r * (1 + glide) / 2); items.push({ s, t0: t, wall, len, r, glide }); t += wall - (s.cut ? 0.006 : 0);
     });
     if (!items.length) {
-      if (!v1Done && !SP.failed) {
+      if ((!v1Done || !(SPEECH.ready & 2)) && !SP.failed) {
         SP.pend = { text, o, t: performance.now() };
         return null;
       }
@@ -810,14 +811,5 @@ const AUDIO = (() => {
     level: () => 0,
     get active() { return false; }
   };
-  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT };
+  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT };
 })();
-
-if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) AUDIO.suspend();
-    else AUDIO.resume();
-  });
-  window.addEventListener('pagehide', () => AUDIO.suspend());
-  window.addEventListener('pageshow', () => { if (!document.hidden) AUDIO.resume(); }, { passive: true });
-}

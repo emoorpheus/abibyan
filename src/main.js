@@ -20,13 +20,15 @@ const APP = (() => {
     try { return navigator.standalone === true || (!!window.matchMedia && matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }
   }
   function isMobileView() {
-    return isStandalone() || window.innerHeight >= window.innerWidth * 1.05 || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+    if (isStandalone()) return true;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    return (vw <= 540 && vh >= vw) || (vh >= vw * 1.05 && vw <= 768);
   }
   function fit() {
     const sa = safeArea();
     let vw = window.innerWidth;
     let vh = Math.max(window.innerHeight, (window.visualViewport && window.visualViewport.height) || 0, document.documentElement.clientHeight || 0);
-    if ((isStandalone() || isIOS()) && window.screen && window.screen.height) {
+    if (isStandalone() && window.screen && window.screen.height) {
       const isPortrait = vh >= vw || (window.matchMedia && matchMedia('(orientation: portrait)').matches);
       const sh = isPortrait ? Math.max(window.screen.width, window.screen.height) : Math.min(window.screen.width, window.screen.height);
       const sw = isPortrait ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height);
@@ -129,7 +131,10 @@ const APP = (() => {
     }
     const end = (e) => { AUDIO.init(); if (capId !== e.pointerId) return; capId = null; if (e.cancelable) e.preventDefault(); const p = toLogical(e.clientX, e.clientY); if (homeIn()) HOME.up(p.x, p.y, e); else if (scene === 'game') { const q = clampP(p); MINI.up(q.x, q.y); } };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
-    window.addEventListener('blur', () => { if (capId !== null) { capId = null; if (homeIn()) HOME.up(0, 0, { type: 'pointercancel' }); else if (scene === 'game') MINI.up(90, 160); } });
+    window.addEventListener('blur', () => {
+      if (capId !== null || (homeIn() && HOME.tool)) { capId = null; if (homeIn()) HOME.up(0, 0, { type: 'pointercancel' }); else if (scene === 'game') MINI.up(90, 160); }
+      if (scene === 'game' && MINI.clearKeys) MINI.clearKeys();
+    });
     document.addEventListener('selectionchange', () => {
       const a = document.activeElement;
       if (!a || (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA' && !a.isContentEditable)) {

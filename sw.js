@@ -1,4 +1,4 @@
-const CACHE = 'abibyan-v73-lights-ducks-024aa2c037';
+const CACHE = 'abibyan-v75-fafc3b71e9';
 const VOICE_CACHE = 'abibyan-voice-3f56b4ac5c';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -10,17 +10,17 @@ self.addEventListener('fetch', (e) => {
       caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return fetch(r).then((res) => {
-          if (res && res.status === 200) { const copy = res.clone(); vc.put(r, copy); }
+          if (res && res.status === 200) { const copy = res.clone(); vc.put(r, copy).catch(() => {}); }
           return res;
         });
-      })).catch(() => fetch(r.url))
+      })).catch(() => new Response('', { status: 503 }))
     );
     return;
   }
   const isHtml = r.mode === 'navigate' || r.url.endsWith('index.html') || r.url.endsWith('/') || (r.headers.get('accept') && r.headers.get('accept').includes('text/html'));
   const req = isHtml ? new Request(r.url, { cache: 'no-cache' }) : r;
   e.respondWith(fetch(req).then((res) => {
-    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy)); }
+    if (res && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy).catch(() => {})); }
     return res;
-  }).catch(() => caches.match(r, { ignoreSearch: true })));
+  }).catch(() => caches.match(r, { ignoreSearch: true }).then((c) => c || (isHtml ? caches.match('./index.html') : null) || new Response('', { status: 503 }))));
 });
