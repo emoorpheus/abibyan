@@ -8,15 +8,16 @@ import os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BK = os.path.join(ROOT, 'assets', 'voice_backup')
-sp_src = os.path.join(BK, 'speech_v73.js')
+ver = 'v77' if '--v77' in sys.argv else 'v73'
+sp_src = os.path.join(BK, f'speech_{ver}.js')
 eq_src = os.path.join(BK, 'eq_fir_v73.npy')
 
 if not os.path.exists(sp_src) or not os.path.exists(eq_src):
-    sys.exit('Missing backup files in assets/voice_backup/')
+    sys.exit(f'Missing backup files in assets/voice_backup/ ({ver})')
 
 shutil.copy2(sp_src, os.path.join(ROOT, 'src', 'speech.js'))
 shutil.copy2(eq_src, os.path.join(ROOT, 'tools', 'eq_fir.npy'))
-print('Restored src/speech.js and tools/eq_fir.npy from Round 73 backup.')
+print(f'Restored src/speech.js ({ver}) and tools/eq_fir.npy from backup.')
 
 if '--build' in sys.argv:
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True)

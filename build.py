@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile
-APP_VER = 77
+APP_VER = 78
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',

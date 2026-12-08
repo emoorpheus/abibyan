@@ -544,8 +544,8 @@ const AUDIO = (() => {
     let node = src; const via = (type, f, q, gain) => { try { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; node.connect(b); node = b; } catch (e) {} };
     via('highpass', 240, 0.707);
     via('peaking', 380, 1.4, -4.0);
-    via('peaking', 2500, 1.2, 3.5);
-    via('peaking', 5200, 1.8, -5.0);
+    via('peaking', 2300, 1.35, 3.0);
+    via('peaking', 4500, 1.15, -5.5);
     via('lowpass', o.lp || 7200, 0.7);
     const targetBus = voxG || sfxG || master;
     node.connect(g);
