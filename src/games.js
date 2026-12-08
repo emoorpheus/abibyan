@@ -155,12 +155,7 @@ const MINI = (() => {
   function drawFloorExt(ctx, P, gid, ch) {
     if (ch <= RH) return;
     const eh = ch - RH;
-    if (gid === 'catch' || gid === 'd_catch') {
-      P.r(0, RH, RW, eh, '#8a5a3a');
-      for (let k = 0; k < Math.round(eh * 1.5); k++) {
-        P.p(Math.floor(PX.hash(k, 5, 4) * RW), RH + Math.floor(PX.hash(k, 6, 4) * eh), k % 3 ? '#a87a52' : '#6b4423');
-      }
-    } else if (gid === 'bongo' || gid === 'd_bongo') {
+    if (gid === 'bongo' || gid === 'd_bongo') {
       P.r(0, RH, RW, eh, '#7a4a26');
       for (let y = RH; y < ch; y += 8) P.hl(0, y, RW, '#5a361a');
       for (let k = 0; k < 14; k++) {
@@ -178,11 +173,6 @@ const MINI = (() => {
       P.r(0, RH, RW, eh, '#b88a58');
       for (let y = RH + 6; y < ch; y += 9) P.hl(0, y, RW, '#a07444');
       for (let k = 0; k < 16; k++) P.vl((k * 37 + (k % 3) * 11) % RW, RH + (k % 6) * 9 + 1, 8, '#a07444');
-    } else if (gid === 'balloon') {
-      P.r(0, RH, RW, eh, '#6b4423');
-      for (let k = 0; k < Math.round(eh * 0.8); k++) {
-        P.p(Math.floor(PX.hash(k, 1, 4) * RW), RH + Math.floor(PX.hash(k, 2, 4) * eh), '#8a5a3a');
-      }
     }
   }
   let shkCv = null, shkCtx = null, shkP = null;
@@ -287,15 +277,16 @@ const MINI = (() => {
   // =====================================================================
   // 1) Банановый ливень — catch falling bananas
   // =====================================================================
-  function bgCatch() { return once('bgCatch', () => tile(RW, RH, (P, x) => {
-    ROOMS.vgrad(P, 0, 0, RW, 250, ['#64b8ec', '#86ccf0', '#acdef6', '#d2effa']);
+  function bgCatch(ch = RH) { return once('bgCatch_' + ch, () => tile(RW, ch, (P, x) => {
+    const dy = ch - RH;
+    ROOMS.vgrad(P, 0, 0, RW, ch - 28, ['#64b8ec', '#86ccf0', '#acdef6', '#d2effa']);
     x.globalAlpha = 0.5; P.circ(142, 56, 20, '#fff6c8'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe066'); P.circ(139, 53, 6, '#fff3a8');
     ROOMS.cloud(P, 36, 60, 0.9); ROOMS.cloud(P, 100, 96, 0.7); ROOMS.cloud(P, 160, 128, 0.6);
-    for (let i = 0; i < RW; i++) { const h = Math.round(196 + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, 60, '#9bd38a'); P.p(i, h, '#b8e4a4'); }
-    for (let i = 0; i < RW; i++) { const h = Math.round(226 + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, 70, '#6fbd5c'); P.p(i, h, '#8fd078'); }
-    const tr = ROOMS.fur('tree', ROOMS.FUR.tree); x.drawImage(tr, -38, 104); x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -40, 118); x.restore();
-    P.r(0, 288, RW, 32, '#5fae45'); for (let i = 0; i < RW; i += 3) P.vl(i, 285 + (i * 7 % 3), 3, '#7cc85a'); P.r(0, 298, RW, 22, '#8a5a3a'); P.hl(0, 298, RW, '#6b4423');
-    for (let k = 0; k < 24; k++) P.p(Math.floor(PX.hash(k, 1, 4) * RW), 302 + Math.floor(PX.hash(k, 2, 4) * 16), k % 3 ? '#a87a52' : '#6b4423');
+    for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, ch - h, '#9bd38a'); P.p(i, h, '#b8e4a4'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, ch - h, '#6fbd5c'); P.p(i, h, '#8fd078'); }
+    const tr = ROOMS.fur('tree', ROOMS.FUR.tree); x.drawImage(tr, -38, 104 + dy); x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -40, 118 + dy); x.restore();
+    P.r(0, ch - 32, RW, 32, '#5fae45'); for (let i = 0; i < RW; i += 3) P.vl(i, ch - 35 + (i * 7 % 3), 3, '#7cc85a'); P.r(0, ch - 22, RW, 22, '#8a5a3a'); P.hl(0, ch - 22, RW, '#6b4423');
+    for (let k = 0; k < 24; k++) P.p(Math.floor(PX.hash(k, 1, 4) * RW), ch - 18 + Math.floor(PX.hash(k, 2, 4) * 16), k % 3 ? '#a87a52' : '#6b4423');
   })); }
   // Round 13c: a jump for the banana games (solo and the duel): ↑ / W / пробел, a swipe up, or a quick tap on Абибян.
   // In the air his hands reach higher (the catch zone rises with him) — his answer to quick Пуся. After landing a short rest
@@ -326,7 +317,7 @@ const MINI = (() => {
   }
   function Catch() {
     let m, items, spawnT, caught, need, stun, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null;
-    const Y = 292;
+    const Y = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 28 : 292;
     const g = {
       snapY: 180,
       init(L) { m = { x: 90, vx: 0, step: 0 }; items = []; spawnT = 0.8; stun = 0; K = GK(0.7); J = jumper(m, () => !api.over_ && stun <= 0, Y); setup(L); },
@@ -351,7 +342,8 @@ const MINI = (() => {
         }
       },
       render(ctx, P) {
-        ctx.drawImage(bgCatch(), 0, 0);
+        const ch = (ctx.canvas && ctx.canvas.height) || RH;
+        ctx.drawImage(bgCatch(ch), 0, 0);
         for (const it of items) drawItem(ctx, P, it);
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60), 3, 0.25 - jy / 200);
         let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }
@@ -513,6 +505,8 @@ const MINI = (() => {
   function Balloon() {
     let m, cols, passed, started, dead, scroll, nextGold, sayCD, talkT;
     const BX = 56;
+    const playH = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+    const floorY = () => playH() - 22;
     const chirp = () => {
       if (quiet || dead) return;
       const pool = (DATA.LINES && DATA.LINES.g_tsypa) || ['Клюк-клюк!', 'Клюк-клюк, я птичка!'];
@@ -523,11 +517,12 @@ const MINI = (() => {
     };
     const g = {
       snapY: 120,
-      init(L) { m = { y: 148, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 5; sayCD = rnd(1.8, 3.2); talkT = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
+      init(L) { const mid = Math.round(playH() * 0.46); m = { y: mid, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 5; sayCD = rnd(1.8, 3.2); talkT = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
       demo() { started = true; m.y = 182; m.vy = -195; m.flap = 0.2; cols.push(mkCol(148, 160, 88)); },
       update(dt) {
-        const L = api.level, f = GAME.fat();
-        if (!started) { m.y = 148 + Math.sin(gT * 3) * 4; return; }
+        const L = api.level, f = GAME.fat(), ph = playH(), fy = floorY();
+        const topCap = ph > RH ? 56 : 34;
+        if (!started) { m.y = Math.round(ph * 0.46) + Math.sin(gT * 3) * 4; return; }
         const gr = 620 * (1 + 0.25 * f); m.vy = Math.min(330, m.vy + gr * dt); m.y += m.vy * dt; if (m.flap > 0) m.flap -= dt; if (talkT > 0) talkT -= dt;
         if (dead) { m.x -= 10 * dt; return; }
         sayCD -= dt;
@@ -537,7 +532,7 @@ const MINI = (() => {
           c.x -= speed * dt;
           if (c.vy) {
             c.cy += c.vy * dt;
-            const lo = 54 + c.gap / 2, hi = 264 - c.gap / 2;
+            const lo = topCap + 14 + c.gap / 2, hi = fy - 18 - c.gap / 2;
             if (c.cy < lo) { c.cy = lo; c.vy = Math.abs(c.vy); }
             else if (c.cy > hi) { c.cy = hi; c.vy = -Math.abs(c.vy); }
           }
@@ -546,8 +541,8 @@ const MINI = (() => {
         const spacing = Math.max(84, 114 - L * 3.5); const last = cols[cols.length - 1];
         if (!last || last.x < RW + 20 - spacing) {
           const gap = Math.max(58, 92 - L * 3.5) + 5 * f;
-          const prev = last ? last.cy : 155;
-          const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), 54 + gap / 2, 264 - gap / 2);
+          const prev = last ? last.cy : Math.round(ph * 0.48);
+          const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), topCap + 14 + gap / 2, fy - 18 - gap / 2);
           const c = mkCol(RW + 24, cy, gap);
           if (L >= 2 && Math.random() < Math.min(0.5, 0.16 * (L - 1))) {
             c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4);
@@ -561,18 +556,18 @@ const MINI = (() => {
           if (c.gold && Math.abs(c.x - m.x) < 16 && Math.abs(c.cy - m.y) < 18) { c.gold = 0; api.bonus(1, c.x, c.cy - 10); }
           const x0 = c.x - 10, x1 = c.x + 10, top = c.cy - c.gap / 2, bot = c.cy + c.gap / 2;
           const hitBox = (ry0, ry1) => m.x + rx > x0 + 2 && m.x - rx < x1 - 2 && m.y + ry > ry0 && m.y - ry < ry1;
-          if (hitBox(-50, top - 1) || hitBox(bot + 1, RH)) { crash(); break; }
+          if (hitBox(-50, top - 1) || hitBox(bot + 1, ph)) { crash(); break; }
         }
-        if (m.y + ry > 294) crash();
-        const topCap = (typeof cv !== 'undefined' && cv && cv.height > RH) ? 56 : 34;
+        if (m.y + ry > fy) crash();
         if (m.y - ry < topCap) { m.y = topCap + ry; m.vy = Math.max(0, m.vy); }
       },
       render(ctx, P) {
-        ctx.drawImage(bgBalloon(), 0, 0);
+        const ch = (ctx.canvas && ctx.canvas.height) || RH;
+        ctx.drawImage(bgBalloon(), 0, 0, RW, ch);
         ctx.globalAlpha = 0.9; for (let k = 0; k < 4; k++) { const x = ((k * 70 - scroll * 0.15) % 260 + 260) % 260 - 40; ROOMS.cloud(P, x, 50 + k * 30, 0.6 + (k % 2) * 0.3); } ctx.globalAlpha = 1;
-        const hx = -((scroll * 0.3) % RW); ctx.drawImage(hillsBal(), Math.round(hx), 210); ctx.drawImage(hillsBal(), Math.round(hx + RW), 210);
+        const hx = -((scroll * 0.3) % RW); ctx.drawImage(hillsBal(), Math.round(hx), ch - 110); ctx.drawImage(hillsBal(), Math.round(hx + RW), ch - 110);
         for (const c of cols) drawCol(ctx, P, c);
-        const jx = -((scroll) % RW); ctx.drawImage(jungleBal(), Math.round(jx), 262); ctx.drawImage(jungleBal(), Math.round(jx + RW), 262);
+        const jx = -((scroll) % RW); ctx.drawImage(jungleBal(), Math.round(jx), ch - 58); ctx.drawImage(jungleBal(), Math.round(jx + RW), ch - 58);
         // Обезьянка-цыпа (fluffy grey monkey-bird without wings or balloon, tilts with vertical velocity)
         const sp = ARTG.tsypa(dead ? 'dead' : (m.flap > 0 || talkT > 0) ? 'flap' : 'glide');
         const rot = dead ? clamp(m.vy / 180, -0.35, 1.1) : (!started ? Math.sin(gT * 3) * 0.08 : clamp(m.vy / 360, -0.32, 0.44));
@@ -720,7 +715,8 @@ const MINI = (() => {
   // ---- 1) Банановая дуэль vs Пуся: shared banana rain, first to 15 points ----
   function DuelCatch() {
     // Round 13b & Round 54: balanced vs Pusya — slightly weakened to be fun and beatable, without being impossible or sluggish
-    const Y = 292, AIS = [0.95, 0.98, 1.02, 1.06, 1.10], REP = [0.34, 0.31, 0.28, 0.25, 0.22], DIS = [0.15, 0.13, 0.11, 0.09, 0.07], NZ = [10, 8, 6, 4, 2];
+    const Y = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 28 : 292;
+    const AIS = [0.95, 0.98, 1.02, 1.06, 1.10], REP = [0.34, 0.31, 0.28, 0.25, 0.22], DIS = [0.15, 0.13, 0.11, 0.09, 0.07], NZ = [10, 8, 6, 4, 2];
     const VY = 1.4, SW = 18, SWW = 2.5; // fall speed ×, sway amplitude px, sway rad/s
     const ZM = [Y - 76, Y - 34], ZP = [Y - 76, Y - 22]; let MK = 1; // catch heights: monkey (arms up) / Пуся (paws up + a hop). Round 10 #7: a small one keeps the grown-up's reach (fair vs Пуся) — he jumps for it
     let m, p, items, spawnT, keys = {}, target = null, sg, J = null;
@@ -750,7 +746,8 @@ const MINI = (() => {
         }
       },
       render(ctx, P) {
-        ctx.drawImage(bgCatch(), 0, 0);
+        const ch = (ctx.canvas && ctx.canvas.height) || RH;
+        ctx.drawImage(bgCatch(ch), 0, 0);
         for (const it of items) { const x = Math.round(it.x), y = Math.round(it.y); if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8); else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); } else ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
         const over = api.over_, d = api.duel || {};
         // Пуся
@@ -1108,11 +1105,12 @@ const MINI = (() => {
   }
   function Stack() {
     let tower, top, w, hx, dir, v, phase, pt, fall, chips, cam, placed, need, perf, streak, mood, moodT;
-    const tall = typeof cv !== 'undefined' && cv && cv.height > RH;
-    const bY = tall ? 96 : SBEAM, hY = bY + 26, stopY = tall ? 248 : STOP;
+    const tall = !quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
+    const sgnd = tall ? cv.height - 24 : SGND;
+    const bY = tall ? 96 : SBEAM, hY = bY + 26, stopY = tall ? sgnd - 72 : STOP;
     const g = {
       snapY: 150,
-      init(L) { tower = []; top = { x: 90 - SBW / 2, w: SBW, y: SGND }; chips = []; cam = 0; streak = 0; setup(L); },
+      init(L) { tower = []; top = { x: 90 - SBW / 2, w: SBW, y: sgnd }; chips = []; cam = 0; streak = 0; setup(L); },
       onLevel(L) { // the storey is done: a concrete slab on top, full width again
         const sx = 90 - SBW / 2 - 2; tower.push({ x: sx, w: SBW + 4, y: top.y - 4, slab: 1 }); top = { x: 90 - SBW / 2, w: SBW, y: top.y - 4 }; setup(L); flt(90, 150, 'Этаж готов!'); snd('clank');
       },
@@ -1125,16 +1123,15 @@ const MINI = (() => {
         else if (phase === 'drop') {
           fall.vy += 900 * dt; fall.y += fall.vy * dt;
           if (!fall.miss && fall.y + SCH >= top.y) land();
-          else if (fall.miss && fall.y + cam > RH + 30) { phase = 'wait'; pt = 0; }
+          else if (fall.miss && fall.y + cam > sgnd + 30) { phase = 'wait'; pt = 0; }
         } else if (phase === 'wait') { pt += dt; if (pt > 0.35 && !api.over_) { phase = 'aim'; hx = dir > 0 ? Math.max(18, w / 2 + 4) : Math.min(RW - 18, RW - w / 2 - 4); } }
       },
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
-        ctx.drawImage(bgStack(), 0, 0);
-        if (ch > RH) P.r(0, RH, RW, ch - RH, '#f4ead0');
-        const cy = Math.round(SGND - 64 + cam * 0.35);
+        ctx.drawImage(bgStack(), 0, 0, RW, ch);
+        const cy = Math.round(sgnd - 64 + cam * 0.35);
         ctx.drawImage(cityStack(), 0, cy);
-        const gy = Math.round(SGND + cam);
+        const gy = Math.round(sgnd + cam);
         if (gy > cy + 70) P.r(0, cy + 70, RW, Math.min(ch, gy) - (cy + 70), '#9ab0c8');
         if (gy < ch) { P.r(0, gy, RW, ch - gy, '#8a6a48'); P.r(0, gy, RW, 2, '#6a4a30'); for (let k = 0; k < 30; k++) P.p(Math.floor(PX.hash(k, 3, 5) * RW), gy + 3 + Math.floor(PX.hash(k, 4, 5) * Math.max(16, ch - gy)), '#a88a64');
           P.r(90 - SBW / 2 - 6, gy - 3, SBW + 12, 4, '#3b2433'); P.r(90 - SBW / 2 - 5, gy - 2, SBW + 10, 2, '#a8aeb8'); } // the foundation
@@ -1243,7 +1240,7 @@ const MINI = (() => {
     P.r(x - 5 + f, y + 9, 4, 2, '#1a0a04'); P.r(x + 1 - f, y + 9, 4, 2, '#1a0a04'); }
   function Super() {
     let lv, m, en, bees, used, cam, v, phase, pt, flagH, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop;
-    const GY = SU.GY;
+    const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 : SU.GY;
     const groundAt = (x) => !lv.obs.some((o) => o.type === 'pit' && x - SU.MW / 2 + 1 > o.x && x + SU.MW / 2 - 1 < o.x + o.w); // he stands while any part of him is over ground
     const pipeAt = (x) => lv.obs.find((o) => o.type === 'pipe' && x + SU.MW / 2 > o.x && x - SU.MW / 2 < o.x + o.w);
     const blockAt = (x) => lv.blocks.find((b) => x + SU.MW / 2 > b.x && x - SU.MW / 2 < b.x + 12);
@@ -1287,8 +1284,7 @@ const MINI = (() => {
       },
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
-        ctx.drawImage(bgSuper(), 0, 0);
-        if (ch > RH) P.r(0, RH, RW, ch - RH, '#dff2fc');
+        ctx.drawImage(bgSuper(), 0, 0, RW, ch);
         for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, 40 + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
         const hx = Math.round(-((cam * 0.3) % 240)); ctx.drawImage(hillsSuper(), hx, GY - 60); ctx.drawImage(hillsSuper(), hx + 240, GY - 60);
         // ground (bricks with a grass lip), with the pits cut out

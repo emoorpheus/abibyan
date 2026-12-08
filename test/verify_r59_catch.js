@@ -79,20 +79,21 @@ const assert = require('assert');
   console.log('\n--- TEST 2: Catching Bananas at the Very Edges ---');
   const catchRes = await page.evaluate(() => {
     const G = MINI.G;
+    const cy = (G.zone()[0] + G.zone()[1]) / 2;
     const res = {};
 
     // 1. Banana at far left edge (x = 2) when monkey is at left edge (m.x = 6)
     G.m.x = 6;
     G.m.vx = 0;
     G.items.length = 0;
-    const itLeft = { type: 'banana', x: 2, y: 245, vy: 80, ph: 0 };
+    const itLeft = { type: 'banana', x: 2, y: cy, vy: 80, ph: 0 };
     G.items.push(itLeft);
     G.update(1 / 60);
     res.caughtFarLeft = (G.items.length === 0);
 
     // 2. Banana at x = 8 when monkey is at m.x = 6
     G.items.length = 0;
-    G.items.push({ type: 'banana', x: 8, y: 245, vy: 80, ph: 0 });
+    G.items.push({ type: 'banana', x: 8, y: cy, vy: 80, ph: 0 });
     G.update(1 / 60);
     res.caughtEdgeLeft = (G.items.length === 0);
 
@@ -100,14 +101,14 @@ const assert = require('assert');
     G.m.x = 174;
     G.m.vx = 0;
     G.items.length = 0;
-    const itRight = { type: 'banana', x: 178, y: 245, vy: 80, ph: 0 };
+    const itRight = { type: 'banana', x: 178, y: cy, vy: 80, ph: 0 };
     G.items.push(itRight);
     G.update(1 / 60);
     res.caughtFarRight = (G.items.length === 0);
 
     // 4. Banana at x = 172 when monkey is at m.x = 174
     G.items.length = 0;
-    G.items.push({ type: 'banana', x: 172, y: 245, vy: 80, ph: 0 });
+    G.items.push({ type: 'banana', x: 172, y: cy, vy: 80, ph: 0 });
     G.update(1 / 60);
     res.caughtEdgeRight = (G.items.length === 0);
 
