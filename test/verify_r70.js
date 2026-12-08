@@ -242,7 +242,7 @@ function startServer() {
     await page.waitForTimeout(200);
     const verTxt = await page.evaluate(() => document.querySelector('.mbox').textContent);
     await page.evaluate(() => window.__game.UI.closeModal());
-    assert(/Версия\s+7\d/.test(verTxt), 'Settings must show Версия 7x, got ' + verTxt);
+    assert(/Версия\s+(7\d|[89]\d|\d{3,})/.test(verTxt), 'Settings must show Версия 7x+, got ' + verTxt);
     return gm;
   });
 

@@ -520,7 +520,7 @@ const MINI = (() => {
     const BX = 56;
     const chirp = () => {
       if (quiet || dead) return;
-      const pool = (DATA.LINES && DATA.LINES.g_tsypa) || ['Клюк-ключ!', 'Клюк-клюк, я птичка!'];
+      const pool = (DATA.LINES && DATA.LINES.g_tsypa) || ['Клюк-клюк!', 'Клюк-клюк, я птичка!'];
       const line = pick(pool);
       talkT = 0.75;
       flt(m.x + 12, Math.max(46, m.y - 22), line);
@@ -528,22 +528,41 @@ const MINI = (() => {
     };
     const g = {
       snapY: 120,
-      init(L) { m = { y: 148, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 4; sayCD = rnd(2.0, 3.4); talkT = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
-      demo() { started = true; cols.push(mkCol(130, 154)); },
+      init(L) { m = { y: 148, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 5; sayCD = rnd(1.8, 3.2); talkT = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
+      demo() { started = true; cols.push(mkCol(130, 154, 88)); },
       update(dt) {
         const L = api.level, f = GAME.fat();
         if (!started) { m.y = 148 + Math.sin(gT * 3) * 4; return; }
-        const gr = 540 * (1 + 0.25 * f); m.vy = Math.min(300, m.vy + gr * dt); m.y += m.vy * dt; if (m.flap > 0) m.flap -= dt; if (talkT > 0) talkT -= dt;
+        const gr = 620 * (1 + 0.25 * f); m.vy = Math.min(330, m.vy + gr * dt); m.y += m.vy * dt; if (m.flap > 0) m.flap -= dt; if (talkT > 0) talkT -= dt;
         if (dead) { m.x -= 10 * dt; return; }
         sayCD -= dt;
-        if (sayCD <= 0) { chirp(); sayCD = rnd(4.5, 7.5); }
-        const speed = Math.min(140, 62 + L * 4.5); scroll += speed * dt;
-        for (const c of cols) c.x -= speed * dt; cols = cols.filter((c) => c.x > -30);
-        const spacing = Math.max(98, 132 - L * 2.5); const last = cols[cols.length - 1];
-        if (!last || last.x < RW + 20 - spacing) { const gap = Math.max(76, 118 - L * 3) + 8 * f; const prev = last ? last.cy : 155; const cy = clamp(prev + rnd(-1, 1) * (58 + L * 4), 56 + gap / 2, 266 - gap / 2); const c = mkCol(RW + 24, cy, gap); if (--nextGold <= 0) { c.gold = 1; nextGold = Math.round(rnd(7, 11)); } cols.push(c); }
+        if (sayCD <= 0) { chirp(); sayCD = rnd(4.0, 6.8); }
+        const speed = Math.min(165, 76 + L * 6.5); scroll += speed * dt;
+        for (const c of cols) {
+          c.x -= speed * dt;
+          if (c.vy) {
+            c.cy += c.vy * dt;
+            const lo = 54 + c.gap / 2, hi = 264 - c.gap / 2;
+            if (c.cy < lo) { c.cy = lo; c.vy = Math.abs(c.vy); }
+            else if (c.cy > hi) { c.cy = hi; c.vy = -Math.abs(c.vy); }
+          }
+        }
+        cols = cols.filter((c) => c.x > -30);
+        const spacing = Math.max(84, 114 - L * 3.5); const last = cols[cols.length - 1];
+        if (!last || last.x < RW + 20 - spacing) {
+          const gap = Math.max(58, 92 - L * 3.5) + 5 * f;
+          const prev = last ? last.cy : 155;
+          const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), 54 + gap / 2, 264 - gap / 2);
+          const c = mkCol(RW + 24, cy, gap);
+          if (L >= 2 && Math.random() < Math.min(0.5, 0.16 * (L - 1))) {
+            c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4);
+          }
+          if (--nextGold <= 0) { c.gold = 1; nextGold = Math.round(rnd(8, 12)); }
+          cols.push(c);
+        }
         const rx = 12, ry = 9.5;
         for (const c of cols) {
-          if (!c.passed && c.x + 12 < m.x) { c.passed = true; passed++; snd('pop'); api.prog((passed % 8) / 8); if (passed % 8 === 0) api.levelUp(); }
+          if (!c.passed && c.x + 12 < m.x) { c.passed = true; passed++; snd('pop'); api.prog((passed % 10) / 10); if (passed % 10 === 0) api.levelUp(); }
           if (c.gold && Math.abs(c.x - m.x) < 16 && Math.abs(c.cy - m.y) < 18) { c.gold = 0; api.bonus(1, c.x, c.cy - 10); }
           const x0 = c.x - 10, x1 = c.x + 10, top = c.cy - c.gap / 2, bot = c.cy + c.gap / 2;
           const hitBox = (ry0, ry1) => m.x + rx > x0 + 2 && m.x - rx < x1 - 2 && m.y + ry > ry0 && m.y - ry < ry1;
@@ -571,12 +590,12 @@ const MINI = (() => {
       down() {
         if (dead) return;
         if (!started) tip(null);
-        started = true; m.vy = -190 * (1 + 0.08 * GAME.fat()); m.flap = 0.22; snd('flap');
+        started = true; m.vy = -205 * (1 + 0.08 * GAME.fat()); m.flap = 0.22; snd('flap');
         for (let k = 0; k < 3; k++) fx.spawn('puff', m.x - 8 + rnd(-4, 4), m.y + 8 + rnd(-2, 3), { c: '#d8d4dc', r0: 1.5, r1: 4, vx: -18 + rnd(-8, 4), vy: 12 + rnd(-4, 8), life: 0.3 });
       },
       key(k, d) { if (d && (k === 'Space' || k === 'ArrowUp' || k === 'KeyW' || k === 'Enter')) g.down(); },
     };
-    function mkCol(x, cy, gap = 110) { return { x, cy, gap, passed: false }; }
+    function mkCol(x, cy, gap = 88) { return { x, cy, gap, passed: false, vy: 0 }; }
     function crash() {
       if (dead) return; dead = true; snd('pop');
       for (let k = 0; k < 10; k++) { const a = rnd(0, Math.PI * 2); fx.spawn('crumb', m.x, m.y, { c: k % 2 ? '#979199' : '#b8a89c', sz: 2, vx: Math.cos(a) * rnd(35, 85), vy: Math.sin(a) * rnd(35, 85), g: 200, life: 0.75 }); }

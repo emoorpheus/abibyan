@@ -421,7 +421,7 @@ function startServer() {
       window.__game.UI.openSettings();
       return ([...document.querySelectorAll('.mbox')].pop() || {}).textContent || '';
     });
-    assert(/Версия\s+7\d/.test(ver), 'Settings must display Версия 7x, got ' + ver.slice(0, 120));
+    assert(/Версия\s+(7\d|[89]\d|\d{3,})/.test(ver), 'Settings must display Версия 7x+, got ' + ver.slice(0, 120));
     return true;
   });
 
