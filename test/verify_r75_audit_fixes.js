@@ -33,19 +33,23 @@ function startServer() {
   };
 
   // Static build artifact checks
-  await check('1.1 test.html & fresh.html strip SW registration and preload tags; sw.js hardened for v75', async () => {
+  await check('1.1 Build artifacts: SW v76 hardened, voice1 deduped, ticket lazy in site', async () => {
+    const idxH = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
     const testH = fs.readFileSync(path.join(SITE_DIR, 'test.html'), 'utf8');
     const freshH = fs.readFileSync(path.join(SITE_DIR, 'fresh.html'), 'utf8');
     const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
+    const v1 = fs.readFileSync(path.join(SITE_DIR, 'voice1.txt'), 'utf8');
     assert(!testH.includes('serviceWorker.register'), 'test.html must not register SW');
     assert(!freshH.includes('serviceWorker.register'), 'fresh.html must not register SW');
     assert(!testH.includes('rel="preload" href="voice1.txt'), 'test.html must not preload stale voice1.txt');
     assert(!freshH.includes('rel="preload" href="voice2.txt'), 'fresh.html must not preload stale voice2.txt');
-    assert(sw.includes("CACHE = 'abibyan-v75-"), 'sw.js CACHE must be v75');
+    assert(sw.includes("CACHE = 'abibyan-v76-"), 'sw.js CACHE must be v76');
     assert(sw.includes('res.status === 200'), 'sw.js must check status === 200');
     assert(!sw.includes('catch(() => fetch(r.url))'), 'sw.js must not re-fetch on offline catch');
     assert(sw.includes("new Response('', { status: 503 })"), 'sw.js must return fallback 503 Response');
-    return { swLen: sw.length };
+    assert(!v1.includes('@fx\n'), 'voice1.txt must not duplicate @fx already in PRIO_FX');
+    assert(idxH.includes('/*TICKET_IMG*/null'), 'site index.html must load ticket_clean.png lazily, not inline 202KB');
+    return { idxKB: Math.round(idxH.length / 1024), v1KB: Math.round(v1.length / 1024) };
   });
 
   const { srv, url } = await startServer();
@@ -104,23 +108,37 @@ function startServer() {
       return r;
     });
 
-    await check('3.1 Voice & Audio: OFF_TOPIC[0] hits whole SPEECH.lines clip, SPEECH.fx not duplicated, Version 75 shown', async () => {
+    await check('3.1 Voice & Audio: OFF_TOPIC[0], 0 unreachable "с" words, lisped words hit W-clips, Version 76', async () => {
       const r = await page.evaluate(() => {
-        const { AUDIO, UI } = window.__game;
+        const { AUDIO, UI, DATA } = window.__game;
         const planVar = AUDIO._plan('Интереееешный Вариаант');
+        const planNum = AUDIO._plan('7 бананов');
         const fxGiggleLen = SPEECH.fx && SPEECH.fx.giggle ? SPEECH.fx.giggle.length : -1;
+        const cWords = Object.keys(SPEECH.words).filter((w) => w.includes('с') || w.includes('С')).length;
+        const hasShkuchal = !!SPEECH.words['шкучал'];
+        const hasShem = !!SPEECH.words['шемь'];
+        const deadTut = DATA.TUT.filter((t) => {
+          const a = typeof t.at === 'function' ? t.at('zal') : t.at;
+          return a && ['#nav-L', '#nav-R', '#a-soap', '#a-light'].includes(a);
+        }).length;
         UI.openSettings();
         const setHtml = document.getElementById('modal').innerHTML;
         UI.closeModal();
         return {
           planVarIds: planVar.map((s) => s.id),
-          fxGiggleLen,
-          hasV75: setHtml.includes('Версия 75')
+          planNumIds: planNum.map((s) => s.id),
+          fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
+          hasV76: setHtml.includes('Версия 76')
         };
       });
       assert.deepStrictEqual(r.planVarIds, ['Lинтереееешный вариаант']);
+      assert(r.planNumIds.includes('Wшемь'), 'Number 7 must resolve to lisped word clip Wшемь');
       assert.strictEqual(r.fxGiggleLen, 2, 'SPEECH.fx.giggle must not duplicate on voiceText load');
-      assert.strictEqual(r.hasV75, true, 'Settings must display Версия 75');
+      assert.strictEqual(r.cWords, 0, 'SPEECH.words must have 0 unreachable "с" words');
+      assert.strictEqual(r.hasShkuchal, true);
+      assert.strictEqual(r.hasShem, true);
+      assert.strictEqual(r.deadTut, 0, 'DATA.TUT must not reference removed #nav-L/#nav-R/#a-soap/#a-light');
+      assert.strictEqual(r.hasV76, true, 'Settings must display Версия 76');
       return r;
     });
 

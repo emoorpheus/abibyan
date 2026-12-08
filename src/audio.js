@@ -589,7 +589,7 @@ const AUDIO = (() => {
   }
   function words(k, segs) {
     const L = SPEECH.lines, Wd = SPEECH.words;
-    k.replace(/\d+/g, (m) => ' ' + (m.length > 6 ? m.split('').map((c) => num(+c)).join(' ') : num(+m)) + ' ').split(' ').filter(Boolean).map((w) => /[a-z]/.test(w) ? translit(w) : w).forEach((w, wi) => {
+    k.replace(/\d+/g, (m) => ' ' + lisp(m.length > 6 ? m.split('').map((c) => num(+c)).join(' ') : num(+m)) + ' ').split(' ').filter(Boolean).map((w) => /[a-z]/.test(w) ? lisp(translit(w)) : w).forEach((w, wi) => {
       if (wi) segs.push({ gap: 0.045 });
       if (Wd[w]) { segs.push({ id: 'W' + w, e: Wd[w] }); return; }
       if (L[w]) { segs.push({ id: 'L' + w, e: L[w] }); return; }

@@ -406,7 +406,7 @@ function startServer() {
       const gx = goombaEntry ? goombaEntry[2] + 3 : sp.figs[0] + sp.figs[2] / 2;
       const gy = sp.figs[1] + sp.figs[3] / 2 + HOME.topY() - HOME.camY;
       HOME.down(gx, gy); HOME.up(gx, gy);
-      window.advanceTime(450);
+      window.advanceTime(320);
       return { fig: GAGS.info().fig, last: GAGS.info().last, bubble: UI.bubbleText };
     });
     assert.strictEqual(fg.last, 'figs');

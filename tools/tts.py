@@ -249,21 +249,21 @@ BAD = re.compile(r'(бля|хуй|хуе|хуё|пизд|ебa|еба|ёба|е�
 CONS = 'бвгджзйклмнпрстфхцчшщ'; VOW = 'аоуыэяёюие'
 # common things people type into «Повторюшка» — whole phrases sound more natural than glued words
 PHRASES = ['Привет!', 'Привет, Абибян!', 'Абибян!', 'Как дела?', 'Привет, как дела?', 'Я тебя люблю!', 'Абибян, я тебя люблю!', 'Ты хороший!', 'Ты милый!',
-           'Ты лучший!', 'Ты смешной!', 'Абибян хороший!', 'Спокойной ночи!', 'Доброе утро!', 'Пока!', 'Пока-пока!', 'Как тебя зовут?', 'Меня зовут Абибян!',
+           'Ты лучший!', 'Ты шмешной!', 'Абибян хороший!', 'Шпокойной ночи!', 'Доброе утро!', 'Пока!', 'Пока-пока!', 'Как тебя зовут?', 'Меня зовут Абибян!',
            'Ты кто?', 'Что делаешь?', 'Ты голодный?', 'Хочешь банан?', 'Давай играть!', 'Молодец!', 'Умница!', 'Я дома!', 'Я пришёл!', 'Я пришла!',
-           'Ты дурак!', 'Сам дурак!', 'Скажи мама!', 'Мама!', 'Папа!', 'Я тоже тебя люблю!', 'Ты мой друг!', 'Обезьянка!', 'Банан!', 'Ура!', 'Да!', 'Нет!',
+           'Ты дурак!', 'Шам дурак!', 'Шкажи мама!', 'Мама!', 'Папа!', 'Я тоже тебя люблю!', 'Ты мой друг!', 'Обезьянка!', 'Банан!', 'Ура!', 'Да!', 'Нет!',
            'Шпашибо!', 'Я не шоглашен!', 'Шлава!']
 FX = {'giggle': ['Хи-хи-хи!', 'Хи-хи!'], 'happy': ['Уии!', 'Ммм!'], 'sad': ['Ох...', 'Эх...'], 'yawn': ['А-а-ах...'], 'boop': ['Ой!']}
 
 def get_lines():
-    out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'lines.js')], capture_output=True, text=True, cwd=ROOT).stdout
+    out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'lines.js')], capture_output=True, text=True, cwd=ROOT, check=True).stdout
     return json.loads(out)
 
 def get_words(lines, total=None):
     """word bank: words of the game lines, pet/kid words, numerals, names, then the most frequent words (OpenSubtitles) up to N_WORDS"""
     total = total or N_WORDS; words = {}  # norm key -> tts text
     def add(w):
-        w = w.strip().lower()
+        w = w.strip().lower().replace('с', 'ш')
         if not w or not re.fullmatch(r'[а-яё]+(-[а-яё]+)*', w) or BAD.search(w): return
         k = norm(w)
         if k not in words: words[k] = w

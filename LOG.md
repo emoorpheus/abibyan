@@ -1987,3 +1987,19 @@
   - Починено ежедневное задание `cloth` (`wear()` + `tryCloth()`), добавлены `valveR` в `GAG_NAMES`, достижение `g_roofs` и обновление `maxKgA` в `checkGrow()`.
   - В `src/games.js` исправлен сброс `m.free` при приземлении в `Roofs`, залипание клавиш при паузе (`keyup` + `MINI.clearKeys()`), очистка `.float` в `MINI.home()`, порядок сдвига ям в `suGen` и закрыты эксплойты выхода через паузу в дуэлях и Турнире недели.
 - **Верификация:** создан `test/verify_r75_audit_fixes.js` (`7/7` PASS), пересобрано `build.py` + `tools/compat.js` (`28 files, 0 problems`), пройден полный регрессионный прогон `R75–R58`, `R36` и `test_drum_synthesis.js`.
+
+## 2026-12-08 — Раунд 76: Волна 2 исправлений аудита (оптимизация бандла, словарь озвучки, тесты)
+- **Озвучка (`src/speech.js`, `src/audio.js`, `tools/tts.py`):**
+  - Пересинтезированы 444 недостижимых слова с буквой «с» и 4 фразы `PHRASES` в шепелявые варианты с «ш»; удалены 447 мёртвых ключей с «с» (`SPEECH.words`: 1716 слов, 0 с «с»).
+  - В `src/audio.js` `words()` теперь применяет `lisp()` к числительным (`num(+m)`) и транслиту (`translit(w)`).
+  - В `tools/tts.py` добавлен `check=True` для `subprocess.run` и шепелявость для `PHRASES` и `get_words()`.
+- **Оптимизация бандла и трафика (`build.py`, `src/ui.js`):**
+  - Исключены `prio_lines` и `prio_fx` из `voice1.txt` и `vblocks` (убрано ~1.1 МБ дубликата).
+  - `ticket_clean.png` (202 КБ base64) больше не инлайнится в `html_site` (`index.html`/`test.html`/`fresh.html`) — подгружается лениво из статического файла; в standalone `dist/index.html` инлайн сохранён.
+  - Добавлены безопасные минификаторы `strip_js` и `strip_css` в `build.py` (с сохранением маркеров сборки и проверкой через `node --check` / `compat.js`).
+  - Размеры до → после: `dist/site/index.html` **2.53 МБ → 2.1 МБ**, `dist/site/voice1.txt` **3.71 МБ → 2.6 МБ**, `dist/index.html` **~9.8 МБ → 8.6 МБ** (`APP_VER = 76`).
+- **Обучение, тесты и CI (`src/data.js`, `test/lib/pw.js`, `test/all.sh`, `.github/workflows/pages.yml`):**
+  - В `DATA.TUT` убраны мёртвые селекторы `#nav-L`/`#nav-R`/`#a-soap`/`#a-light` и `navTo`, тексты обновлены под свайпы и тапы по люстре/мылу.
+  - Добавлен переносимый хелпер `test/lib/pw.js`, пересобран `test/all.sh` (автопоиск Playwright/Chromium + `build.py` + `compat.js` + все 16 актуальных автотестов).
+  - Добавлен `.github/workflows/pages.yml` для публикации чистого `dist/site/` через GitHub Actions Pages.
+- **Проверка:** `bash test/all.sh` → **18/18 ALL GREEN** (`build`, `compat`, `r75`–`r58`, `drums`, `r36`).

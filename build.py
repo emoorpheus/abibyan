@@ -1,6 +1,89 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile
-APP_VER = 75
+APP_VER = 76
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
+_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
+_REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
+                         'return', 'case', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'new', 'else', 'do'))
+def strip_js(code):
+    out = []; i = 0; n = len(code); prev_tok = ''; tpl_depth = []
+    while i < n:
+        c = code[i]
+        if c in ('"', "'"):
+            q = c; start = i; i += 1
+            while i < n:
+                if code[i] == '\\': i += 2; continue
+                if code[i] == q: i += 1; break
+                i += 1
+            out.append(code[start:i]); prev_tok = 'STR'; continue
+        if c == '`':
+            start = i; i += 1
+            while i < n:
+                if code[i] == '\\': i += 2; continue
+                if code[i] == '`': i += 1; break
+                if code[i] == '$' and i + 1 < n and code[i + 1] == '{':
+                    out.append(code[start:i + 2]); i += 2; tpl_depth.append(0); prev_tok = '{'; start = -1; break
+                i += 1
+            if start != -1: out.append(code[start:i]); prev_tok = 'STR'
+            continue
+        if tpl_depth:
+            if c == '{': tpl_depth[-1] += 1; out.append(c); prev_tok = '{'; i += 1; continue
+            if c == '}':
+                if tpl_depth[-1] > 0:
+                    tpl_depth[-1] -= 1; out.append(c); prev_tok = '}'; i += 1; continue
+                tpl_depth.pop(); start = i; i += 1
+                while i < n:
+                    if code[i] == '\\': i += 2; continue
+                    if code[i] == '`': i += 1; break
+                    if code[i] == '$' and i + 1 < n and code[i + 1] == '{':
+                        out.append(code[start:i + 2]); i += 2; tpl_depth.append(0); prev_tok = '{'; start = -1; break
+                    i += 1
+                if start != -1: out.append(code[start:i]); prev_tok = 'STR'
+                continue
+        if c == '/' and i + 1 < n:
+            nx = code[i + 1]
+            if nx == '/':
+                i += 2
+                while i < n and code[i] != '\n': i += 1
+                continue
+            if nx == '*':
+                kept = next((m for m in _KEEP_MARKERS if code.startswith(m, i)), None)
+                if kept: out.append(kept); i += len(kept); continue
+                i += 2
+                while i + 1 < n and not (code[i] == '*' and code[i + 1] == '/'): i += 1
+                i += 2; out.append(' '); continue
+            if prev_tok in _REGEX_PREV:
+                start = i; i += 1; in_cls = False
+                while i < n:
+                    if code[i] == '\\': i += 2; continue
+                    if code[i] == '[': in_cls = True
+                    elif code[i] == ']': in_cls = False
+                    elif code[i] == '/' and not in_cls: i += 1; break
+                    elif code[i] == '\n': break
+                    i += 1
+                while i < n and code[i].isalpha(): i += 1
+                out.append(code[start:i]); prev_tok = 'REG'; continue
+        if c.isalpha() or c in ('_', '$'):
+            start = i; i += 1
+            while i < n and (code[i].isalnum() or code[i] in ('_', '$')): i += 1
+            w = code[start:i]; out.append(w); prev_tok = w; continue
+        if c.isdigit():
+            start = i; i += 1
+            while i < n and (code[i].isalnum() or code[i] in ('.', '_')): i += 1
+            out.append(code[start:i]); prev_tok = 'NUM'; continue
+        if c in (' ', '\t', '\r'):
+            if out and out[-1] not in ('\n', ' ', '\t'): out.append(' ')
+            i += 1; continue
+        if c == '\n':
+            while out and out[-1] == ' ': out.pop()
+            if out and out[-1] != '\n': out.append('\n')
+            i += 1; continue
+        out.append(c); prev_tok = c; i += 1
+    return ''.join(out).strip()
+
+def strip_css(code):
+    code = re.sub(r'/\*[\s\S]*?\*/', '', code)
+    lines = [re.sub(r'[ \t]+', ' ', ln).strip() for ln in code.splitlines()]
+    return '\n'.join(ln for ln in lines if ln)
 def voice_bank():
     sp = (src / 'speech.js').read_text(); rec = (src / 'voice_rec.js').read_text()
     S = json.loads(sp[sp.index('const SPEECH = ') + 15:].strip().rstrip(';')); S['rec'] = json.loads(rec[rec.index('SPEECH.rec = ') + 13:].strip().rstrip(';'))
@@ -62,7 +145,7 @@ prio_fx = BANK.get('fx', {})
 
 order = ['pixel', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'home', 'games', 'tut', 'routine', 'fill', 'main']
 # Round 25 (restored 2026-11-08 from the live build 43ac3ef): fill.js + <canvas id="ext"> — FILL, the room's surroundings over the rest of the phone's screen
-js = '\n'.join((src / f'{n}.js').read_text() for n in order)
+js = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
 assert '/*PRIO_LINES*/{}' in js
 assert '/*PRIO_FX*/{}' in js
 js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
@@ -86,17 +169,18 @@ if _txt or _img:
     _seal = dict(secret_box.seal({'t': _txt, 'i': _img}, _ph), n=sorted(k for k in _txt if k != 'final'), fin='final' in _txt)
 assert js.count('/*DASHA_SEAL*/null') == 1; js = js.replace('/*DASHA_SEAL*/null', json.dumps(_seal, ensure_ascii=False).replace('</', '<\\/'), 1)
 _ticket_file = next((p for p in [dist / 'ticket_clean.png', root / 'ticket_clean.png', dist / 'ticket_preview.png', root / 'ticket_preview.png'] if p.exists()), None)
-if _ticket_file and '/*TICKET_IMG*/null' in js:
-    _t_b64 = 'data:image/png;base64,' + base64.b64encode(_ticket_file.read_bytes()).decode('ascii')
-    js = js.replace('/*TICKET_IMG*/null', json.dumps(_t_b64), 1)
+_ticket_b64 = ('data:image/png;base64,' + base64.b64encode(_ticket_file.read_bytes()).decode('ascii')) if _ticket_file else None
 print('secrets: %d texts%s, %d pictures%s' % (len([k for k in _txt if k != 'final']), ' + the final note' if 'final' in _txt else '', len(_img), ' — locked with her phrase (question: «%s»)' % _seal['q'] if _seal else ''))
 # Round 19: the voice bank (src/speech.js + src/voice_rec.js) as plain text after the first frame — group 1: lines, reactions, his
 # recordings; group 2: words, syllables. '@section' then 'key\tbase64\tnumber…' (a reaction: one line per variant). Blocks ≤ 256 KB.
-def voice_chunks(S, secs, cap=262144):
-    out = []; cur = []; n = 0
+def voice_chunks(S, secs, cap=262144, skip=None):
+    out = []; cur = []; n = 0; skip = skip or {}
     for sec in secs:
+        ex = skip.get(sec)
+        items = [(k, v) for k, v in S[sec].items() if not (ex and k in ex)]
+        if not items: continue
         hdr = '@' + sec; cur.append(hdr); n += len(hdr) + 1
-        for k, v in S[sec].items():
+        for k, v in items:
             assert '\t' not in k and '\n' not in k
             for e in (v if sec == 'fx' else [v]):
                 ln = '\t'.join([k, e[0]] + [json.dumps(x) for x in e[1:]])
@@ -104,11 +188,12 @@ def voice_chunks(S, secs, cap=262144):
                 cur.append(ln); n += len(ln) + 1
     if len(cur) > 1: out.append('\n'.join(cur))
     return out
-V1 = voice_chunks(BANK, ['lines', 'fx', 'rec']); V2 = voice_chunks(BANK, ['words', 'syl'])
+# Round 76: exclude prio_lines and prio_fx from V1 so voice1.txt and dist/index.html do not duplicate ~969 KB already embedded in PRIO_LINES/PRIO_FX
+V1 = voice_chunks(BANK, ['lines', 'fx', 'rec'], skip={'lines': prio_lines, 'fx': prio_fx}); V2 = voice_chunks(BANK, ['words', 'syl'])
 vblocks = ''.join('<script type="text/plain" class="vb" data-g="1">%s</script>' % c for c in V1) + '<script>AUDIO.voiceInline(1)</script>\n' + \
           ''.join('<script type="text/plain" class="vb" data-g="2">%s</script>' % c for c in V2) + '<script>AUDIO.voiceInline(2)</script>\n'
 assert '</script' not in ''.join(V1 + V2)
-css = (src / 'style.css').read_text()
+css = strip_css((src / 'style.css').read_text())
 css = re.sub(r'(?<![\w.#-])(-?\d+(?:\.\d+)?)u(?![a-zA-Z])', lambda m: f'calc(var(--u)*{m.group(1)})', css)
 css += '\na.btn{text-decoration:none}\n'
 def ff(file, w):
@@ -154,8 +239,10 @@ if (/^https?:$/.test(location.protocol)) {{
 ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
 preloads = f'<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n<link rel="preload" href="voice2.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
 html_site = html.replace('</head>', preloads + '</head>', 1)
-html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1/voice2.txt
+html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1/voice2.txt; ticket_clean.png loaded lazily
 assert "ABI_VOICE = 'files'" in html_site
+if _ticket_b64 and '/*TICKET_IMG*/null' in html:
+    html = html.replace('/*TICKET_IMG*/null', json.dumps(_ticket_b64), 1)
 html = html.replace('</script></body></html>', '</script>\n' + vblocks + '</body></html>', 1); assert 'class="vb"' in html
 (root / 'dist').mkdir(exist_ok=True)  # Round 26: a fresh clone (or a copy of the repo) has no dist/ yet
 out = root / 'dist' / 'index.html'; out.write_text(html); (root / 'dist' / 'abibyan.html').write_text(html)  # the one-file game to send (r22: never a stale copy)
