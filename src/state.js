@@ -226,9 +226,9 @@ const GAME = (() => {
     if (clothCh) emit('wear');
     // slow natural weight loss
     S.kg = Math.max(DATA.KG0 * kgK(), S.kg - 0.05 * kgK() * h * (S.st.food < 40 ? 2 : 1));
-    // tree growth: depends on treeStage (max 1..5)
+    // tree growth: depends on treeStage (max 1..3), 60 min normal / 35 min watered
     const maxN = treeMax();
-    const per = (Date.now() < S.tree.water ? 12 : 25) * 60e3; while (S.tree.n < maxN && Date.now() - S.tree.t > per) { S.tree.n++; S.tree.t += per; } if (S.tree.n >= maxN) S.tree.t = Date.now();
+    const per = (Date.now() < S.tree.water ? 35 : 60) * 60e3; while (S.tree.n < maxN && Date.now() - S.tree.t > per) { S.tree.n++; S.tree.t += per; } if (S.tree.n >= maxN) S.tree.t = Date.now();
   }
   function catchUp() {
     const dt = Math.min(7 * 86400, Math.max(0, (Date.now() - S.last) / 1000)); if (dt > 5) simulate(dt, true);
@@ -372,7 +372,7 @@ const GAME = (() => {
   }
   function duelReward(fid, win, coins) {
     const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
-    stat('fun', 6); stat('energy', -6); stat('food', -1.5); stat('clean', -2); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+    stat('fun', 6); stat('energy', -6); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
   }
   // «Все вместе»: a party with all three friends
   function partyReward() {
@@ -424,7 +424,7 @@ const GAME = (() => {
     if (progress >= 2) return 1;
     return 0;
   }
-  function treeMax() { return Math.min(5, Math.max(1, treeStage() + 1)); }
+  function treeMax() { const s = treeStage(); return s >= 4 ? 3 : s >= 2 ? 2 : 1; }
   function checkTreeGrow() {
     if (!S || !S.tree) return false;
     const cur = treeStage();
@@ -447,15 +447,10 @@ const GAME = (() => {
     const maxN = treeMax();
     S.tree.n--;
     if (S.tree.n === maxN - 1) S.tree.t = Date.now();
-    let yieldBananas = 1;
-    if (stg >= 3) yieldBananas = 2;
-    else if (stg === 2 && Math.random() < 0.45) yieldBananas = 2;
-    if (stg === 4 && Math.random() < 0.35) {
-      yieldBananas = 3;
-      addCoins(5, 'golden_banana');
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast('Золотой урожай! +3 банана и 5 монет! 🍌✨', UI.I('coin'), 'gold');
-    } else if (yieldBananas > 1) {
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Отличный урожай! +${yieldBananas} банана! 🍌`, UI.F('banana'));
+    const yieldBananas = 1;
+    if (stg === 4 && Math.random() < 0.15) {
+      addCoins(3, 'golden_banana');
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast('Золотой банан! +1 банан и 3 монеты! 🍌✨', UI.I('coin'), 'gold');
     }
     S.inv.banana = (S.inv.banana || 0) + yieldBananas;
     S.stats.harvested = (S.stats.harvested || 0) + yieldBananas;
@@ -472,10 +467,12 @@ const GAME = (() => {
   }
   function fertilize() {
     if (!(S.inv.fertilizer > 0)) return false;
+    const maxN = treeMax();
+    if (S.tree.n >= maxN && Date.now() < S.tree.water) return false;
     S.inv.fertilizer--;
     if (!S.inv.fertilizer) delete S.inv.fertilizer;
-    const maxN = treeMax();
-    S.tree.n = Math.min(maxN, S.tree.n + 3);
+    S.tree.n = maxN;
+    S.tree.water = Math.max(S.tree.water || 0, Date.now() + 2 * 3600e3);
     S.tree.xp = (S.tree.xp || 0) + 2;
     checkTreeGrow();
     save(); return true;

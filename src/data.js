@@ -178,8 +178,8 @@ const DATA = (() => {
     { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
     { id: 'super', dev: 'switch2', pay: 1, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
-    { id: 'roofs', dev: 'phone', age: 'kid', pay: 2, name: 'Крыши', icon: 'roofs', iconKind: 'i', desc: 'Беги по крышам города до флажка! Под бельём — прыгай низко, на козырёк — не прыгай: он подбросит сам. Упадёшь — шарик спасёт.' },
-    { id: 'race', dev: 'ps5', pay: 4, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
+    { id: 'roofs', dev: 'phone', age: 'kid', pay: 1, name: 'Крыши', icon: 'roofs', iconKind: 'i', desc: 'Беги по крышам города до флажка! Под бельём — прыгай низко, на козырёк — не прыгай: он подбросит сам. Упадёшь — шарик спасёт.' },
+    { id: 'race', dev: 'ps5', pay: 2, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
   ];
   // every friend, in one place (FRIENDS, the save, the party, achievements all read this); Round 7 #2: + Жучок
   const FIDS = ['pusya', 'monty', 'mosq', 'zhuk'];

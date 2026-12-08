@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile
-APP_VER = 76
+APP_VER = 77
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -348,7 +348,8 @@ zp = root / 'dist' / 'moy-abibyan-site.zip'
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(site.iterdir()): z.write(f, f.name)
 print('site', site, '->', zp, zp.stat().st_size // 1024, 'KB')
+pub = root / 'site'; shutil.rmtree(pub, ignore_errors=True); pub.mkdir(parents=True)
 for f in site.iterdir():
     if not f.name.endswith('.zip'):
-        (root / f.name).write_bytes(f.read_bytes())
-print('copied site assets to repo root')
+        (pub / f.name).write_bytes(f.read_bytes())
+print('copied site assets to', pub)

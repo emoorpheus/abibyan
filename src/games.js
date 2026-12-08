@@ -7,7 +7,7 @@ const MINI = (() => {
   const SPX = (w, h, d, dc) => MONKEY.sprite(w, h, d, dc); const IT = MONKEY.K.IT;
   let G = null, st = null, gT = 0, quiet = false;
   const snd = (n, a) => { if (!quiet) AUDIO.play(n, a); }, laterSfx = (ms, n, okFn) => { const cur = G; setTimeout(() => { if (G && G === cur && st && !st.paused && !UI.hasModal() && (!okFn || okFn())) snd(n); }, ms); }, msg = (a, b) => { if (!quiet) UI.gmsg(a, b); }, tip = (t) => { if (!quiet) UI.gtip(t); }, flt = (x, y, t, i) => { if (!quiet) UI.float(x, y, t, i); };
-  const coinsFor = (L) => 1 + Math.floor((L - 1) / 4);
+  const coinsFor = (L) => Math.min(4, 1 + Math.floor((L - 1) / 5));
   const pay = (gid) => (DATA.GAMES.find((g) => g.id === gid) || {}).pay || 1;
   const coinWord = (n) => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'монета' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'монеты' : 'монет'; };
   const fat = () => Math.round(GAME.fat() * 50) / 50;

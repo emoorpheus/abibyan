@@ -43,7 +43,7 @@ function startServer() {
     assert(!freshH.includes('serviceWorker.register'), 'fresh.html must not register SW');
     assert(!testH.includes('rel="preload" href="voice1.txt'), 'test.html must not preload stale voice1.txt');
     assert(!freshH.includes('rel="preload" href="voice2.txt'), 'fresh.html must not preload stale voice2.txt');
-    assert(sw.includes("CACHE = 'abibyan-v76-"), 'sw.js CACHE must be v76');
+    assert(sw.includes("CACHE = 'abibyan-v77-"), 'sw.js CACHE must be v77');
     assert(sw.includes('res.status === 200'), 'sw.js must check status === 200');
     assert(!sw.includes('catch(() => fetch(r.url))'), 'sw.js must not re-fetch on offline catch');
     assert(sw.includes("new Response('', { status: 503 })"), 'sw.js must return fallback 503 Response');
@@ -128,7 +128,18 @@ function startServer() {
           planVarIds: planVar.map((s) => s.id),
           planNumIds: planNum.map((s) => s.id),
           fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
-          hasV76: setHtml.includes('Версия 76')
+          hasV77: setHtml.includes('Версия 77'),
+          roofsPay: DATA.GAMES.find((g) => g.id === 'roofs').pay,
+          racePay: DATA.GAMES.find((g) => g.id === 'race').pay,
+          treeMax0: (() => { window.__game.GAME.S.tree.stage = 0; return window.__game.GAME.treeMax(); })(),
+          treeMax4: (() => { window.__game.GAME.S.tree.stage = 4; return window.__game.GAME.treeMax(); })(),
+          harvestYield: (() => {
+            const G = window.__game.GAME;
+            G.S.tree.stage = 4; G.S.tree.n = 2;
+            const b0 = G.S.inv.banana || 0;
+            G.harvest();
+            return (G.S.inv.banana || 0) - b0;
+          })()
         };
       });
       assert.deepStrictEqual(r.planVarIds, ['Lинтереееешный вариаант']);
@@ -138,7 +149,12 @@ function startServer() {
       assert.strictEqual(r.hasShkuchal, true);
       assert.strictEqual(r.hasShem, true);
       assert.strictEqual(r.deadTut, 0, 'DATA.TUT must not reference removed #nav-L/#nav-R/#a-soap/#a-light');
-      assert.strictEqual(r.hasV76, true, 'Settings must display Версия 76');
+      assert.strictEqual(r.hasV77, true, 'Settings must display Версия 77');
+      assert.strictEqual(r.roofsPay, 1, 'Roofs phone game must pay 1');
+      assert.strictEqual(r.racePay, 2, 'Race PS5 game must pay 2');
+      assert.strictEqual(r.treeMax0, 1);
+      assert.strictEqual(r.treeMax4, 3);
+      assert.strictEqual(r.harvestYield, 1, 'Harvest must yield 1 banana per tap');
       return r;
     });
 
