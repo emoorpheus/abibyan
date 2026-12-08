@@ -169,10 +169,6 @@ const MINI = (() => {
       for (let k = 0; k < Math.round(eh * 0.8); k++) {
         P.p(Math.floor(PX.hash(k, 5, 3) * RW), RH + Math.floor(PX.hash(k, 6, 3) * eh), '#4c4c58');
       }
-    } else if (gid === 'd_keys') {
-      P.r(0, RH, RW, eh, '#b88a58');
-      for (let y = RH + 6; y < ch; y += 9) P.hl(0, y, RW, '#a07444');
-      for (let k = 0; k < 16; k++) P.vl((k * 37 + (k % 3) * 11) % RW, RH + (k % 6) * 9 + 1, 8, '#a07444');
     }
   }
   let shkCv = null, shkCtx = null, shkP = null;
@@ -960,19 +956,25 @@ const MINI = (() => {
   function keyIcon(gold) { return once(gold ? 'keyG' : 'keyS', () => MONKEY.sprite(12, 12, (a) => { const m = gold ? a.mat('gold', '#f2bf33') : a.mat('lockS', '#a7adb8'); a.ell(3.4, 5.6, 3.1, 3.1, MONKEY.K.IT, m); a.box(5.8, 4.8, 11.6, 6.6, MONKEY.K.IT, m); a.box(8.2, 6.2, 9.6, 9.2, MONKEY.K.IT, m); a.box(10.3, 6.2, 11.6, 8.4, MONKEY.K.IT, m); },
     (d) => { d.px(3, 5, '#3b2433'); d.px(3, 6, '#3b2433'); d.px(4, 5, '#3b2433'); d.px(4, 6, '#3b2433'); d.px(2, 3, gold ? '#fff6c0' : '#ffffff'); d.px(7, 5, gold ? '#fff6c0' : '#ffffff'); })); }
   function keyArt(ic) { return ic === 'keyG' ? keyIcon(true) : ic === 'keyS' ? keyIcon(false) : ic === 'banana' ? ART.food('banana') : ART.icon(ic); }
-  function bgKeys() { return once('bgKeys', () => tile(RW, RH, (P, x) => {
-    ROOMS.vgrad(P, 0, 0, RW, 210, ['#d8bf9c', '#e6d1b4', '#ecdcc2']); for (let k = 0; k < 40; k++) P.p(Math.floor(PX.hash(k, 3, 7) * RW), 50 + Math.floor(PX.hash(k, 4, 7) * 150), '#d4bc98');
-    P.r(0, 206, RW, 4, '#8a5a32'); P.hl(0, 206, RW, '#b07a46'); P.r(0, 210, RW, 110, '#b88a58'); for (let y = 218; y < RH; y += 9) P.hl(0, y, RW, '#a07444'); for (let k = 0; k < 16; k++) P.vl((k * 37 + (k % 3) * 11) % RW, 210 + (k % 6) * 9 + 1, 8, '#a07444');
+  function bgKeys(dy = 0, ch = RH) { return once('bgKeys_' + dy + '_' + ch, () => tile(RW, ch, (P, x) => {
+    const flY = 210 + dy;
+    ROOMS.vgrad(P, 0, 0, RW, flY, ['#d8bf9c', '#e6d1b4', '#ecdcc2']); for (let k = 0; k < 40; k++) P.p(Math.floor(PX.hash(k, 3, 7) * RW), 50 + dy + Math.floor(PX.hash(k, 4, 7) * 150), '#d4bc98');
+    P.r(0, flY - 4, RW, 4, '#8a5a32'); P.hl(0, flY - 4, RW, '#b07a46'); P.r(0, flY, RW, ch - flY, '#b88a58');
+    for (let y = flY + 8; y < ch; y += 9) P.hl(0, y, RW, '#a07444');
+    const planks = Math.max(1, Math.floor((ch - flY) / 9));
+    for (let k = 0; k < 24; k++) P.vl((k * 37 + (k % 3) * 11) % RW, flY + (k % planks) * 9 + 1, 8, '#a07444');
     // the felt mat under the tags (the hall key-rack wood frames it)
-    P.rbox(3, 66, RW - 6, 128, ['#3b2433', '#5a3418', '#7a4a26', '#a06a3c']); P.rbox(6, 69, RW - 12, 122, ['#2a3a2a', '#2e5a3a', '#3a7048', '#4a8458']);
-    for (let k = 0; k < 60; k++) P.p(8 + Math.floor(PX.hash(k, 5, 9) * (RW - 16)), 71 + Math.floor(PX.hash(k, 6, 9) * 118), '#35663f');
+    P.rbox(3, 66 + dy, RW - 6, 128, ['#3b2433', '#5a3418', '#7a4a26', '#a06a3c']); P.rbox(6, 69 + dy, RW - 12, 122, ['#2a3a2a', '#2e5a3a', '#3a7048', '#4a8458']);
+    for (let k = 0; k < 60; k++) P.p(8 + Math.floor(PX.hash(k, 5, 9) * (RW - 16)), 71 + dy + Math.floor(PX.hash(k, 6, 9) * 118), '#35663f');
     // the hall key rack above the mat: a plank, three brass hooks; the middle one — Жучок's, with his gold chain hanging empty
-    P.shadow(90, 46, 36, 2, 0.16); P.rbox(56, 36, 68, 8, ['#3b2433', '#5a3418', '#8a5a32', '#b07a46']); for (const hx of [70, 90, 110]) { P.r(hx - 1, 44, 3, 6, '#3b2433'); P.r(hx, 44, 1, 5, '#e8c860'); P.p(hx + 1, 49, '#3b2433'); P.p(hx + 1, 48, '#e8c860'); }
-    for (let k = 0; k < 4; k++) P.p(90 + (k % 2), 50 + k * 2, k % 2 ? '#c8962a' : '#ffd23a');
+    P.shadow(90, 46 + dy, 36, 2, 0.16); P.rbox(56, 36 + dy, 68, 8, ['#3b2433', '#5a3418', '#8a5a32', '#b07a46']); for (const hx of [70, 90, 110]) { P.r(hx - 1, 44 + dy, 3, 6, '#3b2433'); P.r(hx, 44 + dy, 1, 5, '#e8c860'); P.p(hx + 1, 49 + dy, '#3b2433'); P.p(hx + 1, 48 + dy, '#e8c860'); }
+    for (let k = 0; k < 4; k++) P.p(90 + (k % 2), 50 + dy + k * 2, k % 2 ? '#c8962a' : '#ffd23a');
   })); }
   function DuelKeys() {
     let B, turn, phase, open, resT, sg, memP, mem, ai, pop, cur, curOn, idleT, lastWho;
-    const cell = (i) => [KX0 + (i % KCOL) * (KTW + KGX), KY0 + Math.floor(i / KCOL) * (KTH + KGY), KTW, KTH];
+    const keysH = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+    const keysDy = () => { const ch = keysH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
+    const cell = (i) => [KX0 + (i % KCOL) * (KTW + KGX), KY0 + keysDy() + Math.floor(i / KCOL) * (KTH + KGY), KTW, KTH];
     const ctr = (i) => { const c = cell(i); return [c[0] + c[2] / 2, c[1] + c[3] / 2]; };
     const free = (i) => !B[i].owner && !B[i].up;
     const g = {
@@ -981,7 +983,8 @@ const MINI = (() => {
         sg = api.duel ? api.duel.stage : 0; memP = KMEM[sg];
         const ic = []; for (const k of KICONS) ic.push(k, k); for (let i = ic.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [ic[i], ic[j]] = [ic[j], ic[i]]; }
         B = ic.map((icon) => ({ icon, up: false, owner: null, flip: 0, pop: 0 })); turn = 'me'; phase = 'pick'; open = []; resT = 0; mem = {}; pop = 0; cur = 0; curOn = false; idleT = 0; lastWho = null;
-        ai = { st: 'rest', x: KREST[0], y: KREST[1], tx: KREST[0], ty: KREST[1], t: 0, pick: -1, face: 0, fly: false, hop: 0 };
+        const dy = keysDy();
+        ai = { st: 'rest', x: KREST[0], y: KREST[1] + dy, tx: KREST[0], ty: KREST[1] + dy, t: 0, pick: -1, face: 0, fly: false, hop: 0 };
       },
       demo() { const j = B.findIndex((b, k) => k > 0 && b.icon === B[0].icon); for (const i of [0, j]) { B[i].up = true; B[i].owner = 'me'; B[i].flip = 1; } const m = B.findIndex((b, k) => free(k)); B[m].up = true; B[m].flip = 1; const c = cell(m); ai.x = c[0] + c[2] / 2 + 3; ai.y = c[1] + c[3] + 2; ai.st = 'look'; },
       update(dt) {
@@ -992,20 +995,22 @@ const MINI = (() => {
         stepAI(dt);
       },
       render(ctx, P) {
-        ctx.drawImage(bgKeys(), 0, 0); const over = api.over_, d = api.duel || {};
+        const ch = keysH(), dy = keysDy(), matB = 200 + dy;
+        ctx.drawImage(bgKeys(dy, ch), 0, 0); const over = api.over_, d = api.duel || {};
         for (let i = 0; i < B.length; i++) drawTag(ctx, P, i);
         if (curOn && turn === 'me' && phase === 'pick' && !over) { const c = cell(cur), bl = Math.floor(gT * 4) % 2; ctx.globalAlpha = bl ? 1 : 0.6; P.r(c[0] - 2, c[1] - 2, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] + c[3] + 1, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] - 2, 1, c[3] + 4, '#ffe066'); P.r(c[0] + c[2] + 1, c[1] - 2, 1, c[3] + 4, '#ffe066'); ctx.globalAlpha = 1; }
         // turn marker: a bouncing arrow over whoever plays now
-        if (!over && (turn === 'me' || ai.y > 200)) { const me = turn === 'me', ax = me ? 46 : Math.round(ai.x), ay = me ? 214 : Math.round(ai.y) - 30; /* on the board his walk shows the turn — no arrow over the tags */ const by = ay + (Math.floor(gT * 4) % 2); P.r(ax - 3, by, 7, 2, '#3b2433'); P.r(ax - 2, by + 2, 5, 2, '#3b2433'); P.r(ax - 1, by + 4, 3, 2, '#3b2433'); P.r(ax - 2, by, 5, 1, '#ffd23a'); P.r(ax - 1, by + 2, 3, 1, '#ffd23a'); P.p(ax, by + 4, '#ffd23a'); }
+        if (!over && (turn === 'me' || ai.y > matB)) { const me = turn === 'me', ax = me ? 46 : Math.round(ai.x), ay = me ? 214 + dy : Math.round(ai.y) - 30; /* on the board his walk shows the turn — no arrow over the tags */ const by = ay + (Math.floor(gT * 4) % 2); P.r(ax - 3, by, 7, 2, '#3b2433'); P.r(ax - 2, by + 2, 5, 2, '#3b2433'); P.r(ax - 1, by + 4, 3, 2, '#3b2433'); P.r(ax - 2, by, 5, 1, '#ffd23a'); P.r(ax - 1, by + 2, 3, 1, '#ffd23a'); P.p(ax, by + 4, '#ffd23a'); }
         // Абибян at the table, watching the tags
-        P.shadow(46, 304, 26 * GK(0.78), 5, 0.3);
+        const mY = 304 + dy;
+        P.shadow(46, mY, 26 * GK(0.78), 5, 0.3);
         const q = mp(0.78, { pose: 'idle' }); q.eyes = { mode: 'open', look: turn === 'me' ? [0, -1] : [1, -1] };
         if (pop > 0 && lastWho === 'me') { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose = 'up'; }
         else if (pop > 0 && lastWho === 'meMiss') { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.pose = 'shrug'; }
         if (over) { if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; } else { q.pose = 'idle'; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; } }
-        drawM(ctx, q, 46, 304);
+        drawM(ctx, q, 46, mY);
         // Жучок: a shadow on the mat / floor, flaps over long hops, walks on the tags
-        const onMat = ai.y < 200, sy = onMat ? ai.y + 1 : KREST[1] + 1; P.shadow(Math.round(ai.x), Math.round(sy), 6, 1.5, ai.fly ? 0.12 : 0.24);
+        const onMat = ai.y < matB, sy = onMat ? ai.y + 1 : KREST[1] + dy + 1; P.shadow(Math.round(ai.x), Math.round(sy), 6, 1.5, ai.fly ? 0.12 : 0.24);
         let pose = ai.fly ? 'fly' : ai.st === 'go' ? 'walk' : ai.face > 0 ? (lastWho === 'fr' ? 'happy' : 'look') : ai.st === 'think' || ai.st === 'think2' ? 'look' : 'idle';
         if (over) pose = d.win ? 'look' : 'happy';
         const e = FART.sprite('zhuk', { pose, f: Math.floor(gT * (ai.fly ? 14 : 6)) % 2, look: ai.st === 'think' || ai.st === 'think2' ? [Math.sin(gT * 3) > 0 ? 1 : -1, 0] : null });
@@ -1041,7 +1046,7 @@ const MINI = (() => {
       } else {
         B[a].up = B[b].up = false; snd('nope'); lastWho = turn === 'me' ? 'meMiss' : 'frMiss'; pop = 0.6; if (turn === 'fr') ai.face = 0.6;
         turn = turn === 'me' ? 'fr' : 'me';
-        if (turn === 'fr') { ai.st = 'think'; ai.t = 0.6 + rng() * 0.4; msg('Ход Жучка…'); } else { ai.st = 'home'; setT(KREST[0], KREST[1]); msg('Твой ход!'); }
+        if (turn === 'fr') { ai.st = 'think'; ai.t = 0.6 + rng() * 0.4; msg('Ход Жучка…'); } else { ai.st = 'home'; setT(KREST[0], KREST[1] + keysDy()); msg('Твой ход!'); }
       }
     }
     // decision layer: a remembered pair first, else an unseen tag; for the 2nd tag — the twin he remembers, else another unseen one
@@ -1051,7 +1056,7 @@ const MINI = (() => {
       else { const j = o.find((i) => mem[i] === B[first].icon); if (j !== undefined) return j; }
       const u = o.filter((i) => mem[i] === undefined), L = u.length ? u : o; return L[Math.floor(rng() * L.length)];
     }
-    function setT(x, y) { ai.tx = x; ai.ty = y; ai.fly = Math.hypot(x - ai.x, y - ai.y) > 46 || ai.y > 200 || y > 200; }
+    function setT(x, y) { const matB = 200 + keysDy(); ai.tx = x; ai.ty = y; ai.fly = Math.hypot(x - ai.x, y - ai.y) > 46 || ai.y > matB || y > matB; }
     // motion layer + FSM (one state at a time, transitions inside the states)
     function stepAI(dt) {
       if (ai.hop > 0) ai.hop = Math.max(0, ai.hop - dt * 20);
@@ -1428,7 +1433,7 @@ const MINI = (() => {
   function raBoard() { return once('raBoard', () => tile(56, 44, (P, x) => { P.r(10, 26, 3, 18, '#6a6a76'); P.r(43, 26, 3, 18, '#6a6a76'); P.r(0, 0, 56, 28, '#2a1a28'); P.r(1, 1, 54, 26, '#3fa8e8'); P.r(1, 1, 54, 3, '#7fd0f8'); P.r(1, 20, 54, 7, '#2a7ac8');
     const b = ART.food('banana'); x.drawImage(b, 0, 0, b.width, b.height, 18, 3, 22, 22); P.r(4, 22, 48, 3, '#ffd23a'); for (let k = 0; k < 6; k++) P.r(6 + k * 8, 23, 4, 1, '#c89a12'); })); }
   function raPeel() { return once('raPeel', () => tile(20, 10, (P) => { P.ell(4, 7, 4.4, 2, '#c89a12'); P.ell(16, 7, 4.4, 2, '#c89a12'); P.ell(10, 4, 2.2, 3.4, '#c89a12'); P.ell(4.5, 6.6, 3.6, 1.4, '#ffd23a'); P.ell(15.5, 6.6, 3.6, 1.4, '#ffd23a'); P.ell(10, 4, 1.4, 2.6, '#ffe07a'); P.ell(10, 7, 3, 2.2, '#f4d890'); P.ell(10, 7.2, 1.6, 1.2, '#8a5a1a'); })); }
-  function raSky() { return once('raSky', () => tile(RW, RA.HZ + 2, (P) => { ROOMS.vgrad(P, 0, 0, RW, RA.HZ + 2, ['#2f7fd8', '#4f9ae4', '#7cbcf0', '#b4dcf6', '#e4f2f8']); })); }
+  function raSky(h = RA.HZ + 2) { return once('raSky_' + h, () => tile(RW, h, (P) => { ROOMS.vgrad(P, 0, 0, RW, h, ['#2f7fd8', '#4f9ae4', '#7cbcf0', '#b4dcf6', '#e4f2f8']); })); }
   function raMtn() { return once('raMtn', () => tile(360, 46, (P) => { for (let xx = 0; xx < 360; xx++) { const a = xx / 360 * 6.2832;
       const h1 = Math.round(26 + Math.sin(a * 2 + 1) * 9 + Math.sin(a * 5 + 2) * 6 + Math.sin(a * 11) * 2), h2 = Math.round(14 + Math.sin(a * 3 + 4) * 6 + Math.sin(a * 7 + 1) * 3);
       P.r(xx, 46 - h1, 1, h1, '#9ab0d8'); P.p(xx, 46 - h1, '#c8d8f0'); P.r(xx, 46 - h2, 1, h2, '#7a92c4'); } })); }
@@ -1442,6 +1447,9 @@ const MINI = (() => {
     const roadY = (zz) => { const i = Math.floor(zz / SEG), u = zz / SEG - i; return segAt(i).y + (segAt(i + 1).y - segAt(i).y) * u; };
     const nearLane = (v) => RA.LANES.reduce((b, l) => (Math.abs(l - v) < Math.abs(b - v) ? l : b), RA.LANES[0]);
     const carSX = () => 90 + x * RA.PX;
+    const raceH = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+    const raceHz = () => { const ch = raceH(); return ch > RH ? RA.HZ + Math.round((ch - RH) * 0.62) : RA.HZ; };
+    const raceRy0 = () => raceHz() + RSP * RA.CAMH;
     const N = RA.DRAW + 2, EZ = new Float64Array(N), EX = new Float64Array(N), ED = new Float64Array(N), EY = new Float64Array(N), SX = new Float64Array(N), SY = new Float64Array(N), SW = new Float64Array(N), CLIP = new Float64Array(N);
     const g = {
       snapY: 178, TUNE: RA,
@@ -1469,7 +1477,7 @@ const MINI = (() => {
         const top = (off ? RA.OFFV : 1) * vmax;
         if (spin > 0) speed = Math.max(0, speed - vmax * 0.3 * dt); else if (speed < top) speed = Math.min(top, speed + RA.ACC * vmax * dt); else speed = Math.max(top, speed - RA.BRAKE * vmax * dt);
         z += speed * dt; moveCars(dt);
-        if (off && speed > vmax * 0.2 && Math.floor(step * 30) % 2) fx.spawn('puff', carSX() + rnd(-16, 16), RY0 - 2, { c: '#d8c088', r0: 1.5, r1: 5, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.45 });
+        if (off && speed > vmax * 0.2 && Math.floor(step * 30) % 2) fx.spawn('puff', carSX() + rnd(-16, 16), raceRy0() - 2, { c: '#d8c088', r0: 1.5, r1: 5, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.45 });
         if (inv <= 0) for (const c of cars) { const d = c.z - z; if (d > RA.ZA && d < RA.ZB && Math.abs(c.x - x) < RA.CW) { crash(c); if (phase !== 'race') return; break; } }
         for (const b of bananas) if (!b.taken && b.z - z < 200 && b.z - z > -60 && Math.abs(b.x - x) < RA.GRAB) grab(b);
         for (const p of peels) if (!p.hit && p.z - z < 200 && p.z - z > -60 && Math.abs(p.x - x) < RA.PEEL) slip(p);
@@ -1477,20 +1485,22 @@ const MINI = (() => {
         api.prog(Math.min(1, z / tr.len)); if (z >= tr.len) finish();
       },
       render(ctx, P) {
+        const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
+        const hz = (!quiet && ch > RH) ? RA.HZ + Math.round((ch - RH) * 0.62) : RA.HZ;
+        const skyDy = Math.round((hz - RA.HZ) * 0.65);
         const zc = z - RA.PZ, base = Math.floor(zc / SEG), f = zc / SEG - base, camY = roadY(z) + RA.CAMH, cK = (i) => segAt(i).curve * RA.CK;
         // the edges of the segments ahead: the road centre bends with the curves (X), rises and falls with the hills (Y)
         let X = 0.5 * cK(base) * (1 - f) * (1 - f), dX = cK(base) * (1 - f); EZ[0] = base * SEG; EX[0] = 0.5 * cK(base) * f * f; EY[0] = segAt(base).y;
         for (let n = 1; n <= RA.DRAW; n++) { EZ[n] = (base + n) * SEG; EX[n] = X; EY[n] = segAt(base + n).y; X += dX + 0.5 * cK(base + n); dX += cK(base + n); }
         const m0 = Math.floor(z / SEG) - base, u0 = z / SEG - (base + m0); const xoP = m0 >= 1 ? EX[m0] + (EX[m0 + 1] - EX[m0]) * u0 : EX[1] * u0;
         const camX = x * RA.RWID * RA.CAMF + xoP;
-        for (let n = 0; n <= RA.DRAW; n++) { const d = Math.max(10, EZ[n] - zc), s = RA.D / d; ED[n] = d; SX[n] = 90 + s * (EX[n] - camX); SY[n] = RA.HZ + s * (camY - EY[n]); SW[n] = s * RA.RWID; }
+        for (let n = 0; n <= RA.DRAW; n++) { const d = Math.max(10, EZ[n] - zc), s = RA.D / d; ED[n] = d; SX[n] = 90 + s * (EX[n] - camX); SY[n] = hz + s * (camY - EY[n]); SW[n] = s * RA.RWID; }
         // the sky, the sun, clouds, far hills and the palm line (they slide with the curves)
-        ctx.drawImage(raSky(), 0, 0); P.circ(142, 56, 13, '#fff8d8'); P.circ(142, 56, 10, '#fff2a8'); P.circ(142, 56, 8, '#ffffff');
-        for (let k = 0; k < 4; k++) { const cx = ((k * 64 + 20 - skyOff * 0.25 - step * 2) % 256 + 256) % 256 - 38; ROOMS.cloud(P, cx, 44 + (k % 2) * 20 + k * 5, 0.5 + (k % 3) * 0.12); }
+        ctx.drawImage(raSky(hz + 2), 0, 0); P.circ(142, 56 + skyDy, 13, '#fff8d8'); P.circ(142, 56 + skyDy, 10, '#fff2a8'); P.circ(142, 56 + skyDy, 8, '#ffffff');
+        for (let k = 0; k < 4; k++) { const cx = ((k * 64 + 20 - skyOff * 0.25 - step * 2) % 256 + 256) % 256 - 38; ROOMS.cloud(P, cx, 44 + skyDy + (k % 2) * 20 + k * 5, 0.5 + (k % 3) * 0.12); }
         const mo = ((skyOff * 0.5) % 360 + 360) % 360, to = (skyOff % 360 + 360) % 360;
-        ctx.drawImage(raMtn(), -mo, RA.HZ - 46); ctx.drawImage(raMtn(), 360 - mo, RA.HZ - 46); ctx.drawImage(raTrees(), -to, RA.HZ - 22); ctx.drawImage(raTrees(), 360 - to, RA.HZ - 22);
-        const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
-        P.r(0, RA.HZ, RW, ch - RA.HZ, pal[5][0].g);
+        ctx.drawImage(raMtn(), -mo, hz - 46); ctx.drawImage(raMtn(), 360 - mo, hz - 46); ctx.drawImage(raTrees(), -to, hz - 22); ctx.drawImage(raTrees(), 360 - to, hz - 22);
+        P.r(0, hz, RW, ch - hz, pal[5][0].g);
         // the road, front to back, row by row; rows already covered by a nearer stretch (a hill crest) are skipped
         let maxy = ch;
         for (let n = 0; n < RA.DRAW; n++) {
@@ -1508,9 +1518,9 @@ const MINI = (() => {
         // sprites, back to front (and the car among them)
         const L = [];
         const at = (zw, xu, lift) => { const d = zw - zc; if (d < 120 || d > RA.DRAW * SEG - SEG) return null; const n = Math.floor(zw / SEG) - base; if (n < 0 || n >= RA.DRAW) return null; const u = zw / SEG - (base + n);
-          const Xc = EX[n] + (EX[n + 1] - EX[n]) * u, Yc = EY[n] + (EY[n + 1] - EY[n]) * u, s = RA.D / d; return { d, s, k: s / RSP, sx: 90 + s * (Xc + xu * RA.RWID - camX), sy: RA.HZ + s * (camY - Yc - (lift || 0)), clip: CLIP[n] }; };
+          const Xc = EX[n] + (EX[n + 1] - EX[n]) * u, Yc = EY[n] + (EY[n + 1] - EY[n]) * u, s = RA.D / d; return { d, s, k: s / RSP, sx: 90 + s * (Xc + xu * RA.RWID - camX), sy: hz + s * (camY - Yc - (lift || 0)), clip: CLIP[n] }; };
         const put = (img, zw, xu, o) => { const q = at(zw, xu, o && o.lift); if (!q) return; L.push({ d: q.d, img, q, o: o || {} }); };
-        for (let n = RA.DRAW - 1; n >= 1; n--) { const i = base + n; if (CLIP[n] <= RA.HZ - 40) continue; for (const it of deco(i)) { const zw = i * SEG + SEG / 2;
+        for (let n = RA.DRAW - 1; n >= 1; n--) { const i = base + n; if (CLIP[n] <= hz - 40) continue; for (const it of deco(i)) { const zw = i * SEG + SEG / 2;
           if (it.k === 'palm') put(raPalm(it.f), zw, it.x, { sc: 1.6 }); else if (it.k === 'bush') put(raBush(), zw, it.x); else if (it.k === 'board') put(raBoard(), zw, it.x, { sc: 1.4 }); else put(raChev(it.k === 'chevR'), zw, it.x); } }
         for (const gz of [300, tr.len]) { const q = at(gz, 0); if (q) L.push({ d: q.d, q, gate: gz === 300 ? 'start' : 'fin' }); }
         const ban = ART.food('banana'), gold = ARTG.gold(), carsI = raCars();
@@ -1556,16 +1566,17 @@ const MINI = (() => {
         let nz = c.z + c.v * dt; if (c.z - z <= RA.ZA && nz - z > RA.ZA && Math.abs(c.x - x) < RA.CW + 0.08) nz = z + RA.ZA - 0.5; c.z = nz; }
     }
     function crash(c) {
+      const ry0 = raceRy0();
       crashes++; inv = RA.INV; spin = 0.5; speed *= 0.25; c.z = Math.max(c.z, z + RA.ZB + 30); c.bump = 0.5; c.side = c.x > 0.01 ? 1 : c.x < -0.01 ? -1 : (x <= 0 ? 1 : -1); mood = 'hurt'; moodT = 0.9; snd('crash');
-      for (let k = 0; k < 10; k++) fx.spawn('crumb', carSX() + rnd(-10, 10), RY0 - 18 + rnd(-4, 4), { c: pick(['#cfcfd8', '#8a8a96', '#ffd23a', '#ffffff']), sz: 2, vx: rnd(-70, 70), vy: rnd(-90, -20), g: 240, life: 0.7 });
-      for (let k = 0; k < 5; k++) fx.spawn('puff', carSX() + rnd(-12, 12), RY0 - 10, { c: '#b8b8c4', r0: 2, r1: 7, vx: rnd(-25, 25), vy: rnd(-40, -15), life: 0.7 });
-      if (api.hurt()) { why = 'crash'; phase = 'wreck'; mood = 'sad'; moodT = 9; msg('Авария!'); } else flt(carSX(), RY0 - 40, 'Бам!');
+      for (let k = 0; k < 10; k++) fx.spawn('crumb', carSX() + rnd(-10, 10), ry0 - 18 + rnd(-4, 4), { c: pick(['#cfcfd8', '#8a8a96', '#ffd23a', '#ffffff']), sz: 2, vx: rnd(-70, 70), vy: rnd(-90, -20), g: 240, life: 0.7 });
+      for (let k = 0; k < 5; k++) fx.spawn('puff', carSX() + rnd(-12, 12), ry0 - 10, { c: '#b8b8c4', r0: 2, r1: 7, vx: rnd(-25, 25), vy: rnd(-40, -15), life: 0.7 });
+      if (api.hurt()) { why = 'crash'; phase = 'wreck'; mood = 'sad'; moodT = 9; msg('Авария!'); } else flt(carSX(), ry0 - 40, 'Бам!');
     }
-    function grab(b) { b.taken = 1; time += 1; flash = 0.35; const sx = carSX(), sy = RY0 - 44; for (let k = 0; k < 6; k++) fx.spawn('spark', sx + rnd(-10, 10), RY0 - 30 + rnd(-6, 6), { life: 0.4 });
+    function grab(b) { const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35; const sx = carSX(), sy = ry0 - 44; for (let k = 0; k < 6; k++) fx.spawn('spark', sx + rnd(-10, 10), ry0 - 30 + rnd(-6, 6), { life: 0.4 });
       if (b.gold) { api.bonus(1, sx, sy); mood = 'yay'; moodT = 0.6; } else { snd('pop'); flt(sx, sy, '+1 с'); } }
-    function slip(p) { p.hit = 1; spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; snd('skid'); flt(carSX(), RY0 - 40, 'Скользко!'); }
+    function slip(p) { p.hit = 1; spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!'); }
     function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 2 : left >= 4 ? 1 : 0; snd('star'); mood = 'yay'; moodT = 3;
-      msg('Финиш!', 'осталось ' + Math.floor(left) + ' с' + (n ? ' · +' + n : '')); if (n) api.bonus(n, 90, 220);
+      msg('Финиш!', 'осталось ' + Math.floor(left) + ' с' + (n ? ' · +' + n : '')); if (n) api.bonus(n, 90, raceRy0() - 73);
       for (let k = 0; k < 16; k++) fx.spawn('confetti', rnd(20, 160), rnd(60, 120), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#ffffff']), vx: rnd(-30, 30), vy: rnd(-20, 30), g: 70, drag: 0.8, life: rnd(1, 1.8), wob: 5 }); }
     function spr(ctx, P, e) { const { img, q, o } = e; const k = q.k * (o.sc || 1), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
       if (w < 2 && h < 2) return; let sx = Math.round(q.sx - w / 2); const sy = Math.round(q.sy - h); if (sx > RW || sx + w < 0 || sy > q.clip) return; if (o.bump > 0) sx += Math.round(Math.sin(o.bump * 40) * 2 * q.k);
@@ -1579,7 +1590,7 @@ const MINI = (() => {
     function drawMe(ctx, P) { // Абибян in the yellow convertible, from behind: leans into the turns, shakes after a bump, blinks while he can't be hurt
       if (inv > 0 && phase === 'race' && Math.floor(step * 14) % 2) return;
       const lean = vx > 0.4 ? 1 : vx < -0.4 ? -1 : 0, wob = spin > 0 ? Math.round(Math.sin(step * 50) * 2.5) : 0, bob = off ? (Math.floor(step * 24) % 2) : (speed > vmax * 0.6 && Math.floor(step * 8) % 5 === 0 ? 1 : 0);
-      const sx = Math.round(carSX()) + wob, sy = Math.round(RY0) + bob;
+      const sx = Math.round(carSX()) + wob, sy = Math.round(raceRy0()) + bob;
       const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand' }, 1); p.hx = lean;
       if ((mood === 'yay' && moodT > 0) || phase === 'fin' || phase === 'next') { p.pose = 'up'; const w = Math.floor(step * 6) % 2; p.armL = [-23, -90 + w * 4]; p.armR = [23, -86 - w * 4]; } /* waving both arms over his head */
       drawM(ctx, p, sx + lean, sy - 10);

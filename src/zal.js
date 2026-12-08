@@ -411,7 +411,8 @@ const ZAL = (() => {
     else { P.r(KNOB.R[0] + 1, KNOB.R[1] + 4, 3, 3, '#7e848e'); P.r(KNOB.R[0] + 2, KNOB.R[1] + 4, 1, 2, '#33363d'); } // the bare spindle
   }
   function dyn(ctx, P, H, t, st) {
-    const it = H.items, on = st.light !== false, lvl = tvLvl(it), tv = TV[lvl];
+    const it = H.items, on = st.light !== false, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
+    if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
     if (on) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07;
@@ -431,7 +432,6 @@ const ZAL = (() => {
     conLights(ctx, P, it, st);
     { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
-    if (it.garland) R.garland(ctx, P, t, 30, g.garland || 0);
     fire(ctx, P, t, false); const ph = R.phase(); if (ph === 'evening' || ph === 'night') glow(ctx, P, t, 0.03);
     { const d = new Date(), x = isWall(lvl) ? 171 : 0; if (x) { P.r(x + 1, FIRE[1] - 6, 7, 4, '#0a0c10'); const c = '#4fd8ff'; for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(x + 2 + k * 2, FIRE[1] - 4 - (k === 1 ? 1 : 0), c); P.p(x + 2, FIRE[1] - 5, c); P.p(x + 6, FIRE[1] - 5, c); } }
   }

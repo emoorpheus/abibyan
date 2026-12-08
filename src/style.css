@@ -391,13 +391,13 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #hud .ibtn img{width:32px;height:32px}
 .mode-stretch #hud .gbtn img{margin-top:-5px}
 .mode-stretch #hud .gbtn .gb{left:5px;right:5px;bottom:3px;height:4px}
-.mode-stretch #bar{bottom:max(calc(env(safe-area-inset-bottom,0px) + 2px),36px)!important;left:max(2u,calc(env(safe-area-inset-left,0px) + 4px))!important;right:max(2u,calc(env(safe-area-inset-right,0px) + 4px))!important;height:30u}
-.mode-stretch #bar .abtn{width:26u;height:26u}
-.mode-stretch #bar .nav{width:20u;height:26u}
-.mode-stretch #bar .carousel .slot{width:28u;height:26u}
-.mode-stretch #bar .carousel .slot img{width:22u;height:22u}
+.mode-stretch #bar{bottom:max(calc(env(safe-area-inset-bottom,0px) + 4px),34px)!important;left:max(2u,calc(env(safe-area-inset-left,0px) + 4px))!important;right:max(2u,calc(env(safe-area-inset-right,0px) + 4px))!important;height:26u}
+.mode-stretch #bar .abtn{width:24u;height:24u}
+.mode-stretch #bar .nav{width:20u;height:24u}
+.mode-stretch #bar .carousel .slot{width:26u;height:24u}
+.mode-stretch #bar .carousel .slot img{width:20u;height:20u}
 .mode-stretch #bar .carousel .arr{width:13u;height:18u}
-.mode-stretch #ui #bar .flabel{bottom:27u;font-size:6.5u}
+.mode-stretch #ui #bar .flabel{bottom:25u;font-size:6u}
 .mode-stretch #ghud{top:max(calc(env(safe-area-inset-top,0px) + 2px),64px)!important;left:max(2u,calc(env(safe-area-inset-left,0px) + 4px))!important;right:max(2u,calc(env(safe-area-inset-right,0px) + 4px))!important}
 .mode-stretch #ghud .ibtn{width:max(18u,40px);height:max(18u,40px)}
 .mode-stretch #ghud .ibtn img{width:26px;height:26px}
