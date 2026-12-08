@@ -187,6 +187,17 @@ const ART = (() => {
     home: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [11.6, 6], [0.4, 6]], IT, a.mat('roof', '#e8504a')); a.box(2, 5.6, 10, 11.6, IT, a.mat('wall', '#f4e3c8')); a.box(5, 7.6, 7.6, 11.6, IT, a.mat('door', '#8a5a2a')); }),
     tree: () => SP(12, 12, (a) => { a.box(5, 6, 7, 11.6, IT, a.mat('trunk', '#8a5a2a', 2)); a.ellU([[6, 3.8, 5.4, 3], [3, 5.6, 2.6, 2], [9, 5.6, 2.6, 2]], IT, a.mat('leaf', '#5fb043')); }, (d) => { d.px(4, 6, '#ffe14d'); d.px(5, 7, '#ffe14d'); }),
     balloon: () => SP(12, 12, (a) => { a.ell(6, 4.8, 4.6, 4.6, IT, a.mat('balR', '#ef4d4d')); a.poly([[5, 9], [7, 9], [6, 10.4]], IT, a.mat('balR', '#ef4d4d')); }, (d) => { d.px(6, 11, '#5d6470'); d.px(5, 11, '#5d6470'); d.px(3, 3, '#ffd0d0'); d.px(4, 2, '#ffd0d0'); }),
+    tsypa: () => SP(12, 12, (a) => {
+      const fur = a.mat('tsFur', '#8e8891', 1), face = a.mat('tsFace', '#b8a89c');
+      a.ell(4.6, 7.6, 3.6, 2.7, IT, fur);
+      a.ell(7.2, 4.4, 3.0, 2.8, IT, fur);
+      a.ell(9.6, 4.8, 2.0, 1.6, IT, face);
+      a.ell(2.8, 10.2, 1.8, 1.1, IT, face);
+    }, (d) => {
+      d.px(8, 3, '#161218'); d.px(9, 3, '#ffffff');
+      d.px(11, 4, '#9c8c80'); d.px(9, 5, '#3b2433'); d.px(10, 5, '#3b2433');
+      d.px(6, 2, '#b4aeb6'); d.px(4, 6, '#b4aeb6'); d.px(3, 8, '#5f5a60');
+    }),
     drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 11, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 10; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
     barbell: () => SP(12, 12, (a) => { a.tube([[0.5, 6, 0.6], [11.5, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.2, 2, 3.6, 10, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.4, 2, 10.8, 10, 1, IT, a.mat('plate', '#3b3742')); }, null),
     note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#5d6470')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#5d6470')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#5d6470')); }),

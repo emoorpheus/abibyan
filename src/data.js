@@ -173,7 +173,7 @@ const DATA = (() => {
   const GAMES = [
     { id: 'catch', dev: 'phone', name: 'Банановый ливень', icon: 'banana', iconKind: 'f', desc: 'Двигай Абибяна и лови бананы, прыгай за высокими. Кокосы бьют больно! Золотой банан — монетка.' },
     { id: 'vine', dev: 'old', age: 'kid', name: 'Лианы', icon: 'tree', iconKind: 'i', desc: 'Прыгай по веткам всё выше. Наклоняй влево-вправо. Ломкие ветки трескаются!' },
-    { id: 'balloon', dev: 'old', age: 'kid', name: 'Воздушный шарик', icon: 'balloon', iconKind: 'i', desc: 'Жми, чтобы подлететь. Пролетай между колючими лианами.' },
+    { id: 'balloon', dev: 'old', age: 'kid', name: 'Обезьянка-цыпа', icon: 'tsypa', iconKind: 'i', desc: 'Жми, чтобы подлететь. Пролетай обезьянкой-цыпой между колючими лианами!' },
     { id: 'bongo', dev: 'phone', name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
     { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
@@ -210,7 +210,7 @@ const DATA = (() => {
     // --- Мини-игры ---
     { id: 'g_catch', name: 'Бананоед', desc: '10 уровень в «Банановом ливне»', goal: 10, val: (s) => s.best.catch, coins: 40, tier: 'gold' },
     { id: 'g_vine', name: 'Тарзан', desc: '10 уровень в «Лианах»', goal: 10, val: (s) => s.best.vine, coins: 40, tier: 'gold' },
-    { id: 'g_balloon', name: 'Аэронавт', desc: '10 уровень в «Шарике»', goal: 10, val: (s) => s.best.balloon, coins: 40, tier: 'gold' },
+    { id: 'g_balloon', name: 'Клюк-клюк!', desc: '10 уровень в «Обезьянке-цыпе»', goal: 10, val: (s) => s.best.balloon, coins: 40, tier: 'gold' },
     { id: 'g_bongo', name: 'Ритм-мастер', desc: '10 уровень в «Бонго»', goal: 10, val: (s) => s.best.bongo, coins: 40, tier: 'gold' },
     { id: 'g_gym', name: 'Качок', desc: '10 уровень в «Качалке»', goal: 10, val: (s) => s.best.gym, coins: 40, tier: 'gold' },
     { id: 'g_stack', name: 'Прораб', desc: '10 уровень в «Банановой башне»', goal: 10, val: (s) => s.best.stack || 0, coins: 50, tier: 'gold' },
@@ -2209,6 +2209,7 @@ const DATA = (() => {
     ducks: ['Уточки-путешештвенницы!', 'Папа впереди, мама шзади!', 'Кря-кря! Куда идёте?', 'Утята, не отштавайте!'], // Round 9 #12: a tap on a rubber duck
     g_router: ['Интернет ешть!', 'Вай-фай ловит!'], g_linux: ['Линукш! Тут вшё шерьёзно.', 'Пингвин!'], g_minipc: ['Вот это мини-ПК!', 'Вшё летает на Линукше!', 'Тихий и быштрый!'], g_vacuum: ['Пылешош, вперёд!', 'Уборка!'], g_vacMijia: ['Ого, новый пылешош!', 'Шяоми Миджа Про! Крашота!', 'Вот это уборка!'], g_vacuumHop: ['Ой, по ногам!', 'Прыг!'], g_vacRide: ['Поехали!', 'Я на пылешоше!', 'Би-бип, дорогу!'],
     g_fridgeMouse: ['Ой! Мышка в холодильнике!', 'Она же игрушечная! Хи-хи!', 'Пушя, это твоя мышка?'],
+    g_tsypa: ['Клюк-ключ!', 'Клюк-клюк, я птичка!'],
     g_curtainDay: ['Темно и уютно!', 'Шторы закрыты — как в кино!'], g_curtainNight: ['Шпокойной ночи, улица!'], g_curtainOpen: ['Привет, окошко!', 'Да будет швет!'],
     // Round 6 D: the hall mirror — one set per pose (hips: a little one is cute, a skuf is solid)
     m_flex: ['Качок!', 'Вот это бицепш!', 'Мушкулы что надо!'], m_hips: ['Крашавчик!', 'Ну я и пушиштик!'], m_comb: ['Причёшка — огонь!', 'Шёрштка блештит!'],

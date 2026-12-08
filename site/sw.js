@@ -1,4 +1,4 @@
-const CACHE = 'abibyan-v78-0b8db1c61f';
+const CACHE = 'abibyan-v79-d2ce5a2762';
 const VOICE_CACHE = 'abibyan-voice-58b98a839f';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });

@@ -271,7 +271,7 @@ const GAME = (() => {
     T.list = [take(careT), take(rest), take(rest)].map((t) => ({ id: t.id, done: 0 }));
     return T;
   }
-  function taskProg(t) { const D = DATA.TASK[t.id]; return D ? Math.min(D.n, Math.max(0, (S.stats[D.k] || 0) - (S.tasks.base[D.k] || 0))) : 0; }
+  function taskProg(t) { const D = DATA.TASK[t.id]; return D ? Math.min(D.n, Math.max(0, (Number(S.stats && S.stats[D.k]) || 0) - (Number(S.tasks && S.tasks.base && S.tasks.base[D.k]) || 0))) : 0; }
   function taskReady(t) { const D = DATA.TASK[t.id]; return !!D && !t.done && taskProg(t) >= D.n; }
   function tasksReady() { const T = tasksRoll(); return T.list.filter(taskReady).length + (!T.bonus && T.list.length && T.list.every((t) => t.done) ? 1 : 0); }
   function claimTask(i) {
@@ -311,9 +311,9 @@ const GAME = (() => {
   function buyFood(id, n = 1) { const F = DATA.FOODS[id]; if (!F || F.cook || S.lvl < F.lvl || !ageOK(F)) return false; if (!spend(F.price * n)) return false; S.inv[id] = (S.inv[id] || 0) + n; save(); return true; }
   function buyCloth(id) { const C = DATA.CLOTHES[id]; if (!C || S.ownedC[id] || S.lvl < C.lvl || !ageOK(C)) return false; if (!spend(C.price)) return false; S.ownedC[id] = 1; S.stats.boughtClothes++; addXP(5); wear(id); checkAch(); return true; }
   // Round 17: the friends' gift at the growth party — his at once and worn; one he already has → 30 coins instead
-  function giftCloth(id) { const C = DATA.CLOTHES[id]; if (!C) return null; if (S.ownedC[id]) { addCoins(30, 'gift'); save(); return 'coins'; } S.ownedC[id] = 1; S.wear[C.slot] = id; emit('wear'); checkAch(); save(); return 'cloth'; }
-  function wear(id) { const C = DATA.CLOTHES[id]; if (!C || !S.ownedC[id]) return; S.wear[C.slot] = S.wear[C.slot] === id ? null : id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(); }
-  function tryCloth() { S.stats.cloth = (S.stats.cloth || 0) + 1; save(); }
+  function giftCloth(id) { const C = DATA.CLOTHES[id]; if (!C) return null; if (S.ownedC[id]) { addCoins(30, 'gift'); save(); return 'coins'; } S.ownedC[id] = 1; S.wear[C.slot] = id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); checkAch(); save(true); return 'cloth'; }
+  function wear(id) { const C = DATA.CLOTHES[id]; if (!C || !S.ownedC[id]) return; S.wear[C.slot] = S.wear[C.slot] === id ? null : id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); }
+  function tryCloth() { S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); }
   function buyDecor(id) { const D = DATA.DECOR[id]; if (!D || S.owned[id] || S.lvl < D.lvl || (D.need && !hasUp(D.need))) return false; /* Round 7: TV gear needs a TV */ if (!spend(D.price)) return false; S.owned[id] = 1; S.stats.boughtDecor++; addXP(5); place(id, true); checkAch(); return true; }
   function place(id, force) {
     const D = DATA.DECOR[id]; if (!D || !S.owned[id]) return;

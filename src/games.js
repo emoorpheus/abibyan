@@ -27,6 +27,60 @@ const MINI = (() => {
     bee: () => once('bee', () => SPX(16, 13, (a) => { a.ell(8.5, 7.5, 6.4, 4.6, IT, a.mat('bee', '#ffd23a')); }, (d) => { for (let y = 3; y < 12; y++) { d.pxk(7, y, '#2a1a10', 1 << 20); d.pxk(10, y, '#2a1a10', 1 << 20); } d.px(3, 6, '#2a1a10'); d.px(15, 8, '#2a1a10'); d.px(4, 6, '#ffffff'); })),
     bunch: () => once('bunch', () => { const b = ART.food('banana'), c = PX.canvas(24, 22), x = c.getContext('2d'); x.drawImage(b, 0, 4); x.drawImage(b, 8, 6); x.drawImage(b, 4, 0); return c; }),
     balloon: () => once('balloon', () => SPX(24, 29, (a) => { const m = a.mat('balloon', '#ef4d6a'); a.ell(12, 11.5, 10, 11, IT, m); a.poly([[10, 22], [14, 22], [12, 25.5]], IT, m); }, (d) => { d.px(7, 6, '#ffffff'); d.px(8, 5, '#ffffff'); d.px(7, 7, '#ffd0da'); d.px(9, 5, '#ffd0da'); })),
+    // Round 79: Обезьянка-цыпа — plush grey monkey with arms tucked into a fluffy bird-like oval body, tucked paws at back-bottom, NO wings, NO balloon
+    tsypa: (mode) => once('tsypa_' + (mode || 'g'), () => {
+      const flap = mode === 'flap', dead = mode === 'dead';
+      const dy = flap ? -1 : 0;
+      return SPX(44, 36, (a) => {
+        const fur = a.mat('tsF', '#8a848d', 1), furD = a.mat('tsFD', '#6c6670', 1), face = a.mat('tsM', '#b8a89c'), ear = a.mat('tsE', '#a49a96');
+        // Tucked little taupe paws/feet at back-bottom (just like the reference photos)
+        a.ell(9.5, 27.5 + dy, 4.4, 2.7, IT, face);
+        a.ell(13.5, 29.2 + dy, 3.8, 2.3, IT, face);
+        // Elongated fluffy oval bird-like monkey torso (arms tucked tightly inside, no wings)
+        a.ell(17.5, 21.0, 12.2, 7.8, IT, fur);
+        a.ell(14.5, 23.2, 8.8, 5.2, IT, furD);
+        // Shaggy fur tufts along back, chest & crown
+        a.ell(7.5, 19.5, 3.4, 2.8, IT, fur);
+        a.ell(11.0, 14.2, 4.0, 2.8, IT, fur);
+        a.ell(21.5, 26.8, 4.5, 2.4, IT, fur);
+        // Round shaggy monkey head meeting torso smoothly
+        a.ell(27.5, 12.6, 8.0, 7.5, IT, fur);
+        a.ell(24.8, 5.8, 4.2, 2.6, IT, fur);
+        a.ell(29.8, 6.2, 3.8, 2.4, IT, fur);
+        // Small tucked grey ear on side of head
+        a.ell(22.2, 11.4, 2.7, 2.1, IT, ear);
+        // Upper face patch around eye & protruding light-taupe monkey muzzle
+        a.ell(31.8, 10.6, 4.4, 3.6, IT, face);
+        a.ell(34.2, 14.4, 5.4, 4.3, IT, face);
+        // Cute plush protruding nose bump at tip of muzzle
+        a.ell(38.6, 13.0, 1.9, 1.5, IT, face);
+      }, (d) => {
+        // Shaggy plush fur tuft pixels matching Abibyan's grey plush texture
+        const hi = '#b4aeb6', sh = '#58535a', ol = '#3b2433';
+        [[24, 4], [27, 4], [30, 5], [22, 6], [19, 13], [15, 14], [11, 15], [8, 17], [13, 18], [18, 19], [22, 21], [15, 22], [10, 21]].forEach(([x, y]) => d.px(x, y, hi));
+        [[12, 24], [16, 25], [20, 24], [9, 23], [14, 20], [19, 16], [25, 16], [22, 18], [7, 21]].forEach(([x, y]) => d.px(x, y, sh));
+        // Glossy black round eye + white catchlight (wide when dead)
+        if (dead) {
+          for (let y = 8; y <= 11; y++) for (let x = 31; x <= 34; x++) d.px(x, y, '#ffffff');
+          d.px(32, 9, '#161218'); d.px(33, 9, '#161218'); d.px(32, 10, '#161218'); d.px(33, 10, '#161218');
+        } else {
+          for (let y = 8; y <= 10; y++) for (let x = 31; x <= 33; x++) d.px(x, y, '#161218');
+          d.px(32, 8, '#ffffff');
+        }
+        // Nose shading
+        d.px(39, 13, '#8c7c70'); d.px(38, 14, '#8c7c70');
+        // Wide monkey smile or open 'o' chirping beak-mouth on flap/talk/dead
+        if (flap || dead) {
+          d.px(35, 16, ol); d.px(36, 16, ol); d.px(37, 16, ol);
+          d.px(35, 17, '#c85a68'); d.px(36, 17, '#c85a68'); d.px(37, 17, ol);
+          d.px(35, 18, ol); d.px(36, 18, ol);
+        } else {
+          d.px(32, 15, ol); d.px(33, 16, ol); d.px(34, 16, ol); d.px(35, 16, ol); d.px(36, 16, ol); d.px(37, 15, ol);
+        }
+        // Subtle toe crease on tucked feet
+        d.px(10, 28 + dy, '#8c7c70'); d.px(14, 29 + dy, '#8c7c70');
+      });
+    }),
     drum: (i, lit) => once('drum' + i + (lit ? 'L' : ''), () => { const cols = ['#e0483e', '#f0b830', '#4fb04a', '#3f86d8']; const c = lit ? PX.shade(cols[i], 1.25) : cols[i];
       return SPX(38, 42, (a) => { const wood = a.mat('drumB' + i + (lit ? 'L' : ''), c, 2); a.rbox(5, 10, 33, 40, 4, IT, wood); a.ell(19, 10.5, 14.5, 5, IT, a.mat('drumT' + (lit ? 'L' : ''), lit ? '#fff6d8' : '#f0dcb0')); }, (d) => { for (let x = 6; x <= 32; x++) { d.pxk(x, 21, '#3b2433', 1 << 20); d.pxk(x, 31, '#3b2433', 1 << 20); } for (let k = 0; k < 4; k++) { const x = 9 + k * 7; d.pxk(x, 20, '#e8e0c8', 1 << 20); d.pxk(x, 30, '#e8e0c8', 1 << 20); } }); }),
   };
@@ -454,7 +508,7 @@ const MINI = (() => {
   }
 
   // =====================================================================
-  // 3) Воздушный шарик — flappy balloon through thorny vines
+  // 3) Обезьянка-цыпа — flappy wingless plush monkey-bird through thorny vines
   // =====================================================================
   function bgBalloon() { return once('bgBal', () => tile(RW, RH, (P) => { ROOMS.vgrad(P, 0, 0, RW, RH, ['#7cc4f0', '#a6dcf6', '#d6f0fa', '#f4e8c8']); })); }
   function hillsBal() { return once('hillsBal', () => tile(RW, 90, (P) => { for (let i = 0; i < RW; i++) { const h = Math.round(30 + Math.sin(i / 30 * Math.PI) * 10 + Math.sin(i / 9) * 3); P.vl(i, h, 90 - h, '#94c8a8'); P.p(i, h, '#b0dcbc'); } })); }
@@ -462,33 +516,42 @@ const MINI = (() => {
   function thornTile() { return once('thorn', () => tile(26, 24, (P) => { P.r(4, 0, 18, 24, '#1e3a1e'); P.r(5, 0, 16, 24, '#2f7a32'); P.r(8, 0, 6, 24, '#3f8f3a'); P.vl(9, 0, 24, '#58ad4a'); for (let y = 0; y < 24; y += 6) P.line(5, y, 20, y + 4, '#26602a'); P.r(0, 5, 4, 2, '#1e3a1e'); P.p(0, 5, '#f0e0c0'); P.p(1, 6, '#f0e0c0'); P.r(22, 16, 4, 2, '#1e3a1e'); P.p(25, 16, '#f0e0c0'); P.p(24, 17, '#f0e0c0'); P.ell(3, 13, 3, 2, '#4f9a4a'); })); }
   function thornCap() { return once('thornCap', () => tile(32, 12, (P) => { P.ell(16, 6, 15, 5.5, '#1e3a1e'); P.ell(16, 6, 14, 4.6, '#2f7a32'); P.ell(14, 5, 9, 2.4, '#4f9a4a'); for (let k = 0; k < 6; k++) { const x = 3 + k * 5; P.p(x, 1, '#e8453c'); P.p(x, 10, '#e8453c'); } })); }
   function Balloon() {
-    let m, cols, passed, started, dead, scroll, nextGold, keys = {};
+    let m, cols, passed, started, dead, scroll, nextGold, sayCD, talkT;
     const BX = 56;
+    const chirp = () => {
+      if (quiet || dead) return;
+      const pool = (DATA.LINES && DATA.LINES.g_tsypa) || ['Клюк-ключ!', 'Клюк-клюк, я птичка!'];
+      const line = pick(pool);
+      talkT = 0.75;
+      flt(m.x + 12, Math.max(46, m.y - 22), line);
+      if (typeof AUDIO !== 'undefined' && AUDIO.say) AUDIO.say(line, { mood: 'happy' });
+    };
     const g = {
       snapY: 120,
-      init(L) { m = { y: 150, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 4; api.prog(0); tip('Тапни, чтобы взлететь!'); },
-      demo() { started = true; cols.push(mkCol(130, 160)); },
+      init(L) { m = { y: 148, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 4; sayCD = rnd(2.0, 3.4); talkT = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
+      demo() { started = true; cols.push(mkCol(130, 154)); },
       update(dt) {
         const L = api.level, f = GAME.fat();
-        if (!started) { m.y = 150 + Math.sin(gT * 3) * 4; return; }
-        const gr = 540 * (1 + 0.25 * f); m.vy = Math.min(300, m.vy + gr * dt); m.y += m.vy * dt; if (m.flap > 0) m.flap -= dt;
+        if (!started) { m.y = 148 + Math.sin(gT * 3) * 4; return; }
+        const gr = 540 * (1 + 0.25 * f); m.vy = Math.min(300, m.vy + gr * dt); m.y += m.vy * dt; if (m.flap > 0) m.flap -= dt; if (talkT > 0) talkT -= dt;
         if (dead) { m.x -= 10 * dt; return; }
+        sayCD -= dt;
+        if (sayCD <= 0) { chirp(); sayCD = rnd(4.5, 7.5); }
         const speed = Math.min(140, 62 + L * 4.5); scroll += speed * dt;
         for (const c of cols) c.x -= speed * dt; cols = cols.filter((c) => c.x > -30);
         const spacing = Math.max(98, 132 - L * 2.5); const last = cols[cols.length - 1];
-        if (!last || last.x < RW + 20 - spacing) { const gap = Math.max(80, 122 - L * 3) + 8 * f; const prev = last ? last.cy : 165; const cy = clamp(prev + rnd(-1, 1) * (60 + L * 4), 62 + gap / 2, 270 - gap / 2); const c = mkCol(RW + 24, cy, gap); if (--nextGold <= 0) { c.gold = 1; nextGold = Math.round(rnd(7, 11)); } cols.push(c); }
-        const BK = GK(0.56), bal = { x: m.x + 6 * BK, y: m.y - 53 * BK - 17, r: 9.5 }; // the balloon hangs 18 px over his hand (hand: 53 px up on a grown-up)
+        if (!last || last.x < RW + 20 - spacing) { const gap = Math.max(76, 118 - L * 3) + 8 * f; const prev = last ? last.cy : 155; const cy = clamp(prev + rnd(-1, 1) * (58 + L * 4), 56 + gap / 2, 266 - gap / 2); const c = mkCol(RW + 24, cy, gap); if (--nextGold <= 0) { c.gold = 1; nextGold = Math.round(rnd(7, 11)); } cols.push(c); }
+        const rx = 12, ry = 9.5;
         for (const c of cols) {
           if (!c.passed && c.x + 12 < m.x) { c.passed = true; passed++; snd('pop'); api.prog((passed % 8) / 8); if (passed % 8 === 0) api.levelUp(); }
-          if (c.gold && Math.abs(c.x - m.x) < 12 && Math.abs(c.cy - (m.y - 30 * BK)) < 24) { c.gold = 0; api.bonus(1, c.x, c.cy - 10); }
+          if (c.gold && Math.abs(c.x - m.x) < 16 && Math.abs(c.cy - m.y) < 18) { c.gold = 0; api.bonus(1, c.x, c.cy - 10); }
           const x0 = c.x - 10, x1 = c.x + 10, top = c.cy - c.gap / 2, bot = c.cy + c.gap / 2;
-          const hitR = (rx0, ry0, rx1, ry1) => { const cx = clamp(bal.x, rx0, rx1), cy = clamp(bal.y, ry0, ry1); return Math.hypot(bal.x - cx, bal.y - cy) < bal.r; };
-          const bodyHit = (ry0, ry1) => m.x + 9 * BK > x0 + 2 && m.x - 9 * BK < x1 - 2 && m.y - 4 > ry0 && m.y - 46 * BK < ry1;
-          if (hitR(x0, -50, x1, top) || hitR(x0, bot, x1, RH) || bodyHit(-50, top - 2) || bodyHit(bot + 3, RH)) { crash(); break; }
+          const hitBox = (ry0, ry1) => m.x + rx > x0 + 2 && m.x - rx < x1 - 2 && m.y + ry > ry0 && m.y - ry < ry1;
+          if (hitBox(-50, top - 1) || hitBox(bot + 1, RH)) { crash(); break; }
         }
-        if (m.y > 300) crash();
+        if (m.y + ry > 294) crash();
         const topCap = (typeof cv !== 'undefined' && cv && cv.height > RH) ? 56 : 34;
-        if (m.y - 53 * BK - 29 < topCap) { m.y = topCap + 29 + 53 * BK; m.vy = Math.max(0, m.vy); }
+        if (m.y - ry < topCap) { m.y = topCap + ry; m.vy = Math.max(0, m.vy); }
       },
       render(ctx, P) {
         ctx.drawImage(bgBalloon(), 0, 0);
@@ -496,19 +559,28 @@ const MINI = (() => {
         const hx = -((scroll * 0.3) % RW); ctx.drawImage(hillsBal(), Math.round(hx), 210); ctx.drawImage(hillsBal(), Math.round(hx + RW), 210);
         for (const c of cols) drawCol(ctx, P, c);
         const jx = -((scroll) % RW); ctx.drawImage(jungleBal(), Math.round(jx), 262); ctx.drawImage(jungleBal(), Math.round(jx + RW), 262);
-        // monkey + balloon
-        const p = mp(0.56, { pose: dead ? 'fall' : 'balloon', legs: m.flap > 0 ? 'kick' : 'stand' }); p.eyes.look = [1, m.vy > 150 ? 1 : 0]; if (m.flap > 0) p.mouth = 'o'; if (dead) { p.eyes = { mode: 'wide' }; p.mouth = 'open'; p.open = 1; }
-        const sp = drawM(ctx, p, m.x, m.y);
-        if (!dead) { const hxp = Math.round(m.x + (sp.handR ? sp.handR.x : 6)), hyp = Math.round(m.y + (sp.handR ? sp.handR.y : -53)); const bx = hxp + 1, by = hyp - 18; P.line(hxp, hyp, bx + Math.round(Math.sin(gT * 3)), by + 4, '#f4efe8'); ctx.drawImage(ARTG.balloon(), bx - 12, by - 23); }
+        // Обезьянка-цыпа (fluffy grey monkey-bird without wings or balloon, tilts with vertical velocity)
+        const sp = ARTG.tsypa(dead ? 'dead' : (m.flap > 0 || talkT > 0) ? 'flap' : 'glide');
+        const rot = dead ? clamp(m.vy / 180, -0.35, 1.1) : (!started ? Math.sin(gT * 3) * 0.08 : clamp(m.vy / 360, -0.32, 0.44));
+        ctx.save();
+        ctx.translate(Math.round(m.x), Math.round(m.y));
+        ctx.rotate(rot);
+        ctx.drawImage(sp, -Math.round(sp.width / 2), -Math.round(sp.height / 2));
+        ctx.restore();
       },
-      down() { if (dead) return; if (!started) tip(null); started = true; m.vy = -190 * (1 + 0.08 * GAME.fat()); m.flap = 0.2; snd('flap'); },
+      down() {
+        if (dead) return;
+        if (!started) tip(null);
+        started = true; m.vy = -190 * (1 + 0.08 * GAME.fat()); m.flap = 0.22; snd('flap');
+        for (let k = 0; k < 3; k++) fx.spawn('puff', m.x - 8 + rnd(-4, 4), m.y + 8 + rnd(-2, 3), { c: '#d8d4dc', r0: 1.5, r1: 4, vx: -18 + rnd(-8, 4), vy: 12 + rnd(-4, 8), life: 0.3 });
+      },
       key(k, d) { if (d && (k === 'Space' || k === 'ArrowUp' || k === 'KeyW' || k === 'Enter')) g.down(); },
     };
-    function mkCol(x, cy, gap = 112) { return { x, cy, gap, passed: false }; }
+    function mkCol(x, cy, gap = 110) { return { x, cy, gap, passed: false }; }
     function crash() {
-      if (dead) return; dead = true; snd('pop'); const bx = m.x + 6 * GK(0.56), by = m.y - 53 * GK(0.56) - 17;
-      for (let k = 0; k < 10; k++) { const a = rnd(0, Math.PI * 2); fx.spawn('crumb', bx, by, { c: '#ef4d6a', sz: 2, vx: Math.cos(a) * rnd(40, 90), vy: Math.sin(a) * rnd(40, 90), g: 200, life: 0.8 }); }
-      fx.spawn('ring', bx, by, { r0: 4, r1: 16, life: 0.3 }); m.vy = -60; api.over();
+      if (dead) return; dead = true; snd('pop');
+      for (let k = 0; k < 10; k++) { const a = rnd(0, Math.PI * 2); fx.spawn('crumb', m.x, m.y, { c: k % 2 ? '#979199' : '#b8a89c', sz: 2, vx: Math.cos(a) * rnd(35, 85), vy: Math.sin(a) * rnd(35, 85), g: 200, life: 0.75 }); }
+      fx.spawn('ring', m.x, m.y, { r0: 4, r1: 16, life: 0.3 }); m.vy = -60; api.over();
     }
     function drawCol(ctx, P, c) {
       const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;

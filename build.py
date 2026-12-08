@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile
-APP_VER = 78
+APP_VER = 79
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -116,6 +116,7 @@ PRIORITY_KEYS = [
     'м-м-м кайф', 'как приятно', 'шпашибо пушя', 'вот это машшаж',
     'это мой любимый персонаж гумба', 'интереееесный вариаант',
     'ой мышка в холодильнике', 'она же игрушечная хи-хи', 'пуся это твоя мышка',
+    'клюк-ключ', 'клюк-клюк я птичка',
     'вот это мини-пк', 'все летает на линуксе', 'тихий и быстрый',
     'ого новый пылесос', 'сяоми миджа про красота', 'вот это уборка',
     # Common first-minute interactions across all rooms so they speak at 0ms while voice1.txt streams:
