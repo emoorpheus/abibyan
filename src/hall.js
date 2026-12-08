@@ -84,10 +84,23 @@ const HALL = (() => {
       a.rbox(6, kind === 'front' ? 58 : 56, 6 + pw, h - 8, 2, IT, dl, { flat: 0.5, bulge: 0.25 });
       if (kind === 'zal') a.rbox(9, 14, w - 9, 44, 2, IT, a.mat('hFrost', '#e9d9b8', 3), { flat: 0.7 });
     }, (d) => {
-      d.hline(3, w - 4, 4, '#3a1c0c'); for (let y = 4; y < h; y++) { d.px(3, y, '#3a1c0c'); d.px(w - 4, y, '#7a4527'); }
-      const hx = kind === 'front' ? w - 9 : w - 8, hy = Math.round(h * 0.52); d.px(hx, hy, '#f2cf6a'); d.px(hx + 1, hy, '#d9a83a'); d.px(hx - 1, hy + 1, '#b98a2a'); d.px(hx, hy + 1, '#f2cf6a'); d.px(hx, hy - 3, '#b98a2a');
-      if (kind === 'front') { d.px(Math.round(w / 2), 40, '#1a0c06'); d.px(Math.round(w / 2), 39, '#c8a050'); for (const y of [hy - 8, hy + 6]) { d.px(hx, y, '#2a1408'); d.px(hx + 1, y, '#8a6a3a'); } }
-      for (let k = 0; k < 26; k++) { const x = 5 + Math.floor(hash(k, 1, w + h) * (w - 10)), y = 6 + Math.floor(hash(k, 2, w + h) * (h - 10)); if (d.on(x, y)) d.shade(x, y, k % 2 ? 1 : -1); }
+      d.hline(3, w - 4, 4, '#32170a'); for (let y = 4; y < h; y++) { d.px(3, y, '#32170a'); d.px(w - 4, y, '#864e2e'); }
+      // crisp recessed panel molding bevels (top/left shadow, bottom/right highlight)
+      const p1b = kind === 'front' ? 52 : 50, p2t = kind === 'front' ? 58 : 56, px1 = w - 7;
+      for (const [y0, y1] of [[9, p1b], [p2t, h - 8]]) {
+        d.hline(7, px1, y0, '#3e1e0e'); d.hline(7, px1, y1, '#a66a42');
+        for (let y = y0 + 1; y < y1; y++) { d.px(6, y, '#3e1e0e'); d.px(px1, y, '#a66a42'); }
+      }
+      // brass handle + escutcheon plate + peephole
+      const hx = kind === 'front' ? w - 9 : w - 8, hy = Math.round(h * 0.52);
+      for (let y = hy - 4; y <= hy + 3; y++) d.px(hx + 1, y, '#9c7224');
+      d.px(hx + 1, hy - 3, '#f2d06b'); d.px(hx - 2, hy, '#f6dc84'); d.px(hx - 1, hy, '#f2cf6a'); d.px(hx, hy, '#d9a83a'); d.px(hx - 2, hy + 1, '#9c7224'); d.px(hx - 1, hy + 1, '#b98a2a');
+      if (kind === 'front') {
+        const mx = Math.round(w / 2); d.px(mx, 39, '#e8c464'); d.px(mx, 40, '#120804'); d.px(mx + 1, 40, '#a88034');
+        for (const y of [hy - 8, hy + 6]) { d.px(hx, y, '#261208'); d.px(hx + 1, y, '#c49844'); }
+      }
+      // subtle vertical wood grain streaks instead of noisy speckles
+      for (let x = 9; x < w - 9; x += 5) for (let y = 12; y < h - 12; y += 11) if (d.on(x, y)) { d.shade(x, y, -1); if (d.on(x, y + 1)) d.shade(x, y + 1, -1); }
     }),
     // open wardrobe with shelves: folded clothes, a bag, shoe box
     ward: () => SP(WARD[2], WARD[3], (a) => {
@@ -105,12 +118,18 @@ const HALL = (() => {
     // tall floor mirror in a black wrought-iron frame with a curly crest
     mirror: () => { const W = MIRROR[2], H = MIRROR[3], c = W / 2; return SP(W, H, (a) => {
       const ir = a.mat('hIron', '#2a2628'); a.rbox(0, 8, W, H, 3, IT, ir);
-      a.rbox(2, 11, W - 2, H - 3, 2, IT, a.mat('hGlass', '#c9d6dc', 3), { flat: 0.8 });
+      a.rbox(2, 11, W - 2, H - 3, 2, IT, a.mat('hGlass', '#c4d4de'), { flat: 0.78 });
       a.tube([[3, 10, 1], [c - 6, 4, 1], [c, 2, 1], [c + 6, 4, 1], [W - 3, 10, 1]], IT, ir); a.ell(c, 5, 2, 2, IT, ir);
     }, (d) => {
-      for (let k = 0; k < 12; k++) { d.px(5 + k, GL1 + k * 2, '#eef4f6'); d.px(6 + k, GL1 + k * 2, '#eef4f6'); d.px(11 + k, GL2 + k * 2, '#e4eef2'); }
-      for (let y = H - 40; y < H - 4; y++) if (d.on(14, y)) d.px(14, y, '#b0bcc4');
-      d.px(c - 4, 5, '#5a5458'); d.px(c + 4, 5, '#5a5458');
+      // clean cool-silver glass gradient (no harsh checkerboard noise) + recessed frame edge + double gleam
+      for (let y = 12; y < H - 4; y++) {
+        const col = y < 34 ? '#d8e6ee' : y < 64 ? '#cad8e2' : '#bccad6';
+        d.hline(3, W - 4, y, col);
+      }
+      d.hline(3, W - 4, 12, '#92a2b0'); for (let y = 12; y < H - 4; y++) { d.px(3, y, '#92a2b0'); d.px(W - 4, y, '#dce8f0'); }
+      for (let k = 0; k < 14; k++) { d.px(5 + k, GL1 + k * 2, '#f4faff'); d.px(6 + k, GL1 + k * 2, '#eef6fc'); d.px(10 + k, GL2 + k * 2, '#e8f4fa'); }
+      for (let y = H - 36; y < H - 5; y++) if (d.on(14, y)) d.px(14, y, '#a4b4c0');
+      d.px(c - 4, 5, '#6a6468'); d.px(c + 4, 5, '#6a6468'); d.px(c, 3, '#7a7478');
     }); },
     // round frosted bowl plafond (like the photo): short bronze stem, dark rim, frosted dome with a lace pattern, a little finial
     plafond: (off) => SP(36, 22, (a) => {
@@ -157,10 +176,31 @@ const HALL = (() => {
   }
   function floor(ctx, P, H = R.RH) { // Round 25: H — further down (FILL)
     R.drawFloor(ctx, P, 'cork', FLOOR, H);
-    // grey stone tiles at the entrance (in front of the front door) — Round 11 #5: greyer (was a light beige marble)
-    for (let y = FLOOR; y < FLOOR + 22; y++) { const w = 26 + (y - FLOOR) * 0.9; P.r(Math.round(90 - w), y, Math.round(w * 2), 1, (y - FLOOR) % 11 === 10 ? '#8f8e8c' : '#a9a8a5'); }
-    for (let k = 0; k < 30; k++) P.p(66 + Math.floor(hash(k, 1, 9) * 48), FLOOR + Math.floor(hash(k, 2, 9) * 20), '#9c9b98');
-    P.r(64, FLOOR, 52, 1, '#7e7d7b');
+    // grey stone entrance tiles in perspective (with crisp tile grout, subtle mineral grain & metal transition strip)
+    for (let y = FLOOR; y < FLOOR + 23; y++) {
+      const k = y - FLOOR, w = 26 + k * 0.9, xL = Math.round(90 - w), xW = Math.round(w * 2);
+      const isGrout = k === 11 || k === 22;
+      P.r(xL, y, xW, 1, isGrout ? '#7e7d7b' : k === 12 ? '#bdbcb9' : '#a8a7a4');
+      if (!isGrout) { P.p(xL, y, '#767573'); P.p(xL + xW - 1, y, '#767573'); }
+      // vertical perspective grout joints (3 tiles across)
+      if (!isGrout) {
+        const s1 = Math.round(90 - w * 0.34), s2 = Math.round(90 + w * 0.34);
+        P.p(s1, y, '#858481'); P.p(s1 + 1, y, '#b8b7b4');
+        P.p(s2, y, '#858481'); P.p(s2 + 1, y, '#b8b7b4');
+      }
+    }
+    for (let k = 0; k < 38; k++) P.p(65 + Math.floor(hash(k, 1, 9) * 50), FLOOR + 1 + Math.floor(hash(k, 2, 9) * 20), k % 2 ? '#9a9996' : '#b7b6b3');
+    // metallic transition edge & subtle cast shadow onto the cork floor
+    P.r(64, FLOOR, 52, 1, '#706f6d');
+    P.r(44, FLOOR + 23, 92, 1, '#7c6244');
+    // ribbed woven doormat directly in front of the front door
+    for (let y = FLOOR + 2; y < FLOOR + 15; y++) {
+      const k = y - (FLOOR + 2), hw = 16 + k * 0.45, xL = Math.round(90 - hw), xW = Math.round(hw * 2);
+      const border = k === 0 || k === 12;
+      P.r(xL, y, xW, 1, border ? '#363438' : (k % 2 ? '#58555c' : '#4a474e'));
+      if (!border) { P.r(xL, y, 2, 1, '#363438'); P.r(xL + xW - 2, y, 2, 1, '#363438'); }
+    }
+    P.r(68, FLOOR + 15, 44, 1, '#7a7976');
   }
   function frontDoor(ctx, st) { // swung open when a parcel comes in: a dark gap + the door leaf seen edge-on at the hinge
     const r = FRONT;

@@ -58,11 +58,17 @@ const BALCONY = (() => {
     }, (d) => { for (let y = 19; y < 49; y += 3) for (let x = 10; x < 35; x += 3) if (d.on(x, y)) d.shade(x, y, 1); d.hline(10, 34, 15, '#3a3a44'); }),
     // Round 7 #5 (bought): a lava lamp — chrome cap and cone base, a glass capsule of violet liquid (the wax blobs are drawn live in dyn)
     lava: () => SP(14, 36, (a) => {
-      const cr = a.mat('bLavaC', '#9aa2b4', 2);
+      const cr = a.mat('bLavaC', '#a4aebf', 2);
       a.poly([[5, 0], [9, 0], [10, 6], [4, 6]], IT, cr);
-      a.poly([[4, 6], [10, 6], [12, 24], [2, 24]], IT, a.mat('bLavaG', '#6a3a8a', 1), { flat: 0.7 });
+      a.poly([[4, 6], [10, 6], [12, 24], [2, 24]], IT, a.mat('bLavaG', '#5c2d80', 1), { flat: 0.7 });
       a.poly([[2, 24], [12, 24], [14, 36], [0, 36]], IT, cr);
-    }, (d) => { for (let y = 8; y < 23; y += 3) d.px(4 + Math.floor((y - 6) / 9), y, '#c8a8e0'); d.hline(1, 12, 30, '#7a8294'); }),
+    }, (d) => {
+      // metallic highlights on chrome cap & base + glossy curved highlight on glass capsule
+      for (let y = 1; y < 6; y++) d.px(5, y, '#eef4ff');
+      for (let y = 8; y < 23; y++) { const lx = 4 + Math.floor((y - 6) / 9); if (y % 2 === 0) d.px(lx, y, '#d8b4f4'); if (y < 18 && y % 3 === 0) d.px(lx + 1, y, '#f4e6ff'); }
+      for (let y = 25; y < 35; y++) { d.px(3, y, '#eef4ff'); d.px(11, y, '#6e7688'); }
+      d.hline(2, 11, 24, '#e6eef8'); d.hline(1, 12, 30, '#727b8e');
+    }),
     // Round 7 #5 (bought): a red retro radio — handle, speaker grille, a dial, a telescopic antenna
     radio: () => SP(26, 18, (a) => {
       const rd = a.mat('bRadio', '#c8463a', 2);
@@ -104,21 +110,50 @@ const BALCONY = (() => {
     boxFront: () => SP(BOX[2], RH - BOX[1] - 10, (a) => {
       const wd = a.mat('bBoxW', '#9a6a3e', 2), wd2 = a.mat('bBoxW2', '#86592f', 2);
       for (let k = 0; k < 4; k++) a.box(0, 10 + k * 7, BOX[2], 17 + k * 7, IT, k % 2 ? wd2 : wd);
-      a.box(0, 8, BOX[2], 11, IT, a.mat('bBoxTop', '#b8844e', 2)); a.box(BOX[2] - 6, 8, BOX[2], 38, IT, a.mat('bBoxC', '#6e4424', 2));
-    }, (d) => { for (let k = 1; k < 4; k++) d.hline(0, BOX[2] - 7, 10 + k * 7, '#5e3a1e'); for (let k = 0; k < 18; k++) { const x = Math.floor(hash(k, 1, 31) * (BOX[2] - 8)), y = 12 + Math.floor(hash(k, 2, 31) * 24); if (d.on(x, y)) d.shade(x, y, -1); } }),
+      a.box(0, 8, BOX[2], 11, IT, a.mat('bBoxTop', '#c28c54', 2)); a.box(BOX[2] - 6, 8, BOX[2], 38, IT, a.mat('bBoxC', '#6a4020', 2));
+    }, (d) => {
+      d.hline(0, BOX[2] - 1, 8, '#deb076'); d.hline(0, BOX[2] - 7, 11, '#4c2c14');
+      for (let k = 1; k < 4; k++) { d.hline(0, BOX[2] - 7, 10 + k * 7, '#4c2c14'); d.hline(0, BOX[2] - 7, 11 + k * 7, '#b4804c'); }
+      // iron corner nail heads along the right timber post
+      for (let k = 0; k < 4; k++) { d.px(BOX[2] - 4, 13 + k * 7, '#342824'); d.px(BOX[2] - 3, 13 + k * 7, '#8e847c'); }
+      for (let k = 0; k < 18; k++) { const x = Math.floor(hash(k, 1, 31) * (BOX[2] - 8)), y = 12 + Math.floor(hash(k, 2, 31) * 24); if (d.on(x, y)) d.shade(x, y, -1); }
+    }),
   };
   const spr = (k, ...a) => fur('balc_' + k + a.join('_'), () => S[k](...a));
   // ---------- outside: sky + city ----------
-  const CITY = { day: ['#a9bccd', '#8598ad', '#c8d6e2'], morning: ['#c5b3c8', '#9a8aa8', '#e6d0d8'], evening: ['#8a6a8a', '#5a4466', '#ffd27a'], night: ['#1e2850', '#121832', '#ffd27a'] };
+  const CITY = { day: ['#b6c9dc', '#8fa3b8', '#dce8f4', '#6d8198'], morning: ['#cbb8d0', '#9f8eb0', '#f4dce0', '#7c6c8e'], evening: ['#8e6e90', '#5a4468', '#ffd27a', '#3f2e4e'], night: ['#1e2850', '#121832', '#ffd27a', '#0a0e20'] };
   function city(P, ph) {
-    const [far, near, win] = CITY[ph] || CITY.day, lit = ph === 'night' ? 0.45 : ph === 'evening' ? 0.25 : 0, y1 = GL[1] + GL[3];
-    for (let x = 0, k = 0; x < RW; k++) { const w = 10 + Math.floor(hash(k, 1, 5) * 14), top = 82 + Math.floor(hash(k, 2, 5) * 16); P.r(x, top, w, y1 - top, far); x += w; }
-    P.r(118, 56, 2, 30, far); P.r(117, 70, 4, 2, far); P.p(118, 55, ph === 'night' ? '#ff5c6c' : far); // a tall mast far away
+    const [far, near, win, nearD] = CITY[ph] || CITY.day, lit = ph === 'night' ? 0.45 : ph === 'evening' ? 0.25 : 0, y1 = GL[1] + GL[3];
+    const farHi = PX.shade(far, 1.08), nearHi = PX.shade(near, 1.14);
+    // far skyline layer with varied roof caps & radio spire
+    for (let x = 0, k = 0; x < RW; k++) {
+      const w = 10 + Math.floor(hash(k, 1, 5) * 14), top = 80 + Math.floor(hash(k, 2, 5) * 18);
+      P.r(x, top, w, y1 - top, far); P.r(x, top, w, 1, farHi); P.r(x, top, 1, y1 - top, farHi);
+      if (k % 3 === 1 && w >= 12) P.r(x + 3, top - 3, w - 6, 3, far); // rooftop penthouse
+      x += w;
+    }
+    P.r(118, 55, 2, 31, far); P.r(117, 69, 4, 2, far); P.p(118, 54, ph === 'night' ? '#ff5c6c' : farHi);
+    // near skyline layer with directional side shading, parapets & organic window clusters
     for (let x = -4, k = 0; x < RW; k++) {
-      const w = 14 + Math.floor(hash(k, 3, 6) * 18), top = 96 + Math.floor(hash(k, 4, 6) * 18); P.r(x, top, w, y1 - top, near); P.r(x, top, w, 1, PX.shade(near, 1.12));
-      for (let wy = top + 3; wy < y1 - 2; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 4) { const on = hash(wx, wy, 9) < lit; P.r(wx, wy, 2, 2, on ? win : lit ? PX.shade(near, 1.25) : win); if (!lit) P.p(wx, wy + 1, PX.shade(near, 0.92)); }
+      const w = 14 + Math.floor(hash(k, 3, 6) * 18), top = 95 + Math.floor(hash(k, 4, 6) * 17);
+      P.r(x, top, w, y1 - top, near); P.r(x, top, w, 1, nearHi); P.r(x, top + 1, 2, y1 - top - 1, PX.shade(near, 1.07));
+      P.r(x + w - 2, top + 1, 2, y1 - top - 1, nearD); // shaded right wall
+      if (k % 2 === 0 && w >= 16) { P.r(x + 2, top - 2, 5, 2, near); P.r(x + 2, top - 2, 5, 1, nearHi); }
+      for (let wy = top + 4; wy < y1 - 3; wy += 4) for (let wx = x + 3; wx < x + w - 4; wx += 4) {
+        const h = hash(wx, wy, 9);
+        if (lit) {
+          const on = h < lit;
+          P.r(wx, wy, 2, 2, on ? (h < lit * 0.35 ? '#fff0a8' : win) : PX.shade(near, 1.18));
+        } else {
+          if (h > 0.86) continue; // subtle gaps so facade doesn't look like a raw uniform dot grid
+          P.r(wx, wy, 2, 2, h < 0.28 ? win : PX.shade(near, 1.12));
+          P.p(wx + 1, wy + 1, nearD);
+        }
+      }
       x += w + 1;
     }
+    // soft atmospheric horizon haze separating city from indoor window sill
+    P.ctx.globalAlpha = ph === 'night' ? 0.12 : 0.16; P.r(0, y1 - 12, RW, 12, ph === 'night' ? '#2c3a6e' : '#f4f8fc'); P.ctx.globalAlpha = 1;
   }
   // ---------- the room (glass left transparent) ----------
   function boards(P, x, y, w, h, base, seed) { // horizontal tongue-and-groove lining
@@ -256,11 +291,17 @@ const BALCONY = (() => {
     const [x, y, w, h] = PCS[lvl].scr;
     if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.floor(t * 2) % 2) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
     else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
-    else { ctx.drawImage(pcBg(lvl, w, h, ['#69b9ee', '#bfe6f8']), x, y); P.r(x, y + h - 5, w, 5, '#5fae45'); P.r(x, y + h - 5, w, 1, '#8fd36a');
-      const sc = (t * 14) % 60; for (const px of [10, 34, 52]) { const bx = x + ((px - sc + 60) % 60) * w / 60; P.r(bx, y + h - 9, 4, 4, '#b8844e'); }
-      const jy = Math.abs(Math.sin(t * 3.2)) * 7; P.ell(x + 9, y + h - 8 - jy, 2.6, 2.6, '#8a8890'); P.p(x + 10, y + h - 9 - jy, '#1a1414');
+    else {
+      ctx.drawImage(pcBg(lvl, w, h, ['#5aa8e8', '#b8e2fa']), x, y);
+      for (let ix = 0; ix < w; ix++) { const hh = 3 + Math.round(Math.sin((ix + t * 8) * 0.2) * 2); P.r(x + ix, y + h - 5 - hh, 1, hh, '#7ac66a'); }
+      P.r(x, y + h - 5, w, 5, '#46963a'); P.r(x, y + h - 5, w, 1, '#8ce068');
+      const sc = (t * 14) % 60;
+      for (const px of [10, 34, 52]) { const bx = Math.round(x + ((px - sc + 60) % 60) * w / 60); P.r(bx, y + h - 9, 4, 4, '#b87a3e'); P.r(bx, y + h - 9, 4, 1, '#e6b46a'); P.p(bx + 1, y + h - 7, '#6a4018'); }
+      const jy = Math.abs(Math.sin(t * 3.2)) * 7;
+      P.ell(x + 9, y + h - 8 - jy, 2.5, 2.5, '#8a8890'); P.r(x + 7, Math.round(y + h - 11 - jy), 4, 1, '#e8403a'); P.p(x + 10, y + h - 9 - jy, '#1a1414');
       for (let k = 0; k < 2; k++) { const cx = x + ((k * 23 - t * 4) % w + w) % w; P.r(cx, y + 3 + k * 4, 6, 2, '#ffffff'); }
-      P.r(x + w - 8, y + 2, 6, 2, '#ffd23a'); }
+      P.r(x + w - 7, y + 2, 5, 2, '#ffd23a'); P.p(x + w - 6, y + 2, '#fff6a8');
+    }
     ctx.globalAlpha = 0.25; P.r(x + 1, y + 1, Math.floor(w * 0.4), 1, '#ffffff'); ctx.globalAlpha = 1;
   }
   // sitting at the PC (walk-to trip): the chair back is in front of him — black frame opaque, the mesh see-through

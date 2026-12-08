@@ -38,11 +38,39 @@ const KITCHEN = (() => {
       for (const [x0, x1] of [[2, 22], [24, 44], [46, 66]]) { a.rbox(x0, 9, x1, 20, 1, IT, wl, { flat: 0.5, bulge: 0.2 }); a.rbox(x0, 23, x1, H - 7, 1, IT, wl, { flat: 0.5, bulge: 0.2 }); }
     }, (d) => { const W = CAB[1] - CAB[0]; d.hline(-1, W, 1, '#efe4d0'); for (const x of [8, 30, 52]) { d.hline(x, x + 6, 14, '#c8ccd4'); d.px(x + 13, 30, '#c8ccd4'); d.px(x + 13, 31, '#c8ccd4'); } }),
     fridge: (mag) => SP(FRIDGE[2], FRIDGE[3], (a) => { // tall white fridge, freezer drawer at the bottom
-      const wh = a.mat('kFr', '#f2f2ee'), ch = a.mat('chrome', '#c2c8d0');
-      a.rbox(0, 0, 38, 142, 3, IT, wh, { bulge: 0.25 }); a.box(1, 92, 37, 93, IT, a.mat('kFrGap', '#c8c8c4'));
-      a.rbox(31, 22, 34, 60, 1, IT, ch); a.rbox(31, 98, 34, 116, 1, IT, ch);
-      if (mag) { a.ell(10, 30, 3, 3, IT, a.mat('magR', '#ef4d6a')); a.rbox(14, 38, 24, 50, 1, IT, a.mat('photo', '#ffffff')); a.ell(20, 26, 2.6, 2.6, IT, a.mat('magY', '#ffd23a')); a.ell(8, 58, 2.6, 2.6, IT, a.mat('magB', '#59a8ef')); }
-    }, (d) => { if (mag) { for (let y = 40; y <= 48; y++) d.hline(16, 22, y, '#9ad0f0'); d.hline(16, 22, 46, '#5fae45'); d.hline(16, 22, 47, '#5fae45'); } d.px(4, 140, '#9a9a96'); d.px(34, 140, '#9a9a96'); }),
+      const wh = a.mat('kFr', '#eff1f2'), ch = a.mat('chrome', '#bcc4ce');
+      a.rbox(0, 0, 38, 142, 3, IT, wh, { bulge: 0.22 });
+      a.box(1, 91, 37, 94, IT, a.mat('kFrGap', '#9aa0a8'));
+      a.rbox(30, 22, 33.5, 60, 1, IT, ch); a.rbox(30, 99, 33.5, 118, 1, IT, ch);
+      if (mag) {
+        a.ell(10, 30, 3, 3, IT, a.mat('magR', '#ef4d6a'));
+        a.rbox(14, 38, 25, 51, 1, IT, a.mat('photo', '#ffffff'));
+        a.ell(20, 25, 2.6, 2.6, IT, a.mat('magY', '#ffd23a'));
+        a.ell(8, 59, 2.6, 2.6, IT, a.mat('magB', '#59a8ef'));
+      }
+    }, (d) => {
+      // directional enamel bevel & glossy left reflection streak
+      for (let y = 3; y < 139; y++) {
+        if (y >= 91 && y <= 93) continue;
+        d.px(2, y, '#ffffff'); d.px(3, y, '#fafaf8');
+        d.px(35, y, '#dcdfe4'); d.px(36, y, '#c8ccd4');
+      }
+      d.hline(3, 34, 1, '#ffffff');
+      d.hline(2, 35, 91, '#7a808a'); d.hline(2, 35, 92, '#b4bac2'); d.hline(2, 35, 94, '#ffffff');
+      // handle specular highlights & subtle cast shadow to their right
+      for (let y = 23; y < 59; y++) { d.px(30, y, '#ffffff'); d.px(34, y + 1, '#cfd4dc'); }
+      for (let y = 100; y < 117; y++) { d.px(30, y, '#ffffff'); d.px(34, y + 1, '#cfd4dc'); }
+      // subtle bottom kickplate vent slots
+      d.hline(3, 34, 136, '#c6cad2');
+      for (let x = 6; x <= 30; x += 4) d.hline(x, x + 2, 138, '#969ca6');
+      if (mag) {
+        d.hline(15, 25, 51, '#c8ccd4'); d.px(25, 40, '#c8ccd4');
+        for (let y = 40; y <= 48; y++) d.hline(16, 23, y, y < 44 ? '#7cc4ee' : '#a8dcf6');
+        d.hline(16, 23, 46, '#4fa240'); d.hline(16, 23, 47, '#3c8432'); d.px(18, 42, '#ffe878');
+        d.px(9, 29, '#ff98aa'); d.px(19, 24, '#fff4a8'); d.px(7, 58, '#a4d8ff');
+      }
+      d.px(4, 140, '#888c94'); d.px(34, 140, '#888c94');
+    }),
     // black metal table with a smoked-glass top (from the photo): thin legs, a low frame near the floor
     table: () => SP(46, 44, (a) => { a.box(0, 11, 46, 15, IT, a.mat('kGlass', '#36424e'), { flat: 0.85 }); a.box(25, 5, 33, 11, IT, a.mat('kBox', '#d8a850')); }, (d) => {
       const bk = '#141418', hi = '#3a3a44', bl = '#2a2a32', Y = 8;
@@ -99,34 +127,82 @@ const KITCHEN = (() => {
   const spr = (k, ...a) => fur('kit_' + k + a.join('_'), () => S[k](...a));
   // ---------- painted parts ----------
   function mural(P) { // Venice photo-wallpaper in warm sepia: a canal running away between tall palazzi (arched windows, balconies), sky in the gap, a gondola
-    const y0 = CEIL + 7, y1 = FLOOR - 6, W = MURAL, VX = 33, top = (x) => y0 + 8 + Math.abs(x - VX) * 0.0, L = [22, 92, 148], Rr = [44, 88, 148];
-    R.vgrad(P, 0, y0, W, 120, ['#efe2c2', '#f4e8cc', '#f2dcb0', '#e8c890']);
-    // far end of the canal: small facades, a bell tower, a bridge
-    P.r(L[0], 86, Rr[0] - L[0], 62, '#d9b680'); P.r(29, 62, 5, 26, '#c9a06a'); P.r(28, 60, 7, 3, '#b8885a'); P.p(31, 58, '#b8885a'); P.r(30, 66, 3, 3, '#8a5a3a');
-    for (let x = L[0] + 1; x < Rr[0] - 1; x += 3) for (let y = 92; y < 140; y += 6) P.r(x, y, 1, 3, '#a87a4e');
-    for (let x = L[0]; x < Rr[0]; x++) { const y = 136 - Math.round(Math.sin((x - L[0]) / (Rr[0] - L[0]) * Math.PI) * 4); P.r(x, y, 1, 3, '#e8d4ac'); P.p(x, y, '#f6ead0'); }
-    // facades in perspective: left one recedes from x 0 to 22, right one from x 64 to 44
-    const facade = (xa, xb, ya0, ya1, yb0, yb1, c, cd, seed) => {
+    const y0 = CEIL + 7, y1 = FLOOR - 6, W = MURAL, L = [22, 92, 148], Rr = [44, 88, 148];
+    R.vgrad(P, 0, y0, W, 118, ['#eeddc0', '#f5e7ca', '#f2d9aa', '#e5c188']);
+    // subtle soft clouds in the distant Venetian sky
+    P.r(24, 48, 12, 2, '#fbf4e4'); P.r(27, 46, 7, 2, '#fff9ec');
+    P.r(34, 55, 9, 2, '#f9efdc');
+    // far end of the canal: bell tower (campanile) with belfry + spire, sunlit ochre facades, arched stone bridge
+    P.r(L[0], 86, Rr[0] - L[0], 62, '#d8b27c');
+    P.r(L[0], 86, Rr[0] - L[0], 2, '#b8764a'); // terracotta roofline
+    P.r(29, 60, 6, 28, '#c89b64'); P.r(34, 60, 1, 28, '#a47846'); // campanile shaft + shade
+    P.r(28, 58, 8, 3, '#b47448'); P.r(30, 55, 4, 3, '#c48454'); P.r(31, 53, 2, 2, '#9a5e36'); // pyramid spire
+    P.r(30, 64, 4, 4, '#6e4428'); P.p(31, 64, '#f0d8a8'); P.p(33, 64, '#f0d8a8'); // belfry arches
+    for (let x = L[0] + 2; x < Rr[0] - 1; x += 4) for (let y = 92; y < 134; y += 7) {
+      P.r(x, y, 2, 4, '#8e603a'); P.p(x, y, '#c2905c'); P.r(x, y + 4, 2, 1, '#e8cfa4');
+    }
+    // arched Rialto-style stone bridge + dark water shadow underneath
+    for (let x = L[0]; x < Rr[0]; x++) {
+      const arch = Math.round(Math.sin((x - L[0]) / (Rr[0] - L[0]) * Math.PI) * 5);
+      const y = 138 - arch;
+      P.r(x, y, 1, 4, '#e5cfa4'); P.p(x, y, '#faf0d8'); P.p(x, y + 4, '#9a7a52');
+      if (arch > 1) P.r(x, y + 5, 1, Math.min(8, 148 - (y + 5)), '#4a5240');
+    }
+    // facades in perspective: left (warm shadow), right (sunlit Venetian ochre/terracotta)
+    const facade = (xa, xb, ya0, ya1, yb0, yb1, c, cRoof, cd, litSide) => {
       const n = Math.abs(xb - xa), sg = Math.sign(xb - xa);
-      for (let i = 0; i <= n; i++) { const x = xa + sg * i, k = i / n, ta = ya0 + (yb0 - ya0) * k, tb = ya1 + (yb1 - ya1) * k; P.r(x, Math.round(ta), 1, Math.round(tb - ta), PX.shade(c, 1 - k * 0.12)); }
-      for (let col = 0; col < 6; col++) { const k = 1 - Math.pow(0.78, col + 1) / 0.78 * 0.78, k2 = k + Math.pow(0.78, col + 1) * 0.5; const x = Math.round(xa + sg * n * k), w = Math.max(1, Math.round(n * (k2 - k) * 0.7));
+      for (let i = 0; i <= n; i++) {
+        const x = xa + sg * i, k = i / n, ta = ya0 + (yb0 - ya0) * k, tb = ya1 + (yb1 - ya1) * k;
+        const baseC = PX.shade(c, 1.04 - k * 0.16);
+        P.r(x, Math.round(ta), 1, Math.round(tb - ta), baseC);
+        P.r(x, Math.round(ta), 1, 3, cRoof);
+        if (i % 5 === 0) P.r(x, Math.round(ta) + 3, 1, Math.round(tb - ta) - 3, PX.shade(baseC, 0.94));
+      }
+      for (let col = 0; col < 5; col++) {
+        const k = 1 - Math.pow(0.75, col + 1) * 0.92, k2 = k + Math.pow(0.75, col + 1) * 0.44;
+        const x = Math.round(xa + sg * n * k), w = Math.max(2, Math.round(n * (k2 - k) * 0.72));
         const ta = ya0 + (yb0 - ya0) * k, tb = ya1 + (yb1 - ya1) * k, hh = tb - ta;
-        for (let r = 0; r < 6; r++) { const wy = Math.round(ta + hh * (0.06 + r * 0.15)), wh = Math.max(2, Math.round(hh * 0.08)); const wx = sg > 0 ? x : x - w + 1;
-          P.r(wx, wy, w, wh, cd); P.p(wx + (w >> 1), wy - 1, cd); if (w > 1) P.r(wx, wy, w, 1, PX.shade(cd, 1.5));
-          if (r % 2 === 1) P.r(wx - 1, wy + wh, w + 2, 1, '#3a2414'); } }
+        for (let r = 0; r < 5; r++) {
+          const wy = Math.round(ta + hh * (0.09 + r * 0.17)), wh = Math.max(3, Math.round(hh * 0.095));
+          const wx = sg > 0 ? x : x - w + 1;
+          P.r(wx, wy, w, wh, cd);
+          if (w >= 3) { P.p(wx, wy, PX.shade(c, 1 - k * 0.14)); P.p(wx + w - 1, wy, PX.shade(c, 1 - k * 0.14)); } // arched top corners
+          P.r(wx, wy + wh, w, 1, litSide ? '#ebd2a4' : '#caa874'); // stone sill
+          if (r % 2 === 1 && w >= 2) { // wrought-iron Venetian balcony
+            P.r(wx - 1, wy + wh + 1, w + 2, 1, '#3e2416');
+            for (let bx = wx; bx < wx + w; bx += 2) P.p(bx, wy + wh, '#5a3822');
+          }
+        }
+      }
     };
-    facade(0, L[0], y0, y1 - 30, L[1] - 6, L[2], '#b88a52', '#5a3a22', 1);
-    facade(W - 1, Rr[0], y0 + 4, y1 - 40, Rr[1] - 2, Rr[2] - 2, '#c9965a', '#6a4428', 2);
-    // the canal: green-brown water with golden glints, widening toward us; a gondola
-    for (let y = 148; y < y1; y++) { const k = (y - 148) / (y1 - 148), xl = Math.round(L[0] * (1 - k) - 2 * k), xr = Math.round(Rr[0] + (W - Rr[0]) * Math.min(1, k * 1.6)); P.r(xl, y, xr - xl, 1, k < 0.3 ? '#7a8466' : k < 0.6 ? '#66724f' : '#55603f'); }
-    for (let k = 0; k < 36; k++) { const y = 150 + Math.floor(hash(k, 2, 51) * (y1 - 152)), x = 4 + Math.floor(hash(k, 1, 51) * (W - 8)); P.r(x, y, 2 + (k % 3), 1, k % 2 ? '#c9a062' : '#8f9a76'); }
-    for (let x = 24; x < 40; x++) { const y = 160 + Math.round(Math.pow((x - 32) / 8, 2) * -2); P.r(x, y, 1, 2, '#1a1414'); } P.r(37, 152, 1, 8, '#1a1414'); P.r(36, 151, 3, 1, '#1a1414'); P.r(29, 158, 3, 2, '#c94f4f');
-    // warm haze + the wall corner shadow
-    P.ctx.globalAlpha = 0.12; P.r(0, y0, W, 50, '#fff4d8'); P.ctx.globalAlpha = 0.25; P.r(W - 3, y0, 3, y1 - y0, '#3a2030'); P.ctx.globalAlpha = 1;
+    facade(0, L[0], y0, y1 - 30, L[1] - 6, L[2], '#b4824c', '#8c4c2c', '#563620', false);
+    facade(W - 1, Rr[0], y0 + 4, y1 - 40, Rr[1] - 2, Rr[2] - 2, '#ce9a5e', '#a45a36', '#664026', true);
+    // canal water: rich teal-olive Venetian water with warm facade reflections & golden ripples
+    for (let y = 148; y < y1; y++) {
+      const k = (y - 148) / (y1 - 148);
+      const xl = Math.round(L[0] * (1 - k) - 2 * k), xr = Math.round(Rr[0] + (W - Rr[0]) * Math.min(1, k * 1.6));
+      P.r(xl, y, xr - xl, 1, k < 0.25 ? '#7c8c72' : k < 0.55 ? '#617458' : '#4d5e45');
+      // subtle facade reflection bands near canal edges
+      P.r(xl, y, Math.min(5, xr - xl), 1, '#7a684a');
+      P.r(Math.max(xl, xr - 5), y, Math.min(5, xr - xl), 1, '#8c7450');
+    }
+    for (let k = 0; k < 44; k++) {
+      const y = 150 + Math.floor(hash(k, 2, 51) * (y1 - 152)), x = 6 + Math.floor(hash(k, 1, 51) * (W - 12));
+      P.r(x, y, 2 + (k % 4), 1, k % 3 === 0 ? '#dfb676' : k % 2 ? '#a2ae8c' : '#404e3a');
+    }
+    // crisp moored gondola with golden bow ornament & tiny warm lantern
+    for (let x = 24; x < 41; x++) { const y = 160 + Math.round(Math.pow((x - 32.5) / 8.5, 2) * -2.2); P.r(x, y, 1, 2, '#1a1416'); }
+    P.r(38, 152, 1, 7, '#1a1416'); P.r(37, 151, 3, 1, '#d8b05a'); P.r(29, 158, 4, 2, '#c84244'); P.p(25, 157, '#ffe082');
+    // warm sunlit haze at top + crisp corner shadow next to beige plaster wall
+    P.ctx.globalAlpha = 0.14; P.r(0, y0, W, 44, '#fff4d8'); P.ctx.globalAlpha = 0.24; P.r(W - 3, y0, 3, y1 - y0, '#3a2030'); P.ctx.globalAlpha = 1;
   }
   function backsplash(P) { const x0 = CAB[0], w = CAB[1] - CAB[0], y0 = UP[1], h = CTR - UP[1];
     P.r(x0, y0, w, h, '#f2efe8'); for (let y = y0; y < y0 + h; y += 6) P.r(x0, y, w, 1, '#d9d3c8'); for (let y = y0; y < y0 + h; y += 6) for (let x = x0 + ((y - y0) / 6 % 2) * 4; x < x0 + w; x += 8) P.r(x, y, 1, 6, '#d9d3c8');
-    P.r(x0 + 22, y0 + 12, 24, 16, '#e3d6bc'); for (let k = 0; k < 24; k += 4) { P.p(x0 + 24 + k, y0 + 16, '#b4864e'); P.p(x0 + 23 + k, y0 + 22, '#9a6a3e'); P.p(x0 + 25 + k, y0 + 19, '#c94f4f'); }
+    // subtle glossy top highlights on tiles + ambient occlusion under upper cabinets
+    for (let y = y0 + 1; y < y0 + h; y += 6) P.r(x0, y, w, 1, '#faf8f2');
+    P.r(x0 + 22, y0 + 12, 24, 16, '#e3d6bc'); P.r(x0 + 22, y0 + 12, 24, 1, '#cbbba0');
+    for (let k = 0; k < 24; k += 4) { P.p(x0 + 24 + k, y0 + 16, '#b4864e'); P.p(x0 + 23 + k, y0 + 22, '#9a6a3e'); P.p(x0 + 25 + k, y0 + 19, '#c94f4f'); }
+    P.ctx.globalAlpha = 0.18; P.r(x0, y0, w, 3, '#2e1a0f'); P.ctx.globalAlpha = 0.08; P.r(x0, y0 + 3, w, 2, '#2e1a0f'); P.ctx.globalAlpha = 1;
   }
   function oven(P) { // built-in oven in the middle lower cabinet: black control strip with 4 steel knobs + orange clock, black door with a dark window and a steel bar handle
     const [x, y, w, h] = OVEN; P.r(x, y, w, 10, '#1c1c22'); P.r(x, y, w, 1, '#3a3a44'); P.r(x, y + 9, w, 1, '#101014');

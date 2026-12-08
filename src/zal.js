@@ -428,11 +428,15 @@ const ZAL = (() => {
     if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
     if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
     if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN);
-    if (tv) { R.tvScreen(ctx, P, tv.scr, t, st.tvOn !== false); if (st.tvGame && st.tvOn !== false) conMenu(P, tv.scr, st.con, t); }
+    if (tv) {
+      if (st.tvOn !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.045; P.r(tv.scr[0] - 2, tv.scr[1] - 2, tv.scr[2] + 4, tv.scr[3] + 4, '#7cc4ff'); ctx.restore(); }
+      R.tvScreen(ctx, P, tv.scr, t, st.tvOn !== false);
+      if (st.tvGame && st.tvOn !== false) conMenu(P, tv.scr, st.con, t);
+    }
     conLights(ctx, P, it, st);
     { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
-    fire(ctx, P, t, false); const ph = R.phase(); if (ph === 'evening' || ph === 'night') glow(ctx, P, t, 0.03);
+    fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
     { const d = new Date(), x = isWall(lvl) ? 171 : 0; if (x) { P.r(x + 1, FIRE[1] - 6, 7, 4, '#0a0c10'); const c = '#4fd8ff'; for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(x + 2 + k * 2, FIRE[1] - 4 - (k === 1 ? 1 : 0), c); P.p(x + 2, FIRE[1] - 5, c); P.p(x + 6, FIRE[1] - 5, c); } }
   }
   function night(ctx, P, H, t) { // light off: the fire keeps burning and glows warm; the star night-light glows on the sill

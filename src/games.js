@@ -275,14 +275,17 @@ const MINI = (() => {
   // =====================================================================
   function bgCatch(ch = RH) { return once('bgCatch_' + ch, () => tile(RW, ch, (P, x) => {
     const dy = ch - RH;
-    ROOMS.vgrad(P, 0, 0, RW, ch - 28, ['#64b8ec', '#86ccf0', '#acdef6', '#d2effa']);
-    x.globalAlpha = 0.5; P.circ(142, 56, 20, '#fff6c8'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe066'); P.circ(139, 53, 6, '#fff3a8');
+    ROOMS.vgrad(P, 0, 0, RW, ch - 28, ['#54aee8', '#7ac4f2', '#a8dcf8', '#daf2fc']);
+    x.globalAlpha = 0.45; P.circ(142, 56, 22, '#fff8d4'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe066'); P.circ(139, 53, 6, '#fff8c4');
     ROOMS.cloud(P, 36, 60, 0.9); ROOMS.cloud(P, 100, 96, 0.7); ROOMS.cloud(P, 160, 128, 0.6);
-    for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, ch - h, '#9bd38a'); P.p(i, h, '#b8e4a4'); }
-    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, ch - h, '#6fbd5c'); P.p(i, h, '#8fd078'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, ch - h, '#8ec994'); P.p(i, h, '#bce8b0'); P.p(i, h + 1, '#a4da9e'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, ch - h, '#5cb454'); P.p(i, h, '#94df78'); P.p(i, h + 1, '#78cc64'); }
+    for (let k = 0; k < 10; k++) { const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = ch - 32; P.ell(bx, by, br, 6 + (k % 2) * 2, '#3d8f38'); P.ell(bx - 2, by - 2, br - 3, 4, '#58b448'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86dc68'); }
     const tr = ROOMS.fur('tree', ROOMS.FUR.tree); x.drawImage(tr, -38, 104 + dy); x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -40, 118 + dy); x.restore();
-    P.r(0, ch - 32, RW, 32, '#5fae45'); for (let i = 0; i < RW; i += 3) P.vl(i, ch - 35 + (i * 7 % 3), 3, '#7cc85a'); P.r(0, ch - 22, RW, 22, '#8a5a3a'); P.hl(0, ch - 22, RW, '#6b4423');
-    for (let k = 0; k < 24; k++) P.p(Math.floor(PX.hash(k, 1, 4) * RW), ch - 18 + Math.floor(PX.hash(k, 2, 4) * 16), k % 3 ? '#a87a52' : '#6b4423');
+    P.r(0, ch - 32, RW, 32, '#4ea03c'); P.hl(0, ch - 32, RW, '#82d660');
+    for (let i = 0; i < RW; i += 3) { P.vl(i, ch - 35 + (i * 7 % 3), 3, i % 6 ? '#76cc58' : '#96e472'); if (i % 27 === 9) P.p(i, ch - 33, i % 54 === 9 ? '#ffe868' : '#ff8aa8'); }
+    P.r(0, ch - 22, RW, 22, '#7d5034'); P.hl(0, ch - 22, RW, '#56341e'); P.hl(0, ch - 21, RW, '#946444');
+    for (let k = 0; k < 30; k++) { const px = Math.floor(PX.hash(k, 1, 4) * RW), py = ch - 18 + Math.floor(PX.hash(k, 2, 4) * 16); P.p(px, py, k % 3 === 0 ? '#a87852' : k % 2 ? '#5e3a22' : '#906240'); }
   })); }
   // Round 13c: a jump for the banana games (solo and the duel): ↑ / W / пробел, a swipe up, or a quick tap on Абибян.
   // In the air his hands reach higher (the catch zone rises with him) — his answer to quick Пуся. After landing a short rest
@@ -494,10 +497,18 @@ const MINI = (() => {
   // 3) Обезьянка-цыпа — flappy wingless plush monkey-bird through thorny vines
   // =====================================================================
   function bgBalloon() { return once('bgBal', () => tile(RW, RH, (P) => { ROOMS.vgrad(P, 0, 0, RW, RH, ['#7cc4f0', '#a6dcf6', '#d6f0fa', '#f4e8c8']); })); }
-  function hillsBal() { return once('hillsBal', () => tile(RW, 90, (P) => { for (let i = 0; i < RW; i++) { const h = Math.round(30 + Math.sin(i / 30 * Math.PI) * 10 + Math.sin(i / 9) * 3); P.vl(i, h, 90 - h, '#94c8a8'); P.p(i, h, '#b0dcbc'); } })); }
-  function jungleBal() { return once('jungleBal', () => tile(RW, 60, (P) => { for (let i = 0; i < RW; i++) { const h = Math.round(16 + Math.sin(i / 15 * Math.PI) * 6 + Math.sin(i / 5) * 2); P.vl(i, h, 60 - h, '#3f8f3a'); P.p(i, h, '#5fae45'); P.p(i, h + 1, '#4f9a40'); } for (let k = 0; k < 10; k++) { const x = k * 18 + 6; P.ell(x, 22, 9, 6, '#2f7a32'); P.ell(x - 2, 19, 5, 3, '#4f9a4a'); } P.r(0, 50, RW, 10, '#6b4423'); })); }
-  function thornTile() { return once('thorn', () => tile(26, 24, (P) => { P.r(4, 0, 18, 24, '#1e3a1e'); P.r(5, 0, 16, 24, '#2f7a32'); P.r(8, 0, 6, 24, '#3f8f3a'); P.vl(9, 0, 24, '#58ad4a'); for (let y = 0; y < 24; y += 6) P.line(5, y, 20, y + 4, '#26602a'); P.r(0, 5, 4, 2, '#1e3a1e'); P.p(0, 5, '#f0e0c0'); P.p(1, 6, '#f0e0c0'); P.r(22, 16, 4, 2, '#1e3a1e'); P.p(25, 16, '#f0e0c0'); P.p(24, 17, '#f0e0c0'); P.ell(3, 13, 3, 2, '#4f9a4a'); })); }
-  function thornCap() { return once('thornCap', () => tile(32, 12, (P) => { P.ell(16, 6, 15, 5.5, '#1e3a1e'); P.ell(16, 6, 14, 4.6, '#2f7a32'); P.ell(14, 5, 9, 2.4, '#4f9a4a'); for (let k = 0; k < 6; k++) { const x = 3 + k * 5; P.p(x, 1, '#e8453c'); P.p(x, 10, '#e8453c'); } })); }
+  function hillsBal() { return once('hillsBal', () => tile(RW, 90, (P) => {
+    for (let i = 0; i < RW; i++) { const h = Math.round(28 + Math.sin(i / 30 * Math.PI) * 10 + Math.sin(i / 9) * 3); P.vl(i, h, 90 - h, '#8bc2a8'); P.p(i, h, '#bce4c6'); P.p(i, h + 1, '#a4d4b6'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(48 + Math.sin(i / 22 * Math.PI + 1.4) * 7 + Math.sin(i / 7) * 2); P.vl(i, h, 90 - h, '#6aa87e'); P.p(i, h, '#8ecc94'); }
+  })); }
+  function jungleBal() { return once('jungleBal', () => tile(RW, 60, (P) => {
+    for (let i = 0; i < RW; i++) { const h = Math.round(16 + Math.sin(i / 15 * Math.PI) * 6 + Math.sin(i / 5) * 2); P.vl(i, h, 60 - h, '#3a8b38'); P.p(i, h, '#78cf5c'); P.p(i, h + 1, '#58b448'); }
+    for (let k = 0; k < 10; k++) { const x = k * 18 + 6; P.ell(x, 24, 9, 6, '#266c2e'); P.ell(x - 1, 21, 7, 4, '#3e923c'); P.ell(x - 3, 19, 4, 2, '#7ad05c'); if (k % 3 === 1) P.p(x + 2, 22, '#ffe868'); }
+    P.r(0, 48, RW, 12, '#6b4423'); P.hl(0, 48, RW, '#4a2c16'); P.hl(0, 49, RW, '#8a5a34');
+    for (let k = 0; k < 20; k++) P.p(Math.floor(PX.hash(k, 3, 9) * RW), 51 + Math.floor(PX.hash(k, 4, 9) * 8), k % 2 ? '#8a5e3a' : '#52321a');
+  })); }
+  function thornTile() { return once('thorn', () => tile(26, 24, (P) => { P.r(4, 0, 18, 24, '#18301c'); P.r(5, 0, 16, 24, '#2a7230'); P.r(7, 0, 7, 24, '#3e963c'); P.vl(8, 0, 24, '#6ec856'); P.vl(19, 0, 24, '#1e5424'); for (let y = 0; y < 24; y += 6) { P.line(5, y, 20, y + 4, '#1e5626'); P.line(6, y + 1, 19, y + 5, '#4ea848'); } P.r(0, 5, 4, 2, '#18301c'); P.p(0, 5, '#fff0cc'); P.p(1, 6, '#e6cc9a'); P.r(22, 16, 4, 2, '#18301c'); P.p(25, 16, '#fff0cc'); P.p(24, 17, '#e6cc9a'); P.ell(3, 13, 3, 2, '#58b448'); P.p(2, 12, '#8ee070'); })); }
+  function thornCap() { return once('thornCap', () => tile(32, 12, (P) => { P.ell(16, 6, 15, 5.5, '#18301c'); P.ell(16, 6, 14, 4.6, '#2a7230'); P.ell(14, 4.8, 10, 2.5, '#58b448'); P.hl(8, 3, 10, '#88dc6c'); for (let k = 0; k < 6; k++) { const x = 3 + k * 5; P.p(x, 1, '#ff5448'); P.p(x, 10, '#d8342e'); } })); }
   function Balloon() {
     let m, cols, passed, started, dead, scroll, nextGold, sayCD, talkT;
     const BX = 56;
@@ -1226,10 +1237,10 @@ const MINI = (() => {
   }
   function bgSuper() { return once('bgSuper', () => tile(RW, RH, (P) => { ROOMS.vgrad(P, 0, 0, RW, RH, ['#4aa8f0', '#7cc4f4', '#b8e2fa', '#dff2fc']); })); }
   function hillsSuper() { return once('hillsSuper', () => tile(240, 60, (P) => { // far hills (parallax), a repeating 240-px strip
-    for (const [cx, w, h, c] of [[40, 70, 44, '#7cc85a'], [150, 90, 56, '#6ab84a'], [215, 60, 34, '#7cc85a']]) for (let x = -w; x <= w; x++) { const y = Math.round(h * Math.sqrt(Math.max(0, 1 - (x / w) ** 2))); for (const dx of [0, 240, -240]) P.r(cx + x + dx, 60 - y, 1, y, c); }
-    for (let k = 0; k < 22; k++) P.p(Math.floor(PX.hash(k, 1, 7) * 240), 40 + Math.floor(PX.hash(k, 2, 7) * 18), '#5aa83a');
+    for (const [cx, w, h, c, hi] of [[40, 70, 44, '#70c258', '#9ae478'], [150, 90, 56, '#5cb048', '#86d668'], [215, 60, 34, '#70c258', '#9ae478']]) for (let x = -w; x <= w; x++) { const y = Math.round(h * Math.sqrt(Math.max(0, 1 - (x / w) ** 2))); for (const dx of [0, 240, -240]) { P.r(cx + x + dx, 60 - y, 1, y, c); if (y > 1) P.p(cx + x + dx, 60 - y, hi); } }
+    for (let k = 0; k < 26; k++) { const hx = Math.floor(PX.hash(k, 1, 7) * 240), hy = 38 + Math.floor(PX.hash(k, 2, 7) * 18); P.r(hx, hy, 2, 1, '#4a9836'); P.p(hx, hy - 1, '#8ce06c'); }
   })); }
-  function suBrick(P, x, y) { P.r(x, y, 12, 12, '#c8743a'); P.r(x, y, 12, 1, '#e0945a'); P.r(x, y + 5, 12, 1, '#8a4a22'); P.r(x, y + 11, 12, 1, '#8a4a22'); P.r(x + 5, y, 1, 5, '#8a4a22'); P.r(x + 2, y + 6, 1, 5, '#8a4a22'); P.r(x + 9, y + 6, 1, 5, '#8a4a22'); P.p(x + 1, y + 1, '#f0b07a'); }
+  function suBrick(P, x, y) { P.r(x, y, 12, 12, '#c87038'); P.r(x, y, 12, 1, '#eb9f64'); P.r(x, y + 6, 12, 1, '#e08e52'); P.r(x, y + 5, 12, 1, '#7a3e1c'); P.r(x, y + 11, 12, 1, '#7a3e1c'); P.r(x + 5, y, 1, 5, '#7a3e1c'); P.r(x + 2, y + 6, 1, 5, '#7a3e1c'); P.r(x + 9, y + 6, 1, 5, '#7a3e1c'); P.p(x + 1, y + 1, '#f8c28a'); P.p(x + 4, y + 7, '#f4b47c'); }
   function suPipe(P, x, top, h) { const w = SU.PW; x = Math.round(x); const y = Math.round(top);
     P.r(x + 1, y + 6, w - 2, h - 6, '#123a12'); P.r(x + 2, y + 6, w - 4, h - 6, '#3fae3a'); P.r(x + 4, y + 6, 3, h - 6, '#7fe06a'); P.r(x + w - 5, y + 6, 2, h - 6, '#1f7a1f');
     P.r(x - 1, y, w + 2, 7, '#123a12'); P.r(x, y + 1, w, 5, '#3fae3a'); P.r(x + 2, y + 1, 3, 5, '#8af07a'); P.r(x + w - 4, y + 1, 3, 5, '#1f7a1f'); }
