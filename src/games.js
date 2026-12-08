@@ -27,58 +27,53 @@ const MINI = (() => {
     bee: () => once('bee', () => SPX(16, 13, (a) => { a.ell(8.5, 7.5, 6.4, 4.6, IT, a.mat('bee', '#ffd23a')); }, (d) => { for (let y = 3; y < 12; y++) { d.pxk(7, y, '#2a1a10', 1 << 20); d.pxk(10, y, '#2a1a10', 1 << 20); } d.px(3, 6, '#2a1a10'); d.px(15, 8, '#2a1a10'); d.px(4, 6, '#ffffff'); })),
     bunch: () => once('bunch', () => { const b = ART.food('banana'), c = PX.canvas(24, 22), x = c.getContext('2d'); x.drawImage(b, 0, 4); x.drawImage(b, 8, 6); x.drawImage(b, 4, 0); return c; }),
     balloon: () => once('balloon', () => SPX(24, 29, (a) => { const m = a.mat('balloon', '#ef4d6a'); a.ell(12, 11.5, 10, 11, IT, m); a.poly([[10, 22], [14, 22], [12, 25.5]], IT, m); }, (d) => { d.px(7, 6, '#ffffff'); d.px(8, 5, '#ffffff'); d.px(7, 7, '#ffd0da'); d.px(9, 5, '#ffd0da'); })),
-    // Round 79: Обезьянка-цыпа — plush grey monkey with arms tucked into a fluffy bird-like oval body, tucked paws at back-bottom, NO wings, NO balloon
+    // Round 79/81: Обезьянка-цыпа — sleek smooth grey plush monkey in bird-oval pose, tucked paws at back-bottom, NO wings, NO balloon, minimal tidy fur
     tsypa: (mode) => once('tsypa_' + (mode || 'g'), () => {
       const flap = mode === 'flap', dead = mode === 'dead';
       const dy = flap ? -1 : 0;
       return SPX(44, 36, (a) => {
-        const fur = a.mat('tsF', '#8a848d', 1), furD = a.mat('tsFD', '#6c6670', 1), face = a.mat('tsM', '#b8a89c'), ear = a.mat('tsE', '#a49a96');
-        // Tucked little taupe paws/feet at back-bottom (just like the reference photos)
-        a.ell(9.5, 27.5 + dy, 4.4, 2.7, IT, face);
-        a.ell(13.5, 29.2 + dy, 3.8, 2.3, IT, face);
-        // Elongated fluffy oval bird-like monkey torso (arms tucked tightly inside, no wings)
-        a.ell(17.5, 21.0, 12.2, 7.8, IT, fur);
-        a.ell(14.5, 23.2, 8.8, 5.2, IT, furD);
-        // Shaggy fur tufts along back, chest & crown
-        a.ell(7.5, 19.5, 3.4, 2.8, IT, fur);
-        a.ell(11.0, 14.2, 4.0, 2.8, IT, fur);
-        a.ell(21.5, 26.8, 4.5, 2.4, IT, fur);
-        // Round shaggy monkey head meeting torso smoothly
-        a.ell(27.5, 12.6, 8.0, 7.5, IT, fur);
-        a.ell(24.8, 5.8, 4.2, 2.6, IT, fur);
-        a.ell(29.8, 6.2, 3.8, 2.4, IT, fur);
+        const fur = a.mat('tsF', '#8c8690'), furD = a.mat('tsFD', '#736d77'), face = a.mat('tsM', '#b8a89c'), ear = a.mat('tsE', '#9c9498');
+        // Tucked little taupe paws/feet neatly pressed at back-bottom
+        a.ell(10.0, 26.2 + dy, 3.8, 2.2, IT, face);
+        a.ell(13.8, 27.6 + dy, 3.4, 2.0, IT, face);
+        // Smooth, sleek oval bird-like monkey torso (arms tucked flat, NO wings, NO sheep-like wool bumps)
+        a.ell(18.0, 20.6, 11.2, 6.8, IT, fur);
+        a.ell(16.2, 22.8, 8.2, 4.2, IT, furD);
+        // Smooth round monkey head seamlessly meeting torso
+        a.ell(27.6, 13.0, 7.6, 7.2, IT, fur);
         // Small tucked grey ear on side of head
-        a.ell(22.2, 11.4, 2.7, 2.1, IT, ear);
+        a.ell(22.4, 12.0, 2.5, 2.0, IT, ear);
         // Upper face patch around eye & protruding light-taupe monkey muzzle
-        a.ell(31.8, 10.6, 4.4, 3.6, IT, face);
-        a.ell(34.2, 14.4, 5.4, 4.3, IT, face);
+        a.ell(31.8, 11.0, 4.2, 3.4, IT, face);
+        a.ell(34.2, 14.6, 5.2, 4.1, IT, face);
         // Cute plush protruding nose bump at tip of muzzle
-        a.ell(38.6, 13.0, 1.9, 1.5, IT, face);
+        a.ell(38.4, 13.4, 1.7, 1.3, IT, face);
       }, (d) => {
-        // Shaggy plush fur tuft pixels matching Abibyan's grey plush texture
-        const hi = '#b4aeb6', sh = '#58535a', ol = '#3b2433';
-        [[24, 4], [27, 4], [30, 5], [22, 6], [19, 13], [15, 14], [11, 15], [8, 17], [13, 18], [18, 19], [22, 21], [15, 22], [10, 21]].forEach(([x, y]) => d.px(x, y, hi));
-        [[12, 24], [16, 25], [20, 24], [9, 23], [14, 20], [19, 16], [25, 16], [22, 18], [7, 21]].forEach(([x, y]) => d.px(x, y, sh));
+        const ol = '#3b2433';
+        // Just 3 tiny tidy monkey-tuft pixels on crown (not sheep fleece!)
+        d.px(26, 5, '#a8a2ac'); d.px(28, 5, '#a8a2ac'); d.px(25, 6, '#736d77');
+        // Subtle ear inner shadow
+        d.px(22, 12, '#7c7478');
         // Glossy black round eye + white catchlight (wide when dead)
         if (dead) {
-          for (let y = 8; y <= 11; y++) for (let x = 31; x <= 34; x++) d.px(x, y, '#ffffff');
-          d.px(32, 9, '#161218'); d.px(33, 9, '#161218'); d.px(32, 10, '#161218'); d.px(33, 10, '#161218');
+          for (let y = 9; y <= 12; y++) for (let x = 31; x <= 34; x++) d.px(x, y, '#ffffff');
+          d.px(32, 10, '#161218'); d.px(33, 10, '#161218'); d.px(32, 11, '#161218'); d.px(33, 11, '#161218');
         } else {
-          for (let y = 8; y <= 10; y++) for (let x = 31; x <= 33; x++) d.px(x, y, '#161218');
-          d.px(32, 8, '#ffffff');
+          for (let y = 9; y <= 11; y++) for (let x = 31; x <= 33; x++) d.px(x, y, '#161218');
+          d.px(32, 9, '#ffffff');
         }
         // Nose shading
         d.px(39, 13, '#8c7c70'); d.px(38, 14, '#8c7c70');
-        // Wide monkey smile or open 'o' chirping beak-mouth on flap/talk/dead
+        // Wide monkey smile or open 'o' chirping mouth on flap/talk/dead
         if (flap || dead) {
           d.px(35, 16, ol); d.px(36, 16, ol); d.px(37, 16, ol);
           d.px(35, 17, '#c85a68'); d.px(36, 17, '#c85a68'); d.px(37, 17, ol);
           d.px(35, 18, ol); d.px(36, 18, ol);
         } else {
-          d.px(32, 15, ol); d.px(33, 16, ol); d.px(34, 16, ol); d.px(35, 16, ol); d.px(36, 16, ol); d.px(37, 15, ol);
+          d.px(32, 16, ol); d.px(33, 17, ol); d.px(34, 17, ol); d.px(35, 17, ol); d.px(36, 17, ol); d.px(37, 16, ol);
         }
         // Subtle toe crease on tucked feet
-        d.px(10, 28 + dy, '#8c7c70'); d.px(14, 29 + dy, '#8c7c70');
+        d.px(10, 27 + dy, '#8c7c70'); d.px(14, 28 + dy, '#8c7c70');
       });
     }),
     drum: (i, lit) => once('drum' + i + (lit ? 'L' : ''), () => { const cols = ['#e0483e', '#f0b830', '#4fb04a', '#3f86d8']; const c = lit ? PX.shade(cols[i], 1.25) : cols[i];
@@ -145,7 +140,7 @@ const MINI = (() => {
     heal() { if (!st) return; if (st.hearts < st.maxH) { st.hearts++; snd('happy'); sync(); } },
     bonus(n, x, y) { if (!st) return; st.coins += n; snd('coin'); if (x !== undefined) flt(x, y, '+' + n, UI.I('coin')); sync(); },
     prog(v) { if (!st) return; st.prog = clamp(v, 0, 1); sync(); },
-    over() { if (!st || st.over) return; st.over = true; st.overT = 1.3; snd('fail'); if (G.onOver) G.onOver(); },
+    over() { if (!st || st.over) return; st.over = true; st.overT = 1.3; snd('fail'); if (G && G.onOver) G.onOver(); },
     get level() { return st ? st.level : 1; }, get hearts() { return st ? st.hearts : 0; }, get over_() { return st && st.over; },
     // duels: points for 'me' | 'fr'; first to d.first wins
     duelPts(who, n) { if (!st || st.over || !st.duel) return; st.duel[who] += n; sync(); if (st.duel.first && st.duel[who] >= st.duel.first) api.duelEnd(who === 'me'); },
@@ -529,7 +524,7 @@ const MINI = (() => {
     const g = {
       snapY: 120,
       init(L) { m = { y: 148, vy: 0, flap: 0, x: BX }; cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 5; sayCD = rnd(1.8, 3.2); talkT = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
-      demo() { started = true; cols.push(mkCol(130, 154, 88)); },
+      demo() { started = true; m.y = 182; m.vy = -195; m.flap = 0.2; cols.push(mkCol(148, 160, 88)); },
       update(dt) {
         const L = api.level, f = GAME.fat();
         if (!started) { m.y = 148 + Math.sin(gT * 3) * 4; return; }
