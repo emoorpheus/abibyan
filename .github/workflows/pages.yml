@@ -1,9 +1,8 @@
 name: Deploy GitHub Pages
 
 on:
-  # Uncomment after switching GitHub Settings → Pages → Source to "GitHub Actions":
-  # push:
-  #   branches: ["main"]
+  push:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
