@@ -1,8 +1,9 @@
 name: Deploy GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
+  # Uncomment after switching GitHub Settings → Pages → Source to "GitHub Actions":
+  # push:
+  #   branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -23,12 +24,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Stage static site files only
+        run: |
+          mkdir -p _site
+          for f in index.html test.html fresh.html voice1.txt voice2.txt sw.js manifest.webmanifest .nojekyll \
+                   icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png \
+                   ticket_clean.png ticket_preview.png abibyan-ticket.pdf abibyan-card*; do
+            [ -e "$f" ] && cp "$f" _site/
+          done
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload dist/site artifact
+      - name: Upload _site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "dist/site"
+          path: "_site"
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
