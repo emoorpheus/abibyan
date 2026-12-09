@@ -1,7 +1,7 @@
 // Round 19: the speed & weight probe. node tools/perf.js [tag] [file=index.html] → test/look/r19_perf_<tag>.json + a summary.
 // Cold start of the real build (fresh profile, no save) at CPU ×1 and ×4 (a mid phone): parse+run time until the first game frame,
 // long tasks, JS heap after GC; then 4 s at home and 4 s of «Крыши»: main-thread busy %, frame p95 and the frames over 25 ms.
-const { chromium } = require('/vercel/sandbox/node_modules/playwright');
+const pw = require('../test/lib/pw');
 const fs = require('fs'), path = require('path');
 const tag = process.argv[2] || 'now', file = process.argv[3] || 'index.html', ROOT = path.join(__dirname, '..');
 const sizeOf = (p) => { try { return fs.statSync(p).size; } catch (e) { return 0; } };
@@ -9,7 +9,7 @@ const dirSize = (d) => { let n = 0; try { for (const f of fs.readdirSync(d)) { c
 const INIT = `(() => { window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) { }
   (function f() { if (window.__game && window.__game.APP && !window.__ready) window.__ready = performance.now(); else if (!window.__ready) requestAnimationFrame(f); })(); })();`;
 async function run(cpu) {
-  const browser = await chromium.launch({ executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'] });
+  const browser = await pw.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable'); if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });

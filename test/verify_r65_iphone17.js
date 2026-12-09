@@ -1,14 +1,14 @@
-const { chromium } = require('playwright');
+const pw = require('./lib/pw');
 const path = require('path');
 const assert = require('assert');
+const SHOTS_DIR = pw.shotsDir();
 
 // Real iPhone 17 (6.3") profile: 402x874 CSS px, 3x DPR (1206x2622 px),
 // Dynamic Island + Status Bar safe-area-top = 62px, Home Indicator safe-area-bottom = 34px.
 (async () => {
   console.log('=== STARTING ROUND 65 iPHONE 17 ADAPTATION & CEILING VERIFICATION ===');
 
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
@@ -265,16 +265,16 @@ const assert = require('assert');
   for (const rm of ['zal', 'kitchen', 'hall', 'bath', 'balcony']) {
     await page.evaluate((id) => HOME.goTo(id, true), rm);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r65_iphone17_${rm}.png` });
+    await page.screenshot({ path: path.join(SHOTS_DIR, `r65_iphone17_${rm}.png`) });
   }
   await page.evaluate(() => { HOME.goTo('kitchen', true); UI.openGrow(); });
   await page.waitForTimeout(450);
-  await page.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r65_iphone17_grow_sheet.png' });
+  await page.screenshot({ path: path.join(SHOTS_DIR, 'r65_iphone17_grow_sheet.png') });
   await page.evaluate(() => UI.closeSheet());
   for (const gid of ['stack', 'race', 'roofs']) {
     await page.evaluate((id) => MINI.start(id, 1), gid);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r65_iphone17_${gid}.png` });
+    await page.screenshot({ path: path.join(SHOTS_DIR, `r65_iphone17_${gid}.png`) });
     await page.evaluate(() => MINI.home());
   }
 

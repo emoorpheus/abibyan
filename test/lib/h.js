@@ -1,11 +1,11 @@
 // shared Playwright helpers for the round tests (rebuilt in Round 8 after the R6/R7 tests were lost)
-const { chromium } = require('/vercel/sandbox/node_modules/playwright');
+const pw = require('./pw');
 const fs = require('fs');
 const DIST = require('path').join(__dirname, '..', '..', 'dist'); // Round 28: the build next to this checkout (it was /data/game/dist, master's, from any worktree)
 let fails = 0, passes = 0;
 function ok(a, b, info) { let cond = a, msg = b; if (typeof a === 'string' && typeof b !== 'string') { msg = a; cond = b; } if (cond) { passes++; console.log('PASS ' + msg); } else { fails++; console.log('FAIL ' + msg + (info !== undefined ? '  ← ' + JSON.stringify(info).slice(0, 400) : '')); } }
 async function open(opts = {}) {
-  const browser = await chromium.launch({ executablePath: '/usr/local/bin/chromium', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', ...(opts.args || [])] });
+  const browser = await pw.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', ...(opts.args || [])] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errs = []; page.on('pageerror', e => errs.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   if (opts.hour !== undefined) await page.clock.setFixedTime(new Date(2026, 10, 4, opts.hour, 0));

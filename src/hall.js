@@ -344,16 +344,16 @@ const HALL = (() => {
 
   // Round 6 D: the mirror shows him — a smaller, flipped copy behind the glass (the same pose, a little bluish), only the moving glint (me.shine) stays on top;
   // st.me = { e: his sprite composed at ~0.6 size, x, jy, k: 0..1 how much of him the mirror catches, shine: 0..1 a glint sweeping down }
-  const GLASS = [MIRROR[0] + 2, MIRROR[1] + 11, MIRROR[2] - 4, MIRROR[3] - 13]; let rc = null;
+  const GLASS = [MIRROR[0] + 2, MIRROR[1] + 11, MIRROR[2] - 4, MIRROR[3] - 13]; let rc = null, rGrad = null, rGradH = 0;
   function reflect(ctx, P, me) {
     if (!me || !me.e || !(me.k > 0)) return;
     const [gx, gy, gw, gh] = GLASS, e = me.e, W = e.w, Hh = e.h;
-    if (!rc) rc = document.createElement('canvas'); if (rc.width !== W || rc.height !== Hh) { rc.width = W; rc.height = Hh; }
+    if (!rc) rc = document.createElement('canvas'); if (rc.width !== W || rc.height !== Hh) { rc.width = W; rc.height = Hh; rGrad = null; }
     const r = rc.getContext('2d'); r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.globalAlpha = 1; r.clearRect(0, 0, W, Hh); r.imageSmoothingEnabled = false;
     r.setTransform(-1, 0, 0, 1, W, 0); r.drawImage(e.cv, 0, 0); r.setTransform(1, 0, 0, 1, 0, 0);
     // a soft glass tint (top-down gradient, fading out) instead of a flat grey wash — he stays clean, just a touch cooler
-    { const gr = r.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, 'rgba(214,232,240,0.22)'); gr.addColorStop(0.55, 'rgba(214,232,240,0.08)'); gr.addColorStop(1, 'rgba(214,232,240,0)');
-      r.globalCompositeOperation = 'source-atop'; r.fillStyle = gr; r.fillRect(0, 0, W, Hh); r.globalCompositeOperation = 'source-over'; }
+    { if (!rGrad || rGradH !== Hh) { rGrad = r.createLinearGradient(0, 0, 0, Hh); rGrad.addColorStop(0, 'rgba(214,232,240,0.22)'); rGrad.addColorStop(0.55, 'rgba(214,232,240,0.08)'); rGrad.addColorStop(1, 'rgba(214,232,240,0)'); rGradH = Hh; }
+      r.globalCompositeOperation = 'source-atop'; r.fillStyle = rGrad; r.fillRect(0, 0, W, Hh); r.globalCompositeOperation = 'source-over'; }
     const cx = Math.round(gx + gw / 2 - 1 + Math.min(0, (me.x - 80) * 0.25)), fy = gy + gh - 3 + Math.round((me.jy || 0) * 0.6);
     ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip(); ctx.imageSmoothingEnabled = false;
     const mx = MIRROR[0], my = MIRROR[1]; // the static glare streaks of the glass go UNDER him now, so they no longer cross his face

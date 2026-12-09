@@ -363,7 +363,9 @@ const HOME = (() => {
     for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     if (trans) { trans.t += dt; if (trans.t >= trans.dur) trans = null; }
     const shopHome = preview && UI.sheetKind === 'shop' && UI.sheetTab === 'home';
-    const target = preview ? Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : 106) - APP.lay.cb) : 0; camY += (target - camY) * Math.min(1, dt * 10); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
+    const curCv = typeof cv !== 'undefined' ? cv : null, curH = (curCv && curCv.height) || RH;
+    const wardCam = Math.max(106, Math.round(mk.y + topY() - (curH - 176 - 10)));
+    const target = preview ? Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : wardCam) - APP.lay.cb) : 0; camY += (target - camY) * Math.min(1, dt * 10); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
     if (mk.jy < 0 || mk.vy !== 0) { mk.vy += 900 * dt; mk.jy += mk.vy * dt; if (mk.jy >= 0) { mk.jy = 0; mk.vy = 0; } }
     tailPh += dt * ((mk.act && mk.act.def.fast) ? 6 : s.sleeping ? 0.6 : GAME.mood() > 70 ? 2.4 : 1.4);
     mk.blinkT -= dt; if (mk.blinkT <= 0) { mk.blink = 0.13; mk.blinkT = rnd(2.2, 5.5); if (Math.random() < 0.18) later(0.28, () => { mk.blink = 0.12; }); } if (mk.blink > 0) mk.blink -= dt;

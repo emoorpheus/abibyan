@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const pw = require('./lib/pw');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -8,8 +8,7 @@ const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SITE_DIR = path.join(ROOT, 'dist', 'site');
-const SCRATCH = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/scratch';
-const CHROMIUM_BIN = '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+const SCRATCH = pw.shotsDir();
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 
@@ -30,7 +29,7 @@ function startServer() {
 (async () => {
   console.log('=== STARTING ROUND 74 VERIFICATION (Vacuum, MiniPC, Offtopic Lines, Super Nerf, Diet Tea, Fridge Mouse) ===');
   const { srv, url } = await startServer();
-  const browser = await chromium.launch({ executablePath: CHROMIUM_BIN, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   let passed = 0, failed = 0;
 

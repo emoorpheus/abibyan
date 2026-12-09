@@ -1,11 +1,10 @@
-const { chromium } = require('playwright');
+const pw = require('./lib/pw');
 const path = require('path');
 const assert = require('assert');
 
 (async () => {
   console.log('=== STARTING ROUND 59 VERIFICATION: BANANA CATCH & LOUPE DEFENSE ===');
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     args: ['--no-sandbox']
   });
 
@@ -57,7 +56,7 @@ const assert = require('assert');
   assert(leftX <= 7, `Monkey must reach left edge (<= 7), got ${leftX}`);
 
   // Screenshot left edge
-  const artifactDir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
+  const artifactDir = pw.shotsDir();
   await page.screenshot({ path: path.join(artifactDir, 'r59_catch_left_edge.png') });
   console.log('Saved left edge screenshot -> r59_catch_left_edge.png');
 

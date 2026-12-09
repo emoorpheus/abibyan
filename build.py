@@ -1,5 +1,5 @@
-import re, base64, pathlib, json, hashlib, shutil, zipfile
-APP_VER = 84
+import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
+APP_VER = 85
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -170,8 +170,7 @@ if _txt or _img:
     if not _ph: sys.exit('build.py: есть записки, но нет фразы — впиши «вопрос: …» и «ответ: …» в %s (файл вне репозитория, chmod 600)' % secret_box.phrase_path())
     _seal = dict(secret_box.seal({'t': _txt, 'i': _img}, _ph), n=sorted(k for k in _txt if k != 'final'), fin='final' in _txt)
 assert js.count('/*DASHA_SEAL*/null') == 1; js = js.replace('/*DASHA_SEAL*/null', json.dumps(_seal, ensure_ascii=False).replace('</', '<\\/'), 1)
-_ticket_file = next((p for p in [dist / 'ticket_clean.png', root / 'ticket_clean.png', dist / 'ticket_preview.png', root / 'ticket_preview.png'] if p.exists()), None)
-_ticket_b64 = ('data:image/png;base64,' + base64.b64encode(_ticket_file.read_bytes()).decode('ascii')) if _ticket_file else None
+subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
 print('secrets: %d texts%s, %d pictures%s' % (len([k for k in _txt if k != 'final']), ' + the final note' if 'final' in _txt else '', len(_img), ' — locked with her phrase (question: «%s»)' % _seal['q'] if _seal else ''))
 # Round 19: the voice bank (src/speech.js + src/voice_rec.js) as plain text after the first frame — group 1: lines, reactions, his
 # recordings; group 2: words, syllables. '@section' then 'key\tbase64\tnumber…' (a reaction: one line per variant). Blocks ≤ 256 KB.
@@ -220,6 +219,9 @@ html = f'''<!doctype html>
 <script>
 // when hosted on a website: installable app (manifest + offline cache); skipped for a local file
 function pwa() {{
+  if (location.search.indexOf('_t=') !== -1 && window.history && history.replaceState) {{
+    try {{ history.replaceState(null, '', location.pathname + location.hash); }} catch (e) {{}}
+  }}
   var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
   var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icon-192.png'; document.head.appendChild(i);
   if ('serviceWorker' in navigator) {{
@@ -239,12 +241,10 @@ if (/^https?:$/.test(location.protocol)) {{
 }}
 </script></body></html>'''
 ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
-preloads = f'<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n<link rel="preload" href="voice2.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
+preloads = f'<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
 html_site = html.replace('</head>', preloads + '</head>', 1)
 html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1/voice2.txt; ticket_clean.png loaded lazily
 assert "ABI_VOICE = 'files'" in html_site
-if _ticket_b64 and '/*TICKET_IMG*/null' in html:
-    html = html.replace('/*TICKET_IMG*/null', json.dumps(_ticket_b64), 1)
 html = html.replace('</script></body></html>', '</script>\n' + vblocks + '</body></html>', 1); assert 'class="vb"' in html
 (root / 'dist').mkdir(exist_ok=True)  # Round 26: a fresh clone (or a copy of the repo) has no dist/ yet
 out = root / 'dist' / 'index.html'; out.write_text(html); (root / 'dist' / 'abibyan.html').write_text(html)  # the one-file game to send (r22: never a stale copy)
@@ -273,20 +273,10 @@ def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_to
         '</button>'
     )
     h = h.replace('<div id="ui"></div>', '<div id="ui"></div>' + test_btn, 1)
-    kill_cache = """(function() {
-      window.ABI_REV = 'v36_' + Date.now();
-      if (location.protocol.indexOf('http') === 0 && 'serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
-        navigator.serviceWorker.getRegistrations().then(function(regs) {
-          for (var i = 0; i < regs.length; i++) regs[i].unregister();
-        }).catch(function() {});
-      }
-      if (location.protocol.indexOf('http') === 0 && 'caches' in window) {
-        caches.keys().then(function(ks) {
-          for (var i = 0; i < ks.length; i++) caches.delete(ks[i]);
-        }).catch(function() {});
-      }
+    test_boot = """(function() {
+      window.ABI_REV = 'v36_test_' + Date.now();
     })();"""
-    h = h.replace('<script>\n', f'<script>window.ABI_TEST = {cfg_json};\n' + SHIFT + '\n' + kill_cache + '</script>\n<script>\n', 1)
+    h = h.replace('<script>\n', f'<script>window.ABI_TEST = {cfg_json};\n' + SHIFT + '\n' + test_boot + '</script>\n<script>\n', 1)
     h = re.sub(r"navigator\.serviceWorker\.register\([^)]+\)", "// test build: no sw", h)
     h = re.sub(r'<link rel="preload" href="voice[12]\.txt[^"]*"[^>]*>\n?', '', h)
     assert 'window.ABI_TEST = ' in h and title in h and 'T.shifted = true' in h and 'serviceWorker.register' not in h
@@ -304,10 +294,6 @@ site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkd
 (site / 'voice1.txt').write_text('\n'.join(V1)); (site / 'voice2.txt').write_text('\n'.join(V2))
 icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 for n in icons: shutil.copy(root / 'assets' / 'icons' / n, site / n)
-for tf in ['abibyan-ticket.pdf', 'ticket_preview.png', 'ticket_clean.png']:
-    if (root / tf).exists(): shutil.copy(root / tf, site / tf)
-for cf in dist.glob('abibyan-card*'):
-    if not cf.is_dir(): shutil.copy(cf, site / cf.name)
 manifest = {
   'name': 'Мой Абибян', 'short_name': 'Абибян', 'description': 'Плюшевый тамагочи: корми, мой, играй и наряжай обезьянку.',
   'lang': 'ru', 'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
@@ -315,7 +301,6 @@ manifest = {
   'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
             {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
 voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdigest()[:10]
 sw = '''const CACHE = 'abibyan-v%d-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
@@ -323,8 +308,10 @@ const CORE = ['./', './index.html', './manifest.webmanifest', %s];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
-  const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  if (r.url.includes('voice1.txt') || r.url.includes('voice2.txt')) {
+  const r = e.request; const u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.endsWith('/test.html') || u.pathname.endsWith('/fresh.html')) return;
+  if (u.pathname.endsWith('/voice1.txt') || u.pathname.endsWith('/voice2.txt')) {
     e.respondWith(
       caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
@@ -336,10 +323,17 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  const isHtml = r.mode === 'navigate' || r.url.endsWith('index.html') || r.url.endsWith('/') || (r.headers.get('accept') && r.headers.get('accept').includes('text/html'));
+  const isHtml = r.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/') || !!(r.headers.get('accept') && r.headers.get('accept').includes('text/html'));
   const req = isHtml ? new Request(r.url, { cache: 'no-cache' }) : r;
   e.respondWith(fetch(req).then((res) => {
-    if (res && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy).catch(() => {})); }
+    if (res && res.status === 200) {
+      const copy = res.clone();
+      const copyIdx = isHtml ? res.clone() : null;
+      caches.open(CACHE).then((c) => {
+        c.put(r, copy).catch(() => {});
+        if (copyIdx) c.put('./index.html', copyIdx).catch(() => {});
+      });
+    }
     return res;
   }).catch(() => caches.match(r, { ignoreSearch: true }).then((c) => c || (isHtml ? caches.match('./index.html') : null) || new Response('', { status: 503 }))));
 });

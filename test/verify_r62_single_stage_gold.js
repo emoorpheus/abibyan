@@ -1,11 +1,10 @@
-const { chromium } = require('playwright');
+const pw = require('./lib/pw');
 const path = require('path');
 const assert = require('assert');
 
 (async () => {
   console.log('=== STARTING ROUND 62 VERIFICATION: SINGLE-STAGE ACHIEVEMENTS SET TO GOLD ===');
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     args: ['--no-sandbox']
   });
 
@@ -116,7 +115,7 @@ const assert = require('assert');
   assert(explorerCard && explorerCard.badgeText === 'Золото' && explorerCard.isGold, 'Всё потрогал must be Золото');
   assert(lvlCard && lvlCard.badgeText === 'Бронза' && lvlCard.isBronze, 'Бронзовый примат must be Бронза');
 
-  const artifactDir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
+  const artifactDir = pw.shotsDir();
   await page.screenshot({ path: path.join(artifactDir, 'r62_single_stage_gold_achievements.png') });
 
   console.log('\n--- TEST 3: Settings Version Check ---');

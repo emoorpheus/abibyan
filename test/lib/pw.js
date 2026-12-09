@@ -7,6 +7,7 @@ function resolvePlaywright() {
   const candidates = [
     process.env.PLAYWRIGHT_PATH,
     'playwright',
+    path.join(os.homedir(), '.cache/abibyan-pw/node_modules/playwright'),
     path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'),
   ].filter(Boolean);
   for (const c of candidates) {
@@ -46,11 +47,19 @@ function resolveChromium() {
 async function launch(opts = {}) {
   const pw = resolvePlaywright();
   const executablePath = opts.executablePath || resolveChromium();
+  const args = ['--no-sandbox', ...(opts.args || [])];
   return pw.chromium.launch({
     headless: true,
     ...(executablePath ? { executablePath } : {}),
     ...opts,
+    args,
   });
 }
 
-module.exports = { resolvePlaywright, resolveChromium, launch };
+function shotsDir(sub = '') {
+  const dir = path.join(__dirname, '..', 'shots', sub);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+module.exports = { resolvePlaywright, resolveChromium, launch, shotsDir };

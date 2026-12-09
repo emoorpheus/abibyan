@@ -87,7 +87,7 @@ const GAME = (() => {
   const HALL10 = { art_painting: 70, art_carpet: 160, plant: 60 };
   function ownAll() { const it = S.home.items; for (const id of DATA.BOUGHT9) { const D = DATA.DECOR[id]; if (!D) continue; S.owned[id] = 1; it[D.key] = D.v; } it.vacuum = 'basic'; it.linux = 'tvbox'; }
   // the house became the real flat: new room ids; wallpapers, floors, sofas, pool and grill are refunded; plasma owners get the TCL
-  const ROOM_OF = { living: 'hall', yard: 'balcony', bed: 'zal' }, GONE = ['sofa', 'pool', 'grill'];
+  const ROOM_OF = { living: 'hall', yard: 'balcony', bed: 'zal' }, GONE = ['sofa', 'pool', 'grill', 'cactus', 'clock', 'disco', 'poster', 'nightlight', 'garland', 'fern'];
   const TV_OF = { plasma: 'tcl', big: 'digma', crt: 'none' }; // the 3-step TVs became 5 real models; the start has no TV at all (the old CRT is gone)
   const REFUND = { wall_banana: 90, wall_hearts: 100, wall_plaid: 110, wall_jungle: 120, wall_sovok: 150, wall_space: 180, floor_lino: 80, floor_checker: 90, floor_parquet: 100, floor_carpet: 120, sofa_leather: 220, sofa_banana: 300, pool: 220, grill: 260 };
   function flat() {
@@ -130,7 +130,7 @@ const GAME = (() => {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
     if (raw) { try { fromSave(JSON.parse(raw)); } catch (e) { console.error('Bad save JSON', e); } }
-    migrate(); tasksRoll(); if (TEST && TEST.coins && !(S.coins >= TEST.coins)) S.coins = TEST.coins; if (TEST && TEST.top) testTop(); return S;
+    migrate(); clampClock(); checkTreeGrow(); tasksRoll(); if (TEST && TEST.coins && !(S.coins >= TEST.coins)) S.coins = TEST.coins; if (TEST && TEST.top) testTop(); return S;
   }
   // Round 15b #1: the test build — the top level any shop item asks for and the last growth stage («Легенда»), so everything is unlocked
   function testTop() {
@@ -149,10 +149,21 @@ const GAME = (() => {
     const m = String(code || '').replace(/\s+/g, '').match(/^(?:ABIBYAN1|MARTYN1):([A-Za-z0-9+/=]+)$/); if (!m) return false;
     let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return false; }
     if (!isPlainObj(o) || !Number.isFinite(o.coins) || o.coins < 0 || !Number.isFinite(o.kg) || o.kg <= 0 || !isPlainObj(o.st)) return false;
-    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
+    for (const k of ['food', 'fun', 'energy', 'clean']) { if (o.st[k] !== undefined && !Number.isFinite(o.st[k])) return false; }
+    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'clothDirt']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
+    if (o.home && o.home.items !== undefined && !isPlainObj(o.home.items)) return false;
+    if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
     if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
     if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
-    fromSave(o); migrate(); tasksRoll(); S.last = Date.now(); saveT = 0; save(true); return storageOK;
+    if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
+    if (o.name !== undefined && typeof o.name !== 'string') return false;
+    const prev = S;
+    try {
+      fromSave(o);
+      for (const k of ['food', 'fun', 'energy', 'clean']) S.st[k] = clamp(Number.isFinite(S.st[k]) ? S.st[k] : 75);
+      S.name = String(S.name || 'Абибян').trim().slice(0, 14) || 'Абибян';
+      migrate(); clampClock(); checkTreeGrow(); tasksRoll(); S.last = Date.now(); saveT = 0; save(true); return storageOK;
+    } catch (e) { S = prev; return false; }
   }
   function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
   const on = (fn) => listeners.push(fn); function emit(ev, a) { for (const fn of listeners) try { fn(ev, a); } catch (e) { console.error(e); } }
@@ -207,7 +218,7 @@ const GAME = (() => {
   function simulate(dtSec, offline) {
     const h = dtSec / 3600, cAvg = wornDirtAvg();
     for (const k in RATE) {
-      let r = RATE[k]; if (k === 'energy' && S.sleeping) r = offline ? -26 : 0; if (k === 'fun' && S.sleeping) r *= 0.3; if (k === 'food' && S.sleeping) r *= 0.5;
+      let r = RATE[k]; if (k === 'energy' && S.sleeping) r = offline ? -55 : 0; if (k === 'fun' && S.sleeping) r *= 0.3; if (k === 'food' && S.sleeping) r *= 0.5;
       if (k === 'clean' && cAvg > 0.12) r *= 1 + 0.45 * cAvg;
       let v = S.st[k] - r * h; if (offline) v = Math.max(Math.min(S.st[k], 12), v); S.st[k] = clamp(v);
     }
@@ -230,7 +241,29 @@ const GAME = (() => {
     const maxN = treeMax();
     const per = (Date.now() < S.tree.water ? 35 : 60) * 60e3; while (S.tree.n < maxN && Date.now() - S.tree.t > per) { S.tree.n++; S.tree.t += per; } if (S.tree.n >= maxN) S.tree.t = Date.now();
   }
+  function clampClock() {
+    const n = Date.now();
+    if (S.last > n) S.last = n;
+    if (S.tree) {
+      if (S.tree.t > n) S.tree.t = n;
+      if (S.tree.water > n + 2 * 3600e3) S.tree.water = n + 2 * 3600e3;
+    }
+    if (S.nextWant > n + 15 * 60e3) S.nextWant = n + 90e3;
+    if (S.want && S.want.until > n + 15 * 60e3) S.want.until = n + 10 * 60e3;
+    if (S.friends) {
+      if (S.friends.visitAt > n) S.friends.visitAt = n;
+      if (S.friends.partyAt > n) S.friends.partyAt = n;
+      for (const id of DATA.FIDS) {
+        const f = S.friends[id];
+        if (!f || typeof f !== 'object') continue;
+        if (f.mdAt > n) f.mdAt = n;
+        const maxCd = ((DATA.FRIENDS[id] && DATA.FRIENDS[id].sp && DATA.FRIENDS[id].sp.cd) || 3600) * 1000;
+        if (f.cd > n + maxCd) f.cd = n + maxCd;
+      }
+    }
+  }
   function catchUp() {
+    clampClock();
     const dt = Math.min(7 * 86400, Math.max(0, (Date.now() - S.last) / 1000)); if (dt > 5) simulate(dt, true);
     if (S.sleeping && dt > 30) { S.stats.slept += Math.min(dt, 12 * 3600); care(Math.min(15, dt / 60), 'sleep'); }
     return dt;
@@ -238,7 +271,7 @@ const GAME = (() => {
   // ---- economy ----
   function addCoins(n, why) { if (n <= 0) return; S.coins += n; S.totalCoins += n; emit('coins', { n, why }); checkAch(); save(); }
   function spend(n) { if (S.coins < n) return false; S.coins -= n; emit('coins', { n: -n }); save(); return true; }
-  function addXP(n) { S.xp += n; let up = false; while (S.xp >= DATA.xpNeed(S.lvl)) { S.xp -= DATA.xpNeed(S.lvl); S.lvl++; up = true; S.coins += 10; S.totalCoins += 10; } if (up) emit('levelup', S.lvl); emit('xp'); save(); }
+  function addXP(n) { S.xp += n; let up = false; while (S.xp >= DATA.xpNeed(S.lvl)) { S.xp -= DATA.xpNeed(S.lvl); S.lvl++; up = true; S.coins += 10; S.totalCoins += 10; } if (up) { emit('levelup', S.lvl); checkAch(); } emit('xp'); save(); }
   function stat(k, d) { S.st[k] = clamp(S.st[k] + d); emit('stat', k); }
   const ageDef = () => DATA.AGES[S.grow.stage] || DATA.AGES[0], little = () => (S.grow.stage | 0) < DATA.AGE.teen, kgK = () => ageDef().kg, adult = () => S.grow.stage >= DATA.AGE.adult;
   const form = () => DATA.stage(S.kg, kgK()), isSkuf = () => fat() >= DATA.SKUF, skufKg = () => DATA.skufKg(kgK());
@@ -252,7 +285,7 @@ const GAME = (() => {
     if (cap !== undefined) { const used = G.src[src] || 0; n = Math.min(n, cap - used); if (n <= 0) return 0; G.src[src] = used + n; }
     n = Math.min(n, DATA.GROW.cap - G.today); if (n <= 0) { if (!G.capped) { G.capped = 1; emit('careCap'); } return 0; }
     const before = G.today; G.today += n; G.pts += n;
-    if (before < DATA.GROW.dayMin && G.today >= DATA.GROW.dayMin) { G.days++; emit('careDay', G.days); }
+    if (before < DATA.GROW.dayMin && G.today >= DATA.GROW.dayMin) { G.days++; checkTreeGrow(); emit('careDay', G.days); }
     emit('care', n); checkGrow(); return n;
   }
   function nextAge() { return DATA.AGES[S.grow.stage + 1] || null; }
@@ -323,7 +356,8 @@ const GAME = (() => {
   function placed(id) { if (DATA.UPGRADES[id]) return hasUp(id); const D = DATA.DECOR[id]; if (!D) return false; return S.home.items[D.key] === D.v; }
   // ---- games ----
   function gameReward(gid, levelsDone, coins, lastLevel) {
-    S.best[gid] = Math.max(S.best[gid] || 0, lastLevel); S.stats.games++; S.stats.levels += levelsDone;
+    if (levelsDone > 0 && lastLevel > 0) S.best[gid] = Math.max(S.best[gid] || 0, lastLevel);
+    S.stats.games++; S.stats.levels += levelsDone;
     stat('fun', 4 * levelsDone + 3); stat('energy', -5 * levelsDone - 3); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
     if (levelsDone > 0) soilWorn(11 * levelsDone);
     if (gid === 'gym') setKg(S.kg - 0.15 * levelsDone);
@@ -427,19 +461,21 @@ const GAME = (() => {
   function treeMax() { const s = treeStage(); return s >= 4 ? 3 : s >= 2 ? 2 : 1; }
   function checkTreeGrow() {
     if (!S || !S.tree) return false;
-    const cur = treeStage();
-    if (cur >= 4) return false;
     const days = (S.grow && S.grow.days) || 0;
     const xp = (S.tree && S.tree.xp) || 0;
     const reqDays = [2, 5, 9, 15];
     const reqXp = [3, 8, 14, 22];
-    if (days >= reqDays[cur] || xp >= reqXp[cur]) {
-      S.tree.stage = cur + 1;
+    let grew = false, cur = treeStage();
+    while (cur < 4 && (days >= reqDays[cur] || xp >= reqXp[cur])) {
+      cur++;
+      S.tree.stage = cur;
+      grew = true;
+    }
+    if (grew) {
       save(true);
       emit('treeGrow', S.tree.stage);
-      return true;
     }
-    return false;
+    return grew;
   }
   function harvest() {
     if (S.tree.n <= 0) return false;

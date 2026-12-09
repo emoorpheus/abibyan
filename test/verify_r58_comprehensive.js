@@ -1,12 +1,12 @@
-const { chromium } = require('playwright');
+const pw = require('./lib/pw');
 const path = require('path');
 const assert = require('assert');
+const SHOTS_DIR = pw.shotsDir();
 
 (async () => {
   console.log('=== STARTING COMPREHENSIVE QA & BUG TESTING SUITE (ROUND 58) ===');
 
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
   });
@@ -125,7 +125,7 @@ const assert = require('assert');
   assert(kitchenPixelCheck.topAvg.r < 170, 'Top ceiling must be shaded by lamp off overlay (<170), got ' + kitchenPixelCheck.topAvg.r);
   assert(Math.abs(kitchenPixelCheck.botAvg.r - kitchenPixelCheck.topAvg.r) < 35, 'Bottom floor tone must match top ceiling tone without harsh color boundary');
 
-  const kitchenDarkShot = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r58_kitchen_dark_uniform.png';
+  const kitchenDarkShot = path.join(SHOTS_DIR, 'r58_kitchen_dark_uniform.png');
   await page.screenshot({ path: kitchenDarkShot });
   console.log('Saved kitchen dark screenshot to:', kitchenDarkShot);
 
@@ -150,7 +150,7 @@ const assert = require('assert');
       H.goTo(rm);
     }, r);
     await page.waitForTimeout(400);
-    const shotPath = `/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r58_${r}_lowered_ceiling.png`;
+    const shotPath = path.join(SHOTS_DIR, `r58_${r}_lowered_ceiling.png`);
     await page.screenshot({ path: shotPath });
     console.log(`Room [${r}] rendered clean -> ${shotPath}`);
   }
@@ -221,7 +221,7 @@ const assert = require('assert');
     assert.strictEqual(mgResult.cvH, 391, 'Mini-game canvas height must be 391');
 
     await page.waitForTimeout(300);
-    const mgShot = `/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r58_minigame_${gid}_fullscreen.png`;
+    const mgShot = path.join(SHOTS_DIR, `r58_minigame_${gid}_fullscreen.png`);
     await page.screenshot({ path: mgShot });
 
     // Exit back home

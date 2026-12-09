@@ -21,7 +21,7 @@ const DATA = (() => {
     energy: { name: 'Энергетик', price: 15, food: 2, kg: 0.05, energy: 50, lvl: 3, age: 'teen', special: 1, desc: '+50 энергии.' },
     tea: { name: 'Диет-чай', price: 22, food: 2, kg: -1, lvl: 1, special: 1, desc: 'Волшебный: −1 кг.' },
     potion: { name: 'Зелье радости', price: 20, food: 0, kg: 0, fun: 40, lvl: 5, special: 1, desc: '+40 веселья.' },
-    fertilizer: { name: 'Удобрение', price: 18, lvl: 2, special: 1, nonfood: 1, desc: 'Дерево сразу даст 3 банана. Используй во дворе.' },
+    fertilizer: { name: 'Удобрение', price: 8, lvl: 2, special: 1, nonfood: 1, desc: 'Пальма сразу созреет и ускорит рост на 2 ч. Используй на балконе.' },
   };
   const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'energy', 'fertilizer', 'potion', 'tea'];
   const SLOTS = { hat: 'Шапки', glasses: 'Очки', top: 'Верх', bottom: 'Низ', neck: 'Шея', feet: 'Обувь' };
@@ -92,25 +92,18 @@ const DATA = (() => {
   // decor: kind 'wall' | 'floor' | 'item'; for items: key in home.items and value
   const DECOR = {
     // kitchen:
-    cactus: { kind: 'item', room: 'kitchen', key: 'cactus', v: 1, name: 'Кактус', desc: 'Колючий! Лучше не трогать', price: 35, lvl: 1, noShop: 1 },
     candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1 },
     magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1 },
     kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1 },
-    clock: { kind: 'item', room: 'kitchen', key: 'clock', v: 1, name: 'Часы (идут!)', desc: 'Настоящее время и кукушка', price: 70, lvl: 2, noShop: 1 },
     lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2 },
     micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2 },
-    disco: { kind: 'item', room: 'kitchen', key: 'disco', v: 1, name: 'Диско-шар', desc: 'Цветные зайчики по стенам', price: 250, lvl: 5, noShop: 1 },
 
     // zal:
-    poster: { kind: 'item', room: 'zal', key: 'poster', v: 1, name: 'Постер', desc: 'У него отклеивается уголок', price: 50, lvl: 1, noShop: 1 },
-    nightlight: { kind: 'item', room: 'zal', key: 'nightlight', v: 1, name: 'Ночник-звёздочка', desc: 'Звёзды на потолке ночью', price: 60, lvl: 1, noShop: 1 },
-    garland: { kind: 'item', room: 'zal', key: 'garland', v: 1, name: 'Гирлянда', desc: 'Тапни — сменит огоньки', price: 120, lvl: 3, noShop: 1 },
     guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2 },
 
     // bath:
     duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1 },
     bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1 },
-    fern: { kind: 'item', room: 'bath', key: 'fern', v: 1, name: 'Папоротник', desc: 'В нём кто-то живёт…', price: 55, lvl: 2, noShop: 1 },
     washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3 },
 
     // hall:
@@ -224,7 +217,7 @@ const DATA = (() => {
     { id: 'rich10000', name: 'Миллионер', desc: 'Заработай 10000 монет', goal: 10000, val: (s) => s.totalCoins, coins: 150, tier: 'gold', chain: 'rich' },
 
     // --- Ласка и общение ---
-    { id: 'talk', name: 'Болтушка', desc: 'Поболтай с Абибяном 5 раз', goal: 5, val: (s) => s.stats.petted || 0, coins: 15, tier: 'bronze', chain: 'pet' },
+    { id: 'talk', name: 'Ласкуша', desc: 'Погладь Абибяна 5 раз', goal: 5, val: (s) => s.stats.petted || 0, coins: 15, tier: 'bronze', chain: 'pet' },
     { id: 'pet50', name: 'Обнимашки', desc: 'Погладь Абибяна 50 раз', goal: 50, val: (s) => s.stats.petted, coins: 25, tier: 'silver', chain: 'pet' },
     { id: 'pet200', name: 'Главный ласкун', desc: 'Погладь Абибяна 200 раз', goal: 200, val: (s) => s.stats.petted, coins: 75, tier: 'gold', chain: 'pet' },
 
@@ -270,7 +263,7 @@ const DATA = (() => {
     { id: 'party', name: 'Все в сборе', desc: 'Устрой вечеринку «Все вместе»', goal: 1, val: (s) => s.stats.parties || 0, coins: 35, tier: 'gold' },
     { id: 'bestie', name: 'Не разлей вода', desc: 'Стань лучшим другом для кого-нибудь', goal: 1, val: (s) => FIDS.some((k) => s.friends && s.friends[k] && (s.friends[k].lv || 0) >= 3) ? 1 : 0, coins: 50, tier: 'gold' },
     { id: 'champ', name: 'Чемпион недели', desc: 'Займи 1-е место в турнире недели', goal: 1, val: (s) => (s.tour && s.tour.wins) || 0, coins: 50, tier: 'gold' },
-    { id: 'dasha24', name: '24 секрета', desc: 'Найди все 24 спрятанных сердечка Дашулика', goal: 24, val: (s) => Object.keys((s.dasha && s.dasha.found) || {}).length, coins: 50, cond: (s) => !!(s && ((s.ach && s.ach.dasha24) || (s.dasha && Object.keys(s.dasha.found || {}).length > 0))), tier: 'gold' },
+    { id: 'dasha24', name: '24 секрета', desc: 'Найди все 24 спрятанных сердечка Дашулика', goal: 24, val: (s) => Object.keys((s.dasha && s.dasha.found) || {}).length, coins: 50, cond: (s) => !!(s && s.ach && s.ach.dasha24), tier: 'gold' },
   ];
   const achList = (s) => ACH.filter((a) => !a.cond || a.cond(s));
   const visibleAchs = (s) => {

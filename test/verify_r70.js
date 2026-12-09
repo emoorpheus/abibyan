@@ -1,9 +1,10 @@
 'use strict';
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const pw = require('./lib/pw');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const SHOTS_DIR = pw.shotsDir();
 
 const SITE_DIR = path.join(__dirname, '..', 'dist', 'site');
 const MIME = {
@@ -40,8 +41,7 @@ function startServer() {
   console.log('=== STARTING ROUND 70 VERIFICATION (1.5-2x Enlarged HUD + Seamless Balcony Background) ===');
   const { srv, url: targetUrl } = await startServer();
 
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
@@ -223,7 +223,7 @@ function startServer() {
     await page.waitForTimeout(350);
     const sh = await page.evaluate(() => getComputedStyle(document.getElementById('hud')).display);
     assert.strictEqual(sh, 'none');
-    await page.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r70_live_sheet.png' });
+    await page.screenshot({ path: path.join(SHOTS_DIR, 'r70_live_sheet.png') });
     await page.evaluate(() => window.__game.UI.closeSheet());
 
     await page.evaluate(() => window.__game.MINI.start('catch', 1));
@@ -235,7 +235,7 @@ function startServer() {
     }));
     assert.strictEqual(gm.hudDisp, 'none');
     assert(gm.ghTop >= 62 && gm.ghTop <= 68 && gm.pauseW >= 38);
-    await page.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r70_live_catch.png' });
+    await page.screenshot({ path: path.join(SHOTS_DIR, 'r70_live_catch.png') });
     await page.evaluate(() => window.__game.MINI.home());
 
     await page.evaluate(() => window.__game.UI.openSettings());
@@ -251,7 +251,7 @@ function startServer() {
   for (const rm of ['balcony', 'zal', 'kitchen', 'bath', 'hall']) {
     await page.evaluate((id) => window.__game.HOME.goTo(id, true), rm);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r70_live_${rm}.png` });
+    await page.screenshot({ path: path.join(SHOTS_DIR, `r70_live_${rm}.png`) });
   }
 
   await check('0.0 Zero console/page errors', async () => {

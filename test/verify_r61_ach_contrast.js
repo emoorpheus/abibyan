@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const pw = require('./lib/pw');
 const path = require('path');
 const assert = require('assert');
 
@@ -27,8 +27,7 @@ function getContrast(rgb1, rgb2) {
 
 (async () => {
   console.log('=== STARTING ROUND 61 VERIFICATION: ACHIEVEMENT CONTRAST & READABILITY ===');
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     args: ['--no-sandbox']
   });
 
@@ -70,7 +69,7 @@ function getContrast(rgb1, rgb2) {
   });
   await page.waitForTimeout(300);
 
-  const artifactDir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
+  const artifactDir = pw.shotsDir();
   await page.screenshot({ path: path.join(artifactDir, 'r61_achievements_contrast_top.png') });
 
   console.log('\n--- TEST 1: Inspecting Achievement Card & Text Contrast ---');

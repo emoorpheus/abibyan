@@ -146,8 +146,10 @@ const GAGS = (() => {
               mosq: ['З-з-з… крылышки мерзнут!', 'З-з… сквозняк!']
             };
             const fLine = pick(frLines[friendInRoom.id] || ['Брр! Холодно…']);
-            UI.fbubble(fLine, friendInRoom.x, friendInRoom.headY || (friendInRoom.y - 30), 2.2);
-            sfx(friendInRoom.id === 'monty' ? 'monty' : friendInRoom.id === 'pusya' ? 'cat' : 'pop');
+            const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+            UI.fbubble(fLine, friendInRoom.x, (friendInRoom.headY || (friendInRoom.y - 30)) + ty - 3 - ((typeof HOME !== 'undefined' && HOME.camY) || 0), 2200);
+            const fSnd = { monty: 'mumble', pusya: 'mew', zhuk: 'chirr', mosq: 'buzz' };
+            sfx(fSnd[friendInRoom.id] || 'pop');
           }
 
           // Monkey always closes the window herself!
@@ -534,16 +536,13 @@ const GAGS = (() => {
       ['pigeon', () => (pig && pig.st === 'sit' ? [pig.x - 7, pig.y - 10, 14, 11] : null), () => { pigeonOff(); line('g_shoo'); }, 1],
       ['bed', (sp) => sp.bed, (sp) => { sfx('pop'); for (let i = 0; i < 7; i++) fxs('crumb', sp.bed[0] + 30 + rnd(-14, 14), sp.bed[1] + 40, { c: '#ffffff', sz: 2, vx: rnd(-25, 25), vy: rnd(-50, -20), g: 30, wob: 6, life: 2 }); if (!zzz()) UI.toast('Выключи свет — и ' + S().name + ' уснёт', UI.I('moon')); }, 1],
       ['curtains', (sp) => sp.curtainL, () => curtainTap()], ['curtains', (sp) => sp.curtainR, () => curtainTap()],
-      ['nightlight', (sp, it) => (it.nightlight && V.curtain <= 0 ? sp.nightlight : null), () => { play('stars', 7); sfx('twinkle'); if (!zzz()) HOME.act('wow'); }],
       ['window', (sp) => (V.curtain > 0 ? null : sp.window), () => winTap('zal')],
       ['knob', (sp) => (V.knob.st === 'floor' ? sp.knobFloor : null), () => { HOME.tripStart('knob'); }],
       ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), () => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); HOME.face('open', 'o', 0.6); } }],
       ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), () => { sfx('valve'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }],
       ['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });
         if (a) later(0.5, () => { sfx('knockAngry'); line('g_angry'); }); else later(0.9, () => { sfx('knockBack'); line('g_neigh'); }); play('knock', 6); }],
-      ['poster', (sp, it) => (it.poster ? sp.poster : null), () => { const on = V.poster > 0.5 || (anim.poster && anim.poster.want); anim.poster = { t: 0, dur: 0.4, want: !on }; sfx(on ? 'pop' : 'peel'); line(on ? 'g_posterFix' : 'g_poster'); }],
       ['rug', (sp) => sp.rug, () => { if (zzz() || (HOME.mk.act && HOME.mk.act.name === 'jig') ) return; const R = ZAL.RUG, cx = R[0] + R[2] / 2, cy = Math.min(272, R[1] + R[3] / 2); HOME.walkTo(cx, cy, () => { if (zzz() || HOME.room !== 'zal') return; sfx('spring'); HOME.act('jig'); }); }], // Round 11 #6: he walks to the middle of the rug first, then dances there // Round 8 #2: the mandala is always there; Round 9 #3: his own jig on it (a second tap doesn't restart it)
-      ['garland', (sp, it) => (it.garland ? sp.garland : null), () => { V.garland = (V.garland + 1) % 4; sfx(V.garland === 3 ? 'click' : 'twinkle'); if (V.garland === 1) line('g_garland', 'happy'); }],
     ],
     hall: [
       ['parcel', () => (parcel && parcel.st === 'wait' ? [parcel.x - 11, parcel.y - 13, 22, 16] : null), () => parcelOpen(), 1],
@@ -560,8 +559,6 @@ const GAGS = (() => {
     kitchen: [
       ['fridgeMouse', (sp) => (HOME.fridgeOpen ? [sp.fridge[0], sp.fridge[1], 22, 26] : null), () => fmouseTap(), 1],
       ['stove', (sp) => sp.stove, () => stoveTap(), 1],
-      ['cactus', (sp, it) => (it.cactus ? sp.cactus : null), (sp) => { sfx('ouch'); const [x, y] = C(sp.cactus); fxs('spark', x, y, { life: 0.4 }); if (!zzz()) { HOME.hop(80); HOME.face('closed', 'frown', 0.9); } line('g_cactus'); }],
-      ['clock', (sp, it) => (it.clock ? sp.clock : null), () => { play('clock', 2.6); sfx('ticks'); later(1.3, () => { sfx('cuckoo'); line('g_cuckoo', 'happy'); }); }],
       ['cabinet', (sp) => sp.cabs && sp.cabs.find((r) => r), (sp, it, x, y) => cabTap(sp.cabs.findIndex((r) => inR(x, y, r)))],
       ['drawer', (sp) => sp.drawers && sp.drawers[0], (sp, it, x, y) => drawerTap(sp.drawers.findIndex((r) => inR(x, y, r)))],
       ['candles', (sp) => sp.candles, () => { V.candles = !V.candles; if (V.candles) { sfx('match'); } else { sfx('blow'); for (let i = 0; i < 2; i++) fxs('puff', 124 + i * 5, 199 + i * 3, { c: '#c8c4cc', r0: 1, r1: 4, vy: -12, life: 1.2, alpha: 0.6 }); line('g_wish', 'happy'); } }],
@@ -575,7 +572,6 @@ const GAGS = (() => {
       ['sink', (sp, it) => (it && it.washer ? [135, 158, 46, 18] : [135, 158, 46, 70]), (sp, it) => sinkTap(sp, it || {})],
       ['rail', (sp) => sp.rail, () => { play('rail', 5); sfx('switch'); sfx('hum'); later(1.2, () => line('g_warm', 'happy')); }],
       ['aid', (sp) => sp.aid, () => { play('aid', 1.4); sfx('rustle'); later(0.5, () => { plaster = 9; sfx('pop'); line('g_aid'); }); }],
-      ['frog', (sp, it) => (it.fern ? sp.fern : null), () => { play('frog', 2.2); sfx('rustle'); later(0.45, () => sfx('ribbit')); later(1.1, () => line('g_frog')); }],
       ['cat', (sp) => sp.catrug, () => { play('cat', 1.6); sfx('mew'); later(0.5, () => line('g_cat')); }],
       ['bathmat', (sp, it) => (it.bathmat ? sp.bathmat : null), () => { sfx('rustle'); if (!zzz()) { HOME.hop(60); later(0.35, () => HOME.hop(60)); } line('g_feet', 'happy'); }],
       ['fresco', (sp) => sp.fresco, (sp) => { sfx('choir'); HOME.lookAt(90, 10, 2.5); for (let i = 0; i < 8; i++) fxs('spark', rnd(20, 160), rnd(4, 24), { life: rnd(0.6, 1.2), vy: rnd(4, 10) }); later(0.6, () => line('g_angels', 'happy')); }],
@@ -631,7 +627,7 @@ const GAGS = (() => {
       if (!!isPre !== !!pre) continue; const r = rect(sp, it); if (!r || !inR(x, y, r)) continue;
       if (id === 'cabinet' && !sp.cabs.some((q) => inR(x, y, q))) continue;
       if (id === 'drawer' && !sp.drawers.some((q) => inR(x, y, q))) continue;
-      if (s.sleeping && !['nightlight', 'bed', 'window', 'garland', 'pigeon', 'curtains'].includes(id)) return null;
+      if (s.sleeping && !['bed', 'window', 'pigeon', 'curtains'].includes(id)) return null;
       return { fn: () => { mark(id, room); fn(sp, it, x, y); } };
     }
     if (room === 'kitchen' && !pre) { for (const [id, key] of [['cabinet', 'cabs'], ['drawer', 'drawers']]) { const i = (sp[key] || []).findIndex((q) => inR(x, y, q)); if (i >= 0) return { fn: () => { mark(id, room); (id === 'cabinet' ? cabTap : drawerTap)(i); } }; } }

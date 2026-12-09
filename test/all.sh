@@ -5,8 +5,12 @@ cd "$(dirname "$0")/.."
 LOG=/tmp/abibyan_tests; mkdir -p "$LOG" test/gallery; bad=0
 
 # Auto-detect Playwright & Chromium if not explicitly set
-if [ -z "${NODE_PATH:-}" ] && [ -d "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules" ]; then
-  export NODE_PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules"
+if [ -z "${NODE_PATH:-}" ]; then
+  for np in \
+    "$HOME/.cache/abibyan-pw/node_modules" \
+    "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules"; do
+    if [ -d "$np" ]; then export NODE_PATH="$np"; break; fi
+  done
 fi
 if [ -z "${CHROMIUM_PATH:-}" ]; then
   for c in \
@@ -31,6 +35,10 @@ step() { # name, command...
 
 step build python3 build.py
 step compat node tools/compat.js
+step stage1 node test/verify_stage1_build_pwa.js
+step stage2 node test/verify_stage2_runtime.js
+step stage3 node test/verify_stage3_iphone17_ux.js
+step stage4 node test/verify_stage4_content_perf.js
 step r75 node test/verify_r75_audit_fixes.js
 step r74 node test/verify_r74.js
 step r73 node test/verify_r73_lights_ducks.js

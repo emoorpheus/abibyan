@@ -1,11 +1,10 @@
-const { chromium } = require('playwright');
+const pw = require('./lib/pw');
 const path = require('path');
 const assert = require('assert');
 
 (async () => {
   console.log('=== STARTING ROUND 60 VERIFICATION: MENU & MODAL SCROLLING & MINI-GAME LOUPE DEFENSE ===');
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     args: ['--no-sandbox']
   });
 
@@ -41,7 +40,7 @@ const assert = require('assert');
   });
   await page.waitForTimeout(300);
 
-  const artifactDir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
+  const artifactDir = pw.shotsDir();
 
   // Helper function to test touchmove defaultPrevented and element scrolling
   async function testSheetScroll(sheetName, openFn) {

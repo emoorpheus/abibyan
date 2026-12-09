@@ -1,12 +1,11 @@
 // Comprehensive verification test for Round 63: Unique recognizable sounds for each drum in Bongo
 const assert = require('assert');
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const pw = require('./lib/pw');
 
 (async () => {
   console.log('=== STARTING ROUND 63 VERIFICATION: UNIQUE RECOGNIZABLE DRUM SOUNDS IN BONGO ===\n');
 
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']
   });
 

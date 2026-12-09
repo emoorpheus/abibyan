@@ -25,8 +25,10 @@ const UI = (() => {
   ARR.R = picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(6 - i, 5 - i, 1, 1 + i * 2, '#3b2433'); });
   ARR.l = picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); });
   ARR.r = picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); });
-  // ---- thumbnails for decor & clothes ----
-  const thumbs = {};
+  // ---- thumbnails for decor & clothes (LRU capped at 160 entries) ----
+  const thumbs = new Map(), THUMB_MAX = 160;
+  function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
+  function thumbSet(k, v) { if (thumbs.has(k)) thumbs.delete(k); else if (thumbs.size >= THUMB_MAX) thumbs.delete(thumbs.keys().next().value); thumbs.set(k, v); return v; }
   function fitThumb(cv, box = 32) { const c = PX.canvas(box, box), x = c.getContext('2d'); let k = Math.floor(Math.min(box / cv.width, box / cv.height)); if (k >= 1) { k = Math.min(k, 2); const w = cv.width * k, h = cv.height * k; x.drawImage(cv, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h); } else { const d = Math.ceil(Math.max(cv.width / box, cv.height / box)); const w = Math.floor(cv.width / d), h = Math.floor(cv.height / d); const sx = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; const out = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const si = ((j * d + (d >> 1)) * cv.width + i * d + (d >> 1)) * 4, di = (j * w + i) * 4; for (let q = 0; q < 4; q++) out.data[di + q] = sx[si + q]; } x.putImageData(out, Math.floor((box - w) / 2), Math.floor((box - h) / 2)); } return c.toDataURL(); }
   const SPX = MONKEY.sprite, IT = MONKEY.K.IT;
   function trim(cv) { // cut a canvas down to its opaque pixels (so a thing drawn in a bigger box fills its thumbnail)
@@ -46,19 +48,19 @@ const UI = (() => {
     ...Object.fromEntries(DATA.BOUGHT9.map((id) => [id, () => trim(ROOMS.upThumb(id))])), // Round 9 #2: drawn by their rooms, cut to their pixels
     switch2: () => ROOMS.upThumb('switch2'), ps5: () => ROOMS.upThumb('ps5'),
   };
-  function upIcon(k, v) { const key = 'up_' + k + '_' + v; if (thumbs[key]) return thumbs[key]; const cv = ROOMS.upThumb(k, v); return (thumbs[key] = cv ? fitThumb(cv) : I('home')); }
+  function upIcon(k, v) { const key = 'up_' + k + '_' + v, hit = thumbGet(key); if (hit) return hit; const cv = ROOMS.upThumb(k, v); return thumbSet(key, cv ? fitThumb(cv) : I('home')); }
   function decorThumb(id) {
-    if (thumbs[id]) return thumbs[id]; const D = DATA.DECOR[id];
-    const fn = DECOR_THUMB[id]; return (thumbs[id] = fn ? fitThumb(fn()) : I('home'));
+    const hit = thumbGet(id); if (hit) return hit;
+    const fn = DECOR_THUMB[id]; return thumbSet(id, fn ? fitThumb(fn()) : I('home'));
   }
   const CROP = { hat: -74, glasses: -66, top: -36, bottom: -18, neck: -50, feet: -6 };
   function clothThumb(id) {
     const qt = (typeof GAME !== 'undefined' && GAME.clothDirtTier && S().ownedC && S().ownedC[id]) ? GAME.clothDirtTier(id) : 0;
-    const tk = 'c_' + id + (qt ? '_' + qt : '');
-    if (thumbs[tk]) return thumbs[tk];
+    const tk = 'c_' + id + (qt ? '_' + qt : ''), hit = thumbGet(tk);
+    if (hit) return hit;
     const C = DATA.CLOTHES[id]; const cl = { [C.slot]: id }, cd = qt ? { [C.slot]: qt } : null;
     const sp = MONKEY.compose({ s: 0.8, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1 }); const c = PX.canvas(32, 32);
-    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32); return (thumbs[tk] = c.toDataURL());
+    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32); return thumbSet(tk, c.toDataURL());
   }
   // ---- init ----
   function init() {
@@ -170,7 +172,7 @@ const UI = (() => {
     wantEl.classList.remove('hidden'); wantEl.classList.toggle('l', side === 1); wantEl.classList.toggle('c', side === 2); wantEl.style.left = UX(x); wantEl.style.top = UY(y);
   }
   const wantIcon = (w) => w.type === 'food' ? F(w.id) : I({ play: 'game', pet: 'heart', wash: 'soap', harvest: 'tree', tickle: 'fun' }[w.type] || 'star');
-  const wantText = (w) => w.type === 'food' ? `${S().name} хочет: ${DATA.FOODS[w.id].name.toLowerCase()}!` : { play: 'Хочет поиграть в мини-игру!', pet: 'Хочет, чтобы его погладили по голове (5 раз).', wash: 'Хочет помыться с мылом!', harvest: 'Хочет банан прямо с дерева во дворе!', tickle: 'Хочет, чтобы его пощекотали за пузико (3 раза).' }[w.type];
+  const wantText = (w) => w.type === 'food' ? `${S().name} хочет: ${DATA.FOODS[w.id].name.toLowerCase()}!` : { play: 'Хочет поиграть в мини-игру!', pet: 'Хочет, чтобы его погладили по голове (5 раз).', wash: 'Хочет помыться с мылом!', harvest: 'Хочет банан прямо с пальмы на балконе!', tickle: 'Хочет, чтобы его пощекотали за пузико (3 раза).' }[w.type];
   // ---- sheets ----
   function openSheet(kind, title, tabs, tab, render) {
     sheetKind = kind; sheetTab = tab; HOME.setPreview(true);
@@ -216,7 +218,7 @@ const UI = (() => {
         const P = DATA.PHONE, can = s.coins >= P.price, tp = typeof TUT !== 'undefined' && TUT.step === 'phone' && !s.phone;
         const techDecor = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0));
         body.innerHTML = `<div class="grid"><div class="card notch ${s.phone ? 'wearing' : ''} ${tp ? 'tut-hi' : ''}" data-phone="1">${im(I('phone'), 'px ic')}<div class="nm">${P.name}</div><div class="stp">${P.desc}</div>${s.phone ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(P.price, can)}</div>${upCard('pc')}${upCard('tv')}${techDecor.map(techCard).join('')}</div>
-          <div class="hint">Телефон: «Банановый ливень» и «Бонго». Компьютер на балконе: «Лианы» и «Шарик» — старый, «Качалка» — ноутбук, «Банановая башня» — мощный.</div>`;
+          <div class="hint">Телефон: «Банановый ливень», «Бонго» и «Крыши». Компьютер на балконе: «Лианы» и «Обезьянка-цыпа» — старый, «Качалка» — ноутбук, «Банановая башня» — мощный.</div>`;
         body.querySelector('[data-phone]').onclick = (e) => { if (!e.target.closest('[data-buy]') || s.phone) { click(); return; }
           if (GAME.buyPhone()) { AUDIO.play('buy'); toast('Куплено: ' + P.name, I('phone'), 'gold'); HOME.celebrate(); HOME.say(pick(DATA.LINES.phone), 'happy'); rerender(); refresh(); } else AUDIO.play('nope'); };
         bindUps(body); bindTech(body); return;
@@ -254,8 +256,14 @@ const UI = (() => {
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
       body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
-          if (!b) { click(); HOME.tryOn(s.ownedC[id] ? null : id); if (s.ownedC[id]) { GAME.wear(id); } else { GAME.tryCloth(); } HOME.react('happy'); rerender(); refresh(); return; }
-          if (s.ownedC[id]) { GAME.wear(id); AUDIO.play('pop'); HOME.react('happy'); }
+          if (!b) {
+            click();
+            if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); }
+            else if (HOME.tryId() === id) { HOME.clearTry(); }
+            else { HOME.tryOn(id); GAME.tryCloth(); }
+            HOME.react('happy'); rerender(); refresh(); return;
+          }
+          if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); HOME.react('happy'); }
           else if (!GAME.ageOK(C)) { AUDIO.play('nope'); ageToast(C, C.name); return; }
           else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); } else { AUDIO.play('nope'); return; }
           rerender(); refresh(); }; });
@@ -277,7 +285,7 @@ const UI = (() => {
         const btn = !dv || !open ? `<button class="btn sm" disabled>${im(I('lock'))}</button>` : al ? `<button class="btn sm" disabled>${im(I('sprout'))}</button>` : far ? (t === 'tv' ? '<button class="btn sm" data-totv="1">К ТВ</button>' : '<button class="btn sm" data-topc="1">К ПК</button>') : '<button class="btn g sm" data-play="1">Играть</button>';
         return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-g="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`; }).join('')}</div>
         <div class="bt"><button class="btn sm" id="g-shop">${im(I('shop'))}Магазин техники</button></div>
-        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. Повышенные награды: в 2–4 раза больше монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
+        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. На PS5 Pro — двойная награда монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
       $('#g-shop').onclick = () => { click(); closeSheet(); openShop('tech'); };
       body.querySelectorAll('.li').forEach((r) => r.onclick = (e) => { const gid = r.dataset.g, g = DATA.GAMES.find((x) => x.id === gid);
         if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
@@ -375,7 +383,7 @@ const UI = (() => {
   }
   // ---- modals ----
   function modal(html, opts = {}) {
-    const w = el('div', '', ''); w.id = 'modal'; w.innerHTML = `<div class="mbox notch2">${html}</div>`; modalEl.appendChild(w); modalStack.push(w);
+    const w = el('div', '', ''); w.id = 'modal'; w.dataset.dismiss = opts.dismiss ? '1' : ''; w.innerHTML = `<div class="mbox notch2">${html}</div>`; modalEl.appendChild(w); modalStack.push(w);
     const openTime = performance.now();
     w.dataset.opened = String(openTime);
     let boxDown = false;
@@ -398,6 +406,7 @@ const UI = (() => {
     return w;
   }
   function closeModal(w) { w = w || modalStack[modalStack.length - 1]; if (!w) return; w.remove(); modalStack = modalStack.filter((x) => x !== w); }
+  function dismissModal() { const w = modalStack[modalStack.length - 1]; if (w && w.dataset.dismiss === '1') { closeModal(w); return true; } return false; }
   const hasModal = () => modalStack.length > 0;
   // a game / duel takes the whole screen: nothing from the house (sheets, cards, bubbles) may stay on top of it
   function reset() { closeSheet(); while (modalStack.length) closeModal(); hideBubble(); clearFloats(); }
@@ -419,7 +428,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 84 · Улучшенный пиксель-арт комнат и мини-игр</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 85 · Оптимизация и полировка под iPhone 17</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -431,15 +440,9 @@ const UI = (() => {
       if (navigator.onLine === false) { toast('Нет интернета — обновление сейчас недоступно'); return; }
       toast('Обновляем...');
       const doReload = () => { window.location.href = window.location.pathname + '?_t=' + Date.now(); };
-      if ('caches' in window) {
-        caches.keys().then((ks) => Promise.all(ks.filter((k) => !k.startsWith('abibyan-voice-')).map((k) => caches.delete(k)))).then(() => {
-          if (navigator.serviceWorker) {
-            navigator.serviceWorker.getRegistrations().then((regs) => {
-              Promise.all(regs.map((r) => r.update().catch(() => {}))).then(doReload).catch(doReload);
-            }).catch(doReload);
-          } else {
-            doReload();
-          }
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          Promise.all(regs.map((r) => r.update().catch(() => {}))).then(doReload).catch(doReload);
         }).catch(doReload);
       } else {
         doReload();
@@ -484,7 +487,7 @@ const UI = (() => {
     return GAME.isSkuf() ? `Настоящий скуф! (от ${kg(need)}) Салат, диет-чай и качалка — худеют.` : `Скуф — с ${kg(need)}: ещё ${kg(Math.max(0.1, need - s.kg))}. Салат, диет-чай и качалка — худеют.`; }
   function askName(first) {
     const s = S(); const w = modal(`${first ? `<img class="px hero" src="${HOME.portrait()}" alt="">` : ''}<h2>${first ? 'Привет! Это твоя обезьянка' : 'Новое имя'}</h2><p>Как его зовут?</p><input type="text" id="nm" maxlength="14" value="${esc(s.name)}" autocomplete="off"><button class="btn g" id="nm-ok">Готово</button>`);
-    const inp = $('#nm', w); setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) { } }, 50);
+    const inp = $('#nm', w); try { inp.focus(); inp.select(); } catch (e) { } setTimeout(() => { try { if (document.activeElement !== inp) { inp.focus(); inp.select(); } } catch (e) { } }, 50);
     const ok = () => { const v = inp.value.trim().slice(0, 14); s.name = v || 'Абибян'; s.named = true; GAME.save(true); closeModal(w); refresh(); AUDIO.init(); AUDIO.play('happy'); if (first) { HOME.say(`Ура! Я ${s.name}!`, 'happy'); setTimeout(() => APP.afterIntro(), 900); } };
     $('#nm-ok', w).onclick = ok; inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
   }
@@ -511,5 +514,5 @@ const UI = (() => {
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGames, openGrow, growUp, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

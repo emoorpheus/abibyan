@@ -382,7 +382,7 @@ const DASHA = (() => {
         { n: 24, spot: 'sconce', text: t24, img: IMG[24] || '', locked: false }
       ];
     }
-    const demo = !SEAL && !c.secrets.some((x) => x.text);
+    const demo = false; // Birthday secrets event retired; never expose developer placeholder notes when SEAL is null
     return c.secrets.map((x) => ({ n: x.n, spot: x.spot, text: x.text || TXT[x.n] || (demo ? `Здесь будет записка для ${c.name}а №${x.n} (${rn((c.spots[x.spot] || {}).room)}: ${(c.spots[x.spot] || {}).w || x.spot}). Текст — в docs/24-secrets.md` : ''), img: x.img || IMG[x.n] || '', locked: !dbg.unseal && !x.text && !TXT[x.n] && !opened && !!SEAL && SEAL.n.includes(x.n) })).filter((x) => x.text || x.locked);
   }
   function place(x) { const p = C().spots[x.spot] || { room: 'zal', x: 90, y: 150 }; return Object.assign({}, p, { n: x.n, spot: x.spot, text: x.text, img: x.img, found: !!st().found[x.n] }); }

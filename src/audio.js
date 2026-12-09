@@ -222,6 +222,7 @@ const AUDIO = (() => {
   function liveBus(name, dur) { stop(name); const t = now(), g = ac.createGain(); g.gain.setValueAtTime(1, t); g.connect(sfxG); live[name] = g; setTimeout(() => { if (live[name] === g) delete live[name]; }, dur * 1000 + 200); return g; }
   function stop(name) {
     if (name === 'hbd' && hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
+    if ((name === 'hbd' || name === 'disco') && duckF) duck(false);
     const g = live[name]; if (!g || !ac) return; delete live[name];
     try {
       const t = now(); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
@@ -447,7 +448,7 @@ const AUDIO = (() => {
     peel: () => noise(0.3, { f: 1800, f2: 4200, q: 1.2, vol: 0.08 }),
     chime: (p) => { const pitch = typeof p === 'number' ? p : 1, f = Math.round(1100 * pitch); tone(f, 0.16, { type: 'sine', vol: 0.14 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.06, delay: 0.02 }); tone(f * 2.01, 0.18, { type: 'sine', vol: 0.04, delay: 0.03 }); },
   };
-  function stopLive() { for (const k in live) { try { stop(k); } catch (e) { } } }
+  function stopLive() { if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; } for (const k in live) { try { stop(k); } catch (e) { } } if (duckF) duck(false); }
   function play(name, a) { if (!ac || suspended || (typeof document !== 'undefined' && document.hidden)) return; try { if (SP.ok && st.sfx && VOX[name]) { if (VOX[name](a)) return; } if (ac.state !== 'running') return; SFX[name] && SFX[name](a); } catch (e) { } }
 
   // ---------- voice: SPEECH (built by tools/tts.py) — every line pre-spoken in the monkey's voice + word/syllable bank for typed text ----------
@@ -541,7 +542,8 @@ const AUDIO = (() => {
       g.gain.setValueAtTime(v, fadeStart);
       g.gain.linearRampToValueAtTime(0.0001, tEnd);
     } catch (e) { try { g.gain.value = v; } catch (e2) {} }
-    let node = src; const via = (type, f, q, gain) => { try { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; node.connect(b); node = b; } catch (e) {} };
+    let node = src; const nodes = [src, g];
+    const via = (type, f, q, gain) => { try { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; node.connect(b); node = b; nodes.push(b); } catch (e) {} };
     via('highpass', 240, 0.707);
     via('peaking', 380, 1.4, -4.0);
     via('peaking', 2300, 1.35, 3.0);
@@ -555,7 +557,11 @@ const AUDIO = (() => {
       src.start(tStart, off);
       src.stop(tEnd + 0.03);
     } catch (e) { try { src.start(0); } catch (e2) {} }
-    SP.active.push(src); src.onended = () => { const k = SP.active.indexOf(src); if (k >= 0) SP.active.splice(k, 1); };
+    SP.active.push(src);
+    src.onended = () => {
+      const k = SP.active.indexOf(src); if (k >= 0) SP.active.splice(k, 1);
+      for (const nd of nodes) { try { nd.disconnect(); } catch (e) {} }
+    };
     return wall;
   }
   function hush() { SP.tok++; SP.pendWake = null; SP.pendFx = null; for (const x of SP.active.splice(0)) { try { x.stop(); } catch (e) { } } SP.busy = 0; }
@@ -761,7 +767,7 @@ const AUDIO = (() => {
       k: (t) => boom(t, 150, 45, 0.16, 0.7), t: (t, i) => boom(t, i % 4 < 2 ? 220 : 165, i % 4 < 2 ? 120 : 90, 0.14, 0.4), S: (t) => { nz(t, 0.12, 0.14, 'bandpass', 1800, 0.8); boom(t, 240, 160, 0.06, 0.25); },
       b: (t) => nz(t, 0.16, 0.06, 'bandpass', 3000, 0.7), r: (t, i) => { note(i % 2 ? 4200 : 3900, t, 0.12, 'sine', 0.025); nz(t, 0.08, 0.025, 'highpass', 9000); }, n: (t) => nz(t, 0.07, 0.13, 'bandpass', 2400, 0.5) };
     function sched() {
-      if (!ac || ac.state !== 'running' || suspended || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!ac || ac.state !== 'running' || suspended || !st.music || quietF || duckF || (typeof document !== 'undefined' && document.hidden)) return;
       if (next < ac.currentTime - 0.25) next = ac.currentTime + 0.05;
       while (next < ac.currentTime + 0.25) {
         const T = TRACKS[cur], SP = 60 / T.bpm / 2, B = T.bar || 8, s8 = step % B, bi = Math.floor(step / B), ch = T.prog[bi % T.prog.length], nx = T.prog[(bi + 1) % T.prog.length], r = ch[0];
@@ -811,5 +817,5 @@ const AUDIO = (() => {
     level: () => 0,
     get active() { return false; }
   };
-  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT };
+  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckF, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT };
 })();

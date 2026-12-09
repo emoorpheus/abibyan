@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const pw = require('./lib/pw');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -7,7 +7,6 @@ const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
 const SITE_DIR = path.join(ROOT, 'dist', 'site');
-const CHROMIUM_BIN = '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 function startServer() {
@@ -43,7 +42,7 @@ function startServer() {
     assert(!freshH.includes('serviceWorker.register'), 'fresh.html must not register SW');
     assert(!testH.includes('rel="preload" href="voice1.txt'), 'test.html must not preload stale voice1.txt');
     assert(!freshH.includes('rel="preload" href="voice2.txt'), 'fresh.html must not preload stale voice2.txt');
-    assert(sw.includes("CACHE = 'abibyan-v84-"), 'sw.js CACHE must be v84');
+    assert(sw.includes("CACHE = 'abibyan-v85-"), 'sw.js CACHE must be v85');
     assert(sw.includes('res.status === 200'), 'sw.js must check status === 200');
     assert(!sw.includes('catch(() => fetch(r.url))'), 'sw.js must not re-fetch on offline catch');
     assert(sw.includes("new Response('', { status: 503 })"), 'sw.js must return fallback 503 Response');
@@ -53,7 +52,7 @@ function startServer() {
   });
 
   const { srv, url } = await startServer();
-  const browser = await chromium.launch({ executablePath: CHROMIUM_BIN, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
 
   try {
@@ -128,7 +127,7 @@ function startServer() {
           planVarIds: planVar.map((s) => s.id),
           planNumIds: planNum.map((s) => s.id),
           fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
-          hasV84: setHtml.includes('Версия 84'),
+          hasV85: setHtml.includes('Версия 85'),
           tsypaName: DATA.GAMES.find((g) => g.id === 'balloon').name,
           tsypaLines: DATA.LINES.g_tsypa,
           hasTsypaVoice: !!(SPEECH.lines['клюк-клюк'] && SPEECH.lines['клюк-клюк я птичка'] && SPEECH.lines['я не обезьянка я цыпа']),
@@ -152,7 +151,7 @@ function startServer() {
       assert.strictEqual(r.hasShkuchal, true);
       assert.strictEqual(r.hasShem, true);
       assert.strictEqual(r.deadTut, 0, 'DATA.TUT must not reference removed #nav-L/#nav-R/#a-soap/#a-light');
-      assert.strictEqual(r.hasV84, true, 'Settings must display Версия 84');
+      assert.strictEqual(r.hasV85, true, 'Settings must display Версия 85');
       assert.strictEqual(r.tsypaName, 'Обезьянка-цыпа', 'Game must be renamed to Обезьянка-цыпа');
       assert.strictEqual(r.hasTsypaVoice, true, 'Both tsypa voice lines must be pre-synthesized in SPEECH.lines');
       assert.strictEqual(r.roofsPay, 1, 'Roofs phone game must pay 1');

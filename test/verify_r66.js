@@ -1,9 +1,10 @@
 'use strict';
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const pw = require('./lib/pw');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
+const SHOTS_DIR = pw.shotsDir();
 
 const SITE_DIR = path.join(__dirname, '..', 'dist', 'site');
 const MIME = {
@@ -41,8 +42,7 @@ function startServer() {
   console.log('=== STARTING ROUND 66 VERIFICATION (iPhone 17 Variant 3 + Catch Fixes + Dasha End) ===');
   const { srv, url: targetUrl } = await startServer();
 
-  const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  const browser = await pw.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
@@ -210,7 +210,7 @@ function startServer() {
   for (const rm of ['zal', 'kitchen', 'bath', 'hall', 'balcony']) {
     await page.evaluate((id) => window.__game.HOME.goTo(id, true), rm);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r66_live_${rm}.png` });
+    await page.screenshot({ path: path.join(SHOTS_DIR, `r66_live_${rm}.png`) });
   }
 
   await check('7.1 Desktop 1280x800 (.is-desktop) hides #topcap and renders 2-row HUD cleanly', async () => {
@@ -251,7 +251,7 @@ function startServer() {
         kg: box('#h-kg'),
       };
     });
-    await dp.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r66_live_desktop.png' });
+    await dp.screenshot({ path: path.join(SHOTS_DIR, 'r66_live_desktop.png') });
     await dc.close();
     assert.strictEqual(dr.isDesktop, true, 'Expected .is-desktop');
     assert.strictEqual(dr.topcap.disp, 'none', '#topcap must be hidden on desktop');

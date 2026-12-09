@@ -102,7 +102,16 @@ const APP = (() => {
     const homeIn = () => scene === 'home' || (scene === 'boot' && DASHA.giftOn()); // Round 22: the gift box is tapped before the game starts
     const clampP = (p) => ({ x: Math.max(0, Math.min(180, p.x)), y: Math.max(0, Math.min((cv && cv.height) || 320, p.y)) });
     stage.addEventListener('pointerdown', (e) => {
-      if (!ok(e) || UI.hasModal() || (capId !== null && capId !== e.pointerId)) return;
+      if (!ok(e) || UI.hasModal()) return;
+      if (capId !== null && capId !== e.pointerId) {
+        if (scene === 'game' && MINI.secondTap) {
+          if (e.cancelable) e.preventDefault();
+          if (cv) cvRect = cv.getBoundingClientRect();
+          const q = clampP(toLogical(e.clientX, e.clientY));
+          MINI.secondTap(q.x, q.y);
+        }
+        return;
+      }
       if (e.cancelable) e.preventDefault();
       AUDIO.init();
       if (cv) cvRect = cv.getBoundingClientRect();
@@ -151,7 +160,7 @@ const APP = (() => {
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; AUDIO.init();
       if (scene === 'game') { if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return; MINI.key(e.code, true); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); }
-      else if (scene === 'home') { if (e.code === 'Escape') { if (UI.hasModal()) UI.closeModal(); else if (UI.sheetOpen) UI.closeSheet(); return; } if (!UI.hasModal() && !UI.sheetOpen) HOME.key(e.code); }
+      else if (scene === 'home') { if (e.code === 'Escape') { if (UI.hasModal()) UI.dismissModal(); else if (UI.sheetOpen) UI.closeSheet(); return; } if (!UI.hasModal() && !UI.sheetOpen) HOME.key(e.code); }
     });
     window.addEventListener('keyup', (e) => { if (scene === 'game') MINI.key(e.code, false); });
     // Round 20 (ios-safari-quirks): unlock AudioContext and AudioSession on activating user gestures
@@ -190,7 +199,8 @@ const APP = (() => {
   function unlockedAt(L) {
     const n = []; for (const id in DATA.FOODS) if (DATA.FOODS[id].lvl === L && GAME.ageOK(DATA.FOODS[id])) n.push(DATA.FOODS[id].name);
     for (const id in DATA.CLOTHES) if (DATA.CLOTHES[id].lvl === L && GAME.ageOK(DATA.CLOTHES[id])) n.push(DATA.CLOTHES[id].name);
-    for (const id in DATA.DECOR) if (DATA.DECOR[id].lvl === L && DATA.DECOR[id].price) n.push(DATA.DECOR[id].name);
+    for (const id in DATA.DECOR) if (DATA.DECOR[id].lvl === L && DATA.DECOR[id].price && !DATA.DECOR[id].noShop) n.push(DATA.DECOR[id].name);
+    for (const k in DATA.UPGRADES) for (const st of DATA.UPGRADES[k].steps) if (st.lvl === L && st.price) n.push(st.name);
     return n;
   }
   // growth celebration waits until the player is back home with no dialog open

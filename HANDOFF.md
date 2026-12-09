@@ -1,10 +1,10 @@
-# Handoff проекта «Мой Абибян» (v84)
+# Handoff проекта «Мой Абибян» (v85)
 
-**Дата обновления:** 8 декабря 2026 г. (MSK)  
-**Репозиторий:** `/Users/user/Documents/antigravity/friendly-turing`  
-**Ветка / коммит:** `main` (`6fdcf3a`, синхронизирован с `origin/main`)  
-**Версия приложения:** `APP_VER = 84` (`abibyan-v84-*`)  
-**Статус регресса:** `bash test/all.sh` → **18/18 ALL GREEN** (`compat`: 28 файлов, 0 проблем)
+**Дата обновления:** 9 декабря 2026 г. (MSK)  
+**Репозиторий:** `<HOMELAB_PROJECT_DIR>`  
+**Ветка / коммит:** `main` (синхронизирован с `origin/main`)  
+**Версия приложения:** `APP_VER = 85` (`abibyan-v85-*`)  
+**Статус регресса:** `bash test/all.sh` → **22/22 ALL GREEN** (`compat`: 28 файлов, 0 проблем)
 
 ---
 

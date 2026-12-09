@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const pw = require('./lib/pw');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -8,7 +8,6 @@ const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SITE_DIR = path.join(ROOT, 'dist', 'site');
-const CHROMIUM_BIN = '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -43,8 +42,7 @@ function startServer() {
 (async () => {
   console.log('=== STARTING ROUND 72 VERIFICATION (Dirty Clothes, Washer/Sink Laundry, Goomba & Variant Lines) ===');
   const { srv, url } = await startServer();
-  const browser = await chromium.launch({
-    executablePath: CHROMIUM_BIN,
+  const browser = await pw.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--autoplay-policy=no-user-gesture-required']
   });
