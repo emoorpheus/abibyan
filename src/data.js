@@ -100,6 +100,11 @@ const DATA = (() => {
 
     // zal:
     guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2 },
+    dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3 },
+    commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2 },
+    commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2 },
+    commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2 },
+    commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2 },
 
     // bath:
     duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1 },
@@ -112,11 +117,13 @@ const DATA = (() => {
     toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2 },
     hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2 },
     figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3 },
+    hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3 },
 
     // balcony:
     gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2 },
     feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2 },
     flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2 },
+    whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2 },
     lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2 },
     radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3 },
     flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3 },

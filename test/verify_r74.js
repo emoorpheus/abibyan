@@ -120,7 +120,7 @@ function startServer() {
           for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
           return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
         };
-        return { dock: boxAvg(148, 212, 22, 16), box: boxAvg(144, 173, 21, 9) };
+        return { dock: boxAvg(115, 211, 22, 18), box: boxAvg(150, 191, 21, 9) };
       });
       await page.screenshot({ path: path.join(SCRATCH, 'r74_hall_before_upgrades.png') });
 
@@ -146,8 +146,8 @@ function startServer() {
         return {
           okV, okL,
           items: { vacuum: GAME.S.home.items.vacuum, linux: GAME.S.home.items.linux },
-          dock: boxAvg(148, 212, 22, 16),
-          box: boxAvg(144, 173, 21, 9),
+          dock: boxAvg(115, 211, 22, 18),
+          box: boxAvg(150, 191, 21, 9),
           minipcBubble
         };
       });

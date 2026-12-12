@@ -14,7 +14,7 @@ const BALCONY = (() => {
     const cy = TREE_Y[s];
     return [[20, cy + 6], [27, cy + 12], [14, cy + 10], [22, cy + 18], [31, cy + 20]];
   }
-  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [82, 34], LAVA = [158, 96], RADIO = [52, 114]; // Round 7 #5: the sill basket + table lamp are gone; bought things go there
+  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [82, 34], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112]; // Round 7 #5: the sill basket + table lamp are gone; bought things go there
   const PCS = { old: { at: [124, 132], scr: [132, 137, 26, 19] }, laptop: { at: [128, 148], scr: [134, 150, 26, 16] }, tower: { at: [116, 130], scr: [137, 132, 38, 22] } };
   const pcLvl = (it) => (PCS[it.pc] ? it.pc : null); // Round 6 E: null = no computer yet (an empty desk)
   // ---------- sprites ----------
@@ -68,6 +68,40 @@ const BALCONY = (() => {
       for (let y = 8; y < 23; y++) { const lx = 4 + Math.floor((y - 6) / 9); if (y % 2 === 0) d.px(lx, y, '#d8b4f4'); if (y < 18 && y % 3 === 0) d.px(lx + 1, y, '#f4e6ff'); }
       for (let y = 25; y < 35; y++) { d.px(3, y, '#eef4ff'); d.px(11, y, '#6e7688'); }
       d.hline(2, 11, 24, '#e6eef8'); d.hline(1, 12, 30, '#727b8e');
+    }),
+    // IMG_8173..8177: matte-white gypsum carousel-canopy trinket box with fluted tent lid, spire finial, baroque rim & embossed horses
+    whitebox: () => SP(18, 20, () => {}, (d) => {
+      const out = '#6e665e', w1 = '#f7f5f0', w2 = '#e6e0d6', w3 = '#cfc8bc', fl = '#b9b1a4';
+      // pointed finial spire (x=8..9, y=0..2)
+      d.px(8, 0, out); d.px(9, 0, out);
+      d.px(8, 1, w1); d.px(9, 1, w2); d.px(7, 2, out); d.px(8, 2, w1); d.px(9, 2, w2); d.px(10, 2, out);
+      // swirled fluted conical tent lid (y=3..9)
+      for (let y = 3; y <= 9; y++) {
+        const hw = Math.min(7, 1 + Math.floor((y - 2) * 0.95));
+        for (let dx = -hw; dx <= hw; dx++) {
+          const x = 9 + dx, edge = Math.abs(dx) === hw;
+          if (edge) d.px(x, y, out);
+          else {
+            const groove = ((dx + Math.floor(y * 0.45) + 10) % 3 === 0);
+            d.px(x, y, groove ? fl : dx < 0 ? w1 : w2);
+          }
+        }
+      }
+      // scalloped baroque crown rim (y=10..11)
+      d.px(1, 10, out); d.hline(2, 15, 10, w1); d.px(16, 10, out);
+      for (let x = 2; x <= 15; x++) d.px(x, 11, x % 2 ? w3 : out);
+      // cylindrical body with embossed carousel horses & vertical pillars (y=12..17)
+      for (let y = 12; y <= 17; y++) {
+        d.px(2, y, out); d.px(15, y, out);
+        for (let x = 3; x <= 14; x++) {
+          const pillar = x === 5 || x === 9 || x === 13;
+          const relief = !pillar && (y === 14 || y === 15) && (x === 7 || x === 11);
+          d.px(x, y, pillar ? w1 : relief ? w1 : x < 9 ? w2 : w3);
+        }
+      }
+      // beaded base rim + soft sill shadow (y=18..19)
+      d.px(2, 18, out); for (let x = 3; x <= 14; x++) d.px(x, 18, x % 2 ? w2 : w3); d.px(15, 18, out);
+      d.hline(3, 14, 19, out);
     }),
     // Round 7 #5 (bought): a red retro radio — handle, speaker grille, a dial, a telescopic antenna
     radio: () => SP(26, 18, (a) => {
@@ -202,6 +236,7 @@ const BALCONY = (() => {
     if (it.radio) R.sprAt(ctx, spr('radio'), RADIO[0], RADIO[1]);
     if (it.telescope) R.sprAt(ctx, spr('telescope'), TEL[0], TEL[1]);
     tulle(ctx, P);
+    if (it.whitebox) R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]);
     if (it.lava) R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
     boards(P, 0, SILL + 6, RW, FLOOR - SILL - 6, '#7b4a2e', 7);
     ctx.globalAlpha = 0.3; P.r(0, SILL + 6, RW, 4, '#2a1408'); ctx.globalAlpha = 1;
@@ -322,8 +357,8 @@ const BALCONY = (() => {
     const curSlots = treeSlotsPos(stg);
     return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0], FEED[1], 18, 26], flowers: [FLO[0], SILL - 20, 30, 22],
-      desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
+      desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }
-  R.register('balcony', { bg, floor, dyn, front, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio') } });
+  R.register('balcony', { bg, floor, dyn, front, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox') } });
   return { spots, slots: treeSlotsPos, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
 })();

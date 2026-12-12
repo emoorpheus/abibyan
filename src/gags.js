@@ -31,7 +31,7 @@ const GAGS = (() => {
   // ---------- what the rooms draw ----------
   const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, clock: -1, gondola: -1, chair: 0,
     wash: null, sinkWash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
-    curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, fmouse: -1, vac: { x: 160, y: 234, on: false, t: 0 },
+    curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, fmouse: -1, vac: { x: 126, y: 234, on: false, t: 0 },
     knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, w: 0, n: 0, nT: 0, puff: 0 } }; // Round 10 #5: the radiator's right valve knob
   const anim = {}; // id → { t, dur } one-shot timelines (k = t / dur)
   const play = (id, dur) => { anim[id] = { t: 0, dur }; };
@@ -483,7 +483,7 @@ const GAGS = (() => {
   }
 
   // ================= the hall etagere-torsher + the robot vacuum (Round 6 B) =================
-  const VAC_PATH = [[160, 234], [148, 248], [26, 250], [22, 284], [118, 287], [146, 258], [160, 234]], VAC_V = 52;
+  const VAC_PATH = [[126, 234], [122, 248], [26, 250], [22, 284], [118, 287], [130, 256], [126, 234]], VAC_V = 52;
   let vac = null, figSel = null; // vac: { i, x, y, t, hop } while it drives its loop; figSel: { tier, id }
   function vacTap() { // Round 8 #12: a tap sends him over — he climbs on and rides it round the hall (asleep / busy elsewhere: it drives alone)
     if (vac) { sfx('boop'); return; }

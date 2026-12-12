@@ -9,7 +9,7 @@ const ZAL = (() => {
   const FLOOR = R.FLOOR, GROUND = R.GROUND, RW = R.RW, hash = PX.hash, bay = PX.bayer, fur = R.fur, curve = (p, n, rf) => ART.curve(p, n, rf);
   // ---- layout (canvas px) — art, hotspots and tests all read these ----
   const CEIL = 27, PANEL = 126, GLASS = [86, 62, 28, 62], FIRE = [128, 176], FBOX = [141, 197, 26, 25], CH = [78, 25];
-  const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236];
+  const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236], DREAM = [15, 44];
   const TV = {
     // the 5 real models (user's list, cheap → expensive): width grows with the diagonal; brand name on the bottom bezel (user: no inches on the TVs, names only)
     hiper: { at: [136, 147], w: 36, sh: 19, foot: 'feet', label: [['HIPER', '#eceef2']] },
@@ -129,6 +129,135 @@ const ZAL = (() => {
       for (let y = 2; y <= 20; y += 6) d.px(3, y, '#c8ccd8');
     }),
     radiator: () => SP(30, 30, (a) => { const w = a.mat('zRad', '#eeeeea'); for (let k = 0; k < 7; k++) a.rbox(1 + k * 4, 1, 4.6 + k * 4, 27, 1.6, IT, w); a.box(0, 3, 30, 6, IT, w); a.box(0, 22, 30, 25, IT, w); a.box(2, 27, 4, 30, IT, w); a.box(26, 27, 28, 30, IT, w); }, null),
+    dreamcatcher: () => SP(28, 64, () => {}, (d) => { // IMG_8171: double dark-brown hoop dreamcatcher with sage-green web, beads, beige feathers & leafy vines
+      const cx = 14, rim = '#5c281c', rimL = '#7e3b28', rimD = '#3e1810', web = '#89a170', webL = '#aabfa0';
+      const fth = '#e5d8c0', fthL = '#f5eee0', fthD = '#b8a68a', bead = '#482115', leaf = '#3f5f34', leafL = '#5d824b', lace = '#efe6d4';
+      // top nail & hanging cord
+      d.px(cx, 0, '#2a2220'); d.px(cx, 1, rim); d.px(cx, 2, rim);
+      // upper small hoop (center cx, y=8, r=5)
+      for (let a = 0; a < 24; a++) {
+        const th = a * Math.PI / 12, x = Math.round(cx + Math.cos(th) * 4.5), y = Math.round(8 + Math.sin(th) * 4.5);
+        d.px(x, y, y < 7 ? rimL : rim);
+      }
+      for (let i = -3; i <= 3; i += 2) { d.px(cx + i, 8, web); d.px(cx, 8 + i, web); }
+      d.px(cx - 2, 6, webL); d.px(cx + 2, 6, webL); d.px(cx - 2, 10, webL); d.px(cx + 2, 10, webL);
+      d.px(cx, 8, '#d4d8df'); // silver center charm
+      // side fluffy beige feathers on upper hoop
+      for (const s of [-1, 1]) {
+        for (let dy = 0; dy < 7; dy++) {
+          const fx = cx + s * (6 + Math.floor(dy / 3));
+          d.px(fx, 8 + dy, dy % 2 ? fthL : fth);
+          d.px(fx + s, 9 + dy, fthD);
+        }
+      }
+      // connector & top of lower hoop
+      d.px(cx, 13, rimD); d.px(cx, 14, bead);
+      // lower main hoop (center cx, y=24, r=9.5)
+      for (let a = 0; a < 48; a++) {
+        const th = a * Math.PI / 24, x = Math.round(cx + Math.cos(th) * 9.5), y = Math.round(24 + Math.sin(th) * 9.5);
+        d.px(x, y, th < 0 ? rimL : th > 2.2 ? rimD : rim);
+      }
+      // sage-green radial web inside lower hoop
+      for (let a = 0; a < 8; a++) {
+        const th = a * Math.PI / 4;
+        for (let r = 3; r <= 8; r += 2) d.px(Math.round(cx + Math.cos(th) * r), Math.round(24 + Math.sin(th) * r), r < 6 ? webL : web);
+      }
+      for (let a = 0; a < 16; a++) {
+        const th = a * Math.PI / 8;
+        d.px(Math.round(cx + Math.cos(th) * 5.5), Math.round(24 + Math.sin(th) * 5.5), web);
+      }
+      // ring of dark wooden beads around center
+      for (let a = 0; a < 8; a++) {
+        const th = a * Math.PI / 4;
+        d.px(Math.round(cx + Math.cos(th) * 2.6), Math.round(24 + Math.sin(th) * 2.6), bead);
+      }
+      d.px(cx, 24, webL);
+      // hanging cords, cream lace & leafy vine tendrils below (y=34..62)
+      for (const [ox, len] of [[-7, 17], [-3, 21], [0, 25], [3, 20], [7, 16]]) {
+        for (let y = 34; y < 34 + len; y++) {
+          const x = cx + ox + (Math.abs(ox) === 7 && y > 40 ? (ox < 0 ? -1 : 1) : 0);
+          if (Math.abs(ox) === 3) d.px(x, y, y % 2 ? lace : '#d6cab4');
+          else if (ox === 0) d.px(x, y, y % 3 === 0 ? bead : rim);
+          else { d.px(x, y, '#4a3525'); if (y % 3 === 1) d.px(x + (ox < 0 ? -1 : 1), y, y % 2 ? leaf : leafL); }
+        }
+      }
+      // 3 main fluffy beige feathers (left, center, right)
+      const feather = (fx, fy, h) => {
+        for (let dy = 0; dy < h; dy++) {
+          const w = dy < 2 ? 1 : dy < h - 3 ? 2 : 1;
+          for (let dx = -w; dx <= w; dx++) {
+            d.px(fx + dx, fy + dy, dx === 0 ? fthD : (dy + dx) % 2 ? fthL : fth);
+          }
+        }
+      };
+      feather(cx - 7, 45, 13);
+      feather(cx, 48, 15);
+      feather(cx + 7, 44, 13);
+    }),
+    commode_fan: () => SP(14, 17, () => {}, (d) => { // IMG_8179/8180: open beige Asian folding fan + dark heart mini-painting
+      // open fan arc (x=1..12, y=2..12)
+      for (let y = 2; y <= 11; y++) {
+        const hw = y < 5 ? 5 : y < 9 ? 4 : 2;
+        for (let dx = -hw; dx <= hw; dx++) {
+          const x = 6 + dx;
+          if (y === 2 && Math.abs(dx) > 3) continue;
+          d.px(x, y, y > 8 ? '#5a4332' : (dx + y) % 3 === 0 ? '#cbb898' : '#eadcc3');
+        }
+      }
+      // ink tiger/bamboo strokes on fan
+      d.px(4, 5, '#2e2622'); d.px(5, 4, '#2e2622'); d.px(7, 5, '#2e2622'); d.px(8, 6, '#3a2e28');
+      d.px(6, 12, '#4a3424'); d.px(6, 13, '#4a3424');
+      // dark mini-painting leaning in front-right (x=7..13, y=9..16)
+      for (let y = 9; y <= 16; y++) for (let x = 7; x <= 13; x++) {
+        const edge = x === 7 || x === 13 || y === 9 || y === 16;
+        d.px(x, y, edge ? '#2a262c' : '#16141a');
+      }
+      d.px(10, 11, '#100e14'); d.px(9, 12, '#c7b9ae'); d.px(10, 12, '#c7b9ae'); d.px(11, 12, '#c7b9ae');
+      d.px(10, 13, '#b5a69a'); d.px(10, 14, '#8c7e74');
+    }),
+    commode_cand: () => SP(13, 21, () => {}, (d) => { // IMG_8179/8180: tall dark 5-arm candelabra with black tapers & pearl loops + pink ribbed candle
+      const mt = '#3a3330', mtL = '#584e4a', wax = '#17151a', wick = '#9a8e80', pearl = '#eee8dc';
+      // 5 black taper candles + wicks
+      for (const [cx, topY] of [[1, 3], [4, 2], [6, 0], [8, 2], [11, 3]]) {
+        d.px(cx, topY, wick);
+        for (let y = topY + 1; y <= 7; y++) d.px(cx, y, wax);
+      }
+      // candelabra arms & center stem
+      d.hline(1, 11, 8, mt); d.hline(2, 10, 9, mtL);
+      for (let y = 8; y <= 19; y++) d.px(6, y, y % 3 === 0 ? mtL : mt);
+      d.hline(4, 8, 20, mt); d.hline(5, 7, 19, mtL);
+      // draped white pearls across arms
+      for (const [px, py] of [[2, 9], [3, 10], [4, 11], [5, 10], [7, 10], [8, 11], [9, 10], [10, 9]]) d.px(px, py, pearl);
+      // chunky pale pink ribbed candle at bottom-right
+      for (let y = 14; y <= 20; y++) for (let x = 8; x <= 11; x++) d.px(x, y, x % 2 ? '#d6b6be' : '#b8949e');
+      d.px(9, 13, '#d8d0c4');
+    }),
+    commode_clock: () => SP(12, 14, () => {}, (d) => { // IMG_8178/8181/8182: smart speaker with red flower + wooden Anastasia box + koi figurines
+      // dark wooden music box on left (x=0..4, y=8..13)
+      for (let y = 8; y <= 13; y++) for (let x = 0; x <= 4; x++) d.px(x, y, y === 8 ? '#724d34' : (x === 0 || x === 4 ? '#3f2718' : '#563824'));
+      d.px(2, 10, '#a67b54');
+      // vibrant crimson-red flower on top of speaker (x=6..10, y=1..5)
+      d.px(8, 1, '#f24b50'); d.px(7, 2, '#cc242b'); d.px(8, 2, '#ff686c'); d.px(9, 2, '#cc242b');
+      d.px(6, 3, '#a81c22'); d.px(7, 3, '#e03038'); d.px(8, 3, '#a81c22'); d.px(9, 3, '#e03038'); d.px(10, 3, '#cc242b');
+      d.px(8, 4, '#3e6e34');
+      // black fabric smart speaker (x=5..11, y=5..13)
+      for (let y = 5; y <= 13; y++) for (let x = 5; x <= 11; x++) d.px(x, y, y === 5 ? '#353842' : (x === 5 || x === 11 ? '#17181d' : '#22242c'));
+      // tiny koi figurines in front-left
+      d.px(1, 13, '#d6623a'); d.px(2, 13, '#e88258'); d.px(3, 13, '#262428');
+    }),
+    commode_jewel: () => SP(13, 17, () => {}, (d) => { // IMG_8178/8182: pearl-filled goblet + white seashell dish + starry lunar mini-art
+      // starry dark lunar mini-art leaning behind (x=6..12, y=2..11)
+      for (let y = 2; y <= 11; y++) for (let x = 6; x <= 12; x++) d.px(x, y, (x === 6 || x === 12 || y === 2) ? '#2b2836' : '#181622');
+      d.px(9, 4, '#d8453a'); d.px(10, 5, '#e8c468'); d.px(8, 6, '#e8e4ec');
+      // glass goblet with pearls on left (x=0..5, y=4..16)
+      for (let y = 5; y <= 9; y++) for (let x = 1; x <= 4; x++) d.px(x, y, (y === 5 || (x + y) % 2 === 0) ? '#f2eee6' : '#8d94a4');
+      d.px(0, 6, '#7a8090'); d.px(5, 6, '#7a8090');
+      for (let y = 10; y <= 14; y++) d.px(2, y, '#4a4e5a');
+      d.hline(1, 4, 15, '#4a4e5a'); d.hline(1, 4, 16, '#2d3038');
+      // white ceramic seashell dish with pearl clip in front-right (x=5..12, y=12..16)
+      d.hline(6, 11, 12, '#ece8df'); d.hline(5, 12, 13, '#f7f4ee'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#c2bbb0'); d.hline(7, 10, 16, '#9c958a');
+      d.px(7, 13, '#ffffff'); d.px(9, 13, '#ffffff'); d.px(8, 12, '#e8dcc0');
+    }),
   };
   const sprTV = (k) => (TV[k] && TV[k].label ? fur('zal_tv_' + k, () => S.flat(k)) : spr(k));
   const spr = (k, ...a) => fur('zal_' + k + a.join('_'), () => S[k](...a));
@@ -315,14 +444,19 @@ const ZAL = (() => {
   }
   const curtainK = () => { try { return GAGS.view().curtain || 0; } catch (e) { return 0; } }; // GAGS loads after the rooms (and may still be in its TDZ at boot)
   const closedK = () => (curtainK() >= 1 ? 1 : 0); // the cached background: either tied back or fully shut
-  function figurines(P, lvl) { // the mantel shelf has little dark statuettes, candles and a digital clock
+  let dreamSwayT = 0;
+  function dreamTap() { dreamSwayT = 1.6; }
+  function commodePos(lvl) {
     const y = FIRE[1];
-    const candles = (x) => { P.r(x, y - 2, 7, 2, '#2a2228'); P.r(x + 3, y - 6, 1, 4, '#2a2228'); P.r(x + 1, y - 3, 5, 1, '#2a2228'); for (const cx of [x, x + 3, x + 6]) { P.r(cx, y - (cx === x + 3 ? 12 : 10), 1, cx === x + 3 ? 6 : 7, '#1c181e'); P.p(cx, y - (cx === x + 3 ? 13 : 11), '#8a8090'); } };
-    const owl = (x) => { P.r(x, y - 7, 5, 7, '#3a3236'); P.r(x + 1, y - 8, 3, 1, '#3a3236'); P.p(x + 1, y - 6, '#c8b070'); P.p(x + 3, y - 6, '#c8b070'); P.p(x, y - 8, '#3a3236'); P.p(x + 4, y - 8, '#3a3236'); P.r(x + 1, y - 3, 3, 1, '#4e4448'); };
-    const frame = (x, w, h) => { P.r(x, y - h, w, h, '#1e1a20'); P.r(x + 1, y - h + 1, w - 2, h - 2, '#4a4a5a'); P.p(x + 2, y - h + 2, '#8a8aa0'); };
-    const rose = (x) => { P.r(x + 1, y - 3, 2, 3, '#3a3236'); P.p(x + 1, y - 6, '#c0202a'); P.p(x + 2, y - 6, '#e0303a'); P.p(x, y - 5, '#a01822'); P.p(x + 3, y - 5, '#c0202a'); P.r(x + 1, y - 5, 2, 1, '#e0303a'); P.p(x + 2, y - 4, '#4a8a3a'); };
-    if (isWall(lvl)) { candles(130); frame(139, 8, 9); owl(150); rose(157); frame(170, 9, 7); }
-    else { candles(128); owl(176); }
+    if (isWall(lvl)) return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
+    return { fan: [125, y - 17], cand: [134, y - 21], clock: [157, y - 14], jewel: [167, y - 17], led: [162, y - 4] };
+  }
+  function commodeDraw(ctx, it, lvl) {
+    const pos = commodePos(lvl);
+    if (it.commode_fan) R.sprAt(ctx, spr('commode_fan'), pos.fan[0], pos.fan[1]);
+    if (it.commode_cand) R.sprAt(ctx, spr('commode_cand'), pos.cand[0], pos.cand[1]);
+    if (it.commode_clock) R.sprAt(ctx, spr('commode_clock'), pos.clock[0], pos.clock[1]);
+    if (it.commode_jewel) R.sprAt(ctx, spr('commode_jewel'), pos.jewel[0], pos.jewel[1]);
   }
   // ---------- builders ----------
   function bg(ctx, P, H, ph, curH = R.RH) {
@@ -333,11 +467,12 @@ const ZAL = (() => {
     windowArt(ctx, P, ph);
     if (!shut) R.wallAt(ctx, spr('radiator'), GLASS[0] - 1, 158, 2);
     if (it.poster) R.wallAt(ctx, fur('poster', R.FUR.poster), 141, 48, 1);
+    if (it.dreamcatcher) R.wallAt(ctx, spr('dreamcatcher'), DREAM[0], DREAM[1], 1);
     // fireplace + TV on the panel wall
     P.shadow(154, FLOOR + 3, 30, 3.5, 0.3);
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
-    figurines(P, lvl);
     const tv = TV[lvl]; if (tv) R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], isWall(lvl) ? 2 : 1);
+    commodeDraw(ctx, it, lvl);
     soundbar(ctx, it, lvl); consoles(ctx, P, it, lvl);
     if (it.nightlight && !shut) R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] + 2, GLASS[1] + GLASS[3] - 12);
     // bed: headboard on the wall, then the bed itself
@@ -351,8 +486,9 @@ const ZAL = (() => {
     const it = H.items, lvl = tvLvl(it), tv = TV[lvl];
     drapes(P, c);
     ctx.save(); ctx.beginPath(); ctx.rect(GLASS[0] - 22, GLASS[1] - 16, GLASS[2] + 44, FLOOR - GLASS[1] + 16); ctx.clip();
-    R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2); figurines(P, lvl);
+    R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
     if (tv) R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], isWall(lvl) ? 2 : 1);
+    commodeDraw(ctx, it, lvl);
     soundbar(ctx, it, lvl);
     R.wallAt(ctx, spr('head'), HEAD[0], HEAD[1], 2); R.wallAt(ctx, spr('bed'), BED[0], BED[1], 3);
     ctx.restore();
@@ -437,10 +573,24 @@ const ZAL = (() => {
     { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
     fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
-    { const d = new Date(), x = isWall(lvl) ? 171 : 0; if (x) { P.r(x + 1, FIRE[1] - 6, 7, 4, '#0a0c10'); const c = '#4fd8ff'; for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(x + 2 + k * 2, FIRE[1] - 4 - (k === 1 ? 1 : 0), c); P.p(x + 2, FIRE[1] - 5, c); P.p(x + 6, FIRE[1] - 5, c); } }
+    if (it.commode_clock) {
+      const d = new Date(), [lx, ly] = commodePos(lvl).led, c = '#5ae4ff';
+      P.r(lx, ly, 5, 3, '#0a0c10');
+      for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+    }
+    if (it.dreamcatcher && dreamSwayT > 0) {
+      dreamSwayT = Math.max(0, dreamSwayT - 0.03);
+      const sw = Math.round(Math.sin(t * 14) * dreamSwayT);
+      if (sw) { ctx.globalAlpha = 0.28; P.p(DREAM[0] + 14 + sw, DREAM[1] + 62, '#f5eee0'); P.p(DREAM[0] + 7 + sw, DREAM[1] + 57, '#f5eee0'); P.p(DREAM[0] + 21 + sw, DREAM[1] + 56, '#f5eee0'); ctx.globalAlpha = 1; }
+    }
   }
   function night(ctx, P, H, t) { // light off: the fire keeps burning and glows warm; the star night-light glows on the sill
     fire(ctx, P, t, true); glow(ctx, P, t, 0.07);
+    if (H.items.commode_clock) {
+      const d = new Date(), [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff';
+      P.r(lx, ly, 5, 3, '#0a0c10');
+      for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+    }
     if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07 + Math.sin(t * 2) * 0.015; for (const r of [22, 15, 9]) P.circ(x + 8, y + 8, r, '#ffd27a'); ctx.restore(); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
   }
   // blanket pulled up to the chest when he sleeps (drawn over the monkey), then the footboard / rail stay in front
@@ -453,11 +603,16 @@ const ZAL = (() => {
   }
   function spots(it) {
     const kn = (() => { try { return GAGS.view().knob || { st: 'on' }; } catch (e) { return { st: 'on' }; } })(), open = curtainK() < 0.5; // (GAGS may still be in its TDZ at boot)
-    const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed');
+    const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos(lvl);
     return { light: [CH[0] - 8, CH[1], ch.width + 16, ch.height + 14], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 3, Math.round(kn.y) - 5, 13, 10] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] + 2, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
+      dreamcatcher: it.dreamcatcher ? [DREAM[0], DREAM[1], 28, 64] : null,
+      commode_fan: it.commode_fan ? [cp.fan[0], cp.fan[1], 14, 17] : null,
+      commode_cand: it.commode_cand ? [cp.cand[0], cp.cand[1], 13, 21] : null,
+      commode_clock: it.commode_clock ? [cp.clock[0], cp.clock[1], 12, 14] : null,
+      commode_jewel: it.commode_jewel ? [cp.jewel[0], cp.jewel[1], 13, 17] : null,
       curtainL: curtainK() > 0.5 ? [GLASS[0] - 20, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] - 20, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14],
       curtainR: curtainK() > 0.5 ? [GLASS[0] + 14, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] + GLASS[2] - 2, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14], sleep: SLEEP.slice(), visit: [146, 273], party: { pusya: [32, 277], monty: [144, 275], mosq: [120, 274, 84], zhuk: [66, 283] } };
   }
-  R.register('zal', { bg, floor: (ctx, P, H) => R.drawFloor(ctx, P, 'cork', FLOOR, H), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: { guitar: () => guitarSpr(38, 0.62), tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5') } });
-  return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr };
+  R.register('zal', { bg, floor: (ctx, P, H) => R.drawFloor(ctx, P, 'cork', FLOOR, H), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: { guitar: () => guitarSpr(38, 0.62), tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'), dreamcatcher: () => spr('dreamcatcher'), commode_fan: () => spr('commode_fan'), commode_cand: () => spr('commode_cand'), commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel') } });
+  return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr, dreamTap };
 })();

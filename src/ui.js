@@ -45,6 +45,8 @@ const UI = (() => {
     bathmat: () => ROOMS.upThumb('bathmat') || ROOMS.FUR.mat(), fern: () => ROOMS.FUR.fern(), nightlight: () => ROOMS.FUR.nightlight(), poster: () => ROOMS.FUR.poster(),
     hammock: () => ROOMS.upThumb('hammock'), gnome: () => ROOMS.FUR.gnome(), flamingo: () => ROOMS.FUR.flamingo(),
     feeder: () => ROOMS.upThumb('feeder'), flowers: () => ROOMS.upThumb('flowers'), telescope: () => ROOMS.upThumb('telescope'), lava: () => ROOMS.upThumb('lava'), radio: () => ROOMS.upThumb('radio'), soundbar: () => ROOMS.upThumb('soundbar'),
+    dreamcatcher: () => ROOMS.upThumb('dreamcatcher'), whitebox: () => ROOMS.upThumb('whitebox'), hall_painting: () => ROOMS.upThumb('hall_painting'),
+    commode_fan: () => ROOMS.upThumb('commode_fan'), commode_cand: () => ROOMS.upThumb('commode_cand'), commode_clock: () => ROOMS.upThumb('commode_clock'), commode_jewel: () => ROOMS.upThumb('commode_jewel'),
     ...Object.fromEntries(DATA.BOUGHT9.map((id) => [id, () => trim(ROOMS.upThumb(id))])), // Round 9 #2: drawn by their rooms, cut to their pixels
     switch2: () => ROOMS.upThumb('switch2'), ps5: () => ROOMS.upThumb('ps5'),
   };
@@ -458,7 +460,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 87 · Озвучка без взрывных, стирка в раковине и календарь событий</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 88 · Ловец снов, шкатулка, комод и перестановка в прихожей</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');

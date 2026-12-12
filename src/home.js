@@ -824,7 +824,7 @@ const HOME = (() => {
     // Round 7 #6: a console — he sits down on the floor in front of the TV (back to us) with the controller, the TV shows the console's menu
     console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: () => UI.openGames('tv') },
     // Round 8 #12: the robot vacuum — he walks over, hops on and rides it round the hall (GAGS drives it), hops off at the dock and comes back
-    vac: { path: [[142, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
+    vac: { path: [[112, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
     // Round 10 #5: the radiator knob on the floor — he picks it up, reaches up to the radiator and screws it back on
     knob: { path: [[88, 246]], dur: 1.5, wait: false, lead: 0, open: () => GAGS.knobFix() },
     // Round 14b #7: the fallen drying rack — he walks to its loose end, squats, grabs it and heaves it up (as high as his paws reach), a last push, «Фух!»
@@ -1438,12 +1438,18 @@ const HOME = (() => {
         || H(sp.soundbar, () => sbTap(sp.soundbar))
         || H(sp.switch2, () => tripStart('console', 'switch2'))
         || H(sp.ps5, () => tripStart('console', 'ps5'))
+        || H(sp.dreamcatcher, () => { AUDIO.play('star'); if (ZAL.dreamTap) ZAL.dreamTap(); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.dreamcatcher[0] + 14 + rnd(-6, 6), sp.dreamcatcher[1] + 46 + rnd(-4, 6), { life: 0.65, vy: 8 }); })
+        || H(sp.commode_fan, () => { AUDIO.play('click'); for (let i = 0; i < 2; i++) fx.spawn('spark', sp.commode_fan[0] + 7 + rnd(-3, 3), sp.commode_fan[1] + 5, { life: 0.5, vy: -8 }); })
+        || H(sp.commode_cand, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.commode_cand[0] + 6 + rnd(-4, 4), sp.commode_cand[1] + 2, { life: 0.55, vy: -10 }); })
+        || H(sp.commode_clock, () => { AUDIO.play('boop'); fx.spawn('note', sp.commode_clock[0] + 7, sp.commode_clock[1] + 2, { vy: -12, life: 0.85, c: 1 }); })
+        || H(sp.commode_jewel, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.commode_jewel[0] + 6 + rnd(-3, 3), sp.commode_jewel[1] + 7, { life: 0.55, vy: -8 }); })
         || H(sp.fire, () => fireTap(sp.fire));
     }
     if (room === 'hall') {
       const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
       if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); } };
       return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; updateCeilColor(room); if (th.plafond && GAGS.mothTap) GAGS.mothTap(); })
+        || H(sp.hall_painting, () => { AUDIO.play('star'); lookAt(sp.hall_painting[0] + 23, sp.hall_painting[1] + 32, 1.8); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.hall_painting[0] + 18 + rnd(-10, 10), sp.hall_painting[1] + 22 + rnd(-8, 8), { life: 0.6, vy: -8 }); })
         || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') tripOpen(); else tripStart('wardrobe'); })
         || H(sp.mirror, () => tripStart('mirror'));
     }
@@ -1477,6 +1483,7 @@ const HOME = (() => {
       || H(sp.lava, () => { AUDIO.play('switch'); th.balLamp = !balLampOn(); }) || H(sp.radio, () => radioTap())
       || H(sp.pc, () => tripStart('pc')) || H(sp.chair, () => tripStart('pc')) || (!sp.pc ? H(sp.desk, () => noPc()) : null)
       || (it.telescope ? H(sp.telescope, () => { AUDIO.play('star'); act('wow'); say(pick(ROOMS.phase() === 'night' ? ['Звёзды!', 'Вижу Луну!'] : ['Вижу голубей!', 'Вон наш двор!'])); }) : null)
+      || (it.whitebox ? H(sp.whitebox, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.whitebox[0] + 9 + rnd(-5, 5), sp.whitebox[1] + 5, { life: 0.6, vy: -9 }); }) : null)
       || (it.feeder ? H(sp.feeder, () => { AUDIO.play('flap'); for (let i = 0; i < 4; i++) fx.spawn('spark', sp.feeder[0] + 8 + rnd(-6, 6), sp.feeder[1] + 12, { life: 0.6, vy: -10 }); }) : null);
     }
     return null;

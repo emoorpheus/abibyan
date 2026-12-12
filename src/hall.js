@@ -17,8 +17,8 @@ const HALL = (() => {
   const DOOR = '#6e3b1f', DOOR_D = '#4e2812', DOOR_L = '#8c5330', CAS = '#5a2f17';
   // ---- the etagere: 4 dark-grey dimpled plastic trays on round poles (Round 8: the drum lamp is gone) ----
   // LIPS = the top of each tray's front rim; things stand on the tray surface just above it (back row 3 px higher)
-  const ETAG = [132, 104, 46, 124], LIPS = [130, 156, 182, 208], DOCK = [150, 219, 20, 13], ROUTER = [145, LIPS[0] - 8];
-  const TIERS = LIPS.map((L, i) => { const y = i ? LIPS[i - 1] + 4 : ETAG[1]; return [134, y, 42, L + 3 - y]; });
+  const ETAG = [142, 132, 36, 96], LIPS = [154, 177, 200, 223], DOCK = [116, 217, 20, 13], ROUTER = [150, LIPS[0] - 8], PAINTING = [132, 44, 46, 64];
+  const TIERS = LIPS.map((L, i) => { const y = i ? LIPS[i - 1] + 4 : ETAG[1]; return [144, y, 32, L + 3 - y]; });
   const TRAY = '#3e4244', TRAY_D = '#33373a', TRAY_L = '#4c5153', RIM = '#5c6163', RIM_L = '#7a7f82', POLE = '#4e5356', POLE_L = '#6e7376', CABLE = '#151618';
   // tiny figurines as pixel maps ('.' = empty), drawn from the photos; tier 1 = top (the Hornets), tier 2 = the figurines (IMG_7814 / 7818), tier 4 = bottom (IMG_7811 / 7822–7826)
   const FP = {
@@ -59,11 +59,11 @@ const HALL = (() => {
   };
   // [id, map, x, row (0 = back, 1 = front), line key, mirrored]; drawn back row first, then the front row (array order within a row)
   const FIGS = {
-    1: [['hornetL', 'hornet', 137, 0, 'g_hornet'], ['hornetR', 'hornet', 167, 0, 'g_hornet', 1]], // the two Hornets peek out behind the router (it is drawn over them)
-    2: [['orangL', 'orang', 134, 1, 'g_toyOrang'], ['horse', 'horse', 141, 0, 'g_toyHorse'], ['gnome1', 'gnome', 149, 1, 'g_toyGnome'], ['coins', 'coins', 153, 1, 'g_toyCoins'],
-      ['cat', 'cat', 158, 0, 'g_toyCat'], ['gnome2', 'gnome', 163, 1, 'g_toyGnome'], ['orangR', 'orang', 167, 1, 'g_toyOrang', 1]],
-    4: [['spike', 'spike', 134, 0, 'g_figSpike'], ['hankey', 'hankey', 141, 1, 'g_figHankey'], ['alien', 'alien', 147, 0, 'g_figAlien'],
-      ['bear', 'bear', 150, 1, 'g_figBear'], ['mole', 'mole', 155, 0, 'g_figMole'], ['goomba', 'goomba', 157, 1, 'g_figGoomba'], ['towel', 'towel', 166, 0, 'g_figTowel'], ['shyguy', 'shyguy', 170, 1, 'g_figShy']], // Round 9 #9/#10: the pink-purple figure and the red «чирик» bird are gone
+    1: [['hornetL', 'hornet', 144, 0, 'g_hornet'], ['hornetR', 'hornet', 169, 0, 'g_hornet', 1]], // the two Hornets peek out behind the router (it is drawn over them)
+    2: [['orangL', 'orang', 143, 1, 'g_toyOrang'], ['horse', 'horse', 148, 0, 'g_toyHorse'], ['gnome1', 'gnome', 155, 1, 'g_toyGnome'], ['coins', 'coins', 158, 1, 'g_toyCoins'],
+      ['cat', 'cat', 162, 0, 'g_toyCat'], ['gnome2', 'gnome', 166, 1, 'g_toyGnome'], ['orangR', 'orang', 169, 1, 'g_toyOrang', 1]],
+    4: [['spike', 'spike', 143, 0, 'g_figSpike'], ['hankey', 'hankey', 147, 1, 'g_figHankey'], ['alien', 'alien', 152, 0, 'g_figAlien'],
+      ['bear', 'bear', 155, 1, 'g_figBear'], ['mole', 'mole', 159, 0, 'g_figMole'], ['goomba', 'goomba', 162, 1, 'g_figGoomba'], ['towel', 'towel', 168, 0, 'g_figTowel'], ['shyguy', 'shyguy', 171, 1, 'g_figShy']], // Round 9 #9/#10: the pink-purple figure and the red «чирик» bird are gone
   };
   const FIG_ORDER = {}; for (const t in FIGS) FIG_ORDER[t] = FIGS[t].filter((f) => !f[3]).concat(FIGS[t].filter((f) => f[3]));
   // Round 9 #2: each shelf is bought — tier 1 the Hornets, tier 2 the toys, tier 4 the Nintendo figurines and (separately) the South Park ones
@@ -153,6 +153,51 @@ const HALL = (() => {
       for (const y of [24, 25]) { const o = lean(y); d.px(1 + o, y, '#5a5f68'); d.px(W - 3 + o, y, '#5a5f68'); } // hinges
       for (const x of [1, W - 6]) { d.hline(x, x + 4, H - 2, '#3a3a40'); d.hline(x, x + 4, H - 1, '#26262c'); } // feet
     }),
+    // IMG_8172: large botanical painting — luminous creamy-white spider-lily blossoms & lush foliage on glowing coral-crimson to burgundy ground
+    painting: () => SP(PAINTING[2], PAINTING[3], () => {}, (d) => {
+      const W = PAINTING[2], H = PAINTING[3];
+      // slim dark espresso frame + warm inner bevel
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (x === 0 || x === W - 1 || y === 0 || y === H - 1) { d.px(x, y, '#241614'); continue; }
+        if (x === 1 || x === W - 2 || y === 1 || y === H - 2) { d.px(x, y, '#4a3028'); continue; }
+        const dx = (x - W * 0.48) / (W * 0.5), dy = (y - H * 0.34) / (H * 0.55);
+        const dist = Math.hypot(dx, dy);
+        d.px(x, y, dist < 0.38 ? '#cc4d3d' : dist < 0.65 ? '#b33834' : dist < 0.92 ? '#87262a' : dist < 1.18 ? '#5c1c23' : '#3b131a');
+      }
+      // lush dark-green foliage & golden-ochre leaves along bottom and sides
+      for (let y = H - 24; y < H - 2; y++) {
+        for (let x = 2; x < W - 2; x++) {
+          const h = 10 + Math.round(Math.sin(x * 0.28) * 5 + Math.cos(x * 0.6) * 3);
+          if (y >= H - 2 - h) {
+            const n = hash(x, y, 7);
+            d.px(x, y, n < 0.14 ? '#638945' : n < 0.24 ? '#b98f3f' : n < 0.5 ? '#2f542c' : '#1e3920');
+          }
+        }
+      }
+      // tall slender stems + golden-ochre leaves rising up
+      for (const [sx, ty] of [[12, 24], [19, 17], [27, 21], [34, 28], [23, 12]]) {
+        for (let y = ty; y < H - 12; y++) d.px(sx + (y % 7 === 0 ? 1 : 0), y, '#456f39');
+        d.px(sx - 1, ty + 7, '#caa24d'); d.px(sx - 2, ty + 8, '#b48b3b');
+        d.px(sx + 1, ty + 10, '#689149'); d.px(sx + 2, ty + 11, '#456f39');
+      }
+      // luminous creamy-white spider-lily blossoms with delicate radiating petals/stamens
+      const bloom = (cx, cy, r) => {
+        for (let a = 0; a < 10; a++) {
+          const th = a * Math.PI / 5;
+          for (let k = 1; k <= r; k++) {
+            const px = Math.round(cx + Math.cos(th) * k), py = Math.round(cy + Math.sin(th) * k);
+            if (px > 1 && px < W - 2 && py > 1 && py < H - 2) d.px(px, py, k > r - 2 ? '#e6dac5' : k === 1 ? '#fffdf5' : '#f7f0e0');
+          }
+        }
+        d.px(cx, cy, '#d9b566'); d.px(cx + 1, cy, '#fffdf5'); d.px(cx, cy - 1, '#fffdf5');
+      };
+      bloom(18, 17, 6);
+      bloom(27, 22, 6);
+      bloom(12, 26, 5);
+      bloom(33, 30, 5);
+      bloom(23, 11, 4);
+      bloom(21, 33, 5);
+    }),
   };
   const spr = (k, ...a) => fur('hall_' + k + a.join('_'), () => S[k](...a));
   // ---------- painted parts ----------
@@ -232,7 +277,7 @@ const HALL = (() => {
     if (it.vacuum && it.vacuum !== 'none') dock(P, it.vacuum === 'mijia');
   }
   function miniPc(P) {
-    const lx = 143, ly = LIPS[2] - 9;
+    const lx = 150, ly = LIPS[2] - 9;
     P.r(lx + 1, ly - 1, 19, 1, '#eaedf2');
     P.r(lx, ly, 21, 7, '#c4c8ce');
     P.r(lx, ly + 1, 21, 1, '#dce0e6');
@@ -249,7 +294,7 @@ const HALL = (() => {
     for (let k = 0; k < 8; k++) P.p(lx - 5 + k, LIPS[1] + 5 + Math.round(Math.sin(k / 7 * Math.PI) * 2), CABLE);
   }
   function linuxBox(P) {
-    const lx = 145, ly = LIPS[2] - 8;
+    const lx = 151, ly = LIPS[2] - 8;
     P.r(lx + 1, ly - 2, 17, 1, '#2a2a30'); P.r(lx, ly - 1, 19, 4, '#1c1c20'); P.r(lx, ly + 3, 19, 4, '#121215'); P.r(lx, ly + 7, 19, 1, '#0a0a0c');
     for (let k = 0; k < 26; k++) { const a = Math.PI * (0.55 + k * 0.062), rr = 1 - k * 0.018, x = Math.round(lx + 9.5 + Math.cos(a) * 8 * rr), y = Math.round(ly + 0.6 + Math.sin(a) * 2.2 * rr); P.p(x, y, k < 9 ? '#c85a1a' : k < 18 ? '#e8782a' : '#f4b050'); } // the orange swirl
     P.p(lx + 9, ly - 1, '#9a9aa0'); P.p(lx + 8, ly, '#9a9aa0'); P.p(lx + 10, ly, '#7a7a80'); P.p(lx + 11, ly + 1, '#7a7a80'); P.r(lx + 8, ly + 1, 3, 1, '#6a6a70'); // the triangle logo
@@ -260,7 +305,7 @@ const HALL = (() => {
   }
   function dock(P, isMijia) {
     if (isMijia) {
-      const dx = 148, dy = 211, dw = 23, dh = 19;
+      const dx = DOCK[0] - 1, dy = DOCK[1] - 6, dw = 22, dh = 19;
       P.r(dx - 3, dy + dh - 1, dw + 6, 4, '#1b1d21'); P.r(dx - 2, dy + dh - 1, dw + 4, 1, '#2f3239');
       P.r(dx + 1, dy, dw - 2, 1, '#e2e6ec');
       P.r(dx, dy + 1, dw, dh - 2, '#b9bec7');
@@ -296,7 +341,7 @@ const HALL = (() => {
     } if (tier === 1 && it.router) router(ctx, P, g.router, t); }
     if (!it.linux || it.linux === 'none') return;
     const isMini = it.linux === 'minipc';
-    const lx = isMini ? 143 : 145, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
+    const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
     if (isMini) {
       P.p(lx + 17, ly + 2, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#40b8ff') : '#b8eeff');
       P.p(lx + 17, ly + 3, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
@@ -320,6 +365,7 @@ const HALL = (() => {
     P.shadow(17, FLOOR + 2, 20, 3, 0.25); R.wallAt(ctx, spr('ward'), WARD[0], WARD[1], 3);
     P.shadow(MIRROR[0] + MIRROR[2] / 2, FLOOR + 1, MIRROR[2] / 2 + 1, 2, 0.25); R.wallAt(ctx, spr('mirror'), MIRROR[0], MIRROR[1], 3);
     etagere(ctx, P, it); keyRack(P);
+    if (it.hall_painting) R.wallAt(ctx, spr('painting'), PAINTING[0], PAINTING[1], 1);
   }
   // light from the top-left (pixel-art-sprites: directional, not pillow shading): lit top edge, dark underside, brass hooks
   function keyRack(P) {
@@ -410,14 +456,14 @@ const HALL = (() => {
     }
     if (it.linux && it.linux !== 'none') {
       const isMini = it.linux === 'minipc';
-      const lx = isMini ? 143 : 145, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
+      const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
       const px = isMini ? lx + 17 : lx + 13, py = isMini ? ly + 2 : ly + 5;
       P.p(px, py, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#6ad4ff');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(px, py, 3, '#3a8aff'); ctx.restore();
     }
     if (it.vacuum && it.vacuum !== 'none') {
       const isMijia = it.vacuum === 'mijia';
-      const vx = isMijia ? 159 : DOCK[0] + DOCK[2] / 2, vy = isMijia ? 214 : DOCK[1] + 5;
+      const vx = DOCK[0] + DOCK[2] / 2, vy = isMijia ? DOCK[1] - 3 : DOCK[1] + 5;
       P.p(vx, vy, isMijia ? '#6ad8ff' : '#e8f4ff');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07; P.circ(vx, vy, 3, '#6ad8ff'); ctx.restore();
     }
@@ -426,8 +472,8 @@ const HALL = (() => {
   function spots(it) {
     const on = it || {}, wa = null; // Round 10 #3: no wall art
     return { wardrobe: WARD.slice(), mirror: MIRROR.slice(), rack: RACK.slice(), sconces: SCONCES.map(([x, y]) => [x, y, 10, 18]), plafond: [68, 20, 44, 45], wallart: wa, front: FRONT.slice(),
-      etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [134, LIPS[0] - 15, 42, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [134, TIERS[1][1], 42, LIPS[1] - TIERS[1][1]] : null,
-      linux: on.linux && on.linux !== 'none' ? [143, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [134, LIPS[3] - 15, 42, 15] : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 4, DOCK[2] + 12, 25] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
+      etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [ETAG[0] + 1, LIPS[0] - 15, ETAG[2] - 2, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [ETAG[0] + 1, TIERS[1][1], ETAG[2] - 2, LIPS[1] - TIERS[1][1]] : null,
+      linux: on.linux && on.linux !== 'none' ? [149, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [ETAG[0] + 1, LIPS[3] - 15, ETAG[2] - 2, 15] : null, hall_painting: on.hall_painting ? PAINTING.slice() : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 6, DOCK[2] + 12, 27] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
   }
   // «Дом» thumbnails: the thing drawn where it stands, cut out of an empty room-sized canvas
   const cut = (r, fn) => { const c = PX.canvas(r[2], r[3]), x = c.getContext('2d'); x.translate(-r[0], -r[1]); fn(x, Painter(x)); return c; };
@@ -437,8 +483,9 @@ const HALL = (() => {
     const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0)), x = c.getContext('2d');
     rows.forEach((r, j) => { let px = Math.floor((c.width - wid(r)) / 2); const by = j ? c.height : hs[0]; for (const m of r) { x.drawImage(m, px, by - m.height); px += m.width + 1; } }); return c; };
   R.register('hall', { bg, floor, dyn, front, night, spots, thumbs: {
-    router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([138, LIPS[2] - 12, 30, 26], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
+    router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([144, LIPS[2] - 12, 30, 26], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
     hornets: () => figCut(1, { hornets: 1 }), toys: () => figCut(2, { toys: 1 }), figsN: () => figCut(4, { figsN: 1 }), figsSP: () => figCut(4, { figsSP: 1 }),
-    vacuum: (v) => cut([132, 210, 46, 42], (c, P) => { dock(P, v === 'mijia'); GAGS.vacBody(P, 160, 232, false, 0, v === 'mijia'); }) } });
+    hall_painting: () => spr('painting'),
+    vacuum: (v) => cut([104, 208, 44, 42], (c, P) => { dock(P, v === 'mijia'); GAGS.vacBody(P, DOCK[0] + DOCK[2] / 2, 232, false, 0, v === 'mijia'); }) } });
   return { spots, figList, FIGS, FM, FP, figFoot, LIPS, DOCK, GLASS };
 })();
