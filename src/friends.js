@@ -859,6 +859,7 @@ const FRIENDS = (() => {
       <div class="fbt"><button class="btn g" id="fr-chat">${UI.im(UI.I('chat'))}Болтать</button>
       <button class="btn b" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}${Fd.sp.name}<small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
       <button class="btn" id="fr-feed">${UI.im(UI.F('banana'))}Угостить<small>· из холодильника</small></button>
+      <button class="btn" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
       ${D ? `<button class="btn" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
       ${id === 'zhuk' ? `<button class="btn" id="fr-heist" style="${hl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.F('icecream'))}Вылазка<small>· ${hl > 0 ? 'через ' + spLeftTxt(hl) : 'тайком к Пусе'}</small></button>` : ''}
       <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!<small>· ${pl > 0 ? 'через ' + spLeftTxt(pl) : 'позвать всех друзей'}</small></button></div>
@@ -867,7 +868,7 @@ const FRIENDS = (() => {
     let down = false;
     w.addEventListener('pointerdown', () => { down = true; }, true);
     const b = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (e && e.isTrusted && !down && performance.now() - openT < 350) return; AUDIO.play('click'); UI.closeModal(w); if (typeof HOME !== 'undefined' && HOME.ignoreTapUntil) HOME.ignoreTapUntil(performance.now() + 350); fn(); }; };
-    b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id));
+    b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
     b('#fr-heist', () => { if (!startHeist('card')) { AUDIO.play('nope'); const q = heistLeft(); UI.toast(q > 0 ? 'Вылазка — через ' + spLeftTxt(q) : F.pusya.mode !== 'home' ? 'Пуси нет дома — вылазка отменяется' : 'Сейчас не получится', UI.F('icecream')); } });
     b('#fr-party', () => { if (!startParty()) { AUDIO.play('nope'); const q = partyLeft(); UI.toast(q > 0 ? 'Все вместе — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('balloon')); } });
     return w;
@@ -923,6 +924,17 @@ const FRIENDS = (() => {
     return { fat, f: fr, party: party ? { kind: party.kind, act: party.act, auto: party.auto, lights: Math.round(party.lights * 100) / 100, bites: party.bites } : null, here: IDS.filter((id) => F[id].room === room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y), mode: F[id].mode })), visitor: visitorId(), scene: scene ? scene.id : null, bubble: UI.fbubbleText || null, speaker: bub ? bub.who : null, guest: guest ? { id: guest.id, host: guest.host, room: F[guest.id].room, ph: guest.ph, mode: F[guest.id].mode } : null, heist: heist ? { ph: heist.ph, src: heist.src } : null, offer: t < offerUntil, nap: !!F.pusya.nap,
       pillows: room === 'zal' ? { carrot: asleep ? 'hug' : pillowOpts(PIL.carrot).mood, pepper: asleep ? 'sleep' : pillowOpts(PIL.pepper).mood } : null };
   }
-  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS,
+  function openMenuBook() {
+    const mp = GAME.menuProgress ? GAME.menuProgress() : { favsFound: 0, favsTotal: IDS.length, allFavs: false, rewardUnlocked: false, list: [] };
+    const foodChips = (arr) => arr.length ? arr.map((k) => `<img class="mb-f" src="${UI.F(k)}" title="${UI.esc((DATA.FOODS[k] && DATA.FOODS[k].name) || k)}" alt="">`).join('') : '<span style="opacity:.55">пока не пробовали</span>';
+    const rows = mp.list.map((e) => {
+      const Fd = FD[e.id];
+      const favHtml = e.fav ? `<img class="mb-f" src="${UI.F(e.fav)}" alt=""><b>${UI.esc(DATA.FOODS[e.fav].name)}</b>` : '<span style="opacity:.6">? (попробуй угостить)</span>';
+      return `<div class="mb-row notch"><img class="mb-p" src="${FART.portrait(e.id)}" alt=""><div class="mb-tx"><b>${Fd.name}</b><div>★ Любит: ${favHtml}</div><div>♥ Нравится: ${foodChips(e.likes)}</div><div>✕ Не ест: ${foodChips(e.bads)}</div></div></div>`;
+    }).join('');
+    return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
+      <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
+  }
+  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS,
     _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

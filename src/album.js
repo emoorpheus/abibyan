@@ -6,17 +6,107 @@
 // «Все вместе» group photo, the first «Вылазка» with Жучок. A moment shot is quiet: a shutter, a soft flash, a toast — no window.
 // The polaroid (big frame + caption + date) is composed from the snapshot when it is shown (HOME.photo / the album page).
 const ALBUM = (() => {
-  const S = () => GAME.S, MAX = 36;
-  let list = null, t = 0, timers = [];
+  const S = () => GAME.S, MAX = 120;
+  const DB_NAME = 'abibyan_album_db', STORE = 'albums';
+  let list = null, t = 0, timers = [], dbP = null, initP = null, useIdb = false;
   const key = () => GAME.albumKey();
   const later = (d, fn) => timers.push({ at: t + d, fn });
+  function openDB() {
+    if (dbP) return dbP;
+    if (typeof indexedDB === 'undefined') return (dbP = Promise.resolve(null));
+    dbP = new Promise((res) => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        };
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return dbP;
+  }
+  function idbGet(k) {
+    return openDB().then((db) => {
+      if (!db) return null;
+      return new Promise((res) => {
+        try {
+          const tx = db.transaction(STORE, 'readonly');
+          const r = tx.objectStore(STORE).get(k);
+          r.onsuccess = () => res(r.result || null);
+          r.onerror = () => res(null);
+        } catch (e) { res(null); }
+      });
+    });
+  }
+  function idbSet(k, v) {
+    return openDB().then((db) => {
+      if (!db) return false;
+      return new Promise((res) => {
+        try {
+          const tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(v, k);
+          tx.oncomplete = () => res(true);
+          tx.onerror = () => res(false);
+          tx.onabort = () => res(false);
+        } catch (e) { res(false); }
+      });
+    });
+  }
+  function idbDel(k) {
+    return openDB().then((db) => {
+      if (!db) return false;
+      return new Promise((res) => {
+        try {
+          const tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).delete(k);
+          tx.oncomplete = () => res(true);
+          tx.onerror = () => res(false);
+        } catch (e) { res(false); }
+      });
+    });
+  }
+  const cleanArr = (a) => (Array.isArray(a) ? a.filter((e) => e && typeof e.src === 'string') : []);
+  function readLS() {
+    let a = null;
+    try { a = JSON.parse(localStorage.getItem(key()) || '[]'); } catch (e) { a = null; }
+    return cleanArr(a);
+  }
   function load() {
-    if (list) return list; let a = null; try { a = JSON.parse(localStorage.getItem(key()) || '[]'); } catch (e) { a = null; }
-    list = Array.isArray(a) ? a.filter((e) => e && typeof e.src === 'string') : []; return list;
+    if (list) return list;
+    list = readLS();
+    return list;
+  }
+  function init() {
+    if (initP) return initP;
+    load();
+    initP = openDB().then((db) => {
+      if (!db) return false;
+      useIdb = true;
+      return idbGet(key()).then((idbArr) => {
+        const lsArr = readLS();
+        const memArr = cleanArr(list);
+        const byId = new Map();
+        for (const arr of [cleanArr(idbArr), lsArr, memArr]) {
+          for (const e of arr) if (e && e.id && !byId.has(e.id)) byId.set(e.id, e);
+        }
+        list = [...byId.values()].sort((a, b) => (a.d || 0) - (b.d || 0));
+        while (list.length > MAX) drop();
+        return idbSet(key(), list.slice()).then((ok) => {
+          if (ok && lsArr.length) {
+            try { localStorage.removeItem(key()); } catch (e) {}
+          }
+          if (typeof UI !== 'undefined' && UI.sheetOpen && UI.sheetKind === 'album') UI.rerender();
+          return ok;
+        });
+      });
+    }).catch(() => false);
+    return initP;
   }
   // the oldest plain photo first, then the oldest moment; Round 22: her birthday photos ('dasha:<year>') are never dropped
   function drop() { let i = list.findIndex((e) => e.k === 'photo'); if (i < 0) i = list.findIndex((e) => !/^dasha/.test(e.k || '')); list.splice(i >= 0 ? i : 0, 1); }
-  function store() {
+  function storeLS() {
     const snapList = list.slice();
     for (let i = 0; i < 40; i++) {
       try { localStorage.setItem(key(), JSON.stringify(list)); return true; }
@@ -24,6 +114,13 @@ const ALBUM = (() => {
     }
     list = snapList;
     return false;
+  }
+  function store() {
+    if (useIdb) {
+      idbSet(key(), list.slice()).then((ok) => { if (!ok) storeLS(); });
+      return true;
+    }
+    return storeLS();
   }
   const ds = (d) => { d = new Date(d); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
   const sub = (d) => ds(d) + ' · ' + GAME.ageDef().name;
@@ -87,8 +184,8 @@ const ALBUM = (() => {
     cropC.set(k, url);
     return url;
   }
-  function clear() { list = []; timers = []; cropC.clear(); try { localStorage.removeItem(key()); } catch (e) { } }
+  function clear() { list = []; timers = []; cropC.clear(); idbDel(key()); try { localStorage.removeItem(key()); } catch (e) { } }
   GAME.on((ev) => { if (ev === 'reset') clear(); });
   function update(dt) { t += dt; for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } } }
-  return { MAX, list: () => load().slice(), add, snap, moment, got, polaroid, view, save, fontsReady, fontsOK, crop, sub, ds, update, _reset: () => { clear(); } };
+  return { MAX, init, ready: () => initP || init(), backend: () => (useIdb ? 'idb' : 'ls'), list: () => load().slice(), add, snap, moment, got, polaroid, view, save, fontsReady, fontsOK, crop, sub, ds, update, _reset: () => { clear(); } };
 })();

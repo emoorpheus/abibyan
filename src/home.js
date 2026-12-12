@@ -42,7 +42,7 @@ const FX = (() => {
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i]; p.age += dt; if (p.age >= p.life || p.dead) { list.splice(i, 1); continue; }
         p.vy += p.g * dt; if (p.drag) { const d = Math.max(0, 1 - p.drag * dt); p.vx *= d; p.vy *= d; }
-        p.x += p.vx * dt + (p.wob ? Math.sin(p.age * p.wob + p.seed) * 0.35 : 0); p.y += p.vy * dt;
+        p.x += p.vx * dt + (p.wob ? Math.sin(p.age * p.wob + p.seed) * 21 * dt : 0); p.y += p.vy * dt;
         if (p.floor !== undefined && p.y > p.floor) { p.y = p.floor; if (p.type === 'drop') { p.dead = 1; if (onFloor) onFloor(p); continue; } p.vy *= -0.35; p.vx *= 0.6; if (Math.abs(p.vy) < 14) { p.vy = 0; p.g = 0; p.vx *= 0.5; } }
         if (p.hit && p.hit(p)) { p.dead = 1; }
       }
@@ -141,7 +141,7 @@ const HOME = (() => {
   }
   const fx = FX.make();
   let t = 0, room = 'zal', trans = null, camY = 0, camT = 0, preview = false, tvOn = true, tryCloth = null, flash = 0, tailPh = 0;
-  let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map();
+  let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map(), balCeilC = null;
   const mic = { on: false, rec: false, pb: null, pbT: 0, quiet: 0 };
   const tree = [false, false, false, false, false];
   const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0 };
@@ -356,7 +356,7 @@ const HOME = (() => {
   let movedT = -9, lastMX = 0, lastMY = 0, lastPh = '';
   function update(dt) {
     t += dt; const s = S(); const ag = GAME.ageDef();
-    if (room === 'balcony' && typeof ROOMS !== 'undefined' && ROOMS.phase) { const ph = ROOMS.phase(); if (ph !== lastPh) { lastPh = ph; updateCeilColor(room); } } else lastPh = '';
+    if (typeof ROOMS !== 'undefined' && ROOMS.phase) { const ph = ROOMS.phase(); if (ph !== lastPh) { lastPh = ph; updateCeilColor(room); } }
     { const x = trip && trip.mx !== undefined ? trip.mx : mk.x, y = trip && trip.my !== undefined ? trip.my : mk.y; if (x !== lastMX || y !== lastMY) { movedT = t; lastMX = x; lastMY = y; } } // Round 20: he walks → lively()
     AUDIO.setRate(ag.voice * (GAME.isSkuf() ? 0.92 : 1));
     if (ag.legend && !s.sleeping && room !== 'zal' && Math.random() < dt * 0.6) fx.spawn('spark', mk.x + rnd(-26, 26), mk.y - rnd(20, 110), { life: 0.7, vy: -6 });
@@ -539,7 +539,13 @@ const HOME = (() => {
     const pp = params(), sp = mk.sp = SPR.get(pp);
     ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
     if (pad > 0 && room === 'balcony') {
-      for (let yy = -pad; yy < 0; yy++) c.drawImage(off, 0, ty + 14 + (((yy % 7) + 7) % 7), RW, 1, 0, yy, RW, 1);
+      if (!balCeilC || balCeilC.height !== pad) {
+        balCeilC = PX.canvas(RW, pad);
+        const bc = balCeilC.getContext('2d');
+        bc.imageSmoothingEnabled = false;
+        for (let yy = -pad; yy < 0; yy++) bc.drawImage(off, 0, ty + 14 + (((yy % 7) + 7) % 7), RW, 1, 0, yy + pad, RW, 1);
+      }
+      c.drawImage(balCeilC, 0, -pad);
     }
     if (room === 'balcony') drawYardBack(c);
     DASHA.draw(c, P, 'back'); // Round 22: her birthday decor in the zal, the hidden hearts
@@ -1430,6 +1436,7 @@ const HOME = (() => {
     if (room === 'kitchen') {
       return H(sp.kettle, () => kettleTap(sp.kettle))
         || H(sp.micro, () => microTap(sp.micro))
+        || H(sp.friendMenu, () => { AUDIO.play('click'); FRIENDS.openMenuBook(); })
         || H(sp.fridge, () => { if (trip && trip.kind === 'fridge') tripOpen(); else tripStart('fridge'); })
         || (it.disco ? H(sp.disco, () => { AUDIO.play('star'); act('dance'); }) : null)
         || (it.lamp ? H(sp.lamp, () => { AUDIO.play('switch'); kitchenLamp = !kitchenLamp; updateCeilColor(room); }) : null)
@@ -1510,7 +1517,13 @@ const HOME = (() => {
   function waterTree() {
     if (room !== 'balcony') return; const s = S();
     const res = GAME.water();
-    if (!res) { const m = Math.max(1, Math.ceil((s.tree.water - Date.now()) / 60e3)); UI.toast(`Уже полито. Ещё ${m} мин бананы растут быстрее`, UI.I('can')); AUDIO.play('nope'); return; }
+    const nextM = GAME.treeNextMin ? GAME.treeNextMin() : 0;
+    if (!res) {
+      const m = Math.max(1, Math.ceil((s.tree.water - Date.now()) / 60e3));
+      UI.toast(nextM > 0 ? `Уже полито (${m} мин). Следующий банан через ~${nextM} мин` : `Уже полито (${m} мин). На пальме максимум бананов!`, UI.I('can'));
+      AUDIO.play('nope');
+      return;
+    }
     const stg = GAME.treeStage();
     watering = { t: 0, stg }; AUDIO.play('water'); later(0.5, () => AUDIO.play('water')); later(1.1, () => AUDIO.play('water'));
     const names = ['Саженец', 'Молодая пальма', 'Подросшая пальма', 'Пышная пальма', 'Взрослая пальма'];
@@ -1519,7 +1532,7 @@ const HOME = (() => {
       UI.toast(`Пальма подросла: «${names[stg]}»! (Урожай до ${GAME.treeMax()} бананов) 🌱✨`, UI.I('sprout'), 'gold', 4500);
       celebrate();
     } else {
-      UI.toast(`Полито! (${names[stg]}, урожай: до ${GAME.treeMax()} бананов). Бананы растут быстрее 💧`, UI.I('can'));
+      UI.toast(`Полито! (${names[stg]}, урожай: до ${GAME.treeMax()} бананов).${nextM > 0 ? ` Следующий банан через ~${nextM} мин` : ' Бананы растут быстрее'} 💧`, UI.I('can'));
       face('happy', 'smile', 1.5);
     }
     syncTree();

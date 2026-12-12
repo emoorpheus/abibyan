@@ -7,27 +7,50 @@
 const SEASONS = (() => {
   const S = () => GAME.S;
   const LIST = [
-    { id: 'halloween', name: 'Хэллуин', verb: 'Наступил', gift: 30, snd: 'boo', what: 'тыква-фонарик, за окном кружат рыжие листья' },
-    { id: 'newyear', name: 'Новый год', verb: 'Наступил', gift: 40, snd: 'jingle', what: 'ёлочка с огоньками, за окном снег' },
-    { id: 'spring', name: 'Весна балдёжная', verb: 'Наступила', gift: 30, snd: 'chirp', what: 'тюльпаны и птичка, за окном летят лепестки' },
-    { id: 'summer', name: 'Лето-солнышко', verb: 'Наступило', gift: 30, snd: 'fan', what: 'вентилятор, за окном жаркое солнце' },
-    { id: 'bday', name: 'День Абибяна', verb: 'Наступил', gift: 50, snd: 'pop', what: 'его день рождения: шарики и конфетти' },
+    { id: 'halloween', name: 'Хэллуин', verb: 'Наступил', gift: 30, snd: 'boo', dates: '24 окт – 3 нояб', what: 'тыква-фонарик, за окном кружат рыжие листья' },
+    { id: 'newyear', name: 'Новый год', verb: 'Наступил', gift: 40, snd: 'jingle', dates: '15 дек – 15 янв', what: 'ёлочка с огоньками, за окном снег' },
+    { id: 'spring', name: 'Весна балдёжная', verb: 'Наступила', gift: 30, snd: 'chirp', dates: 'март – май', what: 'тюльпаны и птичка, за окном летят лепестки' },
+    { id: 'summer', name: 'Лето-солнышко', verb: 'Наступило', gift: 30, snd: 'fan', dates: 'июнь – август', what: 'вентилятор, за окном жаркое солнце' },
+    { id: 'bday', name: 'День Абибяна', verb: 'Наступил', gift: 50, snd: 'pop', dates: 'годовщина', what: 'его день рождения: шарики и конфетти' },
   ];
   const BY = Object.fromEntries(LIST.map((e) => [e.id, e])), FIRST = 7, WEEK = 7;
+  const CAL_NAME = { winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень' };
+  function calHoliday(d = new Date()) {
+    const m = d.getMonth(), day = d.getDate();
+    if ((m === 11 && day >= 15) || (m === 0 && day <= 15)) return 'newyear';
+    if ((m === 9 && day >= 24) || (m === 10 && day <= 3)) return 'halloween';
+    const born = S() && S().grow && S().grow.born;
+    if (born && Date.now() - born > 25 * 86400e3) {
+      const bd = new Date(born), bm = bd.getMonth(), bday = bd.getDate();
+      const target = new Date(d.getFullYear(), bm, bday);
+      const diff = Math.abs(Math.round((new Date(d.getFullYear(), m, day) - target) / 864e5));
+      if (diff <= 3) return 'bday';
+    }
+    if (m >= 2 && m <= 4) return 'spring';
+    if (m >= 5 && m <= 7) return 'summer';
+    return null;
+  }
   const at = (days) => (days >= FIRST ? LIST[Math.floor((days - FIRST) / WEEK) % LIST.length].id : null);
-  const left = (days) => (days < FIRST ? FIRST - days : WEEK - ((days - FIRST) % WEEK)); // care days until the next event begins
+  const left = (days) => (days < FIRST ? FIRST - days : WEEK - ((days - FIRST) % WEEK));
   let ovr = null, t = 0, last = null; const V = { jump: 0, ghost: -1, lights: 0, bird: -1, fast: 0, popped: -1, popT: 0 }, timers = [];
   const later = (s, fn) => timers.push({ at: t + s, fn });
   try { const m = /season=([a-z]+)/.exec(location.hash || ''); if (m && BY[m[1]]) ovr = m[1]; } catch (e) { }
-  const cur = () => ovr || (S() && S().season && BY[S().season.id] ? S().season.id : null);
+  const cur = () => ovr || calHoliday(new Date());
   const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
   const say = (k, mood) => { const L = DATA.LINES[k]; if (L && !S().sleeping && !GAME.ageDef().babble) HOME.say(pick(L), mood); };
 
-  function check() { // on boot and on every new care day: the event of this week (null in the first week)
-    const s = S(), id = at(s.grow.days || 0), was = s.season ? s.season.id : null;
-    if (id === was) return null;
-    s.season = id ? { id, day: s.grow.days } : null; ovr = null; resetV();
-    if (id) begin(BY[id]); else GAME.save(true);
+  function check() { // synced with real calendar dates & holidays (one gift per holiday/season per year)
+    const s = S(), d = new Date(), id = calHoliday(d), yKey = d.getFullYear() + '-' + (id || 'none');
+    const prev = s.season || {};
+    if (prev.key === yKey || (!prev.key && prev.id === id)) return null;
+    const got = Object.assign({}, prev.got || {});
+    if (prev.key && prev.id) got[prev.key] = 1;
+    const alreadyGot = !!got[yKey];
+    if (id) got[yKey] = 1;
+    s.season = { id, key: yKey, day: s.grow.days || 0, got };
+    ovr = null; resetV();
+    if (id && !alreadyGot) begin(BY[id]);
+    else GAME.save(true);
     return id;
   }
   function begin(e) {
@@ -50,33 +73,43 @@ const SEASONS = (() => {
   const ZPANES = () => { const [x, y, w, h] = ROOMS.WIN.zal, m = x + w / 2 - 1; return [[x, y, m - x, 18], [m + 2, y, x + w - m - 2, 18], [x, y + 20, m - x, h - 20], [m + 2, y + 20, x + w - m - 2, h - 20]]; };
   const LEAF = ['#e8781e', '#d4561a', '#f0a030', '#c8401a', '#e89a2a'], PET = ['#ff9cc8', '#f8b4d4', '#ffa6cc', '#ffffff'], CONF = ['#ff4a5a', '#ffd23a', '#4ad06a', '#4a9aff', '#c07aff', '#ff8a3a'];
   function sky(ctx, P, room, r, tt) { // r: the glass rect; clipped to the panes in the zal
-    const id = cur(); if (!id) return; tt = tt === undefined ? t : tt; const [x0, y0, w, h] = r, big = room !== 'zal';
+    const id = cur(), cal = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? ROOMS.calSeason() : 'summer';
+    const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
+    const mode = id || (cal === 'winter' ? 'winter' : cal === 'autumn' ? 'autumn' : cal);
+    if (!mode) return;
+    tt = tt === undefined ? t : tt; const [x0, y0, w, h] = r, big = room !== 'zal';
     ctx.save(); ctx.beginPath(); if (room === 'zal') for (const q of ZPANES()) ctx.rect(q[0], q[1], q[2], q[3]); else ctx.rect(x0, y0, w, h); ctx.clip();
-    const n = Math.max(14, Math.round(w * h / (big ? 150 : 62))), fx = (k, sp, ph) => x0 + (((k * 0.618034 + 0.13) % 1 * (w + 10) + ph + tt * sp) % (w + 10) + w + 10) % (w + 10) - 5, fy = (k, sp) => y0 + (((k * 0.754878 + 0.31) % 1 * (h + 10) + tt * sp) % (h + 10)) - 5; // golden-ratio scatter
-    if (id === 'halloween') {
-      ctx.globalAlpha = 0.28; P.r(x0, y0, w, h, '#4a2a6a'); ctx.globalAlpha = 1; // a dusky purple evening
-      const mx = x0 + w * 0.72, my = y0 + (big ? 14 : 8); P.circ(mx, my, big ? 6 : 4, '#fff2c8'); P.circ(mx + (big ? 2 : 1.5), my - 1, big ? 5 : 3.4, '#8a6aa8'); // a thin moon
-      const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, wg = Math.floor(tt * 8) % 2; // a bat
-      P.r(bx - 1, by, 3, 2, '#1a1020'); P.p(bx - 2 - wg, by - wg, '#1a1020'); P.p(bx - 3, by - 1 + wg, '#1a1020'); P.p(bx + 2 + wg, by - wg, '#1a1020'); P.p(bx + 3, by - 1 + wg, '#1a1020');
+    const n = Math.max(14, Math.round(w * h / (big ? 150 : 62))), fx = (k, sp, ph0) => x0 + (((k * 0.618034 + 0.13) % 1 * (w + 10) + ph0 + tt * sp) % (w + 10) + w + 10) % (w + 10) - 5, fy = (k, sp) => y0 + (((k * 0.754878 + 0.31) % 1 * (h + 10) + tt * sp) % (h + 10)) - 5; // golden-ratio scatter
+    if (mode === 'halloween') {
+      if (ph === 'evening' || ph === 'night') {
+        ctx.globalAlpha = 0.24; P.r(x0, y0, w, h, '#4a2a6a'); ctx.globalAlpha = 1;
+        const mx = x0 + w * 0.72, my = y0 + (big ? 14 : 8); P.circ(mx, my, big ? 6 : 4, '#fff2c8'); P.circ(mx + (big ? 2 : 1.5), my - 1, big ? 5 : 3.4, '#8a6aa8');
+        const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, wg = Math.floor(tt * 8) % 2;
+        P.r(bx - 1, by, 3, 2, '#1a1020'); P.p(bx - 2 - wg, by - wg, '#1a1020'); P.p(bx - 3, by - 1 + wg, '#1a1020'); P.p(bx + 2 + wg, by - wg, '#1a1020'); P.p(bx + 3, by - 1 + wg, '#1a1020');
+      }
       for (let k = 0; k < n; k++) { const x = fx(k, 9 + (k % 3) * 5, Math.sin(tt * 1.7 + k) * 4), y = fy(k, 13 + (k % 4) * 4), c = LEAF[k % LEAF.length]; P.r(x, y, 2, 2, c); if (k % 2) P.p(x + 2, y + (Math.floor(tt * 3 + k) % 2), c); }
-    } else if (id === 'newyear') {
-      ctx.globalAlpha = 0.22; P.r(x0, y0, w, h, '#2a3a6a'); ctx.globalAlpha = 1;
-      for (let k = 0; k < n * 1.3; k++) { const x = fx(k, 3 + (k % 3), Math.sin(tt * 1.3 + k * 1.7) * 3), y = fy(k, 9 + (k % 5) * 3); if (k % 4 === 0) { P.p(x, y, '#ffffff'); P.p(x - 1, y, '#ffffff'); P.p(x + 1, y, '#ffffff'); P.p(x, y - 1, '#ffffff'); P.p(x, y + 1, '#ffffff'); } else P.r(x, y, k % 3 ? 1 : 2, k % 3 ? 1 : 2, '#ffffff'); }
-      if (room === 'zal') for (const q of ZPANES().slice(2)) { P.r(q[0], q[1] + q[3] - 3, q[2], 3, '#ffffff'); P.hl(q[0] + 2, q[1] + q[3] - 4, q[2] - 5, '#ffffff'); } // snow piled on the outer sill
-    } else if (id === 'spring') {
-      ctx.globalAlpha = 0.12; P.r(x0, y0, w, h, '#ffe0f0'); ctx.globalAlpha = 1;
-      const bx = x0 + 1, by = y0 + 5; P.line(bx - 2, by + 6, bx + 11, by, '#6a4a3a'); P.line(bx + 5, by + 3, bx + 8, by + 8, '#6a4a3a'); // a blossoming branch in the corner
+    } else if (mode === 'autumn') {
+      for (let k = 0; k < Math.round(n * 0.7); k++) { const x = fx(k, 8 + (k % 3) * 4, Math.sin(tt * 1.5 + k) * 4), y = fy(k, 11 + (k % 4) * 3), c = LEAF[k % LEAF.length]; P.r(x, y, 2, 2, c); if (k % 2) P.p(x + 2, y + (Math.floor(tt * 3 + k) % 2), c); }
+    } else if (mode === 'newyear' || mode === 'winter') {
+      ctx.globalAlpha = ph === 'night' ? 0.14 : 0.2; P.r(x0, y0, w, h, '#2a3a6a'); ctx.globalAlpha = 1;
+      for (let k = 0; k < n * (mode === 'newyear' ? 1.3 : 1.0); k++) { const x = fx(k, 3 + (k % 3), Math.sin(tt * 1.3 + k * 1.7) * 3), y = fy(k, 9 + (k % 5) * 3); if (k % 4 === 0) { P.p(x, y, '#ffffff'); P.p(x - 1, y, '#ffffff'); P.p(x + 1, y, '#ffffff'); P.p(x, y - 1, '#ffffff'); P.p(x, y + 1, '#ffffff'); } else P.r(x, y, k % 3 ? 1 : 2, k % 3 ? 1 : 2, '#ffffff'); }
+      if (room === 'zal') for (const q of ZPANES().slice(2)) { P.r(q[0], q[1] + q[3] - 3, q[2], 3, '#ffffff'); P.hl(q[0] + 2, q[1] + q[3] - 4, q[2] - 5, '#ffffff'); }
+    } else if (mode === 'spring') {
+      if (ph !== 'night') { ctx.globalAlpha = 0.12; P.r(x0, y0, w, h, '#ffe0f0'); ctx.globalAlpha = 1; }
+      const bx = x0 + 1, by = y0 + 5; P.line(bx - 2, by + 6, bx + 11, by, '#6a4a3a'); P.line(bx + 5, by + 3, bx + 8, by + 8, '#6a4a3a');
       for (const [dx, dy] of [[2, 4], [6, 1], [10, -1], [8, 7], [4, 6]]) { P.p(bx + dx, by + dy, '#ff9cc8'); P.p(bx + dx + 1, by + dy, '#ffd0e4'); P.p(bx + dx, by + dy + 1, '#ff9cc8'); }
       for (let k = 0; k < n * 0.8; k++) { const x = fx(k, 12 + (k % 3) * 6, Math.sin(tt * 2.2 + k) * 5), y = fy(k, 7 + (k % 4) * 3), c = PET[k % PET.length]; P.r(x, y, 2, 1, c); if (Math.floor(tt * 4 + k) % 2) P.p(x, y + 1, c); }
-    } else if (id === 'summer') {
-      ctx.globalAlpha = 0.16; P.r(x0, y0, w, h, '#ffe680'); ctx.globalAlpha = 1;
-      const sx = x0 + w * (big ? 0.8 : 0.72), sy = y0 + (big ? 16 : 9), R = big ? 9 : 6;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + Math.sin(tt * 3) * 0.08; P.circ(sx, sy, R + 4, '#ffd040'); ctx.restore();
-      for (let k = 0; k < 10; k++) { const a = tt * 0.9 + k * Math.PI / 5, l = R + 2 + (k % 2) * 2 + Math.sin(tt * 4 + k) * 1; P.line(sx + Math.cos(a) * (R + 1), sy + Math.sin(a) * (R + 1), sx + Math.cos(a) * l, sy + Math.sin(a) * l, '#ffd23a'); }
-      P.circ(sx, sy, R, '#ffc81e'); P.circ(sx - 0.5, sy - 0.5, R - 1.5, '#ffe050'); P.circ(sx - 1.5, sy - 1.5, R * 0.45, '#fff07a');
-      P.p(sx - 2, sy - 1, '#3a2a10'); P.p(sx + 2, sy - 1, '#3a2a10'); P.hl(sx - 1, sy + 2, 3, '#c86a10'); // he smiles back
-      ctx.globalAlpha = 0.35; for (let k = 0; k < 3; k++) { const y = y0 + h * (0.55 + k * 0.14) + Math.sin(tt * 2 + k) * 1.5; for (let x = x0; x < x0 + w; x += 2) P.p(x, y + Math.round(Math.sin(x * 0.5 + tt * 5 + k) * 1), '#fff6d0'); } ctx.globalAlpha = 1; // heat haze
-    } else if (id === 'bday') {
+    } else if (mode === 'summer') {
+      if (ph !== 'night') {
+        ctx.globalAlpha = 0.16; P.r(x0, y0, w, h, '#ffe680'); ctx.globalAlpha = 1;
+        const sx = x0 + w * (big ? 0.8 : 0.72), sy = y0 + (big ? 16 : 9), R = big ? 9 : 6;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + Math.sin(tt * 3) * 0.08; P.circ(sx, sy, R + 4, '#ffd040'); ctx.restore();
+        for (let k = 0; k < 10; k++) { const a = tt * 0.9 + k * Math.PI / 5, l = R + 2 + (k % 2) * 2 + Math.sin(tt * 4 + k) * 1; P.line(sx + Math.cos(a) * (R + 1), sy + Math.sin(a) * (R + 1), sx + Math.cos(a) * l, sy + Math.sin(a) * l, '#ffd23a'); }
+        P.circ(sx, sy, R, '#ffc81e'); P.circ(sx - 0.5, sy - 0.5, R - 1.5, '#ffe050'); P.circ(sx - 1.5, sy - 1.5, R * 0.45, '#fff07a');
+        P.p(sx - 2, sy - 1, '#3a2a10'); P.p(sx + 2, sy - 1, '#3a2a10'); P.hl(sx - 1, sy + 2, 3, '#c86a10');
+        ctx.globalAlpha = 0.35; for (let k = 0; k < 3; k++) { const y = y0 + h * (0.55 + k * 0.14) + Math.sin(tt * 2 + k) * 1.5; for (let x = x0; x < x0 + w; x += 2) P.p(x, y + Math.round(Math.sin(x * 0.5 + tt * 5 + k) * 1), '#fff6d0'); } ctx.globalAlpha = 1;
+      }
+    } else if (mode === 'bday') {
       for (let k = 0; k < n; k++) { const x = fx(k, 4 + (k % 3) * 3, Math.sin(tt * 2 + k) * 4), y = fy(k, 16 + (k % 4) * 5), c = CONF[k % CONF.length]; if (Math.floor(tt * 6 + k) % 2) P.r(x, y, 2, 1, c); else P.r(x, y, 1, 2, c); }
     }
     ctx.restore();
@@ -147,9 +180,9 @@ const SEASONS = (() => {
     return (thumb.c[id] = c.toDataURL());
   }
   function sheet(im) { // «Сезонные события» on the growth tab
-    const s = S(), d = s.grow.days || 0, now = cur(), nx = at(d < FIRST ? FIRST : d + left(d)), n = left(d), dn = (k) => `${k} ${k % 10 === 1 && k % 100 !== 11 ? 'день' : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? 'дня' : 'дней'}`;
-    return `<div class="hint" style="text-align:left;margin-top:6px"><b>Сезонные события</b> · после первой недели заботы — новое каждые ${WEEK} дней заботы. ${now ? `Сейчас: <b>${BY[now].name}</b>. ` : ''}Следующее — ${BY[nx].name}, через ${dn(n)} заботы.</div>
-      <div class="list">${LIST.map((e) => `<div class="li notch ${e.id === now ? 'cur done' : ''}"><img class="px ic" src="${thumb(e.id)}" alt=""><div class="tx"><div class="t1">${e.name}${e.id === now ? ' · сейчас' : e.id === nx ? ` · через ${dn(n)}` : ''}</div><div class="t2">${e.what}</div></div></div>`).join('')}</div>`;
+    const now = cur(), cal = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? ROOMS.calSeason() : 'summer';
+    return `<div class="hint" style="text-align:left;margin-top:6px"><b>Время года и события</b> · сейчас по календарю: <b>${CAL_NAME[cal] || 'Лето'}</b>${now ? ` · событие: <b>${BY[now].name}</b>` : ''}. События идут по реальному календарю.</div>
+      <div class="list">${LIST.map((e) => `<div class="li notch ${e.id === now ? 'cur done' : ''}"><img class="px ic" src="${thumb(e.id)}" alt=""><div class="tx"><div class="t1">${e.name}${e.id === now ? ' · сейчас' : ''} <span style="opacity:.65;font-weight:400">(${e.dates})</span></div><div class="t2">${e.what}</div></div></div>`).join('')}</div>`;
   }
   return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
 })();

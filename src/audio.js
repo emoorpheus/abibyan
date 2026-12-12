@@ -7,7 +7,7 @@ try {
 } catch (e) { }
 
 const AUDIO = (() => {
-  let ac = null, master, sfxG, musG, voxG, noiseBuf; const st = { sfx: true, music: true };
+  let ac = null, master, sfxG, musG, voxG, voxIn = null, noiseBuf; const st = { sfx: true, music: true };
   let unlockedSession = false, suspended = false, silEl = null;
 
   function isActivatingEvent() {
@@ -70,7 +70,7 @@ const AUDIO = (() => {
     if (!ac || ac.state !== 'running' || suspended || !st.sfx || (typeof document !== 'undefined' && document.hidden)) return;
     const pw = SP.pendWake, pf = SP.pendFx, nowT = performance.now();
     SP.pendWake = null; SP.pendFx = null;
-    if (pw && nowT - pw.t <= 3500 && (!pf || pw.t >= pf.t)) say(pw.text, pw.o);
+    if (pw && nowT - pw.t <= 12000 && (!pf || pw.t >= pf.t)) say(pw.text, pw.o);
     else if (pf && nowT - pf.t <= 2000) fx(pf.kind, pf.rate, pf.o);
     if (st.music && !music.running()) music.start();
     if (SP.ok && !SP.warm) warm();
@@ -78,10 +78,20 @@ const AUDIO = (() => {
 
   function init() {
     if (typeof document !== 'undefined' && document.hidden) return false;
+    const wasSuspended = suspended;
     suspended = false;
     const act = isActivatingEvent();
     unlockSilentSwitch(act);
+    if (ac && ac.state === 'closed') {
+      ac = null; master = sfxG = musG = voxG = voxIn = noiseBuf = null;
+      SP.cache.clear(); SP.warm = 0;
+    }
     if (ac) {
+      if (ac.state === 'running' && !wasSuspended) {
+        if (SP.pendWake || SP.pendFx) flushWake();
+        if (st.music && !music.running()) music.start();
+        return true;
+      }
       if (master) {
         try {
           master.gain.cancelScheduledValues(ac.currentTime);
@@ -125,6 +135,31 @@ const AUDIO = (() => {
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
     sfxG = ac.createGain(); sfxG.gain.value = st.sfx ? 0.55 : 0; sfxG.connect(comp);
     voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.65 : 0; voxG.connect(comp);
+    voxIn = ac.createGain(); voxIn.gain.value = 1;
+    let vn = voxIn;
+    const vEq = (type, f, q, gain) => {
+      try {
+        const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f;
+        if (q) b.Q.value = q; if (gain) b.gain.value = gain;
+        vn.connect(b); vn = b;
+      } catch (e) {}
+    };
+    vEq('highpass', 220, 0.707);
+    vEq('peaking', 380, 1.4, -3.5);
+    vEq('peaking', 2300, 1.35, 1.2);
+    vEq('peaking', 4500, 1.15, -5.5);
+    vEq('lowpass', 7200, 0.7);
+    try {
+      const vComp = ac.createDynamicsCompressor();
+      vComp.threshold.value = -20; vComp.knee.value = 8; vComp.ratio.value = 6;
+      vComp.attack.value = 0.002; vComp.release.value = 0.12;
+      vn.connect(vComp); vn = vComp;
+      const vLim = ac.createDynamicsCompressor();
+      vLim.threshold.value = -4; vLim.knee.value = 0; vLim.ratio.value = 20;
+      vLim.attack.value = 0.001; vLim.release.value = 0.05;
+      vn.connect(vLim); vn = vLim;
+    } catch (e) {}
+    vn.connect(voxG);
     musG = ac.createGain(); musG.gain.value = st.music ? 0.16 : 0; musG.connect(comp);
     const sr = ac.sampleRate || 44100;
     noiseBuf = ac.createBuffer(1, sr, sr);
@@ -171,6 +206,11 @@ const AUDIO = (() => {
     if (typeof document !== 'undefined' && document.hidden) return false;
     suspended = false;
     unlockSilentSwitch(isActivatingEvent());
+    if (ac && ac.state === 'closed') {
+      ac = null; master = sfxG = musG = voxG = voxIn = noiseBuf = null;
+      SP.cache.clear(); SP.warm = 0;
+      return isActivatingEvent() ? init() : false;
+    }
     if (!ac) return false;
     if (master) {
       try {
@@ -517,13 +557,54 @@ const AUDIO = (() => {
     return p;
   }
   function prep(buf) {
-    const d = buf.getChannelData(0), sr = buf.sampleRate; let mx = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > mx) mx = a; }
+    const d = buf.getChannelData(0), sr = buf.sampleRate;
+    const w10 = Math.max(32, Math.round(sr * 0.01)), nf = Math.floor(d.length / w10);
+    if (nf >= 3) {
+      const r10 = new Float32Array(nf); let maxR = 0;
+      for (let k = 0; k < nf; k++) {
+        let q = 0; const a = k * w10, b = a + w10;
+        for (let i = a; i < b; i++) q += d[i] * d[i];
+        r10[k] = Math.sqrt(q / w10); if (r10[k] > maxR) maxR = r10[k];
+      }
+      const act = []; for (let k = 0; k < nf; k++) if (r10[k] > maxR * 0.12) act.push(r10[k]);
+      act.sort((a, b) => a - b);
+      const medR = act.length ? act[Math.floor(act.length / 2)] : 0;
+      if (medR > 1e-4) {
+        const thr = medR * 2.1;
+        let gr = new Float32Array(nf);
+        for (let k = 0; k < nf; k++) gr[k] = r10[k] > thr ? Math.pow(thr / r10[k], 0.78) : 1;
+        for (let pass = 0; pass < 2; pass++) {
+          const sm = new Float32Array(nf);
+          for (let k = 0; k < nf; k++) sm[k] = (gr[Math.max(0, k - 1)] + 2 * gr[k] + gr[Math.min(nf - 1, k + 1)]) * 0.25;
+          gr = sm;
+        }
+        for (let k = 0; k < nf; k++) {
+          const g0 = gr[k], g1 = gr[Math.min(nf - 1, k + 1)], a = k * w10;
+          for (let i = 0; i < w10; i++) d[a + i] *= g0 + (g1 - g0) * (i / w10);
+        }
+        const gLast = gr[nf - 1];
+        for (let i = nf * w10; i < d.length; i++) d[i] *= gLast;
+      }
+    }
+    let mx = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > mx) mx = a; }
+    let medR2 = 0.14;
+    if (nf >= 3) {
+      const r2 = []; let maxR2 = 0;
+      for (let k = 0; k < nf; k++) {
+        let q = 0; const a = k * w10, b = a + w10;
+        for (let i = a; i < b; i++) q += d[i] * d[i];
+        const v = Math.sqrt(q / w10); r2.push(v); if (v > maxR2) maxR2 = v;
+      }
+      const act2 = r2.filter((v) => v > maxR2 * 0.12).sort((a, b) => a - b);
+      if (act2.length) medR2 = act2[Math.floor(act2.length / 2)];
+    }
+    const gain = Math.min(mx > 1e-4 ? 0.78 / mx : 1.0, Math.max(0.75, Math.min(1.45, 0.14 / Math.max(0.03, medR2))));
     let i0 = 0; const th = Math.max(0.003, mx * 0.02); while (i0 < d.length && Math.abs(d[i0]) < th) i0++;
     const W = Math.round(sr * 0.025), n = Math.max(1, Math.ceil((d.length - i0) / W)), env = new Float32Array(n); let em = 1e-4;
     for (let j = 0; j < n; j++) { let q = 0; const a = i0 + j * W, b = Math.min(d.length, a + W); for (let x = a; x < b; x++) q += d[x] * d[x]; env[j] = Math.sqrt(q / Math.max(1, b - a)); if (env[j] > em) em = env[j]; }
     for (let j = 0; j < n; j++) env[j] = Math.min(1, env[j] / em * 1.3);
-    const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.003));
-    return { buf, off: safeOff, env };
+    const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.006));
+    return { buf, off: safeOff, env, gain };
   }
   // play a decoded clip at a pitch/speed rate (optional glide to rate*glide); returns wall-clock seconds
   function vsrc(c, when, rate, o = {}) {
@@ -534,8 +615,8 @@ const AUDIO = (() => {
       src.playbackRate.setValueAtTime(rate, tStart);
       if (gl !== 1) src.playbackRate.linearRampToValueAtTime(rate * gl, tEnd);
     } catch (e) { try { src.playbackRate.value = rate; } catch (e2) {} }
-    const g = ac.createGain(), v = 0.82 * (o.vol || 1), fa = Math.min(o.cut ? 0.02 : 0.008, wall / 3);
-    const attackEnd = tStart + Math.min(0.008, wall * 0.25), fadeStart = Math.max(attackEnd, tEnd - fa);
+    const g = ac.createGain(), v = 0.82 * (o.vol || 1) * (c.gain || 1), fa = Math.min(o.cut ? 0.02 : 0.01, wall / 3);
+    const attackEnd = tStart + Math.min(0.012, wall * 0.28), fadeStart = Math.max(attackEnd, tEnd - fa);
     try {
       g.gain.setValueAtTime(0.0001, tStart);
       g.gain.linearRampToValueAtTime(v, attackEnd);
@@ -543,13 +624,10 @@ const AUDIO = (() => {
       g.gain.linearRampToValueAtTime(0.0001, tEnd);
     } catch (e) { try { g.gain.value = v; } catch (e2) {} }
     let node = src; const nodes = [src, g];
-    const via = (type, f, q, gain) => { try { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; node.connect(b); node = b; nodes.push(b); } catch (e) {} };
-    via('highpass', 240, 0.707);
-    via('peaking', 380, 1.4, -4.0);
-    via('peaking', 2300, 1.35, 3.0);
-    via('peaking', 4500, 1.15, -5.5);
-    via('lowpass', o.lp || 7200, 0.7);
-    const targetBus = voxG || sfxG || master;
+    if (o.lp) {
+      try { const b = ac.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = o.lp; b.Q.value = 0.7; node.connect(b); node = b; nodes.push(b); } catch (e) {}
+    }
+    const targetBus = voxIn || voxG || sfxG || master;
     node.connect(g);
     if (targetBus) g.connect(targetBus);
     const off = Math.max(0, Math.min(Math.max(0, c.buf.duration - 0.02), c.off || 0));
@@ -557,14 +635,33 @@ const AUDIO = (() => {
       src.start(tStart, off);
       src.stop(tEnd + 0.03);
     } catch (e) { try { src.start(0); } catch (e2) {} }
-    SP.active.push(src);
+    const rec = { src, g };
+    SP.active.push(rec);
     src.onended = () => {
-      const k = SP.active.indexOf(src); if (k >= 0) SP.active.splice(k, 1);
+      const k = SP.active.indexOf(rec); if (k >= 0) SP.active.splice(k, 1);
       for (const nd of nodes) { try { nd.disconnect(); } catch (e) {} }
     };
     return wall;
   }
-  function hush() { SP.tok++; SP.pendWake = null; SP.pendFx = null; for (const x of SP.active.splice(0)) { try { x.stop(); } catch (e) { } } SP.busy = 0; }
+  function hush() {
+    SP.tok++; SP.pendWake = null; SP.pendFx = null;
+    const t = ac ? ac.currentTime : 0;
+    for (const x of SP.active.splice(0)) {
+      try {
+        if (x.g && ac) {
+          x.g.gain.cancelScheduledValues(t);
+          x.g.gain.setValueAtTime(Math.max(0.0001, x.g.gain.value), t);
+          x.g.gain.linearRampToValueAtTime(0.0001, t + 0.015);
+          x.src.stop(t + 0.02);
+        } else if (x.src) {
+          x.src.stop();
+        } else {
+          x.stop();
+        }
+      } catch (e) { }
+    }
+    SP.busy = 0;
+  }
   // ----- text -> clips: a whole pre-spoken line if we have it, otherwise word by word (unknown words by syllables) -----
   const VOW = 'аоуыэяёюие', CON = 'бвгджзйклмнпрстфхцчшщ', IOT = { а: 'я', о: 'ё', у: 'ю', э: 'е', ы: 'и' };
   const U = ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
@@ -680,7 +777,7 @@ const AUDIO = (() => {
     }
     const i = Math.floor(Math.random() * L.length), e = L[i], t0 = now(), r = rate * SP.rate * TTS_UP, tok = SP.tok;
     clip('F' + kind + i, e[0]).then((c) => {
-      if (tok === SP.tok && ac && ac.state === 'running' && !suspended && st.sfx && !(typeof document !== 'undefined' && document.hidden) && now() - t0 < 0.5) {
+      if (tok === SP.tok && SP.active.length === 0 && ac && ac.state === 'running' && !suspended && st.sfx && !(typeof document !== 'undefined' && document.hidden) && now() - t0 < 0.5) {
         SP.busy = now() + vsrc(c, Math.max(now() + 0.01, t0 + 0.02), r, o);
       }
     }, () => { });

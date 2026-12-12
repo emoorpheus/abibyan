@@ -42,7 +42,13 @@ const ROOMS = (() => {
   }
   // ---------- sky ----------
   const SKY = { day: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], morning: ['#7d9fdc', '#c3b6dc', '#f4c4c0', '#ffe0b4'], evening: ['#3e4a8f', '#8a6aa8', '#e8848a', '#ffbe7a'], night: ['#0e1430', '#172250', '#223066', '#33437c'] };
-  function phase(d = new Date()) { const h = d.getHours() + d.getMinutes() / 60; return h >= 5.5 && h < 8 ? 'morning' : h >= 8 && h < 17.5 ? 'day' : h >= 17.5 && h < 20.5 ? 'evening' : 'night'; }
+  function calSeason(d = new Date()) { const m = d.getMonth(); return (m === 11 || m <= 1) ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
+  const DAYLIGHT = { winter: [7.5, 9.5, 15.5, 18.0], spring: [6.0, 8.5, 18.5, 21.0], summer: [4.5, 7.5, 20.5, 22.5], autumn: [6.5, 9.0, 17.0, 19.5] };
+  function phase(d = new Date()) {
+    const h = d.getHours() + d.getMinutes() / 60;
+    const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
+    return h >= m0 && h < d0 ? 'morning' : h >= d0 && h < e0 ? 'day' : h >= e0 && h < n0 ? 'evening' : 'night';
+  }
   function drawSky(ctx, P, x, y, w, h, ph, big) {
     vgrad(P, x, y, w, h, SKY[ph]);
     if (ph === 'night') { for (let k = 0; k < (big ? 60 : 14); k++) { const sx = x + Math.floor(hash(k, 3, 1) * w), sy = y + Math.floor(hash(k, 4, 1) * h * 0.8); P.p(sx, sy, k % 5 ? '#c8d2ff' : '#ffffff'); } }
@@ -229,7 +235,7 @@ const ROOMS = (() => {
   function build(room, H, curH) {
     const H_total = curH || (typeof cv !== 'undefined' && cv && cv.height) || RH;
     const ph = phase();
-    const key = room + '|' + JSON.stringify(H.items) + '|' + ph + (EXT[room].key ? '|' + EXT[room].key(H) : '') + '|' + H_total;
+    const key = room + '|' + JSON.stringify(H.items) + '|' + ph + '|' + calSeason() + (EXT[room].key ? '|' + EXT[room].key(H) : '') + '|' + H_total;
     if (cache.bgKey && cache.bgKey[room] === key) return cache.bg[room];
     cache.bgKey = cache.bgKey || {}; cache.bg = cache.bg || {};
     const c = PX.canvas(RW, H_total), ctx = c.getContext('2d'), P = Painter(ctx);
@@ -307,5 +313,5 @@ const ROOMS = (() => {
     return (cache.fx[k] = { cv, rows, mean });
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
 })();

@@ -1,7 +1,7 @@
 'use strict';
 // ===== App bootstrap: scaling, main loop, input routing, game events =====
 const APP = (() => {
-  let scene = 'boot', cv = null, ctx = null, last = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, lastWantK = '', away = 0;
+  let scene = 'boot', cv = null, ctx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, lastWantK = '', away = 0;
   let lastIn = -1e9, downAt = 0, renders = 0, fpsT = 60, sess = 0; // Round 20: battery — the last touch / key, frames drawn, the target fps, seconds played
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // Layout: the room view is 180x320 logical px. On tall screens the HUD (top) and the action bar (bottom)
@@ -38,6 +38,10 @@ const APP = (() => {
     const dpr = window.devicePixelRatio || 1;
     const snap = (u) => { const k = u * dpr, f = Math.floor(k); if (f >= 1 && f / k >= (k < 4 ? 0.8 : 0.94)) return f / dpr; return u; };
     const st = document.documentElement.style; const cl = document.documentElement.classList;
+    const vvh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || vh;
+    st.setProperty('--vvh', Math.round(vvh) + 'px');
+    cl.toggle('kb-open', isMobileView() && vvh > 0 && vvh < vh - 120);
+    cl.toggle('is-landscape-lock', isStandalone() && window.innerWidth > window.innerHeight);
 
     if (!isMobileView()) {
       cl.add('is-desktop'); cl.remove('mode-stretch'); cl.remove('mode-fill'); cl.remove('fill');
@@ -174,21 +178,27 @@ const APP = (() => {
     for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { poke(); downAt = 0; }, { capture: true, passive: true });
     window.addEventListener('resize', () => { cvRect = null; }, { passive: true });
     window.addEventListener('orientationchange', () => { cvRect = null; }, { passive: true });
-    const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); };
+    const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea,.mbox .photo'))) e.preventDefault(); };
     document.addEventListener('contextmenu', noContext, { passive: false });
     window.addEventListener('contextmenu', noContext, { passive: false });
     stage.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        stopLoop();
         GAME.save(true);
         if (scene === 'game') MINI.pause();
         HOME.pause();
         DASHA.pause();
         AUDIO.suspend();
       } else {
+        startLoop();
         const dt = GAME.catchUp();
+        GAME.dayRoll();
+        GAME.tasksRoll();
+        SEASONS.check();
         AUDIO.resume();
-        if (dt > 600 && scene === 'home') setTimeout(() => greet(), 400);
+        const gotDaily = checkDaily();
+        if (!gotDaily && dt > 600 && scene === 'home') setTimeout(() => { if (!UI.hasModal()) greet(); }, 400);
         UI.refresh();
       }
     });
@@ -214,7 +224,13 @@ const APP = (() => {
     G.seen = G.stage; GAME.save(true); if (UI.sheetOpen) UI.closeSheet(); G.party = G.stage; GAME.save(true); UI.growUp(G.stage); HOME.growFx(); UI.refresh(); // Round 17: the growth party comes once the card is closed
   }
   // babies (babble stages) greet with a whiny «Э-э-э», the older ones with a line
-  const greet = () => FRIENDS.busy() || DASHA.busy() ? 0 : GAME.ageDef().babble ? HOME.whine() : HOME.say(pick(DATA.LINES.hello), 'happy'); // never over a friend's scene
+  const greet = () => {
+    if (FRIENDS.busy() || DASHA.busy()) return 0;
+    if (GAME.ageDef().babble) return HOME.whine();
+    const ph = typeof ROOMS !== 'undefined' && ROOMS.phase ? ROOMS.phase() : 'day';
+    const pool = DATA.LINES['hello_' + ph] || DATA.LINES.hello;
+    return HOME.say(pick(pool), ph === 'night' ? 'tired' : 'happy');
+  };
   function onGame(ev, a) {
     const s = GAME.S;
     if (ev === 'levelup') { AUDIO.play('level'); UI.toast(`Уровень ${a}! Бонус +10 монет`, UI.I('star'), 'gold'); const n = unlockedAt(a); if (n.length) setTimeout(() => UI.toast('В магазине открыто: ' + n.slice(0, 4).join(', ') + (n.length > 4 ? '…' : ''), UI.I('shop')), 900); if (scene === 'home') HOME.celebrate(); }
@@ -233,6 +249,7 @@ const APP = (() => {
     else if (ev === 'wantDone') { lastWantK = ''; HOME.onWantDone(a); }
     else if (ev === 'grow') { setTimeout(growCheck, 400); }
     else if (ev === 'friendLv') FRIENDS.levelUp(a);
+    else if (ev === 'friendMenu') { setTimeout(() => { AUDIO.play('star'); UI.toast('Собрано меню всех друзей! На кухне появилась доска «Меню друзей»!', UI.I('star'), 'gold', 4500); if (scene === 'home') HOME.celebrate(); }, 600); }
     else if (ev === 'careDay') { setTimeout(() => { AUDIO.play('star'); UI.toast(`День заботы засчитан! Всего: ${a}`, UI.I('sprout'), 'gold'); }, 600); setTimeout(() => SEASONS.check(), 2600); } // Round 10 #8: a new week of care → maybe a new event
     else if (ev === 'careCap') { UI.toast(`${s.name} получил всю заботу на сегодня — расти дальше завтра!`, UI.I('sprout')); }
     if (ev === 'coins' || ev === 'xp' || ev === 'levelup' || ev === 'wear' || ev === 'home' || ev === 'ach') UI.refresh();
@@ -247,10 +264,19 @@ const APP = (() => {
     return GAME.S.sleeping ? 15 : 30;
   }
   function frame(ts) {
-    requestAnimationFrame(frame);
-    const now = ts / 1000; fpsT = wantFps(); if (last && now - last < 1 / fpsT - 0.008) return; // skip this vsync (8ms tolerance prevents jitter drops)
+    rafId = 0;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    rafId = requestAnimationFrame(frame);
+    const now = ts / 1000; fpsT = wantFps(); if (last && now - last < 1 / fpsT - 0.003) return; // skip this vsync (3ms tolerance cleanly locks 60fps on 120Hz ProMotion)
     let dt = last ? now - last : 1 / 60; last = now; const cap = fpsT < 60 ? 0.1 : 0.05; if (dt > cap) dt = cap; if (dt <= 0) return;
     step(dt);
+  }
+  function startLoop() {
+    if (!rafId) { last = 0; rafId = requestAnimationFrame(frame); }
+  }
+  function stopLoop() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    last = 0;
   }
   // Round 20 (ios-safari-quirks §5.1): iPhone Safari wipes a site's save after 7 days unused (ITP) — unless it is on the home screen
   function iosTip() {
@@ -268,9 +294,16 @@ const APP = (() => {
     hudAcc += dt; if (hudAcc > 0.3) { hudAcc = 0; UI.refresh(); if (scene === 'home') { growCheck(); growParty(); TOUR.check(); iosTip(); DASHA.check(); } }
     saveAcc += dt; if (saveAcc > 8) { saveAcc = 0; GAME.save(); }
   }
+  function checkDaily() {
+    if (scene !== 'home' || !GAME.S.named || UI.hasModal() || (typeof DASHA !== 'undefined' && (DASHA.busy() || DASHA.giftOn()))) return false;
+    if (!GAME.dailyAvailable()) return false;
+    const r = GAME.claimDaily();
+    if (r) { AUDIO.play('coin'); UI.daily(r); return true; }
+    return false;
+  }
   function afterIntro(o = {}) { // Round 22: o.gift — straight after the gift box (its own hello; the day's coins came with the box)
     scene = 'home'; UI.refresh();
-    if (!o.gift && GAME.dailyAvailable()) { const r = GAME.claimDaily(); if (r) { AUDIO.play('coin'); UI.daily(r); } }
+    if (!o.gift) checkDaily();
     if (!o.gift) setTimeout(() => greet(), 700);
     const rf = GAME.takeRefund(); if (rf.shop) setTimeout(() => UI.toast('Чайник, гитара, пылесос и вещи на этажерке теперь продаются в магазине — твои остались на месте!', UI.I('home')), rf.sum ? 5400 : 2200); // Round 9 #2
     if (rf.sum) setTimeout(() => UI.toast(rf.flat ? `Абибян переехал в настоящую квартиру! Обои, полы и лишнюю мебель вернули монетами: +${rf.sum}` : rf.kettle ? `Чайник в горошек сдали — на кухне теперь стеклянный Polaris, он кипит! +${rf.sum} монет` : rf.hall ? `Картину, ковёр на стену и фикус убрали из прихожей — вернули монетами: +${rf.sum}` : rf.rug ? `Круглый ковёр сдали — в зале теперь вязаный ковёр-мандала, он есть всегда. +${rf.sum} монет` : `Мишку убрали — на кровати теперь подушки-друзья. +${rf.sum} монет`, UI.I('coin')), 2200);
@@ -278,11 +311,11 @@ const APP = (() => {
   function boot() {
     fit(); window.addEventListener('resize', fit); if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
     cv = document.getElementById('cv'); cv.width = 180; cv.height = 320; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
-    GAME.load(); away = GAME.catchUp(); const s = GAME.S; fit();
+    GAME.load(); if (typeof ALBUM !== 'undefined' && ALBUM.init) ALBUM.init(); away = GAME.catchUp(); const s = GAME.S; fit();
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
     AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music);
     UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame); SEASONS.check(); lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
-    requestAnimationFrame(frame);
+    startLoop();
     DASHA.boot();
     const go = () => { if (!s.named || (window.ABI_TEST && /gift/.test(location.hash))) DASHA.giftStart(); else afterIntro(); }; // Round 22: the first start is her gift box (was: «Как его зовут?»)
     let done = false; const once = () => { if (!done) { done = true; go(); } };

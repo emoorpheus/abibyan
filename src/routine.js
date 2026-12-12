@@ -20,7 +20,7 @@ const ROUTINE = (() => {
   ];
   const period = (h) => (h >= 6 && h < 11 ? 'morning' : h >= 11 && h < 18 ? 'day' : h >= 18 && h < 22 ? 'evening' : 'night');
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  function today() { const s = S(), d = GAME.dayStr(new Date(Date.now() - 4 * 3600e3)); if (!s.rt || s.rt.day !== d) s.rt = { day: d, ex: 0, bath: 0, snacks: 0 }; return s.rt; } // a day runs 4:00 → 4:00
+  function today() { const s = S(), d = GAME.dayStr(new Date()); if (!s.rt || s.rt.day !== d) s.rt = { day: d, ex: 0, bath: 0, snacks: 0 }; return s.rt; }
   function ready() { const s = S(); return !off && !DASHA.busy() && APP.scene === 'home' && GAME.tutDone() && !s.sleeping && !HOME.busy(true) && !HOME.trans && !UI.sheetOpen && !UI.hasModal(); }
   function tick(dt) {
     idle += dt; if (FRIENDS.hosting && FRIENDS.hosting()) { idle = 0; return; } // Round 14b: friends over (a party, a visitor, seeing them out): he stays with them

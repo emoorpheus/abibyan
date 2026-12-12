@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 85
+APP_VER = 86
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -225,14 +225,54 @@ function pwa() {{
   var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
   var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icon-192.png'; document.head.appendChild(i);
   if ('serviceWorker' in navigator) {{
-    var refreshing = false;
-    var hadCtrl = !!navigator.serviceWorker.controller;
+    /*SW_START*/var refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {{
-      if (hadCtrl && !refreshing) {{ refreshing = true; window.location.reload(); }}
+      if (window.__pwaUserReload && !refreshing) {{ refreshing = true; window.location.reload(); }}
     }});
+    var notifyUpd = function (w) {{
+      if (!w) return;
+      window.__pwaWaiting = w;
+      window.__pwaUpdateReady = true;
+      if (window.UI && UI.onUpdateReady) UI.onUpdateReady();
+    }};
     navigator.serviceWorker.register('sw.js?v={APP_VER}').then(function (reg) {{
+      window.__pwaReg = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) notifyUpd(reg.waiting);
+      reg.addEventListener('updatefound', function () {{
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', function () {{
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) notifyUpd(nw);
+        }});
+      }});
       try {{ reg.update(); }} catch (e) {{}}
     }}).catch(function () {{}});
+    window.__pwaApplyUpdate = function () {{
+      var doReload = function () {{ window.location.href = window.location.pathname + '?_t=' + Date.now(); }};
+      var w = window.__pwaWaiting || (window.__pwaReg && window.__pwaReg.waiting);
+      if (w) {{
+        window.__pwaUserReload = true;
+        try {{ w.postMessage({{ type: 'SKIP_WAITING' }}); }} catch (e) {{ doReload(); return; }}
+        setTimeout(function () {{ if (!refreshing) doReload(); }}, 1500);
+        return;
+      }}
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {{
+        navigator.serviceWorker.getRegistrations().then(function (regs) {{
+          Promise.all(regs.map(function (r) {{ return r.update().catch(function () {{}}); }})).then(function () {{
+            var w2 = regs.map(function (r) {{ return r.waiting; }}).find(Boolean);
+            if (w2) {{
+              window.__pwaUserReload = true;
+              try {{ w2.postMessage({{ type: 'SKIP_WAITING' }}); }} catch (e) {{ doReload(); return; }}
+              setTimeout(function () {{ if (!refreshing) doReload(); }}, 1500);
+            }} else {{
+              doReload();
+            }}
+          }}).catch(doReload);
+        }}).catch(doReload);
+      }} else {{
+        doReload();
+      }}
+    }};/*SW_END*/
   }}
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {{}});
 }}
@@ -277,6 +317,7 @@ def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_to
       window.ABI_REV = 'v36_test_' + Date.now();
     })();"""
     h = h.replace('<script>\n', f'<script>window.ABI_TEST = {cfg_json};\n' + SHIFT + '\n' + test_boot + '</script>\n<script>\n', 1)
+    h = re.sub(r"/\*SW_START\*/.*?/\*SW_END\*/", "// test build: no sw", h, flags=re.S)
     h = re.sub(r"navigator\.serviceWorker\.register\([^)]+\)", "// test build: no sw", h)
     h = re.sub(r'<link rel="preload" href="voice[12]\.txt[^"]*"[^>]*>\n?', '', h)
     assert 'window.ABI_TEST = ' in h and title in h and 'T.shifted = true' in h and 'serviceWorker.register' not in h
@@ -304,8 +345,9 @@ manifest = {
 voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdigest()[:10]
 sw = '''const CACHE = 'abibyan-v%d-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
-const CORE = ['./', './index.html', './manifest.webmanifest', %s];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
+const CORE = ['./index.html', './manifest.webmanifest', %s];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
+self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
@@ -324,18 +366,36 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   const isHtml = r.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/') || !!(r.headers.get('accept') && r.headers.get('accept').includes('text/html'));
-  const req = isHtml ? new Request(r.url, { cache: 'no-cache' }) : r;
-  e.respondWith(fetch(req).then((res) => {
-    if (res && res.status === 200) {
-      const copy = res.clone();
-      const copyIdx = isHtml ? res.clone() : null;
-      caches.open(CACHE).then((c) => {
-        c.put(r, copy).catch(() => {});
-        if (copyIdx) c.put('./index.html', copyIdx).catch(() => {});
-      });
+  if (isHtml) {
+    const req = new Request(r.url, { cache: 'no-cache' });
+    if (u.searchParams.has('_t')) {
+      e.respondWith(fetch(req).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put('./index.html', copy).catch(() => {}));
+        }
+        return res;
+      }).catch(() => caches.match('./index.html').then((c) => c || new Response('', { status: 503 }))));
+      return;
     }
-    return res;
-  }).catch(() => caches.match(r, { ignoreSearch: true }).then((c) => c || (isHtml ? caches.match('./index.html') : null) || new Response('', { status: 503 }))));
+    e.respondWith(caches.open(CACHE).then((cache) => cache.match('./index.html').then((cached) => {
+      const net = fetch(req).then((res) => {
+        if (res && res.status === 200) cache.put('./index.html', res.clone()).catch(() => {});
+        return res;
+      }).catch(() => null);
+      if (cached) { e.waitUntil(net); return cached; }
+      return net.then((res) => res || new Response('', { status: 503 }));
+    })).catch(() => new Response('', { status: 503 })));
+    return;
+  }
+  e.respondWith(caches.open(CACHE).then((cache) => cache.match(r, { ignoreSearch: true }).then((cached) => {
+    const net = fetch(r).then((res) => {
+      if (res && res.status === 200) cache.put(r, res.clone()).catch(() => {});
+      return res;
+    }).catch(() => null);
+    if (cached) { e.waitUntil(net); return cached; }
+    return net.then((res) => res || new Response('', { status: 503 }));
+  })).catch(() => new Response('', { status: 503 })));
 });
 ''' % (APP_VER, ver, voice_ver, ', '.join("'./%s'" % n for n in icons))
 (site / 'sw.js').write_text(sw)

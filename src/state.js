@@ -3,6 +3,7 @@
 const GAME = (() => {
   const TEST = typeof window !== 'undefined' && window.ABI_TEST ? window.ABI_TEST : null; // Round 14b: the test build (dist/abibyan-test.html)
   const KEY = TEST ? (TEST.key || 'martyn_tamagotchi_test_v1') : 'martyn_tamagotchi_v1';
+  const BAK_KEY = KEY + '_bak';
   if (TEST && typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (/(^|[#&])fresh\b/.test(location.hash)) location.reload(); }); // Round 23: «#fresh» typed into an open test build
   // a friend: chats, duel wins/losses, special cooldown (ms timestamp); friendship points/level, mood (60 = calm; drifts back), discovered tastes, today's whim, chats today, treats in the last minutes
   const FDEF = () => ({ chat: 0, w: 0, l: 0, cd: 0, fp: 0, lv: 0, md: 60, mdAt: 0, known: {}, crave: null, cday: '', cn: 0, eat: [], gday: '', gn: 0 });
@@ -22,6 +23,7 @@ const GAME = (() => {
     tasks: { day: '', list: [], base: {}, bonus: 0 },
     ach: {}, daily: { last: '', streak: 0, best: 0 }, tree: { n: 2, t: Date.now(), water: 0 },
     want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
+    outfits: [null, null, null],
     // friends: chats, duel wins/losses, special cooldown (ms timestamp); visitAt = last visit start
     friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' },
     // Round 5 D: once-a-day gags (day strings): the coin in the sofa, the parcel at the door, the first (burnt) pancake, the desk stash
@@ -82,6 +84,8 @@ const GAME = (() => {
     }
     if (!S.settings) S.settings = { sfx: true, music: true, screenMode: 'stretch' };
     if (!S.settings.screenMode) S.settings.screenMode = 'stretch';
+    if (!Array.isArray(S.outfits)) S.outfits = [null, null, null];
+    while (S.outfits.length < 3) S.outfits.push(null);
     flat();
   }
   const HALL10 = { art_painting: 70, art_carpet: 160, plant: 60 };
@@ -117,20 +121,37 @@ const GAME = (() => {
   function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); if (!S.clothDirt || typeof S.clothDirt !== 'object') S.clothDirt = {}; S.v = o.v || 1; }
   function load() {
     // Round 23: «abibyan-test.html#fresh» — the test build starts over (the gift box, her party again); the real save is never touched
-    if (TEST && typeof location !== 'undefined' && /(^|[#&])fresh\b/.test(location.hash)) { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+    if (TEST && typeof location !== 'undefined' && /(^|[#&])fresh\b/.test(location.hash)) { try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
     if (TEST && TEST.resetToken) {
       try {
         const tokKey = (TEST.key && TEST.key !== 'martyn_tamagotchi_test_v1') ? ('abi_test_token_' + TEST.key) : 'abi_test_token';
         if (localStorage.getItem(tokKey) !== TEST.resetToken) {
-          localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_album');
+          localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album');
           localStorage.setItem(tokKey, TEST.resetToken);
         }
       } catch (e) { }
     }
-    let raw = null;
+    let raw = null, loadedOk = false, restoredBak = false;
     try { raw = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
-    if (raw) { try { fromSave(JSON.parse(raw)); } catch (e) { console.error('Bad save JSON', e); } }
-    migrate(); clampClock(); checkTreeGrow(); tasksRoll(); if (TEST && TEST.coins && !(S.coins >= TEST.coins)) S.coins = TEST.coins; if (TEST && TEST.top) testTop(); return S;
+    if (raw) {
+      try {
+        const o = JSON.parse(raw);
+        if (isPlainObj(o)) { fromSave(o); loadedOk = true; }
+      } catch (e) { console.error('Bad save JSON', e); }
+    }
+    if (!loadedOk) {
+      try {
+        const braw = localStorage.getItem(BAK_KEY);
+        if (braw) {
+          const bo = JSON.parse(braw);
+          if (isPlainObj(bo)) { fromSave(bo); loadedOk = true; restoredBak = true; console.warn('Restored save from backup mirror'); }
+        }
+      } catch (e) { console.error('Bad backup save JSON', e); }
+    }
+    migrate(); clampClock(); checkTreeGrow(); tasksRoll(); checkMenuReward(true);
+    if (restoredBak) { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { } }
+    else if (loadedOk) { try { localStorage.setItem(BAK_KEY, JSON.stringify(S)); } catch (e) { } }
+    if (TEST && TEST.coins && !(S.coins >= TEST.coins)) S.coins = TEST.coins; if (TEST && TEST.top) testTop(); return S;
   }
   // Round 15b #1: the test build — the top level any shop item asks for and the last growth stage («Легенда»), so everything is unlocked
   function testTop() {
@@ -139,7 +160,7 @@ const GAME = (() => {
     const G = S.grow, last = DATA.AGES.length - 1, A = DATA.AGES[last]; if (G.stage < last) { const k0 = (DATA.AGES[G.stage] || DATA.AGES[0]).kg; G.stage = last; G.seen = last; S.kg *= A.kg / k0; }
     G.pts = Math.max(G.pts || 0, A.pts); G.days = Math.max(G.days || 0, A.days);
   }
-  let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; } }
+  let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { const json = JSON.stringify(S); localStorage.setItem(KEY, json); storageOK = true; try { localStorage.setItem(BAK_KEY, json); } catch (e2) { } } catch (e) { storageOK = false; } }
   // portable save code (to move progress between devices / from the file to the website)
   const b64e = (str) => { const b = new TextEncoder().encode(str); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
   const b64d = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
@@ -153,6 +174,7 @@ const GAME = (() => {
     for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'clothDirt']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
     if (o.home && o.home.items !== undefined && !isPlainObj(o.home.items)) return false;
     if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
+    if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
     if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
     if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
     if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
@@ -162,10 +184,10 @@ const GAME = (() => {
       fromSave(o);
       for (const k of ['food', 'fun', 'energy', 'clean']) S.st[k] = clamp(Number.isFinite(S.st[k]) ? S.st[k] : 75);
       S.name = String(S.name || 'Абибян').trim().slice(0, 14) || 'Абибян';
-      migrate(); clampClock(); checkTreeGrow(); tasksRoll(); S.last = Date.now(); saveT = 0; save(true); return storageOK;
+      migrate(); clampClock(); checkTreeGrow(); tasksRoll(); checkMenuReward(true); S.last = Date.now(); saveT = 0; save(true); return storageOK;
     } catch (e) { S = prev; return false; }
   }
-  function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
+  function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
   const on = (fn) => listeners.push(fn); function emit(ev, a) { for (const fn of listeners) try { fn(ev, a); } catch (e) { console.error(e); } }
   const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
   // decay per hour while awake (energy decay increased to 18 per hour)
@@ -337,6 +359,7 @@ const GAME = (() => {
     S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; fr.eat.push(n);
     fr.fat = Math.max(0, Math.min(1, (fr.fat || 0) + F.kg * 0.12)); fr.fed = (fr.fed || 0) + 1; S.stats.friendFed = (S.stats.friendFed || 0) + 1;
     fr.known[id] = kind; const cr = crave(fid), wish = !cr.done && cr.id === id;
+    checkMenuReward(false);
     const fp = fgain(fid, { fav: 4, like: 2, meh: 1 }[kind] + (wish ? 3 : 0)); moodAdd(fid, { fav: 25, like: 12, meh: 4 }[kind] + (wish ? 20 : 0));
     if (wish) { cr.done = 1; addCoins(5, 'crave'); }
     stat('fun', 4); care(2, 'friend'); emit('inv'); checkAch(); save(); return { kind, fat: fr.fat, food: F, crave: wish, fp };
@@ -346,6 +369,43 @@ const GAME = (() => {
   // Round 17: the friends' gift at the growth party — his at once and worn; one he already has → 30 coins instead
   function giftCloth(id) { const C = DATA.CLOTHES[id]; if (!C) return null; if (S.ownedC[id]) { addCoins(30, 'gift'); save(); return 'coins'; } S.ownedC[id] = 1; S.wear[C.slot] = id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); checkAch(); save(true); return 'cloth'; }
   function wear(id) { const C = DATA.CLOTHES[id]; if (!C || !S.ownedC[id]) return; S.wear[C.slot] = S.wear[C.slot] === id ? null : id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); }
+  function saveOutfit(i) {
+    if (i < 0 || i > 2) return false;
+    if (!Array.isArray(S.outfits)) S.outfits = [null, null, null];
+    const out = {};
+    for (const sl in DATA.SLOTS) { const id = S.wear[sl]; out[sl] = (id && S.ownedC[id]) ? id : null; }
+    S.outfits[i] = out; save(true); return true;
+  }
+  function applyOutfit(i) {
+    const o = S.outfits && S.outfits[i]; if (!o) return false;
+    for (const sl in DATA.SLOTS) { const id = o[sl]; S.wear[sl] = (id && S.ownedC[id]) ? id : null; }
+    S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); return true;
+  }
+  function clearOutfit(i) { if (i < 0 || i > 2 || !Array.isArray(S.outfits)) return false; S.outfits[i] = null; save(true); return true; }
+  function outfitMatches(i) {
+    const o = S.outfits && S.outfits[i]; if (!o) return false;
+    for (const sl in DATA.SLOTS) if ((S.wear[sl] || null) !== (o[sl] || null)) return false;
+    return true;
+  }
+  function menuProgress() {
+    let favsFound = 0;
+    const list = DATA.FIDS.map((fid) => {
+      const fr = S.friends[fid] || {}, kn = fr.known || {}, T = (DATA.FRIENDS[fid] && DATA.FRIENDS[fid].taste) || { fav: '', like: [], bad: [] };
+      const fav = kn[T.fav] === 'fav' ? T.fav : null;
+      if (fav) favsFound++;
+      return { id: fid, fav, likes: (T.like || []).filter((k) => kn[k] === 'like'), bads: (T.bad || []).filter((k) => kn[k] === 'bad') };
+    });
+    return { favsFound, favsTotal: DATA.FIDS.length, allFavs: favsFound >= DATA.FIDS.length, rewardUnlocked: !!(S.home && S.home.items && S.home.items.friendMenu), list };
+  }
+  function checkMenuReward(silent) {
+    if (!S.home || !S.home.items) return false;
+    if (menuProgress().allFavs && !S.home.items.friendMenu) {
+      S.home.items.friendMenu = 1; emit('home');
+      if (!silent) emit('friendMenu');
+      save(true); return true;
+    }
+    return false;
+  }
   function tryCloth() { S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); }
   function buyDecor(id) { const D = DATA.DECOR[id]; if (!D || S.owned[id] || S.lvl < D.lvl || (D.need && !hasUp(D.need))) return false; /* Round 7: TV gear needs a TV */ if (!spend(D.price)) return false; S.owned[id] = 1; S.stats.boughtDecor++; addXP(5); place(id, true); checkAch(); return true; }
   function place(id, force) {
@@ -459,6 +519,11 @@ const GAME = (() => {
     return 0;
   }
   function treeMax() { const s = treeStage(); return s >= 4 ? 3 : s >= 2 ? 2 : 1; }
+  function treeNextMin() {
+    if (!S || !S.tree || S.tree.n >= treeMax()) return 0;
+    const per = (Date.now() < S.tree.water ? 35 : 60) * 60e3;
+    return Math.max(1, Math.ceil((per - (Date.now() - (S.tree.t || Date.now()))) / 60e3));
+  }
   function checkTreeGrow() {
     if (!S || !S.tree) return false;
     const days = (S.grow && S.grow.days) || 0;
@@ -514,9 +579,9 @@ const GAME = (() => {
     save(); return true;
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
-  return { giftCloth, saveKey: () => KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
-    treeStage, treeMax, checkTreeGrow,
+  return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, saveOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)
     get S() { return S; }, get storageOK() { return storageOK; } };

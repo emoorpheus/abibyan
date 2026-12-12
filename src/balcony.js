@@ -123,22 +123,23 @@ const BALCONY = (() => {
   // ---------- outside: sky + city ----------
   const CITY = { day: ['#b6c9dc', '#8fa3b8', '#dce8f4', '#6d8198'], morning: ['#cbb8d0', '#9f8eb0', '#f4dce0', '#7c6c8e'], evening: ['#8e6e90', '#5a4468', '#ffd27a', '#3f2e4e'], night: ['#1e2850', '#121832', '#ffd27a', '#0a0e20'] };
   function city(P, ph) {
+    const ssn = R.calSeason ? R.calSeason() : 'summer';
     const [far, near, win, nearD] = CITY[ph] || CITY.day, lit = ph === 'night' ? 0.45 : ph === 'evening' ? 0.25 : 0, y1 = GL[1] + GL[3];
-    const farHi = PX.shade(far, 1.08), nearHi = PX.shade(near, 1.14);
+    const farHi = PX.shade(far, 1.08), nearHi = PX.shade(near, 1.14), snowC = ph === 'night' ? '#8ca0c0' : '#eef5fc';
     // far skyline layer with varied roof caps & radio spire
     for (let x = 0, k = 0; x < RW; k++) {
       const w = 10 + Math.floor(hash(k, 1, 5) * 14), top = 80 + Math.floor(hash(k, 2, 5) * 18);
-      P.r(x, top, w, y1 - top, far); P.r(x, top, w, 1, farHi); P.r(x, top, 1, y1 - top, farHi);
-      if (k % 3 === 1 && w >= 12) P.r(x + 3, top - 3, w - 6, 3, far); // rooftop penthouse
+      P.r(x, top, w, y1 - top, far); P.r(x, top, w, 1, ssn === 'winter' ? snowC : farHi); P.r(x, top, 1, y1 - top, farHi);
+      if (k % 3 === 1 && w >= 12) { P.r(x + 3, top - 3, w - 6, 3, far); if (ssn === 'winter') P.r(x + 3, top - 3, w - 6, 1, snowC); } // rooftop penthouse
       x += w;
     }
     P.r(118, 55, 2, 31, far); P.r(117, 69, 4, 2, far); P.p(118, 54, ph === 'night' ? '#ff5c6c' : farHi);
     // near skyline layer with directional side shading, parapets & organic window clusters
     for (let x = -4, k = 0; x < RW; k++) {
       const w = 14 + Math.floor(hash(k, 3, 6) * 18), top = 95 + Math.floor(hash(k, 4, 6) * 17);
-      P.r(x, top, w, y1 - top, near); P.r(x, top, w, 1, nearHi); P.r(x, top + 1, 2, y1 - top - 1, PX.shade(near, 1.07));
+      P.r(x, top, w, y1 - top, near); P.r(x, top, w, 1, ssn === 'winter' ? snowC : nearHi); P.r(x, top + 1, 2, y1 - top - 1, PX.shade(near, 1.07));
       P.r(x + w - 2, top + 1, 2, y1 - top - 1, nearD); // shaded right wall
-      if (k % 2 === 0 && w >= 16) { P.r(x + 2, top - 2, 5, 2, near); P.r(x + 2, top - 2, 5, 1, nearHi); }
+      if (k % 2 === 0 && w >= 16) { P.r(x + 2, top - 2, 5, 2, near); P.r(x + 2, top - 2, 5, 1, ssn === 'winter' ? snowC : nearHi); }
       for (let wy = top + 4; wy < y1 - 3; wy += 4) for (let wx = x + 3; wx < x + w - 4; wx += 4) {
         const h = hash(wx, wy, 9);
         if (lit) {
@@ -153,7 +154,7 @@ const BALCONY = (() => {
       x += w + 1;
     }
     // soft atmospheric horizon haze separating city from indoor window sill
-    P.ctx.globalAlpha = ph === 'night' ? 0.12 : 0.16; P.r(0, y1 - 12, RW, 12, ph === 'night' ? '#2c3a6e' : '#f4f8fc'); P.ctx.globalAlpha = 1;
+    P.ctx.globalAlpha = ph === 'night' ? 0.12 : 0.16; P.r(0, y1 - 12, RW, 12, ph === 'night' ? '#2c3a6e' : ssn === 'autumn' ? '#f8ece0' : '#f4f8fc'); P.ctx.globalAlpha = 1;
   }
   // ---------- the room (glass left transparent) ----------
   function boards(P, x, y, w, h, base, seed) { // horizontal tongue-and-groove lining

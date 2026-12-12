@@ -14,6 +14,15 @@ const KITCHEN = (() => {
   const PAN = [94, CTR - 12, 20, 12], OVEN = [92, CTR + 9, 20, FLOOR - 5 - (CTR + 9)], CABS = [0, 1, 2].map((i) => [70 + 22 * i, UP[0] + 2, 20, UP[1] - UP[0] - 4]), DRAWERS = [[70, CTR + 9, 20, 11], [114, CTR + 9, 20, 11]], CANDLES = [118, 199, 16, 18];
   const glassL = (y) => 5 - (y - 6) * 0.13, glassR = (y) => 16 + (y - 6) * 0.13; // the jug widens toward the base
   const S = {
+    // wooden-framed chalkboard «Меню друзей» unlocked after discovering all 4 favorites
+    friendMenu: () => SP(24, 20, (a) => {
+      a.rbox(0, 0, 24, 20, 1, IT, a.mat('kFmW', '#8a5a34', 2));
+      a.box(2, 2, 22, 18, IT, a.mat('kFmB', '#2b3438', 1), { flat: 0.8 });
+    }, (d) => {
+      d.hline(1, 22, 1, '#a87448'); d.px(11, 0, '#ffd23a'); d.px(12, 0, '#ffd23a');
+      const rows = [[5, '#ffffff'], [8, '#efe0b8'], [11, '#ef5a6a'], [14, '#f4cc3a']];
+      for (const [y, col] of rows) { d.r(4, y, 2, 2, col); d.hline(8, 18, y, '#dce6dc'); d.hline(8, 15, y + 1, '#9aa8a0'); }
+    }),
     sofa: () => SP(SOFA[2], SOFA[3], (a) => { // brown corner sofa: big back cushions, seat, rounded arm, chaise toward us
       const fb = a.mat('kSofa', '#5e4030', 3), fl = a.mat('kSofaL', '#71503d', 3), fd = a.mat('kSofaD', '#46301f', 3);
       a.rbox(0, 4, 70, 40, 5, IT, fd);
@@ -243,6 +252,7 @@ const KITCHEN = (() => {
     if (it.kettle) { P.shadow(KET[0] + 11, CTR, 9, 1.5, 0.25); R.sprAt(ctx, spr('kettle'), KET[0], KET[1]); }
     if (it.cactus) R.sprAt(ctx, fur('cactus', R.FUR.cactus), MW[0] + 6, cactusY(it)); // on the microwave, or on the counter without it
     if (it.clock) R.wallAt(ctx, fur('clock', R.FUR.clock), 146, 56, 2);
+    if (it.friendMenu) R.wallAt(ctx, spr('friendMenu'), 145, it.clock ? 34 : 56, 2);
     P.shadow(157, FLOOR + 2, 20, 3, 0.28); R.wallAt(ctx, spr('fridge', it.magnets ? 1 : 0), FRIDGE[0], FRIDGE[1], 3);
     floor(ctx, P, curH);
     if (it.lamp) R.wallAt(ctx, fur('lamp', R.FUR.lamp), 50, FLOOR - 92, 3);
@@ -426,7 +436,7 @@ const KITCHEN = (() => {
     return { fridge: FRIDGE.slice(), sofa: SOFA.slice(), table: [TABLE[0], TABLE[1], 46, 44], chair: [CHAIR[0], CHAIR[1], 22, 52], kettle: it && it.kettle ? KET.slice() : null, micro: it && it.micro ? MW.slice() : null,
       counter: [CAB[0], CTR, CAB[1] - CAB[0], FLOOR - CTR], stool: STOOL.slice(), stoolAt: [PAN[0] - 14, FLOOR + 8], // Round 14b #8: the step stool (its home on the floor; where it stands at the counter)
       stove: [PAN[0], PAN[1] - 2, PAN[2], OVEN[1] + OVEN[3] - PAN[1] + 2], pan: PAN.slice(), oven: OVEN.slice(), cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
-      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
+      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], friendMenu: it && it.friendMenu ? [145, it.clock ? 34 : 56, 24, 20] : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
   }
   // when he walks behind the table to the fridge, the table and chairs are drawn again over him
   function front(ctx, P, H, t, st) { if (st.behind) { R.sprAt(ctx, spr('chair'), CHAIR2[0], CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (H.items.candles) { candles(P); candlesLive(ctx, P, t, !!(st.g && st.g.candles)); } R.sprAt(ctx, spr('chair'), CHAIR[0] + Math.round(st.chairDx || 0), CHAIR[1]); } }

@@ -1,6 +1,6 @@
 :root{--u:2px;--ink:#3b2433;--cream:#fff4e2;--cream2:#f6e3c6;--cream3:#e8cba5;--yel:#ffd04a;--yelD:#d99a1e;--grn:#6cc24a;--grnD:#3f8f3a;--red:#ef5a5a;--redD:#b83a3a;--blu:#59a8ef;--bluD:#2f6fbf;--pur:#9a7ad8;--purD:#6a4ab0}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important}
-input,textarea{-webkit-user-select:text!important;user-select:text!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 html,body{margin:0;height:100%;min-height:100%;min-height:var(--vh,100%);overflow:hidden;overscroll-behavior:none;background:var(--ceil-bg,#1d1622);touch-action:none;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 body{font-family:'Pixelify Sans','Trebuchet MS',monospace;color:var(--ink)}
 #app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;width:100%;height:100%;height:var(--vh,100%);min-height:var(--vh,100%);padding:0!important;margin:0!important;overflow:hidden;background:var(--ceil-bg,#1d1622);display:flex;align-items:center;justify-content:center;-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important}
@@ -44,7 +44,8 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .stat img{position:absolute;left:3.5u;top:3.5u;width:12u;height:12u}
 .stat.low .f{animation:blink .8s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
-.ibtn{width:17u;height:17u;padding:0;display:flex;align-items:center;justify-content:center;background:var(--yel);border:1u solid var(--ink);box-shadow:inset 0 -2u 0 var(--yelD),inset 0 1u 0 #fff2b0;cursor:pointer}
+.ibtn{position:relative;width:17u;height:17u;padding:0;display:flex;align-items:center;justify-content:center;background:var(--yel);border:1u solid var(--ink);box-shadow:inset 0 -2u 0 var(--yelD),inset 0 1u 0 #fff2b0;cursor:pointer;touch-action:manipulation}
+.upd-dot{position:absolute;top:-1.5u;right:-1.5u;width:5u;height:5u;background:#6cc24a;border:1u solid var(--ink)}
 .ibtn img{width:12u;height:12u}
 #hud .ibtn{width:max(17u,36px);height:max(17u,36px)} /* Round 24 (iPhone 17e in Safari: 34 px): a finger needs ≥ 36 px */
 .ibtn:active,.btn:active,.abtn:active,.nav:active{transform:translateY(1u);box-shadow:inset 0 -1u 0 rgba(0,0,0,.2)}
@@ -92,6 +93,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes tin{from{transform:translateY(-6u);opacity:0}}
 @keyframes tout{to{transform:translateY(-6u);opacity:0}}
 /* buttons */
+.btn,.ibtn,.abtn,.nav,.tab,.card,.x{touch-action:manipulation}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:2u;min-height:17u;padding:0 6u;font-family:inherit;font-size:8u;color:var(--ink);background:var(--yel);border:1u solid var(--ink);box-shadow:inset 0 -2u 0 var(--yelD),inset 0 1u 0 #fff2b0;cursor:pointer;white-space:nowrap}
 .btn img{width:9u;height:9u}
 .btn.g{background:var(--grn);color:#fff;box-shadow:inset 0 -2u 0 var(--grnD),inset 0 1u 0 #a8e88a;text-shadow:0 1u 0 rgba(0,0,0,.25)}
@@ -203,7 +205,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mbox textarea{width:100%;height:46u;resize:none;font-family:'Courier New',monospace;font-size:max(16px,6u);line-height:1.2;padding:2u 3u;border:1u solid var(--ink);background:#fff;color:var(--ink);outline:none;word-break:break-all;-webkit-user-select:text;user-select:text;touch-action:auto}
 .mbox input[type=text]{width:100%;height:18u;font-family:inherit;font-size:max(16px,9u);padding:0 4u;border:1u solid var(--ink);background:#fff;color:var(--ink);outline:none;-webkit-user-select:text;user-select:text}
 .mbox img.hero{width:64u;height:64u}
-.mbox .photo{width:136u;border:1u solid var(--ink);image-rendering:pixelated;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.mbox .photo{width:136u;border:1u solid var(--ink);image-rendering:pixelated;-webkit-touch-callout:default!important;-webkit-user-select:auto!important;user-select:auto!important}
 .kv{display:grid;grid-template-columns:1fr auto;gap:1.5u 6u;width:100%;font-size:7.5u;text-align:left}
 .kv b{text-align:right}
 .toggle{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:8u;padding:2u 0}
@@ -337,7 +339,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #blow .lv i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9fe07a,#ffd04a,#ef5a5a);transition:width .06s}
 .hcard{display:flex;flex-direction:column;align-items:center;gap:3u;width:100%}
 .hcard img.hero{width:33u;height:30u;animation:gbob 1.6s ease-in-out infinite}
-.hcard .htxt{font-size:8.5u;line-height:1.3;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.hcard .htxt{font-size:8.5u;line-height:1.3;white-space:pre-wrap;-webkit-user-select:text!important;user-select:text!important}
 .hcard .htxt.fin{font-weight:700;color:#c0306a}
 .hcard img.hpic{max-width:100%;max-height:120u;border:1u solid var(--ink);object-fit:contain;background:#fff}
 /* Round 26: her question before the first note (the field ≥ 16 px: iOS zooms into smaller ones) */
@@ -439,4 +441,28 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .t-print-call{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:6.5u;font-weight:700;color:#8c264a;margin:2u 0 3u;line-height:1.3}
 .ticket-view-modal .t-actions{display:flex;flex-direction:column;gap:2u;width:100%}
 .ticket-view-modal .t-actions .btn{width:100%;font-size:7.5u;min-height:14u;display:flex;align-items:center;justify-content:center;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:700}
+
+/* Standalone portrait lock & virtual keyboard modal positioning */
+#rot-lock{display:none;position:fixed;inset:0;z-index:200;background:rgba(25,12,22,.92);align-items:center;justify-content:center;padding:8u;pointer-events:auto!important}
+.is-landscape-lock #rot-lock{display:flex}
+.rot-card{background:var(--cream);border:1u solid var(--ink);padding:7u 8u;text-align:center;max-width:140u;box-shadow:inset 0 -3u 0 var(--cream3)}
+.rot-card b{display:block;font-size:10u;margin-bottom:2u}
+.rot-card p{margin:0;font-size:7.5u;opacity:.85;line-height:1.25}
+.kb-open #modal{height:var(--vvh,100%)!important;min-height:var(--vvh,100%)!important;align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top,0px))}
+.kb-open .mbox{max-height:calc(var(--vvh,100vh) - 24px - env(safe-area-inset-top,0px))!important}
+
+/* Wardrobe outfit presets & friends' dish notebook */
+.outfits-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:2u;margin:0 0 2.5u}
+.ob-slot{display:flex;align-items:center;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2);min-height:14u;overflow:hidden}
+.ob-slot.on{background:#eaf8e0;border-color:var(--grnD)}
+.ob-slot.empty{background:var(--cream2);border-style:dashed}
+.ob-go,.ob-act{background:none;border:none;font-family:inherit;color:var(--ink);cursor:pointer;padding:0 2u;height:14u;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.ob-go{flex:1;min-width:0;font-size:6.2u;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob-act{flex:none;font-size:6.5u;padding:0 1.5u;border-left:1u solid var(--cream3);opacity:.85}
+.mbook{display:flex;flex-direction:column;gap:2.5u;width:100%;text-align:left}
+.mb-row{display:flex;align-items:flex-start;gap:3u;padding:2.5u 3u;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2)}
+.mb-row img.mb-p{width:28u;height:28u;object-fit:contain;image-rendering:pixelated;flex:none}
+.mb-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1u;font-size:6.5u;line-height:1.25}
+.mb-tx b{font-size:7.5u}
+.mb-row img.mb-f{width:9u;height:9u;vertical-align:-1.5u;image-rendering:pixelated;margin:0 1u 0 0}
 

@@ -59,11 +59,11 @@ const GAGS = (() => {
   function winSeason() {
     const sc = typeof SEASONS !== 'undefined' ? SEASONS.cur() : null;
     if (sc === 'newyear') return 'winter';
-    if (sc === 'spring') return 'spring';
-    if (sc === 'summer') return 'summer';
     if (sc === 'halloween') return 'autumn';
+    if (sc === 'spring' || sc === 'summer') return sc;
+    if (typeof ROOMS !== 'undefined' && ROOMS.calSeason) return ROOMS.calSeason();
     const m = new Date().getMonth();
-    if (m === 11 || m === 0 || m === 1 || m === 10) return 'winter';
+    if (m === 11 || m === 0 || m === 1) return 'winter';
     if (m >= 2 && m <= 4) return 'spring';
     if (m >= 5 && m <= 7) return 'summer';
     return 'autumn';
@@ -465,7 +465,9 @@ const GAGS = (() => {
   }
   function drawDim(c) { // shut curtains in daylight make the zal a bit dimmer
     const k = V.curtain, ph = ROOMS.phase(); if (k <= 0 || HOME.room !== 'zal' || (ph !== 'day' && ph !== 'morning') || !S().light) return;
-    c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.3 * k; c.fillStyle = '#a89cc0'; c.fillRect(0, 0, ROOMS.RW, ROOMS.RH); c.restore();
+    const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+    const ch = (c.canvas && c.canvas.height) || ROOMS.RH;
+    c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.3 * k; c.fillStyle = '#a89cc0'; c.fillRect(0, -ty, ROOMS.RW, Math.max(ROOMS.RH, ch)); c.restore();
   }
 
   // ================= the hall etagere-torsher + the robot vacuum (Round 6 B) =================

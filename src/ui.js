@@ -70,7 +70,7 @@ const UI = (() => {
       <div id="hud">
         <div class="h-di" id="h-di"><div class="lvl" id="h-lvl">${im(I('star'))}<b>1</b></div><div class="xp notch" id="h-xp"><i></i></div><div class="name" id="h-name"></div><div class="pill notch" id="h-coins">${im(I('coin'))}<span>0</span></div></div>
         <div class="h-wl" id="h-wl"><div class="stat notch" id="s-food" title="Еда"><div class="f"></div>${im(I('food'))}</div><div class="stat notch" id="s-fun" title="Веселье"><div class="f"></div>${im(I('fun'))}</div><div class="stat notch" id="s-energy" title="Энергия"><div class="f"></div>${im(I('energy'))}</div><div class="stat notch" id="s-clean" title="Чистота"><div class="f"></div>${im(I('clean'))}</div></div>
-        <div class="h-wr" id="h-wr"><button class="ibtn notch gbtn" id="h-grow" aria-label="Рост и задания">${im(I('sprout'))}<i class="gb"><b></b></i><span class="badge hidden">0</span></button><div class="pill notch" id="h-kg" style="cursor:pointer">${im(I('scale'))}<span>6 кг</span></div><button class="ibtn notch" id="h-ach" aria-label="Достижения">${im(I('trophy'))}</button><button class="ibtn notch" id="h-set" aria-label="Настройки">${im(I('gear'))}</button></div>
+        <div class="h-wr" id="h-wr"><button class="ibtn notch gbtn" id="h-grow" aria-label="Рост и задания">${im(I('sprout'))}<i class="gb"><b></b></i><span class="badge hidden">0</span></button><div class="pill notch" id="h-kg" style="cursor:pointer">${im(I('scale'))}<span>6 кг</span></div><button class="ibtn notch" id="h-ach" aria-label="Достижения">${im(I('trophy'))}</button><button class="ibtn notch" id="h-set" aria-label="Настройки">${im(I('gear'))}<span class="upd-dot hidden" id="upd-dot"></span></button></div>
         <button class="ibtn notch" id="h-phone" aria-label="Телефон">${im(I('phone'))}</button><button class="ibtn notch" id="h-shop" aria-label="Магазин">${im(I('shop'))}</button>
       </div>
       <div id="roomt" class="notch"></div>
@@ -79,7 +79,8 @@ const UI = (() => {
       <div id="ghud" class="hidden"></div>
       <div id="toasts" class="np"></div>
       <div id="sheet"></div>
-      <div id="modalw"></div>`;
+      <div id="modalw"></div>
+      <div id="rot-lock"><div class="rot-card notch2"><b>📱 Поверни телефон вертикально</b><p>«Мой Абибян» создан для вертикального экрана</p></div></div>`;
     hud = $('#hud'); bar = $('#bar'); view = $('#view'); sheet = $('#sheet'); toasts = $('#toasts'); fx = $('#fx'); roomt = $('#roomt'); ghud = $('#ghud'); modalEl = $('#modalw');
     $('#h-shop').onclick = () => { click(); openShop('food'); };
     $('#h-phone').onclick = () => { click(); HOME.phone(); };
@@ -89,8 +90,18 @@ const UI = (() => {
     $('#h-kg').onclick = () => { click(); openProfile(); };
     $('#h-name').onclick = () => { click(); openProfile(); };
     $('#h-di').onclick = (e) => { if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
-    ['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в спальне', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
+    ['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в зале', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
     refresh();
+    if (typeof window !== 'undefined' && window.__pwaUpdateReady) onUpdateReady();
+  }
+  let updNotified = false;
+  function onUpdateReady() {
+    const dot = $('#upd-dot');
+    if (dot) dot.classList.remove('hidden');
+    if (!updNotified && typeof APP !== 'undefined' && APP.scene === 'home' && !hasModal()) {
+      updNotified = true;
+      toast('Доступна новая версия! Открой Настройки → Обновить', I('star'), 'gold', 4500);
+    }
   }
   const click = () => AUDIO.play('click');
   // HUD reward feedback (skill: maximizing-game-feel — counters tick up, the pill pops; spending gives a small nudge)
@@ -252,8 +263,18 @@ const UI = (() => {
     openSheet('wardrobe', 'Гардероб', tabs, slot || 'hat', (t) => {
       const body = $('#sh-body'), s = S(); const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
       const dirtyAll = GAME.dirtyClothes ? GAME.dirtyClothes() : [];
-      body.innerHTML = `${dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : ''}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.'}</div>`;
+      const outfits = s.outfits || [null, null, null];
+      const outfitHtml = `<div class="outfits-bar">${[0, 1, 2].map((i) => {
+        const has = !!outfits[i], on = has && GAME.outfitMatches && GAME.outfitMatches(i);
+        return has
+          ? `<div class="ob-slot notch ${on ? 'on' : ''}"><button class="ob-go" data-ogo="${i}">Образ ${i + 1}</button><button class="ob-act" data-osave="${i}" title="Перезаписать" aria-label="Перезаписать образ ${i + 1}">💾</button><button class="ob-act" data-oclr="${i}" title="Удалить" aria-label="Удалить образ ${i + 1}">×</button></div>`
+          : `<div class="ob-slot notch empty"><button class="ob-go" data-osave="${i}">+ Образ ${i + 1}</button></div>`;
+      }).join('')}</div>`;
+      body.innerHTML = `${dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : ''}${outfitHtml}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.'}</div>`;
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
+      body.querySelectorAll('[data-ogo]').forEach((b) => b.onclick = () => { const i = +b.dataset.ogo; HOME.clearTry(); if (GAME.applyOutfit(i)) { AUDIO.play('pop'); HOME.react('happy'); rerender(); refresh(); } });
+      body.querySelectorAll('[data-osave]').forEach((b) => b.onclick = () => { const i = +b.dataset.osave; if (GAME.saveOutfit(i)) { AUDIO.play('pop'); toast(`Образ ${i + 1} сохранён!`, I('shirt')); rerender(); } });
+      body.querySelectorAll('[data-oclr]').forEach((b) => b.onclick = () => { const i = +b.dataset.oclr; if (GAME.clearOutfit(i)) { click(); rerender(); } });
       body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
           if (!b) {
@@ -371,7 +392,7 @@ const UI = (() => {
           n += k; tot += cells.length; return `<div class="gm-room"><div class="gm-t">${r.name} · ${k}/${cells.length}</div><div class="gm-grid">${cells.join('')}</div></div>`; });
         body.innerHTML = `<div class="hint gm-n">Найдено ${n} из ${tot}</div>${rows.join('')}<div class="hint">Трогай всё в квартире — у каждой вещи свой прикол!</div>`;
         body.querySelectorAll('.gm').forEach((c) => c.onclick = () => { const [room, id] = c.dataset.g.split(':'), rn = (DATA.ROOMS.find((r) => r.id === room) || {}).name;
-          if (!c.classList.contains('on')) { AUDIO.play('nope'); toast(`Этот прикол прячется: ${rn}. Потрогай там всё!`, I('star')); return; }
+          if (!c.classList.contains('on')) { AUDIO.play('nope'); const hint = DATA.GAG_HINTS && DATA.GAG_HINTS[id]; toast(hint ? `${rn}: ${hint}` : `Этот прикол прячется: ${rn}. Потрогай там всё!`, I('star')); return; }
           click(); closeSheet(); HOME.goTo(room); toast(`${DATA.GAG_NAMES[id] || id} — ${rn}`, I('star')); });
       }
     });
@@ -421,14 +442,14 @@ const UI = (() => {
       <div class="toggle"><span>Звуки</span><button class="btn sm ${s.settings.sfx ? 'g' : 'w'}" id="t-sfx">${s.settings.sfx ? 'Вкл' : 'Выкл'}</button></div>
       <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
       <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
-      <div class="bt"><button class="btn g" id="t-update">🔄 Обновить приложение</button></div>
+      <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button></div>
       <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button></div>
       <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn" id="t-exp">Получить код</button><button class="btn" id="t-imp">Ввести код</button></div>
       <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 85 · Оптимизация и полировка под iPhone 17</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 86 · iPhone 17, сезоны, озвучка, образы и IndexedDB</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -439,13 +460,10 @@ const UI = (() => {
       click();
       if (navigator.onLine === false) { toast('Нет интернета — обновление сейчас недоступно'); return; }
       toast('Обновляем...');
-      const doReload = () => { window.location.href = window.location.pathname + '?_t=' + Date.now(); };
-      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          Promise.all(regs.map((r) => r.update().catch(() => {}))).then(doReload).catch(doReload);
-        }).catch(doReload);
+      if (typeof window !== 'undefined' && typeof window.__pwaApplyUpdate === 'function') {
+        window.__pwaApplyUpdate();
       } else {
-        doReload();
+        window.location.href = window.location.pathname + '?_t=' + Date.now();
       }
     };
     $('#t-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
@@ -456,10 +474,11 @@ const UI = (() => {
     $('#t-reset', w).onclick = () => { click(); closeModal(w); const c = modal(`<h2>Начать заново?</h2><p>Весь прогресс, монеты и покупки будут удалены.</p><div class="bt"><button class="btn r" id="r-yes">Да, сбросить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true }); $('#r-yes', c).onclick = () => { GAME.reset(); location.reload(); }; };
   }
   function exportSave() {
-    const code = GAME.exportCode();
-    const w = modal(`<h2>Код сохранения</h2><p>Скопируй код и вставь его в игре на другом устройстве: Настройки → «Ввести код».</p><textarea id="ex-code" readonly spellcheck="false">${code}</textarea><div class="bt"><button class="btn g" id="ex-copy">Скопировать</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
+    const code = GAME.exportCode(), canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    const w = modal(`<h2>Код сохранения</h2><p>Скопируй код или отправь себе в Заметки/мессенджер (Настройки → «Ввести код»). Фотоальбом в код не входит.</p><textarea id="ex-code" readonly spellcheck="false">${code}</textarea><div class="bt">${canShare ? '<button class="btn b" id="ex-share">Поделиться</button>' : ''}<button class="btn g" id="ex-copy">Скопировать</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
     const ta = $('#ex-code', w);
     const fallback = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
+    const sh = $('#ex-share', w); if (sh) sh.onclick = () => { click(); navigator.share({ title: 'Сохранение «Мой Абибян»', text: code }).catch(() => {}); };
     $('#ex-copy', w).onclick = () => { click(); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => toast('Код скопирован!'), fallback); else fallback(); };
   }
   function importSave() {
@@ -479,8 +498,9 @@ const UI = (() => {
     const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="kv">
       <span>Возраст</span><b>${GAME.ageDef().name}</b><span>Дней заботы</span><b>${s.grow.days}</b><span>Форма</span><b>${st.name}</b><span>Вес</span><b>${s.kg.toFixed(1).replace('.', ',')} кг</b><span>Уровень</span><b>${s.lvl}</b><span>Дней вместе</span><b>${days}</b>
       <span>Заработано монет</span><b>${s.totalCoins}</b><span>Покормлен раз</span><b>${s.stats.fed}</b><span>Пройдено уровней</span><b>${s.stats.levels}</b><span>Достижения</span><b>${done}/${achs.length}</b><span>Стрик входов</span><b>${s.daily.streak} дн.</b></div>
-      <p style="font-size:${U(6.5)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
+      <p style="font-size:${U(6.5)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" id="p-menu">Меню друзей</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
     $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
+    $('#p-menu', w).onclick = () => { click(); closeModal(w); if (typeof FRIENDS !== 'undefined' && FRIENDS.openMenuBook) FRIENDS.openMenuBook(); };
   }
   // Round 6: a skuf at any age — the profile says the weight for his current size and how much is left
   function skufNote() { const s = S(), need = GAME.skufKg(), kg = (v) => v.toFixed(1).replace('.', ',') + ' кг';
@@ -514,5 +534,5 @@ const UI = (() => {
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();
