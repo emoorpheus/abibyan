@@ -21,6 +21,7 @@ const JS = [
   ['canvas ctx.filter', 'Safari 18', /(?<!style)\.filter\s*=[^=>]/],
   ['canvas roundRect()', 'Safari 16', /\.roundRect\s*\(/],
   ['canvas letterSpacing / wordSpacing', 'Safari 18', /\.(letterSpacing|wordSpacing)\s*=[^=]/],
+  ['AudioParam.cancelAndHoldAtTime (no Safari)', 'нет в Safari', /\.cancelAndHoldAtTime\s*\(/],
   ['CSS dvh/svh/lvh in JS styles', 'Safari 15.4', /\d(dvh|svh|lvh|dvw|svw|lvw)\b/],
   ['CSS :has() in JS', 'Safari 15.4', /:has\(/],
 ];

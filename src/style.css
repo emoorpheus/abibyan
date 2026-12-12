@@ -452,13 +452,21 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .kb-open .mbox{max-height:calc(var(--vvh,100vh) - 24px - env(safe-area-inset-top,0px))!important}
 
 /* Wardrobe outfit presets & friends' dish notebook */
-.outfits-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:2u;margin:0 0 2.5u}
-.ob-slot{display:flex;align-items:center;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2);min-height:14u;overflow:hidden}
-.ob-slot.on{background:#eaf8e0;border-color:var(--grnD)}
-.ob-slot.empty{background:var(--cream2);border-style:dashed}
-.ob-go,.ob-act{background:none;border:none;font-family:inherit;color:var(--ink);cursor:pointer;padding:0 2u;height:14u;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
-.ob-go{flex:1;min-width:0;font-size:6.2u;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ob-act{flex:none;font-size:6.5u;padding:0 1.5u;border-left:1u solid var(--cream3);opacity:.85}
+.outfit-head{display:flex;flex-direction:column;gap:2u;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2);padding:2.5u 3u;margin:0 0 2.5u}
+.outfit-cur{font-size:6.2u;opacity:.8;line-height:1.25}
+.outfit-list{display:flex;flex-direction:column;gap:2.5u}
+.outfit-card{display:flex;align-items:flex-start;gap:3u;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2);padding:2.5u 3u}
+.outfit-card.on{background:#eaf8e0;border-color:var(--grnD)}
+.outfit-prev{width:24u;height:28u;object-fit:contain;image-rendering:pixelated;flex:none;background:var(--cream);border:1u solid var(--cream3)}
+.outfit-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.5u}
+.outfit-top{display:flex;align-items:center;justify-content:space-between;gap:2u;font-size:7.5u}
+.outfit-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.outfit-badge{font-size:5.8u;background:var(--grn);color:#fff;padding:0.5u 2u;border:1u solid var(--ink);flex:none}
+.outfit-tags{display:flex;flex-wrap:wrap;gap:1u}
+.outfit-tags span{font-size:5.8u;background:var(--cream2);border:1u solid var(--cream3);padding:0.5u 1.8u;line-height:1.2}
+.outfit-tags span.muted{opacity:.6}
+.outfit-btns{display:flex;flex-wrap:wrap;gap:1.5u;margin-top:0.5u}
+.outfit-btns .btn{min-height:15u;padding:0 2.5u;font-size:6.4u;touch-action:manipulation}
 .mbook{display:flex;flex-direction:column;gap:2.5u;width:100%;text-align:left}
 .mb-row{display:flex;align-items:flex-start;gap:3u;padding:2.5u 3u;background:#fff;border:1u solid var(--cream3);box-shadow:inset 0 -2u 0 var(--cream2)}
 .mb-row img.mb-p{width:28u;height:28u;object-fit:contain;image-rendering:pixelated;flex:none}

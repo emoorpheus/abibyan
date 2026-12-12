@@ -47,6 +47,7 @@ const UI = (() => {
     feeder: () => ROOMS.upThumb('feeder'), flowers: () => ROOMS.upThumb('flowers'), telescope: () => ROOMS.upThumb('telescope'), lava: () => ROOMS.upThumb('lava'), radio: () => ROOMS.upThumb('radio'), soundbar: () => ROOMS.upThumb('soundbar'),
     dreamcatcher: () => ROOMS.upThumb('dreamcatcher'), whitebox: () => ROOMS.upThumb('whitebox'), hall_painting: () => ROOMS.upThumb('hall_painting'),
     commode_fan: () => ROOMS.upThumb('commode_fan'), commode_cand: () => ROOMS.upThumb('commode_cand'), commode_clock: () => ROOMS.upThumb('commode_clock'), commode_jewel: () => ROOMS.upThumb('commode_jewel'),
+    wall_clock: () => ROOMS.upThumb('wall_clock'),
     ...Object.fromEntries(DATA.BOUGHT9.map((id) => [id, () => trim(ROOMS.upThumb(id))])), // Round 9 #2: drawn by their rooms, cut to their pixels
     switch2: () => ROOMS.upThumb('switch2'), ps5: () => ROOMS.upThumb('ps5'),
   };
@@ -260,23 +261,89 @@ const UI = (() => {
       }
     });
   }
+  function outfitThumb(wear) {
+    const cl = {};
+    for (const sl in DATA.SLOTS) if (wear && wear[sl] && S().ownedC && S().ownedC[wear[sl]]) cl[sl] = wear[sl];
+    const key = 'of_' + Object.entries(cl).sort().map(([k, v]) => k + '=' + v).join('|');
+    const hit = thumbGet(key); if (hit) return hit;
+    const sp = MONKEY.compose({ s: 0.72, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 });
+    const c = PX.canvas(48, 56);
+    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 24), Math.round(sp.oy - 48), 48, 56, 0, 0, 48, 56);
+    return thumbSet(key, c.toDataURL());
+  }
+  function promptOutfitSave(defName, onDone, title = 'Новый образ') {
+    const w = modal(`<h2>${esc(title)}</h2><p>Название образа (можно оставить пустым):</p><input type="text" id="of-nm" maxlength="22" placeholder="${esc(defName)}" value="${title === 'Новый образ' ? '' : esc(defName)}" autocomplete="off"><div class="bt"><button class="btn g" id="of-ok">Сохранить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
+    const inp = $('#of-nm', w);
+    try { inp.focus(); inp.select(); } catch (e) {}
+    const go = () => { const v = inp.value.trim().slice(0, 22) || defName; closeModal(w); onDone(v); };
+    $('#of-ok', w).onclick = go;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  }
   function openWardrobe(slot) {
-    const tabs = Object.entries(DATA.SLOTS).map(([id, n]) => ({ id, name: n }));
+    const tabs = [...Object.entries(DATA.SLOTS).map(([id, n]) => ({ id, name: n })), { id: 'outfits', name: 'Образы' }];
     openSheet('wardrobe', 'Гардероб', tabs, slot || 'hat', (t) => {
-      const body = $('#sh-body'), s = S(); const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
+      const body = $('#sh-body'), s = S();
       const dirtyAll = GAME.dirtyClothes ? GAME.dirtyClothes() : [];
-      const outfits = s.outfits || [null, null, null];
-      const outfitHtml = `<div class="outfits-bar">${[0, 1, 2].map((i) => {
-        const has = !!outfits[i], on = has && GAME.outfitMatches && GAME.outfitMatches(i);
-        return has
-          ? `<div class="ob-slot notch ${on ? 'on' : ''}"><button class="ob-go" data-ogo="${i}">Образ ${i + 1}</button><button class="ob-act" data-osave="${i}" title="Перезаписать" aria-label="Перезаписать образ ${i + 1}">💾</button><button class="ob-act" data-oclr="${i}" title="Удалить" aria-label="Удалить образ ${i + 1}">×</button></div>`
-          : `<div class="ob-slot notch empty"><button class="ob-go" data-osave="${i}">+ Образ ${i + 1}</button></div>`;
-      }).join('')}</div>`;
-      body.innerHTML = `${dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : ''}${outfitHtml}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.'}</div>`;
+      const washHtml = dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : '';
+      if (t === 'outfits') {
+        const list = GAME.outfitsList ? GAME.outfitsList() : [];
+        const wornNames = Object.keys(DATA.SLOTS).map((sl) => s.wear[sl] && DATA.CLOTHES[s.wear[sl]] && DATA.CLOTHES[s.wear[sl]].name).filter(Boolean);
+        const cardsHtml = list.length ? list.map((o) => {
+          const active = GAME.outfitMatches && GAME.outfitMatches(o.id);
+          const itemNames = Object.keys(DATA.SLOTS).map((sl) => o.wear && o.wear[sl] && DATA.CLOTHES[o.wear[sl]] && DATA.CLOTHES[o.wear[sl]].name).filter(Boolean);
+          return `<div class="outfit-card notch ${active ? 'on' : ''}" data-oid="${esc(o.id)}">
+            <img class="px outfit-prev" src="${outfitThumb(o.wear)}" alt="">
+            <div class="outfit-info">
+              <div class="outfit-top"><b>${esc(o.name)}</b>${active ? '<span class="outfit-badge">Надето</span>' : ''}</div>
+              <div class="outfit-tags">${itemNames.length ? itemNames.map((n) => `<span>${esc(n)}</span>`).join('') : '<span class="muted">Без одежды</span>'}</div>
+              <div class="outfit-btns">
+                <button class="btn sm ${active ? 'w' : 'g'}" data-ogo="${esc(o.id)}">${active ? 'Надето' : 'Надеть'}</button>
+                <button class="btn sm" data-osave="${esc(o.id)}" title="Перезаписать текущим">Обновить</button>
+                <button class="btn sm" data-oren="${esc(o.id)}" title="Переименовать" aria-label="Переименовать">✎</button>
+                <button class="btn sm r" data-oclr="${esc(o.id)}" title="Удалить" aria-label="Удалить">×</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('') : `<div class="hint" style="margin:6px 0">Пока нет сохранённых образов. Надень любимую комбинацию и нажми «+ Сохранить текущий образ»!</div>`;
+        body.innerHTML = `${washHtml}
+          <div class="outfit-head notch">
+            <div class="outfit-cur">Сейчас: ${wornNames.length ? esc(wornNames.join(', ')) : 'без одежды'}</div>
+            <button class="btn g sm" id="of-add">+ Сохранить текущий образ</button>
+          </div>
+          <div class="outfit-list">${cardsHtml}</div>
+          <div class="hint">Сохраняй сколько угодно образов — можно переименовывать и менять в один тап.</div>`;
+        const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
+        $('#of-add', body).onclick = () => {
+          click();
+          const defN = 'Образ ' + (list.length + 1);
+          promptOutfitSave(defN, (name) => {
+            const p = GAME.saveOutfit(name);
+            if (p) { AUDIO.play('pop'); toast(`Образ «${p.name}» сохранён!`, I('shirt')); rerender(); }
+            else AUDIO.play('nope');
+          });
+        };
+        body.querySelectorAll('[data-ogo]').forEach((b) => b.onclick = () => {
+          HOME.clearTry();
+          if (GAME.applyOutfit(b.dataset.ogo)) { AUDIO.play('pop'); HOME.react('happy'); rerender(); refresh(); }
+        });
+        body.querySelectorAll('[data-osave]').forEach((b) => b.onclick = () => {
+          if (GAME.overwriteOutfit(b.dataset.osave)) { AUDIO.play('pop'); toast('Образ обновлён текущей одеждой!', I('shirt')); rerender(); }
+        });
+        body.querySelectorAll('[data-oren]').forEach((b) => b.onclick = () => {
+          click();
+          const cur = list.find((x) => x.id === b.dataset.oren);
+          promptOutfitSave((cur && cur.name) || 'Образ', (name) => {
+            if (GAME.renameOutfit(b.dataset.oren, name)) { AUDIO.play('pop'); rerender(); }
+          }, 'Переименовать образ');
+        });
+        body.querySelectorAll('[data-oclr]').forEach((b) => b.onclick = () => {
+          if (GAME.clearOutfit(b.dataset.oclr)) { click(); rerender(); }
+        });
+        return;
+      }
+      const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
+      body.innerHTML = `${washHtml}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.'}</div>`;
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
-      body.querySelectorAll('[data-ogo]').forEach((b) => b.onclick = () => { const i = +b.dataset.ogo; HOME.clearTry(); if (GAME.applyOutfit(i)) { AUDIO.play('pop'); HOME.react('happy'); rerender(); refresh(); } });
-      body.querySelectorAll('[data-osave]').forEach((b) => b.onclick = () => { const i = +b.dataset.osave; if (GAME.saveOutfit(i)) { AUDIO.play('pop'); toast(`Образ ${i + 1} сохранён!`, I('shirt')); rerender(); } });
-      body.querySelectorAll('[data-oclr]').forEach((b) => b.onclick = () => { const i = +b.dataset.oclr; if (GAME.clearOutfit(i)) { click(); rerender(); } });
       body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
           if (!b) {
@@ -453,14 +520,14 @@ const UI = (() => {
       <div class="toggle"><span>Звуки</span><button class="btn sm ${s.settings.sfx ? 'g' : 'w'}" id="t-sfx">${s.settings.sfx ? 'Вкл' : 'Выкл'}</button></div>
       <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
       <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
-      <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button></div>
+      <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
       <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button><button class="btn" id="t-cal">Календарь</button></div>
       <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn" id="t-exp">Получить код</button><button class="btn" id="t-imp">Ввести код</button></div>
       <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 88 · Ловец снов, шкатулка, комод и перестановка в прихожей</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 89 · Стабильный запуск, «Образы», озвучка с нуля и часы на кухне</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -476,6 +543,14 @@ const UI = (() => {
       } else {
         window.location.href = window.location.pathname + '?_t=' + Date.now();
       }
+    };
+    const ccBtn = $('#t-clearcache', w);
+    if (ccBtn) ccBtn.onclick = () => {
+      click();
+      if (navigator.onLine === false) { toast('Нет интернета — очистка кэша сейчас недоступна'); return; }
+      toast('Очищаем кэш...');
+      if (typeof window !== 'undefined' && typeof window.__pwaClearCache === 'function') window.__pwaClearCache();
+      else window.location.href = window.location.pathname + '?_t=' + Date.now();
     };
     $('#t-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
     $('#t-prof', w).onclick = () => { click(); closeModal(w); openProfile(); };

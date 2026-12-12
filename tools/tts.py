@@ -29,7 +29,7 @@ REFS = [os.path.join(ROOT, 'assets', 'voice_src', 'v%d.ogg' % i) for i in (2, 3,
 SR = 48000
 WDUR = 0.8   # words / syllables for typed text are spoken a bit faster (they get glued together)
 N_WORDS = 1700
-P = dict(f0t=570.0, rng=0.5, fs=1.6, dur=0.92, spk='xenia', v=3)
+P = dict(f0t=570.0, rng=0.5, fs=1.6, dur=0.92, spk='xenia', v=4)
 # Round 21: the owner picked voice B in the Round 20 A/B (tools/voice_ab.py): lines / reactions 32k (was 40k), words / syllables 24k (was 32k)
 BR_LINE, BR_WORD = '32k', '24k'
 CUT = {'40k': 10500, '32k': 10500, '24k': 9500}  # LAME cut-off per bitrate (24k gets a little less top, as heard in the A/B)
@@ -94,9 +94,13 @@ def synth(text):
     a = model().apply_tts(text=text, speaker=P['spk'], sample_rate=SR, put_accent=True, put_yo=True)
     return a.numpy().astype(np.float64)
 
+_SOS_HP150 = butter(2, 150, btype='highpass', fs=SR, output='sos')
+_SOS_HP180 = butter(2, 180, btype='highpass', fs=SR, output='sos')
+
 def world_xf(x, sr=SR, f0t=None, rng=None, fs=None, dur=None, fp=5.0):
     f0t = f0t or P['f0t']; rng = P['rng'] if rng is None else rng; fs = fs or P['fs']; dur = dur or P['dur']
     x = np.concatenate([np.zeros(int(0.03 * sr)), x, np.zeros(int(0.03 * sr))])
+    x = np.ascontiguousarray(sosfiltfilt(_SOS_HP150, x), dtype=np.float64)
     f0, t = pw.dio(x, sr, f0_floor=70, f0_ceil=700, frame_period=fp); f0 = pw.stonemask(x, f0, t, sr)
     sp = pw.cheaptrick(x, f0, t, sr); ap = pw.d4c(x, f0, t, sr)
     v = f0 > 0
@@ -105,7 +109,7 @@ def world_xf(x, sr=SR, f0t=None, rng=None, fs=None, dur=None, fp=5.0):
     nb = sp.shape[1]; k = np.arange(nb); src = k / fs
     lsp = np.log(sp + 1e-16)
     spn = np.exp(np.array([np.interp(src, k, row) for row in lsp]))
-    apn = np.array([np.interp(src, k, row) for row in ap])
+    apn = np.minimum(0.84, np.array([np.interp(src, k, row) for row in ap]))
     if dur != 1.0:
         n = sp.shape[0]; m = max(2, int(round(n * dur))); pos = np.linspace(0, n - 1, m)
         i0 = np.floor(pos).astype(int); i1 = np.minimum(i0 + 1, n - 1); w = (pos - i0)[:, None]
@@ -161,6 +165,7 @@ def _smooth_env(x, ms, sr=SR):
 
 def finish(y, h, sr=SR):
     y = fftconvolve(y, h, mode='same')
+    y = sosfiltfilt(_SOS_HP180, y)
     win = int(0.01 * sr); n = len(y) // win
     if n < 3: return y
     r = np.sqrt((y[:n * win].reshape(n, win) ** 2).mean(1) + 1e-12); pk = r.max()
@@ -192,23 +197,37 @@ def finish(y, h, sr=SR):
     env_top = np.sqrt(_smooth_env(hi_top ** 2, 4, sr) + 1e-12)
     if vo_share < 0.20:
         tot_ref = float(np.percentile(rt, 75))
-        ceil_mid = np.full_like(env_mid, tot_ref * 0.42)
-        ceil_top = np.full_like(env_top, tot_ref * 0.26)
+        ceil_mid = np.full_like(env_mid, tot_ref * 0.36)
+        ceil_top = np.full_like(env_top, tot_ref * 0.22)
     else:
-        ceil_mid = np.minimum(vo_ref * 0.62, vo_ref * 0.24 + 0.50 * env_lo)
-        ceil_top = np.minimum(vo_ref * 0.38, vo_ref * 0.14 + 0.28 * env_lo)
-    g_mid = np.where(env_mid > ceil_mid, (ceil_mid / (env_mid + 1e-12)) ** 0.88, 1.0)
-    g_top = np.where(env_top > ceil_top, (ceil_top / (env_top + 1e-12)) ** 0.92, 1.0)
+        ceil_mid = np.minimum(vo_ref * 0.54, vo_ref * 0.22 + 0.44 * env_lo)
+        ceil_top = np.minimum(vo_ref * 0.32, vo_ref * 0.12 + 0.24 * env_lo)
+    g_mid = np.where(env_mid > ceil_mid, (ceil_mid / (env_mid + 1e-12)) ** 0.90, 1.0)
+    g_top = np.where(env_top > ceil_top, (ceil_top / (env_top + 1e-12)) ** 0.94, 1.0)
     y = lo + hi_mid * _smooth_env(g_mid, 5, sr) + hi_top * _smooth_env(g_top, 4, sr)
 
-    # 2. Fast syllable/plosive transient tamer (tames loud opening/plosive attacks > 1.44x vowel core)
-    env_tot = np.sqrt(_smooth_env(y ** 2, 11, sr) + 1e-12)
-    b_ceil = vo_ref * 1.44
-    if b_ceil > 1e-5:
-        g_b = np.where(env_tot > b_ceil, (b_ceil / (env_tot + 1e-12)) ** 0.74, 1.0)
-        y = y * _smooth_env(g_b, 8, sr)
+    # 2. Fast syllable/plosive transient tamer + 4ms onset-jump slope limiter
+    env_tot = np.sqrt(_smooth_env(y ** 2, 9, sr) + 1e-12)
+    b_ceil = max(1e-5, vo_ref * 1.24)
+    g_b = np.where(env_tot > b_ceil, (b_ceil / (env_tot + 1e-12)) ** 0.78, 1.0)
+    y = y * _smooth_env(g_b, 7, sr)
 
-    # 3. Voiced-anchored loudness normalization (immune to quiet 'тшш'/'ш' tails & pure-consonant hiss bombs)
+    w4 = max(16, int(0.004 * sr)); nf4 = len(y) // w4
+    if nf4 >= 2:
+        r4 = np.sqrt((y[:nf4 * w4].reshape(nf4, w4) ** 2).mean(1) + 1e-12)
+        g4 = np.ones(nf4, dtype=np.float64)
+        max_step = max(0.06, vo_ref * 1.18)
+        prev = 0.0
+        for k in range(nf4):
+            cur = r4[k]
+            if cur - prev > max_step and cur > 1e-4:
+                g4[k] = (prev + max_step) / cur
+            prev = cur * g4[k]
+        g4_s = np.repeat(g4, w4)
+        if len(g4_s) < len(y): g4_s = np.concatenate([g4_s, np.full(len(y) - len(g4_s), g4[-1])])
+        y = y * _smooth_env(g4_s, 6, sr)
+
+    # 3. Voiced-anchored loudness normalization (consistent body loudness across all clips)
     y_vo2 = sosfiltfilt(_SOS_VO, y)
     rv2 = np.sqrt((y_vo2[:nw * win].reshape(nw, win) ** 2).mean(1) + 1e-12)
     rt2 = np.sqrt((y[:nw * win].reshape(nw, win) ** 2).mean(1) + 1e-12)
@@ -216,18 +235,25 @@ def finish(y, h, sr=SR):
     v_anch = float(np.percentile(rv2[vm2], 65)) if vm2.any() else float(np.percentile(rt2, 75))
     if vo_share < 0.20:
         t_anch = float(np.percentile(rt2[rt2 > rt2.max() * 0.25], 75)) if (rt2 > rt2.max() * 0.25).any() else float(rt2.max())
-        y = y * min(4.0, 0.085 / (t_anch + 1e-9))
+        y = y * min(4.0, 0.075 / (t_anch + 1e-9))
     else:
-        y = y * min(10.0, 0.232 / (v_anch + 1e-9))
+        y = y * min(10.0, 0.200 / (v_anch + 1e-9))
 
-    # 4. End fades + True lookahead peak limiter at 0.80 (-1.94 dBFS -> 0% MP3 clipping)
-    fade = min(len(y) // 4, int(0.006 * sr))
-    if fade > 1:
-        y[:fade] *= np.linspace(0, 1, fade); y[-fade:] *= np.linspace(1, 0, fade)
+    # 4. Smooth cosine edge fades + 3.5ms lookahead soft-limiter at 0.68 (-3.3 dBFS -> 0% MP3 clipping) + 12ms clean zero pad
+    f_in = min(len(y) // 4, int(0.008 * sr))
+    f_out = min(len(y) // 4, int(0.010 * sr))
+    if f_in > 1: y[:f_in] *= 0.5 - 0.5 * np.cos(np.pi * np.arange(f_in) / f_in)
+    if f_out > 1: y[-f_out:] *= 0.5 - 0.5 * np.cos(np.pi * np.arange(f_out - 1, -1, -1) / f_out)
     pk_env = maximum_filter1d(np.abs(y), size=max(3, int(0.0035 * sr)))
-    g_lim = _smooth_env(np.minimum(1.0, 0.80 / (pk_env + 1e-12)), 4, sr)
-    y = np.clip(y * g_lim, -0.81, 0.81)
-    return y
+    g_lim = _smooth_env(np.minimum(1.0, 0.68 / (pk_env + 1e-12)), 4, sr)
+    y = y * g_lim
+    lim_th, lim_hd = 0.66, 0.06
+    av = np.abs(y)
+    over = av > lim_th
+    if over.any():
+        y[over] = np.sign(y[over]) * (lim_th + lim_hd * np.tanh((av[over] - lim_th) / lim_hd))
+    pad = np.zeros(int(0.012 * sr), dtype=np.float64)
+    return np.concatenate([pad, y, pad])
 
 def mp3(y, br=BR_LINE):
     # the formants sit ~1.6x higher than in normal speech, so keep LAME from low-passing them away at low bitrates
@@ -361,14 +387,42 @@ def b64(b): return base64.b64encode(b).decode('ascii')
 def main():
     lines = get_lines(); t0 = time.time()
     print('lines', len(lines), flush=True)
+    raw_cache = {}
+    def raw_xf_fast(text, dur=None):
+        k = key_of('raw', text) if dur is None else key_of('raw', text, dur)
+        f = os.path.join(CACHE, k + '.npy')
+        if os.path.exists(f): return np.load(f)
+        if k not in raw_cache:
+            raw_cache[k] = synth(text)
+        return None
+    def ensure_raw_batch(items_dur):
+        # 1. Synth sequentially on Silero (fast ~15ms/item), 2. WORLD transform in parallel across 8 workers
+        todo = []
+        for text, dur in items_dur:
+            k = key_of('raw', text) if dur is None else key_of('raw', text, dur)
+            f = os.path.join(CACHE, k + '.npy')
+            if not os.path.exists(f) and k not in raw_cache:
+                raw_cache[k] = (f, synth(text), dur)
+                todo.append(k)
+        if todo:
+            def _wx(k):
+                f, sx, dur = raw_cache[k]
+                y = world_xf(sx, dur=dur)
+                np.save(f, y.astype(np.float32))
+                raw_cache[k] = None
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                list(ex.map(_wx, todo))
+
     eqf = os.path.join(ROOT, 'tools', 'eq_fir.npy')
     if os.path.exists(eqf) and '--re-eq' not in sys.argv: h = np.load(eqf)
     else:
+        ensure_raw_batch([(tts_text(l), None) for l in lines])
         corpus = np.concatenate([raw_xf(tts_text(l)) for l in lines]); h = design_eq(corpus.astype(np.float64)); np.save(eqf, h)
         print('eq designed', round(time.time() - t0, 1), flush=True)
     out = {'lines': {}, 'words': {}, 'syl': {}, 'fx': {}}
     existing_speech = os.path.join(ROOT, 'src', 'speech.js')
-    if os.path.exists(existing_speech):
+    prev_word_keys = []
+    if os.path.exists(existing_speech) and '--fresh' not in sys.argv:
         try:
             prev_txt = open(existing_speech, 'r', encoding='utf-8').read()
             j_start = prev_txt.find('{')
@@ -379,11 +433,13 @@ def main():
             print('loaded existing words:', len(out['words']), 'syl:', len(out['syl']), flush=True)
         except Exception as e:
             print('Could not load prev speech.js:', e, flush=True)
+    if '--words-list' in sys.argv:
+        wi = sys.argv.index('--words-list')
+        if wi + 1 < len(sys.argv) and os.path.exists(sys.argv[wi + 1]):
+            prev_word_keys = json.load(open(sys.argv[wi + 1], encoding='utf-8'))
+            print('loaded words-list:', len(prev_word_keys), flush=True)
     all_lines = lines + [p for p in PHRASES if norm(p) not in {norm(x) for x in lines}]
-    # Pre-warm any missing raw_xf sequentially (Silero Torch model is single-threaded), then encode in parallel across 8 workers
-    for l in all_lines: raw_xf(tts_text(l))
-    for arr in FX.values():
-        for l in arr: raw_xf(l)
+    ensure_raw_batch([(tts_text(l), None) for l in all_lines] + [(l, None) for arr in FX.values() for l in arr])
     with ThreadPoolExecutor(max_workers=8) as ex:
         line_res = list(ex.map(lambda l: (norm(l), clip(tts_text(l), h, BR_LINE)), all_lines))
     for nk, (b, m) in line_res: out['lines'][nk] = [b64(b), m['d']]
@@ -394,13 +450,13 @@ def main():
             b, m = clip(l, h, BR_LINE); out['fx'][k].append([b64(b), m['d']])
     if '--lines-only' not in sys.argv:
         su = syl_units()
-        for t in su.values(): raw_xf(t, WDUR)
+        ensure_raw_batch([(t, WDUR) for t in su.values()])
         with ThreadPoolExecutor(max_workers=8) as ex:
             syl_res = list(ex.map(lambda kv: (kv[0], syl_clip(kv[1], h)), su.items()))
         for k, (b, d, c) in syl_res: out['syl'][k] = [b64(b), d, c]
         print('syl done', len(su), round(time.time() - t0, 1), flush=True)
-        words = get_words(lines, fallback_keys=list(out['words'].keys()))
-        for w in words.values(): raw_xf(tts_text(w), WDUR)
+        words = get_words(lines, fallback_keys=prev_word_keys or list(out['words'].keys()))
+        ensure_raw_batch([(tts_text(w), WDUR) for w in words.values()])
         def _do_word(kv):
             k, w = kv
             try:

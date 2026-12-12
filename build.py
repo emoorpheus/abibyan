@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 88
+APP_VER = 89
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -213,6 +213,48 @@ html = f'''<!doctype html>
 <style>{fonts}
 {css}</style></head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
+<div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
+  <div style="max-width:340px;background:#2d1f35;border:2px solid #e8cba5;border-radius:12px;padding:18px 16px">
+    <div style="font-size:18px;font-weight:700;margin-bottom:8px">Не удалось запустить игру</div>
+    <div id="boot-err-msg" style="font-size:13px;opacity:.85;margin-bottom:14px;word-break:break-word">Ошибка загрузки ресурсов или кэша.</div>
+    <button onclick="window.__pwaClearCache&&window.__pwaClearCache()" style="width:100%;padding:11px 12px;margin-bottom:8px;background:#ffd04a;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">Сбросить кэш (сейв сохранится)</button>
+    <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
+  </div>
+</div>
+<script>
+(function(){{
+  var shown = false;
+  /*SW_START*/window.__pwaClearCache = function () {{
+    var go = function () {{ location.href = location.pathname + '?_t=' + Date.now(); }};
+    try {{
+      var p1 = ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations)
+        ? navigator.serviceWorker.getRegistrations().then(function (rs) {{ return Promise.all(rs.map(function (r) {{ return r.unregister().catch(function () {{}}); }})); }})
+        : Promise.resolve();
+      var p2 = (typeof caches !== 'undefined' && caches.keys)
+        ? caches.keys().then(function (ks) {{ return Promise.all(ks.map(function (k) {{ return caches.delete(k).catch(function () {{}}); }})); }})
+        : Promise.resolve();
+      Promise.race([Promise.all([p1, p2]), new Promise(function (r) {{ setTimeout(r, 2000); }})]).then(go, go);
+    }} catch (e) {{ go(); }}
+  }};/*SW_END*/
+  window.__showBootError = function (err) {{
+    if (shown) return;
+    shown = true;
+    var el = document.getElementById('boot-fallback');
+    var msg = document.getElementById('boot-err-msg');
+    if (msg && err) msg.textContent = String((err && (err.message || err)) || 'Ошибка запуска').slice(0, 180);
+    if (el) el.style.display = 'flex';
+  }};
+  window.addEventListener('error', function (ev) {{
+    if (!window.__appFirstFrame) window.__showBootError(ev && (ev.message || (ev.error && ev.error.message)));
+  }});
+  window.addEventListener('unhandledrejection', function (ev) {{
+    if (!window.__appFirstFrame && ev && ev.reason) window.__showBootError(ev.reason && (ev.reason.message || ev.reason));
+  }});
+  setTimeout(function () {{
+    if (!window.__appFirstFrame && document.visibilityState !== 'hidden') window.__showBootError('Таймаут запуска (возможно, устаревший кэш).');
+  }}, 8000);
+}})();
+</script>
 <script>
 {js}
 </script>
@@ -225,9 +267,9 @@ function pwa() {{
   var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
   var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icon-192.png'; document.head.appendChild(i);
   if ('serviceWorker' in navigator) {{
-    /*SW_START*/var refreshing = false;
+    /*SW_START*/var refreshing = false, updTimer = 0;
     navigator.serviceWorker.addEventListener('controllerchange', function () {{
-      if (window.__pwaUserReload && !refreshing) {{ refreshing = true; window.location.reload(); }}
+      if (window.__pwaUserReload && !refreshing) {{ refreshing = true; if (updTimer) clearTimeout(updTimer); window.location.reload(); }}
     }});
     var notifyUpd = function (w) {{
       if (!w) return;
@@ -253,7 +295,7 @@ function pwa() {{
       if (w) {{
         window.__pwaUserReload = true;
         try {{ w.postMessage({{ type: 'SKIP_WAITING' }}); }} catch (e) {{ doReload(); return; }}
-        setTimeout(function () {{ if (!refreshing) doReload(); }}, 1500);
+        updTimer = setTimeout(function () {{ if (!refreshing) doReload(); }}, 1500);
         return;
       }}
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {{
@@ -263,7 +305,7 @@ function pwa() {{
             if (w2) {{
               window.__pwaUserReload = true;
               try {{ w2.postMessage({{ type: 'SKIP_WAITING' }}); }} catch (e) {{ doReload(); return; }}
-              setTimeout(function () {{ if (!refreshing) doReload(); }}, 1500);
+              updTimer = setTimeout(function () {{ if (!refreshing) doReload(); }}, 1500);
             }} else {{
               doReload();
             }}
@@ -346,6 +388,8 @@ voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdig
 sw = '''const CACHE = 'abibyan-v%d-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
 const CORE = ['./index.html', './manifest.webmanifest', %s];
+const cleanHtml = (res) => (res && res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
+const offlinePage = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#1d1622;color:#fff4e2;font-family:sans-serif;text-align:center;padding:40px"><h3>Нет связи</h3><p>Проверь интернет и нажми «Обновить».</p><button onclick="location.reload()" style="padding:10px 18px;font-weight:700">Обновить</button></body>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -358,7 +402,7 @@ self.addEventListener('fetch', (e) => {
       caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return fetch(r).then((res) => {
-          if (res && res.status === 200) { const copy = res.clone(); vc.put(r, copy).catch(() => {}); }
+          if (res && res.status === 200 && !res.redirected) { const copy = res.clone(); vc.put(r, copy).catch(() => {}); }
           return res;
         });
       })).catch(() => new Response('', { status: 503 }))
@@ -370,31 +414,30 @@ self.addEventListener('fetch', (e) => {
     const req = new Request(r.url, { cache: 'no-cache' });
     if (u.searchParams.has('_t')) {
       e.respondWith(fetch(req).then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy).catch(() => {}));
-        }
-        return res;
-      }).catch(() => caches.match('./index.html').then((c) => c || new Response('', { status: 503 }))));
+        const out = cleanHtml(res);
+        if (out && out.status === 200 && !res.redirected) caches.open(CACHE).then((c) => c.put('./index.html', out.clone()).catch(() => {}));
+        return out;
+      }).catch(() => caches.match('./index.html').then((c) => cleanHtml(c) || offlinePage())));
       return;
     }
     e.respondWith(caches.open(CACHE).then((cache) => cache.match('./index.html').then((cached) => {
       const net = fetch(req).then((res) => {
-        if (res && res.status === 200) cache.put('./index.html', res.clone()).catch(() => {});
-        return res;
+        const out = cleanHtml(res);
+        if (out && out.status === 200 && !res.redirected) cache.put('./index.html', out.clone()).catch(() => {});
+        return out;
       }).catch(() => null);
-      if (cached) { e.waitUntil(net); return cached; }
-      return net.then((res) => res || new Response('', { status: 503 }));
-    })).catch(() => new Response('', { status: 503 })));
+      if (cached) { e.waitUntil(net); return cleanHtml(cached); }
+      return net.then((res) => res || caches.match('./index.html').then((c) => cleanHtml(c) || offlinePage()));
+    })).catch(() => caches.match('./index.html').then((c) => cleanHtml(c) || offlinePage())));
     return;
   }
   e.respondWith(caches.open(CACHE).then((cache) => cache.match(r, { ignoreSearch: true }).then((cached) => {
     const net = fetch(r).then((res) => {
-      if (res && res.status === 200) cache.put(r, res.clone()).catch(() => {});
+      if (res && res.status === 200 && !res.redirected) cache.put(r, res.clone()).catch(() => {});
       return res;
     }).catch(() => null);
     if (cached) { e.waitUntil(net); return cached; }
-    return net.then((res) => res || new Response('', { status: 503 }));
+    return net.then((res) => res || caches.match(r, { ignoreSearch: true }).then((c) => c || new Response('', { status: 503 })));
   })).catch(() => new Response('', { status: 503 })));
 });
 ''' % (APP_VER, ver, voice_ver, ', '.join("'./%s'" % n for n in icons))

@@ -15,15 +15,19 @@ const ALBUM = (() => {
     if (dbP) return dbP;
     if (typeof indexedDB === 'undefined') return (dbP = Promise.resolve(null));
     dbP = new Promise((res) => {
+      let settled = false;
+      const done = (v) => { if (!settled) { settled = true; res(v); } };
+      const tm = setTimeout(() => done(null), 3000);
       try {
         const req = indexedDB.open(DB_NAME, 1);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
         };
-        req.onsuccess = () => res(req.result);
-        req.onerror = () => res(null);
-      } catch (e) { res(null); }
+        req.onsuccess = () => { clearTimeout(tm); done(req.result); };
+        req.onerror = () => { clearTimeout(tm); done(null); };
+        req.onblocked = () => { clearTimeout(tm); done(null); };
+      } catch (e) { clearTimeout(tm); done(null); }
     });
     return dbP;
   }
@@ -31,12 +35,16 @@ const ALBUM = (() => {
     return openDB().then((db) => {
       if (!db) return null;
       return new Promise((res) => {
+        let settled = false;
+        const done = (v) => { if (!settled) { settled = true; res(v); } };
+        const tm = setTimeout(() => done(null), 3000);
         try {
           const tx = db.transaction(STORE, 'readonly');
           const r = tx.objectStore(STORE).get(k);
-          r.onsuccess = () => res(r.result || null);
-          r.onerror = () => res(null);
-        } catch (e) { res(null); }
+          r.onsuccess = () => { clearTimeout(tm); done(r.result || null); };
+          r.onerror = () => { clearTimeout(tm); done(null); };
+          tx.onabort = () => { clearTimeout(tm); done(null); };
+        } catch (e) { clearTimeout(tm); done(null); }
       });
     });
   }
@@ -44,13 +52,16 @@ const ALBUM = (() => {
     return openDB().then((db) => {
       if (!db) return false;
       return new Promise((res) => {
+        let settled = false;
+        const done = (ok) => { if (!settled) { settled = true; res(ok); } };
+        const tm = setTimeout(() => done(false), 3000);
         try {
           const tx = db.transaction(STORE, 'readwrite');
           tx.objectStore(STORE).put(v, k);
-          tx.oncomplete = () => res(true);
-          tx.onerror = () => res(false);
-          tx.onabort = () => res(false);
-        } catch (e) { res(false); }
+          tx.oncomplete = () => { clearTimeout(tm); done(true); };
+          tx.onerror = () => { clearTimeout(tm); done(false); };
+          tx.onabort = () => { clearTimeout(tm); done(false); };
+        } catch (e) { clearTimeout(tm); done(false); }
       });
     });
   }
@@ -58,12 +69,16 @@ const ALBUM = (() => {
     return openDB().then((db) => {
       if (!db) return false;
       return new Promise((res) => {
+        let settled = false;
+        const done = (ok) => { if (!settled) { settled = true; res(ok); } };
+        const tm = setTimeout(() => done(false), 3000);
         try {
           const tx = db.transaction(STORE, 'readwrite');
           tx.objectStore(STORE).delete(k);
-          tx.oncomplete = () => res(true);
-          tx.onerror = () => res(false);
-        } catch (e) { res(false); }
+          tx.oncomplete = () => { clearTimeout(tm); done(true); };
+          tx.onerror = () => { clearTimeout(tm); done(false); };
+          tx.onabort = () => { clearTimeout(tm); done(false); };
+        } catch (e) { clearTimeout(tm); done(false); }
       });
     });
   }

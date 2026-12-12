@@ -26,7 +26,7 @@ const APP = (() => {
   }
   function fit() {
     const sa = safeArea();
-    let vw = window.innerWidth;
+    let vw = window.innerWidth || document.documentElement.clientWidth || 180;
     let vh = Math.max(window.innerHeight, (window.visualViewport && window.visualViewport.height) || 0, document.documentElement.clientHeight || 0);
     if (isStandalone() && window.screen && window.screen.height) {
       const isPortrait = vh >= vw || (window.matchMedia && matchMedia('(orientation: portrait)').matches);
@@ -35,13 +35,15 @@ const APP = (() => {
       vh = Math.max(vh, sh);
       vw = Math.max(vw, sw);
     }
+    vw = Math.max(180, vw || 0);
+    vh = Math.max(320, vh || 0);
     const dpr = window.devicePixelRatio || 1;
     const snap = (u) => { const k = u * dpr, f = Math.floor(k); if (f >= 1 && f / k >= (k < 4 ? 0.8 : 0.94)) return f / dpr; return u; };
     const st = document.documentElement.style; const cl = document.documentElement.classList;
     const vvh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || vh;
     st.setProperty('--vvh', Math.round(vvh) + 'px');
     cl.toggle('kb-open', isMobileView() && vvh > 0 && vvh < vh - 120);
-    cl.toggle('is-landscape-lock', isStandalone() && window.innerWidth > window.innerHeight);
+    cl.toggle('is-landscape-lock', isStandalone() && window.innerWidth > window.innerHeight + 20 && !(window.matchMedia && matchMedia('(orientation: portrait)').matches));
 
     if (!isMobileView()) {
       cl.add('is-desktop'); cl.remove('mode-stretch'); cl.remove('mode-fill'); cl.remove('fill');
@@ -177,7 +179,7 @@ const APP = (() => {
     document.addEventListener('pointerdown', () => { poke(); downAt = lastIn; }, { capture: true, passive: true });
     for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { poke(); downAt = 0; }, { capture: true, passive: true });
     window.addEventListener('resize', () => { cvRect = null; }, { passive: true });
-    window.addEventListener('orientationchange', () => { cvRect = null; }, { passive: true });
+    window.addEventListener('orientationchange', () => { cvRect = null; setTimeout(fit, 120); }, { passive: true });
     const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea,.mbox .photo'))) e.preventDefault(); };
     document.addEventListener('contextmenu', noContext, { passive: false });
     window.addEventListener('contextmenu', noContext, { passive: false });
@@ -202,9 +204,9 @@ const APP = (() => {
         UI.refresh();
       }
     });
-    window.addEventListener('focus', () => { if (!document.hidden) AUDIO.resume(); }, { passive: true });
+    window.addEventListener('focus', () => { if (!document.hidden) { fit(); startLoop(); AUDIO.resume(); } }, { passive: true });
     window.addEventListener('pagehide', () => { GAME.save(true); AUDIO.suspend(); });
-    window.addEventListener('pageshow', () => { if (!document.hidden) AUDIO.resume(); }, { passive: true });
+    window.addEventListener('pageshow', () => { if (!document.hidden) { fit(); startLoop(); AUDIO.resume(); } }, { passive: true });
   }
   function unlockedAt(L) {
     const n = []; for (const id in DATA.FOODS) if (DATA.FOODS[id].lvl === L && GAME.ageOK(DATA.FOODS[id])) n.push(DATA.FOODS[id].name);
@@ -290,6 +292,7 @@ const APP = (() => {
       if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
     } catch (e) { console.error(e); }
     try { FILL.draw(dt, scene, cv); } catch (e) { console.error(e); } // Round 25
+    if (typeof window !== 'undefined') window.__appFirstFrame = true;
     if (typeof TUT !== 'undefined') TUT.tick(dt); // Round 13: «Точно пропустить?» times out
     hudAcc += dt; if (hudAcc > 0.3) { hudAcc = 0; UI.refresh(); if (scene === 'home') { growCheck(); growParty(); TOUR.check(); iosTip(); DASHA.check(); } }
     saveAcc += dt; if (saveAcc > 8) { saveAcc = 0; GAME.save(); }
@@ -309,18 +312,27 @@ const APP = (() => {
     if (rf.sum) setTimeout(() => UI.toast(rf.flat ? `Абибян переехал в настоящую квартиру! Обои, полы и лишнюю мебель вернули монетами: +${rf.sum}` : rf.kettle ? `Чайник в горошек сдали — на кухне теперь стеклянный Polaris, он кипит! +${rf.sum} монет` : rf.hall ? `Картину, ковёр на стену и фикус убрали из прихожей — вернули монетами: +${rf.sum}` : rf.rug ? `Круглый ковёр сдали — в зале теперь вязаный ковёр-мандала, он есть всегда. +${rf.sum} монет` : `Мишку убрали — на кровати теперь подушки-друзья. +${rf.sum} монет`, UI.I('coin')), 2200);
   }
   function boot() {
-    fit(); window.addEventListener('resize', fit); if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
-    cv = document.getElementById('cv'); cv.width = 180; cv.height = 320; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
-    GAME.load(); if (typeof ALBUM !== 'undefined' && ALBUM.init) ALBUM.init(); away = GAME.catchUp(); const s = GAME.S; fit();
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
-    AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music);
-    UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame); SEASONS.check(); lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
-    startLoop();
-    DASHA.boot();
-    const go = () => { if (!s.named || (window.ABI_TEST && /gift/.test(location.hash))) DASHA.giftStart(); else afterIntro(); }; // Round 22: the first start is her gift box (was: «Как его зовут?»)
-    let done = false; const once = () => { if (!done) { done = true; go(); } };
-    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 10px "Pixelify Sans"'), document.fonts.load('400 10px "Pixelify Sans"', 'Привет')]).then(once, once); else once();
-    setTimeout(once, 1200);
+    try {
+      fit(); window.addEventListener('resize', fit); if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+      cv = document.getElementById('cv'); cv.width = 180; cv.height = 320; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+      GAME.load(); away = GAME.catchUp(); const s = GAME.S; fit();
+      setTimeout(() => { try { if (typeof ALBUM !== 'undefined' && ALBUM.init) ALBUM.init(); } catch (e) { } }, 250);
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
+      try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
+      UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
+      try { SEASONS.check(); } catch (e) { console.error(e); }
+      lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
+      try { step(1 / 60); } catch (e) { console.error(e); }
+      startLoop();
+      try { DASHA.boot(); } catch (e) { console.error(e); }
+      const go = () => { if (!s.named || (window.ABI_TEST && /gift/.test(location.hash))) DASHA.giftStart(); else afterIntro(); }; // Round 22: the first start is her gift box (was: «Как его зовут?»)
+      let done = false; const once = () => { if (!done) { done = true; go(); } };
+      if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 10px "Pixelify Sans"'), document.fonts.load('400 10px "Pixelify Sans"', 'Привет')]).then(once, once); else once();
+      setTimeout(once, 1200);
+    } catch (err) {
+      console.error('Boot error:', err);
+      if (typeof window !== 'undefined' && typeof window.__showBootError === 'function') window.__showBootError(err);
+    }
   }
   // ----- hooks for automated playtests (skill: develop-web-game); harmless in normal play -----
   function advance(ms) { const n = Math.max(1, Math.round(ms / (1000 / 60))); for (let i = 0; i < n; i++) step(1 / 60); }

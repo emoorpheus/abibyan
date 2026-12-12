@@ -23,7 +23,7 @@ const GAME = (() => {
     tasks: { day: '', list: [], base: {}, bonus: 0 },
     ach: {}, daily: { last: '', streak: 0, best: 0 }, tree: { n: 2, t: Date.now(), water: 0 },
     want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
-    outfits: [null, null, null],
+    outfits: [],
     // friends: chats, duel wins/losses, special cooldown (ms timestamp); visitAt = last visit start
     friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' },
     // Round 5 D: once-a-day gags (day strings): the coin in the sofa, the parcel at the door, the first (burnt) pancake, the desk stash
@@ -41,8 +41,11 @@ const GAME = (() => {
     for (const k in o) {
       if (!Object.prototype.hasOwnProperty.call(o, k) || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       const v = o[k], bv = base[k];
-      if (v && typeof v === 'object' && !Array.isArray(v) && bv && typeof bv === 'object' && !Array.isArray(bv)) deepMerge(bv, v);
-      else if (v !== undefined) base[k] = v;
+      if (bv && typeof bv === 'object' && !Array.isArray(bv)) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) deepMerge(bv, v);
+      } else if (v !== undefined) {
+        base[k] = v;
+      }
     }
     return base;
   }
@@ -82,10 +85,25 @@ const GAME = (() => {
       if (S.settings && S.settings.screenMode === 'fill') S.settings.screenMode = 'stretch';
       S.v = 9;
     }
-    if (!S.settings) S.settings = { sfx: true, music: true, screenMode: 'stretch' };
+    if (!S.settings || typeof S.settings !== 'object') S.settings = { sfx: true, music: true, screenMode: 'stretch' };
     if (!S.settings.screenMode) S.settings.screenMode = 'stretch';
-    if (!Array.isArray(S.outfits)) S.outfits = [null, null, null];
-    while (S.outfits.length < 3) S.outfits.push(null);
+    if (!Number.isFinite(S.kg) || S.kg <= 0) S.kg = 1.28;
+    if (!Number.isFinite(S.coins) || S.coins < 0) S.coins = 0;
+    if (!Number.isFinite(S.lvl) || S.lvl < 1) S.lvl = 1;
+    if (!S.home || typeof S.home !== 'object') S.home = { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' } };
+    if (!S.home.items || typeof S.home.items !== 'object') S.home.items = { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' };
+    if (!S.st || typeof S.st !== 'object') S.st = { food: 70, fun: 75, energy: 85, clean: 80 };
+    for (const k of ['food', 'fun', 'energy', 'clean']) S.st[k] = clamp(Number.isFinite(S.st[k]) ? S.st[k] : 75);
+    if (!S.daily || typeof S.daily !== 'object') S.daily = { last: '', streak: 0, best: 0 };
+    if (!S.tree || typeof S.tree !== 'object') S.tree = { n: 2, t: Date.now(), water: 0 };
+    if (!S.friends || typeof S.friends !== 'object') S.friends = { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' };
+    if (!S.wear || typeof S.wear !== 'object') S.wear = { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null };
+    if (!S.inv || typeof S.inv !== 'object') S.inv = { milk: 3, puree: 1, banana: 2 };
+    if (!S.owned || typeof S.owned !== 'object') S.owned = {};
+    if (!S.ownedC || typeof S.ownedC !== 'object') S.ownedC = {};
+    if (!S.gags || typeof S.gags !== 'object') S.gags = { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} };
+    if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+    migrateOutfits();
     flat();
   }
   const HALL10 = { art_painting: 70, art_carpet: 160, plant: 60 };
@@ -369,22 +387,62 @@ const GAME = (() => {
   // Round 17: the friends' gift at the growth party — his at once and worn; one he already has → 30 coins instead
   function giftCloth(id) { const C = DATA.CLOTHES[id]; if (!C) return null; if (S.ownedC[id]) { addCoins(30, 'gift'); save(); return 'coins'; } S.ownedC[id] = 1; S.wear[C.slot] = id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); checkAch(); save(true); return 'cloth'; }
   function wear(id) { const C = DATA.CLOTHES[id]; if (!C || !S.ownedC[id]) return; S.wear[C.slot] = S.wear[C.slot] === id ? null : id; S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); }
-  function saveOutfit(i) {
-    if (i < 0 || i > 2) return false;
-    if (!Array.isArray(S.outfits)) S.outfits = [null, null, null];
+  function cleanWear(w) {
     const out = {};
-    for (const sl in DATA.SLOTS) { const id = S.wear[sl]; out[sl] = (id && S.ownedC[id]) ? id : null; }
-    S.outfits[i] = out; save(true); return true;
+    for (const sl in DATA.SLOTS) { const id = w && w[sl]; out[sl] = (id && S.ownedC && S.ownedC[id]) ? id : null; }
+    return out;
   }
-  function applyOutfit(i) {
-    const o = S.outfits && S.outfits[i]; if (!o) return false;
-    for (const sl in DATA.SLOTS) { const id = o[sl]; S.wear[sl] = (id && S.ownedC[id]) ? id : null; }
+  function migrateOutfits() {
+    if (!Array.isArray(S.outfits)) { S.outfits = []; return; }
+    const norm = [];
+    S.outfits.forEach((entry, idx) => {
+      if (!entry || typeof entry !== 'object') return;
+      if (entry.wear && typeof entry.wear === 'object') {
+        const nm = String(entry.name || '').trim().slice(0, 22) || ('Образ ' + (norm.length + 1));
+        norm.push({ id: String(entry.id || ('o_' + (norm.length + 1))), name: nm, wear: cleanWear(entry.wear) });
+      } else {
+        norm.push({ id: 'o_' + (idx + 1), name: 'Образ ' + (idx + 1), wear: cleanWear(entry) });
+      }
+    });
+    S.outfits = norm;
+  }
+  const outfitsList = () => (Array.isArray(S.outfits) ? S.outfits : (S.outfits = []));
+  function findOutfitIdx(idOrIdx) {
+    const list = outfitsList();
+    if (typeof idOrIdx === 'number') return (idOrIdx >= 0 && idOrIdx < list.length) ? idOrIdx : -1;
+    return list.findIndex((o) => o && o.id === idOrIdx);
+  }
+  function saveOutfit(name) {
+    const list = outfitsList();
+    if (list.length >= 50) return null;
+    const cleanName = String(name || '').trim().slice(0, 22) || ('Образ ' + (list.length + 1));
+    const preset = { id: 'o_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), name: cleanName, wear: cleanWear(S.wear) };
+    list.push(preset); save(true); return preset;
+  }
+  function overwriteOutfit(idOrIdx) {
+    const idx = findOutfitIdx(idOrIdx); if (idx < 0) return false;
+    S.outfits[idx].wear = cleanWear(S.wear); save(true); return true;
+  }
+  function renameOutfit(idOrIdx, name) {
+    const idx = findOutfitIdx(idOrIdx); if (idx < 0) return false;
+    const cleanName = String(name || '').trim().slice(0, 22);
+    if (!cleanName) return false;
+    S.outfits[idx].name = cleanName; save(true); return true;
+  }
+  function applyOutfit(idOrIdx) {
+    const idx = findOutfitIdx(idOrIdx), o = idx >= 0 && S.outfits[idx]; if (!o) return false;
+    const w = o.wear || o;
+    for (const sl in DATA.SLOTS) { const id = w[sl]; S.wear[sl] = (id && S.ownedC[id]) ? id : null; }
     S.stats.cloth = (S.stats.cloth || 0) + 1; emit('wear'); save(true); return true;
   }
-  function clearOutfit(i) { if (i < 0 || i > 2 || !Array.isArray(S.outfits)) return false; S.outfits[i] = null; save(true); return true; }
-  function outfitMatches(i) {
-    const o = S.outfits && S.outfits[i]; if (!o) return false;
-    for (const sl in DATA.SLOTS) if ((S.wear[sl] || null) !== (o[sl] || null)) return false;
+  function clearOutfit(idOrIdx) {
+    const idx = findOutfitIdx(idOrIdx); if (idx < 0) return false;
+    S.outfits.splice(idx, 1); save(true); return true;
+  }
+  function outfitMatches(idOrIdx) {
+    const idx = findOutfitIdx(idOrIdx), o = idx >= 0 && S.outfits[idx]; if (!o) return false;
+    const w = o.wear || o;
+    for (const sl in DATA.SLOTS) if ((S.wear[sl] || null) !== (w[sl] || null)) return false;
     return true;
   }
   function menuProgress() {
@@ -580,7 +638,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, saveOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

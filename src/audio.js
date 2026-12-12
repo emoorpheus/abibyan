@@ -228,7 +228,7 @@ const AUDIO = (() => {
       flushWake();
     }
     if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
-    if (voxG) voxG.gain.value = st.sfx ? 0.65 : 0;
+    if (voxG) voxG.gain.value = st.sfx ? 0.85 : 0;
     if (musG) {
       const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
       try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
@@ -782,8 +782,8 @@ const AUDIO = (() => {
     for (const x of SP.active.splice(0)) {
       try {
         if (x.g && ac) {
-          if (x.g.gain.cancelAndHoldAtTime) x.g.gain.cancelAndHoldAtTime(t);
-          else { x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(Math.max(0.0001, x.g.gain.value), t); }
+          x.g.gain.cancelScheduledValues(t);
+          x.g.gain.setValueAtTime(Math.max(0.0001, x.g.gain.value), t);
           x.g.gain.linearRampToValueAtTime(0.0001, t + 0.015);
           x.src.stop(t + 0.02);
         } else if (x.src) {

@@ -7,6 +7,7 @@ const KITCHEN = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
   // Round 14b #9: the unit is lower (counter top 164, was 140; the upper cabinets came down with it)
   const CEIL = 27, MURAL = 64, CAB = [68, 136], UP = [68, 106], CTR = 164, KET = [114, CTR - 26, 22, 26], MW = [68, CTR - 16, 26, 16], FRIDGE = [138, 84, 38, 142], SOFA = [-4, 176, 72, 58], TABLE = [114, 206], CHAIR = [152, 198], CHAIR2 = [126, 192];
+  const WALL_CLOCK = [143, 44, 28, 28], FRIEND_MENU = [90, 44, 24, 20];
   const STOOL = [8, 252, 20, 26]; // Round 14b #8: the wooden step stool lives on the floor by the sofa (x, feet y, w, h)
   const WD = '#4a2a19', WD_L = '#64391f', WD_D = '#2e1a0f';
   // Round 5 D: the stove sits between the microwave and the kettle (a glass-ceramic hob in the counter + a frying pan), the oven is the
@@ -14,6 +15,42 @@ const KITCHEN = (() => {
   const PAN = [94, CTR - 12, 20, 12], OVEN = [92, CTR + 9, 20, FLOOR - 5 - (CTR + 9)], CABS = [0, 1, 2].map((i) => [70 + 22 * i, UP[0] + 2, 20, UP[1] - UP[0] - 4]), DRAWERS = [[70, CTR + 9, 20, 11], [114, CTR + 9, 20, 11]], CANDLES = [118, 199, 16, 18];
   const glassL = (y) => 5 - (y - 6) * 0.13, glassR = (y) => 16 + (y - 6) * 0.13; // the jug widens toward the base
   const S = {
+    // IMG_8183: round vintage wooden wall clock with dark-espresso carved frame, cream dial, Roman markers & brass pin
+    wall_clock: () => SP(28, 28, () => {}, (d) => {
+      const cx = 13.5, cy = 13.5;
+      for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
+        const r = Math.hypot(x - cx, y - cy);
+        if (r > 13.6) continue;
+        if (r > 12.6) d.px(x, y, '#1d120d');
+        else if (r > 11.4) d.px(x, y, y < 12 ? '#593c2b' : '#3a2419');
+        else if (r > 10.2) d.px(x, y, '#261710');
+        else if (r > 9.4) d.px(x, y, y < 13 ? '#4d3223' : '#2f1c14');
+        else if (r > 8.8) d.px(x, y, '#8f7d64');
+        else {
+          const cr = (x * 7 + y * 13) % 11 === 0;
+          d.px(x, y, r > 7.6 ? '#ddd1b6' : cr ? '#dfd3b8' : '#efe6d0');
+        }
+      }
+      // Roman numerals / cardinal ticks (XII, III, VI, IX) + 8 hour dots + inner minute ring
+      for (let a = 0; a < 12; a++) {
+        const th = a * Math.PI / 6;
+        const rx = Math.round(cx + Math.sin(th) * 7.2), ry = Math.round(cy - Math.cos(th) * 7.2);
+        d.px(rx, ry, '#261e1a');
+        if (a % 3 === 0) {
+          const rx2 = Math.round(cx + Math.sin(th) * 6.2), ry2 = Math.round(cy - Math.cos(th) * 6.2);
+          d.px(rx2, ry2, '#3a2f28');
+          if (a === 0 || a === 6) { d.px(rx - 1, ry, '#261e1a'); d.px(rx + 1, ry, '#261e1a'); }
+          else { d.px(rx, ry - 1, '#261e1a'); d.px(rx, ry + 1, '#261e1a'); }
+        }
+      }
+      for (let a = 0; a < 16; a++) {
+        const th = a * Math.PI / 8;
+        d.px(Math.round(cx + Math.sin(th) * 5.1), Math.round(cy - Math.cos(th) * 5.1), '#b6a88e');
+      }
+      // Subtle glass reflection & brass center pin
+      d.px(11, 6, '#fffaf0'); d.px(12, 6, '#fffaf0');
+      d.px(13, 13, '#d4a64a'); d.px(14, 13, '#b8882e');
+    }),
     // wooden-framed chalkboard «Меню друзей» unlocked after discovering all 4 favorites
     friendMenu: () => SP(24, 20, (a) => {
       a.rbox(0, 0, 24, 20, 1, IT, a.mat('kFmW', '#8a5a34', 2));
@@ -21,7 +58,7 @@ const KITCHEN = (() => {
     }, (d) => {
       d.hline(1, 22, 1, '#a87448'); d.px(11, 0, '#ffd23a'); d.px(12, 0, '#ffd23a');
       const rows = [[5, '#ffffff'], [8, '#efe0b8'], [11, '#ef5a6a'], [14, '#f4cc3a']];
-      for (const [y, col] of rows) { d.r(4, y, 2, 2, col); d.hline(8, 18, y, '#dce6dc'); d.hline(8, 15, y + 1, '#9aa8a0'); }
+      for (const [y, col] of rows) { d.hline(4, 5, y, col); d.hline(4, 5, y + 1, col); d.hline(8, 18, y, '#dce6dc'); d.hline(8, 15, y + 1, '#9aa8a0'); }
     }),
     sofa: () => SP(SOFA[2], SOFA[3], (a) => { // brown corner sofa: big back cushions, seat, rounded arm, chaise toward us
       const fb = a.mat('kSofa', '#5e4030', 3), fl = a.mat('kSofaL', '#71503d', 3), fd = a.mat('kSofaD', '#46301f', 3);
@@ -252,7 +289,8 @@ const KITCHEN = (() => {
     if (it.kettle) { P.shadow(KET[0] + 11, CTR, 9, 1.5, 0.25); R.sprAt(ctx, spr('kettle'), KET[0], KET[1]); }
     if (it.cactus) R.sprAt(ctx, fur('cactus', R.FUR.cactus), MW[0] + 6, cactusY(it)); // on the microwave, or on the counter without it
     if (it.clock) R.wallAt(ctx, fur('clock', R.FUR.clock), 146, 56, 2);
-    if (it.friendMenu) R.wallAt(ctx, spr('friendMenu'), 145, it.clock ? 34 : 56, 2);
+    if (it.wall_clock) R.wallAt(ctx, spr('wall_clock'), WALL_CLOCK[0], WALL_CLOCK[1], 2);
+    if (it.friendMenu) R.wallAt(ctx, spr('friendMenu'), FRIEND_MENU[0], FRIEND_MENU[1], 2);
     P.shadow(157, FLOOR + 2, 20, 3, 0.28); R.wallAt(ctx, spr('fridge', it.magnets ? 1 : 0), FRIDGE[0], FRIDGE[1], 3);
     floor(ctx, P, curH);
     if (it.lamp) R.wallAt(ctx, fur('lamp', R.FUR.lamp), 50, FLOOR - 92, 3);
@@ -398,6 +436,21 @@ const KITCHEN = (() => {
     P.r(x + 5, y - 8, 3, 6, '#ffffff'); P.r(x + 5, y - 7, 3, 1, '#1a1a3a'); P.r(x + 5, y - 5, 3, 1, '#1a1a3a'); P.r(x + 5, y - 10, 3, 2, '#e8c090'); P.r(x + 4, y - 11, 5, 1, '#e8d070'); P.r(x + 5, y - 12, 3, 1, '#e8d070'); P.p(x + 5, y - 12, '#c94f4f');
     P.line(x + 8, y - 7, x + 12, y + 3, '#5a3a22'); ctx.globalAlpha = 0.5; P.r(x - 2, y + 3, 22, 1, '#c9a062'); ctx.globalAlpha = 1; ctx.restore();
   }
+  let wallClockTapT = 0;
+  function clockTap() { wallClockTapT = 0.65; }
+  function wallClockLive(ctx, P, dtTick) {
+    const d = new Date(), cx = WALL_CLOCK[0] + 13.5, cy = WALL_CLOCK[1] + 13.5;
+    let hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2;
+    let mA = (d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2;
+    if (wallClockTapT > 0) {
+      wallClockTapT = Math.max(0, wallClockTapT - 0.025);
+      const wig = Math.sin(wallClockTapT * 28) * 0.35 * wallClockTapT;
+      hA += wig; mA += wig * 2.2;
+    }
+    P.line(cx, cy, cx + Math.sin(hA) * 4.2, cy - Math.cos(hA) * 4.2, '#1a1614');
+    P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
+    P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
+  }
   function dyn(ctx, P, H, t, st) {
     const it = H.items, g = st.g || {};
     if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
@@ -407,6 +460,7 @@ const KITCHEN = (() => {
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
     { const cx = CHAIR[0] + Math.round(st.chairDx || 0); P.shadow(cx + 11, CHAIR[1] + 52, 12, 2, 0.25); R.sprAt(ctx, spr('chair'), cx, CHAIR[1]); }
     if (it.clock) clockLive(ctx, P, t, g.clock === undefined ? -1 : g.clock);
+    if (it.wall_clock) wallClockLive(ctx, P, t);
     if (st.lamp === false) {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
     } else {
@@ -436,11 +490,11 @@ const KITCHEN = (() => {
     return { fridge: FRIDGE.slice(), sofa: SOFA.slice(), table: [TABLE[0], TABLE[1], 46, 44], chair: [CHAIR[0], CHAIR[1], 22, 52], kettle: it && it.kettle ? KET.slice() : null, micro: it && it.micro ? MW.slice() : null,
       counter: [CAB[0], CTR, CAB[1] - CAB[0], FLOOR - CTR], stool: STOOL.slice(), stoolAt: [PAN[0] - 14, FLOOR + 8], // Round 14b #8: the step stool (its home on the floor; where it stands at the counter)
       stove: [PAN[0], PAN[1] - 2, PAN[2], OVEN[1] + OVEN[3] - PAN[1] + 2], pan: PAN.slice(), oven: OVEN.slice(), cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
-      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], friendMenu: it && it.friendMenu ? [145, it.clock ? 34 : 56, 24, 20] : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
+      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], wall_clock: it && it.wall_clock ? WALL_CLOCK.slice() : null, friendMenu: it && it.friendMenu ? FRIEND_MENU.slice() : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
   }
   // when he walks behind the table to the fridge, the table and chairs are drawn again over him
   function front(ctx, P, H, t, st) { if (st.behind) { R.sprAt(ctx, spr('chair'), CHAIR2[0], CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (H.items.candles) { candles(P); candlesLive(ctx, P, t, !!(st.g && st.g.candles)); } R.sprAt(ctx, spr('chair'), CHAIR[0] + Math.round(st.chairDx || 0), CHAIR[1]); } }
   const thumb = (fn, w, h, x0, y0) => { const c = PX.canvas(w, h), x = c.getContext('2d'); x.translate(-x0, -y0); fn(x, Painter(x)); return c; };
-  R.register('kitchen', { bg, floor, dyn, front, night, spots, thumbs: { kettle: () => spr('kettle'), micro: () => spr('micro'), candles: () => thumb((c, P) => candles(P), 13, 16, 120, 201) } });
-  return { spots };
+  R.register('kitchen', { bg, floor, dyn, front, night, spots, thumbs: { kettle: () => spr('kettle'), micro: () => spr('micro'), candles: () => thumb((c, P) => candles(P), 13, 16, 120, 201), wall_clock: () => { const c = PX.canvas(28, 28), x = c.getContext('2d'), P = Painter(x); x.drawImage(spr('wall_clock'), 0, 0); P.line(13.5, 13.5, 10, 10.5, '#1a1614'); P.line(13.5, 13.5, 19, 9.5, '#1a1614'); P.p(13, 13, '#d4a64a'); return c; } } });
+  return { spots, clockTap };
 })();

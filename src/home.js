@@ -1456,6 +1456,17 @@ const HOME = (() => {
     if (room === 'kitchen') {
       return H(sp.kettle, () => kettleTap(sp.kettle))
         || H(sp.micro, () => microTap(sp.micro))
+        || H(sp.wall_clock, () => {
+          AUDIO.play('click'); setTimeout(() => AUDIO.play('star'), 120);
+          if (typeof KITCHEN !== 'undefined' && KITCHEN.clockTap) KITCHEN.clockTap();
+          for (let i = 0; i < 3; i++) fx.spawn('spark', sp.wall_clock[0] + 14 + rnd(-6, 6), sp.wall_clock[1] + 14 + rnd(-6, 6), { life: 0.6, vy: -8 });
+          const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+          UI.toast(`Сейчас ${hh}:${mm}`, UI.I('star'));
+          if (!S().sleeping) {
+            const ph = ROOMS.phase(), pool = DATA.LINES['clock_' + ph] || DATA.LINES.clock_tap;
+            say(pick(pool), ph === 'night' ? 'tired' : 'happy');
+          }
+        })
         || H(sp.friendMenu, () => { AUDIO.play('click'); FRIENDS.openMenuBook(); })
         || H(sp.fridge, () => { if (trip && trip.kind === 'fridge') tripOpen(); else tripStart('fridge'); })
         || (it.disco ? H(sp.disco, () => { AUDIO.play('star'); act('dance'); }) : null)
