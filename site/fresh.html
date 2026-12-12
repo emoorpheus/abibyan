@@ -492,7 +492,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_999983c1f9';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_09504453cc';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261112_clean1", "key": "martyn_tamagotchi_fresh_v1"};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -7352,11 +7352,49 @@ G.pts = Math.max(G.pts || 0, A.pts); G.days = Math.max(G.days || 0, A.days);
 let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { const json = JSON.stringify(S); localStorage.setItem(KEY, json); storageOK = true; try { localStorage.setItem(BAK_KEY, json); } catch (e2) { } } catch (e) { storageOK = false; } }
 const b64e = (str) => { const b = new TextEncoder().encode(str); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
 const b64d = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
-function exportCode() { save(true); const cp = JSON.parse(JSON.stringify(S)); if (cp.dasha) delete cp.dasha.key; return 'ABIBYAN1:' + b64e(JSON.stringify(cp)); }
+const u8ToB64u = (u8) => { let r = ''; for (let i = 0; i < u8.length; i += 0x8000) r += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(r).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64uToU8 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'); const pad = p.length % 4 ? '='.repeat(4 - p.length % 4) : ''; return Uint8Array.from(atob(p + pad), (c) => c.charCodeAt(0)); };
+function compactSaveSnapshot() {
+save(true);
+const cp = JSON.parse(JSON.stringify(S));
+if (cp.dasha) delete cp.dasha.key;
+if (isPlainObj(cp.st)) for (const k in cp.st) if (Number.isFinite(cp.st[k])) cp.st[k] = Math.round(cp.st[k] * 100) / 100;
+if (Number.isFinite(cp.kg)) cp.kg = Math.round(cp.kg * 100) / 100;
+if (isPlainObj(cp.ach)) for (const k in cp.ach) if (cp.ach[k]) cp.ach[k] = 1;
+if (isPlainObj(cp.clothDirt)) for (const k in cp.clothDirt) if (!(cp.clothDirt[k] > 0)) delete cp.clothDirt[k];
+if (isPlainObj(cp.inv)) for (const k in cp.inv) if (!(cp.inv[k] > 0)) delete cp.inv[k];
+if (isPlainObj(cp.gags)) delete cp.gags.where;
+if (Array.isArray(cp.outfits)) {
+for (const o of cp.outfits) if (o && isPlainObj(o.wear)) {
+for (const sl in o.wear) if (!o.wear[sl]) delete o.wear[sl];
+}
+}
+return cp;
+}
+function exportCode() { return 'ABIBYAN1:' + b64e(JSON.stringify(compactSaveSnapshot())); }
+async function exportCodeAsync() {
+const json = JSON.stringify(compactSaveSnapshot());
+if (typeof CompressionStream === 'function') {
+try {
+const cs = new CompressionStream('deflate-raw');
+const w = cs.writable.getWriter();
+w.write(new TextEncoder().encode(json));
+w.close();
+const buf = await new Response(cs.readable).arrayBuffer();
+return 'ABIBYAN2:' + u8ToB64u(new Uint8Array(buf));
+} catch (e) { }
+}
+return 'ABIBYAN1:' + b64e(json);
+}
+async function exportFileAsync() {
+const code = await exportCodeAsync();
+const name = 'abibyan-save-' + dayStr(new Date()) + '.txt';
+let file = null;
+try { file = new File([code], name, { type: 'text/plain;charset=utf-8' }); } catch (e) { }
+return { code, name, file };
+}
 function isPlainObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
-function importCode(code) {
-const m = String(code || '').replace(/\s+/g, '').match(/^(?:ABIBYAN1|MARTYN1):([A-Za-z0-9+/=]+)$/); if (!m) return false;
-let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return false; }
+function applyImportedObj(o) {
 if (!isPlainObj(o) || !Number.isFinite(o.coins) || o.coins < 0 || !Number.isFinite(o.kg) || o.kg <= 0 || !isPlainObj(o.st)) return false;
 for (const k of ['food', 'fun', 'energy', 'clean']) { if (o.st[k] !== undefined && !Number.isFinite(o.st[k])) return false; }
 for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'clothDirt']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
@@ -7374,6 +7412,31 @@ for (const k of ['food', 'fun', 'energy', 'clean']) S.st[k] = clamp(Number.isFin
 S.name = String(S.name || 'Абибян').trim().slice(0, 14) || 'Абибян';
 migrate(); clampClock(); checkTreeGrow(); tasksRoll(); checkMenuReward(true); S.last = Date.now(); saveT = 0; save(true); return storageOK;
 } catch (e) { S = prev; return false; }
+}
+function importCode(code) {
+const raw = String(code || '').trim();
+if (raw.startsWith('{')) {
+try { return applyImportedObj(JSON.parse(raw)); } catch (e) { return false; }
+}
+const m = raw.replace(/\s+/g, '').match(/^(?:ABIBYAN1|MARTYN1):([A-Za-z0-9+/=]+)$/); if (!m) return false;
+let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return false; }
+return applyImportedObj(o);
+}
+async function importCodeAsync(code) {
+const raw = String(code || '').trim();
+const m2 = raw.replace(/\s+/g, '').match(/^ABIBYAN2:([A-Za-z0-9\-_=]+)$/);
+if (m2) {
+if (typeof DecompressionStream !== 'function') return false;
+try {
+const ds = new DecompressionStream('deflate-raw');
+const w = ds.writable.getWriter();
+w.write(b64uToU8(m2[1]));
+w.close();
+const txt = await new Response(ds.readable).text();
+return applyImportedObj(JSON.parse(txt));
+} catch (e) { return false; }
+}
+return importCode(raw);
 }
 function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
 const on = (fn) => listeners.push(fn); function emit(ev, a) { for (const fn of listeners) try { fn(ev, a); } catch (e) { console.error(e); } }
@@ -7785,7 +7848,7 @@ checkTreeGrow();
 save(); return true;
 }
 function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
-return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
+return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
 tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
 treeStage, treeMax, treeNextMin, checkTreeGrow,
 clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
@@ -8292,12 +8355,12 @@ const w = modal(`<h2>Настройки</h2>
       <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
       <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
       <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button><button class="btn" id="t-cal">Календарь</button></div>
-      <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn" id="t-exp">Получить код</button><button class="btn" id="t-imp">Ввести код</button></div>
+      <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
       <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 89 · Стабильный запуск, «Образы», озвучка с нуля и часы на кухне</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 90 · Перенос сейва файлом и сжатый код</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -8331,20 +8394,86 @@ const ag = $('#t-again', w); if (ag) ag.onclick = () => { click(); GAME.reset();
 $('#t-reset', w).onclick = () => { click(); closeModal(w); const c = modal(`<h2>Начать заново?</h2><p>Весь прогресс, монеты и покупки будут удалены.</p><div class="bt"><button class="btn r" id="r-yes">Да, сбросить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true }); $('#r-yes', c).onclick = () => { GAME.reset(); location.reload(); }; };
 }
 function exportSave() {
-const code = GAME.exportCode(), canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-const w = modal(`<h2>Код сохранения</h2><p>Скопируй код или отправь себе в Заметки/мессенджер (Настройки → «Ввести код»). Фотоальбом в код не входит.</p><textarea id="ex-code" readonly spellcheck="false">${code}</textarea><div class="bt">${canShare ? '<button class="btn b" id="ex-share">Поделиться</button>' : ''}<button class="btn g" id="ex-copy">Скопировать</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
-const ta = $('#ex-code', w);
-const fallback = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
-const sh = $('#ex-share', w); if (sh) sh.onclick = () => { click(); navigator.share({ title: 'Сохранение «Мой Абибян»', text: code }).catch(() => {}); };
-$('#ex-copy', w).onclick = () => { click(); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => toast('Код скопирован!'), fallback); else fallback(); };
+const w = modal(`<h2>Перенос сохранения</h2>
+      <p>Удобнее всего отправить файл (через AirDrop, Telegram или «Файлы») — так ничего не обрежется. Фотоальбом в файл не входит.</p>
+      <div class="bt" style="flex-direction:column;gap:${U(2)}">
+        <button class="btn g" id="ex-file-share" disabled>📤 Отправить файл…</button>
+        <button class="btn" id="ex-file-dl" disabled>💾 Скачать файл (.txt)</button>
+      </div>
+      <details style="margin-top:${U(2)};text-align:left">
+        <summary style="font-size:${U(6.5)};opacity:.8;cursor:pointer" id="ex-sum">Или скопировать короткий код…</summary>
+        <textarea id="ex-code" readonly spellcheck="false" style="margin-top:${U(1.5)};height:${U(22)}">Готовим код…</textarea>
+        <div class="bt"><button class="btn" id="ex-copy" disabled>Скопировать код</button></div>
+      </details>
+      <div class="bt" style="margin-top:${U(2)}"><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
+const ta = $('#ex-code', w), bShare = $('#ex-file-share', w), bDl = $('#ex-file-dl', w), bCopy = $('#ex-copy', w), sum = $('#ex-sum', w);
+const dlFile = (code, name) => {
+try {
+const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a'); a.href = url; a.download = name;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+toast('Файл сохранён!');
+} catch (e) { toast('Нажми «Отправить файл» или скопируй код'); }
+};
+const copyTxt = (code) => {
+const fb = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
+if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => toast('Код скопирован!'), fb); else fb();
+};
+(GAME.exportFileAsync ? GAME.exportFileAsync() : Promise.resolve({ code: GAME.exportCode(), name: 'abibyan-save.txt', file: null })).then(({ code, name, file }) => {
+if (!w.isConnected) return;
+ta.value = code;
+if (sum) sum.textContent = `Или короткий код (${code.length} симв.)…`;
+const canFileShare = !!(file && typeof navigator !== 'undefined' && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] })));
+bShare.disabled = false; bDl.disabled = false; bCopy.disabled = false;
+bShare.textContent = canFileShare ? '📤 Отправить файл (AirDrop / Telegram)' : '📤 Поделиться кодом';
+bShare.onclick = () => {
+click();
+if (canFileShare) {
+navigator.share({ files: [file], title: 'Сохранение «Мой Абибян»' }).catch((err) => {
+if (err && err.name === 'AbortError') return;
+dlFile(code, name);
+});
+} else if (typeof navigator !== 'undefined' && navigator.share) {
+navigator.share({ title: 'Сохранение «Мой Абибян»', text: code }).catch(() => {});
+} else {
+dlFile(code, name);
+}
+};
+bDl.onclick = () => { click(); dlFile(code, name); };
+bCopy.onclick = () => { click(); copyTxt(code); };
+});
 }
 function importSave() {
-const w = modal(`<h2>Загрузить прогресс</h2><p>Вставь код сохранения. Прогресс на этом устройстве заменится.</p><textarea id="im-code" spellcheck="false" placeholder="ABIBYAN1:…"></textarea><p id="im-err" style="font-size:${U(6.5)};color:#b83a3a;display:none">Код не подошёл — проверь, что он скопирован целиком.</p><div class="bt"><button class="btn g" id="im-ok">Загрузить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
-$('#im-ok', w).onclick = () => {
-click(); const v = $('#im-code', w).value;
-if (GAME.importCode(v)) { closeModal(w); toast('Прогресс загружен!'); setTimeout(() => location.reload(), 700); }
-else $('#im-err', w).style.display = '';
+const w = modal(`<h2>Загрузить прогресс</h2>
+      <p>Выбери файл сохранения (.txt) или вставь код. Текущий прогресс на этом устройстве заменится.</p>
+      <input type="file" id="im-file" accept=".txt,.json,.abibyan,text/plain,application/json" style="display:none">
+      <div class="bt" style="margin-bottom:${U(2)}"><button class="btn g" id="im-pick" style="width:100%">📂 Выбрать файл сохранения</button></div>
+      <textarea id="im-code" spellcheck="false" placeholder="Или вставь код: ABIBYAN2:… или ABIBYAN1:…" style="height:${U(22)}"></textarea>
+      <p id="im-err" style="font-size:${U(6.5)};color:#b83a3a;display:none">Файл или код не подошёл — проверь, что он выбран целиком.</p>
+      <div class="bt"><button class="btn" id="im-paste">📋 Вставить</button><button class="btn g" id="im-ok">Загрузить код</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
+const errEl = $('#im-err', w), inpFile = $('#im-file', w), ta = $('#im-code', w);
+const applyRaw = async (raw) => {
+errEl.style.display = 'none';
+const ok = GAME.importCodeAsync ? await GAME.importCodeAsync(raw) : GAME.importCode(raw);
+if (ok) { closeModal(w); toast('Прогресс загружен!'); setTimeout(() => location.reload(), 700); }
+else errEl.style.display = '';
 };
+$('#im-pick', w).onclick = () => { click(); inpFile.value = ''; inpFile.click(); };
+inpFile.onchange = () => {
+const f = inpFile.files && inpFile.files[0]; if (!f) return;
+if (f.text) f.text().then(applyRaw).catch(() => { errEl.style.display = ''; });
+else { const r = new FileReader(); r.onload = () => applyRaw(r.result); r.onerror = () => { errEl.style.display = ''; }; r.readAsText(f); }
+};
+const pasteBtn = $('#im-paste', w);
+if (pasteBtn) pasteBtn.onclick = () => {
+click();
+if (navigator.clipboard && navigator.clipboard.readText) {
+navigator.clipboard.readText().then((t) => { if (t) { ta.value = t; toast('Вставлено!'); } else ta.focus(); }, () => ta.focus());
+} else { ta.focus(); }
+};
+$('#im-ok', w).onclick = () => { click(); applyRaw(ta.value); };
 }
 function openProfile() {
 const s = S(); const st = GAME.form(); const days = Math.max(1, Math.ceil((Date.now() - s.created) / 86400e3));

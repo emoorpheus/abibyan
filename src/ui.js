@@ -522,12 +522,12 @@ const UI = (() => {
       <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
       <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
       <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button><button class="btn" id="t-cal">Календарь</button></div>
-      <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn" id="t-exp">Получить код</button><button class="btn" id="t-imp">Ввести код</button></div>
+      <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
       <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 89 · Стабильный запуск, «Образы», озвучка с нуля и часы на кухне</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 90 · Перенос сейва файлом и сжатый код</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -561,20 +561,86 @@ const UI = (() => {
     $('#t-reset', w).onclick = () => { click(); closeModal(w); const c = modal(`<h2>Начать заново?</h2><p>Весь прогресс, монеты и покупки будут удалены.</p><div class="bt"><button class="btn r" id="r-yes">Да, сбросить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true }); $('#r-yes', c).onclick = () => { GAME.reset(); location.reload(); }; };
   }
   function exportSave() {
-    const code = GAME.exportCode(), canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-    const w = modal(`<h2>Код сохранения</h2><p>Скопируй код или отправь себе в Заметки/мессенджер (Настройки → «Ввести код»). Фотоальбом в код не входит.</p><textarea id="ex-code" readonly spellcheck="false">${code}</textarea><div class="bt">${canShare ? '<button class="btn b" id="ex-share">Поделиться</button>' : ''}<button class="btn g" id="ex-copy">Скопировать</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
-    const ta = $('#ex-code', w);
-    const fallback = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
-    const sh = $('#ex-share', w); if (sh) sh.onclick = () => { click(); navigator.share({ title: 'Сохранение «Мой Абибян»', text: code }).catch(() => {}); };
-    $('#ex-copy', w).onclick = () => { click(); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => toast('Код скопирован!'), fallback); else fallback(); };
+    const w = modal(`<h2>Перенос сохранения</h2>
+      <p>Удобнее всего отправить файл (через AirDrop, Telegram или «Файлы») — так ничего не обрежется. Фотоальбом в файл не входит.</p>
+      <div class="bt" style="flex-direction:column;gap:${U(2)}">
+        <button class="btn g" id="ex-file-share" disabled>📤 Отправить файл…</button>
+        <button class="btn" id="ex-file-dl" disabled>💾 Скачать файл (.txt)</button>
+      </div>
+      <details style="margin-top:${U(2)};text-align:left">
+        <summary style="font-size:${U(6.5)};opacity:.8;cursor:pointer" id="ex-sum">Или скопировать короткий код…</summary>
+        <textarea id="ex-code" readonly spellcheck="false" style="margin-top:${U(1.5)};height:${U(22)}">Готовим код…</textarea>
+        <div class="bt"><button class="btn" id="ex-copy" disabled>Скопировать код</button></div>
+      </details>
+      <div class="bt" style="margin-top:${U(2)}"><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
+    const ta = $('#ex-code', w), bShare = $('#ex-file-share', w), bDl = $('#ex-file-dl', w), bCopy = $('#ex-copy', w), sum = $('#ex-sum', w);
+    const dlFile = (code, name) => {
+      try {
+        const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+        toast('Файл сохранён!');
+      } catch (e) { toast('Нажми «Отправить файл» или скопируй код'); }
+    };
+    const copyTxt = (code) => {
+      const fb = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => toast('Код скопирован!'), fb); else fb();
+    };
+    (GAME.exportFileAsync ? GAME.exportFileAsync() : Promise.resolve({ code: GAME.exportCode(), name: 'abibyan-save.txt', file: null })).then(({ code, name, file }) => {
+      if (!w.isConnected) return;
+      ta.value = code;
+      if (sum) sum.textContent = `Или короткий код (${code.length} симв.)…`;
+      const canFileShare = !!(file && typeof navigator !== 'undefined' && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] })));
+      bShare.disabled = false; bDl.disabled = false; bCopy.disabled = false;
+      bShare.textContent = canFileShare ? '📤 Отправить файл (AirDrop / Telegram)' : '📤 Поделиться кодом';
+      bShare.onclick = () => {
+        click();
+        if (canFileShare) {
+          navigator.share({ files: [file], title: 'Сохранение «Мой Абибян»' }).catch((err) => {
+            if (err && err.name === 'AbortError') return;
+            dlFile(code, name);
+          });
+        } else if (typeof navigator !== 'undefined' && navigator.share) {
+          navigator.share({ title: 'Сохранение «Мой Абибян»', text: code }).catch(() => {});
+        } else {
+          dlFile(code, name);
+        }
+      };
+      bDl.onclick = () => { click(); dlFile(code, name); };
+      bCopy.onclick = () => { click(); copyTxt(code); };
+    });
   }
   function importSave() {
-    const w = modal(`<h2>Загрузить прогресс</h2><p>Вставь код сохранения. Прогресс на этом устройстве заменится.</p><textarea id="im-code" spellcheck="false" placeholder="ABIBYAN1:…"></textarea><p id="im-err" style="font-size:${U(6.5)};color:#b83a3a;display:none">Код не подошёл — проверь, что он скопирован целиком.</p><div class="bt"><button class="btn g" id="im-ok">Загрузить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
-    $('#im-ok', w).onclick = () => {
-      click(); const v = $('#im-code', w).value;
-      if (GAME.importCode(v)) { closeModal(w); toast('Прогресс загружен!'); setTimeout(() => location.reload(), 700); }
-      else $('#im-err', w).style.display = '';
+    const w = modal(`<h2>Загрузить прогресс</h2>
+      <p>Выбери файл сохранения (.txt) или вставь код. Текущий прогресс на этом устройстве заменится.</p>
+      <input type="file" id="im-file" accept=".txt,.json,.abibyan,text/plain,application/json" style="display:none">
+      <div class="bt" style="margin-bottom:${U(2)}"><button class="btn g" id="im-pick" style="width:100%">📂 Выбрать файл сохранения</button></div>
+      <textarea id="im-code" spellcheck="false" placeholder="Или вставь код: ABIBYAN2:… или ABIBYAN1:…" style="height:${U(22)}"></textarea>
+      <p id="im-err" style="font-size:${U(6.5)};color:#b83a3a;display:none">Файл или код не подошёл — проверь, что он выбран целиком.</p>
+      <div class="bt"><button class="btn" id="im-paste">📋 Вставить</button><button class="btn g" id="im-ok">Загрузить код</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
+    const errEl = $('#im-err', w), inpFile = $('#im-file', w), ta = $('#im-code', w);
+    const applyRaw = async (raw) => {
+      errEl.style.display = 'none';
+      const ok = GAME.importCodeAsync ? await GAME.importCodeAsync(raw) : GAME.importCode(raw);
+      if (ok) { closeModal(w); toast('Прогресс загружен!'); setTimeout(() => location.reload(), 700); }
+      else errEl.style.display = '';
     };
+    $('#im-pick', w).onclick = () => { click(); inpFile.value = ''; inpFile.click(); };
+    inpFile.onchange = () => {
+      const f = inpFile.files && inpFile.files[0]; if (!f) return;
+      if (f.text) f.text().then(applyRaw).catch(() => { errEl.style.display = ''; });
+      else { const r = new FileReader(); r.onload = () => applyRaw(r.result); r.onerror = () => { errEl.style.display = ''; }; r.readAsText(f); }
+    };
+    const pasteBtn = $('#im-paste', w);
+    if (pasteBtn) pasteBtn.onclick = () => {
+      click();
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then((t) => { if (t) { ta.value = t; toast('Вставлено!'); } else ta.focus(); }, () => ta.focus());
+      } else { ta.focus(); }
+    };
+    $('#im-ok', w).onclick = () => { click(); applyRaw(ta.value); };
   }
   function openProfile() {
     const s = S(); const st = GAME.form(); const days = Math.max(1, Math.ceil((Date.now() - s.created) / 86400e3));

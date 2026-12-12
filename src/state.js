@@ -179,14 +179,52 @@ const GAME = (() => {
     G.pts = Math.max(G.pts || 0, A.pts); G.days = Math.max(G.days || 0, A.days);
   }
   let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { const json = JSON.stringify(S); localStorage.setItem(KEY, json); storageOK = true; try { localStorage.setItem(BAK_KEY, json); } catch (e2) { } } catch (e) { storageOK = false; } }
-  // portable save code (to move progress between devices / from the file to the website)
+  // portable save transfer: compact snapshot + ABIBYAN2 (deflate-raw) + ABIBYAN1 fallback + .txt file
   const b64e = (str) => { const b = new TextEncoder().encode(str); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
   const b64d = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
-  function exportCode() { save(true); const cp = JSON.parse(JSON.stringify(S)); if (cp.dasha) delete cp.dasha.key; return 'ABIBYAN1:' + b64e(JSON.stringify(cp)); }
+  const u8ToB64u = (u8) => { let r = ''; for (let i = 0; i < u8.length; i += 0x8000) r += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(r).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const b64uToU8 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'); const pad = p.length % 4 ? '='.repeat(4 - p.length % 4) : ''; return Uint8Array.from(atob(p + pad), (c) => c.charCodeAt(0)); };
+  function compactSaveSnapshot() {
+    save(true);
+    const cp = JSON.parse(JSON.stringify(S));
+    if (cp.dasha) delete cp.dasha.key;
+    if (isPlainObj(cp.st)) for (const k in cp.st) if (Number.isFinite(cp.st[k])) cp.st[k] = Math.round(cp.st[k] * 100) / 100;
+    if (Number.isFinite(cp.kg)) cp.kg = Math.round(cp.kg * 100) / 100;
+    if (isPlainObj(cp.ach)) for (const k in cp.ach) if (cp.ach[k]) cp.ach[k] = 1;
+    if (isPlainObj(cp.clothDirt)) for (const k in cp.clothDirt) if (!(cp.clothDirt[k] > 0)) delete cp.clothDirt[k];
+    if (isPlainObj(cp.inv)) for (const k in cp.inv) if (!(cp.inv[k] > 0)) delete cp.inv[k];
+    if (isPlainObj(cp.gags)) delete cp.gags.where;
+    if (Array.isArray(cp.outfits)) {
+      for (const o of cp.outfits) if (o && isPlainObj(o.wear)) {
+        for (const sl in o.wear) if (!o.wear[sl]) delete o.wear[sl];
+      }
+    }
+    return cp;
+  }
+  function exportCode() { return 'ABIBYAN1:' + b64e(JSON.stringify(compactSaveSnapshot())); }
+  async function exportCodeAsync() {
+    const json = JSON.stringify(compactSaveSnapshot());
+    if (typeof CompressionStream === 'function') {
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const w = cs.writable.getWriter();
+        w.write(new TextEncoder().encode(json));
+        w.close();
+        const buf = await new Response(cs.readable).arrayBuffer();
+        return 'ABIBYAN2:' + u8ToB64u(new Uint8Array(buf));
+      } catch (e) { }
+    }
+    return 'ABIBYAN1:' + b64e(json);
+  }
+  async function exportFileAsync() {
+    const code = await exportCodeAsync();
+    const name = 'abibyan-save-' + dayStr(new Date()) + '.txt';
+    let file = null;
+    try { file = new File([code], name, { type: 'text/plain;charset=utf-8' }); } catch (e) { }
+    return { code, name, file };
+  }
   function isPlainObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
-  function importCode(code) {
-    const m = String(code || '').replace(/\s+/g, '').match(/^(?:ABIBYAN1|MARTYN1):([A-Za-z0-9+/=]+)$/); if (!m) return false;
-    let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return false; }
+  function applyImportedObj(o) {
     if (!isPlainObj(o) || !Number.isFinite(o.coins) || o.coins < 0 || !Number.isFinite(o.kg) || o.kg <= 0 || !isPlainObj(o.st)) return false;
     for (const k of ['food', 'fun', 'energy', 'clean']) { if (o.st[k] !== undefined && !Number.isFinite(o.st[k])) return false; }
     for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'clothDirt']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
@@ -204,6 +242,31 @@ const GAME = (() => {
       S.name = String(S.name || 'Абибян').trim().slice(0, 14) || 'Абибян';
       migrate(); clampClock(); checkTreeGrow(); tasksRoll(); checkMenuReward(true); S.last = Date.now(); saveT = 0; save(true); return storageOK;
     } catch (e) { S = prev; return false; }
+  }
+  function importCode(code) {
+    const raw = String(code || '').trim();
+    if (raw.startsWith('{')) {
+      try { return applyImportedObj(JSON.parse(raw)); } catch (e) { return false; }
+    }
+    const m = raw.replace(/\s+/g, '').match(/^(?:ABIBYAN1|MARTYN1):([A-Za-z0-9+/=]+)$/); if (!m) return false;
+    let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return false; }
+    return applyImportedObj(o);
+  }
+  async function importCodeAsync(code) {
+    const raw = String(code || '').trim();
+    const m2 = raw.replace(/\s+/g, '').match(/^ABIBYAN2:([A-Za-z0-9\-_=]+)$/);
+    if (m2) {
+      if (typeof DecompressionStream !== 'function') return false;
+      try {
+        const ds = new DecompressionStream('deflate-raw');
+        const w = ds.writable.getWriter();
+        w.write(b64uToU8(m2[1]));
+        w.close();
+        const txt = await new Response(ds.readable).text();
+        return applyImportedObj(JSON.parse(txt));
+      } catch (e) { return false; }
+    }
+    return importCode(raw);
   }
   function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
   const on = (fn) => listeners.push(fn); function emit(ev, a) { for (const fn of listeners) try { fn(ev, a); } catch (e) { console.error(e); } }
@@ -637,7 +700,7 @@ const GAME = (() => {
     save(); return true;
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
-  return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, importCode, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
+  return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
     tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
