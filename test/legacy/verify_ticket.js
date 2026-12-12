@@ -5,7 +5,7 @@ try {
   try {
     chromium = require('/vercel/sandbox/node_modules/playwright').chromium;
   } catch (e2) {
-    chromium = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright').chromium;
+    chromium = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright').chromium;
   }
 }
 const path = require('path'), fs = require('fs');
@@ -15,7 +15,7 @@ const FILE = 'file://' + path.join(ROOT, 'dist', 'abibyan-test.html');
 const SHOT = path.join(ROOT, 'dist', 'game_ticket_modal.png');
 
 (async () => {
-  const chromePath = fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : '/Users/user/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+  const chromePath = fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
   const browser = await chromium.launch({
     executablePath: chromePath,
     args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']

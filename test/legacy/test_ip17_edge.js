@@ -4,7 +4,7 @@ const fs = require('fs');
 
 (async () => {
   const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+    executablePath: '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium-1254/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
     args: ['--no-sandbox']
   });
 

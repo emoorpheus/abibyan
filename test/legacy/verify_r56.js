@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 (async () => {
-  const execPath = '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+  const execPath = '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
   const browser = await chromium.launch({
     headless: true,
     executablePath: execPath,
@@ -145,7 +145,7 @@ const fs = require('fs');
   });
   await page.waitForTimeout(500);
 
-  const achArtifactPath = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r56_progressive_achievements.png';
+  const achArtifactPath = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r56_progressive_achievements.png';
   await page.screenshot({ path: achArtifactPath });
   console.log('Saved achievements screenshot to:', achArtifactPath);
 
@@ -221,7 +221,7 @@ const fs = require('fs');
   }
 
   // Take screenshot while Pusya is actively massaging Abibyan's body
-  const massageArtifactPath = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r56_pusya_massage_on_body.png';
+  const massageArtifactPath = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r56_pusya_massage_on_body.png';
   await page.screenshot({ path: massageArtifactPath });
   console.log('Saved massage screenshot to:', massageArtifactPath);
 

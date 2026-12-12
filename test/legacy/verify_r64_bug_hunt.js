@@ -3,7 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = require('' + process.env.HOME + '/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE_DIR = path.join(ROOT, 'dist', 'site');
@@ -40,7 +40,7 @@ function startServer() {
 (async () => {
   const { srv, url } = await startServer();
   const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+    executablePath: '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
     args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
   });
 
@@ -308,7 +308,7 @@ function startServer() {
         G.MINI.home();
         return { midAt355: [d[0], d[1], d[2]], sideAt355: [dSky[0], dSky[1], dSky[2]], shotData };
       });
-      fs.writeFileSync('/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_stack_fullscreen.png', Buffer.from(rStack.shotData.split(',')[1], 'base64'));
+      fs.writeFileSync('' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_stack_fullscreen.png', Buffer.from(rStack.shotData.split(',')[1], 'base64'));
       const isBrownFloor = (rgb) => Math.abs(rgb[0] - 138) <= 3 && Math.abs(rgb[1] - 106) <= 3 && Math.abs(rgb[2] - 72) <= 3;
       check('6.1 Stack fullscreen (cam>0): y=355 does not overwrite lowered tower/sky with flat #8a6a48 floor', !isBrownFloor(rStack.midAt355) && !isBrownFloor(rStack.sideAt355), { midAt355: rStack.midAt355, sideAt355: rStack.sideAt355 });
 
@@ -336,7 +336,7 @@ function startServer() {
         G.MINI.home();
         return { pitX, pitBot: [pitBot[0], pitBot[1], pitBot[2], pitBot[3]], pitTop: [pitTop[0], pitTop[1], pitTop[2]], shotData };
       });
-      fs.writeFileSync('/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_super_pit_fullscreen.png', Buffer.from(rSuper.shotData.split(',')[1], 'base64'));
+      fs.writeFileSync('' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_super_pit_fullscreen.png', Buffer.from(rSuper.shotData.split(',')[1], 'base64'));
       check('6.2 Super fullscreen over pit: y=360 continues pit sky rather than blank/black void', rSuper.pitX !== null && rSuper.pitBot[2] > 180 && rSuper.pitBot[3] > 200, { pitX: rSuper.pitX, pitBot: rSuper.pitBot, pitTop: rSuper.pitTop });
 
       // 6.3 Roofs: level 1 daytime below y=320 must not have flat black #141824 bar
@@ -352,7 +352,7 @@ function startServer() {
         G.MINI.home();
         return { at280: [at280[0], at280[1], at280[2]], at360: [at360[0], at360[1], at360[2]], edge360: [edge360[0], edge360[1], edge360[2]], shotData };
       });
-      fs.writeFileSync('/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_roofs_fullscreen.png', Buffer.from(rRoofs.shotData.split(',')[1], 'base64'));
+      fs.writeFileSync('' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_roofs_fullscreen.png', Buffer.from(rRoofs.shotData.split(',')[1], 'base64'));
       const isRoofsBlack = (rgb) => rgb[0] === 20 && rgb[1] === 24 && rgb[2] === 36;
       check('6.3 Roofs daytime fullscreen: y=360 continues building/alley rather than #141824 black bar', !isRoofsBlack(rRoofs.at360) && !isRoofsBlack(rRoofs.edge360), { at280: rRoofs.at280, at360: rRoofs.at360, edge360: rRoofs.edge360 });
 
@@ -368,7 +368,7 @@ function startServer() {
         G.MINI.home();
         return { at300: [at300[0], at300[1], at300[2]], at360: [at360[0], at360[1], at360[2]], shotData };
       });
-      fs.writeFileSync('/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_vine_fullscreen.png', Buffer.from(rVine.shotData.split(',')[1], 'base64'));
+      fs.writeFileSync('' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_vine_fullscreen.png', Buffer.from(rVine.shotData.split(',')[1], 'base64'));
       const isVineDark = (rgb) => rgb[0] === 36 && rgb[1] === 26 && rgb[2] === 52;
       check('6.4 Vine level 1 fullscreen: y=360 matches jungle sky rather than #241a34 purple band', !isVineDark(rVine.at360), { at300: rVine.at300, at360: rVine.at360 });
 
@@ -472,7 +472,7 @@ function startServer() {
         G.HOME.wake();
         return { ty, ceilLum, wallLum, shotData };
       });
-      fs.writeFileSync('/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_zal_night_fullscreen.png', Buffer.from(rDim.shotData.split(',')[1], 'base64'));
+      fs.writeFileSync('' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r64_zal_night_fullscreen.png', Buffer.from(rDim.shotData.split(',')[1], 'base64'));
       // Notice in zal top corner (x=170), ceiling and wall meet at ty: when light off, ceiling and wall both have dark night tint
       check('7.1 ROOMS.night covers lowered ceiling in zal without uneven double-multiply band', Math.abs(rDim.ceilLum - rDim.wallLum) < 25 && rDim.ceilLum > 30 && rDim.ceilLum < 140, { ty: rDim.ty, ceilLum: rDim.ceilLum, wallLum: rDim.wallLum });
 

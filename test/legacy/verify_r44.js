@@ -1,4 +1,4 @@
-const { chromium } = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
+const { chromium } = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
 const assert = require('assert');
 
 (async () => {
@@ -18,7 +18,7 @@ const assert = require('assert');
     }));
   });
 
-  await page.goto('file:///Users/user/Documents/antigravity/friendly-turing/dist/index.html');
+  await page.goto('file://' + process.cwd() + '/dist/index.html');
   await page.waitForTimeout(600);
 
   // 1. Check screenMode: migrated from 'fill' to 'stretch' and fills the entire screen

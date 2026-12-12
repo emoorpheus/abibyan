@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
 os.makedirs(DIST, exist_ok=True)
 
-CHROME = '/Users/user/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
+CHROME = '' + os.path.expanduser('~') + '/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
 
 def _font64(rel):
     p = os.path.join(ROOT, 'assets', rel)
@@ -444,7 +444,7 @@ except subprocess.CalledProcessError:
         raise
 
 # Copy to brain artifact directory
-brain_dir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4'
+brain_dir = '' + os.path.expanduser('~') + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4'
 if os.path.exists(brain_dir):
     shutil.copyfile(png_path, os.path.join(brain_dir, 'ticket_preview.png'))
     shutil.copyfile(pdf_path, os.path.join(brain_dir, 'abibyan-ticket.pdf'))

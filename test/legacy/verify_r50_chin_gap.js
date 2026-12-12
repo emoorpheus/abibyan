@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
+const { chromium } = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
 const path = require('path');
 const assert = require('assert');
 

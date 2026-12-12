@@ -2,13 +2,13 @@ let chromium;
 try {
   chromium = require('playwright').chromium;
 } catch (e) {
-  chromium = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright').chromium;
+  chromium = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright').chromium;
 }
 const path = require('path'), fs = require('fs');
 const assert = require('assert');
 
 (async () => {
-  const chromePath = fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : '/Users/user/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+  const chromePath = fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
   const browser = await chromium.launch({
     executablePath: fs.existsSync(chromePath) ? chromePath : undefined,
     args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
@@ -136,7 +136,7 @@ const assert = require('assert');
     HOME.waterTree();
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r40_watering_stage0.png' });
+  await page.screenshot({ path: '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r40_watering_stage0.png' });
 
   await page.evaluate(() => {
     const HOME = window.__game.HOME;
@@ -146,13 +146,13 @@ const assert = require('assert');
     HOME.waterTree();
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r40_watering_stage4.png' });
+  await page.screenshot({ path: '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r40_watering_stage4.png' });
 
   await page.evaluate(() => {
     window.__game.UI.openAlbum('photos');
   });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r40_album_view.png' });
+  await page.screenshot({ path: '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r40_album_view.png' });
 
   await browser.close();
   console.log('All tests completed successfully!');

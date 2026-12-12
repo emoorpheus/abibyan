@@ -733,7 +733,7 @@
 - Задача: При нахождении последнего (24-го) сердечка выдавать красивый пригласительный билет в ресторан с возможностью распечатать и предъявить Славе.
 - Реализация:
   1) `tools/generate_ticket.py`:
-     - Генерация печатного векторного PDF [dist/abibyan-ticket.pdf](file:///Users/user/Documents/antigravity/friendly-turing/dist/abibyan-ticket.pdf) и картинки [dist/ticket_preview.png](file:///Users/user/Documents/antigravity/friendly-turing/dist/ticket_preview.png).
+     - Генерация печатного векторного PDF [dist/abibyan-ticket.pdf](dist/abibyan-ticket.pdf) и картинки [dist/ticket_preview.png](dist/ticket_preview.png).
      - Текст: без превосходных степеней и лишнего пафоса, дата «Любой день по твоему выбору».
   2) `src/dasha.js`:
      - Добавлена функция `ticketModal()`: показ билета при открытии секрета №24 (кнопка `🎫 Получить билет в ресторан!`).
@@ -743,7 +743,7 @@
      - Стили `.ticket-modal` с чистой нативной типографикой, аккуратной сеткой метаданных и отрывным талоном.
 - Верификация:
   - `test/verify_ticket.js`: сборка `dist/abibyan-test.html`, открытие 24-го сердечка, вызов модалки билета, проверка полей и даты, интерактивность кнопки предъявления, проверка плашки в альбоме — ВСЕ ТЕСТЫ ПРОЙДЕНЫ (0 ошибок).
-  - Скриншот из игры: [dist/game_ticket_modal.png](file:///Users/user/Documents/antigravity/friendly-turing/dist/game_ticket_modal.png).
+  - Скриншот из игры: [dist/game_ticket_modal.png](dist/game_ticket_modal.png).
   - Синхронизировано на homelab (`http://<HOMELAB_IP>:8080`).
 
 ## 2026-11-20 — Комплексный апдейт: коллизия Монти, тортики, сезонные окна, голос, ачивка «24 секрета»
@@ -1947,10 +1947,10 @@
 
 ## 2026-11-29 — Полный откат озвучки на бэкап v73
 - По запросу пользователя (`«верни озвучку из бэкапа»`) восстановлена исходная нейроозвучка Round 73:
-  - Скриптом `python3 tools/restore_voice.py` восстановлены [src/speech.js](file:///Users/user/Documents/antigravity/friendly-turing/src/speech.js) (`545` фраз, `1719` слов, `210` слогов, `8` FX) и [tools/eq_fir.npy](file:///Users/user/Documents/antigravity/friendly-turing/tools/eq_fir.npy) из `assets/voice_backup/`.
-  - Восстановлен [tools/tts.py](file:///Users/user/Documents/antigravity/friendly-turing/tools/tts.py) из `assets/voice_backup/tts_v73.py`.
-  - [src/audio.js](file:///Users/user/Documents/antigravity/friendly-turing/src/audio.js) возвращён к состоянию коммита `0246498` (`TTS_UP=1.12`, `voxG=0.65` напрямую в `comp`, `vsrc()` `hp 240`, `380 -4.0`, `2500 +3.5`, `5200 -5.0`, `lp 7200`, `prep()`).
-  - В [build.py](file:///Users/user/Documents/antigravity/friendly-turing/build.py) сохранены расширенные `PRIORITY_KEYS` (`132` встроенных фраз при нулевой задержке), проект пересобран (`voice1.txt` и `voice2.txt` по `3.5 МБ`).
+  - Скриптом `python3 tools/restore_voice.py` восстановлены [src/speech.js](src/speech.js) (`545` фраз, `1719` слов, `210` слогов, `8` FX) и [tools/eq_fir.npy](tools/eq_fir.npy) из `assets/voice_backup/`.
+  - Восстановлен [tools/tts.py](tools/tts.py) из `assets/voice_backup/tts_v73.py`.
+  - [src/audio.js](src/audio.js) возвращён к состоянию коммита `0246498` (`TTS_UP=1.12`, `voxG=0.65` напрямую в `comp`, `vsrc()` `hp 240`, `380 -4.0`, `2500 +3.5`, `5200 -5.0`, `lp 7200`, `prep()`).
+  - В [build.py](build.py) сохранены расширенные `PRIORITY_KEYS` (`132` встроенных фраз при нулевой задержке), проект пересобран (`voice1.txt` и `voice2.txt` по `3.5 МБ`).
 - **Верификация (`v73`):** `node tools/compat.js` (`28 files, 0 problems`), `verify_r71_voice.js` (`7/7`), `verify_r72_laundry.js` (`11/11` на повторном прогоне после случайного визита Жучка на шаге `5.2`), `verify_r73_lights_ducks.js` и `test_drum_synthesis.js` — все прошли без ошибок.
 
 ## 2026-12-05 — Round 74 (Xiaomi Mijia Pro, Мини-ПК, «Гумба/Вариант» не в тему, нерф Nintendo, Диет-чай и мышка в холодильнике)
@@ -2060,7 +2060,7 @@
 ## 2026-12-08 — Раунд 81: Гладкий спрайт «Обезьянки-цыпы» и фикс скриншота превью
 - **Спрайт `ARTG.tsypa` (`src/games.js`):** убраны лишние выпуклые «барашковые» комки шерсти и шум `fur=1`, оставлен гладкий аккуратный силуэт плюшевого серого Абибяна-птички с 3 пикселями хохолка на макушке, мордочкой и сложенными лапками.
 - **Фикс превью-скриншота в `MINI.intro('balloon')` (`src/games.js`):** из-за повышенной гравитации `620` во время 40 кадров генерации `snapshot()` обезьянка успевала упасть на землю и вызвать `api.over()` при `G === null`, из-за чего `catch` подставлял джойстик. Добавлена защита `if (G && G.onOver)` в `api.over()` и стартовый подлёт в `Balloon.demo()` — теперь в карточке игры отображается живой скриншот `180×120` из самой игры (`r81_tsypa_intro.png`).
-- **Проверка:** `build.py`, `compat.js` (`0 problems`), `verify_r75_audit_fixes.js` (`7/7`), визуальная проверка [r81_tsypa_intro.png](file:///Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r81_tsypa_intro.png) (`APP_VER = 81`).
+- **Проверка:** `build.py`, `compat.js` (`0 problems`), `verify_r75_audit_fixes.js` (`7/7`), визуальная проверка [r81_tsypa_intro.png](artifacts/r81_tsypa_intro.png) (`APP_VER = 81`).
 
 ## 2026-12-08 — Раунд 82: Полный экран без лишней земли в мини-играх (аудит графики iPhone 17)
 - Проведена визуальная проверка всех 9 мини-игр на iPhone 17 (`402×874`, `cv.height = 391`).

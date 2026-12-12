@@ -6,7 +6,7 @@ const fs = require('fs');
 
 (async () => {
   console.log('--- Starting Round 53 Dropped Ceiling & Hearts Verification ---');
-  const ep = '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+  const ep = '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell';
   const browser = await chromium.launch(fs.existsSync(ep) ? { executablePath: ep, headless: true, args: ['--no-sandbox'] } : {});
   const page = await browser.newPage({
     viewport: { width: 393, height: 791 },

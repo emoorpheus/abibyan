@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
+const { chromium } = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
 const path = require('path');
 const assert = require('assert');
 const fs = require('fs');
@@ -78,7 +78,7 @@ const fs = require('fs');
   assert(distortionNum < 0.2, `Pixel aspect ratio must be proportional (< 0.2% distortion), got ${distortionNum}%`);
 
   // Take screenshot to inspect pixels at the bottom
-  const shotPath = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r51_zal_proportional.png';
+  const shotPath = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r51_zal_proportional.png';
   await page.screenshot({ path: shotPath });
 
   // Test tap near bottom

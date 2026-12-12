@@ -2,12 +2,12 @@ let chromium;
 try {
   chromium = require('playwright').chromium;
 } catch (e) {
-  chromium = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright').chromium;
+  chromium = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright').chromium;
 }
 const path = require('path'), fs = require('fs');
 
 async function run() {
-  const chromePath = fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : '/Users/user/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+  const chromePath = fs.existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
   const browser = await chromium.launch({
     executablePath: fs.existsSync(chromePath) ? chromePath : undefined,
     headless: true,
@@ -56,7 +56,7 @@ async function run() {
   }
 
   // Save screenshot of modal without bottom dark band
-  const shotPath = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r43_modal_noband.png';
+  const shotPath = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r43_modal_noband.png';
   await page.screenshot({ path: shotPath });
   console.log('Saved modal screenshot to', shotPath);
 
@@ -92,7 +92,7 @@ async function run() {
   }
 
   // Take screenshot of speaking Monty
-  const chatShot = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r43_monty_chat.png';
+  const chatShot = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r43_monty_chat.png';
   await page.screenshot({ path: chatShot });
   console.log('Saved Monty chat screenshot to', chatShot);
 

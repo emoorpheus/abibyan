@@ -5,7 +5,7 @@ const assert = require('assert');
 (async () => {
   console.log('--- Starting verification of Round 57 fixes ---');
   const browser = await chromium.launch({
-    executablePath: '/Users/user/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+    executablePath: '' + process.env.HOME + '/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
   });
@@ -110,7 +110,7 @@ const assert = require('assert');
   assert(!pusyaTapResult.isMiniGameActive, 'Mini-game must NOT have started automatically');
 
   // Take screenshot of Pusya card opened cleanly
-  const shotPath = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r57_pusya_card_clean.png';
+  const shotPath = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r57_pusya_card_clean.png';
   await page.screenshot({ path: shotPath });
   console.log('Screenshot saved to:', shotPath);
 
@@ -151,7 +151,7 @@ const assert = require('assert');
   console.log('Monty tap ghost click test result:', montyTapResult);
   assert(montyTapResult.modalStillOpen, 'Monty card MUST remain open and NOT click through to duel');
 
-  const montyShotPath = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r57_monty_card_clean.png';
+  const montyShotPath = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4/r57_monty_card_clean.png';
   await page.screenshot({ path: montyShotPath });
   console.log('Monty screenshot saved to:', montyShotPath);
 

@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
+const { chromium } = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
 const path = require('path');
 const assert = require('assert');
 const fs = require('fs');
@@ -118,7 +118,7 @@ const fs = require('fs');
   assert.strictEqual(zalAfter, !zalBefore, 'Chandelier must toggle zal light');
 
   // Save screenshot of zal
-  const artDir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
+  const artDir = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
   const zalShotPath = path.join(artDir, 'r49_iphone17_zal.png');
   await page.screenshot({ path: zalShotPath });
 

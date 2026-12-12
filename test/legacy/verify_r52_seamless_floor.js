@@ -1,5 +1,5 @@
 'use strict';
-const { chromium } = require('/Users/user/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
+const { chromium } = require('' + process.env.HOME + '/Library/Caches/pnpm/dlx/a22d3c450bc2b9b728685c96a1951453/mw4wy74h-3mp/node_modules/playwright');
 const path = require('path');
 const assert = require('assert');
 const fs = require('fs');
@@ -120,7 +120,7 @@ const fs = require('fs');
   }
 
   // Also copy screenshots to artifacts dir so the user can see them
-  const artDir = '/Users/user/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
+  const artDir = '' + process.env.HOME + '/.gemini/antigravity/brain/2481af4c-0ad5-450b-af55-9f2c9b6c70f4';
   fs.copyFileSync(zalShot, path.join(artDir, 'r52_zal_seamless.png'));
   for (const r of rooms) {
     fs.copyFileSync(path.resolve(__dirname, `../dist/${r}_r52_seamless.png`), path.join(artDir, `r52_${r}_seamless.png`));
