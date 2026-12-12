@@ -7,28 +7,125 @@
 const SEASONS = (() => {
   const S = () => GAME.S;
   const LIST = [
-    { id: 'halloween', name: 'Хэллуин', verb: 'Наступил', gift: 30, snd: 'boo', dates: '24 окт – 3 нояб', what: 'тыква-фонарик, за окном кружат рыжие листья' },
-    { id: 'newyear', name: 'Новый год', verb: 'Наступил', gift: 40, snd: 'jingle', dates: '15 дек – 15 янв', what: 'ёлочка с огоньками, за окном снег' },
-    { id: 'spring', name: 'Весна балдёжная', verb: 'Наступила', gift: 30, snd: 'chirp', dates: 'март – май', what: 'тюльпаны и птичка, за окном летят лепестки' },
-    { id: 'summer', name: 'Лето-солнышко', verb: 'Наступило', gift: 30, snd: 'fan', dates: 'июнь – август', what: 'вентилятор, за окном жаркое солнце' },
-    { id: 'bday', name: 'День Абибяна', verb: 'Наступил', gift: 50, snd: 'pop', dates: 'годовщина', what: 'его день рождения: шарики и конфетти' },
+    { id: 'halloween', name: 'Хэллуин', verb: 'Наступил', gift: 30, snd: 'boo', dates: '24 окт – 3 нояб', kind: 'holiday', col: '#e8781e', what: 'тыква-фонарик, за окном кружат рыжие листья' },
+    { id: 'newyear', name: 'Новый год', verb: 'Наступил', gift: 40, snd: 'jingle', dates: '15 дек – 15 янв', kind: 'holiday', col: '#3a8fd8', what: 'ёлочка с огоньками, за окном снег' },
+    { id: 'spring', name: 'Весна балдёжная', verb: 'Наступила', gift: 30, snd: 'chirp', dates: '1 мар – 31 май', kind: 'season', col: '#ff70a6', what: 'тюльпаны и птичка, за окном летят лепестки' },
+    { id: 'summer', name: 'Лето-солнышко', verb: 'Наступило', gift: 30, snd: 'fan', dates: '1 июн – 31 авг', kind: 'season', col: '#e8a810', what: 'вентилятор, за окном жаркое солнце' },
+    { id: 'bday', name: 'День Абибяна', verb: 'Наступил', gift: 50, snd: 'pop', dates: 'годовщина', kind: 'holiday', col: '#9e5ce6', what: 'его день рождения: шарики и конфетти' },
   ];
   const BY = Object.fromEntries(LIST.map((e) => [e.id, e])), FIRST = 7, WEEK = 7;
   const CAL_NAME = { winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень' };
-  function calHoliday(d = new Date()) {
-    const m = d.getMonth(), day = d.getDate();
-    if ((m === 11 && day >= 15) || (m === 0 && day <= 15)) return 'newyear';
-    if ((m === 9 && day >= 24) || (m === 10 && day <= 3)) return 'halloween';
-    const born = S() && S().grow && S().grow.born;
-    if (born && Date.now() - born > 25 * 86400e3) {
-      const bd = new Date(born), bm = bd.getMonth(), bday = bd.getDate();
-      const target = new Date(d.getFullYear(), bm, bday);
-      const diff = Math.abs(Math.round((new Date(d.getFullYear(), m, day) - target) / 864e5));
-      if (diff <= 3) return 'bday';
+  const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'нояб', 'дек'];
+  const WDAYS = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+  const WDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const PRIO = ['newyear', 'halloween', 'bday', 'spring', 'summer'];
+  const midn = (y, m, d) => new Date(y, m, d, 0, 0, 0, 0);
+  const diffDays = (a, b) => Math.round((midn(a.getFullYear(), a.getMonth(), a.getDate()) - midn(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5);
+  const fmtRange = (a, b) => `${a.getDate()} ${MONTHS_SHORT[a.getMonth()]} – ${b.getDate()} ${MONTHS_SHORT[b.getMonth()]}`;
+  function bornDate() {
+    const s = S(), ts = (s && s.grow && s.grow.born) || (s && s.created) || Date.now();
+    const bd = new Date(ts);
+    return midn(bd.getFullYear(), bd.getMonth(), bd.getDate());
+  }
+  function eventWindow(id, year) {
+    if (id === 'spring') {
+      const start = midn(year, 2, 1), end = midn(year, 4, 31);
+      return { start, end, label: fmtRange(start, end) };
     }
-    if (m >= 2 && m <= 4) return 'spring';
-    if (m >= 5 && m <= 7) return 'summer';
+    if (id === 'summer') {
+      const start = midn(year, 5, 1), end = midn(year, 7, 31);
+      return { start, end, label: fmtRange(start, end) };
+    }
+    if (id === 'halloween') {
+      const start = midn(year, 9, 24), end = midn(year, 10, 3);
+      return { start, end, label: fmtRange(start, end) };
+    }
+    if (id === 'newyear') {
+      const start = midn(year, 11, 15), end = midn(year + 1, 0, 15);
+      return { start, end, label: fmtRange(start, end) };
+    }
+    if (id === 'bday') {
+      const bd = bornDate(), bm = bd.getMonth(), bday = bd.getDate();
+      const target = midn(year, bm, bday);
+      const start = new Date(target.getTime() - 3 * 864e5), end = new Date(target.getTime() + 3 * 864e5);
+      return { start, end, label: fmtRange(start, end) };
+    }
     return null;
+  }
+  function dayEvents(year, month, day) {
+    const dt = midn(year, month, day), bd = bornDate(), out = [];
+    for (const e of LIST) {
+      let hit = false;
+      if (e.id === 'newyear') {
+        const w1 = eventWindow('newyear', year - 1), w2 = eventWindow('newyear', year);
+        hit = (dt >= w1.start && dt <= w1.end) || (dt >= w2.start && dt <= w2.end);
+      } else if (e.id === 'bday') {
+        if (diffDays(dt, bd) > 25) {
+          const w = eventWindow('bday', year);
+          hit = dt >= w.start && dt <= w.end;
+        }
+      } else {
+        const w = eventWindow(e.id, year);
+        hit = !!(w && dt >= w.start && dt <= w.end);
+      }
+      if (hit) out.push(e);
+    }
+    return out;
+  }
+  function calHoliday(d = new Date()) {
+    const evs = dayEvents(d.getFullYear(), d.getMonth(), d.getDate());
+    for (const id of PRIO) if (evs.some((e) => e.id === id)) return id;
+    return null;
+  }
+  function schedule(ref = new Date()) {
+    const y = ref.getFullYear(), m = ref.getMonth(), d = ref.getDate();
+    const today = midn(y, m, d), bd = bornDate();
+    const calId = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? ROOMS.calSeason(ref) : 'summer';
+    const got = (S() && S().season && S().season.got) || {};
+    const active = [], upcoming = [], past = [];
+    for (const e of LIST) {
+      let yr = y;
+      if (e.id === 'newyear' && m === 0 && d <= 15) yr = y - 1;
+      let w = eventWindow(e.id, yr);
+      if (e.id === 'bday' && diffDays(w.start, bd) <= 25) {
+        yr = y + 1;
+        w = eventWindow('bday', yr);
+      }
+      const isPreview = ovr === e.id;
+      const inWin = today >= w.start && today <= w.end;
+      const item = {
+        ...e,
+        start: w.start,
+        end: w.end,
+        datesLabel: w.label,
+        yearKey: yr + '-' + e.id,
+        gotGift: !!got[yr + '-' + e.id] || !!got[y + '-' + e.id],
+      };
+      if (inWin || isPreview) {
+        item.daysLeft = inWin ? diffDays(w.end, today) : 0;
+        item.preview = isPreview && !inWin;
+        active.push(item);
+      } else if (today < w.start) {
+        item.daysUntil = diffDays(w.start, today);
+        upcoming.push(item);
+      } else {
+        item.daysAgo = diffDays(today, w.end);
+        past.push(item);
+      }
+    }
+    upcoming.sort((a, b) => a.start - b.start);
+    past.sort((a, b) => a.start - b.start);
+    return {
+      today, y, m, d,
+      dateStr: `${d} ${MONTHS_GEN[m]} ${y}`,
+      weekday: WDAYS[ref.getDay()],
+      seasonId: calId,
+      seasonName: CAL_NAME[calId] || 'Лето',
+      activeId: cur(),
+      active, upcoming, past,
+    };
   }
   const at = (days) => (days >= FIRST ? LIST[Math.floor((days - FIRST) / WEEK) % LIST.length].id : null);
   const left = (days) => (days < FIRST ? FIRST - days : WEEK - ((days - FIRST) % WEEK));
@@ -182,7 +279,91 @@ const SEASONS = (() => {
   function sheet(im) { // «Сезонные события» on the growth tab
     const now = cur(), cal = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? ROOMS.calSeason() : 'summer';
     return `<div class="hint" style="text-align:left;margin-top:6px"><b>Время года и события</b> · сейчас по календарю: <b>${CAL_NAME[cal] || 'Лето'}</b>${now ? ` · событие: <b>${BY[now].name}</b>` : ''}. События идут по реальному календарю.</div>
+      <div style="margin:6px 0"><button class="btn sm b" id="go-cal" style="width:100%">📅 Открыть календарь событий</button></div>
       <div class="list">${LIST.map((e) => `<div class="li notch ${e.id === now ? 'cur done' : ''}"><img class="px ic" src="${thumb(e.id)}" alt=""><div class="tx"><div class="t1">${e.name}${e.id === now ? ' · сейчас' : ''} <span style="opacity:.65;font-weight:400">(${e.dates})</span></div><div class="t2">${e.what}</div></div></div>`).join('')}</div>`;
   }
-  return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
+  function fmtUntil(n) { return n === 0 ? 'сегодня' : n === 1 ? 'завтра' : `через ${n} дн.`; }
+  function calendarHtml(im, viewY, viewM, selDay) {
+    const now = new Date(), sc = schedule(now), s = S();
+    const y = viewY !== undefined ? viewY : sc.y, m = viewM !== undefined ? viewM : sc.m;
+    const isCurMonth = y === sc.y && m === sc.m;
+    const sel = selDay || (isCurMonth ? sc.d : 1);
+    const dim = new Date(y, m + 1, 0).getDate();
+    const firstWd = (new Date(y, m, 1).getDay() + 6) % 7; // 0 = Пн .. 6 = Вс
+    const mSeason = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? CAL_NAME[ROOMS.calSeason(new Date(y, m, 15))] : '';
+
+    // Daily status
+    const todayKey = typeof GAME !== 'undefined' && GAME.dayKey ? GAME.dayKey() : '';
+    const dailyGot = !!(s && s.daily && s.daily.last === todayKey && todayKey);
+    const streak = (s && s.daily && s.daily.streak) || 0;
+    const care = Math.floor((s && s.grow && s.grow.today) || 0);
+    const nextUp = sc.upcoming[0];
+
+    let cells = '';
+    for (let i = 0; i < firstWd; i++) cells += '<div class="cal-d empty"></div>';
+    for (let day = 1; day <= dim; day++) {
+      const dt = midn(y, m, day), evs = dayEvents(y, m, day);
+      const isToday = y === sc.y && m === sc.m && day === sc.d;
+      const isSel = day === sel;
+      const status = dt < sc.today ? 'past' : dt > sc.today ? 'next' : 'now';
+      const dots = evs.slice(0, 2).map((e) => `<i class="cal-dot ${status} ${e.kind === 'season' ? 'sea' : 'hol'}" style="background:${e.col}"></i>`).join('');
+      cells += `<button class="cal-d${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${evs.length ? ' has' : ''}" data-day="${day}" type="button"><b>${day}</b>${dots ? `<span class="cal-dots">${dots}</span>` : ''}</button>`;
+    }
+
+    const selEvs = dayEvents(y, m, Math.min(dim, Math.max(1, sel)));
+    const selDt = midn(y, m, Math.min(dim, Math.max(1, sel)));
+    const selDiff = diffDays(selDt, sc.today);
+    const selRel = selDiff === 0 ? 'сегодня' : selDiff > 0 ? `через ${selDiff} дн.` : `${Math.abs(selDiff)} дн. назад`;
+    const selText = selEvs.length
+      ? `${Math.min(dim, sel)} ${MONTHS_GEN[m]} (${selRel}): ${selEvs.map((e) => `${e.name}`).join(', ')}`
+      : `${Math.min(dim, sel)} ${MONTHS_GEN[m]} (${selRel}) — обычные будни`;
+
+    const card = (e, badge, cls = '') => `<div class="li notch ${cls}">
+      <img class="px ic" src="${thumb(e.id)}" alt="">
+      <div class="tx">
+        <div class="t1">${e.name}<span class="cal-cd">${badge}</span></div>
+        <div class="t2">${e.datesLabel} · +${e.gift} ${im(UI.I('coin'))}${e.gotGift ? ' ✓' : ''} · ${e.what}</div>
+      </div>
+    </div>`;
+
+    return `
+      <div class="cal-today notch">
+        <div class="cal-date">${sc.dateStr} · ${sc.weekday}</div>
+        <div class="cal-pills">
+          <span class="cal-pill">Сезон: <b>${sc.seasonName}</b></span>
+          ${sc.active.length ? sc.active.map((e) => `<span class="cal-pill act">${e.name}</span>`).join('') : (nextUp ? `<span class="cal-pill">До «${nextUp.name}»: <b>${fmtUntil(nextUp.daysUntil)}</b></span>` : '')}
+        </div>
+        <div class="cal-daily">
+          <span>Подарок дня: <b>${dailyGot ? 'получен ✓' : 'ждёт'}</b></span>
+          <span>Стрик: <b>${streak} дн.</b></span>
+          <span>Забота: <b>${care}/${DATA.GROW.cap}</b></span>
+        </div>
+      </div>
+      <div class="cal-box notch">
+        <div class="cal-head">
+          <button class="btn sm cal-nav" id="cal-prev" aria-label="Предыдущий месяц" type="button">‹</button>
+          <div class="cal-m">${MONTHS[m]} ${y}<span>${mSeason}</span></div>
+          ${isCurMonth ? '' : '<button class="btn sm cal-go" id="cal-now" type="button">Сегодня</button>'}
+          <button class="btn sm cal-nav" id="cal-next" aria-label="Следующий месяц" type="button">›</button>
+        </div>
+        <div class="cal-grid cal-wds">${WDAYS_SHORT.map((w) => `<div class="cal-wd">${w}</div>`).join('')}</div>
+        <div class="cal-grid">${cells}</div>
+        <div class="cal-day-info">${selText}</div>
+        <div class="cal-leg"><span><i class="cal-dot past"></i>Прошло</span><span><i class="cal-dot now"></i>Сейчас</span><span><i class="cal-dot next"></i>Скоро</span></div>
+      </div>
+      ${sc.active.length ? `<div class="cal-sec">Сейчас идёт</div><div class="list">${sc.active.map((e) => card(e, e.preview ? 'просмотр' : (e.daysLeft > 0 ? `ещё ${e.daysLeft} дн.` : 'последний день'), 'cur done')).join('')}</div>` : ''}
+      ${sc.upcoming.length ? `<div class="cal-sec">Будут скоро</div><div class="list">${sc.upcoming.map((e) => card(e, fmtUntil(e.daysUntil))).join('')}</div>` : ''}
+      ${sc.past.length ? `<div class="cal-sec">Прошедшие</div><div class="list">${sc.past.map((e) => card(e, 'прошло', 'cal-past')).join('')}</div>` : ''}
+    `;
+  }
+  function calendarBind(body, state, onChange) {
+    const p = body.querySelector('#cal-prev'), n = body.querySelector('#cal-next'), nowB = body.querySelector('#cal-now');
+    if (p) p.onclick = () => { AUDIO.play('tab'); state.m--; if (state.m < 0) { state.m = 11; state.y--; } state.sel = 1; onChange(); };
+    if (n) n.onclick = () => { AUDIO.play('tab'); state.m++; if (state.m > 11) { state.m = 0; state.y++; } state.sel = 1; onChange(); };
+    if (nowB) nowB.onclick = () => { AUDIO.play('tab'); const d = new Date(); state.y = d.getFullYear(); state.m = d.getMonth(); state.sel = d.getDate(); onChange(); };
+    body.querySelectorAll('.cal-d[data-day]').forEach((b) => {
+      b.onclick = () => { AUDIO.play('click'); state.sel = +b.dataset.day; onChange(); };
+    });
+  }
+  return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, schedule, dayEvents, calendarHtml, calendarBind, info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
 })();

@@ -808,7 +808,7 @@ const HOME = (() => {
   // Round 14b #8: the wooden step stool — 'home' (by the sofa) | 'held' (in his paws) | 'placed' (at the counter, he stands on it to cook)
   // Round 15b #4: the zal radiator knob is high up — he climbs onto the bed's corner: floor in front of the footboard → bed rail → the footboard post; knob = where his paw goes
   const HOP_T = 0.42, KNOB_BED = { foot: [86, 246], hops: [[82, 213], [93, 176]], knob: [112, 161] };
-  let stool = 'home', bathStool = 'home'; const STOOL_TOP = 24, BATH_STOOL_TOP = 21;
+  let stool = 'home', bathStool = 'home'; const STOOL_TOP = 24, BATH_STOOL_TOP = 27;
   let sneaking = false; const sneak = (on) => { sneaking = !!on; }; // Round 15b #3: the heist with Жучок — on tiptoe, paws up, looking around
   let chairDx = 0, chairMv = false; const CHAIR_DX = 9; // the kitchen chair by the fridge: pulled aside while he squeezes past the table
   const TRIPS = {
@@ -924,7 +924,7 @@ const HOME = (() => {
       const isWash = con === 'wash';
       bathStool = 'home'; trip.bStool = true; trip.climb = true; trip.mode = isWash ? 'wash' : 'paws';
       trip.cy = at[1] - BATH_STOOL_TOP; trip.sAt = st ? [st[0] + st[2] / 2, st[1] + st[3]] : [120, 236]; trip.sk = 0;
-      trip.D = Object.assign({}, D, { path: [[120, 238], [at[0], at[1] + 5]], dur: isWash ? 0.3 : 2.3, wait: isWash, hold: isWash ? () => !!GAGS.view().sinkWash : null, lead: 0.38 });
+      trip.D = Object.assign({}, D, { path: [[120, 238], [at[0], at[1] + 5]], dur: isWash ? 0.5 : 2.5, wait: isWash, hold: isWash ? () => !!GAGS.view().sinkWash : null, lead: 0.38 });
       trip.path = trip.D.path.map((q) => q.slice());
     }
     if (kind === 'fridge' && GAME.little()) { // too small for the shelves: climbs onto the chair in front of the fridge
@@ -1216,12 +1216,13 @@ const HOME = (() => {
     P.r(x + 2, y + 22, 16, 1, D); // the brace
     P.r(x, y, 20, 2, L); P.r(x, y + 2, 20, 3, W); P.r(x, y + 5, 20, 1, D); P.r(x + 7, y + 3, 6, 1, DD); P.p(x, y, W); P.p(x + 19, y, W); // the top, the hand hole
   }
-  function bathStoolArt(P, cx, by) { // compact taller bathroom step-stool: white molded body, teal non-slip pad, two rungs, chrome legs
-    const x = Math.round(cx) - 9, y = Math.round(by) - 23, WH = '#f4f4f2', SH = '#d6d8dc', CH = '#9aa2ac', PAD = '#6d869e', PAD_L = '#96b2cc';
-    for (let j = 5; j < 23; j++) { const o = j >= 14 ? 1 : 0; P.r(x + 3 + o, y + j, 2, 1, CH); P.r(x + 13 - o, y + j, 2, 1, CH); }
-    for (let j = 4; j < 23; j++) { const o = j >= 14 ? 1 : 0; P.r(x + 1 - o, y + j, 2, 1, WH); P.r(x + 15 + o, y + j, 2, 1, SH); }
-    P.r(x + 2, y + 12, 14, 2, WH); P.r(x + 2, y + 14, 14, 1, CH);
-    P.r(x + 2, y + 19, 14, 1, CH);
+  function bathStoolArt(P, cx, by) { // taller 2-step bathroom step-stool (29px): white molded body, teal non-slip pad, two rungs, chrome legs
+    const x = Math.round(cx) - 9, y = Math.round(by) - 29, WH = '#f4f4f2', SH = '#d6d8dc', CH = '#9aa2ac', PAD = '#6d869e', PAD_L = '#96b2cc';
+    for (let j = 5; j < 29; j++) { const o = j >= 18 ? 1 : 0; P.r(x + 3 + o, y + j, 2, 1, CH); P.r(x + 13 - o, y + j, 2, 1, CH); }
+    for (let j = 4; j < 29; j++) { const o = j >= 18 ? 1 : 0; P.r(x + 1 - o, y + j, 2, 1, WH); P.r(x + 15 + o, y + j, 2, 1, SH); }
+    P.r(x + 2, y + 11, 14, 2, WH); P.r(x + 2, y + 13, 14, 1, CH);
+    P.r(x + 2, y + 20, 14, 2, WH); P.r(x + 2, y + 22, 14, 1, CH);
+    P.r(x + 1, y + 25, 16, 1, CH);
     P.r(x, y + 1, 18, 3, WH); P.r(x, y + 4, 18, 1, SH);
     P.r(x + 2, y, 14, 2, PAD); P.r(x + 3, y, 12, 1, PAD_L);
     for (let px = x + 4; px <= x + 13; px += 3) P.p(px, y + 1, '#587088');
@@ -1230,7 +1231,7 @@ const HOME = (() => {
     if (state === 'home') return homePt;
     if (state === 'placed') return atPt || null;
     const tr = trip, k = tr && (tr.stool || tr.bStool) ? tr.sk : 1, from = tr && tr.sAt ? tr.sAt : [mk.x, mk.y], sp2 = mk.sp, hy = mk.y + mk.jy + (sp2 && sp2.handR ? sp2.handR.y : -20);
-    const top = Math.min(hy - 5, mk.y + mk.jy - (isBath ? 22 : 30)), e = k * k * (3 - 2 * k);
+    const top = Math.min(hy - 5, mk.y + mk.jy - (isBath ? 27 : 30)), e = k * k * (3 - 2 * k);
     return [from[0] + (mk.x - from[0]) * e, from[1] + (top + hPx - from[1]) * e];
   }
   function drawStool(c, front) { // front: after him (in his paws, or he stands behind it)
@@ -1241,7 +1242,7 @@ const HOME = (() => {
       if (stool !== 'held') P.shadow(q[0], q[1], 12, 2, 0.25); stoolArt(P, q[0], q[1]);
     } else if (room === 'bath') {
       const sp = ROOMS.spots('bath', S().home.items) || {}, st = sp.bathStool, at = sp.bathStoolAt; if (!st) return;
-      const q = stoolPosFor(bathStool, [st[0] + st[2] / 2, st[1] + st[3]], at && [at[0], at[1]], 23, true); if (!q) return;
+      const q = stoolPosFor(bathStool, [st[0] + st[2] / 2, st[1] + st[3]], at && [at[0], at[1]], 29, true); if (!q) return;
       const isFront = bathStool === 'held' || (bathStool === 'home' && mk.y < q[1]); if (isFront !== front) return;
       if (bathStool !== 'held') P.shadow(q[0], q[1], 10, 2, 0.24); bathStoolArt(P, q[0], q[1]);
     }
@@ -1274,13 +1275,19 @@ const HOME = (() => {
     if (tr.kind === 'guitar') { guitarTick(tr, dt); return; }
     if (tr.kind === 'wash') return;
     if (tr.kind === 'sink') {
-      if (tr.ph === 'do' && tr.mode === 'paws') {
-        tr.fxT -= dt; tr.sndT -= dt;
-        if (tr.sndT <= 0) { tr.sndT = 0.45; AUDIO.play('scrub'); }
-        if (tr.fxT <= 0) {
-          tr.fxT = 0.26;
-          fx.spawn('bubble', 152 + rnd(-6, 6), 165, { r: Math.floor(rnd(0, 2)), vy: rnd(-18, -9), vx: rnd(-6, 6), wob: 3, life: 0.8 });
-          fx.spawn('drop', 152 + rnd(-5, 5), 167, { vx: rnd(-12, 12), vy: rnd(-16, -6), g: 200, life: 0.4, c: '#c8ecff' });
+      if (tr.ph === 'do') {
+        if (!tr.tapOn && tr.t >= 0.22) {
+          tr.tapOn = true;
+          if (typeof GAGS !== 'undefined' && GAGS.sinkTurnOn) GAGS.sinkTurnOn(tr.mode);
+        }
+        if (tr.tapOn && tr.mode === 'paws') {
+          tr.fxT -= dt; tr.sndT -= dt;
+          if (tr.sndT <= 0) { tr.sndT = 0.45; AUDIO.play('scrub'); }
+          if (tr.fxT <= 0) {
+            tr.fxT = 0.26;
+            fx.spawn('bubble', 152 + rnd(-6, 6), 165, { r: Math.floor(rnd(0, 2)), vy: rnd(-18, -9), vx: rnd(-6, 6), wob: 3, life: 0.8 });
+            fx.spawn('drop', 152 + rnd(-5, 5), 167, { vx: rnd(-12, 12), vy: rnd(-16, -6), g: 200, life: 0.4, c: '#c8ecff' });
+          }
         }
       }
       return;
@@ -1318,9 +1325,16 @@ const HOME = (() => {
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
       if (ph === 'back' && tr.t < tr.D.lead) { back(); p.legs = tr.t >= tr.D.lead * 0.4 ? 'tuck' : 'stand'; return; }
       back(); p.legs = 'stand'; if (ph === 'back') return;
+      const sc = p.s || 1;
+      if (!tr.tapOn) {
+        p.bob = 0;
+        p.armL = [(143 - mk.x) / sc, Math.max(-68, (170 - mk.y) / sc)];
+        p.armR = [(161 - mk.x) / sc, Math.max(-72, (164 - mk.y) / sc)];
+        return;
+      }
       const fast = tr.mode === 'wash' ? 9 : 6, b = Math.floor(tr.t * fast) % 2; p.bob = b;
-      p.armL = b ? [-16, -54] : [-13, -62];
-      p.armR = b ? [18, -62] : [15, -54];
+      p.armL = [(145 + (b ? -1 : 2) - mk.x) / sc, Math.max(-68, (168 + (b ? 2 : -2) - mk.y) / sc)];
+      p.armR = [(158 + (b ? 2 : -1) - mk.x) / sc, Math.max(-68, (168 + (b ? -2 : 2) - mk.y) / sc)];
       return;
     }
     if (tr.kind === 'rack') { rackPose(p, tr); return; }

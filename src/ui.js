@@ -323,12 +323,16 @@ const UI = (() => {
       const w = g.dev === 'phone' ? 'phone' : DATA.CONSOLES.includes(g.dev) ? 'tv' : 'pc'; click(); closeSheet();
       if (w === 'pc' && gamesDev !== 'pc') { HOME.toPc(); return; } if (w === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev); return; } MINI.intro(g.id); };
   }
-  // ---- growth & daily tasks ----
+  // ---- growth, daily tasks & events calendar ----
+  let calYM = null;
   function openGrow(tab) {
-    const tabs = [{ id: 'tasks', name: 'Задания дня', icon: I('tasks') }, { id: 'grow', name: 'Рост', icon: I('sprout') }];
-    openSheet('grow', 'Рост', tabs, tab || 'tasks', (t) => {
+    const now = new Date();
+    calYM = { y: now.getFullYear(), m: now.getMonth(), sel: now.getDate() };
+    const initTab = tab === 'daily' ? 'tasks' : tab === 'stages' ? 'grow' : (tab || 'tasks');
+    const tabs = [{ id: 'tasks', name: 'Задания дня', icon: I('tasks') }, { id: 'grow', name: 'Рост', icon: I('sprout') }, { id: 'cal', name: 'Календарь', icon: I('calendar') }];
+    openSheet('grow', 'Рост и события', tabs, initTab, (t) => {
       const body = $('#sh-body'), s = S(), G = s.grow; GAME.dayRoll();
-      if (t === 'tasks') {
+      if (t === 'tasks' || t === 'daily') {
         const T = GAME.tasksRoll(), all = T.list.every((x) => x.done);
         const today = Math.floor(G.today), dm = DATA.GROW.dayMin;
         body.innerHTML = `<div class="li notch gtoday">${im(I('sprout'), 'px ic')}<div class="tx"><div class="t1">Забота сегодня: ${today}/${DATA.GROW.cap}</div><div class="t2">${today >= dm ? 'День заботы засчитан ✓' : `Ещё ${dm - today} — и день засчитается`}</div><div class="pbar"><i style="width:${Math.min(100, today / DATA.GROW.cap * 100).toFixed(0)}%"></i></div></div></div>
@@ -337,16 +341,21 @@ const UI = (() => {
           <div class="hint">Новые задания каждый день. Забота растит ${esc(s.name)}: корми, купай, укладывай спать, играй, гладь и исполняй желания.</div>`;
         body.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const D = GAME.claimTask(+b.dataset.i); if (!D) { AUDIO.play('nope'); return; } AUDIO.play('coin'); toast(`Задание выполнено! +${D.coins}`, I('coin'), 'gold'); rerender(); refresh(); });
         const bb = body.querySelector('[data-b]'); if (bb) bb.onclick = () => { const r = GAME.claimBonus(); if (!r) { AUDIO.play('nope'); return; } AUDIO.play('star'); HOME.celebrate(); toast(`Сундучок: +${r.coins} и ${DATA.FOODS[r.food].name.toLowerCase()}`, F(r.food), 'gold'); rerender(); refresh(); };
+      } else if (t === 'cal') {
+        body.innerHTML = SEASONS.calendarHtml(im, calYM.y, calYM.m, calYM.sel);
+        SEASONS.calendarBind(body, calYM, rerender);
       } else {
         const A = GAME.ageDef(), nx = GAME.nextAge(); const pc = (a, b) => Math.max(0, Math.min(100, a / b * 100)).toFixed(0);
         body.innerHTML = `<div class="gtop">${im(HOME.portrait(), 'px gport')}<div class="tx"><div class="t1">${A.name}</div>
             ${nx ? `<div class="t2">Очки заботы: ${Math.floor(G.pts)} / ${nx.pts}</div><div class="pbar"><i style="width:${pc(G.pts, nx.pts)}%"></i></div><div class="t2">Дни заботы: ${G.days} / ${nx.days}</div><div class="pbar"><i style="width:${pc(G.days, nx.days)}%"></i></div><div class="t2">Дальше: ${nx.name}</div>` : `<div class="t2">Высший этап! Очки заботы: ${Math.floor(G.pts)} · дней заботы: ${G.days}</div>`}</div></div>
           <div class="hint" style="text-align:left">До ${DATA.GROW.cap} очков заботы в день, день засчитывается с ${DATA.GROW.dayMin}. Чтобы вырасти, нужны и очки, и дни — заходи каждый день!</div>
           <div class="list">${DATA.AGES.map((a, i) => { const u = DATA.unlocks(i); return `<div class="li notch ${i <= G.stage ? 'done' : ''} ${i === G.stage ? 'cur' : ''}">${im(HOME.portrait(i), 'px ic')}<div class="tx"><div class="t1">${a.name}${i === G.stage ? ' · сейчас' : ''}</div><div class="t2">${i ? a.pts + ' очков · ' + a.days + ' дн. заботы' : 'С рождения'}${i && u.length ? '<br>Открывает: ' + u.join(', ') : ''}</div></div></div>`; }).join('')}</div>${SEASONS.sheet(im)}`;
+        const gc = $('#go-cal', body); if (gc) gc.onclick = () => { AUDIO.play('tab'); const tb = sheet.querySelector('.tab[data-t="cal"]'); if (tb) tb.click(); };
       }
       body.querySelectorAll('.t2 img').forEach((i) => { i.style.width = U(7); i.style.height = U(7); i.style.verticalAlign = 'middle'; });
     });
   }
+  const openCalendar = () => openGrow('cal');
   function growUp(stage) {
     const s = S(), A = DATA.AGES[stage]; if (!A) return; const u = DATA.unlocks(stage);
     modal(`<h2>${esc(s.name)} ${A.legend ? 'стал Легендой!' : 'подрос!'}</h2><img class="px hero" src="${HOME.portrait()}" alt=""><p>Теперь он — <b>${A.name}</b></p><div class="big">${im(I('coin'))}+25</div>
@@ -443,13 +452,13 @@ const UI = (() => {
       <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
       <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
       <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button></div>
-      <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button></div>
+      <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button><button class="btn" id="t-cal">Календарь</button></div>
       <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn" id="t-exp">Получить код</button><button class="btn" id="t-imp">Ввести код</button></div>
       <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 86 · iPhone 17, сезоны, озвучка, образы и IndexedDB</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 87 · Озвучка без взрывных, стирка в раковине и календарь событий</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -468,6 +477,7 @@ const UI = (() => {
     };
     $('#t-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
     $('#t-prof', w).onclick = () => { click(); closeModal(w); openProfile(); };
+    $('#t-cal', w).onclick = () => { click(); closeModal(w); openCalendar(); };
     $('#t-exp', w).onclick = () => { click(); closeModal(w); exportSave(); };
     $('#t-imp', w).onclick = () => { click(); closeModal(w); importSave(); };
     const ag = $('#t-again', w); if (ag) ag.onclick = () => { click(); GAME.reset(); location.reload(); }; // Round 23: the test build — the gift box and her party again (its own save)
@@ -534,5 +544,5 @@ const UI = (() => {
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

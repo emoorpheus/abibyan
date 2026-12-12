@@ -355,25 +355,37 @@ const GAGS = (() => {
 
   function sinkTap(sp, it) {
     if (!it.washer && sinkWash) { sfx('boop'); line('g_sinkWashBusy'); return; }
-    if (HOME.trip && HOME.trip.kind === 'sink' && HOME.trip.ph !== 'back') { sfx('boop'); return; }
+    if (HOME.trip && HOME.trip.kind === 'sink' && (HOME.trip.ph !== 'back' || HOME.trip.t < ((HOME.trip.D && HOME.trip.D.lead) || 0.4))) { sfx('boop'); return; }
     const dirty = !it.washer && GAME.dirtyClothes ? GAME.dirtyClothes() : [];
     if (dirty.length > 0) {
       const { cols, shapes } = washItems(dirty);
-      sinkWash = { ph: 'wash', t: 0, sudsT: 0, scrubT: 0, thrown: 0, dirty, cols, shapes };
-      play('tap', SWP.wash + SWP.rinse + 0.2); sfx('faucet');
+      sinkWash = { ph: 'wait', t: 0, sudsT: 0, scrubT: 0, thrown: 0, dirty, cols, shapes };
       if (!zzz() && HOME.tripStart) HOME.tripStart('sink', 'wash', true);
+      else sinkTurnOn('wash');
       later(0.25, () => line('g_sinkWash', 'happy'));
       return;
     }
-    play('tap', 3.4); sfx('faucet');
-    if (!zzz()) { if (HOME.tripStart) HOME.tripStart('sink', 'paws', true); GAME.stat('clean', 1); }
+    if (!zzz() && HOME.tripStart) HOME.tripStart('sink', 'paws', true);
+    else { play('tap', 3.4); sfx('faucet'); GAME.stat('clean', 1); }
     later(0.3, () => line('g_paws', 'happy'));
   }
+  function sinkTurnOn(mode) {
+    if (!here('bath')) return;
+    sfx('switch'); sfx('faucet');
+    if (mode === 'wash') {
+      if (sinkWash && sinkWash.ph === 'wait') { sinkWash.ph = 'wash'; sinkWash.t = 0; }
+      play('tap', SWP.wash + SWP.rinse + 0.25);
+    } else {
+      play('tap', 2.4);
+      GAME.stat('clean', 1);
+    }
+  }
   function sinkWashTick(dt) {
-    const sw = sinkWash; if (!sw) return; sw.t += dt; const k = Math.min(1, sw.t / SWP[sw.ph]), inB = here('bath');
+    const sw = sinkWash; if (!sw) return; sw.t += dt;
+    if (sw.ph === 'wait') { if (sw.t > 8) sinkWash = null; return; }
+    const k = Math.min(1, sw.t / SWP[sw.ph]), inB = here('bath');
     if (sw.ph === 'wash') {
-      const tr = HOME.trip;
-      if (inB && sw.thrown < 3 && (!tr || tr.kind !== 'sink' || tr.ph === 'do' || sw.t >= 0.7) && sw.t >= 0.3 + sw.thrown * 0.16) {
+      if (inB && sw.thrown < 3 && sw.t >= 0.08 + sw.thrown * 0.16) {
         const i = sw.thrown++, [c, d] = sw.cols[i % sw.cols.length], shape = sw.shapes[i % sw.shapes.length];
         const mk = HOME.mk, s = ag(), x0 = mk.x, y0 = mk.y - 36 * s, T = 0.24, tx = 152 + rnd(-4, 4), ty = 168;
         fxs('cloth', x0, y0, { c, d, shape, vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * 260 * T * T) / T, g: 260, life: T });
@@ -400,7 +412,7 @@ const GAGS = (() => {
     UI.toast('Вещи постираны в раковине!', UI.I('clean'), 'gold');
     later(0.35, () => line('g_sinkDone', 'happy'));
   }
-  function sinkWashView() { const sw = sinkWash; if (!sw) return null; return { ph: sw.ph, k: Math.min(1, sw.t / SWP[sw.ph]), cols: sw.cols }; }
+  function sinkWashView() { const sw = sinkWash; if (!sw) return null; return { ph: sw.ph, k: sw.ph === 'wait' ? 0 : Math.min(1, sw.t / SWP[sw.ph]), cols: sw.cols }; }
 
   // ================= the doorbell & the parcel =================
   let parcel = null, frontWant = 0;
@@ -674,7 +686,7 @@ const GAGS = (() => {
     if (WIN[from] && WIN[from].want === 1) WIN[from].said = false;
     if (from === 'kitchen' && cook) cookEnd(false);
     if (from === 'zal' && pig) pig = null; if (from === 'hall') { moth = null; if (parcel && parcel.st !== 'wait') parcel = null; frontWant = 0; if (vac) { vac = null; AUDIO.stop('vacuum'); } } if (from === 'balcony') fly = null;
-    AUDIO.stop('fry'); AUDIO.stop('gondola'); if (from === 'bath') { AUDIO.stop('wash'); AUDIO.stop('spin'); sinkWash = null; V.sinkWash = null; } // the machine keeps going, quietly
+    AUDIO.stop('fry'); AUDIO.stop('gondola'); if (from === 'bath') { AUDIO.stop('wash'); AUDIO.stop('spin'); sinkWash = null; V.sinkWash = null; delete anim.tap; V.tap = 0; } // the machine keeps going, quietly
     for (const id of ['stars', 'cab', 'drawer', 'tap', 'aid', 'frog', 'cat', 'chair', 'ham', 'desk', 'clock', 'gondola', 'wink', 'fig', 'router', 'linux', 'mask', 'fmouse']) delete anim[id];
   }
   function draw(c, P, layer) {
@@ -695,7 +707,7 @@ const GAGS = (() => {
   function cookPose() { return cook ? cook.ph : null; }
   function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
-  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, washTap, mothTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
+  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
     _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
       curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },

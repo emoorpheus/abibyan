@@ -589,7 +589,7 @@ function startServer() {
     return out;
   });
   const minPawY = Math.min(...pawTimeline.map((x) => x.mkY));
-  const sawOnStoolPaws = pawTimeline.some((x) => x.trip === 'sink' && x.ph === 'do' && x.mkY <= 222);
+  const sawOnStoolPaws = pawTimeline.some((x) => x.trip === 'sink' && x.ph === 'do' && x.mkY <= 208);
   console.log('Bath paws stool timeline minY:', minPawY, 'sawOnStool:', sawOnStoolPaws);
   assert(sawOnStoolPaws, 'Monkey must climb onto bath stool at sink while washing paws (minY=' + minPawY + ')');
   assert.strictEqual(pawTimeline[pawTimeline.length - 1].bathStool, 'home', 'Bath stool returns home after paws wash');
@@ -612,16 +612,16 @@ function startServer() {
     const fx = sp.faucet[0] + sp.faucet[2] / 2, fy = sp.faucet[1] + sp.faucet[3] / 2 + HOME.topY() - HOME.camY;
     HOME.down(fx, fy); HOME.up(fx, fy);
   });
-  await page.evaluate(() => { for (let i = 0; i < 22; i++) window.advanceTime(100); });
+  await page.evaluate(() => { for (let i = 0; i < 28; i++) window.advanceTime(100); });
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_stool_wash.png') });
   const sinkWashRes = await page.evaluate(() => {
     const { HOME, GAME, GAGS } = window.__game;
     const mid = { mkY: Math.round(HOME.mk.y), trip: HOME.trip && HOME.trip.kind, ph: HOME.trip && HOME.trip.ph, stool: HOME.things().bathStool, sinkWash: GAGS.info().sinkWash };
-    for (let i = 0; i < 65 && (GAGS.info().sinkWash || HOME.trip); i++) window.advanceTime(100);
+    for (let i = 0; i < 105 && (GAGS.info().sinkWash || HOME.trip); i++) window.advanceTime(100);
     return { mid, dirtyAfter: GAME.dirtyClothes().length, stoolEnd: HOME.things().bathStool };
   });
   console.log('Bath sink wash on stool:', JSON.stringify(sinkWashRes));
-  assert(sinkWashRes.mid.trip === 'sink' && sinkWashRes.mid.mkY <= 222 && sinkWashRes.mid.sinkWash, 'Monkey stands on bath stool while sinkWash is active: ' + JSON.stringify(sinkWashRes.mid));
+  assert(sinkWashRes.mid.trip === 'sink' && sinkWashRes.mid.mkY <= 208 && sinkWashRes.mid.sinkWash, 'Monkey stands on bath stool while sinkWash is active: ' + JSON.stringify(sinkWashRes.mid));
   assert.strictEqual(sinkWashRes.dirtyAfter, 0, 'Sink wash on stool must clean clothes');
   assert.strictEqual(sinkWashRes.stoolEnd, 'home', 'Bath stool returns home after sink wash');
 

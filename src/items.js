@@ -200,6 +200,17 @@ const ART = (() => {
     }),
     drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 11, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 10; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
     barbell: () => SP(12, 12, (a) => { a.tube([[0.5, 6, 0.6], [11.5, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.2, 2, 3.6, 10, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.4, 2, 10.8, 10, 1, IT, a.mat('plate', '#3b3742')); }, null),
+    calendar: () => SP(12, 12, (a) => {
+      a.rbox(1, 2.2, 11, 11.4, 1, IT, a.mat('calP', '#fff9ee'));
+      a.box(1, 2.2, 11, 4.8, IT, a.mat('calR', '#e8504a'));
+      a.box(3, 0.6, 4.4, 2.8, IT, a.mat('calM', '#5d6470'));
+      a.box(7.6, 0.6, 9, 2.8, IT, a.mat('calM', '#5d6470'));
+    }, (d) => {
+      for (const y of [6, 8.5]) for (const x of [3, 5.5, 8]) {
+        const c = (x === 5.5 && y === 8.5) ? '#e8504a' : '#7a6874';
+        d.px(Math.round(x), Math.round(y), c);
+      }
+    }),
     note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#5d6470')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#5d6470')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#5d6470')); }),
   };
   function icon(id) { return get('i_' + id, ICON_ART[id] || ICON_ART.star); }

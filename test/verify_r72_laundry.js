@@ -239,12 +239,19 @@ function startServer() {
       const fx = sp.faucet[0] + sp.faucet[2] / 2, fy = sp.faucet[1] + sp.faucet[3] / 2 + HOME.topY() - HOME.camY;
       HOME.down(fx, fy); HOME.up(fx, fy);
       window.advanceTime(250);
+      const early = GAGS.info();
+      const earlyView = Object.assign({}, GAGS.view());
+      for (let i = 0; i < 40 && !(HOME.trip && HOME.trip.ph === 'do' && GAGS.view().tap > 0); i++) window.advanceTime(100);
       const mid = GAGS.info();
       const midView = Object.assign({}, GAGS.view());
-      for (let i = 0; i < 80 && GAGS.info().sinkWash; i++) window.advanceTime(100);
+      const midMkY = Math.round(HOME.mk.y);
+      for (let i = 0; i < 130 && (GAGS.info().sinkWash || HOME.trip); i++) window.advanceTime(100);
       return {
+        earlyTap: earlyView.tap || 0,
+        earlyPh: early.sinkWash && early.sinkWash.ph,
         started: !!mid.sinkWash,
         midLast: mid.last,
+        midMkY,
         tapWater: midView.tap,
         sinkWashView: midView.sinkWash,
         afterDirtTshirt: GAME.clothDirt('tshirt'),
@@ -255,7 +262,10 @@ function startServer() {
         bubble: UI.bubbleText
       };
     });
-    assert(res.started, 'Tapping sink/faucet without washer when dirty must start sinkWash');
+    assert.strictEqual(res.earlyTap, 0, 'Water must stay OFF while monkey fetches stool');
+    assert.strictEqual(res.earlyPh, 'wait', 'sinkWash must wait while monkey fetches stool');
+    assert(res.started && res.sinkWashView.ph === 'wash', 'Sink wash must become active once on stool at tap');
+    assert(res.midMkY <= 207, 'Monkey must stand on taller bathroom stool (mkY <= 207), got ' + res.midMkY);
     assert(res.tapWater > 0 && res.sinkWashView, 'Running tap water and soapy basin state must be active during sinkWash');
     assert.strictEqual(res.afterDirtTshirt, 0, 'Sink wash must clean tshirt');
     assert.strictEqual(res.afterDirtShorts, 0, 'Sink wash must clean shorts');
@@ -277,11 +287,17 @@ function startServer() {
       const fx = sp.faucet[0] + sp.faucet[2] / 2, fy = sp.faucet[1] + sp.faucet[3] / 2 + HOME.topY() - HOME.camY;
       HOME.down(fx, fy); HOME.up(fx, fy);
       window.advanceTime(350);
-      return { last: GAGS.info().last, sinkWash: GAGS.info().sinkWash, tap: GAGS.view().tap, bubble: UI.bubbleText };
+      const earlyTap = GAGS.view().tap || 0;
+      for (let i = 0; i < 40 && !(HOME.trip && HOME.trip.ph === 'do' && GAGS.view().tap > 0); i++) window.advanceTime(100);
+      window.advanceTime(100);
+      const res32 = { earlyTap, last: GAGS.info().last, sinkWash: GAGS.info().sinkWash, tap: GAGS.view().tap, bubble: UI.bubbleText };
+      for (let i = 0; i < 60 && HOME.trip; i++) window.advanceTime(100);
+      return res32;
     });
+    assert.strictEqual(res.earlyTap, 0, 'Faucet water must stay OFF while carrying stool for paws');
     assert.strictEqual(res.last, 'sink', 'Clean faucet tap must trigger classic sink gag, got ' + res.last);
     assert.strictEqual(res.sinkWash, null, 'Clean clothes should not start sinkWash');
-    assert(res.tap > 0, 'Faucet water must run on sink gag');
+    assert(res.tap > 0, 'Faucet water must run once monkey is on stool at the tap');
     return res;
   });
 

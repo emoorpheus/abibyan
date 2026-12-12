@@ -109,7 +109,7 @@ const AUDIO = (() => {
         flushWake();
       }
       if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
-      if (voxG) voxG.gain.value = st.sfx ? 0.65 : 0;
+      if (voxG) voxG.gain.value = st.sfx ? 0.85 : 0;
       if (musG) {
         const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
         try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
@@ -134,7 +134,7 @@ const AUDIO = (() => {
     master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
     sfxG = ac.createGain(); sfxG.gain.value = st.sfx ? 0.55 : 0; sfxG.connect(comp);
-    voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.65 : 0; voxG.connect(comp);
+    voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.85 : 0; voxG.connect(comp);
     voxIn = ac.createGain(); voxIn.gain.value = 1;
     let vn = voxIn;
     const vEq = (type, f, q, gain) => {
@@ -146,17 +146,16 @@ const AUDIO = (() => {
     };
     vEq('highpass', 220, 0.707);
     vEq('peaking', 380, 1.4, -3.5);
-    vEq('peaking', 2300, 1.35, 1.2);
     vEq('peaking', 4500, 1.15, -5.5);
     vEq('lowpass', 7200, 0.7);
     try {
       const vComp = ac.createDynamicsCompressor();
-      vComp.threshold.value = -20; vComp.knee.value = 8; vComp.ratio.value = 6;
-      vComp.attack.value = 0.002; vComp.release.value = 0.12;
+      vComp.threshold.value = -14; vComp.knee.value = 12; vComp.ratio.value = 3;
+      vComp.attack.value = 0.005; vComp.release.value = 0.14;
       vn.connect(vComp); vn = vComp;
       const vLim = ac.createDynamicsCompressor();
-      vLim.threshold.value = -4; vLim.knee.value = 0; vLim.ratio.value = 20;
-      vLim.attack.value = 0.001; vLim.release.value = 0.05;
+      vLim.threshold.value = -5; vLim.knee.value = 2; vLim.ratio.value = 12;
+      vLim.attack.value = 0.001; vLim.release.value = 0.06;
       vn.connect(vLim); vn = vLim;
     } catch (e) {}
     vn.connect(voxG);
@@ -557,54 +556,188 @@ const AUDIO = (() => {
     return p;
   }
   function prep(buf) {
-    const d = buf.getChannelData(0), sr = buf.sampleRate;
-    const w10 = Math.max(32, Math.round(sr * 0.01)), nf = Math.floor(d.length / w10);
-    if (nf >= 3) {
-      const r10 = new Float32Array(nf); let maxR = 0;
-      for (let k = 0; k < nf; k++) {
-        let q = 0; const a = k * w10, b = a + w10;
-        for (let i = a; i < b; i++) q += d[i] * d[i];
-        r10[k] = Math.sqrt(q / w10); if (r10[k] > maxR) maxR = r10[k];
+    const d = buf.getChannelData(0), sr = buf.sampleRate, len = d.length;
+    if (len < 64) return { buf, off: 0, env: new Float32Array([0]), gain: 1 };
+    // 0. DC offset removal + zero-phase 260 Hz HPF (removes plosive air-thumps / MP3 rumble below 570 Hz voice F0)
+    let mean = 0;
+    for (let i = 0; i < len; i++) mean += d[i];
+    mean /= len;
+    for (let i = 0; i < len; i++) d[i] -= mean;
+    const zLp = (arr, fc) => {
+      const a = Math.exp(-2 * Math.PI * fc / sr), out = new Float32Array(len);
+      let y = arr[0];
+      for (let i = 0; i < len; i++) { y = a * y + (1 - a) * arr[i]; out[i] = y; }
+      y = out[len - 1];
+      for (let i = len - 1; i >= 0; i--) { y = a * y + (1 - a) * out[i]; out[i] = y; }
+      return out;
+    };
+    const sub = zLp(d, 260);
+    for (let i = 0; i < len; i++) d[i] -= sub[i];
+
+    // 1. Zero-phase 2400 Hz split dynamic de-plosive / de-harsh (tames sharp п/т/к/ч/ш bursts without dulling vowels)
+    const hop = Math.max(16, Math.round(sr * 0.002)), win = hop * 2;
+    const nf = Math.max(1, Math.floor((len - win) / hop) + 1);
+    const minWin5 = (arr) => {
+      const out = new Float32Array(arr.length);
+      for (let k = 0; k < arr.length; k++) {
+        let m = arr[k];
+        for (let j = Math.max(0, k - 2); j <= Math.min(arr.length - 1, k + 2); j++) if (arr[j] < m) m = arr[j];
+        out[k] = m;
       }
-      const act = []; for (let k = 0; k < nf; k++) if (r10[k] > maxR * 0.12) act.push(r10[k]);
-      act.sort((a, b) => a - b);
-      const medR = act.length ? act[Math.floor(act.length / 2)] : 0;
-      if (medR > 1e-4) {
-        const thr = medR * 2.1;
-        let gr = new Float32Array(nf);
-        for (let k = 0; k < nf; k++) gr[k] = r10[k] > thr ? Math.pow(thr / r10[k], 0.78) : 1;
-        for (let pass = 0; pass < 2; pass++) {
-          const sm = new Float32Array(nf);
-          for (let k = 0; k < nf; k++) sm[k] = (gr[Math.max(0, k - 1)] + 2 * gr[k] + gr[Math.min(nf - 1, k + 1)]) * 0.25;
-          gr = sm;
+      return out;
+    };
+    const applyGain = (arr, gr, step) => {
+      const m = gr.length;
+      for (let k = 0; k < m; k++) {
+        const g0 = gr[k], g1 = gr[Math.min(m - 1, k + 1)], a = k * step, b = Math.min(len, a + step), L = b - a;
+        for (let i = 0; i < L; i++) arr[a + i] *= g0 + (g1 - g0) * (i / L);
+      }
+      const gLast = gr[m - 1];
+      for (let i = m * step; i < len; i++) arr[i] *= gLast;
+    };
+    if (nf >= 4) {
+      const lo = zLp(d, 2400), csLo = new Float64Array(len + 1), csHi = new Float64Array(len + 1);
+      for (let i = 0; i < len; i++) {
+        const l = lo[i], h = d[i] - l;
+        csLo[i + 1] = csLo[i] + l * l;
+        csHi[i + 1] = csHi[i] + h * h;
+      }
+      let gHi = new Float32Array(nf);
+      for (let k = 0; k < nf; k++) {
+        const a = k * hop, b = a + win;
+        const rLo = Math.sqrt(Math.max(0, csLo[b] - csLo[a]) / win);
+        const rHi = Math.sqrt(Math.max(0, csHi[b] - csHi[a]) / win);
+        const ceil = rLo * 0.52 + 0.032;
+        gHi[k] = rHi > ceil ? Math.pow(ceil / (rHi + 1e-12), 0.85) : 1;
+      }
+      gHi = minWin5(gHi);
+      const aHa = Math.exp(-1 / 2), aHr = Math.exp(-1 / 5);
+      for (let k = nf - 2; k >= 0; k--) if (gHi[k] > gHi[k + 1]) gHi[k] = Math.min(gHi[k], gHi[k + 1] * aHa + gHi[k] * (1 - aHa));
+      for (let k = 1; k < nf; k++) if (gHi[k] > gHi[k - 1]) gHi[k] = gHi[k - 1] * aHr + gHi[k] * (1 - aHr);
+      for (let k = 0; k < nf; k++) {
+        const g0 = gHi[k], g1 = gHi[Math.min(nf - 1, k + 1)], a = k * hop, b = Math.min(len, a + hop), L = b - a;
+        for (let i = 0; i < L; i++) {
+          const idx = a + i, l = lo[idx], gs = g0 + (g1 - g0) * (i / L);
+          d[idx] = l + (d[idx] - l) * gs;
         }
-        for (let k = 0; k < nf; k++) {
-          const g0 = gr[k], g1 = gr[Math.min(nf - 1, k + 1)], a = k * w10;
-          for (let i = 0; i < w10; i++) d[a + i] *= g0 + (g1 - g0) * (i / w10);
+      }
+      const gHLast = gHi[nf - 1];
+      for (let i = nf * hop; i < len; i++) { const l = lo[i]; d[i] = l + (d[i] - l) * gHLast; }
+    }
+
+    // 2. 4ms sliding-RMS syllabic leveller (2ms hop, lookahead min-hold)
+    const cs = new Float64Array(len + 1);
+    const calcR4 = () => {
+      cs[0] = 0;
+      for (let i = 0; i < len; i++) cs[i + 1] = cs[i] + d[i] * d[i];
+      const r4 = new Float32Array(nf); let maxR = 0;
+      for (let k = 0; k < nf; k++) {
+        const a = k * hop, v = Math.sqrt(Math.max(0, cs[a + win] - cs[a]) / win);
+        r4[k] = v; if (v > maxR) maxR = v;
+      }
+      return { r4, maxR };
+    };
+    if (nf >= 4) {
+      const { r4, maxR } = calcR4();
+      if (maxR > 1e-4) {
+        const act = [];
+        for (let k = 0; k < nf; k++) if (r4[k] > maxR * 0.18) act.push(r4[k]);
+        act.sort((a, b) => a - b);
+        const anch = act.length ? act[Math.floor(act.length * 0.6)] : maxR * 0.5;
+        if (anch > 1e-4) {
+          const thrHi = anch * 1.26, thrLo = anch * 0.72, floorLo = anch * 0.22;
+          const gr = new Float32Array(nf);
+          for (let k = 0; k < nf; k++) {
+            const v = r4[k];
+            if (v > thrHi) gr[k] = Math.pow(thrHi / (v + 1e-12), 0.92);
+            else if (v > floorLo && v < thrLo) gr[k] = Math.min(1.38, Math.pow(thrLo / (v + 1e-12), 0.35));
+            else gr[k] = 1;
+          }
+          const grMin = minWin5(gr);
+          for (let k = 0; k < nf; k++) if (grMin[k] < 1) gr[k] = grMin[k];
+          const aAtt = Math.exp(-1 / 2.2), aRel = Math.exp(-1 / 8);
+          for (let k = nf - 2; k >= 0; k--) if (gr[k] > gr[k + 1]) gr[k] = gr[k + 1] * aAtt + gr[k] * (1 - aAtt);
+          for (let k = 1; k < nf; k++) if (gr[k] > gr[k - 1]) gr[k] = gr[k - 1] * aRel + gr[k] * (1 - aRel);
+          applyGain(d, gr, hop);
         }
-        const gLast = gr[nf - 1];
-        for (let i = nf * w10; i < d.length; i++) d[i] *= gLast;
       }
     }
-    let mx = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > mx) mx = a; }
-    let medR2 = 0.14;
-    if (nf >= 3) {
-      const r2 = []; let maxR2 = 0;
-      for (let k = 0; k < nf; k++) {
-        let q = 0; const a = k * w10, b = a + w10;
-        for (let i = a; i < b; i++) q += d[i] * d[i];
-        const v = Math.sqrt(q / w10); r2.push(v); if (v > maxR2) maxR2 = v;
+
+    // 3. Body loudness normalization across all clips
+    let anch2 = 0.13;
+    if (nf >= 4) {
+      const { r4: r4_2, maxR: maxR2 } = calcR4();
+      if (maxR2 > 1e-4) {
+        const act2 = [];
+        for (let k = 0; k < nf; k++) if (r4_2[k] > maxR2 * 0.18) act2.push(r4_2[k]);
+        act2.sort((a, b) => a - b);
+        if (act2.length) anch2 = act2[Math.floor(act2.length * 0.6)];
       }
-      const act2 = r2.filter((v) => v > maxR2 * 0.12).sort((a, b) => a - b);
-      if (act2.length) medR2 = act2[Math.floor(act2.length / 2)];
     }
-    const gain = Math.min(mx > 1e-4 ? 0.78 / mx : 1.0, Math.max(0.75, Math.min(1.45, 0.14 / Math.max(0.03, medR2))));
-    let i0 = 0; const th = Math.max(0.003, mx * 0.02); while (i0 < d.length && Math.abs(d[i0]) < th) i0++;
-    const W = Math.round(sr * 0.025), n = Math.max(1, Math.ceil((d.length - i0) / W)), env = new Float32Array(n); let em = 1e-4;
-    for (let j = 0; j < n; j++) { let q = 0; const a = i0 + j * W, b = Math.min(d.length, a + W); for (let x = a; x < b; x++) q += d[x] * d[x]; env[j] = Math.sqrt(q / Math.max(1, b - a)); if (env[j] > em) em = env[j]; }
+    const normG = Math.min(2.4, Math.max(0.50, 0.130 / Math.max(0.030, anch2)));
+    for (let i = 0; i < len; i++) d[i] *= normG;
+
+    // 4. 1ms lookahead true-peak limiter + 5ms onset-jump guard (eliminates 1ms pops & sudden syllable blasts)
+    const h1 = Math.max(8, Math.round(sr * 0.001)), nf1 = Math.ceil(len / h1);
+    const p1 = new Float32Array(nf1);
+    for (let k = 0; k < nf1; k++) {
+      const a = k * h1, b = Math.min(len, a + h1); let pm = 0;
+      for (let i = a; i < b; i++) { const v = Math.abs(d[i]); if (v > pm) pm = v; }
+      p1[k] = pm;
+    }
+    const CEIL = 0.36, gp = new Float32Array(nf1);
+    for (let k = 0; k < nf1; k++) {
+      let pkLa = 0;
+      for (let j = Math.max(0, k - 3); j <= Math.min(nf1 - 1, k + 3); j++) if (p1[j] > pkLa) pkLa = p1[j];
+      gp[k] = pkLa > CEIL ? CEIL / (pkLa + 1e-12) : 1;
+    }
+    const w5 = Math.max(16, Math.round(sr * 0.005)), nf5 = Math.floor(len / w5);
+    if (nf5 >= 2) {
+      let prevR5 = 0;
+      for (let k = 0; k < nf5; k++) {
+        let q = 0; const a = k * w5, b = a + w5;
+        for (let i = a; i < b; i++) q += d[i] * d[i];
+        const r5 = Math.sqrt(q / w5);
+        if (k > 0 && r5 - prevR5 > 0.105 && r5 > 1e-4) {
+          const gSlope = (prevR5 + 0.105) / r5;
+          const k0 = Math.floor(a / h1), k1 = Math.min(nf1 - 1, Math.ceil(b / h1));
+          for (let j = k0; j <= k1; j++) if (gSlope < gp[j]) gp[j] = gSlope;
+        }
+        prevR5 = r5 * (gp[Math.min(nf1 - 1, Math.floor(a / h1))] || 1);
+      }
+    }
+    const aPa = Math.exp(-1 / 2.5), aPr = Math.exp(-1 / 12);
+    for (let k = nf1 - 2; k >= 0; k--) if (gp[k] > gp[k + 1]) gp[k] = Math.min(gp[k], gp[k + 1] * aPa + gp[k] * (1 - aPa));
+    for (let k = 1; k < nf1; k++) if (gp[k] > gp[k - 1]) gp[k] = gp[k - 1] * aPr + gp[k] * (1 - aPr);
+    applyGain(d, gp, h1);
+
+    // 5. Transparent tanh safety soft-clip above 0.355 (hard max < 0.39)
+    const lim = 0.355, head = 0.035;
+    for (let i = 0; i < len; i++) {
+      const av = Math.abs(d[i]);
+      if (av > lim) {
+        const th = Math.tanh((av - lim) / head);
+        d[i] = (d[i] < 0 ? -1 : 1) * (lim + head * th);
+      }
+    }
+
+    // 6. Clean cosine edge fades + onset & 25ms lip-sync envelope
+    let mx = 0;
+    for (let i = 0; i < len; i++) { const a = Math.abs(d[i]); if (a > mx) mx = a; }
+    let i0 = 0; const th = Math.max(0.0025, mx * 0.02);
+    while (i0 < len && Math.abs(d[i0]) < th) i0++;
+    const fIn = Math.min(Math.floor(len / 4), Math.round(sr * 0.006));
+    const fIn0 = Math.max(0, i0 - Math.round(sr * 0.004));
+    for (let i = 0; i < fIn0; i++) d[i] = 0;
+    for (let i = 0; i < fIn && fIn0 + i < len; i++) d[fIn0 + i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / Math.max(1, fIn));
+    const fOut = Math.min(Math.floor(len / 4), Math.round(sr * 0.008));
+    for (let i = 0; i < fOut; i++) d[len - 1 - i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / Math.max(1, fOut));
+
+    const W = Math.round(sr * 0.025), n = Math.max(1, Math.ceil((len - i0) / W)), env = new Float32Array(n); let em = 1e-4;
+    for (let j = 0; j < n; j++) { let q = 0; const a = i0 + j * W, b = Math.min(len, a + W); for (let x = a; x < b; x++) q += d[x] * d[x]; env[j] = Math.sqrt(q / Math.max(1, b - a)); if (env[j] > em) em = env[j]; }
     for (let j = 0; j < n; j++) env[j] = Math.min(1, env[j] / em * 1.3);
     const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.006));
-    return { buf, off: safeOff, env, gain };
+    return { buf, off: safeOff, env, gain: 1.0 };
   }
   // play a decoded clip at a pitch/speed rate (optional glide to rate*glide); returns wall-clock seconds
   function vsrc(c, when, rate, o = {}) {
@@ -615,7 +748,7 @@ const AUDIO = (() => {
       src.playbackRate.setValueAtTime(rate, tStart);
       if (gl !== 1) src.playbackRate.linearRampToValueAtTime(rate * gl, tEnd);
     } catch (e) { try { src.playbackRate.value = rate; } catch (e2) {} }
-    const g = ac.createGain(), v = 0.82 * (o.vol || 1) * (c.gain || 1), fa = Math.min(o.cut ? 0.02 : 0.01, wall / 3);
+    const g = ac.createGain(), v = 0.95 * (o.vol || 1) * (c.gain || 1), fa = Math.min(o.cut ? 0.02 : 0.01, wall / 3);
     const attackEnd = tStart + Math.min(0.012, wall * 0.28), fadeStart = Math.max(attackEnd, tEnd - fa);
     try {
       g.gain.setValueAtTime(0.0001, tStart);
@@ -649,8 +782,8 @@ const AUDIO = (() => {
     for (const x of SP.active.splice(0)) {
       try {
         if (x.g && ac) {
-          x.g.gain.cancelScheduledValues(t);
-          x.g.gain.setValueAtTime(Math.max(0.0001, x.g.gain.value), t);
+          if (x.g.gain.cancelAndHoldAtTime) x.g.gain.cancelAndHoldAtTime(t);
+          else { x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(Math.max(0.0001, x.g.gain.value), t); }
           x.g.gain.linearRampToValueAtTime(0.0001, t + 0.015);
           x.src.stop(t + 0.02);
         } else if (x.src) {
@@ -899,7 +1032,7 @@ const AUDIO = (() => {
     return { start() { if (!ac) return; if (timer) clearInterval(timer); next = ac.currentTime + 0.05; timer = setInterval(sched, 50); }, stop() { if (timer) clearInterval(timer); timer = null; }, running: () => !!timer, track, get id() { return cur; }, log };
   })();
   function track(id) { if (!ac && st.music) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
-  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.65 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
+  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.85 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
   let duckF = false, quietF = false;
   function duck(on) { duckF = !!on; if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + (on ? 0.08 : 0.3)); } catch (e) { musG.gain.value = v; } } }
   function quiet(on) { quietF = !!on; if (on) stop('hbd'); if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + 0.08); } catch (e) { musG.gain.value = v; } } }
@@ -914,5 +1047,5 @@ const AUDIO = (() => {
     level: () => 0,
     get active() { return false; }
   };
-  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckF, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT };
+  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckF, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
 })();
