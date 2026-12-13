@@ -225,7 +225,7 @@ const SEASONS = (() => {
       P.map(x - 10, y - 11 - j, PUMP.map((r) => r.replace(/./g, (c) => c + c)), { g: '#4a7a2a', o: '#e8781e', O: '#c05a14', y: glow }, 1);
       P.r(x - 7, y - 9 - j, 3, 1, '#f8a040'); P.r(x - 9, y - 7 - j, 1, 3, '#f8a040'); // shine
       if (fl > 0.8) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.1; P.circ(x, y - 6 - j, 11, '#ff9a30'); ctx.restore(); } // the candle inside
-      if (V.ghost >= 0) { const k = V.ghost / 1.8, gy = y - 16 - k * 34, gx = x + Math.sin(k * 9) * 4; ctx.globalAlpha = Math.max(0, 1 - k * 0.9); P.map(Math.round(gx - 5), Math.round(gy - 10), ['..wwwwww..', '.wwwwwwww.', 'wwkwwwkwww', 'wwkwwwkwww', 'wwwwwwwwww', 'wwwwkkwwww', 'wwwwkkwwww', 'wwwwwwwwww', 'ww.ww.ww.w', 'w...w...w.'], { w: '#f4f4ff', k: '#2a2040' }, 1); ctx.globalAlpha = 1; }
+      if (V.ghost >= 0) { const k = V.ghost / 1.8, gy = y - 16 - k * 34, gx = x + Math.sin(k * 9) * 4, hem = Math.floor(tt * 10) % 2; ctx.globalAlpha = Math.max(0, 1 - k * 0.9); P.map(Math.round(gx - 5), Math.round(gy - 10), ['..wwwwww..', '.wwwwwwww.', 'wwkwwwkwww', 'wwkwwwkwww', 'wwwwwwwwww', 'wwwwkkwwww', 'wwwwkkwwww', 'wwwwwwwwww', hem ? 'ww.ww.ww.w' : '.ww.ww.ww.', hem ? 'w...w...w.' : '..w...w...'], { w: '#f4f4ff', k: '#2a2040' }, 1); ctx.globalAlpha = 1; }
     } else if (id === 'newyear') {
       P.r(x - 4, y - 6, 9, 6, '#c8343a'); P.r(x - 4, y - 6, 9, 1, '#e8545a'); P.r(x - 4, y - 1, 9, 1, '#8a1e24'); P.r(x - 1, y - 8, 3, 2, '#6a3a20'); // pot + trunk
       for (const [b, top, bot] of [[8, -16, -8], [6, -21, -14], [4, -26, -19]]) for (let yy = top; yy <= bot; yy++) { const k = (yy - top) / (bot - top), hw = Math.round(1 + (b - 1) * k); P.r(x - hw, y + yy, hw * 2 + 1, 1, yy === bot ? '#1f6a30' : '#2e8a3e'); P.p(x - hw, y + yy, '#3fa44e'); P.p(x + hw, y + yy, '#1f6a30'); }
@@ -240,7 +240,7 @@ const SEASONS = (() => {
       const F = [[-4, -20, '#e84a5a', '#ff7a8a'], [0, -24, '#ff8cc0', '#ffc0dc'], [4, -19, '#ffd23a', '#fff07a']];
       F.forEach(([dx, dy, c, hl], i) => { const fx0 = Math.round(x + dx + sw * (i - 1)); P.line(x + dx * 0.4, y - 8, fx0, y + dy + 4, '#4caf50'); P.r(fx0 - 1, y + dy, 3, 4, c); P.p(fx0 - 2, y + dy, c); P.p(fx0 + 2, y + dy, c); P.p(fx0, y + dy, hl); });
       P.line(x - 2, y - 8, x - 6, y - 13, '#3f9a45'); P.p(x - 5, y - 12, '#4caf50'); P.line(x + 2, y - 8, x + 6, y - 12, '#3f9a45'); P.p(x + 5, y - 11, '#4caf50'); P.p(x - 4, y - 11, '#5cc060'); P.p(x + 4, y - 10, '#5cc060');
-      if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, bx = land ? x + 10 : k <= 0.7 ? x + 10 + (0.7 - k) * 60 : x + 10 - (k - 2.6) * 70, by = land ? y - 3 : y - 3 - (k <= 0.7 ? (0.7 - k) * 40 : (k - 2.6) * 50), hop = land && Math.floor(k * 6) % 3 === 0 ? 1 : 0, wg = !land && Math.floor(k * 12) % 2;
+      if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, uIn = Math.min(1, k / 0.7), uOut = Math.max(0, (k - 2.6) / 0.6), eIn = 1 - Math.pow(1 - uIn, 2), eOut = uOut * uOut, bx = land ? x + 10 : k <= 0.7 ? x + 52 - 42 * eIn : x + 10 - 44 * eOut, by = land ? y - 3 : k <= 0.7 ? y - 3 - 28 * (1 - eIn) - Math.sin(uIn * Math.PI) * 8 : y - 3 - 34 * eOut - Math.sin(uOut * Math.PI) * 6, hop = land && Math.floor(k * 6) % 3 === 0 ? 1 : 0, wg = !land && Math.floor(k * 14) % 2;
         P.ell(bx, by - hop - 2, 3, 2.2, '#5a8ad8'); P.r(bx - 1, by - hop - 1, 3, 1, '#ffd0a0'); P.p(bx - 3, by - hop - 3, '#3a6ab8'); P.p(bx - 3, by - hop - 4, '#1a1020'); P.p(bx - 4, by - hop - 3, '#f0a030'); P.p(bx + 3, by - hop - 2, '#3a6ab8'); P.p(bx + 1, by - hop - 4 - wg, '#3a6ab8'); }
     } else if (id === 'summer') {
       const sp = 9 + (V.fast > 0 ? 25 * (V.fast / 2.2) : 0), a0 = tt * sp, cx = x, cy = y - 15;
@@ -253,7 +253,7 @@ const SEASONS = (() => {
     } else if (id === 'bday') {
       P.r(x + 6, y - 7, 9, 7, '#ff6ab0'); P.r(x + 6, y - 7, 9, 1, '#ff9ad0'); P.r(x + 9, y - 7, 2, 7, '#ffd23a'); P.r(x + 6, y - 4, 9, 1, '#ffd23a'); P.p(x + 8, y - 9, '#ffd23a'); P.p(x + 11, y - 9, '#ffd23a'); P.p(x + 9, y - 8, '#ffd23a'); P.p(x + 10, y - 8, '#ffd23a'); // a present
       const B = [[-8, -36, '#ff4a5a', '#ff9aa4'], [0, -44, '#ffd23a', '#fff0a0'], [7, -34, '#4a9aff', '#a8d0ff']];
-      B.forEach(([dx, dy, c, hl], i) => { if (V.popped === i) return; const bx = x + dx + Math.sin(tt * 1.4 + i * 2) * 1.5, by = y + dy + Math.sin(tt * 1.9 + i) * 1.2; P.line(x - 2, y - 1, bx, by + 7, '#e8e4dc'); P.ell(bx, by, 5, 6, c); P.p(bx - 2, by - 3, hl); P.p(bx - 2, by - 2, hl); P.p(bx - 1, by - 3, hl); P.r(bx - 1, by + 6, 2, 1, c); });
+      B.forEach(([dx, dy, c, hl], i) => { if (V.popped === i) return; const recoil = V.popped >= 0 && V.popT > 3.5 ? Math.sin((4 - V.popT) * 28) * (i < V.popped ? -3 : 3) * ((V.popT - 3.5) / 0.5) : 0, bx = x + dx + recoil + Math.sin(tt * 1.4 + i * 2) * 1.5, by = y + dy + Math.sin(tt * 1.9 + i) * 1.2; P.line(x - 2, y - 1, bx, by + 7, '#e8e4dc'); P.ell(bx, by, 5, 6, c); P.p(bx - 2, by - 3, hl); P.p(bx - 2, by - 2, hl); P.p(bx - 1, by - 3, hl); P.r(bx - 1, by + 6, 2, 1, c); });
       P.r(x - 4, y - 2, 4, 2, '#d8d4cc'); // the weight the strings are tied to
     }
   }
@@ -280,7 +280,6 @@ const SEASONS = (() => {
   function sheet(im) { // «Сезонные события» on the growth tab
     const now = cur(), cal = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? ROOMS.calSeason() : 'summer';
     return `<div class="hint" style="text-align:left;margin-top:6px"><b>Время года и события</b> · сейчас по календарю: <b>${CAL_NAME[cal] || 'Лето'}</b>${now ? ` · событие: <b>${BY[now].name}</b>` : ''}. События идут по реальному календарю.</div>
-      <div style="margin:6px 0"><button class="btn sm b" id="go-cal" style="width:100%">📅 Открыть календарь событий</button></div>
       <div class="list">${LIST.map((e) => `<div class="li notch ${e.id === now ? 'cur done' : ''}"><img class="px ic" src="${thumb(e.id)}" alt=""><div class="tx"><div class="t1">${e.name}${e.id === now ? ' · сейчас' : ''} <span style="opacity:.65;font-weight:400">(${e.dates})</span></div><div class="t2">${e.what}</div></div></div>`).join('')}</div>`;
   }
   function fmtUntil(n) { return n === 0 ? 'сегодня' : n === 1 ? 'завтра' : `через ${n} дн.`; }

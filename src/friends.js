@@ -820,6 +820,58 @@ const FRIENDS = (() => {
   }
   // Round 17: the growth party — «Сюрприз!», a cake with the number candle of the stage, he blows it, the friends cheer, one gives the
   // stage gift (it flies to him in a box → puff → he wears it; one he has → 30 coins), cake for all, a countdown photo for the album
+  const HERO_PHOTO = [90, 278];
+  const PHOTO_SLOTS = {
+    default: { monty: [28, 258, 258], zhuk: [58, 262, 262], pusya: [150, 260, 260], mosq: [130, 178, 256] },
+    balcony: { monty: [48, 256, 256], zhuk: [124, 262, 262], pusya: [152, 260, 260], mosq: [134, 178, 256] },
+  };
+  function photoSlot(id, r) {
+    const table = PHOTO_SLOTS[r] || PHOTO_SLOTS.default;
+    return table[id] || PHOTO_SLOTS.default[id] || [140, 260, 260];
+  }
+  function stagePhoto() {
+    if (!party) return 0.1;
+    const r = party.room || HOME.room;
+    party.photoStage = true;
+    party.stageT = t;
+    if (HOME.stageHero) HOME.stageHero(HERO_PHOTO[0], HERO_PHOTO[1]);
+    for (const id of IDS) {
+      const f = F[id];
+      if (!f || f.room !== r) continue;
+      const sl = photoSlot(id, r);
+      f.gy = sl[2];
+      f.onFur = false;
+      if (Math.hypot(sl[0] - f.x, sl[1] - f.y) > 2) walkTo(f, sl[0], sl[1], FLY[id] ? 85 : 70, 0);
+      else { f.path = null; f.x = sl[0]; f.y = sl[1]; }
+      f.look = [Math.sign(HERO_PHOTO[0] - sl[0]) || 0, 0];
+      f.lookUntil = t + 5.5;
+    }
+    return 0.15;
+  }
+  function photoReady() {
+    if (!party) return true;
+    const r = party.room || HOME.room;
+    const heroOk = !HOME.walking && Math.hypot(HOME.mk.x - HERO_PHOTO[0], HOME.mk.y - HERO_PHOTO[1]) <= 4;
+    const frOk = IDS.every((id) => {
+      const f = F[id];
+      if (!f || f.room !== r) return true;
+      const sl = photoSlot(id, r);
+      return !f.path && Math.hypot(f.x - sl[0], f.y - sl[1]) <= 4;
+    });
+    if ((heroOk && frOk) || t - (party.stageT || t) >= 3.0) {
+      if (HOME.stageHero) { HOME.mk.x = HERO_PHOTO[0]; HOME.mk.y = HERO_PHOTO[1]; HOME.stageHero(HERO_PHOTO[0], HERO_PHOTO[1]); }
+      for (const id of IDS) {
+        const f = F[id];
+        if (!f || f.room !== r) continue;
+        const sl = photoSlot(id, r);
+        f.path = null; f.x = sl[0]; f.y = sl[1]; f.gy = sl[2]; f.bob = 0; f.onFur = false;
+        f.pose = 'happy'; f.poseUntil = t + 4.8;
+        f.look = [Math.sign(HERO_PHOTO[0] - sl[0]) || 0, 0]; f.lookUntil = t + 4.8;
+      }
+      return true;
+    }
+    return false;
+  }
   function growScript(st) {
     const GP = DATA.GPARTY, A = DATA.AGES[st] || DATA.AGES[0], ord = shuffle(IDS), giver = IDS[st % IDS.length], gid = DATA.GIFT(st);
     return [waitFor(arrived, 10), fl(ord[0], GP.surprise[ord[0]]), ['a', pick(GP.wow), 'happy'], phase('cake'),
@@ -837,9 +889,9 @@ const FRIENDS = (() => {
           HOME.face('happy', 'laugh', 1.6); scene && scene.q.unshift(['a', pick(r === 'cloth' ? GP.thanks : GP.coins), 'happy']); });
         return T + 0.5; },
       () => bite(ord[0]), () => bite(ord[1]), () => bite(ord[2]), () => bite(ord[3]), () => bite(null), ['a', pick(DATA.LINES.pYum), 'happy'], () => { party.cake = null; return 0.3; },
-      phase('photo'), ['a', pick(GP.photo), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
+      phase('photo'), stagePhoto, waitFor(photoReady, 3.5), ['a', pick(GP.photo), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); HOME.photo({ title: 'Праздник: ' + A.name, cap: S().name + ' и друзья', top, k: 'grow:' + st });
-        const ms = S().moments || (S().moments = {}); ms['grow:' + st] = 1; return 1.3; }, ['w', 0.3]];
+        const ms = S().moments || (S().moments = {}); ms['grow:' + st] = 1; later(0.9, () => { if (party) party.photoStage = false; }); return 1.3; }, ['w', 0.3]];
   }
   // Round 22: Дашулик's birthday (DATA.DASHA, dasha.js) — «Сюрприз!», the cake with her candles: she blows them out (the microphone or a
   // finger; the scene waits as long as it takes), cheers, the presents (coins + cakes in the fridge), cake for all, the photo, the hint
@@ -871,8 +923,8 @@ const FRIENDS = (() => {
       phase('gift'), fl(giver, DP.gift[giver]),
       () => bite(ord[0]), () => bite(ord[1]), () => bite(ord[2]), () => bite(ord[3]), () => bite(null),
       () => DASHA.gifts(F[giver]), ['a', pick(LN.dGifts), 'happy'], ['a', pick(LN.pYum), 'happy'],
-      phase('photo'), ['a', pick(LN.dPhoto), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
-      () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); DASHA.photo(top); return 1.3; }, ['w', 0.3]];
+      phase('photo'), stagePhoto, waitFor(photoReady, 3.5), ['a', pick(LN.dPhoto), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
+      () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); DASHA.photo(top); later(0.9, () => { if (party) party.photoStage = false; }); return 1.3; }, ['w', 0.3]];
     if (DASHA.heartsOn()) L.push(() => DASHA.secretsHint());
     L.push(() => { party.cake = null; DASHA.cakeOut(); return 0.4; }, phase('bye'), ['a', pick(LN.dBye), 'happy'], fl(ord[3], DP.bye[ord[3]]),
       () => { HOME.act('wave'); for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 1.2; } return 0.6; });
@@ -949,8 +1001,8 @@ const FRIENDS = (() => {
     cake: () => { const order = shuffle(IDS); return [() => { if (!party) return 0.1; party.cake = { x: 90, y: 306, lit: 1 }; AUDIO.play('pop'); for (let k = 0; k < 10; k++) HOME.fx.spawn('spark', 90 + rnd(-18, 18), 296 + rnd(-14, 6), { vy: -20, life: 0.7 }); return 0.9; },
       ['a', pick(DATA.LINES.pWish), 'happy'], () => { if (!party || !party.cake) return 0.2; party.cake.lit = 0; AUDIO.play('blow'); for (let k = 0; k < 6; k++) HOME.fx.spawn('puff', 82 + (k % 3) * 8, 280, { c: '#d8d8e0', r0: 1.5, r1: 4.5, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.75 }); later(0.5, () => AUDIO.play('cheer')); return 1.2; },
       ...order.flatMap((id) => [() => bite(id), fl(id, PT.cake[id])]), () => bite(null), ['a', pick(DATA.LINES.pYum), 'happy'], () => { if (party) party.cake = null; return 0.3; }]; },
-    photo: () => { const a = pick(IDS); return [fl(a, PT.photo[a]), () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
-      () => { count(0); const top = Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14; HOME.photo({ title: 'Все вместе!', cap: S().name + ' и друзья', top, k: 'party' }); const ms = S().moments || (S().moments = {}); ms.party = 1; return 1.3; }, ['w', 0.3]]; },
+    photo: () => { const a = pick(IDS); return [stagePhoto, waitFor(photoReady, 3.5), fl(a, PT.photo[a]), () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
+      () => { count(0); const top = Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14; HOME.photo({ title: 'Все вместе!', cap: S().name + ' и друзья', top, k: 'party' }); const ms = S().moments || (S().moments = {}); ms.party = 1; later(0.9, () => { if (party) party.photoStage = false; }); return 1.3; }, ['w', 0.3]]; },
     jokes: () => { const [a, b] = shuffle(IDS.filter((id) => PT.jokes[id])), ja = joke(a), jb = joke(b), [l1, l2] = shuffle(DATA.LINES.pLaugh);
       return [fl(a, ja[0], 'idle'), fl(a, ja[1], 'happy'), () => laugh(a), ['a', l1, 'happy'], fl(b, jb[0], 'idle'), fl(b, jb[1], 'happy'), () => laugh(b), ['a', l2, 'happy']]; },
   };
@@ -1105,7 +1157,13 @@ const FRIENDS = (() => {
   }
   function gift(id) {
     const g = GAME.friendGift(id); if (!g) return null; const f = F[id], Fd = FD[id], here = f && f.room === HOME.room;
-    if (here) { fsay(id, Fd.eat.gift); f.pose = 'happy'; f.poseUntil = t + 1.6; hop(f, 80); HOME.fx.spawn('img', f.x, f.headY - 8, { img: ART.food(g), vy: -14, life: 1.4 }); later(1.8, () => monkeySay(pick(DATA.LINES.fGift), 'happy')); }
+    if (here) {
+      fsay(id, Fd.eat.gift); f.pose = 'happy'; f.poseUntil = t + 1.6; hop(f, 80);
+      const tx = HOME.mk.x, ty = HOME.headTop() + 18, T = 0.55, gGrav = 260, fx0 = f.x, fy0 = f.headY - 4;
+      HOME.fx.spawn('img', fx0, fy0, { img: ART.food(g), vx: (tx - fx0) / T, vy: (ty - fy0 - 0.5 * gGrav * T * T) / T, g: gGrav, life: T + 0.1 });
+      later(0.18, () => HOME.fx.spawn('spark', (fx0 + tx) / 2, Math.min(fy0, ty) - 10, { life: 0.45 }));
+      later(1.8, () => monkeySay(pick(DATA.LINES.fGift), 'happy'));
+    }
     AUDIO.play('coin'); UI.toast(`${Fd.short || Fd.name} ${Fd.she ? 'принесла' : 'принёс'} гостинец: ${DATA.FOODS[g].name}`, UI.F(g), 'gold'); return g;
   }
   // a sulky friend has a little rain cloud over the head
@@ -1229,15 +1287,16 @@ const FRIENDS = (() => {
   function render(c, P, layer) {
     const room = HOME.room, asleep = S().sleeping && room === 'zal';
     const mky = (typeof HOME !== 'undefined' && HOME.mk) ? HOME.mk.y : 252;
+    const heroFront = !!(party && (party.photoStage || party.act === 'photo'));
     if (layer === 'back') {
       drawn = [];
       const kp = room === 'bath' && (ROOMS.spots('bath') || {}).kit; if (kp) ROOMS.wallAt(c, kit(), kp[0], kp[1], 2);
       if (room === 'zal') { if (asleep) drawPillow(c, P, PIL.pepper, true); else { drawPillow(c, P, PIL.carrot, false); drawPillow(c, P, PIL.pepper, false); } }
-      const list = IDS.map((id) => F[id]).filter((f) => f.room === room && !f.onFur && f.y <= mky).sort((a, b) => a.y - b.y);
+      const list = IDS.map((id) => F[id]).filter((f) => f.room === room && !f.onFur && (heroFront || f.y <= mky)).sort((a, b) => a.y - b.y);
       const zk = F.zhuk, hk = HOOK.zhuk; if (zk && hk && room === hk.room && !hanging(zk)) { const sw = Math.round(Math.sin(t * 2.2) * 1.2); chainTo(P, hk.x, hk.y, hk.x + sw, hk.y + 7); } // Round 12 #2: unhooked — a short loose bit of chain swings on the hook
       for (const f of list) { drawFriend(c, P, f); drawMood(P, f); }
     } else if (layer === 'fur') {
-      const front = IDS.map((id) => F[id]).filter((f) => f.room === room && (f.onFur || f.y > mky)).sort((a, b) => a.y - b.y);
+      const front = IDS.map((id) => F[id]).filter((f) => f.room === room && (f.onFur || (!heroFront && f.y > mky))).sort((a, b) => a.y - b.y);
       for (const f of front) {
         if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P, (d) => d.y <= f.y);
         drawFriend(c, P, f); drawMood(P, f);
@@ -1304,10 +1363,7 @@ const FRIENDS = (() => {
       <button class="btn" id="fr-feed">${UI.im(UI.F('banana'))}Угостить<small>· из холодильника</small></button>
       <button class="btn" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
       ${D ? `<button class="btn" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
-      ${id === 'zhuk' ? `<button class="btn" id="fr-heist" style="${hl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.F('icecream'))}Вылазка<small>· ${hl > 0 ? 'через ' + spLeftTxt(hl) : 'тайком к Пусе'}</small></button>` : ''}
-      ${id === 'mosq' ? `<button class="btn" id="fr-out-mosq" style="${mosqOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('energy'))}Вылазка с Жучком<small>· ${mosqOutLeft() > 0 ? 'через ' + spLeftTxt(mosqOutLeft()) : 'тайком в аптечку'}</small></button>` : ''}
-      ${id === 'monty' ? `<button class="btn" id="fr-out-monty" style="${montyOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('coin'))}Вылазка с Жучком<small>· ${montyOutLeft() > 0 ? 'через ' + spLeftTxt(montyOutLeft()) : 'тайком в норку'}</small></button>` : ''}
-      <button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком</button>
+      ${id === 'zhuk' ? `<button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком<small>· к Пусе, Москиту и Монти</small></button>` : ''}
       <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!<small>· ${pl > 0 ? 'через ' + spLeftTxt(pl) : 'позвать всех друзей'}</small></button></div>
       <p class="fsc">Дуэли: побед ${st.w || 0} · поражений ${st.l || 0} · Пухлость: ${Math.round((st.fat || 0) * 100)}%</p>${fs.lv ? `<p class="fsc">Бонус: ${fs.perk}</p>` : ''}<button class="btn w sm" data-close>Пока!</button>`, { dismiss: true });
     const openT = performance.now();
@@ -1315,9 +1371,6 @@ const FRIENDS = (() => {
     w.addEventListener('pointerdown', () => { down = true; }, true);
     const b = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (e && e.isTrusted && !down && performance.now() - openT < 350) return; AUDIO.play('click'); UI.closeModal(w); if (typeof HOME !== 'undefined' && HOME.ignoreTapUntil) HOME.ignoreTapUntil(performance.now() + 350); fn(); }; };
     b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
-    b('#fr-heist', () => { if (!startHeist('card')) { AUDIO.play('nope'); const q = heistLeft(); UI.toast(q > 0 ? 'Вылазка — через ' + spLeftTxt(q) : F.pusya.mode !== 'home' ? 'Пуси нет дома — вылазка отменяется' : 'Сейчас не получится', UI.F('icecream')); } });
-    b('#fr-out-mosq', () => { if (!startMosqOuting()) { AUDIO.play('nope'); const q = mosqOutLeft(); UI.toast(q > 0 ? 'Вылазка с Москитом — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('energy')); } });
-    b('#fr-out-monty', () => { if (!startMontyOuting()) { AUDIO.play('nope'); const q = montyOutLeft(); UI.toast(q > 0 ? 'Вылазка с Монти — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('coin')); } });
     b('#fr-outings', () => openOutings());
     b('#fr-party', () => { if (!startParty()) { AUDIO.play('nope'); const q = partyLeft(); UI.toast(q > 0 ? 'Все вместе — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('balloon')); } });
     return w;
@@ -1349,8 +1402,13 @@ const FRIENDS = (() => {
     f.pose = 'happy'; f.poseUntil = t + 1.6; hop(f, r.kind === 'fav' ? 120 : 70);
     AUDIO.play('chomp'); later(0.26, () => AUDIO.play('chomp'));
     if (d) {
-      HOME.fx.spawn('img', mx, my - 8, { img: ART.food(food), vy: -6, life: 0.6 });
-      for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', mx + (Math.random() - 0.5) * 8, my, { c: i % 2 ? '#e8c070' : '#c8843a', vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, g: 260, life: 0.6 });
+      const hx0 = HOME.mk.x, hy0 = HOME.headTop() + 14, T = 0.28, gGrav = 240;
+      HOME.fx.spawn('img', hx0, hy0, { img: ART.food(food), vx: (mx - hx0) / T, vy: (my - hy0 - 0.5 * gGrav * T * T) / T, g: gGrav, life: T + 0.05 });
+      later(T, () => {
+        for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', mx + (Math.random() - 0.5) * 8, my, { c: i % 2 ? '#e8c070' : '#c8843a', vx: (Math.random() - 0.5) * 42, vy: -20 - Math.random() * 32, g: 260, life: 0.62 });
+        if (id === 'monty') { for (let i = 0; i < 4; i++) HOME.fx.spawn('crumb', f.x + rnd(-10, 10), f.y, { c: '#6a4a30', vx: rnd(-20, 20), vy: -22, g: 200, life: 0.5 }); }
+        if (id === 'mosq' || id === 'zhuk') { for (let i = 0; i < 4; i++) HOME.fx.spawn('spark', mx + rnd(-10, 10), my - rnd(4, 14), { vy: -14, life: 0.55 }); }
+      });
       const nh = r.kind === 'fav' ? 9 : r.kind === 'like' ? 3 : 1;
       for (let k = 0; k < nh; k++) HOME.fx.spawn('heart', mx + (nh > 1 ? rnd(-14, 14) : 0), my - 14 + rnd(-4, 4), { vy: -rnd(14, 30), vx: nh > 1 ? rnd(-8, 8) : 0, life: 1.2, wob: 5, fadeIn: k * 0.07 });
       if (r.kind === 'fav') HOME.fx.spawn('ring', mx, my - 10, { r0: 4, r1: 22, life: 0.45, c: '#ff8ab0' });
@@ -1385,5 +1443,5 @@ const FRIENDS = (() => {
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
   }
   return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
-    _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; hGame = null; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
+    _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: stagePhoto, _photoReady: photoReady, CALL, _reset: () => { party = null; guest = null; heist = null; hGame = null; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

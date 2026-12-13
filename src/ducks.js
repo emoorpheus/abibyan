@@ -111,8 +111,8 @@ const DUCKS = (() => {
     const p = st(); p.x += p.dir * dx;
     if (p.dir > 0 ? p.x > RW + LEN : p.x < -LEN) { const i = (ROUTE.indexOf(p.room) + 1) % ROUTE.length; p.room = ROUTE[i]; p.dir = i % 2 ? -1 : 1; p.x = p.dir > 0 ? -4 : RW + 4; }
   }
-  let t = 0, hop = null;
-  function update(dt) { t += dt; if (hop) { hop.k += dt / 0.45; if (hop.k >= 1) hop = null; } if (APP.scene === 'home' && HOME.room === st().room && !S().sleeping) walk(SPEED * dt); }
+  let t = 0, hop = null, wave = null;
+  function update(dt) { t += dt; if (hop) { hop.k += dt / 0.45; if (hop.k >= 1) hop = null; } if (wave) { wave.t += dt; if (wave.t > 0.85) wave = null; } if (APP.scene === 'home' && HOME.room === st().room && !S().sleeping) walk(SPEED * dt); }
   function moved() { walk(STEP); } // HOME: he went to another room
   function render(c, P, filterFn) {
     const p = st(); if (HOME.room !== p.room) return;
@@ -122,9 +122,15 @@ const DUCKS = (() => {
       if (drawnDucks.has(d.id)) return;
       drawnDucks.add(d.id);
       if (isDark && i === 0) return; // leader duck + halo are rendered once on top in renderGlow()
-      const step = Math.floor(t * 4.8 + i * 0.7) % 4, hopping = hop && hop.id === d.id, peck = !hopping && Math.sin(t * 1.3 + i * 2.1) > 0.95 ? 1 : 0, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : ((step === 1 || step === 3) ? 1 : 0) - peck, cv = sprite(d.kind, step, p.dir, isDark);
+      let waveUp = 0, waveSq = 0;
+      if (wave) {
+        const dist = Math.abs(i - wave.idx), delay = dist * 0.1;
+        const wk = (wave.t - delay) / 0.36;
+        if (dist > 0 && wk > 0 && wk < 1) { waveUp = Math.round(Math.sin(wk * Math.PI) * 3.5); waveSq = wk < 0.2 || wk > 0.8 ? 0.08 : -0.07; }
+      }
+      const step = Math.floor(t * 4.8 + i * 0.7) % 4, hopping = hop && hop.id === d.id, peck = !hopping && !waveUp && Math.sin(t * 1.3 + i * 2.1) > 0.95 ? 1 : 0, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (((step === 1 || step === 3) ? 1 : 0) - peck), cv = sprite(d.kind, step, p.dir, isDark);
       if (d.x < -d.w || d.x > RW + d.w) return;
-      const wadd = hopping ? (hop.k < 0.2 || hop.k > 0.8 ? 1.12 : 0.90) : (1 + Math.sin(t * 5.2 + i * 0.8) * 0.045);
+      const wadd = hopping ? (hop.k < 0.2 || hop.k > 0.8 ? 1.12 : 0.90) : waveSq ? (1 + waveSq) : (1 + Math.sin(t * 5.2 + i * 0.8) * 0.045);
       const bobRot = hopping ? 0 : Math.sin(t * 3.1 + i * 1.2) * 0.035;
       const sx = wadd, sy = 2 - wadd;
       P.shadow(d.x, d.y + 1, (d.w / 2) * sx * (1 - up / 18), 1.5, 0.22);
@@ -156,7 +162,8 @@ const DUCKS = (() => {
   // a finger is fat: a few pixels round each duck count, the nearest one wins
   function at(x, y) { if (HOME.room !== st().room) return null; const c = pos().filter((q) => Math.abs(x - q.x) <= q.w / 2 + 3 && y <= q.y + 5 && y >= q.y - q.h - 4).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x)); return c.length ? c[0].id : null; }
   function tap(id) {
-    const d = pos().find((q) => q.id === id); if (!d) return; hop = { id, k: 0 }; AUDIO.play('squeak'); HOME.lookAt(d.x, d.y - 8, 1.6);
+    const arr = pos(), idx = arr.findIndex((q) => q.id === id), d = arr[idx]; if (!d) return;
+    hop = { id, k: 0 }; wave = { idx, t: 0 }; AUDIO.play('squeak'); HOME.lookAt(d.x, d.y - 8, 1.6);
     HOME.fx.spawn('ring', d.x, d.y + 1, { r0: 2, r1: 9, life: 0.35, c: '#ffe898', sy: 0.45 });
     HOME.fx.spawn('note', d.x + 2, d.y - d.h - 4, { vy: -22, vx: (Math.random() - 0.5) * 16, life: 0.9 }); // Round 10 #2: a little «кря» note pops up
     if (!GAME.ageDef().babble && Math.random() < 0.7) HOME.say(DATA.LINES.ducks[Math.floor(Math.random() * DATA.LINES.ducks.length)], 'happy');

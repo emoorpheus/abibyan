@@ -14,7 +14,7 @@ const BALCONY = (() => {
     const cy = TREE_Y[s];
     return [[20, cy + 6], [27, cy + 12], [14, cy + 10], [22, cy + 18], [31, cy + 20]];
   }
-  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [82, 34], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112]; // Round 7 #5: the sill basket + table lamp are gone; bought things go there
+  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [82, 34], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN = [110, 6]; // Round 7 #5: the sill basket + table lamp are gone; bought things go there
   const PCS = { old: { at: [124, 132], scr: [132, 137, 26, 19] }, laptop: { at: [128, 148], scr: [134, 150, 26, 16] }, tower: { at: [116, 130], scr: [137, 132, 38, 22] } };
   const pcLvl = (it) => (PCS[it.pc] ? it.pc : null); // Round 6 E: null = no computer yet (an empty desk)
   // ---------- sprites ----------
@@ -151,6 +151,62 @@ const BALCONY = (() => {
       // iron corner nail heads along the right timber post
       for (let k = 0; k < 4; k++) { d.px(BOX[2] - 4, 13 + k * 7, '#342824'); d.px(BOX[2] - 3, 13 + k * 7, '#8e847c'); }
       for (let k = 0; k < 18; k++) { const x = Math.floor(hash(k, 1, 31) * (BOX[2] - 8)), y = 12 + Math.floor(hash(k, 2, 31) * 24); if (d.on(x, y)) d.shade(x, y, -1); }
+    }),
+    // Vintage outdoor wall lantern sconce (from IMG_8223..8225): black iron & brushed antique gold patina, pagoda eaves, tapered glass cage, teardrop bulb
+    lantern: (on) => SP(20, 34, () => {}, (d) => {
+      const iron = '#1c1916', dark = '#312b23', br = '#7a6434', gold = '#c6a64e', hi = '#e2c978';
+      const gOut = on ? '#9c7d38' : '#3a3d42', gA = on ? '#ffe9a6' : '#7a8490', gB = on ? '#ffd574' : '#96a2ae', gC = on ? '#fff9e4' : '#b8c2cc';
+      const bEdge = on ? '#ffe498' : '#8c929a', bMid = on ? '#fff9e0' : '#c8ccd0', bCore = on ? '#ffffff' : '#dce0e4';
+      // scalloped wall backplate + mounting screws (y=0..6, centered x=9..10)
+      d.hline(8, 11, 0, iron); d.hline(7, 12, 1, iron); d.px(8, 1, br); d.px(9, 1, gold); d.px(10, 1, br); d.px(11, 1, dark);
+      d.hline(7, 12, 2, iron); d.px(8, 2, dark); d.px(9, 2, gold); d.px(10, 2, gold); d.px(11, 2, dark);
+      d.hline(8, 11, 3, iron); d.px(9, 3, br); d.px(10, 3, br);
+      // curved bracket stem & hanging collar (y=4..7)
+      d.px(9, 4, iron); d.px(10, 4, iron); d.px(9, 5, gold); d.px(10, 5, br);
+      // top finial knob (y=6..8)
+      d.px(9, 6, iron); d.px(10, 6, iron);
+      d.px(8, 7, iron); d.px(9, 7, hi); d.px(10, 7, gold); d.px(11, 7, iron);
+      // domed antique cap (y=8..10)
+      d.hline(7, 12, 8, iron); d.px(8, 8, br); d.px(9, 8, gold); d.px(10, 8, hi); d.px(11, 8, dark);
+      d.hline(5, 14, 9, iron); d.px(6, 9, br); d.px(7, 9, gold); d.px(8, 9, br); d.px(9, 9, dark); d.px(10, 9, gold); d.px(11, 9, hi); d.px(12, 9, br); d.px(13, 9, dark);
+      // wide flared stepped pagoda eaves/roof (y=10..13)
+      d.hline(3, 16, 10, iron); for (let x = 4; x <= 15; x++) d.px(x, 10, x % 3 === 0 ? gold : x < 10 ? dark : br);
+      d.hline(1, 18, 11, iron); for (let x = 2; x <= 17; x++) d.px(x, 11, (x === 2 || x === 17 || x === 9 || x === 10) ? hi : x % 2 ? br : gold);
+      d.hline(2, 17, 12, iron); for (let x = 3; x <= 16; x++) d.px(x, 12, x === 3 || x === 16 ? gold : on ? '#b88d3a' : dark);
+      // upper cage rim (y=13)
+      d.hline(3, 16, 13, iron); for (let x = 4; x <= 15; x++) d.px(x, 13, x % 2 ? gold : br);
+      // 4-sided tapered clear-glass cage (y=14..26)
+      for (let y = 14; y <= 26; y++) {
+        const inset = Math.floor((y - 14) / 4.2); // 0..3
+        const xl = 4 + inset, xr = 15 - inset;
+        const ribL = xl + (y < 22 ? 2 : 1), ribR = xr - (y < 22 ? 2 : 1);
+        d.px(xl, y, iron); d.px(xr, y, iron);
+        for (let x = xl + 1; x < xr; x++) {
+          if (x === ribL || x === ribR) {
+            d.px(x, y, y % 3 === 0 ? gold : on ? '#b48a3a' : br);
+          } else {
+            const dist = Math.hypot(x - 9.5, (y - 19.5) * 1.15);
+            if (dist < 1.9) d.px(x, y, bCore);
+            else if (dist < 2.8 && y >= 16 && y <= 23) d.px(x, y, bMid);
+            else if (dist < 3.6 && y >= 15 && y <= 24) d.px(x, y, bEdge);
+            else if (x < ribL || x > ribR) d.px(x, y, y < 18 ? gC : gA);
+            else d.px(x, y, (x === xl + 1 || x === xr - 1) ? gOut : (y % 2 ? gB : gA));
+          }
+        }
+        // tiny socket above bulb (y=14..15)
+        if (y === 14) { d.px(9, y, dark); d.px(10, y, dark); }
+        if (y === 15) { d.px(9, y, br); d.px(10, y, gold); }
+      }
+      // subtle cool glass reflection tick when OFF
+      if (!on) { d.px(6, 16, '#dce6f0'); d.px(6, 17, '#dce6f0'); d.px(7, 18, '#c8d6e4'); }
+      // tapered bottom cage collar (y=27..29)
+      d.hline(6, 13, 27, iron); for (let x = 7; x <= 12; x++) d.px(x, 27, x % 2 ? gold : br);
+      d.hline(7, 12, 28, iron); d.px(8, 28, br); d.px(9, 28, gold); d.px(10, 28, gold); d.px(11, 28, dark);
+      // rounded bottom finial tip (y=29..32)
+      d.hline(8, 11, 29, iron); d.px(9, 29, br); d.px(10, 29, gold);
+      d.px(9, 30, iron); d.px(10, 30, iron);
+      d.px(9, 31, gold); d.px(10, 31, dark);
+      d.px(9, 32, iron);
     }),
   };
   const spr = (k, ...a) => fur('balc_' + k + a.join('_'), () => S[k](...a));
@@ -301,7 +357,7 @@ const BALCONY = (() => {
     ctx.drawImage(roomLayer(H, ph), 0, 0);
     if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1]); else tulleStir(ctx, P, wb, g.gust || 0, t);
     if (it.gnome) R.sprAt(ctx, fur('gnome', R.FUR.gnome), -1, BOX[1] - 22 - Math.round((g.gnome || 0) * 4));
-    if (it.hammock) { const k = Math.sin(t * 1.1) * 0.015 + (g.ham || 0) * 0.12; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, k, 1, -k * HAM[1], 0); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
+    if (it.hammock) { const hAmp = g.ham || 0, sw = Math.sin(t * 7.2) * hAmp * 0.14 + Math.sin(t * 1.1) * 0.015, sag = Math.round(Math.abs(Math.sin(t * 7.2)) * hAmp * 2); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, sw, 1, -sw * HAM[1], sag); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
     // Round 11 #3: the drawer block (and its «stash» drawer) is gone
     // bananas on the palm (scaled to treeStage and treeMax)
     const ts = st.treeSlots;
@@ -311,7 +367,18 @@ const BALCONY = (() => {
     for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); if (ph !== 'night' && Math.sin(t * 1.8 + k * 1.4) > 0.91) P.p(Math.round(x - 7 + sw), y + 11, '#fff6a8'); }
     if (lvl) { pcScreen(ctx, P, lvl, t); const [px, py, pw, ph0] = PCS[lvl].scr; R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 1.25, ph0 * 1.2, '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.22 : 0.08); }
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
-    if (it.telescope && Math.sin(t * 1.8 + 1.2) > 0.90) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
+    if (it.telescope && (st.telPeek > 0 || Math.sin(t * 1.8 + 1.2) > 0.90)) {
+      P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
+      if (st.telPeek > 0) {
+        const a = Math.min(1, st.telPeek * 1.6);
+        ctx.globalAlpha = a;
+        const bx = TEL[0] + 13, by = TEL[1] - 12 - Math.round(Math.sin(t * 3.5) * 1.5);
+        P.r(bx - 7, by - 6, 14, 10, '#1e2444'); P.r(bx - 6, by - 5, 12, 8, '#2c3664');
+        if (ph === 'night' || ph === 'evening') { P.circ(bx - 2, by - 1, 2.2, '#fff4b8'); P.p(bx + 3, by - 3, '#ffffff'); P.p(bx + 1, by + 1, '#c8e4ff'); }
+        else { P.circ(bx - 2, by - 1, 2.0, '#ffd84a'); P.r(bx + 1, by, 4, 2, '#f4f8ff'); }
+        ctx.globalAlpha = 1;
+      }
+    }
     if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } } // dial lit, the needle wiggles, the grille thumps
     if (it.whitebox && g.whitebox > 0) {
       R.pool(ctx, WHITEBOX[0] + 9, WHITEBOX[1] + 8, 13, 11, '#fff4c8', 0.28 * g.whitebox);
@@ -322,11 +389,43 @@ const BALCONY = (() => {
     } else if (it.whitebox && Math.sin(t * 1.6) > 0.93) {
       P.p(WHITEBOX[0] + 7, WHITEBOX[1] + 5, '#ffffff');
     }
+    // Vintage balcony lantern sconce + smooth v105 warm light (strict zero ghost glow when OFF)
+    const lanOn = st.balLantern !== false;
+    const lanDy = st.balLanternPop > 0 ? Math.round(Math.sin((st.balLanternPop / 0.35) * Math.PI)) : 0;
+    R.sprAt(ctx, spr('lantern', lanOn ? 1 : 0), LANTERN[0], LANTERN[1] + lanDy);
+    if (lanOn) {
+      const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
+      if (ph === 'night' || ph === 'evening') {
+        R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 28, 22, '#ffe49c', (ph === 'night' ? 0.36 : 0.28) * flk);
+        R.cone(ctx, LANTERN[0] + 10, LANTERN[1] + 24 + lanDy, 10, LANTERN[0] + 10, 176, 255, '#ffd482', (ph === 'night' ? 0.24 : 0.18) * flk);
+        R.pool(ctx, 114, 246, 74, 26, '#ffd278', (ph === 'night' ? 0.18 : 0.13) * flk);
+      } else {
+        R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 14, 11, '#ffe49c', 0.07 * flk);
+      }
+    }
     const sub = R.subPhase ? R.subPhase() : ph;
     if (sub === 'sunset' || sub === 'morning') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sub === 'sunset' ? 0.16 : 0.10;
       P.r(0, SILL - 1, RW, 2, sub === 'sunset' ? '#ffb46e' : '#ffe4bc');
       ctx.restore();
+    }
+  }
+  function night(ctx, P, H, t, st, curH = RH) {
+    // Called ONLY when balcony lantern is OFF in evening ('dim') or night ('dark').
+    // STRICT switch integrity: ZERO lantern glow here — only cool moonlight, active PC screen & active lava lamp.
+    const it = H.items || {}, lvl = pcLvl(it);
+    R.sprAt(ctx, spr('lantern', 0), LANTERN[0], LANTERN[1]);
+    if (st && st.dim) {
+      R.pool(ctx, 90, 76, 86, 46, '#a8b8e0', 0.10);
+    } else {
+      R.pool(ctx, 90, 76, 82, 46, '#90a8ec', 0.14);
+    }
+    if (lvl) {
+      const [px, py, pw, ph0] = PCS[lvl].scr;
+      R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 1.45, ph0 * 1.4, '#6cc8ff', 0.26);
+    }
+    if (it.lava && st && st.balLamp) {
+      R.pool(ctx, LAVA[0] + 7, LAVA[1] + 16, 44, 40, '#ff7ad0', 0.28);
     }
   }
   // the lava lamp: three wax blobs rise and sink in the capsule (only while it is on — off they rest at the bottom, the glass is dark)
@@ -394,9 +493,10 @@ const BALCONY = (() => {
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
     return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
+      lantern: [104, 4, 32, 40],
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0], FEED[1], 18, 26], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }
-  R.register('balcony', { bg, floor, dyn, front, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox') } });
+  R.register('balcony', { bg, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
   return { spots, slots: treeSlotsPos, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
 })();

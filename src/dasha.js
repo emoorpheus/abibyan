@@ -163,7 +163,8 @@ const DASHA = (() => {
     const B = A.body, H = Math.max(2, Math.round(B.height * (1 - 0.14 * sq) * (1 - k))), W = B.width, x0 = cx - (W >> 1), y0 = by - H;
     for (let r = 0; r < H; r++) { const sr = Math.min(B.height - 1, Math.floor(r * B.height / H)), off = Math.round(shear * (1 - r / H)); c.drawImage(B, 0, sr, W, 1, x0 + off, y0 + r, W, 1); }
     if (!g.open) {
-      const lx = cx - 26 + Math.round(shear), lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2, g.lid * 0.35)), ly = y0 - 11 - Math.round(g.lid) + lidTilt;
+      const hb = Math.sin(g.t * (4 + Math.min(4, (g.taps || 0) * 1.2))) * (0.04 + Math.min(0.06, (g.taps || 0) * 0.015));
+      const lx = cx - 26 + Math.round(shear), lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2.5, g.lid * 0.4 + Math.abs(hb) * 8)), ly = y0 - 11 - Math.round(g.lid + Math.max(0, hb) * 10) + lidTilt;
       c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 13 + Math.round(rib));
       c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
       if (g.lid > 2.5) {

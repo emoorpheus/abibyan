@@ -244,7 +244,7 @@ const UI = (() => {
         bindUps(body); bindTech(body); return;
       }
       if (t === 'food' || t === 'special') {
-        const ids = DATA.FOOD_ORDER.filter((f) => ((t === 'food' && (!DATA.FOODS[f].special || f === 'tea')) || (t === 'special' && !!DATA.FOODS[f].special)) && !DATA.FOODS[f].cook).sort((a, b) => (DATA.FOODS[a].price || 0) - (DATA.FOODS[b].price || 0));
+        const ids = DATA.FOOD_ORDER.filter((f) => ((t === 'food' && (!DATA.FOODS[f].special || f === 'tea')) || (t === 'special' && !!DATA.FOODS[f].special && f !== 'tea')) && !DATA.FOODS[f].cook).sort((a, b) => (DATA.FOODS[a].price || 0) - (DATA.FOODS[b].price || 0));
         body.innerHTML = `<div class="grid">${ids.map((id) => { const f = DATA.FOODS[id], al = !GAME.ageOK(f), lock = s.lvl < f.lvl || al; return `<div class="card notch" data-id="${id}">${im(F(id), 'px ic')}<div class="nm">${f.name}</div>${s.inv[id] ? `<span class="cnt">${s.inv[id]}</span>` : ''}${priceBtn(f.price, s.coins >= f.price && !lock)}${lockTag(f, al)}</div>`; }).join('')}</div><div class="hint">Нажми на карточку — узнаешь, что даёт еда</div>`;
         body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, f = DATA.FOODS[id];
           c.onclick = (e) => { if (!GAME.ageOK(f)) { AUDIO.play('nope'); ageToast(f, f.name); return; } if (e.target.closest('[data-buy]')) { if (GAME.buyFood(id)) { AUDIO.play('buy'); float(90, 150, '+1 ' + f.name); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); return; }
@@ -254,7 +254,7 @@ const UI = (() => {
         if (!subs.some(([id]) => id === sheetSub)) sheetSub = HOME.room;
         const ids = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].room === sheetSub && !DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0)); // TV gear lives in «Техника»
         // step-by-step upgrades of this room (TV, computer): current step n/N + the next one with its price
-        const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub).map(upCard).join('');
+        const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub && k !== 'tv' && k !== 'pc').map(upCard).join('');
         body.innerHTML = `<div class="tabs subs">${subs.map(([id, n]) => `<button class="tab notch ${id === sheetSub ? 'on' : ''}" data-s="${id}">${n}</button>`).join('')}</div>
           <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl; return `<div class="card notch ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
                 body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
@@ -354,12 +354,12 @@ const UI = (() => {
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
           if (!b) {
             click();
-            if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); }
-            else if (HOME.tryId() === id) { HOME.clearTry(); }
-            else { HOME.tryOn(id); GAME.tryCloth(); }
-            HOME.react('happy'); rerender(); refresh(); return;
+            if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); HOME.act('twirl'); }
+            else if (HOME.tryId() === id) { HOME.clearTry(); HOME.react('happy'); }
+            else { HOME.tryOn(id); GAME.tryCloth(); HOME.act('twirl'); }
+            rerender(); refresh(); return;
           }
-          if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); HOME.react('happy'); }
+          if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); HOME.act('twirl'); }
           else if (!GAME.ageOK(C)) { AUDIO.play('nope'); ageToast(C, C.name); return; }
           else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); } else { AUDIO.play('nope'); return; }
           rerender(); refresh(); }; });
@@ -426,7 +426,6 @@ const UI = (() => {
             ${nx ? `<div class="t2">Очки заботы: ${Math.floor(G.pts)} / ${nx.pts}</div><div class="pbar"><i style="width:${pc(G.pts, nx.pts)}%"></i></div><div class="t2">Дни заботы: ${G.days} / ${nx.days}</div><div class="pbar"><i style="width:${pc(G.days, nx.days)}%"></i></div><div class="t2">Дальше: ${nx.name}</div>` : `<div class="t2">Высший этап! Очки заботы: ${Math.floor(G.pts)} · дней заботы: ${G.days}</div>`}</div></div>
           <div class="hint" style="text-align:left">До ${DATA.GROW.cap} очков заботы в день, день засчитывается с ${DATA.GROW.dayMin}. Чтобы вырасти, нужны и очки, и дни — заходи каждый день!</div>
           <div class="list">${DATA.AGES.map((a, i) => { const u = DATA.unlocks(i); return `<div class="li notch ${i <= G.stage ? 'done' : ''} ${i === G.stage ? 'cur' : ''}">${im(HOME.portrait(i), 'px ic')}<div class="tx"><div class="t1">${a.name}${i === G.stage ? ' · сейчас' : ''}</div><div class="t2">${i ? a.pts + ' очков · ' + a.days + ' дн. заботы' : 'С рождения'}${i && u.length ? '<br>Открывает: ' + u.join(', ') : ''}</div></div></div>`; }).join('')}</div>${SEASONS.sheet(im)}`;
-        const gc = $('#go-cal', body); if (gc) gc.onclick = () => { AUDIO.play('tab'); const tb = sheet.querySelector('.tab[data-t="cal"]'); if (tb) tb.click(); };
       }
       body.querySelectorAll('.t2 img').forEach((i) => { i.style.width = U(7); i.style.height = U(7); i.style.verticalAlign = 'middle'; });
     });
@@ -528,13 +527,12 @@ const UI = (() => {
       <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
       <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
       <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
-      <div class="bt"><button class="btn g" id="t-album">Альбом</button><button class="btn b" id="t-prof">Профиль</button><button class="btn" id="t-cal">Календарь</button></div>
       <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
       <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 105 · Интерактивные вылазки, новое освещение и глубокие анимации</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 106 · Светильник на балконе, фикс фото, чистка UI и глубокие анимации</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -559,9 +557,6 @@ const UI = (() => {
       if (typeof window !== 'undefined' && typeof window.__pwaClearCache === 'function') window.__pwaClearCache();
       else window.location.href = window.location.pathname + '?_t=' + Date.now();
     };
-    $('#t-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
-    $('#t-prof', w).onclick = () => { click(); closeModal(w); openProfile(); };
-    $('#t-cal', w).onclick = () => { click(); closeModal(w); openCalendar(); };
     $('#t-exp', w).onclick = () => { click(); closeModal(w); exportSave(); };
     $('#t-imp', w).onclick = () => { click(); closeModal(w); importSave(); };
     const ag = $('#t-again', w); if (ag) ag.onclick = () => { click(); GAME.reset(); location.reload(); }; // Round 23: the test build — the gift box and her party again (its own save)
@@ -658,9 +653,8 @@ const UI = (() => {
     const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="kv">
       <span>Возраст</span><b>${GAME.ageDef().name}</b><span>Дней заботы</span><b>${s.grow.days}</b><span>Форма</span><b>${st.name}</b><span>Вес</span><b>${s.kg.toFixed(1).replace('.', ',')} кг</b><span>Уровень</span><b>${s.lvl}</b><span>Дней вместе</span><b>${days}</b>
       <span>Заработано монет</span><b>${s.totalCoins}</b><span>Покормлен раз</span><b>${s.stats.fed}</b><span>Пройдено уровней</span><b>${s.stats.levels}</b><span>Достижения</span><b>${done}/${achs.length}</b><span>Стрик входов</span><b>${s.daily.streak} дн.</b></div>
-      <p style="font-size:${U(6.5)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" id="p-menu">Меню друзей</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
+      <p style="font-size:${U(6.5)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
     $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
-    $('#p-menu', w).onclick = () => { click(); closeModal(w); if (typeof FRIENDS !== 'undefined' && FRIENDS.openMenuBook) FRIENDS.openMenuBook(); };
   }
   // Round 6: a skuf at any age — the profile says the weight for his current size and how much is left
   function skufNote() { const s = S(), need = GAME.skufKg(), kg = (v) => v.toFixed(1).replace('.', ',') + ' кг';

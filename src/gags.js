@@ -255,12 +255,28 @@ const GAGS = (() => {
     const cv = cookView(); if (!cv) return; const mk = HOME.mk, s = ag();
     const pan = panXY(), hx = mk.x, hy = HOME.headTop() + 3;
     if (cv.ph === 'flip') {
-      const k = cv.k, head = cook.head, x = head ? pan[0] + (hx - pan[0]) * k : pan[0], top = head ? Math.min(pan[1], hy) - 30 : pan[1] - 26;
-      const y = head ? (1 - k) * (1 - k) * pan[1] + 2 * (1 - k) * k * top + k * k * hy : pan[1] - Math.sin(k * Math.PI) * 26, ry = Math.max(0.5, Math.abs(Math.cos(k * Math.PI * 2)) * 2.4);
-      const col = cv.burnt ? pcol(1, true) : pcol(0.5, false); P.ell(Math.round(x), Math.round(y), 5.5, ry, col[0]); if (ry > 1.2) P.r(Math.round(x) - 3, Math.round(y - ry * 0.4), 6, 1, col[1]);
+      const k = cv.k, head = cook.head, x = head ? pan[0] + (hx - pan[0]) * k : pan[0], top = head ? Math.min(pan[1], hy) - 34 : pan[1] - 32;
+      const y = head ? (1 - k) * (1 - k) * pan[1] + 2 * (1 - k) * k * top + k * k * hy : pan[1] - Math.sin(k * Math.PI) * 32;
+      const spin = k * Math.PI * 3.0, ry = Math.max(0.7, Math.abs(Math.cos(spin)) * 2.8), rx = 5.5 + (1 - Math.abs(Math.cos(spin))) * 0.8;
+      const col = cv.burnt ? pcol(1, true) : pcol(0.5, false);
+      // golden smear arc behind the tumbling pancake
+      if (k > 0.08 && k < 0.92) {
+        c.globalAlpha = 0.35;
+        const kp = Math.max(0, k - 0.1), xp = head ? pan[0] + (hx - pan[0]) * kp : pan[0];
+        const yp = head ? (1 - kp) * (1 - kp) * pan[1] + 2 * (1 - kp) * kp * top + kp * kp * hy : pan[1] - Math.sin(kp * Math.PI) * 32;
+        P.ell(Math.round(xp), Math.round(yp), 3.6, 1.4, '#fff2c4');
+        c.globalAlpha = 1;
+      }
+      P.ell(Math.round(x), Math.round(y), rx, ry, col[0]);
+      if (ry > 1.2) P.r(Math.round(x) - 3, Math.round(y - ry * 0.4), 6, 1, col[1]);
+      else P.r(Math.round(x) - 4, Math.round(y), 8, 1, col[1]);
     } else if (cv.ph === 'head') {
       const w = Math.round(9 * Math.max(0.7, s)), x = Math.round(hx), y = Math.round(hy), col = pcol(0.5, false);
-      P.ell(x, y, w, 2.2, col[0]); P.r(x - w + 2, y - 1, w * 2 - 4, 1, col[1]); P.r(x - w, y + 1, 1, 3, col[0]); P.r(x + w - 1, y + 1, 1, 4, col[0]); P.p(x - 3, y, '#c88838'); P.p(x + 4, y - 1, '#c88838');
+      const drip = Math.min(4, Math.round(cv.k * 6));
+      P.ell(x, y, w, 2.2, col[0]); P.r(x - w + 2, y - 1, w * 2 - 4, 1, col[1]);
+      P.r(x - w, y + 1, 1, 2 + Math.floor(drip * 0.7), col[0]); P.r(x + w - 1, y + 1, 1, 2 + drip, col[0]);
+      P.r(x - 1, y - 2, 3, 2, '#ffe478'); P.p(x, y - 2, '#fff8c8'); // curling butter pat
+      P.p(x - 3, y, '#c88838'); P.p(x + 4, y - 1, '#c88838');
     } else if (cv.ph === 'toss' && cv.k > 0.15) { const k = (cv.k - 0.15) / 0.85, x = pan[0] - k * 60, y = pan[1] - Math.sin(k * Math.PI) * 20 + k * 40; P.ell(Math.round(x), Math.round(y), 3, 2, '#2a1a12'); P.p(Math.round(x) - 1, Math.round(y) - 1, '#5a3a26'); }
   }
 
@@ -439,21 +455,40 @@ const GAGS = (() => {
     const p = parcel; if (!p || p.st !== 'wait') return; p.st = 'open'; p.t = 0; sfx('rustle');
     const pool = FOODS.filter((id) => DATA.FOODS[id] && GAME.ageOK(DATA.FOODS[id])), id = pick(pool.length ? pool : ['banana']), s = S();
     s.inv[id] = (s.inv[id] || 0) + 1; GAME.emit('inv'); GAME.save();
-    fxs('img', p.x, p.y - 8, { img: ART.food(id), vy: -60, g: 60, life: 1.1 }); sfx('coin'); UI.toast('В посылке: ' + DATA.FOODS[id].name, UI.F(id), 'gold'); line('g_parcelOpen', 'happy');
+    // flying tape strips + sparkle burst + rising food arc
+    for (let i = 0; i < 4; i++) fxs('crumb', p.x + rnd(-6, 6), p.y - 10, { c: i % 2 ? '#e8d8b0' : '#f4e6c8', sz: 2, vx: rnd(-48, 48), vy: rnd(-70, -28), g: 240, life: 0.7 });
+    for (let i = 0; i < 5; i++) fxs('spark', p.x + rnd(-10, 10), p.y - 12, { vx: rnd(-26, 26), vy: rnd(-42, -16), life: 0.75 });
+    fxs('img', p.x, p.y - 8, { img: ART.food(id), vy: -76, g: 82, life: 1.25 }); sfx('coin'); UI.toast('В посылке: ' + DATA.FOODS[id].name, UI.F(id), 'gold'); line('g_parcelOpen', 'happy');
   }
   function parcelTick(dt) {
     V.front = frontWant ? Math.min(1, V.front + dt / 0.3) : Math.max(0, V.front - dt / 0.3);
     const p = parcel; if (!p) return; p.t += dt;
     if (p.st === 'in') { const k = Math.min(1, p.t / 0.7), e = 1 - Math.pow(1 - k, 3); p.x = 90 - 42 * e; p.y = 244 + 10 * e - Math.sin(k * Math.PI) * 3; if (k >= 1) { p.st = 'wait'; p.t = 0; p.y = 254; fxs('spark', p.x, p.y - 8, { life: 0.5, vy: -10 }); } }
-    else if (p.st === 'open' && p.t > 1.3) parcel = null;
+    else if (p.st === 'open' && p.t > 1.35) parcel = null;
   }
   function drawParcel(c, P) {
     const p = parcel; if (!p) return; const x = Math.round(p.x), y = Math.round(p.y);
-    let bounce = p.st === 'wait' && p.t < 0.28 ? Math.round(Math.sin(p.t / 0.28 * Math.PI) * 2) : (p.st === 'open' && p.t < 0.25 ? Math.round(Math.sin(p.t / 0.25 * Math.PI) * 2) : 0);
-    if (p.st === 'wait' && p.t > 1.2 && Math.floor(p.t * 4) % 10 === 0) bounce = 1;
-    if (p.st === 'open') c.globalAlpha = Math.max(0, 1 - p.t / 1.3);
-    P.shadow(x, y + 1, 10, 2, 0.25); P.r(x - 9, y - 10 - bounce, 18, 11 + bounce, '#c8955a'); P.r(x - 9, y - 10 - bounce, 18, 1, '#e0b47a'); P.r(x - 1, y - 10 - bounce, 2, 11 + bounce, '#e8d8b0'); P.r(x - 9, y - 5 - bounce, 18, 1, '#a87a48');
-    if (p.st === 'open') { const fl = Math.min(1, p.t / 0.28), fy = Math.round(4 * (1 - fl)); P.r(x - 12, y - 14 - bounce + fy, 10, 3, '#d8a46a'); P.r(x + 2, y - 14 - bounce + fy, 10, 3, '#d8a46a'); } else { P.r(x + 3, y - 8 - bounce, 4, 2, '#ffffff'); P.p(x + 4, y - 7 - bounce, '#e8453c'); }
+    let bounce = 0, shakeX = 0;
+    if (p.st === 'wait') {
+      if (p.t < 0.28) bounce = Math.round(Math.sin(p.t / 0.28 * Math.PI) * 2.5);
+      else if ((p.t % 2.6) < 0.36) { const u = (p.t % 2.6) / 0.36; bounce = Math.round(Math.sin(u * Math.PI) * 2.5); shakeX = Math.round(Math.sin(u * Math.PI * 6)); }
+    } else if (p.st === 'open' && p.t < 0.32) {
+      bounce = Math.round(Math.sin(p.t / 0.32 * Math.PI) * 3);
+    }
+    if (p.st === 'open') c.globalAlpha = Math.max(0, 1 - Math.max(0, p.t - 0.35) / 1.0);
+    P.shadow(x, y + 1, 10, 2, 0.25);
+    const bx = x + shakeX;
+    P.r(bx - 9, y - 10 - bounce, 18, 11 + bounce, '#c8955a'); P.r(bx - 9, y - 10 - bounce, 18, 1, '#e0b47a'); P.r(bx - 1, y - 10 - bounce, 2, 11 + bounce, '#e8d8b0'); P.r(bx - 9, y - 5 - bounce, 18, 1, '#a87a48');
+    if (p.st === 'open') {
+      const fl = Math.min(1, p.t / 0.28), ov = Math.sin(fl * Math.PI) * 2;
+      const fy = Math.round(5 * fl + ov);
+      // angular swinging flaps bursting outward with overshoot
+      P.r(bx - 14 - Math.round(fl * 2), y - 10 - bounce - fy, 9, 3, '#d8a46a');
+      P.r(bx + 5 + Math.round(fl * 2), y - 10 - bounce - fy, 9, 3, '#d8a46a');
+      P.r(bx - 7, y - 11 - bounce, 14, 2, '#5a3a20');
+    } else {
+      P.r(bx + 3, y - 8 - bounce, 4, 2, '#ffffff'); P.p(bx + 4, y - 7 - bounce, '#e8453c');
+    }
     c.globalAlpha = 1;
   }
 

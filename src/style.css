@@ -185,8 +185,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mbox .fbt #fr-sp{order:3;grid-column:1 / -1}
 .mbox .fbt #fr-menu{order:4}
 .mbox .fbt #fr-duel{order:5}
-.mbox .fbt #fr-heist,.mbox .fbt #fr-out-mosq,.mbox .fbt #fr-out-monty{order:6;grid-column:1 / -1}
-.mbox .fbt #fr-outings{order:7}
+.mbox .fbt #fr-outings{order:6;grid-column:1 / -1}
 .mbox .fbt #fr-party{order:8}
 .mbox .fbt #fr-party small{display:none}
 .mbox .fsc{font-size:6.2u;color:var(--ink2);line-height:1.25}

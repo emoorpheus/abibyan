@@ -320,13 +320,25 @@ const KITCHEN = (() => {
   function microLive(ctx, P, t, m) {
     const [x0, y0] = MW;
     if (m && m.ph === 'run') {
-      ctx.globalAlpha = 0.88; P.r(x0 + 3, y0 + 3, 14, 10, '#ffcf6a'); ctx.globalAlpha = 1;
-      P.r(x0 + 3, y0 + 3, 14, 1, '#ffe7a8'); const sw = Math.round(Math.sin(t * 2.2) * 3);
-      P.ell(x0 + 10, y0 + 11, 5, 1.2, '#e8c070'); P.r(x0 + 8 + sw, y0 + 8, 5, 3, '#c8503a'); P.r(x0 + 8 + sw, y0 + 8, 5, 1, '#e07a52');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; for (const r of [12, 8]) P.circ(x0 + 10, y0 + 8, r, '#ffb040'); ctx.restore();
+      const humY = Math.round(Math.sin(t * 36) * 0.4);
+      const pulse = 0.85 + 0.15 * Math.sin(t * 7);
+      ctx.globalAlpha = 0.88 * pulse; P.r(x0 + 3, y0 + 3 + humY, 14, 10, '#ffcf6a'); ctx.globalAlpha = 1;
+      P.r(x0 + 3, y0 + 3 + humY, 14, 1, '#ffe7a8');
+      // rotating glass turntable + orbiting pixel mug
+      const ang = t * 3.8, sw = Math.round(Math.sin(ang) * 3.6), front = Math.cos(ang) > 0;
+      P.ell(x0 + 10, y0 + 11 + humY, 5.5, 1.3, '#e8c070');
+      P.p(x0 + 10 + Math.round(Math.sin(ang + 1.5) * 4), y0 + 11 + humY, '#fff2c8');
+      P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 4, front ? '#d45840' : '#a83e2c');
+      P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 1, '#f09064');
+      R.pool(ctx, x0 + 10, y0 + 8, 16, 12, '#ffb040', 0.16 * pulse);
       if (Math.floor(t * 2) % 2) P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0');
+      // vent heat ripple
+      const hp = (t * 0.9) % 1;
+      ctx.globalAlpha = 0.35 * (1 - hp); P.r(x0 + 5 + Math.round(Math.sin(hp * 8) * 1.5), y0 - 2 - Math.round(hp * 8), 3, 1, '#ffe6b8'); ctx.globalAlpha = 1;
     } else if (m && m.ph === 'ding') {
-      const on = Math.floor(m.t * 4) % 2 === 0; if (on) { P.r(x0 + 20, y0 + 3, 5, 1, '#b6ffd4'); }
+      const bounce = m.t < 0.25 ? -Math.round(Math.sin(m.t / 0.25 * Math.PI) * 1.5) : 0;
+      const on = Math.floor(m.t * 4) % 2 === 0; if (on) { P.r(x0 + 20, y0 + 3 + bounce, 5, 1, '#b6ffd4'); }
+      if (m.t < 0.35) { const rk = m.t / 0.35; ctx.globalAlpha = 0.5 * (1 - rk); P.circ(x0 + 10, y0 + 8, 6 + rk * 12, '#ffe898'); ctx.globalAlpha = 1; }
       for (let j = 0; j < 2; j++) { const ph = (t * 0.6 + j * 0.5) % 1; ctx.globalAlpha = 0.45 * (1 - ph) * Math.max(0, 1 - m.t / 1.6); P.circ(x0 + 8 + j * 5 + Math.sin(ph * 6) * 2, y0 - 1 - ph * 14, 1.4 + ph * 2, '#ffffff'); }
       ctx.globalAlpha = 1;
     }
@@ -533,7 +545,15 @@ const KITCHEN = (() => {
     stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st.ovenAnim); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
     if (st.fridge > 0) {
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 22, 8, '#d4f2ff', 0.16 * Math.min(1, st.fridge));
+      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 26, 10, '#d4f2ff', 0.20 * Math.min(1, st.fridge));
+      R.pool(ctx, FRIDGE[0] + 16, FRIDGE[1] + 44, 34, 48, '#e6f6ff', 0.14 * Math.min(1, st.fridge));
+      // spilling cold mist curls down onto the floor
+      for (let m0 = 0; m0 < 3; m0++) {
+        const phM = (t * 0.55 + m0 * 0.33) % 1;
+        ctx.globalAlpha = 0.26 * (1 - phM) * Math.min(1, st.fridge);
+        P.circ(FRIDGE[0] + 8 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 62 + phM * 36, 3 + phM * 4, '#e6f6ff');
+      }
+      ctx.globalAlpha = 1;
     }
     if (it.friendMenu && Math.sin(t * 1.7 + 0.5) > 0.90) {
       P.p(50 + (Math.floor(t * 2) % 7), 86, '#fff6c8');
