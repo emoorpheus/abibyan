@@ -15,6 +15,8 @@ for (const id in D.FRIENDS) { const F = D.FRIENDS[id]; for (const k of ['chat', 
 for (const k in D.GPARTY) if (Array.isArray(D.GPARTY[k])) for (const l of D.GPARTY[k]) if (typeof l === 'string') add(l);
 // Round 15b: «Вылазка» with Жучок — Абибян's lines
 for (const k in D.HEIST) for (const l of D.HEIST[k]) if (Array.isArray(l) && l[0] === 'a') add(l[1]);
+// v92: sneaky heists with Жучок to Москит & Крот Монти
+for (const t in D.OUTINGS || {}) for (const k in D.OUTINGS[t]) for (const l of D.OUTINGS[t][k]) if (Array.isArray(l) && l[0] === 'a') add(l[1]);
 for (const f of ['home.js', 'games.js', 'main.js', 'ui.js', 'friends.js', 'gags.js', 'tour.js']) {
   const src = fs.readFileSync(path.join(SRC, f), 'utf8'); const re = /(?:\bsay|HOME\.say|\bmonkeySay)\(/g; let m;
   while ((m = re.exec(src))) {

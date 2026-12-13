@@ -451,9 +451,33 @@ const KITCHEN = (() => {
     P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
     P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
   }
-  function ovenLive(ctx, P, t, ov) {
-    if (!ov || ov.st === 'idle') return;
+  function ovenLive(ctx, P, t, ov, anim) {
     const [x, y, w, h] = OVEN, dy = y + 12, dh = y + h - dy;
+    if (anim && anim.door > 0.05) {
+      const dk = Math.min(1, anim.door);
+      // open warm dark oven cavity with wire rack
+      P.r(x + 2, dy + 2, w - 4, dh - 4, '#2a160c');
+      P.r(x + 3, dy + 3, w - 6, dh - 6, '#3a1f12');
+      P.r(x + 3, dy + dh - 13, w - 6, 1, '#8c949e');
+      P.r(x + 3, dy + dh - 19, w - 6, 1, '#686e78');
+      // terracotta roasting pot inside on rack
+      if (anim.pot === 'rack') {
+        P.ell(x + w / 2, dy + dh - 15, 5, 3, '#c86832');
+        P.r(x + w / 2 - 4, dy + dh - 18, 8, 2, '#9c4e2e');
+        P.p(x + w / 2 - 1, dy + dh - 19, '#ffd27a');
+        P.p(x + w / 2 + 1, dy + dh - 19, '#86b84e');
+      }
+      // swung-down open oven door (foreshortened toward viewer)
+      const doorLen = Math.max(3, Math.round(14 * dk));
+      const dTop = dy + dh - 1;
+      P.r(x, dTop, w, doorLen, '#26262e');
+      P.r(x + 2, dTop + 2, w - 4, Math.max(1, doorLen - 4), '#18181e');
+      if (doorLen >= 6) P.r(x + 3, dTop + 3, w - 6, 1, '#4a4e5a');
+      P.r(x + 2, dTop + doorLen - 2, w - 4, 1, '#cfd4dc');
+      return;
+    }
+    if (anim && !anim.heat) return;
+    if (!ov || ov.st === 'idle') return;
     const ready = ov.st === 'ready';
     // warm glowing oven glass window
     const pulse = ready ? (0.85 + Math.sin(t * 5) * 0.15) : (0.65 + Math.sin(t * 2.4) * 0.15);
@@ -486,7 +510,7 @@ const KITCHEN = (() => {
   function dyn(ctx, P, H, t, st) {
     const it = H.items, g = st.g || {};
     if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
-    stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
+    stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st.ovenAnim); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
     if (st.fridge > 0) fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
     gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
@@ -512,7 +536,7 @@ const KITCHEN = (() => {
     }
     if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') microLive(ctx, P, t, st.th.micro);
     if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
-    ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null);
+    ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
     if (st && st.fridge > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08 * Math.min(1, st.fridge); for (const r of [24, 15]) P.circ(FRIDGE[0] + 19, FRIDGE[1] + 22, r, '#dff4ff'); ctx.restore(); }
     if (it.candles && g.candles) {
       candles(P); candlesLive(ctx, P, t, true);

@@ -175,7 +175,24 @@ const BATH = (() => {
   }
   // the duck shop thumbnail lives in ui.js; draw our own little one here (same look)
   function UI_DUCK() { return SP(18, 15, (a) => { const dk = a.mat('duck', '#ffd23a'); a.ell(10, 10, 7, 4.4, IT, dk); a.ell(6, 5, 4, 3.8, IT, dk); a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a')); }, (d) => { d.px(5, 4, '#1a1a1a'); }); }
-  function front(ctx, P, H) { if (H.items.fern) R.sprAt(ctx, fur('fern', R.FUR.fern), 146, FLOOR + 12); }
+  function front(ctx, P, H, t, st) {
+    if (H.items.fern) R.sprAt(ctx, fur('fern', R.FUR.fern), 146, FLOOR + 12);
+    if (st && st.aidOpen > 0.05) {
+      const k = Math.min(1, st.aidOpen);
+      const ax = 8, ay = 44, aw = 20, ah = 18;
+      P.r(ax + 1, ay + 1, aw - 2, ah - 2, '#d6dce2');
+      P.r(ax + 2, ay + 2, aw - 4, ah - 4, '#eef2f5');
+      P.r(ax + 2, ay + 9, aw - 4, 1, '#9aa2ac');
+      P.r(ax + 4, ay + 4, 4, 5, '#59c1ff'); P.r(ax + 4, ay + 3, 4, 1, '#f4f4f4');
+      P.r(ax + 10, ay + 5, 4, 4, '#ffd23a'); P.r(ax + 10, ay + 4, 4, 1, '#e8702a');
+      P.r(ax + 4, ay + 11, 5, 5, '#ef5a6a'); P.r(ax + 5, ay + 10, 3, 1, '#ffffff');
+      P.r(ax + 11, ay + 11, 4, 5, '#3fdc7a'); P.r(ax + 11, ay + 10, 4, 1, '#ffffff');
+      const dw = Math.max(2, Math.round(7 * k));
+      P.r(ax + aw, ay, dw, ah, '#f4f4f2');
+      P.r(ax + aw + dw - 1, ay, 1, ah, '#b4bac2');
+      if (dw >= 4) { P.r(ax + aw + 1, ay + 7, 3, 3, '#c94f4f'); P.p(ax + aw + 2, ay + 8, '#ffffff'); }
+    }
+  }
   // ---------- live parts (Round 5 D: GAGS.view() → st.g) ----------
   const WCOL = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
   function washer(ctx, P, w, t) { // the drum through the porthole: water level, tumbling clothes, suds; a blur on the spin; the door swings open to load/unload

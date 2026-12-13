@@ -692,10 +692,11 @@ const GAGS = (() => {
     if (go) go.onclick = () => {
       UI.closeModal(w);
       if (GAME.startOven && GAME.startOven('roast')) {
+        UI.toast('Жаркое в духовке! Готово через 25 мин', UI.F('roast'), 'gold');
+        if (typeof HOME !== 'undefined' && HOME.ovenCook && HOME.ovenCook()) return;
         sfx('switch'); sfx('hob');
         const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
         for (let i = 0; i < 5; i++) fxs('spark', r[0] + 10 + rnd(-7, 7), r[1] + 14 + rnd(-4, 8), { life: 0.7, vy: -12 });
-        UI.toast('Жаркое в духовке! Готово через 25 мин', UI.F('roast'), 'gold');
         line('g_ovenStart', 'happy');
       }
     };

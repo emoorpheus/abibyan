@@ -541,7 +541,7 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
+    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx });
     if (pad > 0 && room === 'balcony') {
       if (!balCeilC || balCeilC.height !== pad) {
         balCeilC = PX.canvas(RW, pad);
@@ -564,7 +564,9 @@ const HOME = (() => {
     const hid = DASHA.hideMk(); // Round 22: still inside the gift box
     if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks, ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2); /* two-tone contact shadow: grounded, still soft */ }
     const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
+    if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, 72, 148); }
     if (!hid) c.drawImage(sp.cv, x0, y0);
+    if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
     drawStool(c, true);
     if (room === 'zal' && GAGS.view().knob && GAGS.view().knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(P, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); } // Round 10 #5: the knob in his hand (Round 11 #2: brown)
     if (phoneOn()) drawPhone(c, sp);
@@ -575,11 +577,11 @@ const HOME = (() => {
     FRIENDS.render(c, P, 'fur');
     if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
     if (s.st.clean < 20 && !showerSt) drawStink(c);
-    ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, chairDx, g: GAGS.view() });
+    ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, chairDx, g: GAGS.view() });
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     const lMode = roomLightMode(room);
     ROOMS.ambient(c, room, lMode === 'lit', roomH, -pad);
-    if (lMode !== 'lit') ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, dim: lMode === 'dim' });
+    if (lMode !== 'lit') ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lMode === 'dim' });
     if (lMode === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
@@ -721,6 +723,25 @@ const HOME = (() => {
   function stopTravel() { if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
   // Round 14: hungry, he opens the fridge himself: pick() at the open fridge says what he takes (or null — empty), after(id) once he is back
   function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; trip.auto = { pick, after }; return true; }
+  function heistRaid(target, pickLoot, after) {
+    if (trip || S().sleeping) return false;
+    const kind = target === 'mosq' ? 'heistAid' : target === 'monty' ? 'heistBurrow' : null;
+    if (!kind || (target === 'mosq' && room !== 'bath') || (target === 'monty' && room !== 'balcony')) return false;
+    tripStart(kind, null, true);
+    if (!trip || trip.kind !== kind) return false;
+    trip.auto = { pick: pickLoot, after };
+    trip.aidDoor = 0;
+    return true;
+  }
+  function ovenCook() {
+    if (room !== 'kitchen' || S().sleeping || showerSt || mk.eat || APP.scene !== 'home' || trans) return false;
+    if (trip && trip.kind === 'walk') { rest.x = trip.mx; rest.y = trip.my; trip = null; }
+    if (trip) return false;
+    tripStart('oven', null, true);
+    if (!trip || trip.kind !== 'oven') return false;
+    trip.oven = { ph: 'go', door: 0, pot: 'counter', heat: 0, knobbed: false, closedSnd: false };
+    return true;
+  }
   function hover(x, y) { hoverPt = { x, y: sceneY(y), t }; }
   function tapMonkey(part, x, y) {
     const s = S(); if (s.sleeping) { sleepyPoke(); return; }
@@ -845,6 +866,11 @@ const HOME = (() => {
     wash: { path: [[116, 242]], dur: 0.5, wait: true, lead: 0, hold: () => !!(GAGS.view().wash && GAGS.view().wash.ph === 'load'), open: () => {} },
     // bath sink trip: moves stool near sink under the faucet, hops on it to wash paws or laundry
     sink: { path: [[118, 236], [150, 232]], dur: 2.3, wait: false, lead: 0.35, open: () => {} },
+    // oven roast prep + carry + open door + load + turn knob
+    oven: { path: [[76, 246]], dur: 3.4, wait: false, lead: 0, open: () => {} },
+    // sneaky heist raids with Жучок
+    heistAid: { path: [[22, 246]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
+    heistBurrow: { path: [[84, 256]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
   };
   const VAC_TOP = 4; // his feet on the vacuum's lid
   function vacTrip(tr, dt) {
@@ -1130,8 +1156,51 @@ const HOME = (() => {
     if (st !== tr.step) { tr.step = st; if (st % 2 === 0) AUDIO.play('step'); }
     return tr.i >= tr.path.length;
   }
+  function ovenTrip(tr, dt) {
+    const ov = tr.oven || (tr.oven = { ph: 'go', door: 0, pot: 'counter', heat: 0, knobbed: false, closedSnd: false });
+    tr.shY = tr.my;
+    if (tr.ph === 'go') {
+      if (walkTick(tr, dt)) { tr.ph = 'prep'; ov.ph = 'prep'; tr.t = 0; ov.pot = 'counter'; tr.fxT = 0.08; tr.sndT = 0.1; }
+      return;
+    }
+    if (tr.ph === 'prep') {
+      tr.fxT -= dt; tr.sndT -= dt;
+      if (tr.sndT <= 0) { tr.sndT = 0.28; AUDIO.play('pop'); }
+      if (tr.fxT <= 0) { tr.fxT = 0.16; fx.spawn('crumb', 80 + rnd(-5, 5), 156 + rnd(-3, 2), { c: pick(['#e88a3a', '#66b848', '#f2d680']), sz: 1, vx: rnd(-16, 16), vy: rnd(-28, -10), g: 160, life: 0.55 }); }
+      if (tr.t >= 1.25) { AUDIO.play('lift'); ov.pot = 'held'; tr.ph = 'carry'; ov.ph = 'carry'; tr.t = 0; tr.path = [[82, 248]]; tr.i = 0; }
+      return;
+    }
+    if (tr.ph === 'carry') {
+      if (walkTick(tr, dt)) { tr.ph = 'open'; ov.ph = 'open'; tr.t = 0; AUDIO.play('creak'); }
+      return;
+    }
+    if (tr.ph === 'open') {
+      ov.door = Math.min(1, tr.t / 0.45);
+      if (tr.t >= 0.55) { tr.ph = 'load'; ov.ph = 'load'; tr.t = 0; ov.pot = 'rack'; AUDIO.play('thunk'); }
+      return;
+    }
+    if (tr.ph === 'load') {
+      if (tr.t < 0.45) { ov.door = 1; ov.pot = 'rack'; }
+      else if (tr.t < 0.80) { ov.door = Math.max(0, 1 - (tr.t - 0.45) / 0.35); if (!ov.closedSnd && tr.t >= 0.76) { ov.closedSnd = true; AUDIO.play('fridgeClose'); } }
+      else {
+        ov.door = 0;
+        if (!ov.knobbed) {
+          ov.knobbed = true; ov.heat = 1;
+          AUDIO.play('switch'); AUDIO.play('hob');
+          for (let i = 0; i < 5; i++) fx.spawn('spark', 102 + rnd(-7, 7), 187 + rnd(-4, 8), { life: 0.7, vy: -12 });
+          if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_ovenStart), 'happy');
+        }
+      }
+      if (tr.t >= 1.05) { tr.ph = 'back'; ov.ph = 'back'; tr.t = 0; tr.path = [[rest.x, rest.y]]; tr.i = 0; tr.oven = null; }
+      return;
+    }
+    if (tr.ph === 'back') {
+      if (walkTick(tr, dt)) { rest.x = tr.mx; rest.y = tr.my; trip = null; }
+    }
+  }
   function tripTick(dt) {
     const tr = trip, D = tr.D, s = GAME.ageDef().s, held = () => UI.sheetOpen || UI.hasModal() || APP.scene !== 'home' || !!(D.hold && D.hold()); tr.t += dt;
+    if (tr.kind === 'oven') { ovenTrip(tr, dt); return; }
     if (tr.kind === 'vac') { vacTrip(tr, dt); return; }
     if (tr.kind === 'rack') { rackTrip(tr, dt); return; }
     if (tr.stool && stoolTick(tr, dt)) return;
@@ -1155,12 +1224,13 @@ const HOME = (() => {
       if (k >= 1) { tr.ph = 'do'; tr.t = 0; tr.mx = targetX; tr.my = tr.seatY; tr.shY = tr.climb ? tr.seatY : D.floor ? tr.y0 : null; if (D.floor) conOn(tr); else AUDIO.play('creak'); if (tr.climb && tr.kind === 'fridge') AUDIO.play('fridge'); }
     } else if (tr.ph === 'do' || tr.ph === 'wait') {
       if (tr.kind === 'fridge') tr.door = Math.min(1, tr.door + dt / 0.3);
+      if (tr.kind === 'heistAid') tr.aidDoor = Math.min(1, (tr.aidDoor || 0) + dt / 0.3);
       tripBusy(tr, dt);
       if (tr.ph === 'do' && tr.t >= D.dur) { if (!tr.opened) tripOpen(); tr.t = 0; tr.ph = D.wait && held() ? 'wait' : 'back'; if (tr.ph === 'back') tripLeave(tr); }
       else if (tr.ph === 'wait' && !held()) { tr.ph = 'back'; tr.t = 0; tripLeave(tr); }
     } else if (tr.ph === 'back') {
       if (tr.t < D.lead) { // first shut the fridge / hop off the chair
-        const k = tr.t / D.lead; if (tr.kind === 'fridge') tr.door = 1 - k;
+        const k = tr.t / D.lead; if (tr.kind === 'fridge') tr.door = 1 - k; if (tr.kind === 'heistAid') tr.aidDoor = 1 - k;
         if (tr.kind === 'toilet') {
           if (!tr.flushed) {
             tr.flushed = true; AUDIO.play('splash');
@@ -1307,11 +1377,21 @@ const HOME = (() => {
     if (tr.fxT > 0) return;
     if (tr.kind === 'fridge' && tr.door >= 1 && GAME.little() && mk.jy >= 0 && Math.random() < 0.5) hop(75); // the little one jumps to reach the shelves
     if (tr.kind === 'fridge' && tr.door >= 1) { tr.fxT = rnd(0.28, 0.42); const ids = TRIP_FOOD.filter((id) => DATA.FOODS[id]); fx.spawn('img', mk.x + rnd(-9, 9), hy - rnd(2, 12), { img: ART.food(pick(ids)), vx: rnd(-55, 55), vy: rnd(-120, -75), g: 380, life: 0.75 }); }
+    if (tr.kind === 'heistAid' && (tr.aidDoor || 0) >= 0.7) { tr.fxT = 0.25; fx.spawn('spark', 18 + rnd(-6, 6), 54 + rnd(-4, 6), { life: 0.55, vy: -12 }); }
+    if (tr.kind === 'heistBurrow') { tr.fxT = 0.22; AUDIO.play('dig'); for (let i = 0; i < 3; i++) fx.spawn('crumb', 68 + rnd(-10, 10), 252, { c: i % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-24, 24), vy: rnd(-48, -18), g: 220, life: 0.7, floor: 260 }); }
     if (tr.kind === 'wardrobe') { tr.fxT = rnd(0.12, 0.2); const [c, d] = pick(CLOTH_C), s = GAME.ageDef().s; fx.spawn('cloth', mk.x - 14 * s + rnd(-5, 5), mk.y - 62 * s + rnd(-8, 8), { c, d, vx: rnd(25, 95), vy: rnd(-125, -65), g: 340, life: 1.4, floor: rnd(242, 264) }); }
   }
   function tripPose(p) {
     const tr = trip, ph = tr.ph, walking = ph === 'go' || (ph === 'back' && tr.t >= tr.D.lead);
     const back = () => { p.back = 1; p.eyes = { mode: 'open' }; p.mouth = 'smile'; p.open = 0; p.blush = 0; p.tear = 0; p.sweat = 0; p.pose = 'idle'; p.hx = 0; };
+    if (tr.kind === 'oven') {
+      if (tr.ph === 'prep') { back(); const b = Math.floor(tr.t * 9) % 2; p.bob = b; p.armL = [-10, b ? -74 : -66]; p.armR = [12, b ? -66 : -74]; return; }
+      if (tr.ph === 'carry') { const f = ((tr.step % 4) + 4) % 4; p.legs = f === 0 ? 'walkR' : f === 2 ? 'walkL' : 'stand'; p.bob = f % 2 === 0 ? 1 : 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
+      if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
+      if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
+    }
+    if (tr.kind === 'heistAid' && (ph === 'do' || ph === 'wait')) { back(); p.legs = 'stand'; p.armL = [-14, -30]; p.armR = [2, -96]; p.bob = Math.floor(tr.t * 6) % 2; return; }
+    if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const b = Math.floor(tr.t * 8) % 2; p.armL = [-16, b ? -30 : -22]; p.armR = [-6, b ? -22 : -30]; return; }
     if (walking) {
       const f = ((tr.step % 4) + 4) % 4; p.legs = f === 0 ? 'walkR' : f === 2 ? 'walkL' : 'stand'; p.bob = f % 2 === 0 ? 1 : 0; p.eyes.look = [tr.dir, 0];
       if (p.pose === 'idle') { p.armL = f === 0 ? [-18, -18] : f === 2 ? [-16, -13] : [-17, -15]; p.armR = f === 0 ? [16, -13] : f === 2 ? [18, -18] : [17, -15]; }
@@ -1792,7 +1872,7 @@ const HOME = (() => {
     sneak, get sneaking() { return sneaking; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; mirrorPose(trip, id); } },
-    get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
+    get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, ovenCook, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
     idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, -0.45); },
   };
 })();

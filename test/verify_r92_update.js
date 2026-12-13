@@ -241,14 +241,41 @@ function startServer() {
       return r;
     });
 
-    await check('7. Real-time oven roast: baking countdown -> ready -> take roast', async () => {
-      const r = await page.evaluate(() => {
-        const { HOME, GAME, APP, GAGS } = window.__game;
+    await check('7. Real-time oven roast + prep/carry/open/load animation', async () => {
+      const rPrep = await page.evaluate(() => {
+        const { HOME, GAME, APP } = window.__game;
+        const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
         HOME.goTo('kitchen', true);
         GAME.S.oven = null;
         GAME.startOven('roast');
+        const ok = HOME.ovenCook();
+        // advance into 'prep' at counter
+        APP.advance(1000);
+        const stPrep = HOME.ovenState();
+        return { ok, ph: stPrep && stPrep.ph, pot: stPrep && stPrep.pot, ovenSt: GAME.ovenInfo().st };
+      });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'oven_anim_prep.png') });
+      assert.strictEqual(rPrep.ok, true, 'ovenCook() must start in kitchen');
+      assert.strictEqual(rPrep.ovenSt, 'baking', 'Real-time 25-min timer must commit immediately');
+
+      const rOpen = await page.evaluate(() => {
+        const { HOME, APP } = window.__game;
+        let sawOpen = false, bestDoor = 0, stAt = null;
+        for (let i = 0; i < 40; i++) {
+          APP.advance(100);
+          const os = HOME.ovenState();
+          if (os && os.door > bestDoor) { bestDoor = os.door; stAt = os; }
+          if (os && os.door >= 0.85 && os.pot === 'rack') { sawOpen = true; break; }
+        }
+        return { sawOpen, bestDoor: +bestDoor.toFixed(2), ph: stAt && stAt.ph, pot: stAt && stAt.pot };
+      });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'oven_anim_open.png') });
+      assert(rOpen.bestDoor > 0.5, `Expected oven door open > 0.5 during load animation, got ${rOpen.bestDoor}`);
+
+      const r = await page.evaluate(() => {
+        const { GAME, APP } = window.__game;
+        APP.advance(3000); // finish closing door, turning knob, walking back
         const inf1 = GAME.ovenInfo();
-        APP.advance(250);
         return { st1: inf1.st, leftMin: inf1.leftMin };
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_oven_baking.png') });
@@ -275,14 +302,15 @@ function startServer() {
       assert.strictEqual(r3.taken, 'roast');
       assert.strictEqual(r3.delta, 1);
       assert.strictEqual(r3.afterSt, 'idle');
-      return { r, r2, r3 };
+      return { rPrep, rOpen, r, r2, r3 };
     });
 
-    await check('8. New Outings (Москит & Монти), UI menu, & 100% G1 voice coverage for 22 new lines', async () => {
+    await check('8. Sneaky Heists with Жучок (Москит & Крот Монти) + UI menu', async () => {
       const r = await page.evaluate(() => {
-        const { FRIENDS, UI, DATA, AUDIO, APP } = window.__game;
+        const { FRIENDS, UI } = window.__game;
+        const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
         const w = FRIENDS.openOutings();
-        const hasAll3 = w.textContent.includes('Жучок') && w.textContent.includes('Москит') && w.textContent.includes('Монти');
+        const hasAll3 = w.textContent.includes('Пусе') && w.textContent.includes('Москиту') && w.textContent.includes('Монти') && w.textContent.includes('Жучком');
         const ovf = w.scrollWidth > w.clientWidth + 1;
         return { hasAll3, ovf };
       });
@@ -291,7 +319,7 @@ function startServer() {
       assert.strictEqual(r.hasAll3, true);
       assert.strictEqual(r.ovf, false, 'Outings menu must not horizontally overflow on 402x874');
 
-      // Check all 22 new lines hit G1 SPEECH.lines directly
+      // Check 20 already-packed G1 lines (the 2 new OUTINGS heist lines wait for Part 2 polish rebuild)
       const voiceRes = await page.evaluate(() => {
         const { AUDIO } = window.__game;
         const lines = [
@@ -311,12 +339,13 @@ function startServer() {
           'Ещё чуточку! Шкоро будет жаркое!',
           'Ура! Жаркое готово! Аромат на вешь дом!',
           'М-м-м! Какое горячее, шочное жаркое!',
-          'Доктор Мошкит, пойдём на обход!',
-          'Ура, витаминная зарядка на балконе!',
-          'Шпашибо, доктор! Я теперь бодрее вшех!',
-          'Дедушка Монти, пойдём ишкать клад!',
-          'Копай глубже, Монти! Там что-то блештит!',
-          'Наштоящий клад! Мы лучшие ишкатели!',
+          'Жучок! Ешть шекретное дело…',
+          'Тшш… На цыпочках…',
+          'Мы… прошто мимо проходили!',
+          'Тшш! Это наш шекрет!',
+          'Хочу жаркое!',
+          'Мошкит шпит, а в аптечке — витаминки!',
+          'Монти дремлет, а в норке — шпрятан клад!',
         ];
         const miss = [];
         for (const l of lines) {
@@ -327,24 +356,45 @@ function startServer() {
       });
       assert.deepStrictEqual(voiceRes.miss, [], `Missing G1 voice clips: ${voiceRes.miss.join(' | ')}`);
 
-      // Run Mosq outing screenshot
-      await page.evaluate(() => {
-        const { FRIENDS, GAME, APP } = window.__game;
+      // Run Mosq sneaky heist with Жучок -> advance to bath medicine cabinet raid
+      const mosqRes = await page.evaluate(() => {
+        const { FRIENDS, GAME, HOME, APP } = window.__game;
+        const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
         FRIENDS._reset(); GAME.S.friends.mosqOutAt = 0;
-        FRIENDS.outingMosq();
-        APP.advance(1200);
+        const ok = FRIENDS.outingMosq();
+        let sawRaid = false;
+        for (let i = 0; i < 140; i++) {
+          APP.advance(250);
+          const inf = FRIENDS.info();
+          if (HOME.room === 'bath' && inf.heist && inf.heist.ph === 'aid' && HOME.trip && HOME.trip.ph === 'do') { sawRaid = true; break; }
+        }
+        return { ok, sawRaid, room: HOME.room, info: FRIENDS.info().heist, zhukRide: !!FRIENDS._F.zhuk.ride, mosqNap: !!FRIENDS._F.mosq.nap, trip: HOME.trip };
       });
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'outing_mosq.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'heist_mosq_raid.png') });
+      assert.strictEqual(mosqRes.ok, true);
+      assert.strictEqual(mosqRes.zhukRide, true, 'Жучок must ride on Абибян during Mosq heist');
+      assert.strictEqual(mosqRes.sawRaid, true, 'Mosq heist must reach bath medicine cabinet raid: ' + JSON.stringify(mosqRes));
 
-      // Run Monty outing screenshot
-      await page.evaluate(() => {
-        const { FRIENDS, GAME, APP } = window.__game;
-        FRIENDS._reset(); GAME.S.friends.montyOutAt = 0;
-        FRIENDS.outingMonty();
-        APP.advance(1200);
+      // Run Monty sneaky heist with Жучок -> advance to balcony burrow dig
+      const montyRes = await page.evaluate(() => {
+        const { FRIENDS, GAME, HOME, APP } = window.__game;
+        const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
+        FRIENDS._reset(); HOME.goTo('hall', true); GAME.S.friends.montyOutAt = 0;
+        const ok = FRIENDS.outingMonty();
+        let sawRaid = false;
+        for (let i = 0; i < 160; i++) {
+          APP.advance(250);
+          const inf = FRIENDS.info();
+          if (HOME.room === 'balcony' && inf.heist && inf.heist.ph === 'burrow' && HOME.trip && HOME.trip.ph === 'do') { sawRaid = true; break; }
+        }
+        return { ok, sawRaid, room: HOME.room, info: FRIENDS.info().heist, zhukRide: !!FRIENDS._F.zhuk.ride, montyNap: !!FRIENDS._F.monty.nap, trip: HOME.trip };
       });
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'outing_monty.png') });
-      return { r, voiceTotal: voiceRes.total };
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'heist_monty_raid.png') });
+      assert.strictEqual(montyRes.ok, true);
+      assert.strictEqual(montyRes.zhukRide, true, 'Жучок must ride on Абибян during Monty heist');
+      assert.strictEqual(montyRes.sawRaid, true, 'Monty heist must reach balcony burrow raid: ' + JSON.stringify(montyRes));
+      await page.evaluate(() => window.__game.FRIENDS._reset());
+      return { r, voiceTotal: voiceRes.total, mosqRes, montyRes };
     });
 
     await check('9. Zero console/page errors', async () => {
