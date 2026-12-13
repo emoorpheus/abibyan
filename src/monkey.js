@@ -8,11 +8,11 @@ const MONKEY = (() => {
   function defMat(name, cols, fur = 0) { if (M[name] !== undefined) return M[name]; M[name] = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur, tex: fur }); return M[name]; }
   const cmat = (name, base, fur = 0) => defMat(name, PX.ramp(base), fur);
   defMat('none', Array(6).fill('#ff00ff'));
-  // v93 Pipeline B warm sunlit oatmeal-taupe plush & cream-terry muzzle (matched 1:1 to real plush Abibyan photos!)
-  defMat('fur', ['#423127', '#735c4b', '#967e6a', '#b49d86', '#ccb8a2', '#dfd0bc'], 1);
-  defMat('furL', ['#423127', '#7e6654', '#a28a74', '#bfa890', '#d6c2ac', '#e8dac6'], 1);
-  defMat('skin', ['#5a4232', '#9a7c64', '#bc9e84', '#d8be9f', '#ead5ba', '#f6e7d0']);
-  defMat('skinD', ['#523b2c', '#8b6f59', '#ad9077', '#c8ae90', '#ddc6aa', '#eddac0']);
+  // v95 cozy natural neutral-grey plush & soft warm-ivory muzzle (matches grey plush toy, zero brown/beige overcorrection!)
+  defMat('fur', ['#342d2b', '#625e5e', '#827e7e', '#9e9a98', '#b8b4b0', '#cfcbc6'], 1);
+  defMat('furL', ['#342d2b', '#6c6868', '#8d8988', '#aaa6a4', '#c4c0bc', '#dad6d0'], 1);
+  defMat('skin', ['#4c423b', '#8e847b', '#afa59b', '#ccc2b7', '#dfd6cc', '#eee7de']);
+  defMat('skinD', ['#453b35', '#7f756d', '#9f958c', '#bcb2a7', '#d0c7bd', '#e2dad0']);
   // cloth
   cmat('red', '#d8453f'); cmat('white', '#e9e6e0'); cmat('green', '#4f9a4a'); cmat('navy', '#2f4a8a'); cmat('teal', '#2aa5a0');
   cmat('black', '#3a3540'); cmat('navy2', '#2d3550'); cmat('denim', '#4d78b5'); cmat('maroon', '#8f3446'); cmat('yellow', '#f0c43a');
@@ -895,207 +895,203 @@ const MONKEY = (() => {
     const cv = PX.canvas(W, H); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H), 0, 0);
     return cv;
   }
-  // ========== v94 FULL-HD PIPELINE B ABIBYAN + ALL ~55 CLOTHES AT 72x104 HD RESOLUTION ==========
-  // Zero fallback to ugly low-res sprites when clothed: garments recolor & detail the real 72x104 Pipeline B anatomy mask!
-  const hdCache = new Map(), HD_MAX = 96;
+  // ========== v95 COHESIVE PIXEL-ART ABIBYAN (44x64) + REAL WEIGHT WARPING + LIVE ANIMATIONS + ALL ~55 CLOTHES ==========
+  const hdCache = new Map(), HD_MAX = 128;
   const hdCompCache = new Map(), HDC_MAX = 48;
-  const HD_PX = 14, HD_PY = 26, HD_W = 100, HD_H = 132;
+  const HD_PX = 20, HD_PY = 18, HD_W = 84, HD_H = 88;
   const rgbOf = (u32) => [u32 & 255, (u32 >> 8) & 255, (u32 >> 16) & 255];
 
-  function drawHDNeckBack(P, cl, cx, ny, wy) {
+  function drawHDNeckBack(P, cl, cx, ny, wy, bw) {
     if (cl.neck !== 'cape') return;
-    const cIn = '#7e1a2c', cOut = '#3d0b14', cEd = '#c8283a';
-    for (let y = ny; y <= wy + 18; y++) {
-      const k = (y - ny) / Math.max(1, wy + 18 - ny);
-      const hw = Math.round(16 + k * 9);
+    const cIn = '#7e1a2c', cOut = '#3d0b14', cEd = '#c8283a', wAdd = Math.round(bw);
+    for (let y = ny; y <= wy + 11; y++) {
+      const k = (y - ny) / Math.max(1, wy + 11 - ny);
+      const hw = Math.round(11 + wAdd + k * 6);
       P.r(cx - hw - 1, y, (hw + 1) * 2, 1, cOut);
       P.r(cx - hw, y, hw * 2, 1, cIn);
       P.r(cx - hw, y, 2, 1, cEd); P.r(cx + hw - 2, y, 2, 1, cEd);
     }
-    P.r(cx - 25, wy + 18, 50, 2, cOut);
+    P.r(cx - 17 - wAdd, wy + 11, (17 + wAdd) * 2, 2, cOut);
   }
 
-  function drawHDNeckFront(P, cl, top, cx, ny, wy) {
-    const n = cl.neck;
+  function drawHDNeckFront(P, cl, top, cx, ny, wy, bw) {
+    const n = cl.neck, wAdd = Math.max(0, Math.round(bw * 0.5));
     if (n === 'cape') {
-      P.r(cx - 17, ny - 2, 34, 6, '#461018'); P.r(cx - 16, ny - 1, 32, 4, '#c8283a');
-      P.r(cx - 14, ny - 1, 28, 1, '#ea5466');
-      P.r(cx - 3, ny - 1, 6, 6, '#6e4a0c'); P.r(cx - 2, ny, 4, 4, '#f4c842'); P.p(cx - 1, ny, '#fff6be');
+      P.r(cx - 11 - wAdd, ny - 1, 22 + wAdd * 2, 4, '#461018'); P.r(cx - 10 - wAdd, ny, 20 + wAdd * 2, 2, '#c8283a');
+      P.r(cx - 9 - wAdd, ny, 18 + wAdd * 2, 1, '#ea5466');
+      P.r(cx - 2, ny, 4, 4, '#6e4a0c'); P.r(cx - 1, ny + 1, 2, 2, '#f4c842'); P.p(cx - 1, ny + 1, '#fff6be');
     }
     if (n === 'scarf') {
-      P.r(cx - 16, ny - 3, 32, 8, '#5a1618'); P.r(cx - 15, ny - 2, 30, 6, '#d8453f');
-      P.r(cx - 14, ny - 2, 28, 2, '#f06e66'); P.r(cx - 14, ny + 2, 28, 1, '#a62a28');
-      P.r(cx + 6, ny + 4, 8, 15, '#5a1618'); P.r(cx + 7, ny + 4, 6, 14, '#d8453f');
-      P.r(cx + 8, ny + 5, 2, 12, '#f06e66');
-      for (let x = cx + 7; x <= cx + 12; x += 2) P.r(x, ny + 18, 1, 2, '#d8453f');
+      P.r(cx - 11 - wAdd, ny - 2, 22 + wAdd * 2, 5, '#5a1618'); P.r(cx - 10 - wAdd, ny - 1, 20 + wAdd * 2, 3, '#d8453f');
+      P.r(cx - 9 - wAdd, ny - 1, 18 + wAdd * 2, 1, '#f06e66');
+      P.r(cx + 4 + wAdd, ny + 2, 5, 10, '#5a1618'); P.r(cx + 5 + wAdd, ny + 2, 3, 9, '#d8453f');
+      P.r(cx + 5 + wAdd, ny + 3, 1, 7, '#f06e66');
     }
     if (n === 'bib') {
-      P.ell(cx, ny + 9, 13, 10, '#3a5d8a'); P.ell(cx, ny + 9, 12, 9, '#a6cdf2');
-      P.ell(cx, ny + 8, 9.5, 7, '#f8f6f0');
-      P.r(cx - 13, ny - 3, 26, 4, '#a6cdf2');
+      P.ell(cx, ny + 6, 8 + wAdd, 6, '#3a5d8a'); P.ell(cx, ny + 6, 7 + wAdd, 5, '#a6cdf2');
+      P.ell(cx, ny + 5, 5 + wAdd, 4, '#f8f6f0');
+      P.r(cx - 8 - wAdd, ny - 1, 16 + wAdd * 2, 2, '#a6cdf2');
     }
     if (n === 'tie') {
-      P.r(cx - 4, ny - 1, 8, 5, '#5a1618'); P.r(cx - 3, ny, 6, 3, '#d8453f');
-      for (let y = 0; y < 18; y++) {
-        const hw = y < 14 ? Math.round(2 + (y / 14) * 2.4) : Math.max(1, 18 - y);
-        P.r(cx - hw - 1, ny + 4 + y, (hw + 1) * 2, 1, '#5a1618');
-        for (let x = cx - hw; x < cx + hw; x++) P.p(x, ny + 4 + y, ((x + y) % 5 === 0) ? '#2f4a8a' : '#d8453f');
+      P.r(cx - 3, ny, 6, 3, '#5a1618'); P.r(cx - 2, ny + 1, 4, 2, '#d8453f');
+      for (let y = 0; y < 12; y++) {
+        const hw = y < 9 ? Math.round(1 + (y / 9) * 1.6) : Math.max(1, 12 - y);
+        P.r(cx - hw - 1, ny + 3 + y, (hw + 1) * 2, 1, '#5a1618');
+        for (let x = cx - hw; x < cx + hw; x++) P.p(x, ny + 3 + y, ((x + y) % 4 === 0) ? '#2f4a8a' : '#d8453f');
       }
     }
     if (n === 'bowtie' || (top && top.tux && !n)) {
       const col = n === 'bowtie' ? '#d8453f' : '#26222c', hi = n === 'bowtie' ? '#f27870' : '#464050', dk = '#1c1214';
-      for (let a = -8; a <= 8; a++) {
-        const hh = Math.max(1, Math.round(Math.abs(a) * 0.45) + 1);
+      for (let a = -5; a <= 5; a++) {
+        const hh = Math.max(1, Math.round(Math.abs(a) * 0.45));
         P.r(cx + a, ny + 1 - hh - 1, 1, hh * 2 + 2, dk);
         P.r(cx + a, ny + 1 - hh, 1, hh * 2, Math.abs(a) < 2 ? dk : (a < 0 ? hi : col));
       }
-      P.r(cx - 1, ny, 3, 3, hi);
+      P.r(cx - 1, ny, 2, 2, hi);
     }
     if (n === 'chain' || n === 'diamond_chain') {
       const isD = n === 'diamond_chain';
-      for (let x = -12; x <= 12; x++) {
-        const yy = Math.round(ny + 1 + 0.04 * x * x);
-        P.r(cx + x, yy, 2, 2, isD ? ((x & 1) ? '#ffffff' : '#9ec2e6') : ((x & 1) ? '#ffe27a' : '#c98f12'));
-        P.p(cx + x, yy + 2, isD ? '#4a6480' : '#7a4e08');
+      for (let x = -8 - wAdd; x <= 8 + wAdd; x++) {
+        const yy = Math.round(ny + 1 + 0.05 * x * x);
+        P.p(cx + x, yy, isD ? ((x & 1) ? '#ffffff' : '#9ec2e6') : ((x & 1) ? '#ffe27a' : '#c98f12'));
+        P.p(cx + x, yy + 1, isD ? '#4a6480' : '#7a4e08');
       }
       if (isD) {
-        P.r(cx - 4, ny + 6, 8, 6, '#3b5878'); P.r(cx - 3, ny + 7, 6, 4, '#00e6ff'); P.r(cx - 1, ny + 7, 3, 2, '#ffffff');
+        P.r(cx - 3, ny + 4, 6, 4, '#3b5878'); P.r(cx - 2, ny + 5, 4, 2, '#00e6ff'); P.p(cx - 1, ny + 5, '#ffffff');
       } else {
-        P.r(cx - 3, ny + 6, 6, 6, '#6e4406'); P.r(cx - 2, ny + 7, 4, 4, '#ffe27a'); P.p(cx - 1, ny + 7, '#ffffff');
+        P.r(cx - 2, ny + 4, 4, 4, '#6e4406'); P.r(cx - 1, ny + 5, 2, 2, '#ffe27a'); P.p(cx - 1, ny + 5, '#ffffff');
       }
     }
     if (n === 'medal') {
-      P.r(cx - 5, ny, 5, 7, '#3b6fd8'); P.r(cx, ny, 5, 7, '#d8453f');
-      P.circ(cx, ny + 10, 5, '#6e480a'); P.circ(cx, ny + 10, 4, '#f0c43a'); P.r(cx - 2, ny + 8, 2, 2, '#fff5b8');
+      P.r(cx - 3, ny, 3, 5, '#3b6fd8'); P.r(cx, ny, 3, 5, '#d8453f');
+      P.circ(cx, ny + 7, 3.5, '#6e480a'); P.circ(cx, ny + 7, 2.5, '#f0c43a'); P.p(cx - 1, ny + 6, '#fff5b8');
     }
   }
 
-  function drawHDGlasses(P, g, lx, rx, ey, cx) {
+  function drawHDGlasses(P, g, lx, rx, ey) {
     if (!g) return;
     if (g === 'round') {
       for (const gx of [lx, rx]) {
-        P.circ(gx, ey, 6, '#6e4a12'); P.circ(gx, ey, 5.2, '#e2b03a'); P.circ(gx, ey, 4, 'rgba(255,255,255,0)');
-        // crisp circular rim (clear center so shiny eyes shine right through!)
-        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
           const d = Math.hypot(dx, dy);
-          if (d >= 4.2 && d <= 5.8) P.p(gx + dx, ey + dy, d > 5.1 ? '#5e3c0e' : '#e8ba42');
+          if (d >= 2.7 && d <= 3.9) P.p(gx + dx, ey + dy, d > 3.3 ? '#5e3c0e' : '#e8ba42');
         }
-        P.r(gx - 3, ey - 3, 2, 1, '#ffffff');
+        P.p(gx - 2, ey - 2, '#ffffff');
       }
-      P.r(lx + 5, ey - 1, rx - lx - 10, 2, '#c89626');
+      P.r(lx + 3, ey, rx - lx - 6, 1, '#c89626');
     } else if (g === 'sun' || g === 'pixel') {
-      const lh = g === 'pixel' ? 3 : 4;
+      const lh = g === 'pixel' ? 2 : 3;
       for (const gx of [lx, rx]) {
-        P.r(gx - 6, ey - lh - 1, 13, lh * 2 + 2, '#141018');
-        P.r(gx - 5, ey - lh, 11, lh * 2, '#241e2e');
-        P.r(gx - 4, ey - lh + 1, 4, 2, g === 'pixel' ? '#ffffff' : '#585068');
-        if (g === 'sun') P.r(gx - 3, ey - 1, 2, 1, '#ffffff');
+        P.r(gx - 4, ey - lh - 1, 9, lh * 2 + 2, '#141018');
+        P.r(gx - 3, ey - lh, 7, lh * 2, '#241e2e');
+        P.r(gx - 2, ey - lh + 1, 3, 1, g === 'pixel' ? '#ffffff' : '#645c76');
       }
-      P.r(lx + 6, ey - lh, rx - lx - 12, 2, '#141018');
-      P.r(lx - 10, ey - lh, 5, 2, '#141018'); P.r(rx + 6, ey - lh, 5, 2, '#141018');
+      P.r(lx + 4, ey - lh, rx - lx - 8, 2, '#141018');
+      P.r(lx - 7, ey - lh, 4, 1, '#141018'); P.r(rx + 4, ey - lh, 4, 1, '#141018');
     } else if (g === 'aviator') {
       for (const gx of [lx, rx]) {
-        P.ell(gx, ey + 1, 6.5, 5.5, '#d8a62a'); P.ell(gx, ey + 1, 5.4, 4.4, '#1c2b3a');
-        P.r(gx - 3, ey - 2, 3, 2, '#4a6a82'); P.p(gx - 3, ey - 2, '#ffffff');
+        P.ell(gx, ey + 1, 4.4, 3.6, '#d8a62a'); P.ell(gx, ey + 1, 3.4, 2.6, '#1c2b3a');
+        P.r(gx - 2, ey - 1, 2, 1, '#5a7a92'); P.p(gx - 2, ey - 1, '#ffffff');
       }
-      P.r(lx + 5, ey - 3, rx - lx - 10, 1, '#e8b830'); P.r(lx + 5, ey - 1, rx - lx - 10, 1, '#e8b830');
+      P.r(lx + 3, ey - 2, rx - lx - 6, 1, '#e8b830'); P.r(lx + 3, ey, rx - lx - 6, 1, '#e8b830');
     } else if (g === 'monocle') {
-      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
         const d = Math.hypot(dx, dy);
-        if (d >= 4.2 && d <= 5.8) P.p(rx + dx, ey + dy, d > 5.1 ? '#6e480a' : '#f0c43a');
+        if (d >= 2.7 && d <= 3.9) P.p(rx + dx, ey + dy, d > 3.3 ? '#6e480a' : '#f0c43a');
       }
-      P.p(rx - 3, ey - 3, '#ffffff');
-      for (let i = 0; i < 12; i++) P.p(rx + 5 + Math.round(Math.sin(i * 0.4)), ey + 3 + i, '#d8a62a');
+      P.p(rx - 2, ey - 2, '#ffffff');
+      for (let i = 0; i < 8; i++) P.p(rx + 3 + (i > 4 ? 1 : 0), ey + 2 + i, '#d8a62a');
     } else if (g === 'cyber_visor') {
-      P.r(lx - 8, ey - 5, rx - lx + 17, 10, '#14101c');
-      P.r(lx - 7, ey - 4, rx - lx + 15, 8, '#00c8e8');
-      P.r(lx - 6, ey - 3, rx - lx + 13, 2, '#b8ffff');
-      P.r(lx - 6, ey + 2, rx - lx + 13, 2, '#007898');
+      P.r(lx - 5, ey - 3, rx - lx + 11, 7, '#14101c');
+      P.r(lx - 4, ey - 2, rx - lx + 9, 5, '#00c8e8');
+      P.r(lx - 3, ey - 1, rx - lx + 7, 1, '#b8ffff');
+      P.r(lx - 3, ey + 2, rx - lx + 7, 1, '#007898');
     }
   }
 
-  function drawHDHat(P, hat, cx, topY, hL, hR) {
+  function drawHDHat(P, hat, cx, topY) {
     if (!hat) return;
-    const hw = Math.round((hR - hL) / 2); // ~27 HD px
-    const y0 = topY + 7; // snugly seated on top of fluffy crown!
+    const y0 = topY + 5; // snugly seated on top of fluffy grey crown!
     if (hat === 'cap') {
-      P.ell(cx, y0 + 2, 19, 10, '#5a1618'); P.ell(cx, y0 + 2, 18, 9, '#d8453f'); P.ell(cx - 2, y0 - 1, 12, 4, '#f06e66');
-      P.r(cx - 22, y0 + 5, 44, 5, '#5a1618'); P.r(cx - 21, y0 + 6, 42, 3, '#b82e2a'); P.r(cx - 19, y0 + 6, 38, 1, '#e85a54');
-      P.r(cx - 3, y0 - 8, 6, 3, '#ffe26a');
+      P.ell(cx, y0 + 1, 12, 6.5, '#5a1618'); P.ell(cx, y0 + 1, 11, 5.5, '#d8453f'); P.ell(cx - 1, y0 - 1, 7, 2.5, '#f06e66');
+      P.r(cx - 14, y0 + 3, 28, 3, '#5a1618'); P.r(cx - 13, y0 + 4, 26, 2, '#b82e2a'); P.r(cx - 12, y0 + 4, 24, 1, '#e85a54');
+      P.r(cx - 2, y0 - 5, 4, 2, '#ffe26a');
     } else if (hat === 'headband') {
-      P.r(cx - 20, y0 + 5, 40, 5, '#5a1618'); P.r(cx - 19, y0 + 6, 38, 3, '#d8453f'); P.r(cx - 18, y0 + 6, 36, 1, '#f47a72');
-      P.r(cx + 19, y0 + 7, 5, 8, '#d8453f'); P.r(cx + 22, y0 + 9, 4, 7, '#a82c28');
+      P.r(cx - 12, y0 + 3, 24, 4, '#5a1618'); P.r(cx - 11, y0 + 4, 22, 2, '#d8453f'); P.r(cx - 10, y0 + 4, 20, 1, '#f47a72');
+      P.r(cx + 11, y0 + 5, 4, 5, '#d8453f'); P.r(cx + 13, y0 + 6, 3, 4, '#a82c28');
     } else if (hat === 'ushanka') {
-      P.ell(cx, y0 + 2, 21, 11, '#3a2214'); P.ell(cx, y0 + 2, 20, 10, '#7a5236');
-      P.r(cx - 21, y0 + 4, 42, 8, '#5a4430'); P.r(cx - 20, y0 + 5, 40, 6, '#e2d2b4');
-      P.r(cx - 25, y0 + 7, 8, 17, '#5a4430'); P.r(cx - 24, y0 + 8, 6, 15, '#e2d2b4');
-      P.r(cx + 17, y0 + 7, 8, 17, '#5a4430'); P.r(cx + 18, y0 + 8, 6, 15, '#e2d2b4');
-      P.r(cx - 3, y0 + 6, 6, 4, '#d8453f');
+      P.ell(cx, y0 + 1, 13, 7, '#3a2214'); P.ell(cx, y0 + 1, 12, 6, '#7a5236');
+      P.r(cx - 13, y0 + 2, 26, 5, '#5a4430'); P.r(cx - 12, y0 + 3, 24, 3, '#e2d2b4');
+      P.r(cx - 16, y0 + 5, 5, 11, '#5a4430'); P.r(cx - 15, y0 + 6, 3, 9, '#e2d2b4');
+      P.r(cx + 11, y0 + 5, 5, 11, '#5a4430'); P.r(cx + 12, y0 + 6, 3, 9, '#e2d2b4');
+      P.r(cx - 2, y0 + 3, 4, 3, '#d8453f');
     } else if (hat === 'crown') {
-      const gy = y0 + 5;
-      P.r(cx - 14, gy - 4, 28, 8, '#6e4608'); P.r(cx - 13, gy - 3, 26, 6, '#f0c43a');
-      for (const [px, ph] of [[-12, 11], [-4, 14], [4, 14], [12, 11]]) {
-        P.r(cx + px - 2, gy - ph - 1, 5, ph, '#6e4608'); P.r(cx + px - 1, gy - ph, 3, ph - 1, '#ffe26a');
+      const gy = y0 + 3;
+      P.r(cx - 9, gy - 3, 18, 5, '#6e4608'); P.r(cx - 8, gy - 2, 16, 3, '#f0c43a');
+      for (const [px, ph] of [[-7, 7], [-2, 9], [2, 9], [7, 7]]) {
+        P.r(cx + px - 1, gy - ph - 1, 3, ph, '#6e4608'); P.r(cx + px, gy - ph, 1, ph - 1, '#ffe26a');
       }
-      P.r(cx - 2, gy - 1, 4, 3, '#e24040'); P.r(cx - 10, gy, 3, 2, '#40a8f0'); P.r(cx + 7, gy, 3, 2, '#58c850');
+      P.r(cx - 1, gy - 1, 2, 2, '#e24040'); P.r(cx - 6, gy - 1, 2, 2, '#40a8f0'); P.r(cx + 5, gy - 1, 2, 2, '#58c850');
     } else if (hat === 'panama') {
-      P.ell(cx, y0 + 1, 18, 9, '#6e5c36'); P.ell(cx, y0 + 1, 17, 8, '#e2d09c');
-      P.r(cx - 17, y0 + 3, 34, 3, '#2f4a8a');
-      P.ell(cx, y0 + 7, 26, 4.5, '#6e5c36'); P.ell(cx, y0 + 7, 25, 3.5, '#ebd9a8');
+      P.ell(cx, y0, 11, 5.5, '#6e5c36'); P.ell(cx, y0, 10, 4.5, '#e2d09c');
+      P.r(cx - 10, y0 + 2, 20, 2, '#2f4a8a');
+      P.ell(cx, y0 + 4, 16, 3, '#6e5c36'); P.ell(cx, y0 + 4, 15, 2, '#ebd9a8');
     } else if (hat === 'bonnet') {
-      P.ell(cx, y0 + 4, 22, 13, '#3c628c'); P.ell(cx, y0 + 4, 21, 12, '#a6cdf2');
-      P.r(cx - 20, y0 + 7, 40, 4, '#ffffff');
+      P.ell(cx, y0 + 2, 13, 8, '#3c628c'); P.ell(cx, y0 + 2, 12, 7, '#a6cdf2');
+      P.r(cx - 12, y0 + 4, 24, 3, '#ffffff');
     } else if (hat === 'headphones') {
-      for (let a = -90; a <= 90; a += 6) {
+      for (let a = -90; a <= 90; a += 9) {
         const rad = a * Math.PI / 180;
-        const hx = Math.round(cx + Math.sin(rad) * 23), hy = Math.round(y0 + 16 - Math.cos(rad) * 22);
-        P.r(hx - 2, hy - 2, 4, 4, '#24202a'); P.p(hx - 1, hy - 1, '#585266');
+        const hx = Math.round(cx + Math.sin(rad) * 14), hy = Math.round(y0 + 10 - Math.cos(rad) * 14);
+        P.r(hx - 1, hy - 1, 3, 3, '#24202a'); P.p(hx, hy, '#585266');
       }
-      P.r(cx - 27, y0 + 12, 7, 13, '#24202a'); P.r(cx - 26, y0 + 13, 5, 11, '#d8453f');
-      P.r(cx + 20, y0 + 12, 7, 13, '#24202a'); P.r(cx + 21, y0 + 13, 5, 11, '#d8453f');
+      P.r(cx - 17, y0 + 7, 5, 9, '#24202a'); P.r(cx - 16, y0 + 8, 3, 7, '#d8453f');
+      P.r(cx + 12, y0 + 7, 5, 9, '#24202a'); P.r(cx + 13, y0 + 8, 3, 7, '#d8453f');
     } else if (hat === 'fedora' || hat === 'cowboy') {
-      const col = hat === 'cowboy' ? '#b87a42' : '#6b5847', dk = '#36261a', brW = hat === 'cowboy' ? 29 : 25;
-      P.r(cx - 15, y0 - 8, 30, 14, dk); P.r(cx - 14, y0 - 7, 28, 12, col);
-      P.r(cx - 14, y0 + 1, 28, 3, hat === 'cowboy' ? '#5a2e14' : '#1e1a24');
-      P.ell(cx, y0 + 6, brW, 4.5, dk); P.ell(cx, y0 + 6, brW - 1, 3.5, col);
+      const col = hat === 'cowboy' ? '#b87a42' : '#6b5847', dk = '#36261a', brW = hat === 'cowboy' ? 18 : 16;
+      P.r(cx - 10, y0 - 5, 20, 9, dk); P.r(cx - 9, y0 - 4, 18, 7, col);
+      P.r(cx - 9, y0, 18, 2, hat === 'cowboy' ? '#5a2e14' : '#1e1a24');
+      P.ell(cx, y0 + 4, brW, 3, dk); P.ell(cx, y0 + 4, brW - 1, 2, col);
     } else if (hat === 'tophat') {
-      P.r(cx - 13, y0 - 17, 26, 23, '#141018'); P.r(cx - 12, y0 - 16, 24, 21, '#2f2b38');
-      P.r(cx - 9, y0 - 15, 4, 17, '#4c4658'); P.r(cx - 12, y0 + 1, 24, 3, '#c83430');
-      P.ell(cx, y0 + 6, 22, 4, '#141018'); P.ell(cx, y0 + 6, 21, 3, '#2f2b38');
+      P.r(cx - 8, y0 - 11, 16, 15, '#141018'); P.r(cx - 7, y0 - 10, 14, 13, '#2f2b38');
+      P.r(cx - 5, y0 - 9, 2, 10, '#4c4658'); P.r(cx - 7, y0, 14, 2, '#c83430');
+      P.ell(cx, y0 + 4, 14, 2.8, '#141018'); P.ell(cx, y0 + 4, 13, 1.8, '#2f2b38');
     } else if (hat === 'propeller') {
-      P.ell(cx, y0 + 2, 19, 10, '#5a3c12'); P.ell(cx, y0 + 2, 18, 9, '#f0c43a');
-      P.r(cx - 14, y0 - 4, 14, 9, '#4f9be0'); P.r(cx, y0 - 4, 14, 9, '#e25850');
-      P.r(cx - 1, y0 - 11, 3, 5, '#484852'); P.r(cx - 11, y0 - 12, 23, 3, '#d8453f'); P.r(cx - 2, y0 - 12, 5, 3, '#ffe26a');
+      P.ell(cx, y0 + 1, 12, 6, '#5a3c12'); P.ell(cx, y0 + 1, 11, 5, '#f0c43a');
+      P.r(cx - 9, y0 - 3, 9, 6, '#4f9be0'); P.r(cx, y0 - 3, 9, 6, '#e25850');
+      P.r(cx - 1, y0 - 7, 2, 3, '#484852'); P.r(cx - 7, y0 - 8, 15, 2, '#d8453f'); P.r(cx - 1, y0 - 8, 3, 2, '#ffe26a');
     } else if (hat === 'party_hat' || hat === 'bday_hat') {
       const col = hat === 'bday_hat' ? '#e87aa4' : '#4f9be0';
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 13; i++) {
         const w2 = Math.max(1, Math.round(1 + i * 0.72));
-        P.r(cx - w2 - 1, y0 - 13 + i, (w2 + 1) * 2, 1, '#3a2234');
-        P.r(cx - w2, y0 - 13 + i, w2 * 2, 1, (i % 5 === 0) ? '#ffe26a' : col);
+        P.r(cx - w2 - 1, y0 - 9 + i, (w2 + 1) * 2, 1, '#3a2234');
+        P.r(cx - w2, y0 - 9 + i, w2 * 2, 1, (i % 4 === 0) ? '#ffe26a' : col);
       }
-      P.circ(cx, y0 - 15, 3.5, '#fff6e2');
+      P.circ(cx, y0 - 10, 2.5, '#fff6e2');
     } else if (hat === 'beret') {
-      P.ell(cx + 2, y0 + 1, 22, 8, '#4a1828'); P.ell(cx + 2, y0 + 1, 21, 7, '#a83452'); P.ell(cx - 2, y0 - 1, 14, 3.5, '#ce5272');
-      P.r(cx + 1, y0 - 9, 3, 4, '#4a1828');
+      P.ell(cx + 1, y0, 14, 5, '#4a1828'); P.ell(cx + 1, y0, 13, 4, '#a83452'); P.ell(cx - 1, y0 - 1, 9, 2, '#ce5272');
+      P.r(cx + 1, y0 - 6, 2, 3, '#4a1828');
     } else if (hat === 'sombrero') {
-      P.ell(cx, y0 - 3, 14, 11, '#6e5224'); P.ell(cx, y0 - 3, 13, 10, '#e6cb82');
-      P.ell(cx, y0 + 6, 30, 5, '#6e5224'); P.ell(cx, y0 + 6, 29, 4, '#e6cb82');
-      P.r(cx - 26, y0 + 6, 52, 2, '#d8453f');
+      P.ell(cx, y0 - 2, 9, 7, '#6e5224'); P.ell(cx, y0 - 2, 8, 6, '#e6cb82');
+      P.ell(cx, y0 + 4, 19, 3.2, '#6e5224'); P.ell(cx, y0 + 4, 18, 2.2, '#e6cb82');
+      P.r(cx - 16, y0 + 4, 32, 1, '#d8453f');
     } else if (hat === 'viking') {
-      P.ell(cx, y0 + 2, 20, 10, '#2a303c'); P.ell(cx, y0 + 2, 19, 9, '#7c8696');
-      P.r(cx - 19, y0 + 5, 38, 3, '#e8b830');
+      P.ell(cx, y0 + 1, 13, 6.5, '#2a303c'); P.ell(cx, y0 + 1, 12, 5.5, '#7c8696');
+      P.r(cx - 12, y0 + 3, 24, 2, '#e8b830');
       for (const sd of [-1, 1]) {
-        P.r(cx + sd * 18 - 3, y0 - 3, 6, 7, '#5a4e3c'); P.r(cx + sd * 18 - 2, y0 - 2, 4, 5, '#f6f0e2');
-        P.r(cx + sd * 21 - 2, y0 - 10, 5, 8, '#5a4e3c'); P.r(cx + sd * 21 - 1, y0 - 9, 3, 6, '#ffffff');
+        P.r(cx + sd * 11 - 2, y0 - 2, 4, 5, '#5a4e3c'); P.r(cx + sd * 11 - 1, y0 - 1, 2, 3, '#f6f0e2');
+        P.r(cx + sd * 13 - 1, y0 - 7, 3, 6, '#5a4e3c'); P.r(cx + sd * 13, y0 - 6, 1, 4, '#ffffff');
       }
     } else if (hat === 'halo') {
-      P.ell(cx, y0 - 13, 16, 4.5, '#a87612'); P.ell(cx, y0 - 13, 15, 3.5, '#ffe878'); P.ell(cx, y0 - 13, 11, 2, 'rgba(0,0,0,0)');
-      for (let a = 0; a < 36; a++) { const r = a * Math.PI / 18; P.r(Math.round(cx + Math.cos(r) * 14), Math.round(y0 - 13 + Math.sin(r) * 3.5), 2, 2, a % 4 === 0 ? '#ffffff' : '#ffe25a'); }
+      for (let a = 0; a < 28; a++) {
+        const r = a * Math.PI / 14;
+        P.r(Math.round(cx + Math.cos(r) * 10), Math.round(y0 - 9 + Math.sin(r) * 2.5), 2, 1, a % 4 === 0 ? '#ffffff' : '#ffe25a');
+      }
     } else if (hat === 'nightcap') {
-      P.ell(cx, y0 + 2, 20, 10, '#1c284a'); P.ell(cx, y0 + 2, 19, 9, '#324d8e');
-      P.r(cx + 6, y0 - 8, 16, 9, '#324d8e'); P.r(cx + 18, y0 - 4, 9, 8, '#324d8e');
-      P.circ(cx + 26, y0 + 3, 4.5, '#f4efe4');
-      P.r(cx - 20, y0 + 5, 40, 4, '#f4efe4');
+      P.ell(cx, y0 + 1, 13, 6, '#1c284a'); P.ell(cx, y0 + 1, 12, 5, '#324d8e');
+      P.r(cx + 4, y0 - 5, 10, 6, '#324d8e'); P.r(cx + 11, y0 - 2, 6, 5, '#324d8e');
+      P.circ(cx + 17, y0 + 2, 3, '#f4efe4');
+      P.r(cx - 12, y0 + 3, 24, 3, '#f4efe4');
     }
   }
 
@@ -1104,19 +1100,35 @@ const MONKEY = (() => {
     const meta = CSPR.abiMeta();
     if (!meta || !meta.zones) return null;
     const cl = p.cloth || {}, eMode = (p.eyes && p.eyes.mode) || 'open', mouth = p.mouth || 'smile';
-    const fi = eMode === 'closed' || eMode === 'sleep' ? 2 : (eMode === 'happy' || p.blush) ? 3 : ((p.bob || 0) > 0 ? 1 : 0);
+    const bob = (p.bob || 0) > 0 ? 1 : 0;
+    // ALWAYS breathe cleanly between frame 0 and 1 even when happy/blushing!
+    const fi = (eMode === 'closed' || eMode === 'sleep') ? 2 : bob;
     const fr = CSPR.frame('abibyan', fi);
     if (!fr) return null;
-    const legs = p.legs || 'stand', noTail = p.tail === -1 ? 1 : 0, dirtQ = p.dirt > 0.05 ? Math.min(3, Math.ceil(p.dirt * 3)) : 0;
-    const k = `${fi}|${cl.hat||''}.${cl.glasses||''}.${cl.top||''}.${cl.bottom||''}.${cl.neck||''}.${cl.feet||''}|${mouth}|${p.open?1:0}|${eMode}|${legs}|${noTail}|${dirtQ}|${p.tear?1:0}|${p.sweat?1:0}`;
+    const pose = p.pose || 'idle', legs = p.legs || 'stand', noTail = p.tail === -1 ? 1 : 0;
+    const fQ = Math.round(Math.max(0, Math.min(1, p.f || 0)) * 10) / 10;
+    const tailIdx = noTail ? 0 : (Math.round((p.tail || 0) / (Math.PI / 2)) & 3);
+    const lx = (p.eyes && p.eyes.look) ? Math.sign(p.eyes.look[0] || 0) : 0;
+    const ly = (p.eyes && p.eyes.look) ? Math.sign(p.eyes.look[1] || 0) : 0;
+    const blush = (eMode === 'happy' || p.blush) ? 1 : 0;
+    const stubble = (fQ >= 0.72 && (p.age || 0) >= 0.6 && !p.noStubble) ? 1 : 0;
+    const dirtQ = p.dirt > 0.05 ? Math.min(3, Math.ceil(p.dirt * 3)) : 0;
+    const k = `${fi}|${fQ}|${pose}|${legs}|${tailIdx}|${noTail}|${lx},${ly}|${blush}|${stubble}|${cl.hat||''}.${cl.glasses||''}.${cl.top||''}.${cl.bottom||''}.${cl.neck||''}.${cl.feet||''}|${mouth}|${p.open?1:0}|${eMode}|${dirtQ}|${p.tear?1:0}|${p.sweat?1:0}`;
     let hit = hdCache.get(k);
     if (hit) { hdCache.delete(k); hdCache.set(k, hit); return hit; }
 
     const c = PX.canvas(HD_W, HD_H), ctx = c.getContext('2d'), P = Painter(ctx);
-    const cx = HD_PX + meta.cx, ny = HD_PY + meta.neckY, wy = HD_PY + meta.waistY;
+    const cx = HD_PX + meta.cx, ny = HD_PY + meta.neckY + (bob && fi !== 2 ? 1 : 0), wy = HD_PY + meta.waistY;
+    // Real visible pixel-art weight warp: fQ=0 skinny (0.85x), fQ=0.25 normal (1.0x), fQ=0.55 chubby (1.20x), fQ=0.85+ skuf (1.36x+)
+    const baseTorsoK = 0.85 + 0.56 * fQ;
+    const bellyExtra = Math.max(0, fQ - 0.22) * 0.24;
+    const armShift = Math.round((baseTorsoK - 1) * 11 + bellyExtra * 8);
+    const bw = Math.max(0, armShift);
+
     // 1. Back layer (cape)
-    if (legs !== 'hidden') drawHDNeckBack(P, cl, cx, ny, wy);
-    // 2. Copy base 72x104 HD Pipeline B frame and pixel-recolor clothed body zones cleanly!
+    if (legs !== 'hidden') drawHDNeckBack(P, cl, cx, ny, wy, bw);
+
+    // 2. Recolor base 44x64 sprite clothing zones FIRST so clothes warp snugly with skinny/chubby/skuf body!
     const top = CLOTHES[cl.top], bot = CLOTHES[cl.bottom], feet = CLOTHES[cl.feet];
     const tmp = PX.canvas(meta.w, meta.h), tx = tmp.getContext('2d');
     tx.drawImage(fr.cv, 0, 0);
@@ -1126,111 +1138,221 @@ const MONKEY = (() => {
       if (forceCol) { d[idx] = forceCol[0]; d[idx + 1] = forceCol[1]; d[idx + 2] = forceCol[2]; return; }
       const lum = (d[idx] * 0.3 + d[idx + 1] * 0.59 + d[idx + 2] * 0.11) / 255;
       const ramp = mats[matId].ramp;
-      const q = lum < 0.30 ? 0 : Math.max(1, Math.min(5, Math.round((lum - 0.36) / 0.11)));
+      const q = lum < 0.28 ? 0 : Math.max(1, Math.min(5, Math.round((lum - 0.32) / 0.11)));
       const rgb = rgbOf(ramp[q]);
       d[idx] = rgb[0]; d[idx + 1] = rgb[1]; d[idx + 2] = rgb[2];
     };
-    if (top || bot || feet || legs === 'hidden' || noTail) {
-      for (let y = 0; y < meta.h; y++) {
-        for (let x = 0; x < meta.w; x++) {
-          const pi = y * meta.w + x, idx = pi * 4;
-          if (d[idx + 3] === 0) continue;
-          const z = Z[pi];
-          if ((legs === 'hidden' && (z === 5 || z === 6 || z === 7)) || (noTail && z === 8)) {
-            d[idx + 3] = 0; continue;
-          }
-          if (top && (z === 2 || ((z === 3 || z === 4) && top.sl > 0 && y <= slY))) {
-            let ok = true;
-            if (top.tank && z === 2 && y < meta.neckY + 9 && Math.abs(x - meta.cx) < 7) ok = false;
-            if (ok) {
-              let mm = M[top.mat];
-              if (top.stripes && (Math.floor((y - meta.neckY) / 3) & 1)) mm = M[top.stripes];
-              if (top.tux && z === 2 && Math.abs(x - meta.cx) < Math.max(2, Math.round((meta.waistY - y) * 0.28)) && y < meta.neckY + 21) mm = M.white;
-              if (top.open && z === 2 && Math.abs(x - meta.cx) < 4) mm = M.white;
-              const isHem = (z === 2 && y === meta.waistY - 1) || ((z === 3 || z === 4) && y === slY) || (y === meta.neckY);
-              if (isHem) applyMat(idx, mm, rgbOf(mats[mm].ramp[0]));
-              else applyMat(idx, mm);
-            }
-          }
-          if (bot && (z === 5 || (bot.full && z === 6))) {
-            let mm = M[bot.mat];
-            if (bot.lampas && ((x > 0 && Z[pi - 1] === 0) || (x + 1 < meta.w && Z[pi + 1] === 0) || (x > 1 && Z[pi - 2] === 0) || (x + 2 < meta.w && Z[pi + 2] === 0))) mm = M.white;
-            const isHem = (!bot.full && y === 85) || (bot.full && y === meta.footY - 1);
+    for (let y = 0; y < meta.h; y++) {
+      for (let x = 0; x < meta.w; x++) {
+        const pi = y * meta.w + x, idx = pi * 4;
+        if (d[idx + 3] === 0) continue;
+        const z = Z[pi];
+        if ((legs === 'hidden' && (z === 5 || z === 6 || z === 7)) || (noTail && z === 8)) {
+          d[idx + 3] = 0; continue;
+        }
+        if (top && (z === 2 || ((z === 3 || z === 4) && top.sl > 0 && y <= slY))) {
+          let ok = true;
+          if (top.tank && z === 2 && y < meta.neckY + 5 && Math.abs(x - meta.cx) < 5) ok = false;
+          if (ok) {
+            let mm = M[top.mat];
+            if (top.stripes && (Math.floor((y - meta.neckY) / 2) & 1)) mm = M[top.stripes];
+            if (top.tux && z === 2 && Math.abs(x - meta.cx) < Math.max(1, Math.round((meta.waistY - y) * 0.25)) && y < meta.neckY + 13) mm = M.white;
+            if (top.open && z === 2 && Math.abs(x - meta.cx) < 3) mm = M.white;
+            const isHem = (z === 2 && y === meta.waistY - 1) || ((z === 3 || z === 4) && y === slY) || (y === meta.neckY);
             if (isHem) applyMat(idx, mm, rgbOf(mats[mm].ramp[0]));
             else applyMat(idx, mm);
           }
-          if (feet && z === 7) {
-            let mm = (feet.sole && y >= meta.h - 4) ? M[feet.sole] : M[feet.mat];
-            if (feet.toe && y >= meta.h - 6 && y < meta.h - 3 && Math.abs(x - meta.cx) > 8 && Math.abs(x - meta.cx) < 17) mm = M.white;
-            applyMat(idx, mm);
-          }
+        }
+        if (bot && (z === 5 || (bot.full && z === 6))) {
+          let mm = M[bot.mat];
+          if (bot.lampas && ((x > 0 && Z[pi - 1] === 0) || (x + 1 < meta.w && Z[pi + 1] === 0))) mm = M.white;
+          const isHem = (!bot.full && y === 52) || (bot.full && y === meta.footY - 1);
+          if (isHem) applyMat(idx, mm, rgbOf(mats[mm].ramp[0]));
+          else applyMat(idx, mm);
+        }
+        if (feet && z === 7) {
+          let mm = (feet.sole && y >= meta.h - 3) ? M[feet.sole] : M[feet.mat];
+          if (feet.toe && y >= meta.h - 4 && y < meta.h - 2 && Math.abs(x - meta.cx) > 5 && Math.abs(x - meta.cx) < 11) mm = M.white;
+          applyMat(idx, mm);
         }
       }
-      tx.putImageData(imgD, 0, 0);
-    }
-    // Walk leg bounce: lift left or right lower leg+foot by 3 HD px smoothly!
-    if (legs === 'walkL' || legs === 'walkR') {
-      const liftL = legs === 'walkL';
-      ctx.drawImage(tmp, 0, 0, meta.w, meta.waistY + 6, HD_PX, HD_PY, meta.w, meta.waistY + 6);
-      const ySplit = meta.waistY + 6, remH = meta.h - ySplit;
-      ctx.drawImage(tmp, 0, ySplit, meta.cx, remH, HD_PX, HD_PY + ySplit - (liftL ? 3 : 0), meta.cx, remH);
-      ctx.drawImage(tmp, meta.cx, ySplit, meta.w - meta.cx, remH, HD_PX + meta.cx, HD_PY + ySplit - (liftL ? 0 : 3), meta.w - meta.cx, remH);
-    } else {
-      ctx.drawImage(tmp, HD_PX, HD_PY);
     }
 
-    // 3. HD Garment Details (hoodie pocket/strings, banana print, hawaii flowers, tux buttons, kimono obi, royal ermine, leather zip, cyber stripes)
+    // 3. Pixel-crisp anatomical composition onto HD_W x HD_H with REAL weight warping + LIVE limb/tail animations!
+    const outImg = ctx.getImageData(0, 0, HD_W, HD_H), od = outImg.data;
+    const putPx = (dx, dy, si) => {
+      if (dx < 0 || dy < 0 || dx >= HD_W || dy >= HD_H || d[si + 3] === 0) return;
+      const di = (dy * HD_W + dx) * 4;
+      od[di] = d[si]; od[di + 1] = d[si + 1]; od[di + 2] = d[si + 2]; od[di + 3] = 255;
+    };
+    const rowScale = (y) => {
+      if (y < meta.neckY) return fQ >= 0.72 && y >= meta.neckY - 7 ? 1.07 : 1.0;
+      if (y <= meta.waistY + 5) {
+        const u = Math.max(0, Math.min(1, (y - meta.neckY) / Math.max(1, meta.waistY + 4 - meta.neckY)));
+        return baseTorsoK + bellyExtra * Math.sin(u * Math.PI);
+      }
+      return 0.92 + 0.22 * fQ;
+    };
+
+    // 3A. Tail (z=8): live wagging short tail!
+    if (!noTail) {
+      const twx = [0, 1, 0, -1][tailIdx] + Math.max(0, armShift - 1);
+      const twy = [-1, 0, 1, 0][tailIdx];
+      for (let y = 0; y < meta.h; y++) for (let x = 0; x < meta.w; x++) {
+        const pi = y * meta.w + x;
+        if (Z[pi] === 8) putPx(HD_PX + x + twx, HD_PY + y + twy, pi * 4);
+      }
+    }
+
+    // 3B. Legs & Feet (z=5,6,7) with real walking/jumping/kicking stride!
+    const legOffL = legs === 'walkL' ? [-1, -2] : legs === 'walkR' ? [0, 1] : legs === 'spread' ? [-2, 0] : legs === 'tuck' ? [0, -2] : [0, 0];
+    const legOffR = legs === 'walkR' ? [1, -2] : legs === 'walkL' ? [0, 1] : legs === 'spread' ? [2, 0] : legs === 'kick' ? [2, -3] : legs === 'tuck' ? [0, -2] : [0, 0];
+    const legK = 0.92 + 0.22 * fQ;
+    for (let y = meta.waistY; y < meta.h; y++) {
+      for (let dx = -24; dx <= 24; dx++) {
+        const sx = Math.floor(meta.cx + (dx + 0.5) / legK);
+        if (sx < 0 || sx >= meta.w) continue;
+        const pi = y * meta.w + sx, z = Z[pi];
+        if (z !== 5 && z !== 6 && z !== 7) continue;
+        const isR = sx >= meta.cx;
+        const off = y >= meta.inseamY ? (isR ? legOffR : legOffL) : [0, 0];
+        putPx(cx + dx + off[0], HD_PY + y + off[1], pi * 4);
+      }
+    }
+
+    // 3C. Torso (z=2) with smooth round pixel belly warp!
+    for (let y = meta.neckY; y < meta.waistY + 2; y++) {
+      const rk = rowScale(y);
+      const halfSpan = Math.ceil(16 * rk) + 2;
+      for (let dx = -halfSpan; dx <= halfSpan; dx++) {
+        const sx = Math.floor(meta.cx + (dx + 0.5) / rk);
+        if (sx < 0 || sx >= meta.w) continue;
+        const pi = y * meta.w + sx;
+        if (Z[pi] === 2) putPx(cx + dx, HD_PY + y, pi * 4);
+      }
+    }
+
+    // 3D. Arms & Hands (z=3,4,9) with outward belly shift + REAL animated raised/waving/walking poses!
+    const armUpL = pose === 'up' || pose === 'catch' || pose === 'fall' || pose === 'drumBoth' || pose === 'drumL' || pose === 'shrug';
+    const armUpR = pose === 'wave' || pose === 'up' || pose === 'catch' || pose === 'fall' || pose === 'balloon' || pose === 'scratch' || pose === 'eat' || pose === 'drumBoth' || pose === 'drumR' || pose === 'shrug' || pose === 'ear' || pose === 'think';
+    const armIn = pose === 'hold' || pose === 'belly' || pose === 'cover';
+    const shY = meta.neckY + 3;
+    for (let y = meta.neckY; y < meta.h; y++) {
+      for (let x = 0; x < meta.w; x++) {
+        const pi = y * meta.w + x, z = Z[pi];
+        if (z !== 3 && z !== 4 && z !== 9) continue;
+        const isL = x < meta.cx;
+        const isUp = isL ? armUpL : armUpR;
+        const sd = isL ? -1 : 1;
+        let dx = HD_PX + x + sd * armShift;
+        let dy = HD_PY + y;
+        if (isUp) {
+          // Pivot arm pixels cleanly upward around shoulder (y -> shY - (y - shY)*0.85)!
+          const relY = y - shY;
+          const raiseK = (pose === 'shrug' || pose === 'drumL' || pose === 'drumR' || pose === 'drumBoth') ? 0.55 : 0.92;
+          dy = HD_PY + Math.round(shY - relY * raiseK);
+          const tilt = (pose === 'eat' || pose === 'scratch' || pose === 'think') ? -sd * Math.round(relY * 0.25) : sd * Math.round(relY * 0.14);
+          dx += tilt;
+        } else if (armIn) {
+          const relY = Math.max(0, y - shY);
+          dx -= sd * Math.round(relY * 0.32);
+          dy -= Math.round(relY * (pose === 'cover' ? 0.85 : 0.30));
+        } else if (legs === 'walkL' || legs === 'walkR') {
+          const swing = (legs === 'walkL') === isL ? 2 : -2;
+          dy += swing;
+        }
+        putPx(dx, dy, pi * 4);
+      }
+    }
+
+    // 3E. Head (z=1) cleanly on top of neck/shoulders (plumper cheeks at full skuf!)
+    for (let y = 0; y < meta.neckY + 2; y++) {
+      const hk = rowScale(y);
+      const halfSpan = Math.ceil(18 * hk) + 2;
+      for (let dx = -halfSpan; dx <= halfSpan; dx++) {
+        const sx = Math.floor(meta.cx + (dx + 0.5) / hk);
+        if (sx < 0 || sx >= meta.w) continue;
+        const pi = y * meta.w + sx;
+        if (Z[pi] === 1) putPx(cx + dx, HD_PY + y, pi * 4);
+      }
+    }
+    ctx.putImageData(outImg, 0, 0);
+
+    // 4. Garment Details (scaled to 44x64 + dynamic belly width!)
     if (top) {
       if (top.print === 'banana') {
-        const bx = cx - 5, by = ny + 10;
-        [[0,1],[1,2],[2,2],[3,2],[4,2],[5,1],[6,0],[1,1],[4,1]].forEach(([a,b]) => P.r(bx + a*2, by + b*2, 2, 2, a === 6 ? '#6b4a1f' : b === 2 ? '#e0a91a' : '#ffe14d'));
+        const bx = cx - 3, by = ny + 6;
+        [[0,1],[1,2],[2,2],[3,2],[4,1],[5,0],[1,1],[3,1]].forEach(([a,b]) => P.p(bx + a, by + b, a === 5 ? '#6b4a1f' : b === 2 ? '#e0a91a' : '#ffe14d'));
       }
       if (top.pocket) {
-        P.r(cx - 10, wy - 10, 20, 8, '#264d24'); P.r(cx - 9, wy - 9, 18, 6, mats[M[top.mat]].hx[2]);
-        P.r(cx - 4, ny + 2, 2, 8, '#f4f0e4'); P.r(cx + 3, ny + 2, 2, 8, '#f4f0e4');
+        const pw = 6 + Math.max(0, Math.round(bw * 0.5));
+        P.r(cx - pw, wy - 6, pw * 2, 5, '#264d24'); P.r(cx - pw + 1, wy - 5, pw * 2 - 2, 3, mats[M[top.mat]].hx[2]);
+        P.r(cx - 3, ny + 1, 1, 5, '#f4f0e4'); P.r(cx + 2, ny + 1, 1, 5, '#f4f0e4');
       }
-      if (top.foncor) { P.r(cx - 5, ny + 11, 10, 3, '#ffffff'); P.r(cx - 4, ny + 14, 8, 2, '#3fb6ff'); }
+      if (top.foncor) { P.r(cx - 4, ny + 7, 8, 2, '#ffffff'); P.r(cx - 3, ny + 9, 6, 1, '#3fb6ff'); }
       if (top.flowers) {
-        for (const [fx, fy, col] of [[-8,8,'#ff8fb1'],[7,11,'#ffe14d'],[-5,20,'#ffe14d'],[6,22,'#ff8fb1'],[0,14,'#ff8fb1']]) {
+        for (const [fx, fy, col] of [[-5,5,'#ff8fb1'],[5,7,'#ffe14d'],[-4,12,'#ffe14d'],[4,13,'#ff8fb1'],[0,9,'#ff8fb1']]) {
           P.r(cx+fx-1, ny+fy, 3, 1, col); P.r(cx+fx, ny+fy-1, 1, 3, col); P.p(cx+fx, ny+fy, '#ffffff');
         }
       }
-      if (top.tux) { P.r(cx - 1, ny + 11, 2, 2, '#18141c'); P.r(cx - 1, ny + 17, 2, 2, '#18141c'); }
-      if (top.open) { for (let y = ny + 2; y < wy - 1; y += 2) { P.p(cx - 4, y, '#d8dce4'); P.p(cx + 4, y, '#d8dce4'); } }
-      if (top.cyber) { for (let y = ny + 2; y < wy - 1; y += 3) { P.r(cx - 7, y, 2, 2, '#00f0ff'); P.r(cx + 6, y, 2, 2, '#00f0ff'); } }
+      if (top.tux) { P.p(cx, ny + 7, '#18141c'); P.p(cx, ny + 11, '#18141c'); }
+      if (top.open) { for (let y = ny + 1; y < wy - 1; y += 2) { P.p(cx - 3, y, '#d8dce4'); P.p(cx + 3, y, '#d8dce4'); } }
+      if (top.cyber) { for (let y = ny + 1; y < wy - 1; y += 2) { P.p(cx - 5 - bw, y, '#00f0ff'); P.p(cx + 5 + bw, y, '#00f0ff'); } }
       if (top.kimono) {
-        for (let i = 0; i < 24; i++) P.r(cx - 6 + Math.round(i * 0.35), ny + i, 2, 2, '#f0c43a');
-        P.r(cx - 14, wy - 7, 28, 6, '#1a1620'); P.r(cx - 13, wy - 5, 26, 2, '#342c3c');
+        for (let i = 0; i < 14; i++) P.p(cx - 4 + Math.round(i * 0.4), ny + i, '#f0c43a');
+        P.r(cx - 8 - bw, wy - 4, 16 + bw * 2, 4, '#1a1620'); P.r(cx - 7 - bw, wy - 3, 14 + bw * 2, 1, '#342c3c');
       }
       if (top.robe) {
-        P.r(cx - 15, ny - 1, 30, 8, '#f6f4ee');
-        for (let x = cx - 12; x <= cx + 12; x += 6) P.r(x, ny + 2, 2, 2, '#1c1822');
-        P.r(cx - 2, ny + 3, 4, 3, '#ffd23a');
+        P.r(cx - 9 - bw, ny, 18 + bw * 2, 5, '#f6f4ee');
+        for (let x = cx - 7 - bw; x <= cx + 7 + bw; x += 4) P.p(x, ny + 2, '#1c1822');
+        P.r(cx - 1, ny + 2, 3, 2, '#ffd23a');
       }
     }
-    // 4. Dynamic Face Expressions (open/talk/laugh/o mouth, dizzy X eyes, tear, sweat, dirt spots)
+
+    // 5. Dynamic Face Expressions (live eye-look, happy blush, dizzy X, skuf stubble, talking/chewing mouth, tear, sweat, dirt!)
+    const eyY = HD_PY + meta.eyeY + (bob && fi !== 2 ? 1 : 0);
+    const exL = HD_PX + meta.eyeLX, exR = HD_PX + meta.eyeRX;
+    if ((eMode === 'open' || eMode === 'wide') && (lx || ly)) {
+      for (const gx of [exL, exR]) {
+        P.r(gx - 1, eyY - 1, 3, 3, '#1a1414');
+        P.p(gx - 1 + lx, eyY - 1 + ly, '#ffffff');
+      }
+    }
     if (eMode === 'dizzy') {
-      for (const gx of [HD_PX + meta.eyeLX, HD_PX + meta.eyeRX]) {
-        P.r(gx - 3, HD_PY + meta.eyeY - 3, 7, 7, '#ead5ba');
-        for (let i = -2; i <= 2; i++) { P.r(gx + i, HD_PY + meta.eyeY + i, 2, 2, '#3c2314'); P.r(gx + i, HD_PY + meta.eyeY - i, 2, 2, '#3c2314'); }
+      for (const gx of [exL, exR]) {
+        P.r(gx - 2, eyY - 2, 5, 5, '#dfd6cc');
+        for (let i = -1; i <= 1; i++) { P.p(gx + i, eyY + i, '#342824'); P.p(gx + i, eyY - i, '#342824'); }
       }
     }
-    if (mouth === 'open' || mouth === 'talk' || mouth === 'laugh' || mouth === 'o') {
-      const my = HD_PY + 37, mh = mouth === 'laugh' || p.open > 0.5 ? 6 : 4, mw = mouth === 'o' ? 4 : 6;
-      P.ell(cx, my, mw, mh * 0.6, '#441c1f');
-      if (mh >= 5) P.ell(cx, my + 1.5, mw * 0.65, 2, '#e07a8a');
+    if (blush) {
+      P.r(exL - 4, eyY + 3, 3, 2, '#ea9290'); P.r(exR + 2, eyY + 3, 3, 2, '#ea9290');
     }
-    if (p.tear) { P.r(HD_PX + meta.eyeLX - 2, HD_PY + meta.eyeY + 5, 2, 4, '#7cc6ff'); P.p(HD_PX + meta.eyeLX - 2, HD_PY + meta.eyeY + 5, '#ffffff'); }
-    if (p.sweat) { P.r(HD_PX + meta.headR - 6, HD_PY + 14, 3, 5, '#8fd3ff'); P.p(HD_PX + meta.headR - 6, HD_PY + 15, '#ffffff'); }
+    if (stubble) {
+      for (let x = cx - 5; x <= cx + 5; x += 2) P.p(x, HD_PY + 25 + (bob ? 1 : 0), '#4a4444');
+      for (let x = cx - 4; x <= cx + 4; x += 2) P.p(x, HD_PY + 26 + (bob ? 1 : 0), '#3a3434');
+    }
+    const my = HD_PY + 23 + (bob && fi !== 2 ? 1 : 0);
+    if (mouth === 'open' || mouth === 'talk' || mouth === 'laugh' || mouth === 'o' || mouth === 'chew') {
+      const mh = mouth === 'laugh' || p.open > 0.5 ? 4 : 3, mw = mouth === 'o' ? 3 : 4;
+      P.ell(cx, my, mw, mh * 0.55, '#441c1f');
+      if (mh >= 4) P.r(cx - 1, my + 1, 3, 1, '#e07a8a');
+    } else if (mouth === 'frown') {
+      P.r(cx - 2, my + 1, 5, 1, '#3c2e28'); P.p(cx - 3, my + 2, '#3c2e28'); P.p(cx + 3, my + 2, '#3c2e28');
+    } else if (mouth === 'wavy') {
+      P.p(cx - 2, my, '#3c2e28'); P.p(cx - 1, my + 1, '#3c2e28'); P.p(cx, my, '#3c2e28'); P.p(cx + 1, my + 1, '#3c2e28'); P.p(cx + 2, my, '#3c2e28');
+    }
+    if (p.tear) { P.r(exL - 1, eyY + 3, 1, 3, '#7cc6ff'); P.p(exL - 1, eyY + 3, '#ffffff'); }
+    if (p.sweat) { P.r(HD_PX + meta.headR - 4, HD_PY + 9, 2, 3, '#8fd3ff'); P.p(HD_PX + meta.headR - 4, HD_PY + 10, '#ffffff'); }
     if (dirtQ > 0) {
-      for (const [dx, dy] of [[-12, 16], [10, 22], [-7, 56], [8, 62], [-9, 80]].slice(0, dirtQ + 2)) {
-        P.ell(cx + dx, HD_PY + dy, 3, 2, '#6d523c'); P.p(cx + dx - 1, HD_PY + dy, '#4a3626');
+      for (const [dx, dy] of [[-7, 11], [6, 14], [-4, 34], [5, 38], [-5, 49]].slice(0, dirtQ + 2)) {
+        P.ell(cx + dx, HD_PY + dy, 2, 1.4, '#6d523c'); P.p(cx + dx - 1, HD_PY + dy, '#4a3626');
       }
     }
-    // 5. Neck Accessories, Glasses & Hats anchored pixel-perfect to HD Abibyan!
-    drawHDNeckFront(P, cl, top, cx, ny, wy);
-    drawHDGlasses(P, cl.glasses, HD_PX + meta.eyeLX, HD_PX + meta.eyeRX, HD_PY + meta.eyeY, cx);
-    drawHDHat(P, cl.hat, cx, HD_PY + meta.headTop, HD_PX + meta.headL, HD_PX + meta.headR);
+
+    // 6. Neck Accessories, Glasses & Hats anchored pixel-perfect to 44x64 Abibyan!
+    drawHDNeckFront(P, cl, top, cx, ny, wy, bw);
+    drawHDGlasses(P, cl.glasses, exL, exR, eyY);
+    drawHDHat(P, cl.hat, cx, HD_PY + meta.headTop + (bob && fi !== 2 ? 1 : 0));
 
     hit = { cv: c, w: HD_W, h: HD_H, ox: cx, oy: HD_PY + meta.h - 1, bodyH: meta.h };
     hdCache.set(k, hit);
@@ -1238,19 +1360,18 @@ const MONKEY = (() => {
     return hit;
   }
 
-  // Draw crisp Hi-DPI Abibyan directly onto #hd (sc = 3 on 540x1173)! NEVER falls back to tiny low-res sprite!
+  // Draw crisp v95 pixel-art Abibyan directly onto #hd — handles ALL growth stages & ALL weight states (0..1)!
   function drawHD(hdCtx, xPx, yPx, p, sp, sc, opt) {
     const o = opt || {};
     const pose = p.pose || 'idle', f = p.f || 0;
-    const specialPose = p.back || f >= 0.48 || pose === 'guitar' || pose === 'liftHigh' || pose === 'liftLow';
+    const specialPose = p.back || pose === 'guitar' || pose === 'liftHigh' || pose === 'liftLow';
     let sx = o.sx || 1, sy = o.sy || 1, rot = o.rot || 0;
-    // Expressive micro-juice for active poses on Pipeline B HD Abibyan
     if (!specialPose && sx === 1 && sy === 1 && !rot) {
       if (pose === 'up' || pose === 'catch' || pose === 'balloon') { sx = 0.96; sy = 1.05; }
       else if (pose === 'fall') { sx = 1.04; sy = 0.95; }
-      else if (pose === 'drumL') { sx = 1.05; sy = 0.95; rot = -0.06; }
-      else if (pose === 'drumR') { sx = 1.05; sy = 0.95; rot = 0.06; }
-      else if (pose === 'drumBoth') { sx = 1.07; sy = 0.93; }
+      else if (pose === 'drumL') { sx = 1.04; sy = 0.96; rot = -0.05; }
+      else if (pose === 'drumR') { sx = 1.04; sy = 0.96; rot = 0.05; }
+      else if (pose === 'drumBoth') { sx = 1.06; sy = 0.94; }
     }
     hdCtx.save();
     hdCtx.imageSmoothingEnabled = false;
@@ -1268,8 +1389,8 @@ const MONKEY = (() => {
         return true;
       }
     }
-    // Special poses (back view, skuf belly, guitar, barbell lift): compose at 2.2x Hi-DPI instead of tiny 180px!
-    const s2 = (p.s || 0.41) * 2.2;
+    // Back view / guitar / barbell lift: compose at 2.2x Hi-DPI with matching grey plush palette
+    const s2 = (p.s || 0.45) * 2.2;
     const ck = JSON.stringify([s2.toFixed(2), p.age, f.toFixed(2), pose, p.legs, p.back ? 1 : 0, p.cloth, p.eyes && p.eyes.mode, p.mouth, p.open, p.bob, p.blush ? 1 : 0]);
     let hc2 = hdCompCache.get(ck);
     if (!hc2) {

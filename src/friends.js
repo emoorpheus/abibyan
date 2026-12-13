@@ -870,7 +870,7 @@ const FRIENDS = (() => {
   // ---------- render ----------
   function opts(f) {
     const talking = t < f.talkUntil, posed = f.pose && t < f.poseUntil;
-    let pose = posed ? f.pose : 'idle', fr = Math.floor(t * 2) % 2;
+    let pose = posed ? f.pose : 'idle', fr = Math.floor(t * 2.5) % 2;
     if (talking && pose !== 'knead' && pose !== 'bite') { pose = 'talk'; fr = Math.floor(t * 8) % 2; }
     if (pose === 'knead') fr = Math.floor(t * 5) % 2;
     if (f.path && !FLY[f.id]) fr = Math.floor(f.path.t * 8) % 2;
@@ -879,15 +879,15 @@ const FRIENDS = (() => {
     const o = { pose, f: fr, fat: (S().friends[f.id] || {}).fat || 0 };
     if (pose === 'knead') { o.look = [Math.sign(HOME.mk.x - f.x) || (f.x <= HOME.mk.x ? 1 : -1), 0]; }
     else if (f.id !== 'monty') { o.look = (f.look && t < f.lookUntil) ? f.look : (Math.abs(HOME.mk.x - f.x) > 24 ? [Math.sign(HOME.mk.x - f.x), 0] : null); }
-    if (f.id === 'pusya' && (pose === 'idle' || pose === 'talk') && f.blinkT < 0) o.eyes = 'closed';
-    if (f.nap && !talking) { o.pose = 'sleep'; o.eyes = 'closed'; o.look = null; } // Round 15b #3 + v93: Pusya, Monty & Moskit sleeping sprites during heists!
+    if ((f.id === 'pusya' || f.id === 'zhuk') && (pose === 'idle' || pose === 'talk') && f.blinkT < 0) o.eyes = 'closed';
+    if (f.nap && !talking) { o.pose = 'sleep'; o.eyes = 'closed'; o.look = null; }
     if (f.id === 'monty' && pose === 'talk' && fr) o.arm = 'wave';
     return o;
   }
   function drawFriend(c, P, f) {
     const e = FART.sprite(f.id, opts(f)); let y = f.y + f.jy + f.bob;
-    if (hanging(f)) { const hk = HOOK[f.id], sw = Math.round(Math.sin(t * 1.3 + 0.6) * 0.9), x0 = Math.round(f.x - e.ox + sw), y0 = Math.round(y - e.oy); chainTo(P, hk.x, hk.y, x0 + e.head[0], y0 + e.head[1]); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1]; return; }
-    if (FLY[f.id]) { y += Math.round(Math.sin(t * 3 + 1) * 2 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0)); P.shadow(f.x, f.gy + 1, 7, 2, 0.12); }
+    if (hanging(f)) { const sw = Math.round(Math.sin(t * 1.5 + 0.6) * 0.9), x0 = Math.round(f.x - e.ox + sw), y0 = Math.round(y - e.oy); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1]; return; }
+    if (FLY[f.id]) { y += Math.round(Math.sin(t * 3.6 + 1) * 2.5 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0)); P.shadow(f.x, f.gy + 1, 7, 2, 0.12); }
     else { const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(f.x, f.y + 1, e.w * 0.36 * ks, 3 * ks, 0.2); }
     const x0 = Math.round(f.x - e.ox), y0 = Math.round(y - e.oy); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1];
     if (f.plate) {
@@ -937,14 +937,13 @@ const FRIENDS = (() => {
     let y = f.y + f.jy + f.bob;
     c.imageSmoothingEnabled = false;
     if (hanging(f)) {
-      const hk = HOOK[f.id], sw = Math.sin(t * 1.3 + 0.6) * 0.9;
+      const sw = Math.sin(t * 1.5 + 0.6) * 0.9;
       const x0 = f.x - e.ox + sw, y0 = y - e.oy;
-      chainToHD(c, hk.x, hk.y, x0 + e.head[0], y0 + e.head[1], S);
       c.drawImage(src, Math.round(x0 * S), Math.round(y0 * S), Math.round(e.w * S), Math.round(e.h * S));
       return;
     }
     if (FLY[f.id]) {
-      y += Math.sin(t * 3 + 1) * 2 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
+      y += Math.sin(t * 3.6 + 1) * 2.5 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
       hdShadow(c, f.x * S, (f.gy + 1) * S, 10 * S, 3 * S, 0.22);
     } else if (!f.ride) {
       const ks = Math.max(0.5, 1 + f.jy / 60);
@@ -976,8 +975,6 @@ const FRIENDS = (() => {
       if (kp) { const ksp = kit(); c.imageSmoothingEnabled = false; c.drawImage(ksp, Math.round(kp[0] * K), Math.round(kp[1] * K), ksp.width * K, ksp.height * K); }
       if (room === 'zal') { if (asleep) drawPillowHD(c, PIL.pepper, true, K); else { drawPillowHD(c, PIL.carrot, false, K); drawPillowHD(c, PIL.pepper, false, K); } }
       const list = IDS.map((id) => F[id]).filter((f) => f.room === room && !f.onFur && f.y <= mky).sort((a, b) => a.y - b.y);
-      const zk = F.zhuk, hk = HOOK.zhuk;
-      if (zk && hk && room === hk.room && !hanging(zk)) { const sw = Math.sin(t * 2.2) * 1.2; chainToHD(c, hk.x, hk.y, hk.x + sw, hk.y + 7, K); }
       for (const f of list) drawFriendHD(c, f, K);
     } else if (layer === 'fur') {
       const front = IDS.map((id) => F[id]).filter((f) => f.room === room && (f.onFur || f.y > mky)).sort((a, b) => a.y - b.y);
@@ -995,7 +992,6 @@ const FRIENDS = (() => {
       const kp = room === 'bath' && (ROOMS.spots('bath') || {}).kit; if (kp) ROOMS.wallAt(c, kit(), kp[0], kp[1], 2);
       if (room === 'zal') { if (asleep) drawPillow(c, P, PIL.pepper, true); else { drawPillow(c, P, PIL.carrot, false); drawPillow(c, P, PIL.pepper, false); } }
       const list = IDS.map((id) => F[id]).filter((f) => f.room === room && !f.onFur && f.y <= mky).sort((a, b) => a.y - b.y);
-      const zk = F.zhuk, hk = HOOK.zhuk; if (zk && hk && room === hk.room && !hanging(zk)) { const sw = Math.round(Math.sin(t * 2.2) * 1.2); chainTo(P, hk.x, hk.y, hk.x + sw, hk.y + 7); } // Round 12 #2: unhooked — a short loose bit of chain swings on the hook
       for (const f of list) { drawFriend(c, P, f); drawMood(P, f); }
     } else if (layer === 'fur') {
       const front = IDS.map((id) => F[id]).filter((f) => f.room === room && (f.onFur || f.y > mky)).sort((a, b) => a.y - b.y);
@@ -1009,8 +1005,8 @@ const FRIENDS = (() => {
   // two sleepy paws wrapped over the carrot, so the hug reads at a glance
   function hugPaws(P) {
     const cx = HOME.mk.x, br = Math.sin(t * 1.6) > 0.6 ? 1 : 0;
-    // rounded fluffy paw (10×7) with toe creases, curled over the top of the carrot (v93 warm oatmeal plush palette)
-    const PAW = ['..oooooo..', '.ollhhllo.', 'olhhllllmo', 'ollllllmmo', 'olmllmllmo', '.ommdmmdo.', '..oooooo..'], PC = { o: '#423127', l: '#ccb8a2', h: '#dfd0bc', m: '#b49d86', d: '#735c4b' };
+    // rounded fluffy paw (10×7) with toe creases, curled over the top of the carrot (v95 cozy natural grey plush palette)
+    const PAW = ['..oooooo..', '.ollhhllo.', 'olhhllllmo', 'ollllllmmo', 'olmllmllmo', '.ommdmmdo.', '..oooooo..'], PC = { o: '#363030', l: '#a8a4a2', h: '#c4c0bc', m: '#8c8888', d: '#646060' };
     for (const [px, py] of [[cx - 16, 191 + br], [cx + 3, 193 + br]]) P.map(px, py, PAW, PC);
   }
 

@@ -341,7 +341,7 @@ const HOME = (() => {
     const ag = GAME.ageDef(), cl = clothes(); const p = { s: ag.s, age: ag.age, f, cloth: cl, pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
     if (GAME.clothDirtTier) { const cd = {}; let anyD = 0; for (const sl in cl) { const id = cl[sl], qt = id && s.ownedC[id] ? GAME.clothDirtTier(id) : 0; if (qt) { cd[sl] = qt; anyD = 1; } } if (anyD) p.cDirt = cd; }
     p.tail = (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
-    p.bob = s.sleeping ? (Math.sin(t * 1.4) > 0 ? 1 : 0) : (Math.sin(t * 2.3) > 0.45 ? 1 : 0);
+    p.bob = s.sleeping ? (Math.sin(t * 1.8) > 0 ? 1 : 0) : (Math.sin(t * 3.1) > 0 ? 1 : 0);
     p.dirt = st.clean < 65 ? Math.min(1, Math.ceil((65 - st.clean) / 65 * 4) / 4) : 0;
     const low = Math.min(st.food, st.fun, st.energy, st.clean);
     if (low < 30) p.mouth = 'flat'; if (low < 14) { p.mouth = 'frown'; if (st.fun < 14 || st.food < 14) p.tear = 1; }
@@ -574,7 +574,8 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    const dynSt = { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx };
+    const gv = GAGS.view();
+    const dynSt = { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: gv, bsc: gv.bsc !== false, curtainClosed: (gv.curtain || 0) >= 0.5, lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx };
     ROOMS.dyn(c, room, H, t, dynSt);
     if (pad > 0 && room === 'balcony') {
       if (!balCeilC || balCeilC.height !== pad) {
@@ -656,8 +657,14 @@ const HOME = (() => {
       if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(layX, layP);
       layX.restore();
       hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
-      // Golden-hour / Deep OLED Night + glowing light pools!
+      // Golden-hour / Deep OLED Night + glowing light pools + crisp pixel night details (flames, LEDs, cat eyes, dim sconces)!
       if (ROOMS.renderHDPost) ROOMS.renderHDPost(hdC, room, H, t, HDS, roomH, pad, lMode, dynSt);
+      if (lMode !== 'lit' && ROOMS.nightDetails) {
+        layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
+        ROOMS.nightDetails(layX, H, t, roomH, -pad, room, { g: gv, th, bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lMode === 'dim' });
+        layX.restore();
+        hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
+      }
       // Top FX, party disco, gift box, flies, stars, watering can, brush/soap tool
       layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
       if (lMode === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(layX, layP);
@@ -907,6 +914,16 @@ const HOME = (() => {
     return 'lit';
   }
   const roomLightOn = (r = room) => roomLightMode(r) === 'lit';
+  function setRoomLights(o) {
+    if (!o) return;
+    if ('light' in o) S().light = !!o.light;
+    if ('kitchenLamp' in o) kitchenLamp = !!o.kitchenLamp;
+    if ('bathLight' in o) bathLight = !!o.bathLight;
+    if ('sconces' in o) th.sconces = !!o.sconces;
+    if ('plafond' in o) th.plafond = !!o.plafond;
+    if ('bsc' in o && typeof GAGS !== 'undefined' && GAGS.setBsc) GAGS.setBsc(!!o.bsc);
+    updateCeilColor(room);
+  }
   const balLampOn = () => !S().home.items.lava ? false : th.balLamp === null ? (ROOMS.phase() === 'evening' || ROOMS.phase() === 'night') : th.balLamp; // the bought lava lamp (Round 7 #5): on by default in the evening
   const RADIO_T = 6.4;
   // Round 7 #7: the soundbar — its LED is on with the TV; a tap plays a bass test: a boom, sound rings from both ends, he bops to it
@@ -1989,7 +2006,7 @@ const HOME = (() => {
     lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || camY !== camT || flash > 0.05 || (typeof FRIENDS !== 'undefined' && FRIENDS.busy()),
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
     say, wake: (silent) => wakeUp(false, silent), react, celebrate, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
-    micToggle, micActive: () => mic.on, toggleLight, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
+    micToggle, micActive: () => mic.on, toggleLight, setRoomLights, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, get sneaking() { return sneaking; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,

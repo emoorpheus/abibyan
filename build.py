@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess, struct
-APP_VER = 94
+APP_VER = 95
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/', '/*CHAR_SPRITES*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -153,9 +153,9 @@ assert '/*PRIO_FX*/{}' in js
 js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
 js = js.replace('/*PRIO_FX*/{}', json.dumps(prio_fx, ensure_ascii=False), 1)
 print('priority voice: %d lines, %d fx embedded (zero-latency)' % (len(prio_lines), len(prio_fx)))
-# Round 94: Full-HD Pipeline B studio pixel-art sprite sheets (rendered at 3x Hi-DPI on #hd) + Abibyan anatomy zone mask
+# Round 95: Cohesive pixel-art sprite sheets (harmonized pixel density, 6 animated frames per friend + 4 base frames for Abibyan)
 _spr_dir = root / 'assets' / 'sprites'
-_spr_frames = {'monty': 6, 'pusya': 6, 'abibyan': 4, 'mosq': 5, 'zhuk': 4}
+_spr_frames = {'monty': 6, 'pusya': 6, 'abibyan': 4, 'mosq': 6, 'zhuk': 6}
 _cspr = {}
 if _spr_dir.is_dir():
     for f in sorted(_spr_dir.glob('*.png')):
@@ -382,6 +382,19 @@ test_html = testify(html)
 (root / 'dist' / 'abibyan-test.html').write_text(test_html); print('built test', root / 'dist' / 'abibyan-test.html')
 fresh_html = testify(html, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)')
 (root / 'dist' / 'abibyan-fresh.html').write_text(fresh_html); print('built fresh', root / 'dist' / 'abibyan-fresh.html')
+# Round 95: Dedicated local-only full-access QA sandbox (NEVER copied to site/ or dist/site/)
+_sb_path = root / 'tools' / 'sandbox_overlay.js'
+if _sb_path.is_file():
+    _sb_js = _sb_path.read_text()
+    _sb_cfg = json.dumps({'coins': 99999, 'top': True, 'key': 'martyn_tamagotchi_sandbox_v1'})
+    sb_html = html.replace('<title>Мой Абибян — плюшевый тамагочи</title>', '<title>Абибян — SANDBOX QA (local only)</title>', 1)
+    sb_html = sb_html.replace('<script>\n', f'<script>window.ABI_TEST = {_sb_cfg}; window.ABI_NODATE = true;</script>\n<script>\n', 1)
+    sb_html = re.sub(r"/\*SW_START\*/.*?/\*SW_END\*/", "// sandbox: no sw", sb_html, flags=re.S)
+    sb_html = re.sub(r"navigator\.serviceWorker\.register\([^)]+\)", "// sandbox: no sw", sb_html)
+    sb_html = sb_html.replace('</body></html>', f'<script>\n{_sb_js}\n</script></body></html>', 1)
+    assert '__SANDBOX' in sb_html and '__SANDBOX' not in html_site
+    (root / 'dist' / 'abibyan-sandbox.html').write_text(sb_html)
+    print('built sandbox (local only)', root / 'dist' / 'abibyan-sandbox.html')
 
 # ---- website / phone-app package (GitHub Pages, Netlify, any static hosting) ----
 site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkdir(parents=True)

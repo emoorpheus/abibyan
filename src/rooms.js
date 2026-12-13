@@ -291,6 +291,10 @@ const ROOMS = (() => {
     if (!lightOn) return; const c = AMB[phase()]; if (!c) return;
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
   }
+  function nightDetails(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) {
+    const ext = EXT[room];
+    if (ext && ext.night) ext.night(ctx, Painter(ctx), H_state, t, st, H);
+  }
   function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off or dim
     const P = Painter(ctx); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = st && st.dim ? '#8488ad' : '#3b4078'; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
     const ext = EXT[room];
@@ -341,107 +345,132 @@ const ROOMS = (() => {
     sideV.addColorStop(0.86, 'rgba(24,12,6,0)'); sideV.addColorStop(1, 'rgba(24,12,6,0.14)');
     c.fillStyle = sideV; c.fillRect(0, 0, w, h);
 
-    // 2. Room-specific surface richness, grounded furniture shadows & warm lighting!
+    // 2. Room-specific surface richness, grounded furniture shadows & warm lighting strictly bound to real room switches!
     if (room === 'bath') {
-      // Crisp diagonal glass reflection streaks on shower enclosure & mirror!
-      c.save();
-      c.beginPath(); c.rect(48 * S, 44 * S, 82 * S, 152 * S); c.clip();
-      const shG = c.createLinearGradient(48 * S, 44 * S, 130 * S, 196 * S);
-      shG.addColorStop(0, 'rgba(255,255,255,0.16)'); shG.addColorStop(0.28, 'rgba(255,255,255,0.03)');
-      shG.addColorStop(0.46, 'rgba(220,244,255,0.14)'); shG.addColorStop(0.56, 'rgba(255,255,255,0)');
-      shG.addColorStop(1, 'rgba(180,220,248,0.08)');
-      c.fillStyle = shG; c.fillRect(48 * S, 44 * S, 82 * S, 152 * S);
-      // Chrome shower column specular glint
-      c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(88 * S, 52 * S, 2 * S, 108 * S);
-      c.restore();
-      // Mirror glass shine
-      c.save();
-      c.beginPath(); c.rect(140 * S, 86 * S, 29 * S, 60 * S); c.clip();
-      const mg = c.createLinearGradient(138 * S, 86 * S, 170 * S, 146 * S);
-      mg.addColorStop(0, 'rgba(255,255,255,0.28)'); mg.addColorStop(0.35, 'rgba(255,255,255,0.05)');
-      mg.addColorStop(0.55, 'rgba(235,248,255,0.22)'); mg.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = mg; c.fillRect(140 * S, 86 * S, 29 * S, 60 * S);
-      c.restore();
-      // Grounded porcelain contact shadows under tub, toilet, cat mat & sink
+      const topOn = !st || st.bathLight !== false;
+      const mirOn = !st || st.bsc !== false;
+      if (topOn || mirOn) {
+        const reflK = (topOn && mirOn) ? 1 : 0.45;
+        // Crisp diagonal glass reflection streaks on shower enclosure & mirror
+        c.save();
+        c.globalAlpha = reflK;
+        c.beginPath(); c.rect(48 * S, 44 * S, 82 * S, 152 * S); c.clip();
+        const shG = c.createLinearGradient(48 * S, 44 * S, 130 * S, 196 * S);
+        shG.addColorStop(0, 'rgba(255,255,255,0.14)'); shG.addColorStop(0.28, 'rgba(255,255,255,0.02)');
+        shG.addColorStop(0.46, 'rgba(220,244,255,0.12)'); shG.addColorStop(0.56, 'rgba(255,255,255,0)');
+        shG.addColorStop(1, 'rgba(180,220,248,0.06)');
+        c.fillStyle = shG; c.fillRect(48 * S, 44 * S, 82 * S, 152 * S);
+        c.fillStyle = 'rgba(255,255,255,0.20)'; c.fillRect(88 * S, 52 * S, 2 * S, 108 * S);
+        c.restore();
+        c.save();
+        c.globalAlpha = reflK;
+        c.beginPath(); c.rect(139 * S, 84 * S, 30 * S, 50 * S); c.clip();
+        const mg = c.createLinearGradient(137 * S, 84 * S, 170 * S, 134 * S);
+        mg.addColorStop(0, 'rgba(255,255,255,0.24)'); mg.addColorStop(0.35, 'rgba(255,255,255,0.04)');
+        mg.addColorStop(0.55, 'rgba(235,248,255,0.18)'); mg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = mg; c.fillRect(139 * S, 84 * S, 30 * S, 50 * S);
+        c.restore();
+      }
+      // Grounded porcelain contact shadows under tub, toilet & sink
       softShadow(c, 89 * S, 232 * S, 46 * S, 5 * S, 0.28);
       softShadow(c, 18 * S, 224 * S, 20 * S, 5 * S, 0.25);
       softShadow(c, 154 * S, 176 * S, 22 * S, 4 * S, 0.16);
-      // Warm golden wall-sconce light halos (all 4 bathroom sconces!)
-      if (!st || st.bathLight !== false) {
-        c.globalCompositeOperation = 'lighter';
-        for (const [lx, ly, lr] of [[38, 66, 26], [158, 66, 26], [136, 114, 24], [174, 114, 24]]) {
-          glow(c, lx * S, ly * S, lr * S, 'rgba(255,216,138,0.24)', 'rgba(255,192,102,0.10)', 'rgba(255,180,80,0)');
+      // Warm golden wall-sconce light halos — strictly per-group switch!
+      if (topOn || mirOn) {
+        c.save(); c.globalCompositeOperation = 'lighter';
+        if (topOn) {
+          for (const [lx, ly] of [[38, 52], [158, 52]]) {
+            glow(c, lx * S, ly * S, 26 * S, 'rgba(255,216,138,0.24)', 'rgba(255,192,102,0.10)', 'rgba(255,180,80,0)');
+          }
         }
-        c.globalCompositeOperation = 'source-over';
+        if (mirOn) {
+          for (const [lx, ly] of [[134, 98], [175, 98]]) {
+            glow(c, lx * S, ly * S, 24 * S, 'rgba(255,216,138,0.24)', 'rgba(255,192,102,0.10)', 'rgba(255,180,80,0)');
+          }
+        }
+        c.restore();
       }
     } else if (room === 'zal') {
-      // Grounded furniture shadows (bed, commode, consoles)
+      const lightOn = !st || st.light !== false;
+      const curtShut = !!(st && st.curtainClosed);
+      const tvLit = !!(st && st.tvOn && it.tv && it.tv !== 'none');
+      // Grounded furniture shadows (bed, fireplace/commode)
       softShadow(c, 42 * S, 234 * S, 46 * S, 6 * S, 0.30);
       softShadow(c, 152 * S, 234 * S, 32 * S, 5 * S, 0.28);
-      // Warm diagonal window sunlight beam + smooth golden dust motes!
-      if (ph !== 'night' && (!st || st.light !== false)) {
+      // Warm diagonal window sunlight beam + smooth golden dust motes (ONLY when curtains open & room lit & daytime/evening)
+      if (ph !== 'night' && !curtShut && lightOn) {
         const isEv = ph === 'evening';
         c.save();
         c.globalCompositeOperation = 'lighter';
-        const bm = c.createLinearGradient(78 * S, 68 * S, 118 * S, 260 * S);
+        const bm = c.createLinearGradient(84 * S, 64 * S, 118 * S, 256 * S);
         bm.addColorStop(0, isEv ? 'rgba(255,192,110,0.22)' : 'rgba(255,244,200,0.18)');
         bm.addColorStop(0.55, isEv ? 'rgba(255,176,92,0.10)' : 'rgba(255,238,186,0.08)');
         bm.addColorStop(1, 'rgba(255,230,170,0)');
         c.fillStyle = bm;
         c.beginPath();
-        c.moveTo(72 * S, 68 * S); c.lineTo(108 * S, 68 * S);
-        c.lineTo(138 * S, 256 * S); c.lineTo(54 * S, 256 * S);
+        c.moveTo(84 * S, 64 * S); c.lineTo(114 * S, 64 * S);
+        c.lineTo(138 * S, 254 * S); c.lineTo(56 * S, 254 * S);
         c.closePath(); c.fill();
         for (let k = 0; k < 12; k++) {
           const u = (hash(k, 1, 91) + t * (0.015 + hash(k, 2, 91) * 0.012)) % 1;
           const vx = hash(k, 3, 91) + Math.sin(t * 0.8 + k * 1.9) * 0.06;
-          const px = (72 + vx * 44 + u * 18) * S, py = (78 + u * 165) * S;
+          const px = (76 + vx * 40 + u * 18) * S, py = (76 + u * 164) * S;
           const al = (0.3 + 0.45 * Math.sin(t * 2.1 + k)) * Math.sin(u * Math.PI);
           glow(c, px, py, 2.2 * S, 'rgba(255,250,224,' + (al * 0.85).toFixed(2) + ')', null, 'rgba(255,240,180,0)');
         }
         c.restore();
       }
-      // Flickering fireplace hearth warmth + cool TV screen glow + warm chandelier bloom
-      c.save(); c.globalCompositeOperation = 'lighter';
-      const flk = 0.88 + Math.sin(t * 9.5) * 0.08 + Math.cos(t * 15.2) * 0.04;
-      glow(c, 152 * S, 206 * S, 54 * S, 'rgba(255,152,58,' + (0.26 * flk).toFixed(2) + ')', 'rgba(255,112,38,' + (0.11 * flk).toFixed(2) + ')', 'rgba(255,90,20,0)');
-      if (st && st.tvOn) glow(c, 152 * S, 114 * S, 42 * S, 'rgba(116,196,255,0.16)', 'rgba(84,168,255,0.06)', 'rgba(84,168,255,0)');
-      if (!st || st.light !== false) glow(c, 90 * S, 52 * S, 58 * S, 'rgba(255,232,168,0.18)', 'rgba(255,214,132,0.07)', 'rgba(255,200,110,0)');
-      c.restore();
+      // Lit-room chandelier bloom, hearth warmth & TV screen glow (dark-room glows are drawn AFTER multiply in renderHDPost!)
+      if (lightOn) {
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const flk = 0.88 + Math.sin(t * 9.5) * 0.08 + Math.cos(t * 15.2) * 0.04;
+        glow(c, 154 * S, 209 * S, 52 * S, 'rgba(255,152,58,' + (0.24 * flk).toFixed(2) + ')', 'rgba(255,112,38,' + (0.10 * flk).toFixed(2) + ')', 'rgba(255,90,20,0)');
+        if (tvLit) glow(c, 152 * S, 118 * S, 42 * S, 'rgba(116,196,255,0.16)', 'rgba(84,168,255,0.06)', 'rgba(84,168,255,0)');
+        glow(c, 100 * S, 44 * S, 58 * S, 'rgba(255,232,168,0.18)', 'rgba(255,214,132,0.07)', 'rgba(255,200,110,0)');
+        c.restore();
+      }
     } else if (room === 'kitchen') {
+      const lampOn = !st || st.lamp !== false;
+      const candOn = !!(it.candles && st && st.g && st.g.candles);
       softShadow(c, 32 * S, 236 * S, 38 * S, 5 * S, 0.28);
       softShadow(c, 140 * S, 258 * S, 34 * S, 5 * S, 0.26);
       c.save(); c.globalCompositeOperation = 'lighter';
-      // Warm kitchen overhead pendant light pool
-      if (!st || st.light !== false) glow(c, 96 * S, 96 * S, 72 * S, 'rgba(255,236,184,0.16)', 'rgba(255,216,144,0.06)', 'rgba(255,200,120,0)');
-      // Warm oven baking glow & lit candle glow
+      if (lampOn) {
+        glow(c, 90 * S, 36 * S, 76 * S, 'rgba(255,236,184,0.16)', 'rgba(255,216,144,0.06)', 'rgba(255,200,120,0)');
+        if (it.lamp) glow(c, 62 * S, 162 * S, 46 * S, 'rgba(255,222,146,0.18)', 'rgba(255,196,112,0.07)', 'rgba(255,180,90,0)');
+      }
       if ((st && st.ovenAnim) || (typeof GAME !== 'undefined' && GAME.ovenInfo && GAME.ovenInfo())) {
         const pulse = 0.9 + Math.sin(t * 5) * 0.1;
         glow(c, 102 * S, 190 * S, 32 * S, 'rgba(255,164,64,' + (0.28 * pulse).toFixed(2) + ')', 'rgba(255,120,40,0.10)', 'rgba(255,100,20,0)');
       }
-      if (it.candles) glow(c, 126 * S, 202 * S, 24 * S, 'rgba(255,204,96,0.24)', 'rgba(255,160,60,0.08)', 'rgba(255,140,40,0)');
+      if (candOn) glow(c, 126 * S, 202 * S, 24 * S, 'rgba(255,204,96,0.24)', 'rgba(255,160,60,0.08)', 'rgba(255,140,40,0)');
       c.restore();
     } else if (room === 'hall') {
+      const plOn = !st || st.plafond !== false;
+      const scOn = !st || st.sconces !== false;
       softShadow(c, 152 * S, 236 * S, 24 * S, 4 * S, 0.24);
       softShadow(c, 22 * S, 236 * S, 18 * S, 4 * S, 0.22);
-      // Mirror diagonal reflection streak
-      c.save(); c.beginPath(); c.rect(40 * S, 114 * S, 28 * S, 114 * S); c.clip();
-      const mgh = c.createLinearGradient(38 * S, 114 * S, 70 * S, 228 * S);
-      mgh.addColorStop(0, 'rgba(255,255,255,0.20)'); mgh.addColorStop(0.4, 'rgba(255,255,255,0.04)');
-      mgh.addColorStop(0.62, 'rgba(230,244,255,0.18)'); mgh.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = mgh; c.fillRect(40 * S, 114 * S, 28 * S, 114 * S);
-      c.restore();
-      // Authentic two differently-colored hall wall lamps (left warm amber, right soft rose-cool)!
-      if (!st || st.light !== false) {
+      if (plOn || scOn) {
+        // Mirror diagonal reflection streak
+        c.save(); c.globalAlpha = (plOn && scOn) ? 1 : 0.45;
+        c.beginPath(); c.rect(40 * S, 122 * S, 24 * S, 104 * S); c.clip();
+        const mgh = c.createLinearGradient(38 * S, 122 * S, 68 * S, 226 * S);
+        mgh.addColorStop(0, 'rgba(255,255,255,0.20)'); mgh.addColorStop(0.4, 'rgba(255,255,255,0.04)');
+        mgh.addColorStop(0.62, 'rgba(230,244,255,0.18)'); mgh.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = mgh; c.fillRect(40 * S, 122 * S, 24 * S, 104 * S);
+        c.restore();
         c.save(); c.globalCompositeOperation = 'lighter';
-        glow(c, 64 * S, 62 * S, 38 * S, 'rgba(255,214,132,0.24)', 'rgba(255,190,104,0.09)', 'rgba(255,180,90,0)');
-        glow(c, 116 * S, 62 * S, 38 * S, 'rgba(232,196,255,0.20)', 'rgba(196,176,255,0.08)', 'rgba(180,160,255,0)');
+        if (plOn) glow(c, 90 * S, 38 * S, 46 * S, 'rgba(255,232,168,0.20)', 'rgba(255,210,126,0.08)', 'rgba(255,190,100,0)');
+        // Authentic two differently-colored hall wall lamps (left warm amber, right soft white/cool) — strictly bound to st.sconces!
+        if (scOn) {
+          glow(c, 64 * S, 74 * S, 36 * S, 'rgba(255,214,132,0.24)', 'rgba(255,190,104,0.09)', 'rgba(255,180,90,0)');
+          glow(c, 116 * S, 74 * S, 36 * S, 'rgba(240,224,255,0.20)', 'rgba(210,196,255,0.08)', 'rgba(180,170,255,0)');
+        }
         c.restore();
       }
     } else if (room === 'balcony') {
       softShadow(c, 42 * S, 274 * S, 42 * S, 5 * S, 0.28);
       softShadow(c, 148 * S, 266 * S, 28 * S, 5 * S, 0.24);
-      // Window atmospheric sky bounce & golden sunlight motes
       if (ph !== 'night') {
         c.save(); c.globalCompositeOperation = 'lighter';
         const bg = c.createLinearGradient(0, 32 * S, 0, 220 * S);
@@ -458,8 +487,8 @@ const ROOMS = (() => {
         c.restore();
       }
       c.save(); c.globalCompositeOperation = 'lighter';
-      if (it.pc) glow(c, 150 * S, 146 * S, 34 * S, 'rgba(120,204,255,0.18)', 'rgba(90,170,255,0.06)', 'rgba(90,170,255,0)');
-      if (it.lava) glow(c, 165 * S, 114 * S, 28 * S, 'rgba(255,108,214,0.28)', 'rgba(214,82,255,0.10)', 'rgba(180,60,255,0)');
+      if (it.pc && it.pc !== 'none') glow(c, 150 * S, 146 * S, 34 * S, 'rgba(120,204,255,0.18)', 'rgba(90,170,255,0.06)', 'rgba(90,170,255,0)');
+      if (st && st.balLamp) glow(c, 165 * S, 114 * S, 28 * S, 'rgba(255,108,214,0.28)', 'rgba(214,82,255,0.10)', 'rgba(180,60,255,0)');
       c.restore();
     }
     c.restore();
@@ -469,7 +498,7 @@ const ROOMS = (() => {
     const ph = phase(), it = (H_state && H_state.items) || {}, w = RW * S, h = (curH || RH) * S, y0 = -(pad || 0) * S;
     c.save();
     if (lMode === 'lit') {
-      // Rich Golden-Hour Sunset & Cozy Lamplit Night grades (clearly distinct from bright Day!)
+      // Rich Golden-Hour Sunset & Cozy Lamplit Night grades
       if (ph === 'evening') {
         c.globalCompositeOperation = 'multiply';
         c.fillStyle = '#ffdfb8'; c.fillRect(0, y0, w, h - y0);
@@ -489,57 +518,78 @@ const ROOMS = (() => {
         c.globalCompositeOperation = 'lighter';
         if (room === 'zal') {
           const flk = 0.88 + Math.sin(t * 9.5) * 0.08;
-          glow(c, 152 * S, 206 * S, 58 * S, 'rgba(255,154,58,' + (0.28 * flk).toFixed(2) + ')', 'rgba(255,108,34,' + (0.12 * flk).toFixed(2) + ')', 'rgba(255,80,10,0)');
-          glow(c, 90 * S, 56 * S, 76 * S, 'rgba(255,226,154,0.22)', 'rgba(255,204,116,0.08)', 'rgba(255,180,90,0)');
+          glow(c, 154 * S, 209 * S, 58 * S, 'rgba(255,154,58,' + (0.28 * flk).toFixed(2) + ')', 'rgba(255,108,34,' + (0.12 * flk).toFixed(2) + ')', 'rgba(255,80,10,0)');
+          if (!st || st.light !== false) glow(c, 100 * S, 48 * S, 76 * S, 'rgba(255,226,154,0.22)', 'rgba(255,204,116,0.08)', 'rgba(255,180,90,0)');
         } else if (room === 'kitchen') {
-          glow(c, 96 * S, 96 * S, 78 * S, 'rgba(255,228,162,0.22)', 'rgba(255,202,120,0.08)', 'rgba(255,180,90,0)');
+          if (!st || st.lamp !== false) {
+            glow(c, 90 * S, 44 * S, 78 * S, 'rgba(255,228,162,0.22)', 'rgba(255,202,120,0.08)', 'rgba(255,180,90,0)');
+            if (it.lamp) glow(c, 62 * S, 162 * S, 52 * S, 'rgba(255,214,132,0.24)', 'rgba(255,184,96,0.09)', 'rgba(255,160,60,0)');
+          }
         } else if (room === 'bath') {
-          for (const [lx, ly] of [[38, 62], [158, 62], [136, 114], [174, 114]]) glow(c, lx * S, ly * S, 36 * S, 'rgba(255,212,130,0.24)', 'rgba(255,182,92,0.08)', 'rgba(255,160,60,0)');
+          if (!st || st.bathLight !== false) for (const [lx, ly] of [[38, 52], [158, 52]]) glow(c, lx * S, ly * S, 34 * S, 'rgba(255,212,130,0.24)', 'rgba(255,182,92,0.08)', 'rgba(255,160,60,0)');
+          if (!st || st.bsc !== false) for (const [lx, ly] of [[134, 98], [175, 98]]) glow(c, lx * S, ly * S, 32 * S, 'rgba(255,212,130,0.24)', 'rgba(255,182,92,0.08)', 'rgba(255,160,60,0)');
         } else if (room === 'hall') {
-          glow(c, 64 * S, 62 * S, 46 * S, 'rgba(255,206,120,0.26)', 'rgba(255,176,88,0.09)', 'rgba(255,150,60,0)');
-          glow(c, 116 * S, 62 * S, 46 * S, 'rgba(224,186,255,0.22)', 'rgba(182,150,255,0.08)', 'rgba(150,120,255,0)');
-        } else if (room === 'balcony' && it.lava) {
+          if (!st || st.plafond !== false) glow(c, 90 * S, 38 * S, 56 * S, 'rgba(255,226,154,0.22)', 'rgba(255,198,112,0.08)', 'rgba(255,180,80,0)');
+          if (!st || st.sconces !== false) {
+            glow(c, 64 * S, 74 * S, 42 * S, 'rgba(255,206,120,0.26)', 'rgba(255,176,88,0.09)', 'rgba(255,150,60,0)');
+            glow(c, 116 * S, 74 * S, 42 * S, 'rgba(232,212,255,0.22)', 'rgba(192,176,255,0.08)', 'rgba(160,150,255,0)');
+          }
+        } else if (room === 'balcony' && st && st.balLamp) {
           glow(c, 165 * S, 114 * S, 44 * S, 'rgba(255,104,218,0.34)', 'rgba(196,74,255,0.12)', 'rgba(160,40,255,0)');
         }
       }
       c.restore();
       return;
     }
-    // Deep, high-contrast OLED Night / Dim grade (never washed-out grey!)
+    // Deep OLED Night / Dim grade — ONLY actually-ON fixtures may emit glow pools!
     const isDim = lMode === 'dim';
     c.globalCompositeOperation = 'multiply';
-    c.fillStyle = isDim ? '#646a96' : '#22274e';
+    c.fillStyle = isDim ? '#686e9a' : '#242952';
     c.fillRect(0, y0, w, h - y0);
     // Deep edge OLED vignette
     c.globalCompositeOperation = 'source-over';
     const vg = c.createRadialGradient(w * 0.5, h * 0.48, w * 0.22, w * 0.5, h * 0.48, h * 0.65);
     vg.addColorStop(0, 'rgba(8,10,24,0)');
-    vg.addColorStop(1, isDim ? 'rgba(8,10,24,0.24)' : 'rgba(6,8,20,0.46)');
+    vg.addColorStop(1, isDim ? 'rgba(8,10,24,0.22)' : 'rgba(6,8,20,0.46)');
     c.fillStyle = vg; c.fillRect(0, y0, w, h - y0);
-    // Additive luminous nightlight / fireplace / sconce / TV / lava pools that glow beautifully on OLED!
+    // Additive luminous pools ONLY for active light sources!
     c.globalCompositeOperation = 'lighter';
     if (room === 'zal') {
       const flk = 0.88 + Math.sin(t * 9.5) * 0.08;
-      glow(c, 152 * S, 206 * S, 64 * S, 'rgba(255,148,54,' + (0.42 * flk).toFixed(2) + ')', 'rgba(255,100,32,' + (0.18 * flk).toFixed(2) + ')', 'rgba(255,80,10,0)');
-      if (st && st.tvOn) glow(c, 152 * S, 116 * S, 54 * S, 'rgba(110,196,255,0.30)', 'rgba(72,152,255,0.12)', 'rgba(60,120,255,0)');
-      glow(c, 90 * S, 118 * S, 56 * S, 'rgba(118,150,235,0.14)', 'rgba(92,126,220,0.05)', 'rgba(80,110,200,0)');
+      glow(c, 154 * S, 209 * S, 62 * S, 'rgba(255,148,54,' + (0.40 * flk).toFixed(2) + ')', 'rgba(255,100,32,' + (0.16 * flk).toFixed(2) + ')', 'rgba(255,80,10,0)');
+      if (st && st.tvOn && it.tv && it.tv !== 'none') glow(c, 152 * S, 118 * S, 52 * S, 'rgba(110,196,255,0.28)', 'rgba(72,152,255,0.10)', 'rgba(60,120,255,0)');
+      if (it.commode_cand && st && st.g && st.g.commodeCand) glow(c, 148 * S, 174 * S, 34 * S, 'rgba(255,204,96,0.38)', 'rgba(255,156,56,0.14)', 'rgba(255,120,24,0)');
+      if (it.nightlight && !(st && st.curtainClosed)) glow(c, 96 * S, 120 * S, 36 * S, 'rgba(255,212,126,0.34)', 'rgba(255,180,82,0.12)', 'rgba(255,150,40,0)');
+      if (!(st && st.curtainClosed)) glow(c, 100 * S, 96 * S, 50 * S, 'rgba(118,150,235,0.14)', 'rgba(92,126,220,0.05)', 'rgba(80,110,200,0)');
     } else if (room === 'kitchen') {
-      if (it.candles) glow(c, 126 * S, 202 * S, 42 * S, 'rgba(255,194,88,0.42)', 'rgba(255,142,46,0.16)', 'rgba(255,120,24,0)');
+      if (it.candles && st && st.g && st.g.candles) glow(c, 126 * S, 202 * S, 42 * S, 'rgba(255,194,88,0.42)', 'rgba(255,142,46,0.16)', 'rgba(255,120,24,0)');
       if ((st && st.ovenAnim) || (typeof GAME !== 'undefined' && GAME.ovenInfo && GAME.ovenInfo())) glow(c, 102 * S, 190 * S, 48 * S, 'rgba(255,156,56,0.42)', 'rgba(255,108,30,0.16)', 'rgba(255,80,15,0)');
-      if (st && st.lamp) glow(c, 60 * S, 162 * S, 54 * S, 'rgba(255,212,126,0.34)', 'rgba(255,176,84,0.12)', 'rgba(255,160,60,0)');
+      if (st && st.fridge > 0) glow(c, 152 * S, 134 * S, 44 * S, 'rgba(204,238,255,0.30)', 'rgba(156,216,255,0.10)', 'rgba(120,180,255,0)');
     } else if (room === 'bath') {
-      for (const [lx, ly] of [[136, 114], [174, 114]]) glow(c, lx * S, ly * S, 36 * S, 'rgba(255,204,118,0.32)', 'rgba(255,172,82,0.12)', 'rgba(255,150,60,0)');
+      // STRICT switch binding: when BOTH bathLight=false AND bsc=false -> ZERO glowing sconces!
+      if (st && st.bathLight !== false) {
+        for (const [lx, ly] of [[38, 52], [158, 52]]) glow(c, lx * S, ly * S, 36 * S, 'rgba(255,208,122,0.34)', 'rgba(255,176,84,0.12)', 'rgba(255,150,60,0)');
+      }
+      if (st && st.bsc !== false) {
+        for (const [lx, ly] of [[134, 98], [175, 98]]) glow(c, lx * S, ly * S, 34 * S, 'rgba(255,208,122,0.34)', 'rgba(255,176,84,0.12)', 'rgba(255,150,60,0)');
+      }
     } else if (room === 'hall') {
-      glow(c, 64 * S, 62 * S, 48 * S, 'rgba(255,202,116,0.34)', 'rgba(255,168,84,0.12)', 'rgba(255,150,60,0)');
-      glow(c, 116 * S, 62 * S, 48 * S, 'rgba(222,182,255,0.28)', 'rgba(176,144,255,0.10)', 'rgba(150,120,255,0)');
+      // STRICT switch binding: when BOTH plafond=false AND sconces=false -> ZERO glowing lamps!
+      if (st && st.plafond !== false) {
+        glow(c, 90 * S, 38 * S, 58 * S, 'rgba(255,222,146,0.36)', 'rgba(255,190,100,0.14)', 'rgba(255,160,60,0)');
+      }
+      if (st && st.sconces !== false) {
+        glow(c, 64 * S, 74 * S, 44 * S, 'rgba(255,202,116,0.34)', 'rgba(255,168,84,0.12)', 'rgba(255,150,60,0)');
+        glow(c, 116 * S, 74 * S, 44 * S, 'rgba(232,212,255,0.28)', 'rgba(190,174,255,0.10)', 'rgba(150,140,255,0)');
+      }
     } else if (room === 'balcony') {
-      if (it.lava) glow(c, 165 * S, 114 * S, 48 * S, 'rgba(255,102,216,0.46)', 'rgba(196,70,255,0.18)', 'rgba(160,40,255,0)');
-      if (it.pc) glow(c, 150 * S, 146 * S, 46 * S, 'rgba(116,204,255,0.28)', 'rgba(72,152,255,0.10)', 'rgba(60,120,255,0)');
+      if (st && st.balLamp) glow(c, 165 * S, 114 * S, 48 * S, 'rgba(255,102,216,0.46)', 'rgba(196,70,255,0.18)', 'rgba(160,40,255,0)');
+      if (it.pc && it.pc !== 'none') glow(c, 150 * S, 146 * S, 46 * S, 'rgba(116,204,255,0.28)', 'rgba(72,152,255,0.10)', 'rgba(60,120,255,0)');
       glow(c, 90 * S, 86 * S, 68 * S, 'rgba(128,162,240,0.16)', 'rgba(96,132,224,0.06)', 'rgba(80,110,200,0)');
     }
     c.restore();
   }
 
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, renderHDBack, renderHDPost, phase, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDetails, ambient, renderHDBack, renderHDPost, phase, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
 })();
