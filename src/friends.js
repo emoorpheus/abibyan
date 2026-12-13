@@ -442,14 +442,50 @@ const FRIENDS = (() => {
   const CALL = { pusya: [['Пуся, как я рад!'], ['Привет, Пуся, как дела?']], monty: [['Монти!'], ['Привет, Монти!']], mosq: [['Доктор Москит!'], ['Доктор Москит, а вы болеете?']], zhuk: [['Жучок, привет, малыш!'], ['Ты красавчик, Жучок!']] };
   let greetNow = false;
 
-  // ================= Round 15b #3 / v105: Interactive «Вылазки с Жучком» =================
-  // Risk/reward mirror table: exact same coins & food awarded on win or confiscated on fail (clamped at 0).
+  // ================= Round 15b #3 / v108: Interactive «Вылазки с Жучком» =================
+  // Dynamic loot scales from smaller Lv 1 up to high-stakes Lv 6; failure confiscates exact current level stakes.
   const HEIST_CD = 40 * 60e3, LOOT = ['icecream', 'cake', 'pancake', 'watermelon', 'apple', 'banana'], HL = DATA.HEIST;
   const HEIST_SPEC = {
-    pusya: { coins: 10, energy: 0, fun: 15, room: 'kitchen', title: 'Холодильник Пуси', pickFood: (s) => { const ok = LOOT.filter((k) => { const Fo = DATA.FOODS[k]; return Fo && (Fo.lvl || 0) <= s.lvl && (Fo.age || 0) <= s.grow.stage && (!GAME.ageDef().babble || Fo.kg < 0.3); }); return ok.length ? pick(ok) : 'banana'; } },
-    mosq: { coins: 8, energy: 15, fun: 15, room: 'bath', title: 'Аптечка Москита', pickFood: () => GAME.ageOK(DATA.FOODS.watermelon) ? 'watermelon' : 'apple' },
-    monty: { coins: 15, energy: 0, fun: 15, room: 'balcony', title: 'Норка Монти', pickFood: () => GAME.ageOK(DATA.FOODS.porridge) ? 'porridge' : 'banana' },
+    pusya: {
+      coinsByLvl: [6, 8, 10, 12, 15, 18],
+      fun: 15, room: 'kitchen', title: 'Холодильник Пуси',
+      pickFood: (s) => { const ok = LOOT.filter((k) => { const Fo = DATA.FOODS[k]; return Fo && (Fo.lvl || 0) <= s.lvl && (Fo.age || 0) <= s.grow.stage && (!GAME.ageDef().babble || Fo.kg < 0.3); }); return ok.length ? pick(ok) : 'banana'; },
+    },
+    mosq: {
+      coinsByLvl: [5, 7, 9, 11, 14, 17],
+      energyByLvl: [15, 16, 17, 18, 19, 20],
+      fun: 15, room: 'bath', title: 'Аптечка Москита',
+      pickFood: () => GAME.ageOK(DATA.FOODS.watermelon) ? 'watermelon' : 'apple',
+    },
+    monty: {
+      coinsByLvl: [8, 11, 14, 17, 21, 25],
+      fun: 15, room: 'balcony', title: 'Норка Монти',
+      pickFood: () => GAME.ageOK(DATA.FOODS.porridge) ? 'porridge' : 'banana',
+    },
   };
+  const heistCoins = (target, lvl) => {
+    const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
+    const lv = Math.max(1, Math.min(6, Math.round(Number(lvl !== undefined ? lvl : GAME.heistLevel(target)) || 1)));
+    return sp.coinsByLvl[lv - 1];
+  };
+  const heistEnergy = (target, lvl) => {
+    const sp = HEIST_SPEC[target];
+    if (!sp || !sp.energyByLvl) return sp ? (sp.energy || 0) : 0;
+    const lv = Math.max(1, Math.min(6, Math.round(Number(lvl !== undefined ? lvl : GAME.heistLevel(target)) || 1)));
+    return sp.energyByLvl[lv - 1];
+  };
+  const bagUsed = {};
+  function pickBag(key, arr) {
+    if (!arr || !arr.length) return '';
+    if (arr.length === 1) return arr[0];
+    let bag = bagUsed[key];
+    if (!bag || !bag.length) {
+      bag = arr.map((_, i) => i);
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      bagUsed[key] = bag;
+    }
+    return arr[bag.pop()];
+  }
   let heist = null, hGame = null, offerUntil = 0, offerT = 0;
   const heistLeft = () => Math.max(0, (S().friends.heistAt || 0) + HEIST_CD - Date.now());
   const heistInteractive = () => !!hGame;
@@ -614,19 +650,21 @@ const FRIENDS = (() => {
   function heistLightCheck(target) {
     if (target === 'pusya') {
       if (HOME.lightOn && HOME.lightOn('kitchen')) {
-        return { ok: false, hint: 'Тсс! На кухне горит свет! Сначала выключи свет на кухне.' };
+        return { ok: false, hint: pickBag('hint_pusya', HL.lightHints || ['Тсс! На кухне горит свет! Сначала выключи свет на кухне.']) };
       }
       return { ok: true };
     }
     if (target === 'mosq') {
       if (HOME.lightMode && HOME.lightMode('bath') !== 'dark') {
-        return { ok: false, hint: 'Тсс! В ванной горит свет! Выключи верхний свет и бра у зеркала.' };
+        const mh = (OL.mosq && OL.mosq.lightHints) || ['Тсс! В ванной горит свет! Выключи верхний свет и бра у зеркала.'];
+        return { ok: false, hint: pickBag('hint_mosq', mh) };
       }
       return { ok: true };
     }
     if (target === 'monty') {
       if (HOME.balLanternOn && HOME.balLanternOn()) {
-        return { ok: false, hint: 'Тсс! На балконе горит фонарь! Сначала выключи его.' };
+        const oh = (OL.monty && OL.monty.lightHints) || ['Тсс! На балконе горит фонарь! Сначала выключи его.'];
+        return { ok: false, hint: pickBag('hint_monty', oh) };
       }
       return { ok: true };
     }
@@ -635,24 +673,27 @@ const FRIENDS = (() => {
   function applyHeistOutcome(target, tf, isWin, lootFood, tlFn, isPusya) {
     const s = S(), sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
     const prevLvl = GAME.heistLevel(target);
+    const coins = heistCoins(target, prevLvl);
+    const enGain = heistEnergy(target, prevLvl);
     if (isWin && lootFood) {
       const nextLvl = GAME.setHeistLevel(target, Math.min(6, prevLvl + 1));
       const n = s.inv[lootFood] = (s.inv[lootFood] || 0) + 1;
       GAME.emit('inv');
-      GAME.addCoins(sp.coins, 'heist_' + target);
-      if (sp.energy) GAME.stat('energy', sp.energy);
+      GAME.addCoins(coins, 'heist_' + target);
+      if (enGain) GAME.stat('energy', enGain);
+      const enTxt = enGain ? ` и +${enGain} бодрости` : '';
       const msg = isPusya
-        ? `Добыча у Пуси: +${sp.coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+        ? `Добыча у Пуси: +${coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
         : target === 'mosq'
-          ? `Добыча у Москита: +${sp.coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
-          : `Добыча у Монти: +${sp.coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
+          ? `Добыча у Москита: +${coins} монет${enTxt} · ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+          : `Добыча у Монти: +${coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
       UI.toast(msg, isPusya ? UI.F(lootFood) : UI.I('coin'), 'gold', 4000);
       ALBUM.moment(isPusya ? 'heist' : 'heist_' + target, { title: isPusya ? 'Удачная вылазка' : target === 'mosq' ? 'Вылазка к Москиту' : 'Вылазка к Монти', cap: s.name + ' и Жучок', delay: 0.3, room: sp.room });
       GAME.save(true);
       return true;
     }
     const nextLvl = GAME.setHeistLevel(target, Math.max(1, prevLvl - 1));
-    const pen = GAME.applyHeistPenalty(sp.coins, lootFood || (heist && heist.targetFood));
+    const pen = GAME.applyHeistPenalty(coins, lootFood || (heist && heist.targetFood));
     const targetDrop = GAME.friendPenalty ? GAME.friendPenalty(target, 15) : 0;
     const zhukDrop = GAME.friendPenalty ? GAME.friendPenalty('zhuk', 2) : 0;
     if (typeof UI !== 'undefined' && UI.coinLoss) UI.coinLoss();
@@ -679,25 +720,40 @@ const FRIENDS = (() => {
     }
   }
 
+  function zhukLightSay(hint) {
+    if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
+    const z = F.zhuk;
+    hop(z, 60); squishF(z, 1.12, 0.88);
+    z.pose = 'talk'; z.poseUntil = t + 2.6;
+    z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; z.lookUntil = t + 3;
+    fsay('zhuk', hint, 'warn');
+  }
+  function buildPlanLines(basePlan, zhukPairs, key, mapFn) {
+    if (!zhukPairs || !zhukPairs.length) return basePlan.map(mapFn);
+    const pair = pickBag(key, zhukPairs);
+    return basePlan.map((l, idx) => mapFn(idx === 1 ? ['f', pair[0]] : idx === 3 ? ['f', pair[1], 'happy'] : l));
+  }
   function startHeist(src) {
-    if (!heistOK() || HOME.room !== HOMES.zhuk.room || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
+    if (!heistOK() || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
     if (HOME.stopTravel) HOME.stopTravel();
     const lchk = heistLightCheck('pusya');
     if (!lchk.ok) {
       AUDIO.play('nope');
-      if (HOME.room === HOMES.zhuk.room) fsay('zhuk', lchk.hint, 'warn');
-      UI.toast(lchk.hint, UI.I('moon'), '', 3800);
+      zhukLightSay(lchk.hint);
       return false;
     }
+    if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
     const z = F.zhuk, p = F.pusya, s = S(); offerUntil = 0; heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
     const stop = () => { if (scene) scene.q.length = 0; return 0.1; }; // something went wrong (a tap stopped him…): wrap up, no loot
     const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
     const loot = () => HEIST_SPEC.pusya.pickFood(s);
-    run('zhuk', [...(src === 'offer' ? HL.yes : HL.plan).map(hline),
+    const planSeq = src === 'offer' ? HL.yes.map(hline) : buildPlanLines(HL.plan, HL.planZhuk, 'plan_pusya', hline);
+    const tipSeq = [...HL.tiptoe.map(hline), ['f', pickBag('tip_pusya', HL.tiptoeZhuk), 'idle', 'zhuk']];
+    run('zhuk', [...planSeq,
       () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
       () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
       () => { heist.ph = 'sneak'; p.nap = true; return go('kitchen', 118, 252, 'at')(); }, waitFor(() => heist && heist.at, 45),
-      () => HOME.room === 'kitchen' && heist.at ? 0.1 : stop(), ...HL.tiptoe.map(hline),
+      () => HOME.room === 'kitchen' && heist.at ? 0.1 : stop(), ...tipSeq,
       () => { heist.ph = 'fridge'; HOME.squish(0.90, 1.13); if (!HOME.fridgeSnack(loot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; },
       waitFor(() => HOME.trip && HOME.trip.kind === 'fridge' && HOME.trip.ph === 'do', 10),
       () => { if (heist && HOME.trip && HOME.trip.kind === 'fridge') beginHeistGame('pusya'); return 0.1; },
@@ -725,9 +781,12 @@ const FRIENDS = (() => {
         if (!heist.won) {
           snatchBackVfx(p, heist.targetFood);
           applyHeistOutcome('pusya', p, false, heist.got, hline, true);
-          scene.q.unshift(hline(['p', 'Мяу! Попались! Это мои вкусняшки!']), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(p, HOMES.pusya.x, HOMES.pusya.y, 70, 0); p.nap = false; return 0.55; });
+          const scold = pickBag('scold_pusya', HL.scoldFail || ['Мяу! Попались! Это мои вкусняшки!']);
+          const zfail = pickBag('zfail_pusya', HL.zhukFail || ['Жу-у! Ой, ноги в руки!']);
+          scene.q.unshift(hline(['p', scold]), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['f', zfail, 'idle', 'zhuk'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(p, HOMES.pusya.x, HOMES.pusya.y, 70, 0); p.nap = false; return 0.55; });
         } else {
-          scene.q.unshift(hline(HL.caught[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...HL.caught.slice(1).map(hline), () => { p.nap = true; return 0.6; });
+          const ex = pickBag('ex_pusya', HL.excuseWin || [HL.caught]);
+          scene.q.unshift(hline(ex[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...ex.slice(1).map(hline), () => { p.nap = true; return 0.6; });
         }
         return 0.2;
       },
@@ -735,10 +794,12 @@ const FRIENDS = (() => {
       () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       () => {
         if (heist && heist.won && HOME.room === 'hall') {
-          scene.q.unshift(...HL.home.map(hline));
+          const wline = pickBag('win_pusya', HL.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
+          scene.q.unshift(['f', wline, 'happy', 'zhuk'], HL.home[1]);
           heist.ph = 'done'; GAME.stat('fun', 15); GAME.friendChat('zhuk'); s.stats.heists = (s.stats.heists || 0) + 1; gain('+15', 'fun'); GAME.save(true);
         } else if (heist && !heist.won && HOME.room === 'hall') {
-          heist.ph = 'done'; scene.q.unshift(['a', 'Ладно, потом помиримшя.', 'sad']);
+          const fline = pickBag('fail_home', HL.homeFail || ['Жу-у… Зато без шишек убежали!']);
+          heist.ph = 'done'; scene.q.unshift(['f', fline, 'idle', 'zhuk'], ['a', 'Ладно, потом помиримшя.', 'sad']);
         }
         return 0.1;
       },
@@ -774,8 +835,7 @@ const FRIENDS = (() => {
     const lchk = heistLightCheck(target);
     if (!lchk.ok) {
       AUDIO.play('nope');
-      if (HOME.room === HOMES.zhuk.room) fsay('zhuk', lchk.hint, 'warn');
-      UI.toast(lchk.hint, UI.I('moon'), '', 3800);
+      zhukLightSay(lchk.hint);
       return false;
     }
     if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
@@ -786,18 +846,21 @@ const FRIENDS = (() => {
     s.friends[isMosq ? 'mosqOutAt' : 'montyOutAt'] = Date.now();
     GAME.save(true);
     const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
-    const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
+    const go = (r, x, y, flag, dash, opts) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; }, opts)) return stop(); return 0.3; };
     const tgtRoom = isMosq ? 'bath' : 'balcony';
-    const tgtAt = isMosq ? [68, 258] : [96, 286];
+    const tgtAt = isMosq ? [86, 260] : [102, 286];
+    const enterOpts = isMosq ? { enterSide: 'right' } : undefined;
     const pickLoot = () => HEIST_SPEC[target].pickFood(s);
     const tl = tline(target);
+    const planSeq = buildPlanLines(D.plan, D.planZhuk, 'plan_' + target, tl);
+    const tipSeq = [...D.tiptoe.map(tl), ['f', pickBag('tip_' + target, HL.tiptoeZhuk), 'idle', 'zhuk']];
     run('zhuk', [
-      ...D.plan.map(tl),
+      ...planSeq,
       () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
       () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
-      () => { heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at')(); }, waitFor(() => heist && heist.at, 45),
+      () => { heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at', false, enterOpts)(); }, waitFor(() => heist && heist.at, 45),
       () => HOME.room === tgtRoom && heist && heist.at ? 0.1 : stop(),
-      ...D.tiptoe.map(tl),
+      ...tipSeq,
       () => { heist.ph = isMosq ? 'aid' : 'burrow'; HOME.squish(0.90, 1.13); if (!HOME.heistRaid(target, pickLoot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; },
       waitFor(() => HOME.trip && HOME.trip.ph === 'do' && (HOME.trip.kind === 'heistAid' || HOME.trip.kind === 'heistBurrow'), 12),
       () => { if (heist && HOME.trip) beginHeistGame(target); return 0.1; },
@@ -826,9 +889,12 @@ const FRIENDS = (() => {
         if (!heist.won) {
           snatchBackVfx(tf, heist.targetFood);
           applyHeistOutcome(target, tf, false, heist.got, tl, false);
-          scene.q.unshift(tl(['t', isMosq ? 'З-з-з! Попались! Верните монеты!' : 'Бу-бу! Попались! Это моя заначка!']), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(tf, HOMES[target].x, HOMES[target].y, 70, 0); tf.nap = false; return 0.55; });
+          const scold = pickBag('scold_' + target, D.scoldFail || [isMosq ? 'З-з-з! Попались! Верните монеты!' : 'Бу-бу! Попались! Это моя заначка!']);
+          const zfail = pickBag('zfail_' + target, HL.zhukFail || ['Жу-у! Ой, ноги в руки!']);
+          scene.q.unshift(tl(['t', scold]), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['f', zfail, 'idle', 'zhuk'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(tf, HOMES[target].x, HOMES[target].y, 70, 0); tf.nap = false; return 0.55; });
         } else {
-          scene.q.unshift(tl(D.caught[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...D.caught.slice(1).map(tl), () => { tf.nap = true; return 0.6; });
+          const ex = pickBag('ex_' + target, D.excuseWin || [D.caught]);
+          scene.q.unshift(tl(ex[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...ex.slice(1).map(tl), () => { tf.nap = true; return 0.6; });
         }
         return 0.2;
       },
@@ -836,10 +902,12 @@ const FRIENDS = (() => {
       () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       () => {
         if (heist && heist.won && HOME.room === 'hall') {
-          scene.q.unshift(...D.home.map(tl));
+          const wline = pickBag('win_' + target, D.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
+          scene.q.unshift(['f', wline, 'happy', 'zhuk'], D.home[1]);
           heist.ph = 'done'; GAME.stat('fun', 15); GAME.friendChat('zhuk'); s.stats.heists = (s.stats.heists || 0) + 1; gain('+15', 'fun'); GAME.save(true);
         } else if (heist && !heist.won && HOME.room === 'hall') {
-          heist.ph = 'done'; scene.q.unshift(['a', 'Ладно, потом помиримшя.', 'sad']);
+          const fline = pickBag('fail_home', HL.homeFail || ['Жу-у… Зато без шишек убежали!']);
+          heist.ph = 'done'; scene.q.unshift(['f', fline, 'idle', 'zhuk'], ['a', 'Ладно, потом помиримшя.', 'sad']);
         }
         return 0.1;
       },
@@ -851,6 +919,7 @@ const FRIENDS = (() => {
   function openOutings() {
     const hl = heistLeft(), ml = mosqOutLeft(), mol = montyOutLeft();
     const row = (id, title, desc, icon, left, ok, btnId) => {
+      const lv = GAME.heistLevel(id), curC = heistCoins(id, lv), maxC = heistCoins(id, 6);
       const lchk = heistLightCheck(id);
       const lTxt = lchk.ok ? '<span style="color:#2b7a3d">Темно — можно идти!</span>' : '<span style="color:#b8402a">Свет включён — выключи сначала</span>';
       return `
@@ -858,8 +927,8 @@ const FRIENDS = (() => {
         <img class="mb-p" src="${FART.portrait(id)}" alt="">
         <div class="mb-tx" style="flex:1;min-width:0">
           <b>${title}</b>
-          <div style="opacity:.82;font-size:0.9em">${desc}</div>
-          <div style="opacity:.78;font-size:0.84em;color:#8a4f24">Осторожность: ур. ${GAME.heistLevel(id)} · ${lTxt}</div>
+          <div style="opacity:.82;font-size:0.9em">${desc} · <b>±${curC} монет</b> <span style="opacity:.72">(до ±${maxC})</span></div>
+          <div style="opacity:.78;font-size:0.84em;color:#8a4f24">Осторожность: ур. ${lv}/6 · ${lTxt}</div>
           <div style="opacity:.65;font-size:0.84em">${left > 0 ? 'Через ' + spLeftTxt(left) : 'Готовы идти!'}</div>
         </div>
         <button class="btn sm ${left > 0 || !ok ? 'w' : 'g'}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${UI.im(icon)}Пойти!</button>
@@ -867,13 +936,13 @@ const FRIENDS = (() => {
     };
     const w = UI.modal(`<h2>Вылазки с Жучком</h2>
       <div class="mbook" style="display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
-        ${row('pusya', 'К Пусе на кухню', 'Держи кнопку и замри, когда Пуся смотрит (±10 монет и вкусняшка)', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
-        ${row('mosq', 'К Москиту в ванную', 'Подцепи аптечку удочкой и тяни плавно (±8 монет, +15 энергии)', UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
-        ${row('monty', 'К кроту Монти на балкон', 'Копай тихо в такт храпу Монти (±15 монет и кашка)', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
+        ${row('pusya', 'К Пусе на кухню', 'Держи кнопку и замри, когда Пуся смотрит (вкусняшка)', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
+        ${row('mosq', 'К Москиту в ванную', `Подцепи аптечку удочкой и тяни плавно (+${heistEnergy('mosq', GAME.heistLevel('mosq'))} бодрости)`, UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
+        ${row('monty', 'К кроту Монти на балкон', 'Копай тихо в такт храпу Монти (кашка)', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
       </div>
       <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
     const bind = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = () => { AUDIO.play('click'); UI.closeModal(w); fn(); }; };
-    bind('#out-zhuk', () => { if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true); startHeist('card'); });
+    bind('#out-zhuk', () => startHeist('card'));
     bind('#out-mosq', () => startMosqOuting());
     bind('#out-monty', () => startMontyOuting());
     return w;
@@ -921,7 +990,7 @@ const FRIENDS = (() => {
   const HERO_PHOTO = [90, 278];
   const PHOTO_SLOTS = {
     default: { monty: [28, 258, 258], zhuk: [58, 262, 262], pusya: [150, 260, 260], mosq: [130, 178, 256] },
-    balcony: { monty: [48, 256, 256], zhuk: [124, 262, 262], pusya: [152, 260, 260], mosq: [134, 178, 256] },
+    balcony: { monty: [48, 256, 256], zhuk: [124, 288, 288], pusya: [152, 288, 288], mosq: [134, 178, 256] },
   };
   function photoSlot(id, r) {
     const table = PHOTO_SLOTS[r] || PHOTO_SLOTS.default;
@@ -1540,6 +1609,6 @@ const FRIENDS = (() => {
     return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
   }
-  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistLightCheck, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
+  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistLightCheck, heistCoins, heistEnergy, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
     _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: stagePhoto, _photoReady: photoReady, CALL, _reset: () => { party = null; guest = null; heist = null; hGame = null; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

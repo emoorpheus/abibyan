@@ -157,8 +157,8 @@ const HOME = (() => {
     shrug: { dur: 1.2, pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.88 ? 'shrug' : 'idle'; p.hy = k < 0.88 ? -1 : 0; p.eyes.brow = 'up'; p.mouth = 'flat'; } },
     look: { dur: 2.4, pose: (k, p) => { p.eyes.look = k < 0.35 ? [-1, 0] : k < 0.7 ? [1, 0] : [0, 0]; p.hx = k < 0.35 ? -1 : k < 0.7 ? 1 : 0; p.ear = k < 0.35 ? 2 : k < 0.7 ? -2 : 0; } },
     yawn: { dur: 1.9, start: () => AUDIO.play('yawn'), pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.86 ? 'up' : 'idle'; p.hy = k < 0.86 ? -1 : 1; p.mouth = 'open'; p.open = q3(Math.sin(Math.max(0, (k - 0.1) / 0.8) * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
-    belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const b = Math.floor(k * 8) % 2; p.armL = b ? [-8, -30, 1] : [-10, -26, 1]; p.armR = b ? [10, -26, 1] : [8, -30, 1]; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
-    rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const b = Math.floor(k * 6) % 2; p.armL = b ? [-9, -31, 1] : [-6, -27, 1]; p.armR = b ? [6, -27, 1] : [9, -31, 1]; p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
+    belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 6, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-9 + cx), Math.round(-28 + cy), 1]; p.armR = [Math.round(9 - cx), Math.round(-28 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
+    rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 5, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-8 + cx), Math.round(-29 + cy), 1]; p.armR = [Math.round(8 - cx), Math.round(-29 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
     hop: { dur: 0.9, start: () => { hop(150); if (Math.random() < 0.6) AUDIO.play('happy'); }, pose: (k, p) => { if (mk.jy < -2) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
     // Round 9 #3: on the rug — his own jig: a giggle and a little tune, hops from foot to foot, brown fluff off the rug on every landing,
     // notes popping just over HIS head (by his height), «та-да» with both arms up at the end
@@ -307,6 +307,7 @@ const HOME = (() => {
     zal: () => {
       const m = roomLightMode('zal');
       if (m === 'dark') return { rgb: '14,18,42', pill: 'rgba(18,22,50,.86)', ceil: '#131630', hdr: '#12152d', topA: 0.72 };
+      if (m === 'dim') return { rgb: '38,34,54', pill: 'rgba(42,38,62,.84)', ceil: '#34304a', hdr: '#2c2840', topA: 0.66 };
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
         ? { rgb: '24,26,48', pill: 'rgba(30,32,58,.82)', ceil: '#25263c', hdr: '#24253a', topA: 0.64 }
@@ -374,8 +375,15 @@ const HOME = (() => {
     if (room === 'zal' && !s.light) s.sleeping = true;
     syncTree(true); UI.setBar(room); updateCeilColor(room);
   }
+  function finishPendingLaundryTrip(tr) {
+    if (tr && !tr.done && typeof tr.con === 'function' && (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect')) {
+      tr.done = true;
+      try { tr.con(); } catch (e) {}
+    }
+  }
   function setRoom(r, instant) {
     if (r === room) return; const s = S();
+    finishPendingLaundryTrip(trip);
     UI.fhideBubble();
     if (typeof FRIENDS !== 'undefined' && FRIENDS.leaveRoom) FRIENDS.leaveRoom(room, r);
     if (typeof FRIENDS === 'undefined' || !FRIENDS.hosting || !FRIENDS.hosting()) { UI.hideBubble(); bubbleOn = false; }
@@ -389,8 +397,8 @@ const HOME = (() => {
     if (showerSt) { showerSt = null; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff') q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
     foam.length = 0; timers.length = 0;
     cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null;
-    if (r === 'zal' && !s.light) { s.light = true; }
-    if (r === 'balcony') syncTree(true);
+    if (r === 'zal' && !s.light && !zalSpotsOn()) { s.light = true; s.home.zalSpots = true; }
+    if (r === 'balcony') { syncTree(true); const [bx, by] = balClamp(mk.x, mk.y); rest.x = mk.x = bx; rest.y = mk.y = by; }
     UI.setBar(r); updateCeilColor(r); if (!instant) UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === r).name); GAME.save();
     mk.nextIdle = Math.min(mk.nextIdle, rnd(1, 3));
     DUCKS.moved(); // Round 9 #12: the duck parade shuffles on while he changes rooms
@@ -768,7 +776,8 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balLanternPop: th.balLanternPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx });
+    const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? Math.min(1, trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? Math.max(0, 1 - trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
+    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balLanternPop: th.balLanternPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx });
     if (pad > 0 && room === 'balcony') {
       if (!balCeilC || balCeilC.height !== pad) {
         balCeilC = PX.canvas(RW, pad);
@@ -828,7 +837,7 @@ const HOME = (() => {
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     const lDark = roomDarkFactor(room);
     ROOMS.ambient(c, room, lDark < 0.05, roomH, -pad);
-    if (lDark > 0.02) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark });
+    if (lDark > 0.02) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark });
     if (lDark >= 0.72 && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
@@ -947,6 +956,7 @@ const HOME = (() => {
     if (part) lookAt(x, y, 1);
   }
   function move(x, y, e) {
+    if (tool) { toolMove(e || { clientX: x, clientY: y, _logical: true }); return; }
     y = sceneY(y); hoverPt = { x, y, t }; if (DASHA.move(x, y)) return;
     if (!press) return; const d = Math.hypot(x - press.x, y - press.y); press.moved += d; press.x = x; press.y = y;
     if (press.part === 'head' || press.part === 'nose') { press.acc += d; if (monkeyPart(x, y) === 'head' || monkeyPart(x, y) === 'nose') { while (press.acc > 22) { press.acc -= 22; pet(x, y); } } }
@@ -976,19 +986,40 @@ const HOME = (() => {
     const padBot = room === 'kitchen' ? 46 : 18;
     return curCv && curCv.height > 320 ? Math.max(WALK.y0, curCv.height - topY() - padBot) : WALK.y1;
   };
-  const balClearY = () => Math.min(maxWalkY(), 296);
-  // v107 Req #3: keep Abibyan & friends strictly out of Monty's mole burrow/planter box (x < 84 && y < 280) and desk/chair (x > 114 && y < 282)
+  const balClearY = () => Math.min(maxWalkY(), 292);
+  // Parametric segment vs axis-aligned rectangle intersection test
+  function segHitsRect(x0, y0, x1, y1, rx0, ry0, rx1, ry1) {
+    let t0 = 0, t1 = 1;
+    const dx = x1 - x0, dy = y1 - y0;
+    for (const [p, q] of [[-dx, x0 - rx0], [dx, rx1 - x0], [-dy, y0 - ry0], [dy, ry1 - y0]]) {
+      if (Math.abs(p) < 1e-8) { if (q < 0) return false; }
+      else {
+        const u = q / p;
+        if (p < 0) { if (u > t1) return false; if (u > t0) t0 = u; }
+        else { if (u < t0) return false; if (u < t1) t1 = u; }
+      }
+    }
+    return t0 <= t1;
+  }
+  // v108 Req #3: strict exclusion around drawn palm planter box BOX=[-4,236,82,38] (+ sprite half-width -> x<96, y<284) and desk/chair (x>112, y<284)
   function balClamp(x, y) {
-    if (x < 84 && y < 280) y = Math.min(maxWalkY(), 282);
-    if (x > 114 && y < 282) y = Math.min(maxWalkY(), 288);
+    if (x < 96 && y < 284) {
+      if (x >= 80 && y >= 248) x = 98;
+      else y = Math.min(maxWalkY(), 286);
+    }
+    if (x > 112 && y < 284) y = Math.min(maxWalkY(), 288);
     return [x, y];
   }
   function balRoute(x0, y0, x1, y1) {
     const cy = balClearY();
     [x1, y1] = balClamp(x1, y1);
-    const crossRight = (x0 <= 114 && x1 > 114 && Math.min(y0, y1) < 282) || (x0 > 114 && x1 <= 114 && Math.min(y0, y1) < 282);
-    const crossLeft = (x0 < 84 && x1 >= 84 && Math.min(y0, y1) < 280) || (x0 >= 84 && x1 < 84 && Math.min(y0, y1) < 280);
-    return (crossRight || crossLeft) ? [[crossLeft ? 96 : 108, cy], [x1, y1]] : [[x1, y1]];
+    const hitBox = segHitsRect(x0, y0, x1, y1, -10, 0, 95, 283);
+    const hitDesk = segHitsRect(x0, y0, x1, y1, 113, 0, 190, 283);
+    if (hitBox || hitDesk) {
+      const wp = [104, cy];
+      if (Math.hypot(wp[0] - x0, wp[1] - y0) > 2) return [wp, [x1, y1]];
+    }
+    return [[x1, y1]];
   }
   function walkTo(x, y, then, quiet) { // Round 10 #4: tap on the floor → he walks over there (in scene coords); Round 11 #6: then() when he is there
     const s = S(); if (s.sleeping || trans || tool || APP.scene !== 'home' || mk.eat) return false;
@@ -1011,25 +1042,31 @@ const HOME = (() => {
     return [cx, cy];
   };
   function walkTrip(x0, y0, path, then) { trip = { kind: 'walk', D: TRIPS.walk, ph: 'go', t: 0, i: 0, mx: x0, my: y0, path, dir: Math.sign(path[0][0] - x0) || 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: y0, fxT: 0.15, sndT: 0, left: false, travel: true }; trip.then = then || null; }
-  function travel(r, x, y, then) {
+  function travel(r, x, y, then, opts) {
     const s = S(); if (s.sleeping || trans || tool || mk.eat || APP.scene !== 'home' || !IDS.includes(r)) return false;
     if (trip && trip.kind !== 'walk') return false;
-    [x, y] = clampW(x, y); mk.act = null;
+    const tx = Math.max(WALK.x0, Math.min(WALK.x1, x)), ty = Math.max(WALK.y0, Math.min(maxWalkY(), y));
+    if (r === 'balcony') [x, y] = balClamp(tx, ty);
+    else [x, y] = [tx, ty];
+    mk.act = null;
     if (r === room) { if (trip) { rest.x = trip.mx; rest.y = trip.my; trip = null; } const pts = room === 'balcony' ? balRoute(mk.x, mk.y, x, y) : [[x, y]]; walkTrip(mk.x, mk.y, pts, then); return true; }
     const fromRoom = room, d = IDS.indexOf(r) > IDS.indexOf(room) ? 1 : -1, y0 = clampW(mk.x, mk.y)[1];
     if (trip) trip = null;
     const exitY = balClearY();
     const outPath = (fromRoom === 'balcony' && d > 0)
-      ? (mk.y < exitY - 4 ? [[Math.min(mk.x, 108), exitY], [RW + 30, exitY]] : [[RW + 30, Math.max(mk.y, exitY)]])
+      ? (mk.y < exitY - 2 ? [[Math.max(98, Math.min(mk.x, 108)), exitY], [RW + 30, exitY]] : [[RW + 30, Math.max(mk.y, exitY)]])
       : [[d > 0 ? RW + 30 : -30, y0]];
     walkTrip(mk.x, mk.y, outPath, () => {
       snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.4 }; AUDIO.play('whoosh'); setRoom(r);
-      const sx = d > 0 ? -30 : RW + 30;
-      const sy = (r === 'balcony' && d < 0) ? balClearY() : (fromRoom === 'balcony' ? y : y0);
+      const forceRight = !!(opts && opts.enterSide === 'right');
+      const sx = forceRight ? RW + 24 : (d > 0 ? -30 : RW + 30);
+      const sy = (r === 'balcony' && d < 0) ? balClearY() : forceRight ? Math.max(256, y) : (fromRoom === 'balcony' ? y : y0);
       rest.x = sx; rest.y = sy; mk.x = sx; mk.y = sy;
-      const inPath = (r === 'balcony' && d < 0)
-        ? (x < 114 && y < sy - 4 ? [[108, sy], [x, y]] : [[x, x > 114 && y < 282 ? sy : y]])
-        : [[x, y]];
+      const inPath = forceRight
+        ? [[152, Math.max(258, y)], [x, y]]
+        : (r === 'balcony' && d < 0)
+          ? balRoute(sx, sy, x, y)
+          : [[x, y]];
       walkTrip(sx, sy, inPath, then);
     });
     return true;
@@ -1129,15 +1166,15 @@ const HOME = (() => {
 
   let kitchenLamp = true, bathLight = true;
   // ---------- live things: kettle, microwave, balcony table lamp, hall sconces, independent kitchen floor lamp, bath mirror steam ----------
-  const th = { kettle: null, micro: null, balLamp: null, balLanternPop: 0, telPeek: 0, sconces: true, plafond: true, radio: null, kitchenFloorLamp: false, bathSteam: 0 };
-  function zalSpotsOn() { return !!S().home.zalSpots; }
+  const th = { kettle: null, micro: null, balLamp: null, balLanternPop: 0, telPeek: 0, spongeWig: 0, spongeHintAt: -9, sconces: true, plafond: true, radio: null, kitchenFloorLamp: false, bathSteam: 0 };
+  function zalSpotsOn() { return S().home.zalSpots !== false; }
   function balLanternOn() { return S().home.balLight !== false; }
   function toggleZalSpots() {
     const s = S(); if (room !== 'zal') return false;
     AUDIO.play('switch');
     const next = !zalSpotsOn();
     s.home.zalSpots = next;
-    if (next && s.sleeping) wakeUp(false);
+    if (next && s.sleeping) wakeUp(false, false, true);
     else if (!next && !s.light && !s.sleeping) {
       enterZalSleep();
     } else if (!next && s.light && !s.sleeping && !GAME.ageDef().babble) {
@@ -1172,7 +1209,8 @@ const HOME = (() => {
     const curt = (typeof GAGS !== 'undefined' && GAGS.view) ? (GAGS.view().curtain || 0) : 0;
     if (r === 'zal') {
       const chOn = S().light !== false, spOn = zalSpotsOn();
-      if (chOn || spOn) return 0;
+      if (chOn && spOn) return 0;
+      if (chOn || spOn) return 0.48;
       // Both interior lights OFF: sunlit during day if curtains OPEN, dark if curtains CLOSED or night!
       return Math.max(ss.dark, curt * 0.94);
     }
@@ -1199,11 +1237,10 @@ const HOME = (() => {
   function roomLightMode(r = room) {
     if (r === 'zal') {
       const chOn = S().light !== false, spOn = zalSpotsOn();
-      if (!chOn && !spOn) {
-        const d = roomDarkFactor('zal');
-        return d < 0.25 ? 'lit' : d < 0.62 ? 'dim' : 'dark';
-      }
-      return (chOn && spOn) ? 'lit' : (roomDarkFactor('zal') > 0.1 ? 'dim' : 'lit');
+      if (chOn && spOn) return 'lit';
+      if (chOn || spOn) return 'dim';
+      const d = roomDarkFactor('zal');
+      return d < 0.25 ? 'lit' : d < 0.62 ? 'dim' : 'dark';
     }
     if (r === 'kitchen') return kitchenLamp === false ? 'dark' : 'lit';
     if (r === 'hall') {
@@ -1245,6 +1282,7 @@ const HOME = (() => {
   function thingsTick(dt) {
     if (th.balLanternPop > 0) th.balLanternPop = Math.max(0, th.balLanternPop - dt);
     if (th.telPeek > 0) th.telPeek = Math.max(0, th.telPeek - dt);
+    if (th.spongeWig > 0) th.spongeWig = Math.max(0, th.spongeWig - dt);
     if (th.bathSteam > 0 && !showerSt) th.bathSteam = Math.max(0, th.bathSteam - dt * 0.012);
     const rd = th.radio; if (rd) { rd.t += dt; if (room === 'balcony' && rd.t > rd.n * 0.45) { rd.n++; const sp = ROOMS.spots('balcony', S().home.items).radio; if (sp) fx.spawn('note', sp[0] + 8 + rnd(-4, 6), sp[1] + 2, { vx: rnd(-8, 8), vy: -16, life: 1.3, c: rd.n % 3, wob: 4 }); } if (rd.t >= RADIO_T) th.radio = null; }
     const k = th.kettle; if (k) { k.t += dt; if (k.ph === 'boil' && k.t >= 5) { th.kettle = { ph: 'steam', t: 0 }; AUDIO.play('switch'); if (room === 'kitchen' && !busy()) face('happy', 'smile', 1.2); } else if (k.ph === 'steam' && k.t >= 4.5) th.kettle = null; }
@@ -1290,13 +1328,13 @@ const HOME = (() => {
     // Round 8 #12: the robot vacuum — he walks over, hops on and rides it round the hall (GAGS drives it), hops off at the dock and comes back
     vac: { path: [[112, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
     // Round 10 #5: the radiator knob on the floor — he picks it up, reaches up to the radiator and screws it back on
-    knob: { path: [[88, 246]], dur: 1.5, wait: false, lead: 0, open: () => GAGS.knobFix() },
+    knob: { path: [[88, 246]], dur: 1.95, wait: false, lead: 0, open: () => GAGS.knobFix() },
     // Round 14b #7: the fallen drying rack — he walks to its loose end, squats, grabs it and heaves it up (as high as his paws reach), a last push, «Фух!»
     rack: { path: [[96, 248]], dur: 99, wait: false, lead: 0, open: () => {} },
     // Round 10 #4: a tap on the floor — he just walks there and stays (walkTo)
     walk: { path: [[MX, GY]], dur: 0, wait: false, lead: 0, open: () => {} },
     // window closing when cold (jumps on desk->sill on balcony, on bed footboard in zal)
-    winClose: { path: [[86, 248]], dur: 1.0, wait: false, lead: 0, open: () => {} },
+    winClose: { path: [[86, 248]], dur: 1.35, wait: false, lead: 0, open: () => {} },
     // toilet trip in bath
     toilet: { path: [[28, 246]], sit: true, dur: 4.2, wait: false, lead: 0.35, open: () => {} },
     // washer loading in bath: walks up by the door, tosses dirty clothes in, waits for door to close
@@ -1306,8 +1344,8 @@ const HOME = (() => {
     // oven roast prep + carry + open door + load + turn knob
     oven: { path: [[76, 246]], dur: 3.4, wait: false, lead: 0, open: () => {} },
     // sneaky heist raids with Жучок
-    heistAid: { path: [[68, 258]], dur: 2.35, wait: false, lead: 0.35, open: () => {} },
-    heistBurrow: { path: [[96, 276], [84, 260]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
+    heistAid: { path: [[76, 258]], dur: 2.35, wait: false, lead: 0.35, open: () => {} },
+    heistBurrow: { path: [[102, 286], [96, 272]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
     // v107: real-time laundry collect/hang & full parcel opening choreography
     washCollect: { path: [[118, 242]], dur: 0.55, wait: false, lead: 0, open: () => {} },
     sinkCollect: { path: [[126, 244]], dur: 0.55, wait: false, lead: 0, open: () => {} },
@@ -1356,7 +1394,7 @@ const HOME = (() => {
     const ph = tr.ph, sc = p.s || 1, hand = (dx, dy) => { const e = rackEnd(GAGS.view().rack.fall); return [(e[0] + dx - mk.x) / sc, (e[1] + dy - mk.y - mk.jy) / sc]; };
     p.back = 0; p.pose = 'idle';
     if (ph === 'grab') { p.legs = 'tuck'; p.eyes = { mode: 'open', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.3; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
-    if (ph === 'lift') { const b = Math.floor(tr.t * 5) % 2; p.legs = b ? 'walkL' : 'stand'; p.eyes = { mode: 'closed' }; p.mouth = 'flat'; p.sweat = 1; p.blush = 1; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
+    if (ph === 'lift') { p.legs = Math.sin(tr.t * 14) > 0 ? 'walkL' : 'stand'; p.bob = Math.round(Math.sin(tr.t * 14) * 0.6); p.eyes = { mode: 'closed' }; p.mouth = 'flat'; p.sweat = 1; p.blush = 1; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
     if (ph === 'push') { p.legs = 'stand'; p.eyes = { mode: 'wide', look: [-1, -1] }; p.mouth = 'o'; p.open = 0.5; p.armL = [-30, -96]; p.armR = [-14, -100]; return; }
     p.legs = 'stand'; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.armL = [-17, -15]; p.armR = tr.t < 0.6 ? [8, -84, 1] : [17, -15]; // wipes the brow
   }
@@ -1374,7 +1412,7 @@ const HOME = (() => {
     if (trip && trip.kind === 'walk') { rest.x = trip.mx; rest.y = trip.my; trip = null; } // a thing tapped on the way: he goes from where he is
     if (trip) {
       if (trip.kind === kind && !trip.opened && (trip.ph === 'go' || trip.ph === 'sit' || trip.ph === 'do') && !(trip.stool && trip.ph !== 'do') && !(trip.bStool && trip.ph !== 'do')) tripOpen(); // impatient second tap
-      else if (trip.ph === 'back' && trip.t >= trip.D.lead && !UI.sheetOpen) { trip = null; stool = 'home'; bathStool = 'home'; tripStart(kind, con, quiet); } // changed his mind on the way back
+      else if (trip.ph === 'back' && trip.t >= trip.D.lead && !UI.sheetOpen) { finishPendingLaundryTrip(trip); trip = null; stool = 'home'; bathStool = 'home'; tripStart(kind, con, quiet); } // changed his mind on the way back
       return;
     }
     const D = TRIPS[kind]; if (!D || S().sleeping || showerSt || mk.eat || APP.scene !== 'home' || trans) return;
@@ -1384,6 +1422,7 @@ const HOME = (() => {
     if (kind === 'knob' && GAGS.view().knob.st !== 'floor') return false; // only a knob that really lies on the floor
     trip = { kind, D, ph: 'go', t: 0, i: 0, mx: mk.x, my: mk.y, path: D.path.map((q) => q.slice()), dir: 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: mk.y, fxT: 0.15, sndT: 0, left: false };
     if (kind === 'pc') { const sp = ROOMS.spots('balcony', S().home.items) || {}; if (sp.seat) trip.path = [[sp.seat[0], GY]]; }
+    if (typeof con === 'function') trip.con = con;
     if (kind === 'console') trip.con = conOf(con);
     if (kind === 'knob') { const k = GAGS.view().knob; // Round 15b #4: picks it up, then climbs onto the corner of the bed (rail → footboard post) and reaches the radiator from there
       trip.path = [[Math.round(Math.max(20, Math.min(160, k.x + 1))), 248], [KNOB_BED.foot[0], KNOB_BED.foot[1]]]; trip.climb = true; trip.hops = KNOB_BED.hops.map((q) => q.slice()); trip.cy = KNOB_BED.hops[KNOB_BED.hops.length - 1][1];
@@ -1414,13 +1453,13 @@ const HOME = (() => {
         trip.climb = true;
         trip.hops = [[124, 172], [96, 132]];
         trip.cy = 132;
-        trip.D = Object.assign({}, D, { dur: 1.0, lead: 2 * HOP_T, open: () => { if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose('balcony'); } });
+        trip.D = Object.assign({}, D, { dur: 1.35, lead: 2 * HOP_T, open: () => { if (!trip.winClosed && typeof GAGS !== 'undefined' && GAGS.winClose) { trip.winClosed = true; GAGS.winClose('balcony'); } } });
       } else {
         trip.path = [[86, 248]];
         trip.climb = true;
         trip.hops = [[82, 213], [86, 178]];
         trip.cy = 178;
-        trip.D = Object.assign({}, D, { dur: 1.0, lead: 2 * HOP_T, open: () => { if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose('zal'); } });
+        trip.D = Object.assign({}, D, { dur: 1.35, lead: 2 * HOP_T, open: () => { if (!trip.winClosed && typeof GAGS !== 'undefined' && GAGS.winClose) { trip.winClosed = true; GAGS.winClose('zal'); } } });
       }
     }
   }
@@ -1679,7 +1718,17 @@ const HOME = (() => {
     if (tr.stool && stoolTick(tr, dt)) return;
     if (tr.bStool && bathStoolTick(tr, dt)) return;
     if (tr.kind === 'walk') { tr.shY = tr.my; if (walkTick(tr, dt)) { rest.x = tr.mx; rest.y = tr.my; trip = null; if (tr.then) tr.then(); } return; }
-    if (tr.kind === 'knob' && tr.ph === 'go' && !tr.got && tr.i >= 1) { tr.got = true; GAGS.knobPick(); if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_knobPick || ['Ага, вот ты где!'])); }
+    if (tr.kind === 'knob' && tr.ph === 'go' && !tr.got && tr.i >= 1) { tr.ph = 'pick'; tr.t = 0; tr.got = true; squish(1.08, 0.92); return; }
+    if (tr.kind === 'knob' && tr.ph === 'pick') {
+      tr.shY = tr.my;
+      if (!tr.picked && tr.t >= 0.22) {
+        tr.picked = true; GAGS.knobPick();
+        fx.spawn('spark', tr.mx + 4, tr.my - 10, { life: 0.45, vy: -14 });
+        if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_knobPick || ['Ага, вот ты где!']));
+      }
+      if (tr.t >= 0.42) { tr.ph = 'go'; tr.t = 0; hop(35); squish(0.92, 1.09); }
+      return;
+    }
     if (tr.ph === 'go') {
       tr.shY = tr.my;
       if (walkTick(tr, dt)) { tr.t = 0; if (D.sit || tr.climb) { tr.ph = 'sit'; tr.y0 = tr.my; tr.x0 = tr.mx; tr.seatY = tr.kind === 'toilet' ? 208 : (tr.climb ? tr.cy : D.floor ? tr.my + (18.5 - 5.2 * GAME.fat()) * s : seatY()); if (!tr.stool) { AUDIO.play('jump'); squish(0.90, 1.12); } } else { tr.ph = 'do'; if (tr.kind === 'fridge') AUDIO.play('fridge'); if (tr.kind === 'mirror') mirrorPose(tr); } }
@@ -1842,7 +1891,17 @@ const HOME = (() => {
       }
       return;
     }
-    if (tr.kind === 'knob') { if (!tr.scr && tr.t > 0.45) { tr.scr = true; AUDIO.play('screw'); } return; } // Round 10 #5: screwing the knob back on
+    if (tr.kind === 'knob') {
+      if (!tr.scr1 && tr.t >= 0.55) { tr.scr1 = true; AUDIO.play('screw'); }
+      if (!tr.scr2 && tr.t >= 1.05) { tr.scr2 = true; AUDIO.play('screw'); }
+      if (!tr.scr3 && tr.t >= 1.55) { tr.scr3 = true; squish(0.92, 1.08); fx.spawn('spark', KNOB_BED.knob[0], KNOB_BED.knob[1], { life: 0.5, vy: -12 }); }
+      return;
+    }
+    if (tr.kind === 'winClose') {
+      if (!tr.winClosed && tr.t >= 0.30) { tr.winClosed = true; if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose(tr.winRoom); }
+      if (!tr.winLock && tr.t >= 0.88) { tr.winLock = true; AUDIO.play('click'); squish(1.06, 0.94); }
+      return;
+    }
     if (tr.kind === 'guitar') { guitarTick(tr, dt); return; }
     if (tr.kind === 'wash') return;
     if (tr.kind === 'sink') {
@@ -1884,7 +1943,7 @@ const HOME = (() => {
     const tr = trip, ph = tr.ph, walking = ph === 'go' || (ph === 'back' && tr.t >= tr.D.lead);
     const back = () => { p.back = 1; p.eyes = { mode: 'open' }; p.mouth = 'smile'; p.open = 0; p.blush = 0; p.tear = 0; p.sweat = 0; p.pose = 'idle'; p.hx = 0; };
     if (tr.kind === 'oven') {
-      if (tr.ph === 'prep') { back(); const b = Math.floor(tr.t * 9) % 2; p.bob = b; p.armL = [-10, b ? -74 : -66]; p.armR = [12, b ? -66 : -74]; return; }
+      if (tr.ph === 'prep') { back(); const phO = tr.t * 14; p.bob = Math.round(Math.sin(phO) * 0.7); p.armL = [Math.round(-10 + Math.cos(phO) * 2), Math.round(-70 + Math.sin(phO) * 4)]; p.armR = [Math.round(12 - Math.cos(phO) * 2), Math.round(-70 - Math.sin(phO) * 4)]; return; }
       if (tr.ph === 'carry') { const f6 = Math.floor((tr.stepPh || 0) * 1.5) % 6; p.legs = 'w' + f6; p.wdir = tr.dir || 1; p.hy = (f6 === 1 || f6 === 4) ? 1 : 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
       if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
       if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
@@ -1894,11 +1953,11 @@ const HOME = (() => {
       p.mouth = tr.aidPh === 'catch' ? 'laugh' : 'o'; p.open = tr.aidPh === 'catch' ? 0.67 : 0.25;
       if (tr.aidPh === 'aim') { p.armL = [-20, -48]; p.armR = [-4, -44, 1]; p.hx = -1; }
       else if (tr.aidPh === 'cast') { p.armL = [-22, -64]; p.armR = [-6, -54, 1]; p.hx = -2; }
-      else if (tr.aidPh === 'reel') { const b = Math.floor(tr.t * 10) % 2; p.armL = [-18, -54 + b * 2]; p.armR = [b ? -2 : -6, -46 - b * 2, 1]; p.hx = -1; }
+      else if (tr.aidPh === 'reel') { const phR = tr.t * 15, cR = Math.cos(phR), sR = Math.sin(phR); p.armL = [Math.round(-18 + cR * 2), Math.round(-54 + sR * 2)]; p.armR = [Math.round(-4 + sR * 3), Math.round(-46 - cR * 2), 1]; p.hx = -1; }
       else { p.armL = [-14, -46]; p.armR = [14, -56]; p.hx = 0; }
       return;
     }
-    if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const b = Math.floor(tr.t * 8) % 2; p.armL = [-16, b ? -30 : -22]; p.armR = [-6, b ? -22 : -30]; return; }
+    if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const phB = tr.t * 14, sB = Math.sin(phB); p.armL = [-16, Math.round(-26 + sB * 4)]; p.armR = [-6, Math.round(-26 - sB * 4)]; return; }
     if (walking) {
       const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;
       p.legs = dashing ? 'rn' + f6 : sneaking ? 'sn' + f6 : 'w' + f6;
@@ -1956,7 +2015,27 @@ const HOME = (() => {
       p.armR = [(159 - Math.cos(sph) * 3.2 - mk.x) / sc, Math.max(-68, (167 - Math.sin(sph * 2) * 2.2 - mk.y) / sc)];
       return;
     }
-    if (tr.kind === 'rack') { rackPose(p, tr); return; }
+    if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
+      const k = Math.min(1, tr.t / (tr.D.dur || 0.6));
+      p.back = 0; p.legs = 'stand'; p.mouth = tr.done ? 'smile' : 'o'; p.open = tr.done ? 0 : 0.2;
+      if (tr.kind === 'washCollect') {
+        p.eyes = { mode: tr.done ? 'happy' : 'open', look: [1, 0] };
+        const reach = Math.sin(k * Math.PI);
+        p.armR = [Math.round(14 + 14 * reach), Math.round(-36 - 8 * reach)];
+        p.armL = tr.done ? [-6, -34, 1] : [-14, -22];
+      } else if (tr.kind === 'sinkCollect') {
+        p.eyes = { mode: tr.done ? 'happy' : 'open', look: [1, -1] };
+        const reach = Math.sin(k * Math.PI);
+        p.armR = [Math.round(14 + 10 * reach), Math.round(-44 - 18 * reach)];
+        p.armL = tr.done ? [-6, -34, 1] : [-14, -24];
+      } else {
+        p.eyes = { mode: tr.done ? 'happy' : 'open', look: [-1, -1] };
+        const reach = Math.sin(k * Math.PI);
+        p.armL = [Math.round(-16 - 10 * reach), Math.round(-40 - 22 * reach)];
+        p.armR = [Math.round(-6 - 6 * reach), Math.round(-34 - 18 * reach), 1];
+      }
+      return;
+    }
     if (tr.kind === 'parcel') {
       p.back = 0; p.legs = 'stand';
       if (ph === 'do') {
@@ -1990,19 +2069,51 @@ const HOME = (() => {
     }
     if (tr.kind === 'winClose') {
       if (ph === 'sit' || ph === 'back') { p.legs = 'tuck'; p.pose = 'catch'; p.eyes = { mode: 'open', look: [1, -1] }; p.mouth = 'o'; return; }
-      const sc = GAME.ageDef().s;
-      const targetWin = tr.winRoom === 'balcony' ? [92, 108] : [80, 142];
-      p.legs = 'stand';
-      p.armR = [Math.round((targetWin[0] - tr.mx) / sc), Math.round((targetWin[1] - tr.my) / sc)];
-      p.armL = [-16, -30];
-      p.eyes = { mode: 'open', look: [-1, -1] };
-      p.mouth = tr.t > 0.45 ? 'smile' : 'o';
+      const sc = GAME.ageDef().s, r = tr.winRoom || 'zal';
+      const wOpen = (GAGS.view().win && GAGS.view().win[r]) || 0;
+      const baseX = r === 'balcony' ? 92 : 80, baseY = r === 'balcony' ? 108 : 142;
+      const pullX = baseX + (r === 'balcony' ? -14 * wOpen : 12 * wOpen);
+      p.legs = 'stand'; p.armL = [-16, -30];
+      if (tr.t < 0.30) {
+        const u = tr.t / 0.30;
+        p.armR = [Math.round((pullX - tr.mx) / sc * u + 14 * (1 - u)), Math.round((baseY - tr.my) / sc * u - 30 * (1 - u))];
+        p.eyes = { mode: 'open', look: [r === 'balcony' ? -1 : 1, -1] }; p.mouth = 'o';
+      } else if (tr.t < 0.82) {
+        p.armR = [Math.round((pullX - tr.mx) / sc), Math.round((baseY - tr.my) / sc)];
+        p.hx = r === 'balcony' ? -1 : 1; p.eyes = { mode: 'closed', brow: 'angry' }; p.mouth = 'flat';
+      } else if (tr.t < 1.10) {
+        const lk = Math.sin(((tr.t - 0.82) / 0.28) * Math.PI);
+        p.armR = [Math.round((baseX - tr.mx) / sc), Math.round((baseY - tr.my) / sc + lk * 3)];
+        p.eyes = { mode: 'open', look: [0, -1] }; p.mouth = 'flat';
+      } else {
+        p.armR = [16, -24]; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.bob = 1;
+      }
       return;
     }
-    if (tr.kind === 'knob') { // Round 15b #4: scrambling up / down the bed corner; up there his paw goes out to the radiator knob
+    if (tr.kind === 'knob') {
+      if (ph === 'pick') {
+        const u = Math.min(1, tr.t / 0.42), reach = Math.sin(u * Math.PI);
+        p.legs = 'tuck'; p.pose = 'idle'; p.back = 0; p.hx = 1; p.hy = Math.round(reach * 2);
+        p.armL = [-14, -26]; p.armR = [Math.round(12 + reach * 8), Math.round(-22 + reach * 12)];
+        p.eyes = { mode: 'open', look: [1, 1] }; p.mouth = tr.picked ? 'smile' : 'o';
+        return;
+      }
       if (ph === 'sit' || ph === 'back') { p.legs = 'tuck'; p.pose = 'catch'; p.eyes = { mode: 'open', look: [1, -1] }; p.mouth = 'o'; return; }
-      const sc = GAME.ageDef().s; p.legs = 'stand'; p.armR = [Math.round((KNOB_BED.knob[0] - tr.mx) / sc), Math.round((KNOB_BED.knob[1] - tr.my) / sc)]; p.armL = [-19, -33];
-      p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = Math.floor(tr.t * 6) % 2 ? 'flat' : 'smile'; return; }
+      const sc = GAME.ageDef().s, rx0 = Math.round((KNOB_BED.knob[0] - tr.mx) / sc), ry0 = Math.round((KNOB_BED.knob[1] - tr.my) / sc);
+      p.legs = 'stand'; p.armL = [-19, -33];
+      if (tr.t < 0.45) {
+        const u = tr.t / 0.45;
+        p.armR = [Math.round(rx0 * u + 14 * (1 - u)), Math.round(ry0 * u - 30 * (1 - u))];
+        p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'o';
+      } else if (tr.t < 1.55) {
+        const tw = tr.t * 14;
+        p.armR = [rx0 + Math.round(Math.cos(tw) * 2), ry0 + Math.round(Math.sin(tw) * 2)];
+        p.hx = Math.round(Math.sin(tw * 0.5)); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
+      } else {
+        p.armR = [rx0, ry0]; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.bob = 1;
+      }
+      return;
+    }
     if (tr.kind === 'stove') { // back to us at the stove; the arm with the spatula goes up to the pan; a pancake on the head: he turns round, eyes wide
       const cp = GAGS.cookPose();
       if (tr.stool && stool === 'held') { p.armL = [-15, -40]; p.armR = [15, -40]; p.eyes.look = [tr.dir || 0, 1]; if (tr.sk < 1) { p.legs = 'stand'; p.bob = 0; } return; } // carrying the stool / bending to it
@@ -2010,17 +2121,17 @@ const HOME = (() => {
       if (tr.stool && ph === 'back' && tr.t < tr.D.lead) { back(); p.legs = tr.t >= tr.D.lead * 0.4 ? 'tuck' : 'stand'; return; } // hopping down
       if (cp === 'head') { p.legs = 'stand'; p.pose = 'idle'; p.eyes = { mode: 'wide', look: [0, -1] }; p.mouth = 'o'; p.open = 0.67; p.armL = [-23, -86]; p.armR = [23, -86]; return; }
       back(); p.legs = 'stand'; if (ph === 'back') return;
-      const b = Math.floor(tr.t * 4) % 2, u = GAME.little() ? 1.18 : 1; // Round 14b #8: the little one stretches higher (on the stool his paw just reaches into the pan)
+      const phS = tr.t * 10, u = GAME.little() ? 1.18 : 1; // Round 14b #8: the little one stretches higher (on the stool his paw just reaches into the pan)
       if (cp === 'flip' || cp === 'toss') { p.armL = [-12, -92 * u]; p.armR = [24, -98 * u]; }
       else if (cp === 'pour') { p.armL = [-17, -15]; p.armR = [27, -94 * u]; }
-      else if (cp === 'fry' || cp === 'fry2') { p.armL = [-17, -15]; p.armR = b ? [24, -86 * u] : [27, -90 * u]; }
+      else if (cp === 'fry' || cp === 'fry2') { p.armL = [-17, -15]; p.armR = [Math.round(25.5 + Math.cos(phS) * 2), Math.round(-88 * u + Math.sin(phS) * 2)]; }
       else { p.armL = [-17, -15]; p.armR = [22, -82 * u]; }
       return;
     }
     if (tr.kind === 'vac') { // on the vacuum: facing us, arms out, laughing; on the hop: arms up
-      const b = Math.floor(tr.t * 4) % 2; p.legs = 'stand'; p.back = 0; p.pose = 'idle'; p.eyes = { mode: 'happy', look: [tr.dir || 0, 0] }; p.blush = 1;
+      const sv = Math.sin(tr.t * 10); p.legs = 'stand'; p.back = 0; p.pose = 'idle'; p.eyes = { mode: 'happy', look: [tr.dir || 0, 0] }; p.blush = 1;
       if (!mk.talk) { p.mouth = 'laugh'; p.open = 0.5; }
-      if (ph === 'do') { p.armL = b ? [-30, -66] : [-28, -60]; p.armR = b ? [28, -60] : [30, -66]; p.bob = b; } else { p.armL = [-24, -74]; p.armR = [24, -74]; }
+      if (ph === 'do') { p.armL = [-29, Math.round(-63 - sv * 3)]; p.armR = [29, Math.round(-63 + sv * 3)]; p.bob = Math.round(Math.abs(sv) * 0.8); } else { p.armL = [-24, -74]; p.armR = [24, -74]; }
       return;
     }
     if (tr.kind === 'mirror') { // continuous multi-phase poses for all 5 mirror animations
@@ -2057,7 +2168,7 @@ const HOME = (() => {
     if (tr.kind === 'pc') {
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
       if (ph === 'back') { p.legs = 'tuck'; return; } // hopping off the chair
-      back(); p.legs = 'hidden'; p.bob = 0; const b = Math.floor(tr.t * (ph === 'do' ? 7 : 2.5)) % 2; p.armL = b ? [-20, -43] : [-19, -39]; p.armR = b ? [19, -39] : [20, -43]; return;
+      back(); p.legs = 'hidden'; p.bob = 0; const phP = tr.t * (ph === 'do' ? 16 : 6), spP = Math.sin(phP); p.armL = [-19, Math.round(-41 - spP * 2)]; p.armR = [19, Math.round(-41 + spP * 2)]; return;
     }
     if (tr.climb && ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; } // scrambling up onto the chair, turning to the fridge
     if (tr.climb && ph === 'back' && tr.t >= tr.D.lead * 0.4) { p.legs = 'tuck'; return; } // hopping down
@@ -2123,7 +2234,6 @@ const HOME = (() => {
       const ts = (sp.topSconces || []).find((r) => inR(x, y, ...r));
       if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); } };
       return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
-        || H(sp.sponge, () => soapTap())
         || H(sp.mirror, () => {
           if (th.bathSteam > 0.15) {
             th.bathSteam = 0; AUDIO.play('scrub');
@@ -2241,18 +2351,38 @@ const HOME = (() => {
     if (kind === 'food' && S().sleeping) { sleepyPoke(); return; }
     const ty = topY();
     const homeY = kind === 'soap' ? home.y : home.y - ty + camY;
-    tool = { kind, id, x: p.x, y: p.y - ty + camY, dy: (e && e.pointerType === 'touch') ? -16 : -4, pid: e ? e.pointerId : undefined, img: ART.food(kind === 'soap' ? 'soap' : id), home: { x: home.x, y: homeY }, near: 0, back: null, acc: 0, lx: p.x, ly: p.y };
+    tool = { kind, id, x: p.x, y: p.y - ty + camY, dy: (e && e.pointerType === 'touch') ? -16 : -4, pid: e ? e.pointerId : undefined, img: ART.food(kind === 'soap' ? 'soap' : id), home: { x: home.x, y: homeY }, near: 0, back: null, acc: 0, rubbed: false, foamAdded: 0, spoke: false, lx: p.x, ly: p.y };
     AUDIO.play('pop');
-    window.addEventListener('pointermove', toolMove); window.addEventListener('pointerup', toolUp); window.addEventListener('pointercancel', toolUp);
+    window.addEventListener('pointermove', toolMove, { passive: false }); window.addEventListener('pointerup', toolUp); window.addEventListener('pointercancel', toolUp);
   }
   function unbind() { window.removeEventListener('pointermove', toolMove); window.removeEventListener('pointerup', toolUp); window.removeEventListener('pointercancel', toolUp); }
   function cancelTool() { if (tool) { unbind(); tool = null; } }
   function toolMove(e) {
     if (!tool || tool.back || (tool.pid !== undefined && e.pointerId !== tool.pid)) return;
-    const p = APP.toLogical(e.clientX, e.clientY); const nx = p.x, ny = p.y - topY() + camY; const d = Math.hypot(nx - tool.x, ny - tool.y); tool.x = nx; tool.y = ny;
+    if (e && e.cancelable) e.preventDefault();
+    const p = e && e._logical ? { x: e.clientX, y: e.clientY } : APP.toLogical(e.clientX, e.clientY); const nx = p.x, ny = p.y - topY() + camY; const d = Math.hypot(nx - tool.x, ny - tool.y); tool.x = nx; tool.y = ny;
     if (tool.kind === 'soap') {
-      const px = tool.x, py = tool.y + tool.dy;
-      if (mk.sp && SPR.hit(mk.sp, px - mk.x0, py - mk.y0)) { mk.scrub = t + 0.35; tool.acc += d; while (tool.acc > 3.5) { tool.acc -= 3.5; addFoam(px, py); } }
+      const px = tool.x, py = tool.y + tool.dy, agS = Math.max(0.85, GAME.ageDef().s);
+      const hitAt = (hx, hy) => (mk.sp && SPR.hit(mk.sp, hx - mk.x0, hy - mk.y0))
+        || Math.hypot((hx - mk.x) / (24 * agS), (hy - (mk.y + mk.jy - 44 * agS)) / (42 * agS)) < 1;
+      const hitSponge = hitAt(px, py), hitFinger = !hitSponge && hitAt(tool.x, tool.y);
+      if (hitSponge || hitFinger) {
+        const fxX = hitSponge ? px : tool.x, fxY = hitSponge ? py : tool.y;
+        mk.scrub = t + 0.4;
+        if (showerSt) showerSt.soaped = true;
+        if (d > 0.4) { tool.rubbed = true; tool.acc += d; }
+        while (tool.acc > 3.5) {
+          tool.acc -= 3.5;
+          addFoam(fxX, fxY);
+          tool.foamAdded = (tool.foamAdded || 0) + 1;
+          squish(1.05, 0.96, rnd(-0.04, 0.04));
+          if (!mk.eat) face('happy', 'laugh', 0.45);
+        }
+        if ((tool.foamAdded || 0) >= 6 && !tool.spoke) {
+          tool.spoke = true;
+          say(pick(['Мылимшя!', 'Школько пены!', 'Пенная вечеринка!']), 'happy');
+        }
+      }
     }
   }
   function toolUp(e) {
@@ -2260,8 +2390,13 @@ const HOME = (() => {
     const cancelled = !!(e && e.type === 'pointercancel');
     if (!cancelled && tool.kind === 'food') { const m = mouthPos(); const d = Math.hypot(tool.x - m.x, tool.y + tool.dy - m.y); if (d < 24 && feed(tool.id)) { tool = null; return; } }
     if (!cancelled && tool.kind === 'soap') {
-      if (tool.acc < 3.5) {
-        soapTap();
+      if (!tool.rubbed) {
+        th.spongeWig = 0.45;
+        AUDIO.play('pop');
+        if (!th.spongeHintAt || t - th.spongeHintAt > 4) {
+          th.spongeHintAt = t;
+          UI.toast('Проведи мочалкой по Абибяну, чтобы намылить!', UI.I('clean'));
+        }
       }
     }
     tool.back = { t: 0, x0: tool.x, y0: tool.y };
@@ -2334,6 +2469,7 @@ const HOME = (() => {
   // ---------- bedroom: sleep (v107 Req #8: BOTH chandelier & 3 ceiling spots must be OFF to sleep) ----------
   function enterZalSleep() {
     const s = S();
+    finishPendingLaundryTrip(trip);
     if (trip) {
       if (trip.kind === 'knob' && trip.got) GAGS.knobFix();
       if (trip.kind === 'winClose' && trip.D && trip.D.open) trip.D.open();
@@ -2353,14 +2489,17 @@ const HOME = (() => {
         enterZalSleep();
       }
     } else if (s.sleeping) {
-      wakeUp(false);
+      s.light = true;
+      wakeUp(false, false, true);
     } else {
       s.light = true;
     }
     updateCeilColor(room); UI.updateBar(); GAME.save();
   }
-  function wakeUp(auto, silent) {
-    const s = S(); s.sleeping = false; s.light = true; GAME.checkAch(); updateCeilColor(room); UI.updateBar(); GAME.save(true);
+  function wakeUp(auto, silent, keepCur) {
+    const s = S(); s.sleeping = false;
+    if (!keepCur) { s.light = true; s.home.zalSpots = true; }
+    GAME.checkAch(); updateCeilColor(room); UI.updateBar(); GAME.save(true);
     if (silent) return; squish(0.90, 1.14); act('stretch'); fx.spawn('puff', mk.x + 8, headTop() + 14, { vx: 4, vy: -10, r0: 1, r1: 3.5, life: 0.7, c: '#ffffff', alpha: 0.45 });
     if (auto) later(1.6, () => say(pick(['Вышпалшя!', 'Доброе утро!', 'Я полон шил!']), 'happy')); else if (s.st.energy < 60) later(1.6, () => say('Ну вот, разбудили...', 'sad'));
   }

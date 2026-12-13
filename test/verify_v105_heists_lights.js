@@ -177,19 +177,19 @@ function startServer() {
 
       await finishHeist('win');
       const afterWin = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('pusya') }));
-      assert.strictEqual(afterWin.coins, before.coins + 10, 'Pusya win must award +10 coins');
+      assert.strictEqual(afterWin.coins, before.coins + 6, 'Pusya Lv1 win must award +6 coins');
       assert.strictEqual(afterWin.lvl, before.lvl + 1, 'Pusya win must increment difficulty');
 
       const start2 = await driveHeistToInteractive('pusya');
       assert.strictEqual(start2.active, true);
       await finishHeist('fail');
       const afterFail = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('pusya') }));
-      assert.strictEqual(afterFail.coins, afterWin.coins - 10, 'Pusya fail must confiscate exact 10 coins');
+      assert.strictEqual(afterFail.coins, afterWin.coins - 8, 'Pusya Lv2 fail must confiscate exact 8 coins');
       assert.strictEqual(afterFail.lvl, afterWin.lvl - 1, 'Pusya fail must decrement difficulty');
       return { before, afterWin, afterFail };
     });
 
-    await check('3. Moskit heist: active cast HUD, win +8, fail -8', async () => {
+    await check('3. Moskit heist: active cast HUD, Lv1 win +5, Lv2 fail -7', async () => {
       const before = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('mosq') }));
       const start = await driveHeistToInteractive('mosq');
       assert.strictEqual(start.active, true, 'Moskit heist must enter interactive phase');
@@ -198,19 +198,19 @@ function startServer() {
 
       await finishHeist('win');
       const afterWin = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('mosq') }));
-      assert.strictEqual(afterWin.coins, before.coins + 8);
+      assert.strictEqual(afterWin.coins, before.coins + 5);
       assert.strictEqual(afterWin.lvl, before.lvl + 1);
 
       const start2 = await driveHeistToInteractive('mosq');
       assert.strictEqual(start2.active, true);
       await finishHeist('fail');
       const afterFail = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('mosq') }));
-      assert.strictEqual(afterFail.coins, afterWin.coins - 8);
+      assert.strictEqual(afterFail.coins, afterWin.coins - 7);
       assert.strictEqual(afterFail.lvl, afterWin.lvl - 1);
       return { before, afterWin, afterFail };
     });
 
-    await check('4. Monty heist: active dig HUD, win +15, idle timeout fails & clamps at 0', async () => {
+    await check('4. Monty heist: active dig HUD, Lv1 win +8, idle timeout fails & clamps at 0', async () => {
       const before = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('monty') }));
       const start = await driveHeistToInteractive('monty');
       assert.strictEqual(start.active, true, 'Monty heist must enter interactive phase');
@@ -218,7 +218,7 @@ function startServer() {
 
       await finishHeist('win');
       const afterWin = await page.evaluate(() => ({ coins: __game.GAME.S.coins, lvl: __game.GAME.heistLevel('monty') }));
-      assert.strictEqual(afterWin.coins, before.coins + 15);
+      assert.strictEqual(afterWin.coins, before.coins + 8);
       assert.strictEqual(afterWin.lvl, before.lvl + 1);
 
       // Test idle timeout failure + zero clamping with 3 coins and empty inventory

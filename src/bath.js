@@ -69,20 +69,14 @@ const BATH = (() => {
         for (let y = 14; y < 50; y++) { d.px(12, y, '#647282'); d.px(22, y, '#647282'); } d.hline(12, 22, 14, '#647282');
       }),
     sconce: () => SP(8, 16, (a) => { a.box(3, 0, 5, 16, IT, a.mat('chrome', '#c2c8d0')); a.rbox(0, 2, 8, 14, 2, IT, a.mat('bSc', '#f6ead0', 3)); }, (d) => { for (let y = 4; y < 13; y += 2) d.hline(1, 6, y, '#e0cfaa'); }),
-    wc: () => SP(WC[2], WC[3], (a) => { // wall-hung porcelain toilet seen from the side: crisp rim, tapered ceramic bowl, contoured wooden lid
-      const wh = a.mat('bWc', '#f2f3f4'), wd = a.mat('bLid', '#64381c', 2), wl = a.mat('bLidL', '#86502c', 2);
+    wc: () => SP(WC[2], WC[3], (a) => { // wall-hung porcelain toilet seen from the side (ceramic bowl; wooden lid drawn in dyn so it hinges smoothly)
+      const wh = a.mat('bWc', '#f2f3f4');
       a.rbox(0, 10, 10, 39, 1.5, IT, wh, { flat: 0.72 });
       a.rbox(5, 12, 37, 22, 4, IT, wh, { bulge: 0.2 });
       a.ellU([[19, 22, 16, 10], [14, 30, 11, 9]], IT, wh);
-      a.rbox(1, 6.5, 39, 12.2, 2.5, IT, wd);
-      a.rbox(2, 6, 38, 9.5, 2, IT, wl);
     }, (d) => {
-      // clean wood grain + hinge on lid + crisp ceramic highlights and cool underside shading
-      d.hline(4, 35, 7, '#a86e42'); d.hline(4, 35, 11, '#361a0a');
-      d.px(5, 9, '#d8dee6'); d.px(6, 9, '#ffffff'); d.px(7, 9, '#9aa2ae'); // chrome lid hinge
       d.hline(6, 33, 14, '#ffffff'); d.hline(8, 31, 15, '#ffffff');
       d.hline(8, 28, 28, '#d2d8e0'); d.hline(6, 22, 33, '#bfc6d0'); d.hline(4, 15, 37, '#aeb6c2');
-      for (let x = 10; x < 34; x += 6) d.px(x, 8, '#9a6238');
     }),
     rail: () => SP(RAIL[2], RAIL[3], (a) => { const ch = a.mat('chrome', '#c2c8d0'); a.box(0, 0, 3, 62, IT, ch); a.box(19, 0, 22, 62, IT, ch); for (let y = 6; y < 60; y += 9) a.box(2, y, 20, y + 2, IT, ch);
       a.rbox(4, 20, 16, 50, 2, IT, a.mat('bTowel', '#eadac4', 3), { bulge: 0.3 }); }, (d) => { for (let y = 24; y < 48; y += 3) d.hline(5, 14, y, '#d6c4aa'); }),
@@ -156,7 +150,6 @@ const BATH = (() => {
     const it = H.items;
     ceiling(P); tiles(P); floor(ctx, P, curH);
     R.wallAt(ctx, spr('rail'), RAIL[0], RAIL[1], 2);
-    R.wallAt(ctx, spr('sponge'), SPONGE[0], SPONGE[1], 2);
     R.wallAt(ctx, spr('mirror'), MIR[0], MIR[1], 2); for (const x of SCX) R.wallAt(ctx, spr('sconce'), x, MIR[1] + 8, 1);
     for (const x of TOP_SCX) R.wallAt(ctx, spr('sconce'), x, TOP_SCY, 1);
     P.shadow(CAB[0] + CAB[2] / 2, FLOOR + 6, 44, 4, 0.28); R.wallAt(ctx, spr('cabin'), CAB[0], CAB[1], 2, FLOOR + 6);
@@ -195,9 +188,19 @@ const BATH = (() => {
   }
   // ---------- live parts (Round 5 D: GAGS.view() → st.g) ----------
   const WCOL = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
-  function washer(ctx, P, w, t, ln) { // the drum through the porthole: sloshing water, tumbling clothes, suds; real-time wash/ready states; the door swings open to load/unload
+  function washer(ctx, P, w, t, ln, wc) { // the drum through the porthole: sloshing water, tumbling clothes, suds; real-time wash/ready states; the door swings open to load/unload
+    const wcDoor = wc && wc > 0.05 ? Math.min(1, wc * 1.8) : 0;
     const lnActive = ln && ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady');
-    const eff = w || (lnActive ? {
+    const eff = w || (wcDoor > 0 ? {
+      ph: 'load',
+      k: wc,
+      a: 0,
+      dx: 0,
+      water: 0,
+      door: wcDoor,
+      inCount: wc < 0.55 ? 4 : 0,
+      cols: ln && ln.cols && ln.cols.length ? ln.cols : WCOL,
+    } : lnActive ? {
       ph: ln.st === 'washReady' ? 'ready' : 'wash',
       k: ln.progress || 0,
       a: t * 2.4,
@@ -211,9 +214,11 @@ const BATH = (() => {
     R.sprAt(ctx, spr('washer'), WASH[0] + dx, WASH[1]);
     if (run) {
       const n = eff.ph === 'load' ? 1 : eff.ph === 'fill' ? 2 : eff.ph === 'wash' ? 3 : 4;
-      const ledCol = eff.ph === 'ready' ? (Math.floor(t * 3) % 2 ? '#8effa4' : '#3fdc7a') : '#7af09a';
+      const ledCol = eff.ph === 'ready' ? (Math.sin(t * 8) > 0 ? '#8effa4' : '#3fdc7a') : '#7af09a';
       for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledCol);
-      if (eff.ph === 'ready' || Math.floor(t * 2) % 2) P.p(cx - 8, 181, eff.ph === 'ready' ? '#6aff88' : '#ffb040');
+      ctx.globalAlpha = eff.ph === 'ready' ? 1 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 6));
+      P.p(cx - 8, 181, eff.ph === 'ready' ? '#6aff88' : '#ffb040');
+      ctx.globalAlpha = 1;
     }
     if (!eff) return;
     const door = eff.door || 0;
@@ -310,7 +315,13 @@ const BATH = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    if (H.items.washer) washer(ctx, P, g.wash, t, ln);
+    if (st && st.spongeHeld) {
+      P.r(SPONGE[0] + 6, SPONGE[1] + 1, 4, 2, '#c2c8d0'); P.p(SPONGE[0] + 7, SPONGE[1] + 1, '#ffffff');
+    } else {
+      const wig = st && st.spongeWig > 0 ? Math.round(Math.sin(t * 36) * (st.spongeWig / 0.45) * 1.5) : 0;
+      R.wallAt(ctx, spr('sponge'), SPONGE[0] + wig, SPONGE[1], 2);
+    }
+    if (H.items.washer) washer(ctx, P, g.wash, t, ln, st && st.washCollect);
     const sinkSoak = !H.items.washer && ln && ln.mode === 'sink' && (ln.st === 'sink' || ln.st === 'washReady');
     if (sinkSoak || (g.sinkWash && g.sinkWash.ph !== 'wait')) {
       const activeSw = g.sinkWash && g.sinkWash.ph !== 'wait' ? g.sinkWash : null;
@@ -332,13 +343,37 @@ const BATH = (() => {
     }
     if (g.tap > 0) { // the faucet runs
       ctx.globalAlpha = Math.min(1, g.tap * 1.5); for (let y = 164; y < 170; y++) { P.p(152, y, (y + Math.floor(t * 20)) % 3 ? '#9fd8ff' : '#e6f6ff'); P.p(153, y, '#c8ecff'); }
-      const sp = Math.floor(t * 12) % 2; P.p(150 - sp, 168, '#bfe6ff'); P.p(155 + sp, 168, '#bfe6ff'); P.r(148, 169, 10, 1, '#d8f0ff');
+      const spA = (t * 2.8) % 1, spR = Math.round(spA * 3);
+      ctx.globalAlpha = Math.min(1, g.tap * 1.5) * (1 - spA * 0.5); P.p(149 - spR, 168, '#bfe6ff'); P.p(156 + spR, 168, '#bfe6ff');
+      ctx.globalAlpha = Math.min(1, g.tap * 1.5); P.r(148, 169, 10, 1, '#d8f0ff');
       const dph = (t * 6) % 1; P.p(149 - Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff'); P.p(156 + Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff');
       if (!g.sinkWash) { for (let i = 0; i < 4; i++) P.ell(147 + i * 4, 169 - (i & 1), 1.6, 1.1, i % 2 ? '#ffffff' : '#dff2ff'); }
       ctx.globalAlpha = 1;
     }
     if (g.rail > 0) railHeat(ctx, P, g.rail, t);
-    if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); } // the cat rug opens its eyes
+    { // hinged wooden toilet lid (closed by default; lifts smoothly during toilet trip)
+      const wl = Math.max(0, Math.min(1, (st && st.wcLid) || 0));
+      if (wl <= 0.04) {
+        P.r(WC[0] + 1, WC[1] + 6, 37, 5, '#64381c'); P.r(WC[0] + 2, WC[1] + 6, 35, 3, '#86502c');
+        P.r(WC[0] + 4, WC[1] + 7, 31, 1, '#a86e42'); P.r(WC[0] + 4, WC[1] + 10, 31, 1, '#361a0a');
+        P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff'); P.p(WC[0] + 7, WC[1] + 9, '#9aa2ae');
+      } else {
+        P.r(WC[0] + 6, WC[1] + 10, 30, 2, '#ffffff'); P.r(WC[0] + 7, WC[1] + 11, 28, 1, '#d8e0e8');
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        ctx.translate(WC[0] + 6, WC[1] + 9);
+        ctx.rotate(-wl * 1.38);
+        P.r(-2, -3, 34, 5, '#64381c'); P.r(-1, -3, 32, 3, '#86502c'); P.r(1, -2, 28, 1, '#a86e42');
+        ctx.restore();
+        P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff');
+      }
+    }
+    if (g.cat > 0) {
+      const ck = g.cat, blink = ck > 0.68 && ck < 0.85, pxOff = ck < 0.15 ? 1 : Math.round(1.5 + Math.sin((ck - 0.15) / 0.53 * Math.PI * 2) * 0.9);
+      for (const x of [141, 158]) {
+        if (blink) { P.r(x, 247, 4, 1, '#8ac85a'); }
+        else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + pxOff, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
+      }
+    } // multi-beat cat rug eyes: open -> glance -> blink -> close
     if (blOn && Math.sin(t * 1.9) > 0.90) P.p(CAB[0] + 14, CAB[1] + 153, '#fff8c8');
   }
   function litSconce(ctx, P, x, y, rList, alpha) {
@@ -348,11 +383,19 @@ const BATH = (() => {
   }
   function night(ctx, P, H, t, st) { // dim/dark: whichever lamp group stays on glows through dimness; completely dark keeps cat eyes & washer LED
     const g = (st && st.g) || {};
-    if (st && st.bathLight !== false) for (const x of TOP_SCX) litSconce(ctx, P, x, TOP_SCY, [24, 15, 8], 0.14);
+    if (st && st.bathLight !== false) {
+      for (const x of TOP_SCX) {
+        litSconce(ctx, P, x, TOP_SCY, [24, 15, 8], 0.14);
+        R.pool(ctx, x + 4, TOP_SCY + 28, 56, 60, '#ffe9b8', 0.18);
+      }
+      R.pool(ctx, 90, 124, 82, 74, '#ffebb8', 0.13);
+      R.pool(ctx, 90, FLOOR + 18, 72, 22, '#ffe4a8', 0.11);
+    }
     if (g.bsc !== false) {
       for (const x of SCX) litSconce(ctx, P, x, MIR[1] + 8, [22, 14, 7], st && st.dim ? 0.13 : 0.16);
-      R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 36, 44, 48, '#ffe9b8', st && st.dim ? 0.18 : 0.22);
-      R.pool(ctx, 148, FLOOR + 14, 34, 12, '#ffe4a8', st && st.dim ? 0.11 : 0.14);
+      R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 28, 66, 68, '#ffe9b8', st && st.dim ? 0.24 : 0.28);
+      R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 18, 36, 36, '#fff4cc', st && st.dim ? 0.20 : 0.24);
+      R.pool(ctx, 146, FLOOR + 16, 54, 18, '#ffe4a8', st && st.dim ? 0.17 : 0.20);
     }
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
     if (H.items.washer) {
@@ -362,9 +405,11 @@ const BATH = (() => {
         const cx = PORT[0] + ((g.wash && g.wash.dx) || 0);
         const phName = g.wash ? g.wash.ph : (ln.st === 'washReady' ? 'ready' : 'wash');
         const n = phName === 'load' ? 1 : phName === 'fill' ? 2 : phName === 'wash' ? 3 : 4;
-        const ledC = phName === 'ready' ? (Math.floor(t * 3) % 2 ? '#8effa4' : '#3fdc7a') : '#7af09a';
+        const ledC = phName === 'ready' ? (Math.sin(t * 8) > 0 ? '#8effa4' : '#3fdc7a') : '#7af09a';
         for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledC);
-        if (phName === 'ready' || Math.floor(t * 2) % 2) P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
+        ctx.globalAlpha = phName === 'ready' ? 1 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 6));
+        P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
+        ctx.globalAlpha = 1;
       }
     }
   }

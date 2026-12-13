@@ -310,7 +310,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes sgain{35%{transform:scale(1.11)}}
 @keyframes lvlPop{40%{transform:scale(1.22)}}
 @keyframes xpPulse{40%{transform:scale(1.06,1.16)}}
-@media (prefers-reduced-motion:reduce){#h-coins.up,#h-coins.down,.stat.gain,.stat.low,#h-lvl.up,#h-xp.gain,.mbox,.upd-dot,.sh-body.tab-in,.sh-body.tab-in .card,.sh-body.tab-in .li,.sh-body.tab-in .outfit-card,.sh-body.tab-in .ph,.card.just-bought,.outfit-card.just-applied,.mbox .fhearts img.on,.mbox .big,.mbox .photo,#ghud .pill.bump,.cal-d.sel,.cal-pill.act,.cal-box.slide-l,.cal-box.slide-r{animation:none}.ibtn,.btn,.abtn,.nav,.card,.tab,#sheet,#roomt,.stat .f,.xp i,.mbox .fbar i{transition:none}}
+@media (prefers-reduced-motion:reduce){#h-coins.up,#h-coins.down,.stat.gain,.stat.low,#h-lvl.up,#h-xp.gain,.mbox,.upd-dot,.tut-hi,.sh-body.tab-in,.sh-body.tab-in .card,.sh-body.tab-in .li,.sh-body.tab-in .outfit-card,.sh-body.tab-in .ph,.card.just-bought,.outfit-card.just-applied,.mbox .fhearts img.on,.mbox .big,.mbox .photo,#ghud .pill.bump,.cal-d.sel,.cal-pill.act,.cal-box.slide-l,.cal-box.slide-r{animation:none}.ibtn,.btn,.abtn,.nav,.card,.tab,#sheet,#roomt,.stat .f,.xp i,.mbox .fbar i{transition:none}}
 
 /* tutorial card */
 #tut{position:absolute;left:5u;right:5u;top:calc(38u + env(safe-area-inset-top,0px));padding:3.5u 4.5u;background:var(--cream);border:1px solid var(--bdr);border-radius:4px;box-shadow:0 2px 0 rgba(74,49,58,.24);color:var(--ink);font-size:7u;line-height:1.22;animation:tin .25s ease-out;z-index:5}
@@ -320,7 +320,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #tut .tb{display:flex;justify-content:flex-end;gap:2.5u;margin-top:2.5u}
 #tut .btn.sure{background:#ffd2c8;color:#8a2a22;border-color:#c67060}
 .tut-hi{box-shadow:0 0 0 2.5px #ffd23a,0 0 0 3.5px var(--bdr);animation:tutHi 1s ease-in-out infinite;position:relative;z-index:4}
-@keyframes tutHi{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes tutHi{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.88}}
 
 /* album page & gag map */
 .alb-shot{display:flex;align-items:center;justify-content:center;gap:2u;width:100%;margin:0 0 2.5u}

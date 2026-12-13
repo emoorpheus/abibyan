@@ -357,12 +357,22 @@ function startServer() {
       if (GAME.S.laundry) GAME.S.laundry.readyAt = Date.now() - 1000;
       const dryRes = GAME.collectDryLaundry();
       for (let i = 0; i < 60 && HOME.trip; i++) window.advanceTime(100);
-      // Also check sponge still triggers soapTap!
+      // Check sponge requires drag over Abibyan (bare click yields 0 foam; drag builds foam)
       const sx = sp.sponge[0] + sp.sponge[2] / 2, sy = sp.sponge[1] + sp.sponge[3] / 2 + HOME.topY() - HOME.camY;
       HOME.down(sx, sy); HOME.up(sx, sy);
+      for (let i = 0; i < 5; i++) window.advanceTime(100);
+      const clickFoam = HOME.foam.length;
+      HOME.down(sx, sy);
+      const mx = HOME.mk.x, my = HOME.mk.y - 36 + HOME.topY() - HOME.camY;
+      for (let i = 1; i <= 5; i++) {
+        HOME.move(mx + (i % 2 ? -8 : 8), my);
+        window.advanceTime(80);
+      }
+      HOME.up(mx, my);
       window.advanceTime(100);
       return {
         foamBefore,
+        clickFoam,
         startedLast: startInfo.last,
         startedPh: startInfo.wash && startInfo.wash.ph,
         colsCount: startView && startView.cols ? startView.cols.length : 0,
@@ -387,7 +397,8 @@ function startServer() {
     assert.strictEqual(res.dryDone, true);
     assert.strictEqual(res.dirtAfter, 0, 'Washer + drying rack must clean all dirty clothes');
     assert.strictEqual(res.washes, 1, 'Completed washer + drying rack cycle must increment stats.washes');
-    assert(res.spongeFoam > res.foamBefore, 'Tapping sponge must still trigger soapTap foam');
+    assert.strictEqual(res.clickFoam, res.foamBefore, 'Bare tap on sponge must produce 0 foam');
+    assert(res.spongeFoam > res.foamBefore, 'Dragging sponge over Abibyan must trigger scrub foam');
     return res;
   });
 

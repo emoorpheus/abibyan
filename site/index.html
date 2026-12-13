@@ -293,7 +293,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes sgain{35%{transform:scale(1.11)}}
 @keyframes lvlPop{40%{transform:scale(1.22)}}
 @keyframes xpPulse{40%{transform:scale(1.06,1.16)}}
-@media (prefers-reduced-motion:reduce){#h-coins.up,#h-coins.down,.stat.gain,.stat.low,#h-lvl.up,#h-xp.gain,.mbox,.upd-dot,.sh-body.tab-in,.sh-body.tab-in .card,.sh-body.tab-in .li,.sh-body.tab-in .outfit-card,.sh-body.tab-in .ph,.card.just-bought,.outfit-card.just-applied,.mbox .fhearts img.on,.mbox .big,.mbox .photo,#ghud .pill.bump,.cal-d.sel,.cal-pill.act,.cal-box.slide-l,.cal-box.slide-r{animation:none}.ibtn,.btn,.abtn,.nav,.card,.tab,#sheet,#roomt,.stat .f,.xp i,.mbox .fbar i{transition:none}}
+@media (prefers-reduced-motion:reduce){#h-coins.up,#h-coins.down,.stat.gain,.stat.low,#h-lvl.up,#h-xp.gain,.mbox,.upd-dot,.tut-hi,.sh-body.tab-in,.sh-body.tab-in .card,.sh-body.tab-in .li,.sh-body.tab-in .outfit-card,.sh-body.tab-in .ph,.card.just-bought,.outfit-card.just-applied,.mbox .fhearts img.on,.mbox .big,.mbox .photo,#ghud .pill.bump,.cal-d.sel,.cal-pill.act,.cal-box.slide-l,.cal-box.slide-r{animation:none}.ibtn,.btn,.abtn,.nav,.card,.tab,#sheet,#roomt,.stat .f,.xp i,.mbox .fbar i{transition:none}}
 #tut{position:absolute;left:calc(var(--u)*5);right:calc(var(--u)*5);top:calc(calc(var(--u)*38) + env(safe-area-inset-top,0px));padding:calc(var(--u)*3.5) calc(var(--u)*4.5);background:var(--cream);border:1px solid var(--bdr);border-radius:4px;box-shadow:0 2px 0 rgba(74,49,58,.24);color:var(--ink);font-size:calc(var(--u)*7);line-height:1.22;animation:tin .25s ease-out;z-index:5}
 #ui.tutting #toasts,#ui.tutting #roomt{top:calc(calc(var(--u)*41) + env(safe-area-inset-top,0px) + var(--tuth,0px))}
 #tut.hidden{display:none}
@@ -301,7 +301,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #tut .tb{display:flex;justify-content:flex-end;gap:calc(var(--u)*2.5);margin-top:calc(var(--u)*2.5)}
 #tut .btn.sure{background:#ffd2c8;color:#8a2a22;border-color:#c67060}
 .tut-hi{box-shadow:0 0 0 2.5px #ffd23a,0 0 0 3.5px var(--bdr);animation:tutHi 1s ease-in-out infinite;position:relative;z-index:4}
-@keyframes tutHi{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes tutHi{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.88}}
 .alb-shot{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);width:100%;margin:0 0 calc(var(--u)*2.5)}
 .alb-shot img{width:calc(var(--u)*9.5);height:calc(var(--u)*9.5)}
 .alb{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*2.4)}
@@ -557,7 +557,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 @media (prefers-reduced-motion:reduce){#heist-ui,#heist-ui.danger,#h-coins.loss{animation:none!important}}
 .li.cal-past{opacity:.68}
 a.btn{text-decoration:none}
-</style><link rel="preload" href="voice1.txt?v=v36_b3f3c530c6" as="fetch" crossorigin>
+</style><link rel="preload" href="voice1.txt?v=v36_ca55c93773" as="fetch" crossorigin>
 </head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
@@ -568,7 +568,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_b3f3c530c6';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_ca55c93773';</script>
 <script>
 (function(){
   var shown = false;
@@ -2711,17 +2711,19 @@ P.p(ex, ey, u < 0.45 ? '#fff0a0' : '#ff9838');
 }
 ctx.globalAlpha = 1;
 }
-const SPOTS_X = [28, 90, 152];
-function drawZalSpots(ctx, P, on) {
+const SPOTS_X = [30, 90, 150];
+function drawZalSpots(ctx, P, on, inNight) {
 for (const x of SPOTS_X) {
-P.r(x - 4, 6, 9, 3, on ? '#b8b0a4' : '#6c6870');
-P.r(x - 3, 8, 7, 2, on ? '#fff8d8' : '#3a3842');
 if (on) {
-R.pool(ctx, x, 10, 18, 12, '#fff4cc', 0.16);
-R.cone(ctx, x, 12, 10, x, FLOOR + 14, 60, '#fff2c4', 0.085);
+P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4');
+R.pool(ctx, x, 10, 18, 12, '#fff4cc', inNight ? 0.22 : 0.16);
+R.cone(ctx, x, 12, 10, x, FLOOR + 14, 64, '#fff2c4', inNight ? 0.12 : 0.085);
+if (inNight) R.pool(ctx, x, 46, 36, 34, '#ffefc0', 0.14);
+} else {
+P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c');
 }
 }
-if (on) R.pool(ctx, 90, GROUND + 10, 56, 14, '#ffeec2', 0.06);
+if (on) R.pool(ctx, 90, GROUND + 10, 56, 14, '#fff0c8', inNight ? 0.11 : 0.06);
 }
 function glow(ctx, P, t, a) {
 const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
@@ -2733,7 +2735,7 @@ R.cone(ctx, cx, cy - 2, 18, cx, FBOX[1] - 18, 42, '#ff8e3a', a * flick * 0.55);
 R.pool(ctx, cx, FLOOR + 16, 62, 18, '#ff8e3c', a * flick * 1.2);
 }
 const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); };
-function casement(ctx, P, wz, gust, t) {
+function casement(ctx, P, wz, gust, t, wh) {
 const [gx, gy, gw, gh] = GLASS, x0 = gx + gw / 2 + 1, y0 = gy + 20, y1 = gy + gh, hx = gx + gw;
 ctx.save(); ctx.beginPath(); for (let y = y0; y < y1; y++) { const xe = Math.min(hx, drapeIn(y)); if (xe > x0) ctx.rect(x0, y, xe - x0, 1); } ctx.clip();
 R.drawSky(ctx, P, gx, gy, gw, gh, R.phase(), false);
@@ -2746,7 +2748,9 @@ const u = Math.max(0, Math.min(1, (x - hx) / ((xf - hx) || 1))), top = Math.roun
 P.r(x, top, 1, bot - top, edge ? FD : F);
 if (!edge && Rx - L > 3) { ctx.globalAlpha = 0.6; P.r(x, top + 3, 1, bot - top - 6, '#cfe6f6'); ctx.globalAlpha = 1; P.p(x, top + 8 + (x - L) * 2, '#ffffff'); P.p(x, top + 22 + (x - L) * 2, '#ffffff'); }
 }
-const fx = Math.round(xf + (xf < hx ? 1 : -1)), mid = Math.round((y0 + y1) / 2); P.r(fx, mid - 7, 1, 5, '#c8c4bc');
+const fx = Math.round(xf + (xf < hx ? 1 : -1)), mid = Math.round((y0 + y1) / 2);
+if ((wh || 0) > 0.45) { P.r(fx - 2, mid - 6, 4, 1, '#d8d4cc'); P.p(fx, mid - 6, '#ffffff'); }
+else P.r(fx, mid - 7, 1, 5, '#c8c4bc');
 }
 function posterPeel(P, k) {
 const n = Math.round(9 * k), X = 141 + 26 - 1, Y = 48; if (n < 1) return;
@@ -2759,18 +2763,40 @@ function knobUp(P, x, y, c) {
 P.r(x + 1, y + 4, 3, 3, '#b9bec6'); P.p(x + 1, y + 4, '#e4e7ec'); P.p(x + 1, y + 6, '#7e848e'); P.p(x + 3, y + 6, '#7e848e');
 P.r(x, y, 5, 4, c[0]); P.r(x, y, 5, 1, c[1]); P.r(x, y + 3, 5, 1, c[2]); P.p(x + 1, y + 1, '#ffffff'); P.p(x + 1, y + 2, c[2]); P.p(x + 3, y + 2, c[2]);
 }
-function knobSide(P, x, y, c) {
-P.shadow(x + 3, y + 3, 5, 1.3, 0.25); P.r(x, y - 2, 4, 5, c[0]); P.r(x, y - 2, 1, 5, c[1]); P.r(x + 3, y - 2, 1, 5, c[2]); P.p(x + 1, y - 1, '#ffffff');
+function knobSide(P, x, y, c, rot, fall) {
+const sh = Math.max(0.35, 1 - Math.max(0, 236 - y) / 90);
+P.shadow(x + 3, 239, 5 * sh, 1.3 * sh, 0.25 * sh);
+const q = fall ? (Math.floor((rot || 0) / (Math.PI / 2)) & 3) : 0;
+if (q === 1) {
+P.r(x + 1, y - 3, 5, 4, c[0]); P.r(x + 1, y - 3, 5, 1, c[1]); P.p(x + 2, y - 2, '#ffffff');
+P.r(x + 2, y + 1, 3, 3, '#b9bec6'); P.p(x + 4, y + 3, '#7e848e');
+} else if (q === 2) {
+P.r(x + 3, y - 2, 4, 5, c[0]); P.r(x + 6, y - 2, 1, 5, c[2]); P.p(x + 4, y - 1, '#ffffff');
+P.r(x, y - 1, 3, 3, '#b9bec6'); P.p(x, y - 1, '#e4e7ec');
+} else if (q === 3) {
+P.r(x + 1, y + 1, 5, 4, c[0]); P.r(x + 1, y + 4, 5, 1, c[2]); P.p(x + 2, y + 2, '#ffffff');
+P.r(x + 2, y - 2, 3, 3, '#b9bec6'); P.p(x + 2, y - 2, '#e4e7ec');
+} else {
+P.r(x, y - 2, 4, 5, c[0]); P.r(x, y - 2, 1, 5, c[1]); P.r(x + 3, y - 2, 1, 5, c[2]); P.p(x + 1, y - 1, '#ffffff');
 P.r(x + 4, y - 1, 3, 3, '#b9bec6'); P.p(x + 4, y - 1, '#e4e7ec'); P.p(x + 6, y + 1, '#7e848e');
 }
-function knobs(P, kn, t) {
-knobUp(P, KNOB.L[0], KNOB.L[1], KBRL);
-if (kn.st === 'on' || kn.st === 'wobble') knobUp(P, KNOB.R[0] + (kn.st === 'wobble' ? (Math.floor(t * 28) % 2 ? 1 : -1) : 0), KNOB.R[1] - (kn.st === 'wobble' && Math.floor(t * 28) % 3 === 0 ? 1 : 0), KBROWN);
-else { P.r(KNOB.R[0] + 1, KNOB.R[1] + 4, 3, 3, '#7e848e'); P.r(KNOB.R[0] + 2, KNOB.R[1] + 4, 1, 2, '#33363d'); }
+}
+function knobs(P, kn, t, radDx) {
+const rx = radDx || 0;
+knobUp(P, KNOB.L[0] + rx, KNOB.L[1], KBRL);
+if (kn.st === 'on' || kn.st === 'wobble') {
+const kWob = kn.st === 'wobble' ? (kn.w / 0.45) : 0;
+const tilt = kn.n >= 3 ? (kn.n >= 5 ? 1 : 0) : 0;
+const wx = Math.round(Math.sin(t * 34) * (1.2 * kWob)) + tilt + rx;
+const wy = Math.round(Math.cos(t * 28) * (0.8 * kWob));
+knobUp(P, KNOB.R[0] + wx, KNOB.R[1] + wy, KBROWN);
+} else {
+P.r(KNOB.R[0] + 1 + rx, KNOB.R[1] + 4, 3, 3, '#7e848e'); P.r(KNOB.R[0] + 2 + rx, KNOB.R[1] + 4, 1, 2, '#33363d');
+}
 }
 function dyn(ctx, P, H, t, st) {
 const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
-drawZalSpots(ctx, P, spOn);
+drawZalSpots(ctx, P, spOn, false);
 if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
 R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
 if (on) {
@@ -2780,9 +2806,13 @@ R.pool(ctx, 90, GROUND + 10, 62, 16, '#ffeec2', 0.08);
 }
 const g = st.g || {}, ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
 if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS);
-const kn = g.knob || { st: 'on' }; if (!(g.curtain >= 0.5)) knobs(P, kn, t);
-if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t);
+const kn = g.knob || { st: 'on' }, radDx = Math.round((g.rad && g.rad.vib) || 0);
+if (radDx && !(g.curtain >= 0.5)) P.r(82 + radDx, 166, 36, 1, '#d8d4cc');
+if (!(g.curtain >= 0.5)) knobs(P, kn, t, radDx);
+const wh = (g.winH && g.winH.zal) || 0;
+if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t, wh);
 else if (!(g.curtain >= 1)) {
+if (wh > 0.45) { P.r(GLASS[0] + GLASS[2] - 4, Math.round((GLASS[1] + 20 + GLASS[1] + GLASS[3]) / 2) - 6, 4, 1, '#d8d4cc'); }
 ctx.globalAlpha = 0.16;
 for (let y = GLASS[1]; y < GLASS[1] + GLASS[3]; y += 4) { const sw = Math.round(Math.sin(y / 14 + t * 1.4) * 0.9); P.r(GLASS[0] + sw, y, 2, 2, '#ffffff'); P.r(GLASS[0] + GLASS[2] - 2 - sw, y, 2, 2, '#ffffff'); }
 ctx.globalAlpha = 1;
@@ -2790,7 +2820,7 @@ ctx.globalAlpha = 1;
 if (ssn) SEASONS.draw(ctx, P, 'zal');
 if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
 if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); }
-if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN);
+if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN, kn.rot, kn.st === 'fall');
 if (tv) {
 if (st.tvOn !== false) {
 R.pool(ctx, tv.scr[0] + tv.scr[2] / 2, tv.scr[1] + tv.scr[3] / 2, tv.scr[2] * 0.8, tv.scr[3] * 0.85, '#7cc4ff', 0.11);
@@ -2874,12 +2904,44 @@ ctx.globalAlpha = 1;
 }
 }
 function night(ctx, P, H, t, st) {
-if (st && st.light !== false) {
+const chOn = st && st.light !== false;
+const spOn = !!(st && st.zalSpots);
+if (chOn) {
 R.sprAt(ctx, spr('chand', 1), CH[0], CH[1]);
-for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 13, 11, '#fff1c0', 0.18);
-R.cone(ctx, CH[0] + 22, CH[1] + 22, 32, 90, GROUND + 16, 118, '#fff1b0', 0.15);
+for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 14, 12, '#fff1c0', 0.21);
+R.cone(ctx, CH[0] + 22, CH[1] + 22, 32, 90, GROUND + 16, 118, '#fff1b0', 0.17);
+R.pool(ctx, 90, 108, 60, 64, '#ffefc0', 0.13);
+R.pool(ctx, 90, GROUND + 10, 64, 18, '#ffeec2', 0.11);
+} else if (spOn) {
+drawZalSpots(ctx, P, true, true);
 }
-if (st && st.zalSpots) drawZalSpots(ctx, P, true);
+const ph = R.phase(), g = (st && st.g) || {}, wz = (g.win && g.win.zal) || 0, curt = g.curtain || 0;
+if (ph === 'night' && !chOn && !spOn && wz > 0.05 && curt < 0.5) {
+const mk = Math.min(1, wz) * Math.max(0, 1 - curt * 2);
+R.pool(ctx, GLASS[0] + GLASS[2] * 0.65, GLASS[1] + GLASS[3] * 0.62, 34, 42, '#b8d6ff', 0.13 * mk);
+R.pool(ctx, GLASS[0] + 6, FLOOR + 18, 42, 15, '#a8c8f8', 0.095 * mk);
+ctx.globalAlpha = 0.24 * mk;
+for (let i = 0; i < 3; i++) {
+const mx = Math.round(GLASS[0] + 8 + ((t * 1.4 + i * 7) % (GLASS[2] - 10)));
+const my = Math.round(GLASS[1] + 22 + i * 14 + Math.sin(t * 1.1 + i * 2) * 2);
+P.p(mx, my, '#dceaff');
+}
+ctx.globalAlpha = 1;
+}
+const lvl = tvLvl(H.items), tv = TV[lvl];
+if (tv && st && st.tvOn !== false) {
+R.tvScreen(ctx, P, tv.scr, t, true);
+if (st.tvGame) conMenu(P, tv.scr, st.con, t);
+const ch = Math.floor(t / 6) % 3;
+const [cHi, cLo] = st.tvGame
+? (st.con === 'ps5' ? ['#6eb4ff', '#4c8eff'] : ['#9ce0ff', '#7ac8f8'])
+: ch === 0 ? ['#8ae0b8', '#78d0e8'] : ch === 1 ? ['#5ec8ff', '#3ea6f0'] : ['#b8c8e0', '#8fa4c4'];
+const tvFl = 0.88 + Math.sin(t * 9.3) * 0.06 + Math.sin(t * 17.7 + 1.1) * 0.04 + (ch === 2 ? Math.sin(t * 37) * 0.06 : 0);
+const k = st.dim ? 0.62 : 1.0, scx = tv.scr[0] + tv.scr[2] / 2, scy = tv.scr[1] + tv.scr[3] / 2;
+R.pool(ctx, scx, scy, tv.scr[2] * 1.35, tv.scr[3] * 1.45, cHi, 0.34 * tvFl * k);
+R.pool(ctx, scx - 8, scy + 22, 64, 54, cLo, 0.24 * tvFl * k);
+R.pool(ctx, scx - 24, FLOOR + 16, 68, 24, cLo, 0.16 * tvFl * k);
+}
 fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
 if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
 const [cx, cy] = commodePos(tvLvl(H.items)).cand;
@@ -3133,9 +3195,16 @@ if (!border) { P.r(xL, y, 2, 1, '#363438'); P.r(xL + xW - 2, y, 2, 1, '#363438')
 P.r(68, FLOOR + 15, 44, 1, '#7a7976');
 }
 function frontDoor(ctx, st) {
-const r = FRONT;
-if (st && st.front > 0) { const P = Painter(ctx); P.r(r[0], r[1], r[2], r[3], CAS); P.r(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 4, '#3a3634'); P.r(r[0] + 3, r[1] + r[3] - 18, r[2] - 6, 18, '#5a5450'); P.r(r[0] + 3, r[1] + 4, 6, r[3] - 4, DOOR_L); P.r(r[0] + 8, r[1] + 4, 1, r[3] - 4, DOOR_D); }
-else R.wallAt(ctx, spr('door', r[2], r[3], 'front'), r[0], r[1], 2);
+const r = FRONT, k = Math.max(0, Math.min(1, (st && st.front) || 0));
+if (k > 0.02) {
+const P = Painter(ctx), e = k * k * (3 - 2 * k), lw = Math.max(4, Math.round((r[2] - 6) * (1 - 0.8 * e)));
+P.r(r[0], r[1], r[2], r[3], CAS);
+P.r(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 4, '#3a3634');
+P.r(r[0] + 3, r[1] + r[3] - 18, r[2] - 6, 18, '#5a5450');
+P.r(r[0] + 3, r[1] + 4, lw, r[3] - 4, DOOR_L);
+P.r(r[0] + 3 + lw - 1, r[1] + 4, 1, r[3] - 4, DOOR_D);
+if (lw > 6) P.p(r[0] + 3 + lw - 3, r[1] + Math.round(r[3] * 0.52), '#e8c454');
+} else R.wallAt(ctx, spr('door', r[2], r[3], 'front'), r[0], r[1], 2);
 }
 function tray(P, L) {
 const x0 = ETAG[0] - 1, w = ETAG[2] + 2;
@@ -3205,7 +3274,7 @@ for (const [x, h, lean] of [[1, 13, -1], [6, 12, 0], [13, 12, 0], [18, 13, 1]]) 
 P.r(rx + 1, ry, 18, 1, '#3c3e44'); P.r(rx, ry + 1, 20, 6, '#1c1d21'); P.r(rx, ry + 7, 20, 1, '#0e0e10'); P.r(rx + 1, ry + 1, 18, 1, '#2c2e33');
 for (let x = rx + 7; x < rx + 13; x += 2) P.r(x, ry + 2, 1, 3, '#0c0c0e');
 P.r(rx + 8, ry + 5, 4, 1, '#c8c8cc');
-for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.floor(t * 14 + i * 3) % 2) : i === 0 || Math.floor(t * (2 + i) + i) % 3; P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a'); }
+for (let i = 0; i < 3; i++) { const pulse = Math.sin(t * (14 + i * 2) + i) > 0, on = rk >= 0 ? (rk > 0.25 && pulse) : i === 0 || Math.sin(t * (2.5 + i * 0.9) + i) > -0.35; P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a'); }
 P.p(rx + 15, ry + 5, rk >= 0 && rk < 0.25 ? '#26302a' : '#3a8aff');
 if (rk > 0.25) for (let k = 0; k < 3; k++) { const ph = (t * 2 + k / 3) % 1, r = 2 + Math.round(ph * 6); ctx.globalAlpha = 1 - ph; for (let a = -3; a <= 3; a++) P.p(rx + 10 + Math.round(a / 3 * r), ry - 15 - Math.round(Math.cos(a / 3 * 1.1) * r * 0.5), '#5ac8ff'); ctx.globalAlpha = 1; }
 }
@@ -3221,17 +3290,18 @@ if (!it.linux || it.linux === 'none') return;
 const isMini = it.linux === 'minipc';
 const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
 if (isMini) {
-P.p(lx + 17, ly + 2, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#40b8ff') : '#b8eeff');
-P.p(lx + 17, ly + 3, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
+const pulse = Math.sin(t * 12) > 0;
+P.p(lx + 17, ly + 2, lk >= 0 ? (pulse ? '#ffffff' : '#40b8ff') : '#b8eeff');
+P.p(lx + 17, ly + 3, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
 if (lk >= 0) {
-const up = Math.round(Math.min(1, lk * 5, (1 - lk) * 5) * 7), c = pmap('tux');
+const raw = Math.min(1, lk * 5, (1 - lk) * 5), up = Math.round((raw + Math.sin(raw * Math.PI) * 0.22) * 7), c = pmap('tux');
 if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 21, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
 ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 * Math.min(1, lk * 6); P.circ(lx + 17, ly + 3, 4, '#6ee0ff'); ctx.restore();
 }
 return;
 }
-P.p(lx + 13, ly + 5, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
-if (lk >= 0) { const up = Math.round(Math.min(1, lk * 5, (1 - lk) * 5) * 7), c = pmap('tux'); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 19, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
+P.p(lx + 13, ly + 5, lk >= 0 ? (Math.sin(t * 12) > 0 ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
+if (lk >= 0) { const raw = Math.min(1, lk * 5, (1 - lk) * 5), up = Math.round((raw + Math.sin(raw * Math.PI) * 0.22) * 7), c = pmap('tux'); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 19, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
 ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * Math.min(1, lk * 6); P.r(lx + 2, ly - 1, 15, 4, '#e8782a'); ctx.restore(); }
 }
 function bg(ctx, P, H, ph, curH = R.RH) {
@@ -3693,7 +3763,7 @@ for (let y = 10; y < 18; y++) { const l = Math.ceil(glassL(y)) + 1, r = Math.flo
 ctx.globalAlpha = e; P.r(x0 + 8, y0 + 18, 6, 1, '#7fd0ff'); P.r(x0 + 10, y0 + 24, 2, 1, '#8fe0ff');
 const n = 2 + Math.floor(hot * 9);
 for (let i = 0; i < n; i++) { const ph = (t * (1.3 + hot) + i * 0.37) % 1, bx = x0 + 6 + Math.floor(hash(i, 3, 7) * 10); ctx.globalAlpha = 0.9 * e; P.p(bx + (ph > 0.5 ? 1 : 0), Math.round(y0 + 17 - ph * 7), '#e6f6ff'); if (hot > 0.4 && i % 3 === 0) P.p(bx + 1, Math.round(y0 + 16 - ph * 7), '#ffffff'); }
-if (hot > 0.55) { const jg = Math.floor(t * (12 + hot * 14)) % 2; P.r(x0 + 6, y0 + 2 - jg, 9, 2, '#2d2d34'); P.r(x0 + 7, y0 + 1 - jg, 7, 1, '#5a5a64'); }
+if (hot > 0.55) { const rck = Math.sin(t * (16 + hot * 18)), lx = rck > 0.35 ? 1 : 0, rx = rck < -0.35 ? 1 : 0; P.r(x0 + 6, y0 + 2 - lx, 5, 2, '#2d2d34'); P.r(x0 + 11, y0 + 2 - rx, 4, 2, '#2d2d34'); P.r(x0 + 7, y0 + 1 - Math.max(lx, rx), 7, 1, '#5a5a64'); }
 if (hot > 0.75) { ctx.globalAlpha = 0.8; for (let i = 0; i < 4; i++) P.p(x0 + 6 + ((t * 9 + i * 3) | 0) % 10, y0 + 10, '#f4fbff'); }
 R.pool(ctx, x0 + 11, y0 + 14, 15, 13, '#3a8cff', 0.14 * e);
 ctx.globalAlpha = 1;
@@ -3717,12 +3787,13 @@ P.p(x0 + 10 + Math.round(Math.sin(ang + 1.5) * 4), y0 + 11 + humY, '#fff2c8');
 P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 4, front ? '#d45840' : '#a83e2c');
 P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 1, '#f09064');
 R.pool(ctx, x0 + 10, y0 + 8, 16, 12, '#ffb040', 0.16 * pulse);
-if (Math.floor(t * 2) % 2) P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0');
+const ledA = 0.45 + 0.55 * Math.sin(t * 6.5);
+ctx.globalAlpha = ledA; P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0'); ctx.globalAlpha = 1;
 const hp = (t * 0.9) % 1;
 ctx.globalAlpha = 0.35 * (1 - hp); P.r(x0 + 5 + Math.round(Math.sin(hp * 8) * 1.5), y0 - 2 - Math.round(hp * 8), 3, 1, '#ffe6b8'); ctx.globalAlpha = 1;
 } else if (m && m.ph === 'ding') {
 const bounce = m.t < 0.25 ? -Math.round(Math.sin(m.t / 0.25 * Math.PI) * 1.5) : 0;
-const on = Math.floor(m.t * 4) % 2 === 0; if (on) { P.r(x0 + 20, y0 + 3 + bounce, 5, 1, '#b6ffd4'); }
+const onA = 0.5 + 0.5 * Math.sin(m.t * 14); ctx.globalAlpha = onA; P.r(x0 + 20, y0 + 3 + bounce, 5, 1, '#b6ffd4'); ctx.globalAlpha = 1;
 if (m.t < 0.35) { const rk = m.t / 0.35; ctx.globalAlpha = 0.5 * (1 - rk); P.circ(x0 + 10, y0 + 8, 6 + rk * 12, '#ffe898'); ctx.globalAlpha = 1; }
 for (let j = 0; j < 2; j++) { const ph = (t * 0.6 + j * 0.5) % 1; ctx.globalAlpha = 0.45 * (1 - ph) * Math.max(0, 1 - m.t / 1.6); P.circ(x0 + 8 + j * 5 + Math.sin(ph * 6) * 2, y0 - 1 - ph * 14, 1.4 + ph * 2, '#ffffff'); }
 ctx.globalAlpha = 1;
@@ -3787,9 +3858,9 @@ if (!c) return;
 if (c.inPan) {
 if (c.lump) { P.ell(cx, y0 + 3, 3.5, 2.2, '#2a1a12'); P.p(cx - 2, y0 + 1, '#3a2418'); P.p(cx + 2, y0 + 2, '#4a2e1c'); P.p(cx, y0 + 1, '#1a100a'); }
 else if (c.spread > 0) { const r = 1 + 4.6 * c.spread, col = pcol(c.done, c.burnt); P.ell(cx + 0.5, y0 + 4.4, r, Math.max(0.6, r * 0.24), col[0]); if (r > 3) P.r(Math.round(cx - r * 0.5), y0 + 4, Math.round(r), 1, col[1]);
-if (c.done > 0.2 && Math.floor(t * 6) % 2) { P.p(cx - 2, y0 + 4, '#fff8d8'); P.p(cx + 3, y0 + 4, '#fff8d8'); } }
+if (c.done > 0.2) { const sx1 = Math.round(Math.cos(t * 9) * 2.5), sx2 = Math.round(Math.sin(t * 11 + 1.5) * 3); P.p(cx + sx1, y0 + 4, '#fff8d8'); if (Math.sin(t * 14) > -0.2) P.p(cx + sx2, y0 + 4, '#fff2b0'); } }
 }
-if (c.ph === 'pour' && c.k < 0.85) { const h = 9; P.r(cx + 2, y0 + 4 - h, 1, h, '#f2e2a8'); P.p(cx + 2, y0 + 4 - h, '#fff6d0'); }
+if (c.ph === 'pour' && c.k < 0.85) { const k = c.k / 0.85, top = Math.round(y0 + 4 - 9 * (1 - k * 0.25)), len = Math.max(2, Math.round(9 * (1 - k * 0.55))); P.r(cx + 2, top, 1, len, '#f2e2a8'); P.p(cx + 2, top, '#fff6d0'); }
 }
 function cabsLive(ctx, P, cab) {
 if (!cab || cab.k <= 0) return; const [x, y, w, h] = CABS[cab.i], k = cab.k, hingeL = cab.i !== 2;
@@ -3911,9 +3982,9 @@ stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' &&
 if (st.fridge > 0) {
 const fk = Math.min(1, st.fridge);
 fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-R.cone(ctx, FRIDGE[0] + 10, FRIDGE[1] + 22, 18, FRIDGE[0] - 28, FLOOR + 26, 82, '#dff6ff', 0.24 * fk);
-R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 34, 42, 46, '#eefaff', 0.26 * fk);
-R.pool(ctx, FRIDGE[0] - 6, FLOOR + 14, 54, 16, '#cceeff', 0.22 * fk);
+R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 30, 42, '#f4fcff', 0.24 * fk);
+R.pool(ctx, FRIDGE[0] + 4, FRIDGE[1] + 48, 52, 54, '#dcf4ff', 0.16 * fk);
+R.pool(ctx, FRIDGE[0] - 2, FLOOR + 14, 48, 16, '#cceeff', 0.14 * fk);
 for (let m0 = 0; m0 < 4; m0++) {
 const phM = (t * 0.55 + m0 * 0.25) % 1;
 ctx.globalAlpha = 0.28 * (1 - phM) * fk;
@@ -3959,9 +4030,9 @@ if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
 ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
 if (st && st.fridge > 0) {
 const fk = Math.min(1, st.fridge);
-R.cone(ctx, FRIDGE[0] + 10, FRIDGE[1] + 22, 18, FRIDGE[0] - 28, FLOOR + 26, 82, '#dff6ff', 0.48 * fk);
-R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 34, 46, 48, '#eefaff', 0.55 * fk);
-R.pool(ctx, FRIDGE[0] - 8, FLOOR + 14, 62, 20, '#cceeff', 0.40 * fk);
+R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.44 * fk);
+R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 68, 62, '#d8f2ff', 0.32 * fk);
+R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 60, 20, '#bce6ff', 0.24 * fk);
 for (let m0 = 0; m0 < 4; m0++) {
 const phM = (t * 0.55 + m0 * 0.25) % 1;
 ctx.globalAlpha = 0.22 * (1 - phM) * fk;
@@ -4055,18 +4126,13 @@ for (let y = 14; y < 50; y++) { d.px(12, y, '#647282'); d.px(22, y, '#647282'); 
 }),
 sconce: () => SP(8, 16, (a) => { a.box(3, 0, 5, 16, IT, a.mat('chrome', '#c2c8d0')); a.rbox(0, 2, 8, 14, 2, IT, a.mat('bSc', '#f6ead0', 3)); }, (d) => { for (let y = 4; y < 13; y += 2) d.hline(1, 6, y, '#e0cfaa'); }),
 wc: () => SP(WC[2], WC[3], (a) => {
-const wh = a.mat('bWc', '#f2f3f4'), wd = a.mat('bLid', '#64381c', 2), wl = a.mat('bLidL', '#86502c', 2);
+const wh = a.mat('bWc', '#f2f3f4');
 a.rbox(0, 10, 10, 39, 1.5, IT, wh, { flat: 0.72 });
 a.rbox(5, 12, 37, 22, 4, IT, wh, { bulge: 0.2 });
 a.ellU([[19, 22, 16, 10], [14, 30, 11, 9]], IT, wh);
-a.rbox(1, 6.5, 39, 12.2, 2.5, IT, wd);
-a.rbox(2, 6, 38, 9.5, 2, IT, wl);
 }, (d) => {
-d.hline(4, 35, 7, '#a86e42'); d.hline(4, 35, 11, '#361a0a');
-d.px(5, 9, '#d8dee6'); d.px(6, 9, '#ffffff'); d.px(7, 9, '#9aa2ae');
 d.hline(6, 33, 14, '#ffffff'); d.hline(8, 31, 15, '#ffffff');
 d.hline(8, 28, 28, '#d2d8e0'); d.hline(6, 22, 33, '#bfc6d0'); d.hline(4, 15, 37, '#aeb6c2');
-for (let x = 10; x < 34; x += 6) d.px(x, 8, '#9a6238');
 }),
 rail: () => SP(RAIL[2], RAIL[3], (a) => { const ch = a.mat('chrome', '#c2c8d0'); a.box(0, 0, 3, 62, IT, ch); a.box(19, 0, 22, 62, IT, ch); for (let y = 6; y < 60; y += 9) a.box(2, y, 20, y + 2, IT, ch);
 a.rbox(4, 20, 16, 50, 2, IT, a.mat('bTowel', '#eadac4', 3), { bulge: 0.3 }); }, (d) => { for (let y = 24; y < 48; y += 3) d.hline(5, 14, y, '#d6c4aa'); }),
@@ -4137,7 +4203,6 @@ function bg(ctx, P, H, ph, curH = RH) {
 const it = H.items;
 ceiling(P); tiles(P); floor(ctx, P, curH);
 R.wallAt(ctx, spr('rail'), RAIL[0], RAIL[1], 2);
-R.wallAt(ctx, spr('sponge'), SPONGE[0], SPONGE[1], 2);
 R.wallAt(ctx, spr('mirror'), MIR[0], MIR[1], 2); for (const x of SCX) R.wallAt(ctx, spr('sconce'), x, MIR[1] + 8, 1);
 for (const x of TOP_SCX) R.wallAt(ctx, spr('sconce'), x, TOP_SCY, 1);
 P.shadow(CAB[0] + CAB[2] / 2, FLOOR + 6, 44, 4, 0.28); R.wallAt(ctx, spr('cabin'), CAB[0], CAB[1], 2, FLOOR + 6);
@@ -4174,9 +4239,19 @@ if (dw >= 4) { P.r(ax + aw + 1, ay + 7, 3, 3, '#c94f4f'); P.p(ax + aw + 2, ay + 
 }
 }
 const WCOL = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
-function washer(ctx, P, w, t, ln) {
+function washer(ctx, P, w, t, ln, wc) {
+const wcDoor = wc && wc > 0.05 ? Math.min(1, wc * 1.8) : 0;
 const lnActive = ln && ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady');
-const eff = w || (lnActive ? {
+const eff = w || (wcDoor > 0 ? {
+ph: 'load',
+k: wc,
+a: 0,
+dx: 0,
+water: 0,
+door: wcDoor,
+inCount: wc < 0.55 ? 4 : 0,
+cols: ln && ln.cols && ln.cols.length ? ln.cols : WCOL,
+} : lnActive ? {
 ph: ln.st === 'washReady' ? 'ready' : 'wash',
 k: ln.progress || 0,
 a: t * 2.4,
@@ -4190,9 +4265,11 @@ const dx = (eff ? eff.dx : 0) + spinWob, cx = PORT[0] + dx, cy = PORT[1], run = 
 R.sprAt(ctx, spr('washer'), WASH[0] + dx, WASH[1]);
 if (run) {
 const n = eff.ph === 'load' ? 1 : eff.ph === 'fill' ? 2 : eff.ph === 'wash' ? 3 : 4;
-const ledCol = eff.ph === 'ready' ? (Math.floor(t * 3) % 2 ? '#8effa4' : '#3fdc7a') : '#7af09a';
+const ledCol = eff.ph === 'ready' ? (Math.sin(t * 8) > 0 ? '#8effa4' : '#3fdc7a') : '#7af09a';
 for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledCol);
-if (eff.ph === 'ready' || Math.floor(t * 2) % 2) P.p(cx - 8, 181, eff.ph === 'ready' ? '#6aff88' : '#ffb040');
+ctx.globalAlpha = eff.ph === 'ready' ? 1 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 6));
+P.p(cx - 8, 181, eff.ph === 'ready' ? '#6aff88' : '#ffb040');
+ctx.globalAlpha = 1;
 }
 if (!eff) return;
 const door = eff.door || 0;
@@ -4287,7 +4364,13 @@ P.r(Math.round(76 + i * 10 - u * 2), CAB[1] + 162, Math.round(2 + u * 4), 1, '#d
 }
 ctx.globalAlpha = 1;
 }
-if (H.items.washer) washer(ctx, P, g.wash, t, ln);
+if (st && st.spongeHeld) {
+P.r(SPONGE[0] + 6, SPONGE[1] + 1, 4, 2, '#c2c8d0'); P.p(SPONGE[0] + 7, SPONGE[1] + 1, '#ffffff');
+} else {
+const wig = st && st.spongeWig > 0 ? Math.round(Math.sin(t * 36) * (st.spongeWig / 0.45) * 1.5) : 0;
+R.wallAt(ctx, spr('sponge'), SPONGE[0] + wig, SPONGE[1], 2);
+}
+if (H.items.washer) washer(ctx, P, g.wash, t, ln, st && st.washCollect);
 const sinkSoak = !H.items.washer && ln && ln.mode === 'sink' && (ln.st === 'sink' || ln.st === 'washReady');
 if (sinkSoak || (g.sinkWash && g.sinkWash.ph !== 'wait')) {
 const activeSw = g.sinkWash && g.sinkWash.ph !== 'wait' ? g.sinkWash : null;
@@ -4309,13 +4392,37 @@ P.p(146, 162, '#ffffff'); P.p(160, 161, '#c8f8ff'); P.p(154, 159, '#fff6a8');
 }
 if (g.tap > 0) {
 ctx.globalAlpha = Math.min(1, g.tap * 1.5); for (let y = 164; y < 170; y++) { P.p(152, y, (y + Math.floor(t * 20)) % 3 ? '#9fd8ff' : '#e6f6ff'); P.p(153, y, '#c8ecff'); }
-const sp = Math.floor(t * 12) % 2; P.p(150 - sp, 168, '#bfe6ff'); P.p(155 + sp, 168, '#bfe6ff'); P.r(148, 169, 10, 1, '#d8f0ff');
+const spA = (t * 2.8) % 1, spR = Math.round(spA * 3);
+ctx.globalAlpha = Math.min(1, g.tap * 1.5) * (1 - spA * 0.5); P.p(149 - spR, 168, '#bfe6ff'); P.p(156 + spR, 168, '#bfe6ff');
+ctx.globalAlpha = Math.min(1, g.tap * 1.5); P.r(148, 169, 10, 1, '#d8f0ff');
 const dph = (t * 6) % 1; P.p(149 - Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff'); P.p(156 + Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff');
 if (!g.sinkWash) { for (let i = 0; i < 4; i++) P.ell(147 + i * 4, 169 - (i & 1), 1.6, 1.1, i % 2 ? '#ffffff' : '#dff2ff'); }
 ctx.globalAlpha = 1;
 }
 if (g.rail > 0) railHeat(ctx, P, g.rail, t);
-if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
+{
+const wl = Math.max(0, Math.min(1, (st && st.wcLid) || 0));
+if (wl <= 0.04) {
+P.r(WC[0] + 1, WC[1] + 6, 37, 5, '#64381c'); P.r(WC[0] + 2, WC[1] + 6, 35, 3, '#86502c');
+P.r(WC[0] + 4, WC[1] + 7, 31, 1, '#a86e42'); P.r(WC[0] + 4, WC[1] + 10, 31, 1, '#361a0a');
+P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff'); P.p(WC[0] + 7, WC[1] + 9, '#9aa2ae');
+} else {
+P.r(WC[0] + 6, WC[1] + 10, 30, 2, '#ffffff'); P.r(WC[0] + 7, WC[1] + 11, 28, 1, '#d8e0e8');
+ctx.save(); ctx.imageSmoothingEnabled = false;
+ctx.translate(WC[0] + 6, WC[1] + 9);
+ctx.rotate(-wl * 1.38);
+P.r(-2, -3, 34, 5, '#64381c'); P.r(-1, -3, 32, 3, '#86502c'); P.r(1, -2, 28, 1, '#a86e42');
+ctx.restore();
+P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff');
+}
+}
+if (g.cat > 0) {
+const ck = g.cat, blink = ck > 0.68 && ck < 0.85, pxOff = ck < 0.15 ? 1 : Math.round(1.5 + Math.sin((ck - 0.15) / 0.53 * Math.PI * 2) * 0.9);
+for (const x of [141, 158]) {
+if (blink) { P.r(x, 247, 4, 1, '#8ac85a'); }
+else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + pxOff, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
+}
+}
 if (blOn && Math.sin(t * 1.9) > 0.90) P.p(CAB[0] + 14, CAB[1] + 153, '#fff8c8');
 }
 function litSconce(ctx, P, x, y, rList, alpha) {
@@ -4325,11 +4432,19 @@ R.pool(ctx, x + 4, y + 8, rList[0] || 14, (rList[0] || 14) * 0.9, '#ffe9a8', alp
 }
 function night(ctx, P, H, t, st) {
 const g = (st && st.g) || {};
-if (st && st.bathLight !== false) for (const x of TOP_SCX) litSconce(ctx, P, x, TOP_SCY, [24, 15, 8], 0.14);
+if (st && st.bathLight !== false) {
+for (const x of TOP_SCX) {
+litSconce(ctx, P, x, TOP_SCY, [24, 15, 8], 0.14);
+R.pool(ctx, x + 4, TOP_SCY + 28, 56, 60, '#ffe9b8', 0.18);
+}
+R.pool(ctx, 90, 124, 82, 74, '#ffebb8', 0.13);
+R.pool(ctx, 90, FLOOR + 18, 72, 22, '#ffe4a8', 0.11);
+}
 if (g.bsc !== false) {
 for (const x of SCX) litSconce(ctx, P, x, MIR[1] + 8, [22, 14, 7], st && st.dim ? 0.13 : 0.16);
-R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 36, 44, 48, '#ffe9b8', st && st.dim ? 0.18 : 0.22);
-R.pool(ctx, 148, FLOOR + 14, 34, 12, '#ffe4a8', st && st.dim ? 0.11 : 0.14);
+R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 28, 66, 68, '#ffe9b8', st && st.dim ? 0.24 : 0.28);
+R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 18, 36, 36, '#fff4cc', st && st.dim ? 0.20 : 0.24);
+R.pool(ctx, 146, FLOOR + 16, 54, 18, '#ffe4a8', st && st.dim ? 0.17 : 0.20);
 }
 if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
 if (H.items.washer) {
@@ -4339,9 +4454,11 @@ if (active) {
 const cx = PORT[0] + ((g.wash && g.wash.dx) || 0);
 const phName = g.wash ? g.wash.ph : (ln.st === 'washReady' ? 'ready' : 'wash');
 const n = phName === 'load' ? 1 : phName === 'fill' ? 2 : phName === 'wash' ? 3 : 4;
-const ledC = phName === 'ready' ? (Math.floor(t * 3) % 2 ? '#8effa4' : '#3fdc7a') : '#7af09a';
+const ledC = phName === 'ready' ? (Math.sin(t * 8) > 0 ? '#8effa4' : '#3fdc7a') : '#7af09a';
 for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledC);
-if (phName === 'ready' || Math.floor(t * 2) % 2) P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
+ctx.globalAlpha = phName === 'ready' ? 1 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 6));
+P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
+ctx.globalAlpha = 1;
 }
 }
 }
@@ -4485,8 +4602,8 @@ for (let k = 0; k < 18; k++) { const x = Math.floor(hash(k, 1, 31) * (BOX[2] - 8
 }),
 lantern: (on) => SP(20, 34, () => {}, (d) => {
 const iron = '#1c1916', dark = '#312b23', br = '#7a6434', gold = '#c6a64e', hi = '#e2c978';
-const gOut = on ? '#9c7d38' : '#3a3d42', gA = on ? '#ffe9a6' : '#7a8490', gB = on ? '#ffd574' : '#96a2ae', gC = on ? '#fff9e4' : '#b8c2cc';
-const bEdge = on ? '#ffe498' : '#8c929a', bMid = on ? '#fff9e0' : '#c8ccd0', bCore = on ? '#ffffff' : '#dce0e4';
+const gOut = on ? '#9c7d38' : '#2e3136', gA = on ? '#ffe9a6' : '#5f6772', gB = on ? '#ffd574' : '#747e8a', gC = on ? '#fff9e4' : '#88929e';
+const bEdge = on ? '#ffe498' : '#6c727a', bMid = on ? '#fff9e0' : '#9298a0', bCore = on ? '#ffffff' : '#a6acb4';
 d.hline(8, 11, 0, iron); d.hline(7, 12, 1, iron); d.px(8, 1, br); d.px(9, 1, gold); d.px(10, 1, br); d.px(11, 1, dark);
 d.hline(7, 12, 2, iron); d.px(8, 2, dark); d.px(9, 2, gold); d.px(10, 2, gold); d.px(11, 2, dark);
 d.hline(8, 11, 3, iron); d.px(9, 3, br); d.px(10, 3, br);
@@ -4519,7 +4636,7 @@ else d.px(x, y, (x === xl + 1 || x === xr - 1) ? gOut : (y % 2 ? gB : gA));
 if (y === 14) { d.px(9, y, dark); d.px(10, y, dark); }
 if (y === 15) { d.px(9, y, br); d.px(10, y, gold); }
 }
-if (!on) { d.px(6, 16, '#dce6f0'); d.px(6, 17, '#dce6f0'); d.px(7, 18, '#c8d6e4'); }
+if (!on) { d.px(6, 16, '#8a94a0'); d.px(6, 17, '#8a94a0'); d.px(7, 18, '#78828e'); }
 d.hline(6, 13, 27, iron); for (let x = 7; x <= 12; x++) d.px(x, 27, x % 2 ? gold : br);
 d.hline(7, 12, 28, iron); d.px(8, 28, br); d.px(9, 28, gold); d.px(10, 28, gold); d.px(11, 28, dark);
 d.hline(8, 11, 29, iron); d.px(9, 29, br); d.px(10, 29, gold);
@@ -4574,7 +4691,11 @@ for (const [x0, x1] of SASH) if (x0 !== SASH[1][0]) sashBar(P, x0, x1);
 P.r(0, SILL, RW, 5, '#f8f8f4'); P.r(0, SILL, RW, 1, '#ffffff'); P.r(0, SILL + 5, RW, 1, '#c8c6be');
 ctx.globalAlpha = 0.25; P.r(0, SILL + 6, RW, 4, '#2a1408'); ctx.globalAlpha = 1;
 }
-function sashBar(P, x0, x1) { P.r(x0, 32, x1 - x0, 3, '#eceae4'); P.r(x0, 35, x1 - x0, 1, '#c8c6be'); P.r(x1 - 4, 76, 2, 6, '#e0e0da'); P.p(x1 - 4, 76, '#ffffff'); }
+function sashBar(P, x0, x1, wh) {
+P.r(x0, 32, x1 - x0, 3, '#eceae4'); P.r(x0, 35, x1 - x0, 1, '#c8c6be');
+if ((wh || 0) > 0.45) { P.r(x1 - 7, 78, 5, 2, '#e0e0da'); P.p(x1 - 3, 78, '#ffffff'); }
+else { P.r(x1 - 4, 76, 2, 6, '#e0e0da'); P.p(x1 - 4, 76, '#ffffff'); }
+}
 function tulle(ctx, P) {
 const [x0, x1] = SASH[2];
 for (let x = x0 - 2; x < x1 + 2; x++) { const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5; ctx.globalAlpha = 0.28 + f * 0.22; P.r(x, 33, 1, 98, '#ffffff'); }
@@ -4639,7 +4760,7 @@ if (ph !== 'night') { ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2],
 for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12); }
 if ((typeof ROOMS !== 'undefined' && ROOMS.calSeason && (ROOMS.calSeason() === 'spring' || ROOMS.calSeason() === 'summer'))) {
 for (let b = 0; b < 2; b++) {
-const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3), wg = Math.floor(t * (7 + b * 1.5)) % 2;
+const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3), wg = Math.round(Math.sin(t * (10 + b * 2) + b) > 0 ? 1 : 0);
 P.p(bx, by, '#4a4e5c'); P.p(bx - 1, by - wg, '#4a4e5c'); P.p(bx + 1, by - wg, '#4a4e5c');
 }
 }
@@ -4659,13 +4780,22 @@ ctx.restore();
 ctx.globalAlpha = 1;
 }
 if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL);
-if (it.feeder) { const hop = Math.floor(t / 1.7) % 3, bx = FEED[0] + 2 + hop * 5, by = FEED[1] + 21 - (t % 1.7 < 0.15 ? 2 : 0);
+if (it.feeder) { const hop = Math.floor(t / 1.7) % 3, pf = t % 1.7, bx = FEED[0] + 2 + hop * 5, by = FEED[1] + 21 - Math.round(pf < 0.2 ? Math.sin(pf / 0.2 * Math.PI) * 2.2 : 0);
 P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2, '#6a4a30'); P.p(bx - 1, by - 2, '#e8a030'); P.p(bx + 1, by - 2, '#1a1010'); P.p(bx + 4, by - 1, '#5a3a24'); }
-const g = st.g || {}, wb = (g.win && g.win.balcony) || 0;
-if (wb > 0) sashOpen(ctx, P, wb);
+const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
+if (wb > 0) sashOpen(ctx, P, wb, wh);
 ctx.drawImage(roomLayer(H, ph), 0, 0);
-if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1]); else tulleStir(ctx, P, wb, g.gust || 0, t);
-if (it.gnome) R.sprAt(ctx, fur('gnome', R.FUR.gnome), -1, BOX[1] - 22 - Math.round((g.gnome || 0) * 4));
+if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1], wh); else tulleStir(ctx, P, wb, g.gust || 0, t);
+if (it.gnome) {
+const gn = g.gnome || 0, gImg = fur('gnome', R.FUR.gnome), gx = -1, gy = BOX[1] - 22;
+if (gn > 0.01) {
+const sq = gn > 0.7 ? 1 - (gn - 0.7) * 0.4 : 1 + gn * 0.08, sx = 2 - sq, sy = sq, hopY = Math.round(gn * 5);
+ctx.save(); ctx.imageSmoothingEnabled = false;
+ctx.translate(gx + gImg.width / 2, BOX[1] - hopY); ctx.scale(sx, sy);
+ctx.drawImage(gImg, -gImg.width / 2, -gImg.height);
+ctx.restore();
+} else { R.sprAt(ctx, gImg, gx, gy); }
+}
 if (it.hammock) { const hAmp = g.ham || 0, sw = Math.sin(t * 7.2) * hAmp * 0.14 + Math.sin(t * 1.1) * 0.015, sag = Math.round(Math.abs(Math.sin(t * 7.2)) * hAmp * 2); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, sw, 1, -sw * HAM[1], sag); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
 const ts = st.treeSlots;
 const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
@@ -4686,7 +4816,13 @@ else { P.circ(bx - 2, by - 1, 2.0, '#ffd84a'); P.r(bx + 1, by, 4, 2, '#f4f8ff');
 ctx.globalAlpha = 1;
 }
 }
-if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } }
+if (it.radio && st.radio) {
+const [x, y] = RADIO, sw = Math.sin(t * 5.2), spPulse = 0.5 + 0.5 * Math.sin(t * 14);
+R.pool(ctx, x + 20, y + 7, 8, 6, '#ffd23a', 0.16);
+P.r(x + 17, y + 6, 6, 2, '#ffd23a');
+P.p(x + 19 + Math.round((sw + 1) * 1.5), y + 10, '#ff5a3a');
+ctx.globalAlpha = 0.4 + 0.5 * spPulse; P.r(x + 1, y + 6, 14, 1, '#ffffff'); ctx.globalAlpha = 1;
+}
 if (it.whitebox && g.whitebox > 0) {
 R.pool(ctx, WHITEBOX[0] + 9, WHITEBOX[1] + 8, 13, 11, '#fff4c8', 0.28 * g.whitebox);
 const figX = WHITEBOX[0] + 9 + Math.round(Math.sin(t * 5.2) * 3.5);
@@ -4719,16 +4855,34 @@ ctx.restore();
 }
 }
 function night(ctx, P, H, t, st, curH = RH) {
-const it = H.items || {}, lvl = pcLvl(it);
-R.sprAt(ctx, spr('lantern', 0), LANTERN[0], LANTERN[1]);
-if (st && st.dim) {
-R.pool(ctx, 90, 76, 86, 46, '#a8b8e0', 0.10);
-} else {
-R.pool(ctx, 90, 76, 82, 46, '#90a8ec', 0.14);
+const it = H.items || {}, lvl = pcLvl(it), g = (st && st.g) || {}, wb = (g.win && g.win.balcony) || 0, ph = R.phase();
+if (ph === 'night' && !st.dim && wb > 0.05) {
+R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
+R.pool(ctx, 90, FLOOR + 14, 52, 16, '#9ec2f8', 0.10 * wb);
+ctx.globalAlpha = 0.24 * wb;
+for (let i = 0; i < 3; i++) {
+const mx = Math.round(70 + ((t * 1.6 + i * 13) % 40));
+const my = Math.round(62 + i * 16 + Math.sin(t * 1.2 + i) * 2);
+P.p(mx, my, '#dceaff');
+}
+ctx.globalAlpha = 1;
 }
 if (lvl) {
+pcScreen(ctx, P, lvl, t);
+if (lvl === 'tower') {
+const tx0 = PCS.tower.at[0], ty0 = PCS.tower.at[1];
+for (let yy = 12; yy < 42; yy++) P.p(tx0 + 13, ty0 + yy, yy % 6 < 3 ? '#4aa0ff' : '#7ae0ff');
+const KC = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'];
+for (let xx = 22; xx < 60; xx += 2) P.p(tx0 + xx, ty0 + 42, KC[(xx / 2) % 5]);
+R.pool(ctx, tx0 + 13, ty0 + 27, 18, 22, '#4ea8ff', 0.22);
+}
 const [px, py, pw, ph0] = PCS[lvl].scr;
-R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 1.45, ph0 * 1.4, '#6cc8ff', 0.26);
+const cx = px + pw / 2, cy = py + ph0 / 2;
+const [cHi, cLo] = lvl === 'old' ? ['#68e898', '#42c474'] : lvl === 'laptop' ? ['#74c8ff', '#4da8f2'] : ['#7ad0ff', '#52b4ff'];
+const dk = st && st.dim ? 0.78 : 1.0;
+R.pool(ctx, cx, cy, pw * 1.45, ph0 * 1.45, cHi, 0.38 * dk);
+R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
+R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
 }
 if (it.lava && st && st.balLamp) {
 R.pool(ctx, LAVA[0] + 7, LAVA[1] + 16, 44, 40, '#ff7ad0', 0.28);
@@ -4743,7 +4897,7 @@ const sx = r * (1 - Math.abs(vy) * 0.16), sy = r * (1.22 + Math.abs(vy) * 0.22);
 P.ell(x0 + x, y0 + y, sx, sy, k % 2 ? '#ff84b8' : '#ff9a3a'); P.p(Math.round(x0 + x - 0.5), Math.round(y0 + y - r * 0.6), '#ffd890'); }
 P.ell(x0 + 7, y0 + 22.5, 4, 1.4, '#ff8a3a');
 }
-function sashOpen(ctx, P, wb) {
+function sashOpen(ctx, P, wb, wh) {
 const [x0, x1] = SASH[1], a = wb * 2.618, xf = x0 + (x1 - x0) * Math.cos(a), sh = 0.12 * Math.sin(a) * 96, L = Math.floor(Math.min(xf, x0)), Rx = Math.ceil(Math.max(xf, x0));
 for (let x = L; x <= Rx; x++) {
 const u = Math.max(0, Math.min(1, (x - x0) / ((xf - x0) || 1))), top = Math.round(32 + sh * u / 2), bot = Math.round(128 - sh * u / 2), edge = x <= L + 1 || x >= Rx - 1;
@@ -4751,7 +4905,11 @@ if (edge) { P.r(x, top, 1, bot - top, '#e4e4de'); continue; }
 ctx.globalAlpha = 0.45; P.r(x, top + 3, 1, bot - top - 6, '#dff0ff'); ctx.globalAlpha = 0.7; P.p(x, Math.round(top + 14 + (x - L) * 0.9), '#ffffff'); P.p(x, Math.round(top + 18 + (x - L) * 0.9), '#ffffff'); ctx.globalAlpha = 1;
 P.r(x, top, 1, 3, '#e4e4de'); P.r(x, bot - 3, 1, 3, '#d8d8d2');
 }
-const hx = Math.round(xf + (xf > x0 ? -3 : 2)), u = 1; if (Rx - L > 4) P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
+const hx = Math.round(xf + (xf > x0 ? -3 : 2)), u = 1;
+if (Rx - L > 4) {
+if ((wh || 0) > 0.45) P.r(hx - 2, Math.round(77 + sh * u / 4), 4, 2, '#d0d0ca');
+else P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
+}
 }
 function tulleStir(ctx, P, wb, gust, t) {
 const [x0, x1] = SASH[2], A = wb * (1.5 + 2.5 * gust); ctx.globalAlpha = 0.22;
@@ -5234,11 +5392,74 @@ perk: ['', 'приносит гостинцы, когда приходит в г
 mood: { happy: ['счастлив', 'счастлива'], ok: ['доволен', 'довольна'], meh: ['скучает', 'скучает'], sulky: ['обиделся', 'обиделась'] } };
 const HEIST = {
 plan: [['a', 'Жучок! Ешть шекретное дело…'], ['f', 'Жу! Я в деле! А какое?'], ['a', 'Пушя шпит, а в холодильнике — вкушняшки!'], ['f', 'Жу-хи-хи! Я на шухере!', 'happy']],
-offer: ['Жу-жу… Тсс! Пуся задремала. Вылазка?', 'Жу! Тсс… Есть дело. Пойдём за вкусняшками?'],
+planZhuk: [
+['Жу! Я в деле! А какое?', 'Жу-хи-хи! Я на шухере!'],
+['Жу-жу! У меня лапки уже чешутся! Какой план?', 'Одобряю! Дверца даже не пискнет!'],
+['Тсс… Рассказывай скорее!', 'Жу! Проскользнём как ниндзя!'],
+['Жу-хи-хи! Обожаю секретные миссии! Куда идём?', 'Я прикрою сверху! Начинаем!'],
+['Ого, разведка зовёт! Что на кону?', 'Жу! Таких шпионов мир ещё не видел!'],
+],
+offer: [
+'Жу-жу… Тсс! Пуся задремала. Вылазка?',
+'Жу! Тсс… Есть дело. Пойдём за вкусняшками?',
+'Тсс… На кухне тихо! Идём на дело?',
+'Жу-хи-хи! Пора на тихую охоту за монетками!',
+'Ш-ш-ш! Пока все дремлют — заглянем в заначки?',
+'Жу! Ключики готовы! Устроим ночную вылазку?',
+],
 yes: [['a', 'Я в деле! Ты на шухере!', 'happy'], ['f', 'Жу-хи-хи! Поехали!', 'happy']],
 tiptoe: [['a', 'Тшш… На цыпочках…']],
+tiptoeZhuk: [
+'Жу… Только тихо-тихо, ни звука!',
+'Тсс! Шаг мягкий, лапки пушистые!',
+'Жу-жу! Воздух чист, двигаем дальше!',
+'Тишина… Даже усы не шелохнутся!',
+],
+lightHints: [
+'Тсс! На кухне горит свет! Сначала выключи свет на кухне.',
+'Жу! На кухне светло как днём — Пуся сразу нас заметит! Гаси свет на кухне!',
+'Ш-ш-ш! Сначала выключи свет на кухне, а то я на свету блестеть буду!',
+'Жу-тсс! В темноте надёжнее — выключи свет на кухне перед вылазкой!',
+'Эй! Без темноты к холодильнику нельзя — сначала выключи лампу на кухне!',
+],
 caught: [['p', 'Мур?! Кто тут шуршит?'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это сквозняк! Жу!'], ['p', 'Мур… Сквозняк… Ну ладно…']],
+excuseWin: [
+[['p', 'Мур?! Кто тут шуршит?'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это сквозняк! Жу!'], ['p', 'Мур… Сквозняк… Ну ладно…']],
+[['p', 'Мяу?! Холодильник открылся сам?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу! Это магнитик на дверце чихнул! Жу!'], ['p', 'Мур… Магнитик?.. Ладно, досплю…']],
+[['p', 'Мр-р… Кто звякнул ключами?'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу-жу! Это мы просто проверяли, свежая ли вода!'], ['p', 'Мур-р… Заботливые какие…']],
+[['p', 'Мур?! Что там стукнуло на кухне?'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это мы во сне ходим! Лунатики мы!'], ['p', 'Мяу… Спите тогда тише…']],
+[['p', 'Фр-р… Кто крадётся по плитке?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу! Тут мышка проскочила! Мы её отпугнули!'], ['p', 'Мур… Ну спасибо… Но чтобы тихо!']],
+[['p', 'Мяу?! Почему лампочка в холодильнике мигнула?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Мы температуру проверяли — всё по ГОСТу!'], ['p', 'Мур… Ладно, молодцы…']],
+],
+scoldFail: [
+'Мяу! Попались! Это мои вкусняшки!',
+'Фр-р! Ага, поймала с поличным! Отдавайте!',
+'Мяу-мяу! Мои монетки и вкусности не трогать!',
+'Ах вы хитрюги! Придётся вернуть добычу!',
+'Мр-р! У кошки ушки чуткие! Всё забираю назад!',
+],
+zhukFail: [
+'Жу-у! Ой, ноги в руки! Не успели прикрыться!',
+'Жу! План был идеальный, просто дверца скрипнула!',
+'Тсс-ой! Это не мы, это тень от кактуса… не сработало!',
+'Жу-жу! Кошачий радар сегодня на максимуме!',
+'Ой-ой! Я ключи перепутал! Бежим скорее!',
+'Жу! Мы просто хотели посчитать йогурты…',
+],
 home: [['f', 'Жу-хи-хи! Удачная вылазка!', 'happy'], ['a', 'Тшш! Это наш шекрет!', 'happy']],
+homeWin: [
+'Жу-хи-хи! Удачная вылазка!',
+'Жу! Чистая работа — даже не мяукнула!',
+'Хи-хи! Вот это стелс-уровень! Ключики звенят от радости!',
+'Жу-жу! Добыча в кармане — мы настоящие профи!',
+'Тихо пришли, тихо ушли! Вот это команда!',
+],
+homeFail: [
+'Жу-у… Зато без шишек убежали!',
+'Жу! В следующий раз точно не спалимся!',
+'Эх, ну и ушки у них чуткие… Но мы ещё отыграемся!',
+'Жу… Ладно, доработаю стелс-план до блеска!',
+],
 empty: [['a', 'Ой… Тут пушто!'], ['f', 'Жу… Кто-то нас опередил!']],
 };
 const GPARTY = {
@@ -5253,15 +5474,87 @@ photo: ['Праздничное фото! Вше в кадр!'], bye: ['Это �
 const OUTINGS = {
 mosq: {
 plan: [['a', 'Жучок! Ешть шекретное дело…'], ['f', 'Жу! Я в деле! А какое?'], ['a', 'Мошкит шпит, а в аптечке — витаминки!'], ['f', 'Жу-хи-хи! Я на шухере!', 'happy']],
+planZhuk: [
+['Жу! Я в деле! А какое?', 'Жу-хи-хи! Удочка готова, я на шухере!'],
+['Тсс… Что там в ванной?', 'Жу! Закинем леску прямо со стороны стиралки!'],
+['Жу-жу! Доктор спит?', 'Тихо, как пузырёк в пене! Работаем!'],
+['Я уже слышу звон защёлки! Что берём?', 'Жу! Витаминки и монетки — идеальная добыча!'],
+['Жу-хи-хи! Снова на разведку в ванную?', 'Стой у стиралки — я подаю сигнал!'],
+],
+lightHints: [
+'Тсс! В ванной горит свет! Выключи верхний свет и бра у зеркала.',
+'Жу! В ванной слишком ярко — Москит сразу нас увидит! Выключи верхний свет и бра!',
+'Тсс… У зеркала бра светит, и сверху лампа! Погаси весь свет в ванной.',
+'К аптечке только в полной темноте! Сначала выключи оба света в ванной!',
+'Жу-жу! Москит спит чутко — выключи и бра, и верхние светильники в ванной!',
+],
 tiptoe: [['a', 'Тшш… На цыпочках…']],
 caught: [['t', 'З-з-з?! Кто шуршит в моей аптечке?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это сквозняк в вентиляции! Жу!'], ['t', 'З-з… Вентиляция… Ну ладно…']],
+excuseWin: [
+[['t', 'З-з-з?! Кто шуршит в моей аптечке?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это сквозняк в вентиляции! Жу!'], ['t', 'З-з… Вентиляция… Ну ладно…']],
+[['t', 'З-з?! Кто трогал мой градусник и защёлку?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу! Это капля из крана щёлкнула! Эхо!'], ['t', 'З-з-з… Надо прокладку поменять…']],
+[['t', 'З-з-з! Мне показалось, кто-то леской махнул?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу-жу! Это полотенце в воздухе качнулось!'], ['t', 'З-з… Наверное, приснилось…']],
+[['t', 'З-з?! Кто ходит возле стиралки в темноте?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Мы зубную пасту искали! По ошибке!'], ['t', 'З-з-з… Гигиена — дело важное, проходите…']],
+[['t', 'З-з-з! В аптечке будто кто-то чихнул?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу! Это уточка пискнула от сырости!'], ['t', 'З-з… Уточка? Ну спи, уточка…']],
+[['t', 'З-з?! Кто-то звякнул о зеркало?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это мы комариный отпугиватель чинили!'], ['t', 'З-з-з! Такой прибор нам не нужен! Брысь…']],
+],
+scoldFail: [
+'З-з-з! Попались! Верните монеты!',
+'З-з! Леска на аптечке?! А ну сдавайтесь!',
+'З-з-з! Без рецепта витаминки не выдаю! Возвращайте!',
+'Ага! Докторский слух не проведёшь! Отдавайте добычу!',
+'З-з-з! Нарушение режима тишины! Штраф на месте!',
+],
 home: [['f', 'Жу-хи-хи! Удачная вылазка!', 'happy'], ['a', 'Тшш! Это наш шекрет!', 'happy']],
+homeWin: [
+'Жу-хи-хи! Удачная вылазка! Доктор даже не проснулся!',
+'Жу! Прямо снайперский заброс удочкой!',
+'Хи-хи! Бодрости и монеток набрали с запасом!',
+'Жу-жу! Вот как надо со стороны стиралки заходить!',
+'Чисто, тихо и без единого укуса! Супер!',
+],
 },
 monty: {
 plan: [['a', 'Жучок! Ешть шекретное дело…'], ['f', 'Жу! Я в деле! А какое?'], ['a', 'Монти дремлет, а в норке — шпрятан клад!'], ['f', 'Жу-хи-хи! Я на шухере!', 'happy']],
+planZhuk: [
+['Жу! Я в деле! А какое?', 'Жу-хи-хи! Копаем мягко, я на шухере!'],
+['Тсс… На балкон идём?', 'Жу! Как только захрапит — работаем лапками!'],
+['Жу-жу! Монти спит в своей землянке?', 'Тишина — наш козырь! Я слежу за очками!'],
+['Ого! Клад под пальмой! Что тащим?', 'Жу! И монетки, и заначку! Погнали!'],
+['Жу-хи-хи! Старик Монти даже не чихнёт!', 'Держи равновесие у ящика — я командую!'],
+],
+lightHints: [
+'Тсс! На балконе горит фонарь! Сначала выключи его.',
+'Жу! Фонарь на балконе светит прямо на норку — Монти нас заметит! Погаси фонарь!',
+'Жу-тсс! Под включённым фонарём копать нельзя — сначала выключи фонарь на балконе!',
+'Эй, ну какой стелс под фонарём?! Нажми на фонарь на балконе, чтобы выключить!',
+'Жу-жу! Без темноты на балкон ни шагу — выключи фонарь сначала!',
+],
 tiptoe: [['a', 'Тшш… На цыпочках…']],
 caught: [['t', 'Бу-бу?! Кто роется в моей норке?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это корешки хрустят! Жу!'], ['t', 'Бу-бу… Корешки… Ну ладно…']],
+excuseWin: [
+[['t', 'Бу-бу?! Кто роется в моей норке?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это корешки хрустят! Жу!'], ['t', 'Бу-бу… Корешки… Ну ладно…']],
+[['t', 'Бу-бу?! Кто там песочек пересыпает?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу! Это червячок утреннюю зарядку делает!'], ['t', 'Бу-бу… Спортивный червяк… Ладно…']],
+[['t', 'Бу?! Земля дрожит! Землетрясение?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу-жу! Это банан с пальмы сам шлёпнулся!'], ['t', 'Бу-бу… Тяжёлый банан… Бывает…']],
+[['t', 'Бу-бу! Кто там щёлкает у моей заначки?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Мы просто пальму проверяли, не сухо ли ей!'], ['t', 'Бу-бу… Полили и ладно… Я дальше спать…']],
+[['t', 'Бу?! Кто там топает по деревяшке?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу! Это ветерок с города доски колышет!'], ['t', 'Бу-бу… Ветрено нонче на балконе…']],
+[['t', 'Бу-бу?! Что за тень у ящика?!'], ['a', 'Мы… прошто мимо проходили!'], ['f', 'Жу… Это гномик оступился! Мы его поймали!'], ['t', 'Бу-бу… Ох уж этот гномик… Спасибо…']],
+],
+scoldFail: [
+'Бу-бу! Попались! Это моя заначка!',
+'Ага! Вибрацию я за версту чую! Отдавайте монетки!',
+'Бу-бу-бу! У старого крота всё посчитано! Верните сюда!',
+'Фр-р! Вы мне всю норку расшатали! Штраф на месте!',
+'Бу-бу! Без спросу копать в моём ящике запрещено!',
+],
 home: [['f', 'Жу-хи-хи! Удачная вылазка!', 'happy'], ['a', 'Тшш! Это наш шекрет!', 'happy']],
+homeWin: [
+'Жу-хи-хи! Удачная вылазка! Старик прохрапел всё на свете!',
+'Жу! Мы даже песчинки лишней не уронили!',
+'Хи-хи! Вот это тихая раскопка — сундук и монеты наши!',
+'Жу-жу! Попали прямо в ритм храпа! Гении!',
+'Жу! Ни один корень не пострадал — только кошелёк потолстел!',
+],
 },
 };
 const GAG_NAMES = { pigeon: 'Голубь', bed: 'Кровать', curtains: 'Шторы', nightlight: 'Ночник', window: 'Окно', knob: 'Ручка батареи', valve: 'Вентиль', valveR: 'Правый вентиль', radiator: 'Батарея', poster: 'Постер', rug: 'Ковёр', garland: 'Гирлянда',
@@ -9280,7 +9573,7 @@ const w = modal(`<h2>Настройки</h2>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 107 · Стирка в реальном времени, вылазки в темноте, плавный цикл суток и анимации</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 108 · Точный свет, фикс стиралки, мочалка-драг, вылазки и анимации</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -10263,10 +10556,46 @@ const CALL = { pusya: [['Пуся, как я рад!'], ['Привет, Пуся
 let greetNow = false;
 const HEIST_CD = 40 * 60e3, LOOT = ['icecream', 'cake', 'pancake', 'watermelon', 'apple', 'banana'], HL = DATA.HEIST;
 const HEIST_SPEC = {
-pusya: { coins: 10, energy: 0, fun: 15, room: 'kitchen', title: 'Холодильник Пуси', pickFood: (s) => { const ok = LOOT.filter((k) => { const Fo = DATA.FOODS[k]; return Fo && (Fo.lvl || 0) <= s.lvl && (Fo.age || 0) <= s.grow.stage && (!GAME.ageDef().babble || Fo.kg < 0.3); }); return ok.length ? pick(ok) : 'banana'; } },
-mosq: { coins: 8, energy: 15, fun: 15, room: 'bath', title: 'Аптечка Москита', pickFood: () => GAME.ageOK(DATA.FOODS.watermelon) ? 'watermelon' : 'apple' },
-monty: { coins: 15, energy: 0, fun: 15, room: 'balcony', title: 'Норка Монти', pickFood: () => GAME.ageOK(DATA.FOODS.porridge) ? 'porridge' : 'banana' },
+pusya: {
+coinsByLvl: [6, 8, 10, 12, 15, 18],
+fun: 15, room: 'kitchen', title: 'Холодильник Пуси',
+pickFood: (s) => { const ok = LOOT.filter((k) => { const Fo = DATA.FOODS[k]; return Fo && (Fo.lvl || 0) <= s.lvl && (Fo.age || 0) <= s.grow.stage && (!GAME.ageDef().babble || Fo.kg < 0.3); }); return ok.length ? pick(ok) : 'banana'; },
+},
+mosq: {
+coinsByLvl: [5, 7, 9, 11, 14, 17],
+energyByLvl: [15, 16, 17, 18, 19, 20],
+fun: 15, room: 'bath', title: 'Аптечка Москита',
+pickFood: () => GAME.ageOK(DATA.FOODS.watermelon) ? 'watermelon' : 'apple',
+},
+monty: {
+coinsByLvl: [8, 11, 14, 17, 21, 25],
+fun: 15, room: 'balcony', title: 'Норка Монти',
+pickFood: () => GAME.ageOK(DATA.FOODS.porridge) ? 'porridge' : 'banana',
+},
 };
+const heistCoins = (target, lvl) => {
+const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
+const lv = Math.max(1, Math.min(6, Math.round(Number(lvl !== undefined ? lvl : GAME.heistLevel(target)) || 1)));
+return sp.coinsByLvl[lv - 1];
+};
+const heistEnergy = (target, lvl) => {
+const sp = HEIST_SPEC[target];
+if (!sp || !sp.energyByLvl) return sp ? (sp.energy || 0) : 0;
+const lv = Math.max(1, Math.min(6, Math.round(Number(lvl !== undefined ? lvl : GAME.heistLevel(target)) || 1)));
+return sp.energyByLvl[lv - 1];
+};
+const bagUsed = {};
+function pickBag(key, arr) {
+if (!arr || !arr.length) return '';
+if (arr.length === 1) return arr[0];
+let bag = bagUsed[key];
+if (!bag || !bag.length) {
+bag = arr.map((_, i) => i);
+for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+bagUsed[key] = bag;
+}
+return arr[bag.pop()];
+}
 let heist = null, hGame = null, offerUntil = 0, offerT = 0;
 const heistLeft = () => Math.max(0, (S().friends.heistAt || 0) + HEIST_CD - Date.now());
 const heistInteractive = () => !!hGame;
@@ -10430,19 +10759,21 @@ syncHeistHud();
 function heistLightCheck(target) {
 if (target === 'pusya') {
 if (HOME.lightOn && HOME.lightOn('kitchen')) {
-return { ok: false, hint: 'Тсс! На кухне горит свет! Сначала выключи свет на кухне.' };
+return { ok: false, hint: pickBag('hint_pusya', HL.lightHints || ['Тсс! На кухне горит свет! Сначала выключи свет на кухне.']) };
 }
 return { ok: true };
 }
 if (target === 'mosq') {
 if (HOME.lightMode && HOME.lightMode('bath') !== 'dark') {
-return { ok: false, hint: 'Тсс! В ванной горит свет! Выключи верхний свет и бра у зеркала.' };
+const mh = (OL.mosq && OL.mosq.lightHints) || ['Тсс! В ванной горит свет! Выключи верхний свет и бра у зеркала.'];
+return { ok: false, hint: pickBag('hint_mosq', mh) };
 }
 return { ok: true };
 }
 if (target === 'monty') {
 if (HOME.balLanternOn && HOME.balLanternOn()) {
-return { ok: false, hint: 'Тсс! На балконе горит фонарь! Сначала выключи его.' };
+const oh = (OL.monty && OL.monty.lightHints) || ['Тсс! На балконе горит фонарь! Сначала выключи его.'];
+return { ok: false, hint: pickBag('hint_monty', oh) };
 }
 return { ok: true };
 }
@@ -10451,24 +10782,27 @@ return { ok: true };
 function applyHeistOutcome(target, tf, isWin, lootFood, tlFn, isPusya) {
 const s = S(), sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
 const prevLvl = GAME.heistLevel(target);
+const coins = heistCoins(target, prevLvl);
+const enGain = heistEnergy(target, prevLvl);
 if (isWin && lootFood) {
 const nextLvl = GAME.setHeistLevel(target, Math.min(6, prevLvl + 1));
 const n = s.inv[lootFood] = (s.inv[lootFood] || 0) + 1;
 GAME.emit('inv');
-GAME.addCoins(sp.coins, 'heist_' + target);
-if (sp.energy) GAME.stat('energy', sp.energy);
+GAME.addCoins(coins, 'heist_' + target);
+if (enGain) GAME.stat('energy', enGain);
+const enTxt = enGain ? ` и +${enGain} бодрости` : '';
 const msg = isPusya
-? `Добыча у Пуси: +${sp.coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+? `Добыча у Пуси: +${coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
 : target === 'mosq'
-? `Добыча у Москита: +${sp.coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
-: `Добыча у Монти: +${sp.coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
+? `Добыча у Москита: +${coins} монет${enTxt} · ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+: `Добыча у Монти: +${coins} монет и ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
 UI.toast(msg, isPusya ? UI.F(lootFood) : UI.I('coin'), 'gold', 4000);
 ALBUM.moment(isPusya ? 'heist' : 'heist_' + target, { title: isPusya ? 'Удачная вылазка' : target === 'mosq' ? 'Вылазка к Москиту' : 'Вылазка к Монти', cap: s.name + ' и Жучок', delay: 0.3, room: sp.room });
 GAME.save(true);
 return true;
 }
 const nextLvl = GAME.setHeistLevel(target, Math.max(1, prevLvl - 1));
-const pen = GAME.applyHeistPenalty(sp.coins, lootFood || (heist && heist.targetFood));
+const pen = GAME.applyHeistPenalty(coins, lootFood || (heist && heist.targetFood));
 const targetDrop = GAME.friendPenalty ? GAME.friendPenalty(target, 15) : 0;
 const zhukDrop = GAME.friendPenalty ? GAME.friendPenalty('zhuk', 2) : 0;
 if (typeof UI !== 'undefined' && UI.coinLoss) UI.coinLoss();
@@ -10494,25 +10828,40 @@ for (let i = 0; i < 4; i++) {
 HOME.fx.spawn('crumb', sx + rnd(-6, 6), sy + 6, { c: '#ffd23a', sz: 2, vx: dx * 1.7 + rnd(-16, 16), vy: dy * 1.7 - 48 + rnd(-14, 14), g: 160, life: 0.6 });
 }
 }
+function zhukLightSay(hint) {
+if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
+const z = F.zhuk;
+hop(z, 60); squishF(z, 1.12, 0.88);
+z.pose = 'talk'; z.poseUntil = t + 2.6;
+z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; z.lookUntil = t + 3;
+fsay('zhuk', hint, 'warn');
+}
+function buildPlanLines(basePlan, zhukPairs, key, mapFn) {
+if (!zhukPairs || !zhukPairs.length) return basePlan.map(mapFn);
+const pair = pickBag(key, zhukPairs);
+return basePlan.map((l, idx) => mapFn(idx === 1 ? ['f', pair[0]] : idx === 3 ? ['f', pair[1], 'happy'] : l));
+}
 function startHeist(src) {
-if (!heistOK() || HOME.room !== HOMES.zhuk.room || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
+if (!heistOK() || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
 if (HOME.stopTravel) HOME.stopTravel();
 const lchk = heistLightCheck('pusya');
 if (!lchk.ok) {
 AUDIO.play('nope');
-if (HOME.room === HOMES.zhuk.room) fsay('zhuk', lchk.hint, 'warn');
-UI.toast(lchk.hint, UI.I('moon'), '', 3800);
+zhukLightSay(lchk.hint);
 return false;
 }
+if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
 const z = F.zhuk, p = F.pusya, s = S(); offerUntil = 0; heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
 const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
 const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
 const loot = () => HEIST_SPEC.pusya.pickFood(s);
-run('zhuk', [...(src === 'offer' ? HL.yes : HL.plan).map(hline),
+const planSeq = src === 'offer' ? HL.yes.map(hline) : buildPlanLines(HL.plan, HL.planZhuk, 'plan_pusya', hline);
+const tipSeq = [...HL.tiptoe.map(hline), ['f', pickBag('tip_pusya', HL.tiptoeZhuk), 'idle', 'zhuk']];
+run('zhuk', [...planSeq,
 () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
 () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
 () => { heist.ph = 'sneak'; p.nap = true; return go('kitchen', 118, 252, 'at')(); }, waitFor(() => heist && heist.at, 45),
-() => HOME.room === 'kitchen' && heist.at ? 0.1 : stop(), ...HL.tiptoe.map(hline),
+() => HOME.room === 'kitchen' && heist.at ? 0.1 : stop(), ...tipSeq,
 () => { heist.ph = 'fridge'; HOME.squish(0.90, 1.13); if (!HOME.fridgeSnack(loot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; },
 waitFor(() => HOME.trip && HOME.trip.kind === 'fridge' && HOME.trip.ph === 'do', 10),
 () => { if (heist && HOME.trip && HOME.trip.kind === 'fridge') beginHeistGame('pusya'); return 0.1; },
@@ -10540,9 +10889,12 @@ AUDIO.play(SND.pusya);
 if (!heist.won) {
 snatchBackVfx(p, heist.targetFood);
 applyHeistOutcome('pusya', p, false, heist.got, hline, true);
-scene.q.unshift(hline(['p', 'Мяу! Попались! Это мои вкусняшки!']), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(p, HOMES.pusya.x, HOMES.pusya.y, 70, 0); p.nap = false; return 0.55; });
+const scold = pickBag('scold_pusya', HL.scoldFail || ['Мяу! Попались! Это мои вкусняшки!']);
+const zfail = pickBag('zfail_pusya', HL.zhukFail || ['Жу-у! Ой, ноги в руки!']);
+scene.q.unshift(hline(['p', scold]), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['f', zfail, 'idle', 'zhuk'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(p, HOMES.pusya.x, HOMES.pusya.y, 70, 0); p.nap = false; return 0.55; });
 } else {
-scene.q.unshift(hline(HL.caught[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...HL.caught.slice(1).map(hline), () => { p.nap = true; return 0.6; });
+const ex = pickBag('ex_pusya', HL.excuseWin || [HL.caught]);
+scene.q.unshift(hline(ex[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...ex.slice(1).map(hline), () => { p.nap = true; return 0.6; });
 }
 return 0.2;
 },
@@ -10550,10 +10902,12 @@ return 0.2;
 () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
 () => {
 if (heist && heist.won && HOME.room === 'hall') {
-scene.q.unshift(...HL.home.map(hline));
+const wline = pickBag('win_pusya', HL.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
+scene.q.unshift(['f', wline, 'happy', 'zhuk'], HL.home[1]);
 heist.ph = 'done'; GAME.stat('fun', 15); GAME.friendChat('zhuk'); s.stats.heists = (s.stats.heists || 0) + 1; gain('+15', 'fun'); GAME.save(true);
 } else if (heist && !heist.won && HOME.room === 'hall') {
-heist.ph = 'done'; scene.q.unshift(['a', 'Ладно, потом помиримшя.', 'sad']);
+const fline = pickBag('fail_home', HL.homeFail || ['Жу-у… Зато без шишек убежали!']);
+heist.ph = 'done'; scene.q.unshift(['f', fline, 'idle', 'zhuk'], ['a', 'Ладно, потом помиримшя.', 'sad']);
 }
 return 0.1;
 },
@@ -10587,8 +10941,7 @@ if (HOME.stopTravel) HOME.stopTravel();
 const lchk = heistLightCheck(target);
 if (!lchk.ok) {
 AUDIO.play('nope');
-if (HOME.room === HOMES.zhuk.room) fsay('zhuk', lchk.hint, 'warn');
-UI.toast(lchk.hint, UI.I('moon'), '', 3800);
+zhukLightSay(lchk.hint);
 return false;
 }
 if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
@@ -10599,18 +10952,21 @@ heist = { target, ph: 'plan', src: src || 'card', won: false, got: null, targetF
 s.friends[isMosq ? 'mosqOutAt' : 'montyOutAt'] = Date.now();
 GAME.save(true);
 const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
-const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
+const go = (r, x, y, flag, dash, opts) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; }, opts)) return stop(); return 0.3; };
 const tgtRoom = isMosq ? 'bath' : 'balcony';
-const tgtAt = isMosq ? [68, 258] : [96, 286];
+const tgtAt = isMosq ? [86, 260] : [102, 286];
+const enterOpts = isMosq ? { enterSide: 'right' } : undefined;
 const pickLoot = () => HEIST_SPEC[target].pickFood(s);
 const tl = tline(target);
+const planSeq = buildPlanLines(D.plan, D.planZhuk, 'plan_' + target, tl);
+const tipSeq = [...D.tiptoe.map(tl), ['f', pickBag('tip_' + target, HL.tiptoeZhuk), 'idle', 'zhuk']];
 run('zhuk', [
-...D.plan.map(tl),
+...planSeq,
 () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
 () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
-() => { heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at')(); }, waitFor(() => heist && heist.at, 45),
+() => { heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at', false, enterOpts)(); }, waitFor(() => heist && heist.at, 45),
 () => HOME.room === tgtRoom && heist && heist.at ? 0.1 : stop(),
-...D.tiptoe.map(tl),
+...tipSeq,
 () => { heist.ph = isMosq ? 'aid' : 'burrow'; HOME.squish(0.90, 1.13); if (!HOME.heistRaid(target, pickLoot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; },
 waitFor(() => HOME.trip && HOME.trip.ph === 'do' && (HOME.trip.kind === 'heistAid' || HOME.trip.kind === 'heistBurrow'), 12),
 () => { if (heist && HOME.trip) beginHeistGame(target); return 0.1; },
@@ -10639,9 +10995,12 @@ AUDIO.play(SND[target] || 'pop');
 if (!heist.won) {
 snatchBackVfx(tf, heist.targetFood);
 applyHeistOutcome(target, tf, false, heist.got, tl, false);
-scene.q.unshift(tl(['t', isMosq ? 'З-з-з! Попались! Верните монеты!' : 'Бу-бу! Попались! Это моя заначка!']), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(tf, HOMES[target].x, HOMES[target].y, 70, 0); tf.nap = false; return 0.55; });
+const scold = pickBag('scold_' + target, D.scoldFail || [isMosq ? 'З-з-з! Попались! Верните монеты!' : 'Бу-бу! Попались! Это моя заначка!']);
+const zfail = pickBag('zfail_' + target, HL.zhukFail || ['Жу-у! Ой, ноги в руки!']);
+scene.q.unshift(tl(['t', scold]), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['f', zfail, 'idle', 'zhuk'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(tf, HOMES[target].x, HOMES[target].y, 70, 0); tf.nap = false; return 0.55; });
 } else {
-scene.q.unshift(tl(D.caught[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...D.caught.slice(1).map(tl), () => { tf.nap = true; return 0.6; });
+const ex = pickBag('ex_' + target, D.excuseWin || [D.caught]);
+scene.q.unshift(tl(ex[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...ex.slice(1).map(tl), () => { tf.nap = true; return 0.6; });
 }
 return 0.2;
 },
@@ -10649,10 +11008,12 @@ return 0.2;
 () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
 () => {
 if (heist && heist.won && HOME.room === 'hall') {
-scene.q.unshift(...D.home.map(tl));
+const wline = pickBag('win_' + target, D.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
+scene.q.unshift(['f', wline, 'happy', 'zhuk'], D.home[1]);
 heist.ph = 'done'; GAME.stat('fun', 15); GAME.friendChat('zhuk'); s.stats.heists = (s.stats.heists || 0) + 1; gain('+15', 'fun'); GAME.save(true);
 } else if (heist && !heist.won && HOME.room === 'hall') {
-heist.ph = 'done'; scene.q.unshift(['a', 'Ладно, потом помиримшя.', 'sad']);
+const fline = pickBag('fail_home', HL.homeFail || ['Жу-у… Зато без шишек убежали!']);
+heist.ph = 'done'; scene.q.unshift(['f', fline, 'idle', 'zhuk'], ['a', 'Ладно, потом помиримшя.', 'sad']);
 }
 return 0.1;
 },
@@ -10664,6 +11025,7 @@ const startMontyOuting = () => startHeistTarget('monty', 'card');
 function openOutings() {
 const hl = heistLeft(), ml = mosqOutLeft(), mol = montyOutLeft();
 const row = (id, title, desc, icon, left, ok, btnId) => {
+const lv = GAME.heistLevel(id), curC = heistCoins(id, lv), maxC = heistCoins(id, 6);
 const lchk = heistLightCheck(id);
 const lTxt = lchk.ok ? '<span style="color:#2b7a3d">Темно — можно идти!</span>' : '<span style="color:#b8402a">Свет включён — выключи сначала</span>';
 return `
@@ -10671,8 +11033,8 @@ return `
         <img class="mb-p" src="${FART.portrait(id)}" alt="">
         <div class="mb-tx" style="flex:1;min-width:0">
           <b>${title}</b>
-          <div style="opacity:.82;font-size:0.9em">${desc}</div>
-          <div style="opacity:.78;font-size:0.84em;color:#8a4f24">Осторожность: ур. ${GAME.heistLevel(id)} · ${lTxt}</div>
+          <div style="opacity:.82;font-size:0.9em">${desc} · <b>±${curC} монет</b> <span style="opacity:.72">(до ±${maxC})</span></div>
+          <div style="opacity:.78;font-size:0.84em;color:#8a4f24">Осторожность: ур. ${lv}/6 · ${lTxt}</div>
           <div style="opacity:.65;font-size:0.84em">${left > 0 ? 'Через ' + spLeftTxt(left) : 'Готовы идти!'}</div>
         </div>
         <button class="btn sm ${left > 0 || !ok ? 'w' : 'g'}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${UI.im(icon)}Пойти!</button>
@@ -10680,13 +11042,13 @@ return `
 };
 const w = UI.modal(`<h2>Вылазки с Жучком</h2>
       <div class="mbook" style="display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
-        ${row('pusya', 'К Пусе на кухню', 'Держи кнопку и замри, когда Пуся смотрит (±10 монет и вкусняшка)', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
-        ${row('mosq', 'К Москиту в ванную', 'Подцепи аптечку удочкой и тяни плавно (±8 монет, +15 энергии)', UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
-        ${row('monty', 'К кроту Монти на балкон', 'Копай тихо в такт храпу Монти (±15 монет и кашка)', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
+        ${row('pusya', 'К Пусе на кухню', 'Держи кнопку и замри, когда Пуся смотрит (вкусняшка)', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
+        ${row('mosq', 'К Москиту в ванную', `Подцепи аптечку удочкой и тяни плавно (+${heistEnergy('mosq', GAME.heistLevel('mosq'))} бодрости)`, UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
+        ${row('monty', 'К кроту Монти на балкон', 'Копай тихо в такт храпу Монти (кашка)', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
       </div>
       <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
 const bind = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = () => { AUDIO.play('click'); UI.closeModal(w); fn(); }; };
-bind('#out-zhuk', () => { if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true); startHeist('card'); });
+bind('#out-zhuk', () => startHeist('card'));
 bind('#out-mosq', () => startMosqOuting());
 bind('#out-monty', () => startMontyOuting());
 return w;
@@ -10729,7 +11091,7 @@ return true;
 const HERO_PHOTO = [90, 278];
 const PHOTO_SLOTS = {
 default: { monty: [28, 258, 258], zhuk: [58, 262, 262], pusya: [150, 260, 260], mosq: [130, 178, 256] },
-balcony: { monty: [48, 256, 256], zhuk: [124, 262, 262], pusya: [152, 260, 260], mosq: [134, 178, 256] },
+balcony: { monty: [48, 256, 256], zhuk: [124, 288, 288], pusya: [152, 288, 288], mosq: [134, 178, 256] },
 };
 function photoSlot(id, r) {
 const table = PHOTO_SLOTS[r] || PHOTO_SLOTS.default;
@@ -11321,7 +11683,7 @@ return `<div class="mb-row notch"><img class="mb-p" src="${FART.portrait(e.id)}"
 return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
 }
-return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistLightCheck, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
+return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistLightCheck, heistCoins, heistEnergy, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
 _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: stagePhoto, _photoReady: photoReady, CALL, _reset: () => { party = null; guest = null; heist = null; hGame = null; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();
 'use strict';
@@ -11340,28 +11702,49 @@ const fxs = (...a) => HOME.fx.spawn(...a);
 const ag = () => GAME.ageDef().s;
 let t = 0, last = null, nHit = 0, timers = [], force = {};
 const later = (d, fn) => timers.push({ at: t + d, fn });
-const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, commodeCand: false, commodeClock: 0, whitebox: 0, clock: -1, gondola: -1, chair: 0,
+const V = { win: { zal: 0, balcony: 0 }, winH: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, commodeCand: false, commodeClock: 0, whitebox: 0, clock: -1, gondola: -1, chair: 0,
 wash: null, sinkWash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
 curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, fmouse: -1, vac: { x: 126, y: 234, on: false, t: 0 },
-knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, w: 0, n: 0, nT: 0, puff: 0 } };
+rad: { vib: 0, v: 0 }, bandaid: null,
+knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, bounces: 0, w: 0, n: 0, nT: 0, puff: 0 } };
 const anim = {};
 const play = (id, dur) => { anim[id] = { t: 0, dur }; };
 const ak = (id) => (anim[id] ? Math.min(1, anim[id].t / anim[id].dur) : -1);
+const overshoot = (u) => { const c = Math.max(0, Math.min(1, u)), e = 1 - Math.pow(1 - c, 3); return e + Math.sin(c * Math.PI) * 0.14 * (1 - c); };
 function knobTap() {
 const k = V.knob; if (k.st !== 'on' && k.st !== 'wobble') return;
-k.n++; k.nT = 4; k.w = 0.45; k.st = 'wobble';
-if (k.n >= 7) { Object.assign(k, { st: 'fall', x: 112, y: 163, vx: 24, vy: -70, n: 0, w: 0, puff: 0.6 }); sfx('clatter'); later(0.55, () => { if (!zzz()) { HOME.face('wide', 'o', 1.3); line('g_knob'); } }); }
+k.n++; k.nT = 4; k.w = 0.45; k.st = 'wobble'; V.rad.v += 18;
+if (k.n >= 7) { Object.assign(k, { st: 'fall', x: 112, y: 163, vx: 26, vy: -82, rot: 0, vrot: 15, bounces: 0, n: 0, w: 0, puff: 0.6 }); sfx('clatter'); later(0.55, () => { if (!zzz()) { HOME.face('wide', 'o', 1.3); line('g_knob'); } }); }
 }
 function knobTick(dt) {
+let rem = dt;
+while (rem > 1e-5) {
+const h = Math.min(1 / 60, rem); rem -= h;
+V.rad.v += (-420 * V.rad.vib - 18 * V.rad.v) * h;
+V.rad.vib += V.rad.v * h;
+}
 const k = V.knob;
 if (k.st === 'wobble') { k.w -= dt; if (k.w <= 0) k.st = 'on'; }
 if (k.nT > 0) { k.nT -= dt; if (k.nT <= 0) k.n = 0; }
-if (k.st === 'fall') { k.vy += 460 * dt; k.x += k.vx * dt; k.y += k.vy * dt; if (k.y >= 236) { k.y = 236; if (k.vy > 70) { k.vy = -k.vy * 0.38; k.vx *= 0.55; sfx('tink'); } else { k.st = 'floor'; k.vx = 0; k.vy = 0; } } }
+if (k.st === 'fall') {
+k.vy += 480 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.rot += k.vrot * dt;
+if (k.y >= 236) {
+k.y = 236;
+if (Math.abs(k.vy) > 48 || k.bounces < 2) {
+for (let i = 0; i < 3; i++) fxs('puff', k.x + 2 + rnd(-2, 2), 237, { vx: rnd(-16, 16), vy: rnd(-14, -4), r0: 1, r1: 2.5, c: '#e8e0d4', life: 0.45, alpha: 0.5 });
+k.vy = -Math.max(26, Math.abs(k.vy) * 0.44); k.vx *= 0.62; k.vrot *= 0.58; k.bounces++;
+if (Math.abs(k.vy) > 22) sfx('tink');
+} else { k.st = 'floor'; k.vx = 0; k.vy = 0; k.vrot = 0; k.rot = 0; }
+}
+}
 if (k.st !== 'on' && k.st !== 'wobble' && k.st !== 'fix' && here('zal') && V.curtain < 0.5) { k.puff -= dt; if (k.puff <= 0) { k.puff = 1.3; fxs('puff', 114, 161, { vx: 5, vy: -16, r0: 1, r1: 4, c: '#f4f2ee', life: 0.9 }); } }
 }
 const knobPick = () => { V.knob.st = 'held'; sfx('pop'); };
-const knobFix = () => { V.knob.st = 'on'; V.knob.n = 0; sfx('screw'); later(0.35, () => line('g_knobFix', 'happy')); };
-const WIN = { zal: { want: 0, _t: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false }, balcony: { want: 0, _t: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false } };
+const knobFix = () => { V.knob.st = 'on'; V.knob.n = 0; V.knob.rot = 0; V.knob.vrot = 0; sfx('screw'); later(0.35, () => line('g_knobFix', 'happy')); };
+const WIN = {
+zal: { want: 0, _t: 0, pos: 0, vel: 0, h: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false },
+balcony: { want: 0, _t: 0, pos: 0, vel: 0, h: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false },
+};
 let pig = null;
 function winSeason() {
 const sc = typeof SEASONS !== 'undefined' ? SEASONS.cur() : null;
@@ -11377,8 +11760,14 @@ return 'autumn';
 }
 function winTap(r) {
 const w = WIN[r]; w.want = w.want ? 0 : 1; sfx('window');
-if (w.want) { Object.assign(w, { cold: 0, gustT: 1.4, sndT: 0.5, pigT: rnd(6, 12), plane: false, said: false }); later(0.55, () => { if (here(r) && !HOME.busy()) line('g_air', 'happy'); }); }
-else if (r === 'zal' && pig && pig.st !== 'off') pigeonOff();
+if (w.want) {
+Object.assign(w, { cold: 0, gustT: 1.4, sndT: 0.5, pigT: rnd(6, 12), plane: false, said: false });
+if (here(r)) {
+const bx = r === 'zal' ? 102 : 90, by = r === 'zal' ? 92 : 76;
+for (let i = 0; i < 4; i++) fxs('puff', bx + rnd(-8, 8), by + rnd(-10, 12), { vx: rnd(-14, 14), vy: rnd(4, 16), r0: 1, r1: 3, c: '#eef8ff', life: 0.7, alpha: 0.45 });
+}
+later(0.55, () => { if (here(r) && !HOME.busy()) line('g_air', 'happy'); });
+} else if (r === 'zal' && pig && pig.st !== 'off') pigeonOff();
 }
 function winClose(r) {
 const w = WIN[r]; if (!w) return;
@@ -11410,8 +11799,19 @@ function pigeonOff() { if (!pig) return; pig.st = 'off'; pig.t = 0; sfx('flap');
 function winTick(dt) {
 for (const r of ['zal', 'balcony']) {
 const w = WIN[r];
-w._t = w.want ? Math.min(1, (w._t || 0) + dt / 0.45) : Math.max(0, (w._t || 0) - dt / 0.35);
-V.win[r] = w._t * w._t * (3 - 2 * w._t);
+w.h = w.want ? Math.min(1, w.h + dt / 0.14) : (w.pos < 0.06 ? Math.max(0, w.h - dt / 0.16) : w.h);
+const target = w.want ? (w.h >= 0.45 ? 1 : 0) : 0;
+const kSp = w.want ? 72 : 86, cSp = w.want ? 13.5 : 15.5;
+let remW = dt;
+while (remW > 1e-5) {
+const hw = Math.min(1 / 60, remW); remW -= hw;
+w.vel += ((target - w.pos) * kSp - w.vel * cSp) * hw;
+w.pos += w.vel * hw;
+}
+if (!w.want && w.pos < 0) { w.pos = 0; if (w.vel < -0.6) w.vel = -w.vel * 0.22; else w.vel = 0; }
+w._t = Math.max(0, Math.min(1, w.pos));
+V.win[r] = w._t;
+V.winH[r] = w.h;
 if (!w.want) continue; w.cold += dt;
 if (here(r) && V.win[r] >= 1) {
 w.sndT -= dt; if (w.sndT <= 0) { w.sndT = 3.1; sfx('street', r); }
@@ -11833,7 +12233,7 @@ p.st = 'open'; p.t = 0; sfx('rustle');
 parcelFinish(p);
 }
 function parcelTick(dt) {
-V.front = frontWant ? Math.min(1, V.front + dt / 0.3) : Math.max(0, V.front - dt / 0.3);
+V.front = frontWant ? Math.min(1, V.front + dt / 0.28) : Math.max(0, V.front - dt / 0.24);
 const p = parcel; if (!p) return; p.t += dt;
 if (p.st === 'in') { const k = Math.min(1, p.t / 0.7), e = 1 - Math.pow(1 - k, 3); p.x = 90 - 42 * e; p.y = 244 + 10 * e - Math.sin(k * Math.PI) * 3; if (k >= 1) { p.st = 'wait'; p.t = 0; p.y = 254; fxs('spark', p.x, p.y - 8, { life: 0.5, vy: -10 }); } }
 else if (p.st === 'done' && p.t > 1.35) parcel = null;
@@ -11866,7 +12266,25 @@ let moth = null, fly = null, plaster = 0;
 function drawMoth(c, P) { if (!moth) return; const a = moth.t * 3.1, out = Math.max(0, moth.t - 5) * 60, x = Math.round(90 + Math.cos(a) * 15 + out), y = Math.round(40 + Math.sin(a * 1.7) * 6 - out * 0.6), w = [0, 1, 2, 1][Math.floor(moth.t * 22) % 4]; P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); P.r(x + 1 + (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); }
 function drawFly(c, P) { if (!fly) return; const a = fly.t * 2.3, x = Math.round(93 + Math.sin(a) * 20 + fly.t * 6), y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6), w = [0, 1, 2, 1][Math.floor(fly.t * 18) % 4]; c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6); P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w - 1, 2, 2, '#ff8ad0'); P.r(x + 1, y + w - 1, 2, 2, '#ffd23a'); c.globalAlpha = 1; }
 function drawFrog(c, P) { const k = ak('frog'); if (k < 0) return; const up = Math.min(1, Math.min(k, 1 - k) * 6), x = 161, cr = k > 0.22 && k < 0.30 ? 1 : 0, y = Math.round(268 - up * 6 + cr); if (up <= 0) return; P.r(x - 4, y, 9, 5 - cr, '#5aae46'); P.r(x - 4, y - 2, 3, 3, '#6cc24a'); P.r(x + 2, y - 2, 3, 3, '#6cc24a'); P.p(x - 3, y - 1, '#1a1a1a'); P.p(x + 3, y - 1, '#1a1a1a'); P.r(x - 2, y + 2 - cr, 5, 1, '#2e6a2a'); if (k > 0.3 && k < 0.6 && Math.floor(k * 20) % 2) P.ell(x, y + 4, 2.2, 1.6, '#f4f0a0'); }
-function drawAid(c, P) { const k = V.aid; if (k <= 0) return; const kp = spots('bath').kit; if (!kp) return; const [x, y] = kp, ek = k * k * (3 - 2 * k), up = Math.round(5 * ek); P.r(x + 2, y + 1, 16, 4, '#6a2a2a'); P.r(x + 3, y + 2, 4, 2, '#f0c8a0'); P.r(x + 8, y + 2, 4, 2, '#f4d8b8'); P.r(x + 13, y + 2, 4, 2, '#f0c8a0'); P.r(x + 1, y + 1 - up, 18, 3, '#e8453c'); P.r(x + 1, y + 1 - up, 18, 1, '#ff7a6a'); P.r(x + 9, y + 1 - up, 2, 3, '#ffffff'); }
+function drawAid(c, P) {
+const k = V.aid;
+if (k > 0) {
+const kp = spots('bath').kit;
+if (kp) {
+const [x, y] = kp, ek = overshoot(Math.min(1, k)), up = Math.round(5 * ek);
+P.r(x + 2, y + 1, 16, 4, '#6a2a2a'); P.r(x + 3, y + 2, 4, 2, '#f0c8a0'); P.r(x + 8, y + 2, 4, 2, '#f4d8b8'); P.r(x + 13, y + 2, 4, 2, '#f0c8a0');
+P.r(x + 1, y + 1 - up, 18, 3, '#e8453c'); P.r(x + 1, y + 1 - up, 18, 1, '#ff7a6a'); P.r(x + 9, y + 1 - up, 2, 3, '#ffffff');
+}
+}
+if (V.bandaid && HOME.mk && HOME.mk.sp) {
+const b = V.bandaid, u = Math.min(1, b.t / b.dur), mk = HOME.mk, sp = mk.sp, s = ag();
+const tx = Math.round(mk.x - 10 * s), ty = Math.round(mk.y + mk.jy + sp.head.y - 2 * s);
+const bx = Math.round(b.x0 + (tx - b.x0) * u), by = Math.round(b.y0 + (ty - b.y0) * u - Math.sin(u * Math.PI) * 24);
+const rot = Math.floor(u * 4) & 1;
+P.r(bx - (rot ? 1 : 3), by - (rot ? 3 : 1), rot ? 2 : 6, rot ? 6 : 2, '#f0c8a0');
+P.p(bx, by, '#d8a07a');
+}
+}
 function drawPlaster(c, P) { if (plaster <= 0 || HOME.room === undefined) return; const mk = HOME.mk, sp = mk.sp; if (!sp || S().sleeping) return; const s = ag(), x = Math.round(mk.x - 10 * s), y = Math.round(mk.y + mk.jy + sp.head.y - 2 * s); c.globalAlpha = Math.min(1, plaster / 0.5); for (let i = -3; i <= 3; i++) { P.p(x + i, y + i, '#f0c8a0'); P.p(x + i + 1, y + i, '#e8b890'); P.p(x + i, y - i, '#f0c8a0'); P.p(x + i + 1, y - i, '#e8b890'); } P.p(x, y, '#d8a07a'); c.globalAlpha = 1; }
 function drawStars(c, P) {
 const a = anim.stars; if (!a) return; const e = Math.max(0, Math.min(1, a.t / 0.25, (a.dur - a.t) / 0.8)), cx = 96, cy = 120, ph = ROOMS.phase(), dark = !S().light || ph === 'night';
@@ -11962,8 +12380,8 @@ zal: [
 ['knob', (sp) => (V.knob.st === 'floor' ? sp.knobFloor : null), () => { HOME.tripStart('knob'); }],
 ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), () => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); HOME.face('open', 'o', 0.6); } }],
 ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), () => { sfx('valve'); if (HOME.react) HOME.react(88, 160, 'wow'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }],
-['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });
-if (a) later(0.5, () => { sfx('knockAngry'); line('g_angry'); }); else later(0.9, () => { sfx('knockBack'); line('g_neigh'); }); play('knock', 6); }],
+['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); V.rad.v += 42; HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });
+if (a) later(0.5, () => { sfx('knockAngry'); V.rad.v -= 62; line('g_angry'); }); else later(0.9, () => { sfx('knockBack'); V.rad.v -= 52; line('g_neigh'); }); play('knock', 6); }],
 ['rug', (sp) => sp.rug, () => { if (zzz() || (HOME.mk.act && HOME.mk.act.name === 'jig') ) return; const R = ZAL.RUG, cx = R[0] + R[2] / 2, cy = Math.min(272, R[1] + R[3] / 2); HOME.walkTo(cx, cy, () => { if (zzz() || HOME.room !== 'zal') return; sfx('spring'); HOME.act('jig'); }); }],
 ['dreamcatcher', (sp, it) => (it.dreamcatcher ? sp.dreamcatcher : null), (sp) => { sfx('star'); if (ZAL.dreamTap) ZAL.dreamTap(); if (HOME.react) HOME.react(sp.dreamcatcher[0] + 14, sp.dreamcatcher[1] + 24, 'admire'); for (let i = 0; i < 4; i++) fxs('spark', sp.dreamcatcher[0] + 14 + rnd(-7, 7), sp.dreamcatcher[1] + 44 + rnd(-5, 8), { life: 0.7, vy: 8 }); line('g_dreamcatcher', 'happy'); }],
 ['commode_fan', (sp, it) => (it.commode_fan ? sp.commode_fan : null), (sp) => { sfx('whoosh'); sfx('rustle'); if (HOME.react) HOME.react(sp.commode_fan[0] + 6, sp.commode_fan[1] + 8, 'cozy'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_fan[0] + 2, sp.commode_fan[1] + 4 + i * 3, { vx: rnd(-18, -8), vy: rnd(-3, 2), r0: 1, r1: 3, c: '#f4f0e8', life: 0.7, alpha: 0.65 }); line('g_commode_fan', 'happy'); }],
@@ -12003,7 +12421,7 @@ bath: [
 ['sconce', (sp) => sp.sconceL, () => bscTap()], ['sconce', (sp) => sp.sconceR, () => bscTap()],
 ['sink', (sp, it) => (it && it.washer ? [135, 158, 46, 18] : [135, 158, 46, 70]), (sp, it) => sinkTap(sp, it || {})],
 ['rail', (sp) => sp.rail, (sp) => { play('rail', 5); sfx('switch'); sfx('hum'); if (HOME.react) HOME.react(C(sp.rail)[0], C(sp.rail)[1], 'cozy'); later(1.2, () => line('g_warm', 'happy')); }],
-['aid', (sp) => sp.aid, (sp) => { play('aid', 1.4); sfx('rustle'); if (HOME.react) HOME.react(C(sp.aid)[0], C(sp.aid)[1], 'wow'); later(0.5, () => { plaster = 9; sfx('pop'); line('g_aid'); }); }],
+['aid', (sp) => sp.aid, (sp) => { play('aid', 1.4); sfx('rustle'); if (HOME.react) HOME.react(C(sp.aid)[0], C(sp.aid)[1], 'wow'); V.bandaid = { t: 0, dur: 0.48, x0: C(sp.aid)[0], y0: C(sp.aid)[1] }; later(0.5, () => { V.bandaid = null; plaster = 9; sfx('pop'); line('g_aid'); }); }],
 ['cat', (sp) => sp.catrug, (sp) => { play('cat', 1.6); sfx('mew'); if (HOME.react) HOME.react(C(sp.catrug)[0], C(sp.catrug)[1], 'happy'); later(0.5, () => line('g_cat')); }],
 ['bathmat', (sp, it) => (it.bathmat ? sp.bathmat : null), () => { sfx('rustle'); if (!zzz()) { HOME.hop(60); later(0.35, () => HOME.hop(60)); } line('g_feet', 'happy'); }],
 ['fresco', (sp) => sp.fresco, () => { sfx('choir'); if (HOME.react) HOME.react(90, 10, 'admire'); for (let i = 0; i < 8; i++) fxs('spark', rnd(20, 160), rnd(4, 24), { life: rnd(0.6, 1.2), vy: rnd(4, 10) }); later(0.6, () => line('g_angels', 'happy')); }],
@@ -12158,13 +12576,14 @@ if (fly) { fly.t += dt; if (fly.t > 5) fly = null; }
 if (plaster > 0) plaster -= dt;
 { const a = anim.poster; if (a) V.poster = a.want ? Math.min(1, a.t / a.dur) : Math.max(0, 1 - a.t / a.dur); if (a && a.t >= a.dur) { V.poster = a.want ? 1 : 0; } }
 { const a = anim.rack, r = V.rack; if (r.held) { }  else if (a && a.wob) r.a = Math.sin(a.t * 11) * 0.12 * (1 - a.t / a.dur); else if (a && a.down) { r.fall = Math.min(1, a.t / a.dur); r.a = r.fall * r.fall * 1.42; } else if (a && a.up) { r.fall = Math.max(0, 1 - a.t / a.dur); r.a = r.fall * 1.42; if (a.t >= a.dur) { r.fall = 0; r.a = 0; } } else if (r.fall < 0.5) r.a = 0; }
-V.cab = anim.cab ? { i: anim.cab.i, k: Math.min(1, anim.cab.t / 0.25, (anim.cab.dur - anim.cab.t) / 0.25) } : null;
-V.drawer = anim.drawer ? { i: anim.drawer.i, k: Math.min(1, anim.drawer.t / 0.2, (anim.drawer.dur - anim.drawer.t) / 0.2) } : null;
+if (V.bandaid) { V.bandaid.t += dt; if (V.bandaid.t >= V.bandaid.dur) V.bandaid = null; }
+V.cab = anim.cab ? { i: anim.cab.i, k: anim.cab.t < 0.25 ? overshoot(anim.cab.t / 0.25) : Math.max(0, Math.min(1, (anim.cab.dur - anim.cab.t) / 0.25)) } : null;
+V.drawer = anim.drawer ? { i: anim.drawer.i, k: anim.drawer.t < 0.2 ? overshoot(anim.drawer.t / 0.2) : Math.max(0, Math.min(1, (anim.drawer.dur - anim.drawer.t) / 0.2)) } : null;
 V.clock = ak('clock'); V.gondola = ak('gondola'); V.chair = anim.chair ? Math.sin(anim.chair.t * 30) * (1 - anim.chair.t / anim.chair.dur) : 0;
 V.tap = anim.tap ? Math.min(1, anim.tap.t / 0.15, (anim.tap.dur - anim.tap.t) / 0.3) : 0;
 V.rail = anim.rail ? Math.min(1, anim.rail.t / 0.6, (anim.rail.dur - anim.rail.t) / 1) : 0;
-V.aid = anim.aid ? Math.min(1, anim.aid.t / 0.2, (anim.aid.dur - anim.aid.t) / 0.2) : 0;
-V.cat = anim.cat ? 1 : 0; V.wink = anim.wink ? 1 : 0;
+V.aid = anim.aid ? (anim.aid.t < 0.22 ? overshoot(anim.aid.t / 0.22) : Math.max(0, Math.min(1, (anim.aid.dur - anim.aid.t) / 0.22))) : 0;
+V.cat = anim.cat ? Math.min(1, anim.cat.t / anim.cat.dur) : 0; V.wink = anim.wink ? 1 : 0;
 V.ham = anim.ham ? Math.sin(anim.ham.t * 3.4) * (1 - anim.ham.t / anim.ham.dur) : 0;
 V.commodeClock = anim.commodeClock ? 1 : 0;
 V.whitebox = anim.whitebox ? Math.sin(ak('whitebox') * Math.PI) : 0;
@@ -12198,7 +12617,7 @@ function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () =>
 const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))];
 return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
 winClose, winOpen, winTap,
-_reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.whitebox = 0; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
+_reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0, rot: 0, vrot: 0, bounces: 0 }); V.rad = { vib: 0, v: 0 }; V.bandaid = null; for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) Object.assign(WIN[r], { want: 0, _t: 0, pos: 0, vel: 0, h: 0 }); V.win.zal = V.win.balcony = 0; V.winH.zal = V.winH.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.whitebox = 0; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
 curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },
 _force: (o) => Object.assign(force, o), get t() { return t; } };
 })();
@@ -12802,7 +13221,7 @@ if (mode === 'halloween') {
 if (ph === 'evening' || ph === 'night') {
 ctx.globalAlpha = 0.24; P.r(x0, y0, w, h, '#4a2a6a'); ctx.globalAlpha = 1;
 const mx = x0 + w * 0.72, my = y0 + (big ? 14 : 8); P.circ(mx, my, big ? 6 : 4, '#fff2c8'); P.circ(mx + (big ? 2 : 1.5), my - 1, big ? 5 : 3.4, '#8a6aa8');
-const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, wg = Math.floor(tt * 8) % 2;
+const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, wg = Math.sin(tt * 12) > 0 ? 1 : 0;
 P.r(bx - 1, by, 3, 2, '#1a1020'); P.p(bx - 2 - wg, by - wg, '#1a1020'); P.p(bx - 3, by - 1 + wg, '#1a1020'); P.p(bx + 2 + wg, by - wg, '#1a1020'); P.p(bx + 3, by - 1 + wg, '#1a1020');
 }
 for (let k = 0; k < n; k++) { const x = fx(k, 9 + (k % 3) * 5, Math.sin(tt * 1.7 + k) * 4), y = fy(k, 13 + (k % 4) * 4), c = LEAF[k % LEAF.length]; P.r(x, y, 2, 2, c); if (k % 2) P.p(x + 2, y + (Math.floor(tt * 3 + k) % 2), c); }
@@ -12828,7 +13247,7 @@ P.p(sx - 2, sy - 1, '#3a2a10'); P.p(sx + 2, sy - 1, '#3a2a10'); P.hl(sx - 1, sy 
 ctx.globalAlpha = 0.35; for (let k = 0; k < 3; k++) { const y = y0 + h * (0.55 + k * 0.14) + Math.sin(tt * 2 + k) * 1.5; for (let x = x0; x < x0 + w; x += 2) P.p(x, y + Math.round(Math.sin(x * 0.5 + tt * 5 + k) * 1), '#fff6d0'); } ctx.globalAlpha = 1;
 }
 } else if (mode === 'bday') {
-for (let k = 0; k < n; k++) { const x = fx(k, 4 + (k % 3) * 3, Math.sin(tt * 2 + k) * 4), y = fy(k, 16 + (k % 4) * 5), c = CONF[k % CONF.length]; if (Math.floor(tt * 6 + k) % 2) P.r(x, y, 2, 1, c); else P.r(x, y, 1, 2, c); }
+for (let k = 0; k < n; k++) { const x = fx(k, 4 + (k % 3) * 3, Math.sin(tt * 2 + k) * 4), y = fy(k, 16 + (k % 4) * 5), c = CONF[k % CONF.length]; if (Math.sin(tt * 9 + k * 1.4) > 0) P.r(x, y, 2, 1, c); else P.r(x, y, 1, 2, c); }
 }
 ctx.restore();
 }
@@ -12844,14 +13263,14 @@ P.shadow(x, y - 1, 10, 2, 0.25);
 P.map(x - 10, y - 11 - j, PUMP.map((r) => r.replace(/./g, (c) => c + c)), { g: '#4a7a2a', o: '#e8781e', O: '#c05a14', y: glow }, 1);
 P.r(x - 7, y - 9 - j, 3, 1, '#f8a040'); P.r(x - 9, y - 7 - j, 1, 3, '#f8a040');
 if (fl > 0.8) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.1; P.circ(x, y - 6 - j, 11, '#ff9a30'); ctx.restore(); }
-if (V.ghost >= 0) { const k = V.ghost / 1.8, gy = y - 16 - k * 34, gx = x + Math.sin(k * 9) * 4, hem = Math.floor(tt * 10) % 2; ctx.globalAlpha = Math.max(0, 1 - k * 0.9); P.map(Math.round(gx - 5), Math.round(gy - 10), ['..wwwwww..', '.wwwwwwww.', 'wwkwwwkwww', 'wwkwwwkwww', 'wwwwwwwwww', 'wwwwkkwwww', 'wwwwkkwwww', 'wwwwwwwwww', hem ? 'ww.ww.ww.w' : '.ww.ww.ww.', hem ? 'w...w...w.' : '..w...w...'], { w: '#f4f4ff', k: '#2a2040' }, 1); ctx.globalAlpha = 1; }
+if (V.ghost >= 0) { const k = V.ghost / 1.8, gy = y - 16 - k * 34, gx = x + Math.sin(k * 9) * 4, hem = Math.sin(tt * 12) > 0; ctx.globalAlpha = Math.max(0, 1 - k * 0.9); P.map(Math.round(gx - 5), Math.round(gy - 10), ['..wwwwww..', '.wwwwwwww.', 'wwkwwwkwww', 'wwkwwwkwww', 'wwwwwwwwww', 'wwwwkkwwww', 'wwwwkkwwww', 'wwwwwwwwww', hem ? 'ww.ww.ww.w' : '.ww.ww.ww.', hem ? 'w...w...w.' : '..w...w...'], { w: '#f4f4ff', k: '#2a2040' }, 1); ctx.globalAlpha = 1; }
 } else if (id === 'newyear') {
 P.r(x - 4, y - 6, 9, 6, '#c8343a'); P.r(x - 4, y - 6, 9, 1, '#e8545a'); P.r(x - 4, y - 1, 9, 1, '#8a1e24'); P.r(x - 1, y - 8, 3, 2, '#6a3a20');
 for (const [b, top, bot] of [[8, -16, -8], [6, -21, -14], [4, -26, -19]]) for (let yy = top; yy <= bot; yy++) { const k = (yy - top) / (bot - top), hw = Math.round(1 + (b - 1) * k); P.r(x - hw, y + yy, hw * 2 + 1, 1, yy === bot ? '#1f6a30' : '#2e8a3e'); P.p(x - hw, y + yy, '#3fa44e'); P.p(x + hw, y + yy, '#1f6a30'); }
 const starTw = 0.75 + 0.25 * Math.sin(tt * 3.6);
 P.r(x - 1, y - 29, 3, 3, starTw > 0.7 ? '#ffe866' : '#ffd23a'); P.p(x, y - 30, '#fff4a0'); P.p(x - 2, y - 28, '#ffd23a'); P.p(x + 2, y - 28, '#ffd23a');
 const L = [[-5, -9], [3, -11], [-2, -13], [5, -9], [-3, -16], [2, -17], [-1, -20], [1, -23], [-6, -10], [4, -14]], C = ['#ff4a5a', '#ffd23a', '#59c1ff', '#ff8cf0'];
-L.forEach(([dx, dy], i) => { const on = V.lights > 0 ? Math.floor(tt * 14 + i) % 2 : Math.floor(tt * 2 + i * 0.7) % 3 !== 0; if (on) P.p(x + dx, y + dy, C[i % 4]); });
+L.forEach(([dx, dy], i) => { const on = V.lights > 0 ? Math.sin(tt * 16 + i * 1.3) > -0.2 : Math.sin(tt * 3.2 + i * 1.1) > -0.4; if (on) P.p(x + dx, y + dy, C[i % 4]); });
 if (V.lights > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18; P.circ(x, y - 14, 13, '#fff0a0'); ctx.restore(); }
 } else if (id === 'spring') {
 const sw = V.bird >= 0 ? Math.sin(tt * 10) * 1.2 : Math.sin(tt * 1.6) * 0.6;
@@ -12859,7 +13278,7 @@ P.r(x - 5, y - 7, 11, 7, '#c8643a'); P.r(x - 6, y - 8, 13, 2, '#e07a4a'); P.r(x 
 const F = [[-4, -20, '#e84a5a', '#ff7a8a'], [0, -24, '#ff8cc0', '#ffc0dc'], [4, -19, '#ffd23a', '#fff07a']];
 F.forEach(([dx, dy, c, hl], i) => { const fx0 = Math.round(x + dx + sw * (i - 1)); P.line(x + dx * 0.4, y - 8, fx0, y + dy + 4, '#4caf50'); P.r(fx0 - 1, y + dy, 3, 4, c); P.p(fx0 - 2, y + dy, c); P.p(fx0 + 2, y + dy, c); P.p(fx0, y + dy, hl); });
 P.line(x - 2, y - 8, x - 6, y - 13, '#3f9a45'); P.p(x - 5, y - 12, '#4caf50'); P.line(x + 2, y - 8, x + 6, y - 12, '#3f9a45'); P.p(x + 5, y - 11, '#4caf50'); P.p(x - 4, y - 11, '#5cc060'); P.p(x + 4, y - 10, '#5cc060');
-if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, uIn = Math.min(1, k / 0.7), uOut = Math.max(0, (k - 2.6) / 0.6), eIn = 1 - Math.pow(1 - uIn, 2), eOut = uOut * uOut, bx = land ? x + 10 : k <= 0.7 ? x + 52 - 42 * eIn : x + 10 - 44 * eOut, by = land ? y - 3 : k <= 0.7 ? y - 3 - 28 * (1 - eIn) - Math.sin(uIn * Math.PI) * 8 : y - 3 - 34 * eOut - Math.sin(uOut * Math.PI) * 6, hop = land && Math.floor(k * 6) % 3 === 0 ? 1 : 0, wg = !land && Math.floor(k * 14) % 2;
+if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, uIn = Math.min(1, k / 0.7), uOut = Math.max(0, (k - 2.6) / 0.6), eIn = 1 - Math.pow(1 - uIn, 2), eOut = uOut * uOut, bx = land ? x + 10 : k <= 0.7 ? x + 52 - 42 * eIn : x + 10 - 44 * eOut, by = land ? y - 3 : k <= 0.7 ? y - 3 - 28 * (1 - eIn) - Math.sin(uIn * Math.PI) * 8 : y - 3 - 34 * eOut - Math.sin(uOut * Math.PI) * 6, hop = land ? Math.round(Math.max(0, Math.sin(k * 9)) * 1.4) : 0, wg = !land && Math.sin(k * 20) > 0 ? 1 : 0;
 P.ell(bx, by - hop - 2, 3, 2.2, '#5a8ad8'); P.r(bx - 1, by - hop - 1, 3, 1, '#ffd0a0'); P.p(bx - 3, by - hop - 3, '#3a6ab8'); P.p(bx - 3, by - hop - 4, '#1a1020'); P.p(bx - 4, by - hop - 3, '#f0a030'); P.p(bx + 3, by - hop - 2, '#3a6ab8'); P.p(bx + 1, by - hop - 4 - wg, '#3a6ab8'); }
 } else if (id === 'summer') {
 const sp = 9 + (V.fast > 0 ? 25 * (V.fast / 2.2) : 0), a0 = tt * sp, cx = x, cy = y - 15;
@@ -13624,8 +14043,8 @@ think: { dur: 1.9, pose: (k, p) => { p.pose = 'think'; p.eyes.look = [1, -1]; p.
 shrug: { dur: 1.2, pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.88 ? 'shrug' : 'idle'; p.hy = k < 0.88 ? -1 : 0; p.eyes.brow = 'up'; p.mouth = 'flat'; } },
 look: { dur: 2.4, pose: (k, p) => { p.eyes.look = k < 0.35 ? [-1, 0] : k < 0.7 ? [1, 0] : [0, 0]; p.hx = k < 0.35 ? -1 : k < 0.7 ? 1 : 0; p.ear = k < 0.35 ? 2 : k < 0.7 ? -2 : 0; } },
 yawn: { dur: 1.9, start: () => AUDIO.play('yawn'), pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.86 ? 'up' : 'idle'; p.hy = k < 0.86 ? -1 : 1; p.mouth = 'open'; p.open = q3(Math.sin(Math.max(0, (k - 0.1) / 0.8) * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
-belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const b = Math.floor(k * 8) % 2; p.armL = b ? [-8, -30, 1] : [-10, -26, 1]; p.armR = b ? [10, -26, 1] : [8, -30, 1]; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
-rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const b = Math.floor(k * 6) % 2; p.armL = b ? [-9, -31, 1] : [-6, -27, 1]; p.armR = b ? [6, -27, 1] : [9, -31, 1]; p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
+belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 6, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-9 + cx), Math.round(-28 + cy), 1]; p.armR = [Math.round(9 - cx), Math.round(-28 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
+rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 5, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-8 + cx), Math.round(-29 + cy), 1]; p.armR = [Math.round(8 - cx), Math.round(-29 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
 hop: { dur: 0.9, start: () => { hop(150); if (Math.random() < 0.6) AUDIO.play('happy'); }, pose: (k, p) => { if (mk.jy < -2) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
 jig: { dur: 3.3, fast: 1, start: (a) => { a.beat = -1; a.air = false; AUDIO.play('giggle'); AUDIO.play('jig'); },
 tick: (a) => {
@@ -13769,6 +14188,7 @@ const ROOM_HUD = {
 zal: () => {
 const m = roomLightMode('zal');
 if (m === 'dark') return { rgb: '14,18,42', pill: 'rgba(18,22,50,.86)', ceil: '#131630', hdr: '#12152d', topA: 0.72 };
+if (m === 'dim') return { rgb: '38,34,54', pill: 'rgba(42,38,62,.84)', ceil: '#34304a', hdr: '#2c2840', topA: 0.66 };
 const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
 return ph === 'night'
 ? { rgb: '24,26,48', pill: 'rgba(30,32,58,.82)', ceil: '#25263c', hdr: '#24253a', topA: 0.64 }
@@ -13836,8 +14256,15 @@ if (s.sleeping && room !== 'zal') { s.sleeping = false; s.light = true; }
 if (room === 'zal' && !s.light) s.sleeping = true;
 syncTree(true); UI.setBar(room); updateCeilColor(room);
 }
+function finishPendingLaundryTrip(tr) {
+if (tr && !tr.done && typeof tr.con === 'function' && (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect')) {
+tr.done = true;
+try { tr.con(); } catch (e) {}
+}
+}
 function setRoom(r, instant) {
 if (r === room) return; const s = S();
+finishPendingLaundryTrip(trip);
 UI.fhideBubble();
 if (typeof FRIENDS !== 'undefined' && FRIENDS.leaveRoom) FRIENDS.leaveRoom(room, r);
 if (typeof FRIENDS === 'undefined' || !FRIENDS.hosting || !FRIENDS.hosting()) { UI.hideBubble(); bubbleOn = false; }
@@ -13851,8 +14278,8 @@ if (mic.on) micStop();
 if (showerSt) { showerSt = null; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff') q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
 foam.length = 0; timers.length = 0;
 cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null;
-if (r === 'zal' && !s.light) { s.light = true; }
-if (r === 'balcony') syncTree(true);
+if (r === 'zal' && !s.light && !zalSpotsOn()) { s.light = true; s.home.zalSpots = true; }
+if (r === 'balcony') { syncTree(true); const [bx, by] = balClamp(mk.x, mk.y); rest.x = mk.x = bx; rest.y = mk.y = by; }
 UI.setBar(r); updateCeilColor(r); if (!instant) UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === r).name); GAME.save();
 mk.nextIdle = Math.min(mk.nextIdle, rnd(1, 3));
 DUCKS.moved();
@@ -14221,7 +14648,8 @@ c.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
 }
 }
 const pp = params(), sp = mk.sp = SPR.get(pp);
-ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balLanternPop: th.balLanternPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx });
+const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? Math.min(1, trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? Math.max(0, 1 - trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
+ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balLanternPop: th.balLanternPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx });
 if (pad > 0 && room === 'balcony') {
 if (!balCeilC || balCeilC.height !== pad) {
 balCeilC = PX.canvas(RW, pad);
@@ -14281,7 +14709,7 @@ if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')
 if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
 const lDark = roomDarkFactor(room);
 ROOMS.ambient(c, room, lDark < 0.05, roomH, -pad);
-if (lDark > 0.02) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark });
+if (lDark > 0.02) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark });
 if (lDark >= 0.72 && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
 FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
 DASHA.draw(c, P, 'top');
@@ -14394,6 +14822,7 @@ press = { x, y, x0: x, y0: y, part, fr, dk, sn, moved: 0, acc: 0, t: t, hs: part
 if (part) lookAt(x, y, 1);
 }
 function move(x, y, e) {
+if (tool) { toolMove(e || { clientX: x, clientY: y, _logical: true }); return; }
 y = sceneY(y); hoverPt = { x, y, t }; if (DASHA.move(x, y)) return;
 if (!press) return; const d = Math.hypot(x - press.x, y - press.y); press.moved += d; press.x = x; press.y = y;
 if (press.part === 'head' || press.part === 'nose') { press.acc += d; if (monkeyPart(x, y) === 'head' || monkeyPart(x, y) === 'nose') { while (press.acc > 22) { press.acc -= 22; pet(x, y); } } }
@@ -14423,18 +14852,38 @@ const curCv = typeof cv !== 'undefined' ? cv : (typeof document !== 'undefined' 
 const padBot = room === 'kitchen' ? 46 : 18;
 return curCv && curCv.height > 320 ? Math.max(WALK.y0, curCv.height - topY() - padBot) : WALK.y1;
 };
-const balClearY = () => Math.min(maxWalkY(), 296);
+const balClearY = () => Math.min(maxWalkY(), 292);
+function segHitsRect(x0, y0, x1, y1, rx0, ry0, rx1, ry1) {
+let t0 = 0, t1 = 1;
+const dx = x1 - x0, dy = y1 - y0;
+for (const [p, q] of [[-dx, x0 - rx0], [dx, rx1 - x0], [-dy, y0 - ry0], [dy, ry1 - y0]]) {
+if (Math.abs(p) < 1e-8) { if (q < 0) return false; }
+else {
+const u = q / p;
+if (p < 0) { if (u > t1) return false; if (u > t0) t0 = u; }
+else { if (u < t0) return false; if (u < t1) t1 = u; }
+}
+}
+return t0 <= t1;
+}
 function balClamp(x, y) {
-if (x < 84 && y < 280) y = Math.min(maxWalkY(), 282);
-if (x > 114 && y < 282) y = Math.min(maxWalkY(), 288);
+if (x < 96 && y < 284) {
+if (x >= 80 && y >= 248) x = 98;
+else y = Math.min(maxWalkY(), 286);
+}
+if (x > 112 && y < 284) y = Math.min(maxWalkY(), 288);
 return [x, y];
 }
 function balRoute(x0, y0, x1, y1) {
 const cy = balClearY();
 [x1, y1] = balClamp(x1, y1);
-const crossRight = (x0 <= 114 && x1 > 114 && Math.min(y0, y1) < 282) || (x0 > 114 && x1 <= 114 && Math.min(y0, y1) < 282);
-const crossLeft = (x0 < 84 && x1 >= 84 && Math.min(y0, y1) < 280) || (x0 >= 84 && x1 < 84 && Math.min(y0, y1) < 280);
-return (crossRight || crossLeft) ? [[crossLeft ? 96 : 108, cy], [x1, y1]] : [[x1, y1]];
+const hitBox = segHitsRect(x0, y0, x1, y1, -10, 0, 95, 283);
+const hitDesk = segHitsRect(x0, y0, x1, y1, 113, 0, 190, 283);
+if (hitBox || hitDesk) {
+const wp = [104, cy];
+if (Math.hypot(wp[0] - x0, wp[1] - y0) > 2) return [wp, [x1, y1]];
+}
+return [[x1, y1]];
 }
 function walkTo(x, y, then, quiet) {
 const s = S(); if (s.sleeping || trans || tool || APP.scene !== 'home' || mk.eat) return false;
@@ -14455,24 +14904,30 @@ if (room === 'balcony') [cx, cy] = balClamp(cx, cy);
 return [cx, cy];
 };
 function walkTrip(x0, y0, path, then) { trip = { kind: 'walk', D: TRIPS.walk, ph: 'go', t: 0, i: 0, mx: x0, my: y0, path, dir: Math.sign(path[0][0] - x0) || 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: y0, fxT: 0.15, sndT: 0, left: false, travel: true }; trip.then = then || null; }
-function travel(r, x, y, then) {
+function travel(r, x, y, then, opts) {
 const s = S(); if (s.sleeping || trans || tool || mk.eat || APP.scene !== 'home' || !IDS.includes(r)) return false;
 if (trip && trip.kind !== 'walk') return false;
-[x, y] = clampW(x, y); mk.act = null;
+const tx = Math.max(WALK.x0, Math.min(WALK.x1, x)), ty = Math.max(WALK.y0, Math.min(maxWalkY(), y));
+if (r === 'balcony') [x, y] = balClamp(tx, ty);
+else [x, y] = [tx, ty];
+mk.act = null;
 if (r === room) { if (trip) { rest.x = trip.mx; rest.y = trip.my; trip = null; } const pts = room === 'balcony' ? balRoute(mk.x, mk.y, x, y) : [[x, y]]; walkTrip(mk.x, mk.y, pts, then); return true; }
 const fromRoom = room, d = IDS.indexOf(r) > IDS.indexOf(room) ? 1 : -1, y0 = clampW(mk.x, mk.y)[1];
 if (trip) trip = null;
 const exitY = balClearY();
 const outPath = (fromRoom === 'balcony' && d > 0)
-? (mk.y < exitY - 4 ? [[Math.min(mk.x, 108), exitY], [RW + 30, exitY]] : [[RW + 30, Math.max(mk.y, exitY)]])
+? (mk.y < exitY - 2 ? [[Math.max(98, Math.min(mk.x, 108)), exitY], [RW + 30, exitY]] : [[RW + 30, Math.max(mk.y, exitY)]])
 : [[d > 0 ? RW + 30 : -30, y0]];
 walkTrip(mk.x, mk.y, outPath, () => {
 snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.4 }; AUDIO.play('whoosh'); setRoom(r);
-const sx = d > 0 ? -30 : RW + 30;
-const sy = (r === 'balcony' && d < 0) ? balClearY() : (fromRoom === 'balcony' ? y : y0);
+const forceRight = !!(opts && opts.enterSide === 'right');
+const sx = forceRight ? RW + 24 : (d > 0 ? -30 : RW + 30);
+const sy = (r === 'balcony' && d < 0) ? balClearY() : forceRight ? Math.max(256, y) : (fromRoom === 'balcony' ? y : y0);
 rest.x = sx; rest.y = sy; mk.x = sx; mk.y = sy;
-const inPath = (r === 'balcony' && d < 0)
-? (x < 114 && y < sy - 4 ? [[108, sy], [x, y]] : [[x, x > 114 && y < 282 ? sy : y]])
+const inPath = forceRight
+? [[152, Math.max(258, y)], [x, y]]
+: (r === 'balcony' && d < 0)
+? balRoute(sx, sy, x, y)
 : [[x, y]];
 walkTrip(sx, sy, inPath, then);
 });
@@ -14569,15 +15024,15 @@ function poke(x, y) { AUDIO.play('giggle'); squish(1.08, 0.93, (x < mk.x ? 1 : -
 function dizzy() { mk.dizzy = 2.6; mk.act = null; AUDIO.play('whoosh'); later(0.3, () => say(pick(L.dizzy), 'sad')); }
 function sleepyPoke() { if (t < mk.sleepyCD) return; mk.sleepyCD = t + 2.5; face(null, null, 1.2, { poke: 1 }); say(pick(L.sleepy), 'tired', { force: true }); }
 let kitchenLamp = true, bathLight = true;
-const th = { kettle: null, micro: null, balLamp: null, balLanternPop: 0, telPeek: 0, sconces: true, plafond: true, radio: null, kitchenFloorLamp: false, bathSteam: 0 };
-function zalSpotsOn() { return !!S().home.zalSpots; }
+const th = { kettle: null, micro: null, balLamp: null, balLanternPop: 0, telPeek: 0, spongeWig: 0, spongeHintAt: -9, sconces: true, plafond: true, radio: null, kitchenFloorLamp: false, bathSteam: 0 };
+function zalSpotsOn() { return S().home.zalSpots !== false; }
 function balLanternOn() { return S().home.balLight !== false; }
 function toggleZalSpots() {
 const s = S(); if (room !== 'zal') return false;
 AUDIO.play('switch');
 const next = !zalSpotsOn();
 s.home.zalSpots = next;
-if (next && s.sleeping) wakeUp(false);
+if (next && s.sleeping) wakeUp(false, false, true);
 else if (!next && !s.light && !s.sleeping) {
 enterZalSleep();
 } else if (!next && s.light && !s.sleeping && !GAME.ageDef().babble) {
@@ -14612,7 +15067,8 @@ const ss = (typeof ROOMS !== 'undefined' && ROOMS.skyState) ? ROOMS.skyState() :
 const curt = (typeof GAGS !== 'undefined' && GAGS.view) ? (GAGS.view().curtain || 0) : 0;
 if (r === 'zal') {
 const chOn = S().light !== false, spOn = zalSpotsOn();
-if (chOn || spOn) return 0;
+if (chOn && spOn) return 0;
+if (chOn || spOn) return 0.48;
 return Math.max(ss.dark, curt * 0.94);
 }
 if (r === 'kitchen') return kitchenLamp === false ? 1 : 0;
@@ -14638,11 +15094,10 @@ return 0;
 function roomLightMode(r = room) {
 if (r === 'zal') {
 const chOn = S().light !== false, spOn = zalSpotsOn();
-if (!chOn && !spOn) {
+if (chOn && spOn) return 'lit';
+if (chOn || spOn) return 'dim';
 const d = roomDarkFactor('zal');
 return d < 0.25 ? 'lit' : d < 0.62 ? 'dim' : 'dark';
-}
-return (chOn && spOn) ? 'lit' : (roomDarkFactor('zal') > 0.1 ? 'dim' : 'lit');
 }
 if (r === 'kitchen') return kitchenLamp === false ? 'dark' : 'lit';
 if (r === 'hall') {
@@ -14683,6 +15138,7 @@ th.radio = { t: 0, n: 0 }; AUDIO.play('switch'); AUDIO.play('radio'); if (!busy(
 function thingsTick(dt) {
 if (th.balLanternPop > 0) th.balLanternPop = Math.max(0, th.balLanternPop - dt);
 if (th.telPeek > 0) th.telPeek = Math.max(0, th.telPeek - dt);
+if (th.spongeWig > 0) th.spongeWig = Math.max(0, th.spongeWig - dt);
 if (th.bathSteam > 0 && !showerSt) th.bathSteam = Math.max(0, th.bathSteam - dt * 0.012);
 const rd = th.radio; if (rd) { rd.t += dt; if (room === 'balcony' && rd.t > rd.n * 0.45) { rd.n++; const sp = ROOMS.spots('balcony', S().home.items).radio; if (sp) fx.spawn('note', sp[0] + 8 + rnd(-4, 6), sp[1] + 2, { vx: rnd(-8, 8), vy: -16, life: 1.3, c: rd.n % 3, wob: 4 }); } if (rd.t >= RADIO_T) th.radio = null; }
 const k = th.kettle; if (k) { k.t += dt; if (k.ph === 'boil' && k.t >= 5) { th.kettle = { ph: 'steam', t: 0 }; AUDIO.play('switch'); if (room === 'kitchen' && !busy()) face('happy', 'smile', 1.2); } else if (k.ph === 'steam' && k.t >= 4.5) th.kettle = null; }
@@ -14715,16 +15171,16 @@ mirror: { path: [[84, 246]], dur: 2.6, wait: false, lead: 0, open: () => {} },
 guitar: { path: [[88, 250]], dur: 8.5, wait: false, lead: 0, open: () => {} },
 console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: () => UI.openGames('tv') },
 vac: { path: [[112, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
-knob: { path: [[88, 246]], dur: 1.5, wait: false, lead: 0, open: () => GAGS.knobFix() },
+knob: { path: [[88, 246]], dur: 1.95, wait: false, lead: 0, open: () => GAGS.knobFix() },
 rack: { path: [[96, 248]], dur: 99, wait: false, lead: 0, open: () => {} },
 walk: { path: [[MX, GY]], dur: 0, wait: false, lead: 0, open: () => {} },
-winClose: { path: [[86, 248]], dur: 1.0, wait: false, lead: 0, open: () => {} },
+winClose: { path: [[86, 248]], dur: 1.35, wait: false, lead: 0, open: () => {} },
 toilet: { path: [[28, 246]], sit: true, dur: 4.2, wait: false, lead: 0.35, open: () => {} },
 wash: { path: [[116, 242]], dur: 0.5, wait: true, lead: 0, hold: () => !!(GAGS.view().wash && GAGS.view().wash.ph === 'load'), open: () => {} },
 sink: { path: [[118, 236], [150, 232]], dur: 2.3, wait: false, lead: 0.35, open: () => {} },
 oven: { path: [[76, 246]], dur: 3.4, wait: false, lead: 0, open: () => {} },
-heistAid: { path: [[68, 258]], dur: 2.35, wait: false, lead: 0.35, open: () => {} },
-heistBurrow: { path: [[96, 276], [84, 260]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
+heistAid: { path: [[76, 258]], dur: 2.35, wait: false, lead: 0.35, open: () => {} },
+heistBurrow: { path: [[102, 286], [96, 272]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
 washCollect: { path: [[118, 242]], dur: 0.55, wait: false, lead: 0, open: () => {} },
 sinkCollect: { path: [[126, 244]], dur: 0.55, wait: false, lead: 0, open: () => {} },
 rackHang: { path: [[44, 248]], dur: 0.9, wait: false, lead: 0, open: () => {} },
@@ -14772,7 +15228,7 @@ function rackPose(p, tr) {
 const ph = tr.ph, sc = p.s || 1, hand = (dx, dy) => { const e = rackEnd(GAGS.view().rack.fall); return [(e[0] + dx - mk.x) / sc, (e[1] + dy - mk.y - mk.jy) / sc]; };
 p.back = 0; p.pose = 'idle';
 if (ph === 'grab') { p.legs = 'tuck'; p.eyes = { mode: 'open', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.3; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
-if (ph === 'lift') { const b = Math.floor(tr.t * 5) % 2; p.legs = b ? 'walkL' : 'stand'; p.eyes = { mode: 'closed' }; p.mouth = 'flat'; p.sweat = 1; p.blush = 1; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
+if (ph === 'lift') { p.legs = Math.sin(tr.t * 14) > 0 ? 'walkL' : 'stand'; p.bob = Math.round(Math.sin(tr.t * 14) * 0.6); p.eyes = { mode: 'closed' }; p.mouth = 'flat'; p.sweat = 1; p.blush = 1; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
 if (ph === 'push') { p.legs = 'stand'; p.eyes = { mode: 'wide', look: [-1, -1] }; p.mouth = 'o'; p.open = 0.5; p.armL = [-30, -96]; p.armR = [-14, -100]; return; }
 p.legs = 'stand'; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.armL = [-17, -15]; p.armR = tr.t < 0.6 ? [8, -84, 1] : [17, -15];
 }
@@ -14790,7 +15246,7 @@ function tripStart(kind, con, quiet) {
 if (trip && trip.kind === 'walk') { rest.x = trip.mx; rest.y = trip.my; trip = null; }
 if (trip) {
 if (trip.kind === kind && !trip.opened && (trip.ph === 'go' || trip.ph === 'sit' || trip.ph === 'do') && !(trip.stool && trip.ph !== 'do') && !(trip.bStool && trip.ph !== 'do')) tripOpen();
-else if (trip.ph === 'back' && trip.t >= trip.D.lead && !UI.sheetOpen) { trip = null; stool = 'home'; bathStool = 'home'; tripStart(kind, con, quiet); }
+else if (trip.ph === 'back' && trip.t >= trip.D.lead && !UI.sheetOpen) { finishPendingLaundryTrip(trip); trip = null; stool = 'home'; bathStool = 'home'; tripStart(kind, con, quiet); }
 return;
 }
 const D = TRIPS[kind]; if (!D || S().sleeping || showerSt || mk.eat || APP.scene !== 'home' || trans) return;
@@ -14800,6 +15256,7 @@ if (!quiet) AUDIO.play('click'); mk.act = null; cancelTool();
 if (kind === 'knob' && GAGS.view().knob.st !== 'floor') return false;
 trip = { kind, D, ph: 'go', t: 0, i: 0, mx: mk.x, my: mk.y, path: D.path.map((q) => q.slice()), dir: 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: mk.y, fxT: 0.15, sndT: 0, left: false };
 if (kind === 'pc') { const sp = ROOMS.spots('balcony', S().home.items) || {}; if (sp.seat) trip.path = [[sp.seat[0], GY]]; }
+if (typeof con === 'function') trip.con = con;
 if (kind === 'console') trip.con = conOf(con);
 if (kind === 'knob') { const k = GAGS.view().knob;
 trip.path = [[Math.round(Math.max(20, Math.min(160, k.x + 1))), 248], [KNOB_BED.foot[0], KNOB_BED.foot[1]]]; trip.climb = true; trip.hops = KNOB_BED.hops.map((q) => q.slice()); trip.cy = KNOB_BED.hops[KNOB_BED.hops.length - 1][1];
@@ -14830,13 +15287,13 @@ trip.path = [[124, 248]];
 trip.climb = true;
 trip.hops = [[124, 172], [96, 132]];
 trip.cy = 132;
-trip.D = Object.assign({}, D, { dur: 1.0, lead: 2 * HOP_T, open: () => { if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose('balcony'); } });
+trip.D = Object.assign({}, D, { dur: 1.35, lead: 2 * HOP_T, open: () => { if (!trip.winClosed && typeof GAGS !== 'undefined' && GAGS.winClose) { trip.winClosed = true; GAGS.winClose('balcony'); } } });
 } else {
 trip.path = [[86, 248]];
 trip.climb = true;
 trip.hops = [[82, 213], [86, 178]];
 trip.cy = 178;
-trip.D = Object.assign({}, D, { dur: 1.0, lead: 2 * HOP_T, open: () => { if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose('zal'); } });
+trip.D = Object.assign({}, D, { dur: 1.35, lead: 2 * HOP_T, open: () => { if (!trip.winClosed && typeof GAGS !== 'undefined' && GAGS.winClose) { trip.winClosed = true; GAGS.winClose('zal'); } } });
 }
 }
 }
@@ -15086,7 +15543,17 @@ return;
 if (tr.stool && stoolTick(tr, dt)) return;
 if (tr.bStool && bathStoolTick(tr, dt)) return;
 if (tr.kind === 'walk') { tr.shY = tr.my; if (walkTick(tr, dt)) { rest.x = tr.mx; rest.y = tr.my; trip = null; if (tr.then) tr.then(); } return; }
-if (tr.kind === 'knob' && tr.ph === 'go' && !tr.got && tr.i >= 1) { tr.got = true; GAGS.knobPick(); if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_knobPick || ['Ага, вот ты где!'])); }
+if (tr.kind === 'knob' && tr.ph === 'go' && !tr.got && tr.i >= 1) { tr.ph = 'pick'; tr.t = 0; tr.got = true; squish(1.08, 0.92); return; }
+if (tr.kind === 'knob' && tr.ph === 'pick') {
+tr.shY = tr.my;
+if (!tr.picked && tr.t >= 0.22) {
+tr.picked = true; GAGS.knobPick();
+fx.spawn('spark', tr.mx + 4, tr.my - 10, { life: 0.45, vy: -14 });
+if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_knobPick || ['Ага, вот ты где!']));
+}
+if (tr.t >= 0.42) { tr.ph = 'go'; tr.t = 0; hop(35); squish(0.92, 1.09); }
+return;
+}
 if (tr.ph === 'go') {
 tr.shY = tr.my;
 if (walkTick(tr, dt)) { tr.t = 0; if (D.sit || tr.climb) { tr.ph = 'sit'; tr.y0 = tr.my; tr.x0 = tr.mx; tr.seatY = tr.kind === 'toilet' ? 208 : (tr.climb ? tr.cy : D.floor ? tr.my + (18.5 - 5.2 * GAME.fat()) * s : seatY()); if (!tr.stool) { AUDIO.play('jump'); squish(0.90, 1.12); } } else { tr.ph = 'do'; if (tr.kind === 'fridge') AUDIO.play('fridge'); if (tr.kind === 'mirror') mirrorPose(tr); } }
@@ -15247,7 +15714,17 @@ if (!GAME.ageDef().babble && Math.random() < 0.6) say('Фух! Теперь те
 }
 return;
 }
-if (tr.kind === 'knob') { if (!tr.scr && tr.t > 0.45) { tr.scr = true; AUDIO.play('screw'); } return; }
+if (tr.kind === 'knob') {
+if (!tr.scr1 && tr.t >= 0.55) { tr.scr1 = true; AUDIO.play('screw'); }
+if (!tr.scr2 && tr.t >= 1.05) { tr.scr2 = true; AUDIO.play('screw'); }
+if (!tr.scr3 && tr.t >= 1.55) { tr.scr3 = true; squish(0.92, 1.08); fx.spawn('spark', KNOB_BED.knob[0], KNOB_BED.knob[1], { life: 0.5, vy: -12 }); }
+return;
+}
+if (tr.kind === 'winClose') {
+if (!tr.winClosed && tr.t >= 0.30) { tr.winClosed = true; if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose(tr.winRoom); }
+if (!tr.winLock && tr.t >= 0.88) { tr.winLock = true; AUDIO.play('click'); squish(1.06, 0.94); }
+return;
+}
 if (tr.kind === 'guitar') { guitarTick(tr, dt); return; }
 if (tr.kind === 'wash') return;
 if (tr.kind === 'sink') {
@@ -15289,7 +15766,7 @@ function tripPose(p) {
 const tr = trip, ph = tr.ph, walking = ph === 'go' || (ph === 'back' && tr.t >= tr.D.lead);
 const back = () => { p.back = 1; p.eyes = { mode: 'open' }; p.mouth = 'smile'; p.open = 0; p.blush = 0; p.tear = 0; p.sweat = 0; p.pose = 'idle'; p.hx = 0; };
 if (tr.kind === 'oven') {
-if (tr.ph === 'prep') { back(); const b = Math.floor(tr.t * 9) % 2; p.bob = b; p.armL = [-10, b ? -74 : -66]; p.armR = [12, b ? -66 : -74]; return; }
+if (tr.ph === 'prep') { back(); const phO = tr.t * 14; p.bob = Math.round(Math.sin(phO) * 0.7); p.armL = [Math.round(-10 + Math.cos(phO) * 2), Math.round(-70 + Math.sin(phO) * 4)]; p.armR = [Math.round(12 - Math.cos(phO) * 2), Math.round(-70 - Math.sin(phO) * 4)]; return; }
 if (tr.ph === 'carry') { const f6 = Math.floor((tr.stepPh || 0) * 1.5) % 6; p.legs = 'w' + f6; p.wdir = tr.dir || 1; p.hy = (f6 === 1 || f6 === 4) ? 1 : 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
 if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
 if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
@@ -15299,11 +15776,11 @@ p.back = 0; p.legs = 'stand'; p.eyes = { mode: tr.aidPh === 'catch' ? 'happy' : 
 p.mouth = tr.aidPh === 'catch' ? 'laugh' : 'o'; p.open = tr.aidPh === 'catch' ? 0.67 : 0.25;
 if (tr.aidPh === 'aim') { p.armL = [-20, -48]; p.armR = [-4, -44, 1]; p.hx = -1; }
 else if (tr.aidPh === 'cast') { p.armL = [-22, -64]; p.armR = [-6, -54, 1]; p.hx = -2; }
-else if (tr.aidPh === 'reel') { const b = Math.floor(tr.t * 10) % 2; p.armL = [-18, -54 + b * 2]; p.armR = [b ? -2 : -6, -46 - b * 2, 1]; p.hx = -1; }
+else if (tr.aidPh === 'reel') { const phR = tr.t * 15, cR = Math.cos(phR), sR = Math.sin(phR); p.armL = [Math.round(-18 + cR * 2), Math.round(-54 + sR * 2)]; p.armR = [Math.round(-4 + sR * 3), Math.round(-46 - cR * 2), 1]; p.hx = -1; }
 else { p.armL = [-14, -46]; p.armR = [14, -56]; p.hx = 0; }
 return;
 }
-if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const b = Math.floor(tr.t * 8) % 2; p.armL = [-16, b ? -30 : -22]; p.armR = [-6, b ? -22 : -30]; return; }
+if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const phB = tr.t * 14, sB = Math.sin(phB); p.armL = [-16, Math.round(-26 + sB * 4)]; p.armR = [-6, Math.round(-26 - sB * 4)]; return; }
 if (walking) {
 const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;
 p.legs = dashing ? 'rn' + f6 : sneaking ? 'sn' + f6 : 'w' + f6;
@@ -15361,7 +15838,27 @@ p.armL = [(144 + Math.cos(sph) * 3.2 - mk.x) / sc, Math.max(-68, (167 + Math.sin
 p.armR = [(159 - Math.cos(sph) * 3.2 - mk.x) / sc, Math.max(-68, (167 - Math.sin(sph * 2) * 2.2 - mk.y) / sc)];
 return;
 }
-if (tr.kind === 'rack') { rackPose(p, tr); return; }
+if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
+const k = Math.min(1, tr.t / (tr.D.dur || 0.6));
+p.back = 0; p.legs = 'stand'; p.mouth = tr.done ? 'smile' : 'o'; p.open = tr.done ? 0 : 0.2;
+if (tr.kind === 'washCollect') {
+p.eyes = { mode: tr.done ? 'happy' : 'open', look: [1, 0] };
+const reach = Math.sin(k * Math.PI);
+p.armR = [Math.round(14 + 14 * reach), Math.round(-36 - 8 * reach)];
+p.armL = tr.done ? [-6, -34, 1] : [-14, -22];
+} else if (tr.kind === 'sinkCollect') {
+p.eyes = { mode: tr.done ? 'happy' : 'open', look: [1, -1] };
+const reach = Math.sin(k * Math.PI);
+p.armR = [Math.round(14 + 10 * reach), Math.round(-44 - 18 * reach)];
+p.armL = tr.done ? [-6, -34, 1] : [-14, -24];
+} else {
+p.eyes = { mode: tr.done ? 'happy' : 'open', look: [-1, -1] };
+const reach = Math.sin(k * Math.PI);
+p.armL = [Math.round(-16 - 10 * reach), Math.round(-40 - 22 * reach)];
+p.armR = [Math.round(-6 - 6 * reach), Math.round(-34 - 18 * reach), 1];
+}
+return;
+}
 if (tr.kind === 'parcel') {
 p.back = 0; p.legs = 'stand';
 if (ph === 'do') {
@@ -15395,19 +15892,51 @@ return;
 }
 if (tr.kind === 'winClose') {
 if (ph === 'sit' || ph === 'back') { p.legs = 'tuck'; p.pose = 'catch'; p.eyes = { mode: 'open', look: [1, -1] }; p.mouth = 'o'; return; }
-const sc = GAME.ageDef().s;
-const targetWin = tr.winRoom === 'balcony' ? [92, 108] : [80, 142];
-p.legs = 'stand';
-p.armR = [Math.round((targetWin[0] - tr.mx) / sc), Math.round((targetWin[1] - tr.my) / sc)];
-p.armL = [-16, -30];
-p.eyes = { mode: 'open', look: [-1, -1] };
-p.mouth = tr.t > 0.45 ? 'smile' : 'o';
+const sc = GAME.ageDef().s, r = tr.winRoom || 'zal';
+const wOpen = (GAGS.view().win && GAGS.view().win[r]) || 0;
+const baseX = r === 'balcony' ? 92 : 80, baseY = r === 'balcony' ? 108 : 142;
+const pullX = baseX + (r === 'balcony' ? -14 * wOpen : 12 * wOpen);
+p.legs = 'stand'; p.armL = [-16, -30];
+if (tr.t < 0.30) {
+const u = tr.t / 0.30;
+p.armR = [Math.round((pullX - tr.mx) / sc * u + 14 * (1 - u)), Math.round((baseY - tr.my) / sc * u - 30 * (1 - u))];
+p.eyes = { mode: 'open', look: [r === 'balcony' ? -1 : 1, -1] }; p.mouth = 'o';
+} else if (tr.t < 0.82) {
+p.armR = [Math.round((pullX - tr.mx) / sc), Math.round((baseY - tr.my) / sc)];
+p.hx = r === 'balcony' ? -1 : 1; p.eyes = { mode: 'closed', brow: 'angry' }; p.mouth = 'flat';
+} else if (tr.t < 1.10) {
+const lk = Math.sin(((tr.t - 0.82) / 0.28) * Math.PI);
+p.armR = [Math.round((baseX - tr.mx) / sc), Math.round((baseY - tr.my) / sc + lk * 3)];
+p.eyes = { mode: 'open', look: [0, -1] }; p.mouth = 'flat';
+} else {
+p.armR = [16, -24]; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.bob = 1;
+}
 return;
 }
 if (tr.kind === 'knob') {
+if (ph === 'pick') {
+const u = Math.min(1, tr.t / 0.42), reach = Math.sin(u * Math.PI);
+p.legs = 'tuck'; p.pose = 'idle'; p.back = 0; p.hx = 1; p.hy = Math.round(reach * 2);
+p.armL = [-14, -26]; p.armR = [Math.round(12 + reach * 8), Math.round(-22 + reach * 12)];
+p.eyes = { mode: 'open', look: [1, 1] }; p.mouth = tr.picked ? 'smile' : 'o';
+return;
+}
 if (ph === 'sit' || ph === 'back') { p.legs = 'tuck'; p.pose = 'catch'; p.eyes = { mode: 'open', look: [1, -1] }; p.mouth = 'o'; return; }
-const sc = GAME.ageDef().s; p.legs = 'stand'; p.armR = [Math.round((KNOB_BED.knob[0] - tr.mx) / sc), Math.round((KNOB_BED.knob[1] - tr.my) / sc)]; p.armL = [-19, -33];
-p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = Math.floor(tr.t * 6) % 2 ? 'flat' : 'smile'; return; }
+const sc = GAME.ageDef().s, rx0 = Math.round((KNOB_BED.knob[0] - tr.mx) / sc), ry0 = Math.round((KNOB_BED.knob[1] - tr.my) / sc);
+p.legs = 'stand'; p.armL = [-19, -33];
+if (tr.t < 0.45) {
+const u = tr.t / 0.45;
+p.armR = [Math.round(rx0 * u + 14 * (1 - u)), Math.round(ry0 * u - 30 * (1 - u))];
+p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'o';
+} else if (tr.t < 1.55) {
+const tw = tr.t * 14;
+p.armR = [rx0 + Math.round(Math.cos(tw) * 2), ry0 + Math.round(Math.sin(tw) * 2)];
+p.hx = Math.round(Math.sin(tw * 0.5)); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
+} else {
+p.armR = [rx0, ry0]; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.bob = 1;
+}
+return;
+}
 if (tr.kind === 'stove') {
 const cp = GAGS.cookPose();
 if (tr.stool && stool === 'held') { p.armL = [-15, -40]; p.armR = [15, -40]; p.eyes.look = [tr.dir || 0, 1]; if (tr.sk < 1) { p.legs = 'stand'; p.bob = 0; } return; }
@@ -15415,17 +15944,17 @@ if (tr.stool && ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); 
 if (tr.stool && ph === 'back' && tr.t < tr.D.lead) { back(); p.legs = tr.t >= tr.D.lead * 0.4 ? 'tuck' : 'stand'; return; }
 if (cp === 'head') { p.legs = 'stand'; p.pose = 'idle'; p.eyes = { mode: 'wide', look: [0, -1] }; p.mouth = 'o'; p.open = 0.67; p.armL = [-23, -86]; p.armR = [23, -86]; return; }
 back(); p.legs = 'stand'; if (ph === 'back') return;
-const b = Math.floor(tr.t * 4) % 2, u = GAME.little() ? 1.18 : 1;
+const phS = tr.t * 10, u = GAME.little() ? 1.18 : 1;
 if (cp === 'flip' || cp === 'toss') { p.armL = [-12, -92 * u]; p.armR = [24, -98 * u]; }
 else if (cp === 'pour') { p.armL = [-17, -15]; p.armR = [27, -94 * u]; }
-else if (cp === 'fry' || cp === 'fry2') { p.armL = [-17, -15]; p.armR = b ? [24, -86 * u] : [27, -90 * u]; }
+else if (cp === 'fry' || cp === 'fry2') { p.armL = [-17, -15]; p.armR = [Math.round(25.5 + Math.cos(phS) * 2), Math.round(-88 * u + Math.sin(phS) * 2)]; }
 else { p.armL = [-17, -15]; p.armR = [22, -82 * u]; }
 return;
 }
 if (tr.kind === 'vac') {
-const b = Math.floor(tr.t * 4) % 2; p.legs = 'stand'; p.back = 0; p.pose = 'idle'; p.eyes = { mode: 'happy', look: [tr.dir || 0, 0] }; p.blush = 1;
+const sv = Math.sin(tr.t * 10); p.legs = 'stand'; p.back = 0; p.pose = 'idle'; p.eyes = { mode: 'happy', look: [tr.dir || 0, 0] }; p.blush = 1;
 if (!mk.talk) { p.mouth = 'laugh'; p.open = 0.5; }
-if (ph === 'do') { p.armL = b ? [-30, -66] : [-28, -60]; p.armR = b ? [28, -60] : [30, -66]; p.bob = b; } else { p.armL = [-24, -74]; p.armR = [24, -74]; }
+if (ph === 'do') { p.armL = [-29, Math.round(-63 - sv * 3)]; p.armR = [29, Math.round(-63 + sv * 3)]; p.bob = Math.round(Math.abs(sv) * 0.8); } else { p.armL = [-24, -74]; p.armR = [24, -74]; }
 return;
 }
 if (tr.kind === 'mirror') {
@@ -15462,7 +15991,7 @@ back(); p.legs = 'hidden'; p.bob = 0; const phc = tr.t * (ph === 'do' ? 9 : 3), 
 if (tr.kind === 'pc') {
 if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
 if (ph === 'back') { p.legs = 'tuck'; return; }
-back(); p.legs = 'hidden'; p.bob = 0; const b = Math.floor(tr.t * (ph === 'do' ? 7 : 2.5)) % 2; p.armL = b ? [-20, -43] : [-19, -39]; p.armR = b ? [19, -39] : [20, -43]; return;
+back(); p.legs = 'hidden'; p.bob = 0; const phP = tr.t * (ph === 'do' ? 16 : 6), spP = Math.sin(phP); p.armL = [-19, Math.round(-41 - spP * 2)]; p.armR = [19, Math.round(-41 + spP * 2)]; return;
 }
 if (tr.climb && ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
 if (tr.climb && ph === 'back' && tr.t >= tr.D.lead * 0.4) { p.legs = 'tuck'; return; }
@@ -15526,7 +16055,6 @@ if (room === 'bath') {
 const ts = (sp.topSconces || []).find((r) => inR(x, y, ...r));
 if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); } };
 return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
-|| H(sp.sponge, () => soapTap())
 || H(sp.mirror, () => {
 if (th.bathSteam > 0.15) {
 th.bathSteam = 0; AUDIO.play('scrub');
@@ -15640,18 +16168,38 @@ if (sp.sponge) home = { x: sp.sponge[0] + sp.sponge[2] / 2, y: sp.sponge[1] + sp
 if (kind === 'food' && S().sleeping) { sleepyPoke(); return; }
 const ty = topY();
 const homeY = kind === 'soap' ? home.y : home.y - ty + camY;
-tool = { kind, id, x: p.x, y: p.y - ty + camY, dy: (e && e.pointerType === 'touch') ? -16 : -4, pid: e ? e.pointerId : undefined, img: ART.food(kind === 'soap' ? 'soap' : id), home: { x: home.x, y: homeY }, near: 0, back: null, acc: 0, lx: p.x, ly: p.y };
+tool = { kind, id, x: p.x, y: p.y - ty + camY, dy: (e && e.pointerType === 'touch') ? -16 : -4, pid: e ? e.pointerId : undefined, img: ART.food(kind === 'soap' ? 'soap' : id), home: { x: home.x, y: homeY }, near: 0, back: null, acc: 0, rubbed: false, foamAdded: 0, spoke: false, lx: p.x, ly: p.y };
 AUDIO.play('pop');
-window.addEventListener('pointermove', toolMove); window.addEventListener('pointerup', toolUp); window.addEventListener('pointercancel', toolUp);
+window.addEventListener('pointermove', toolMove, { passive: false }); window.addEventListener('pointerup', toolUp); window.addEventListener('pointercancel', toolUp);
 }
 function unbind() { window.removeEventListener('pointermove', toolMove); window.removeEventListener('pointerup', toolUp); window.removeEventListener('pointercancel', toolUp); }
 function cancelTool() { if (tool) { unbind(); tool = null; } }
 function toolMove(e) {
 if (!tool || tool.back || (tool.pid !== undefined && e.pointerId !== tool.pid)) return;
-const p = APP.toLogical(e.clientX, e.clientY); const nx = p.x, ny = p.y - topY() + camY; const d = Math.hypot(nx - tool.x, ny - tool.y); tool.x = nx; tool.y = ny;
+if (e && e.cancelable) e.preventDefault();
+const p = e && e._logical ? { x: e.clientX, y: e.clientY } : APP.toLogical(e.clientX, e.clientY); const nx = p.x, ny = p.y - topY() + camY; const d = Math.hypot(nx - tool.x, ny - tool.y); tool.x = nx; tool.y = ny;
 if (tool.kind === 'soap') {
-const px = tool.x, py = tool.y + tool.dy;
-if (mk.sp && SPR.hit(mk.sp, px - mk.x0, py - mk.y0)) { mk.scrub = t + 0.35; tool.acc += d; while (tool.acc > 3.5) { tool.acc -= 3.5; addFoam(px, py); } }
+const px = tool.x, py = tool.y + tool.dy, agS = Math.max(0.85, GAME.ageDef().s);
+const hitAt = (hx, hy) => (mk.sp && SPR.hit(mk.sp, hx - mk.x0, hy - mk.y0))
+|| Math.hypot((hx - mk.x) / (24 * agS), (hy - (mk.y + mk.jy - 44 * agS)) / (42 * agS)) < 1;
+const hitSponge = hitAt(px, py), hitFinger = !hitSponge && hitAt(tool.x, tool.y);
+if (hitSponge || hitFinger) {
+const fxX = hitSponge ? px : tool.x, fxY = hitSponge ? py : tool.y;
+mk.scrub = t + 0.4;
+if (showerSt) showerSt.soaped = true;
+if (d > 0.4) { tool.rubbed = true; tool.acc += d; }
+while (tool.acc > 3.5) {
+tool.acc -= 3.5;
+addFoam(fxX, fxY);
+tool.foamAdded = (tool.foamAdded || 0) + 1;
+squish(1.05, 0.96, rnd(-0.04, 0.04));
+if (!mk.eat) face('happy', 'laugh', 0.45);
+}
+if ((tool.foamAdded || 0) >= 6 && !tool.spoke) {
+tool.spoke = true;
+say(pick(['Мылимшя!', 'Школько пены!', 'Пенная вечеринка!']), 'happy');
+}
+}
 }
 }
 function toolUp(e) {
@@ -15659,8 +16207,13 @@ if (!tool || tool.back || (tool.pid !== undefined && e && e.pointerId !== undefi
 const cancelled = !!(e && e.type === 'pointercancel');
 if (!cancelled && tool.kind === 'food') { const m = mouthPos(); const d = Math.hypot(tool.x - m.x, tool.y + tool.dy - m.y); if (d < 24 && feed(tool.id)) { tool = null; return; } }
 if (!cancelled && tool.kind === 'soap') {
-if (tool.acc < 3.5) {
-soapTap();
+if (!tool.rubbed) {
+th.spongeWig = 0.45;
+AUDIO.play('pop');
+if (!th.spongeHintAt || t - th.spongeHintAt > 4) {
+th.spongeHintAt = t;
+UI.toast('Проведи мочалкой по Абибяну, чтобы намылить!', UI.I('clean'));
+}
 }
 }
 tool.back = { t: 0, x0: tool.x, y0: tool.y };
@@ -15728,6 +16281,7 @@ if (!S().sleeping && t > fireCD) { fireCD = t + 6; later(0.4, () => say(pick(['�
 }
 function enterZalSleep() {
 const s = S();
+finishPendingLaundryTrip(trip);
 if (trip) {
 if (trip.kind === 'knob' && trip.got) GAGS.knobFix();
 if (trip.kind === 'winClose' && trip.D && trip.D.open) trip.D.open();
@@ -15747,14 +16301,17 @@ if (!s.sleeping) { react(90, 10, 'switch'); UI.toast('Выключи ещё по
 enterZalSleep();
 }
 } else if (s.sleeping) {
-wakeUp(false);
+s.light = true;
+wakeUp(false, false, true);
 } else {
 s.light = true;
 }
 updateCeilColor(room); UI.updateBar(); GAME.save();
 }
-function wakeUp(auto, silent) {
-const s = S(); s.sleeping = false; s.light = true; GAME.checkAch(); updateCeilColor(room); UI.updateBar(); GAME.save(true);
+function wakeUp(auto, silent, keepCur) {
+const s = S(); s.sleeping = false;
+if (!keepCur) { s.light = true; s.home.zalSpots = true; }
+GAME.checkAch(); updateCeilColor(room); UI.updateBar(); GAME.save(true);
 if (silent) return; squish(0.90, 1.14); act('stretch'); fx.spawn('puff', mk.x + 8, headTop() + 14, { vx: 4, vy: -10, r0: 1, r1: 3.5, life: 0.7, c: '#ffffff', alpha: 0.45 });
 if (auto) later(1.6, () => say(pick(['Вышпалшя!', 'Доброе утро!', 'Я полон шил!']), 'happy')); else if (s.st.energy < 60) later(1.6, () => say('Ну вот, разбудили...', 'sad'));
 }
@@ -18512,7 +19069,7 @@ function pwa() {
       window.__pwaUpdateReady = true;
       if (window.UI && UI.onUpdateReady) UI.onUpdateReady();
     };
-    navigator.serviceWorker.register('sw.js?v=107').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=108').then(function (reg) {
       window.__pwaReg = reg;
       if (reg.waiting && navigator.serviceWorker.controller) notifyUpd(reg.waiting);
       reg.addEventListener('updatefound', function () {

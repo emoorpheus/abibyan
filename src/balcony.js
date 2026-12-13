@@ -155,8 +155,8 @@ const BALCONY = (() => {
     // Vintage outdoor wall lantern sconce (from IMG_8223..8225): black iron & brushed antique gold patina, pagoda eaves, tapered glass cage, teardrop bulb
     lantern: (on) => SP(20, 34, () => {}, (d) => {
       const iron = '#1c1916', dark = '#312b23', br = '#7a6434', gold = '#c6a64e', hi = '#e2c978';
-      const gOut = on ? '#9c7d38' : '#3a3d42', gA = on ? '#ffe9a6' : '#7a8490', gB = on ? '#ffd574' : '#96a2ae', gC = on ? '#fff9e4' : '#b8c2cc';
-      const bEdge = on ? '#ffe498' : '#8c929a', bMid = on ? '#fff9e0' : '#c8ccd0', bCore = on ? '#ffffff' : '#dce0e4';
+      const gOut = on ? '#9c7d38' : '#2e3136', gA = on ? '#ffe9a6' : '#5f6772', gB = on ? '#ffd574' : '#747e8a', gC = on ? '#fff9e4' : '#88929e';
+      const bEdge = on ? '#ffe498' : '#6c727a', bMid = on ? '#fff9e0' : '#9298a0', bCore = on ? '#ffffff' : '#a6acb4';
       // scalloped wall backplate + mounting screws (y=0..6, centered x=9..10)
       d.hline(8, 11, 0, iron); d.hline(7, 12, 1, iron); d.px(8, 1, br); d.px(9, 1, gold); d.px(10, 1, br); d.px(11, 1, dark);
       d.hline(7, 12, 2, iron); d.px(8, 2, dark); d.px(9, 2, gold); d.px(10, 2, gold); d.px(11, 2, dark);
@@ -198,7 +198,7 @@ const BALCONY = (() => {
         if (y === 15) { d.px(9, y, br); d.px(10, y, gold); }
       }
       // subtle cool glass reflection tick when OFF
-      if (!on) { d.px(6, 16, '#dce6f0'); d.px(6, 17, '#dce6f0'); d.px(7, 18, '#c8d6e4'); }
+      if (!on) { d.px(6, 16, '#8a94a0'); d.px(6, 17, '#8a94a0'); d.px(7, 18, '#78828e'); }
       // tapered bottom cage collar (y=27..29)
       d.hline(6, 13, 27, iron); for (let x = 7; x <= 12; x++) d.px(x, 27, x % 2 ? gold : br);
       d.hline(7, 12, 28, iron); d.px(8, 28, br); d.px(9, 28, gold); d.px(10, 28, gold); d.px(11, 28, dark);
@@ -261,7 +261,11 @@ const BALCONY = (() => {
     P.r(0, SILL, RW, 5, '#f8f8f4'); P.r(0, SILL, RW, 1, '#ffffff'); P.r(0, SILL + 5, RW, 1, '#c8c6be');
     ctx.globalAlpha = 0.25; P.r(0, SILL + 6, RW, 4, '#2a1408'); ctx.globalAlpha = 1;
   }
-  function sashBar(P, x0, x1) { P.r(x0, 32, x1 - x0, 3, '#eceae4'); P.r(x0, 35, x1 - x0, 1, '#c8c6be'); P.r(x1 - 4, 76, 2, 6, '#e0e0da'); P.p(x1 - 4, 76, '#ffffff'); }
+  function sashBar(P, x0, x1, wh) {
+    P.r(x0, 32, x1 - x0, 3, '#eceae4'); P.r(x0, 35, x1 - x0, 1, '#c8c6be');
+    if ((wh || 0) > 0.45) { P.r(x1 - 7, 78, 5, 2, '#e0e0da'); P.p(x1 - 3, 78, '#ffffff'); }
+    else { P.r(x1 - 4, 76, 2, 6, '#e0e0da'); P.p(x1 - 4, 76, '#ffffff'); }
+  }
   function tulle(ctx, P) { // sheer white curtain on the right sash
     const [x0, x1] = SASH[2];
     for (let x = x0 - 2; x < x1 + 2; x++) { const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5; ctx.globalAlpha = 0.28 + f * 0.22; P.r(x, 33, 1, 98, '#ffffff'); }
@@ -330,7 +334,7 @@ const BALCONY = (() => {
       for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12); }
       if ((typeof ROOMS !== 'undefined' && ROOMS.calSeason && (ROOMS.calSeason() === 'spring' || ROOMS.calSeason() === 'summer'))) {
         for (let b = 0; b < 2; b++) {
-          const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3), wg = Math.floor(t * (7 + b * 1.5)) % 2;
+          const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3), wg = Math.round(Math.sin(t * (10 + b * 2) + b) > 0 ? 1 : 0);
           P.p(bx, by, '#4a4e5c'); P.p(bx - 1, by - wg, '#4a4e5c'); P.p(bx + 1, by - wg, '#4a4e5c');
         }
       }
@@ -350,13 +354,22 @@ const BALCONY = (() => {
       ctx.globalAlpha = 1;
     }
     if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
-    if (it.feeder) { const hop = Math.floor(t / 1.7) % 3, bx = FEED[0] + 2 + hop * 5, by = FEED[1] + 21 - (t % 1.7 < 0.15 ? 2 : 0); // a sparrow pecking seeds
+    if (it.feeder) { const hop = Math.floor(t / 1.7) % 3, pf = t % 1.7, bx = FEED[0] + 2 + hop * 5, by = FEED[1] + 21 - Math.round(pf < 0.2 ? Math.sin(pf / 0.2 * Math.PI) * 2.2 : 0); // a sparrow pecking seeds
       P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2, '#6a4a30'); P.p(bx - 1, by - 2, '#e8a030'); P.p(bx + 1, by - 2, '#1a1010'); P.p(bx + 4, by - 1, '#5a3a24'); }
-    const g = st.g || {}, wb = (g.win && g.win.balcony) || 0;
-    if (wb > 0) sashOpen(ctx, P, wb);
+    const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
+    if (wb > 0) sashOpen(ctx, P, wb, wh);
     ctx.drawImage(roomLayer(H, ph), 0, 0);
-    if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1]); else tulleStir(ctx, P, wb, g.gust || 0, t);
-    if (it.gnome) R.sprAt(ctx, fur('gnome', R.FUR.gnome), -1, BOX[1] - 22 - Math.round((g.gnome || 0) * 4));
+    if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1], wh); else tulleStir(ctx, P, wb, g.gust || 0, t);
+    if (it.gnome) {
+      const gn = g.gnome || 0, gImg = fur('gnome', R.FUR.gnome), gx = -1, gy = BOX[1] - 22;
+      if (gn > 0.01) {
+        const sq = gn > 0.7 ? 1 - (gn - 0.7) * 0.4 : 1 + gn * 0.08, sx = 2 - sq, sy = sq, hopY = Math.round(gn * 5);
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        ctx.translate(gx + gImg.width / 2, BOX[1] - hopY); ctx.scale(sx, sy);
+        ctx.drawImage(gImg, -gImg.width / 2, -gImg.height);
+        ctx.restore();
+      } else { R.sprAt(ctx, gImg, gx, gy); }
+    }
     if (it.hammock) { const hAmp = g.ham || 0, sw = Math.sin(t * 7.2) * hAmp * 0.14 + Math.sin(t * 1.1) * 0.015, sag = Math.round(Math.abs(Math.sin(t * 7.2)) * hAmp * 2); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, sw, 1, -sw * HAM[1], sag); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
     // Round 11 #3: the drawer block (and its «stash» drawer) is gone
     // bananas on the palm (scaled to treeStage and treeMax)
@@ -379,7 +392,13 @@ const BALCONY = (() => {
         ctx.globalAlpha = 1;
       }
     }
-    if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } } // dial lit, the needle wiggles, the grille thumps
+    if (it.radio && st.radio) {
+      const [x, y] = RADIO, sw = Math.sin(t * 5.2), spPulse = 0.5 + 0.5 * Math.sin(t * 14);
+      R.pool(ctx, x + 20, y + 7, 8, 6, '#ffd23a', 0.16);
+      P.r(x + 17, y + 6, 6, 2, '#ffd23a');
+      P.p(x + 19 + Math.round((sw + 1) * 1.5), y + 10, '#ff5a3a');
+      ctx.globalAlpha = 0.4 + 0.5 * spPulse; P.r(x + 1, y + 6, 14, 1, '#ffffff'); ctx.globalAlpha = 1;
+    } // continuous dial sweep + pulsing grille + dial glow
     if (it.whitebox && g.whitebox > 0) {
       R.pool(ctx, WHITEBOX[0] + 9, WHITEBOX[1] + 8, 13, 11, '#fff4c8', 0.28 * g.whitebox);
       const figX = WHITEBOX[0] + 9 + Math.round(Math.sin(t * 5.2) * 3.5);
@@ -414,17 +433,37 @@ const BALCONY = (() => {
   }
   function night(ctx, P, H, t, st, curH = RH) {
     // Called ONLY when balcony lantern is OFF in evening ('dim') or night ('dark').
-    // STRICT switch integrity: ZERO lantern glow here — only cool moonlight, active PC screen & active lava lamp.
-    const it = H.items || {}, lvl = pcLvl(it);
-    R.sprAt(ctx, spr('lantern', 0), LANTERN[0], LANTERN[1]);
-    if (st && st.dim) {
-      R.pool(ctx, 90, 76, 86, 46, '#a8b8e0', 0.10);
-    } else {
-      R.pool(ctx, 90, 76, 82, 46, '#90a8ec', 0.14);
+    // Req #4: OFF lantern stays darkened under multiply pass (do NOT re-draw over darkness).
+    // Req #5: Rich cool/ambient glow from PC monitor / laptop / tower onto desk, wall, and floor.
+    // Req #9: Subtle silvery-blue moonlight ONLY at night when balcony middle sash is open.
+    const it = H.items || {}, lvl = pcLvl(it), g = (st && st.g) || {}, wb = (g.win && g.win.balcony) || 0, ph = R.phase();
+    if (ph === 'night' && !st.dim && wb > 0.05) {
+      R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
+      R.pool(ctx, 90, FLOOR + 14, 52, 16, '#9ec2f8', 0.10 * wb);
+      ctx.globalAlpha = 0.24 * wb;
+      for (let i = 0; i < 3; i++) {
+        const mx = Math.round(70 + ((t * 1.6 + i * 13) % 40));
+        const my = Math.round(62 + i * 16 + Math.sin(t * 1.2 + i) * 2);
+        P.p(mx, my, '#dceaff');
+      }
+      ctx.globalAlpha = 1;
     }
     if (lvl) {
+      pcScreen(ctx, P, lvl, t);
+      if (lvl === 'tower') {
+        const tx0 = PCS.tower.at[0], ty0 = PCS.tower.at[1];
+        for (let yy = 12; yy < 42; yy++) P.p(tx0 + 13, ty0 + yy, yy % 6 < 3 ? '#4aa0ff' : '#7ae0ff');
+        const KC = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'];
+        for (let xx = 22; xx < 60; xx += 2) P.p(tx0 + xx, ty0 + 42, KC[(xx / 2) % 5]);
+        R.pool(ctx, tx0 + 13, ty0 + 27, 18, 22, '#4ea8ff', 0.22);
+      }
       const [px, py, pw, ph0] = PCS[lvl].scr;
-      R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 1.45, ph0 * 1.4, '#6cc8ff', 0.26);
+      const cx = px + pw / 2, cy = py + ph0 / 2;
+      const [cHi, cLo] = lvl === 'old' ? ['#68e898', '#42c474'] : lvl === 'laptop' ? ['#74c8ff', '#4da8f2'] : ['#7ad0ff', '#52b4ff'];
+      const dk = st && st.dim ? 0.78 : 1.0;
+      R.pool(ctx, cx, cy, pw * 1.45, ph0 * 1.45, cHi, 0.38 * dk);
+      R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
+      R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
     }
     if (it.lava && st && st.balLamp) {
       R.pool(ctx, LAVA[0] + 7, LAVA[1] + 16, 44, 40, '#ff7ad0', 0.28);
@@ -441,7 +480,7 @@ const BALCONY = (() => {
     P.ell(x0 + 7, y0 + 22.5, 4, 1.4, '#ff8a3a');
   }
   // ---------- Round 5 D: the middle sash opens outward (hinged on the left; ~150° → it ends up outside, behind the left sash) ----------
-  function sashOpen(ctx, P, wb) {
+  function sashOpen(ctx, P, wb, wh) {
     const [x0, x1] = SASH[1], a = wb * 2.618, xf = x0 + (x1 - x0) * Math.cos(a), sh = 0.12 * Math.sin(a) * 96, L = Math.floor(Math.min(xf, x0)), Rx = Math.ceil(Math.max(xf, x0));
     for (let x = L; x <= Rx; x++) {
       const u = Math.max(0, Math.min(1, (x - x0) / ((xf - x0) || 1))), top = Math.round(32 + sh * u / 2), bot = Math.round(128 - sh * u / 2), edge = x <= L + 1 || x >= Rx - 1;
@@ -449,7 +488,11 @@ const BALCONY = (() => {
       ctx.globalAlpha = 0.45; P.r(x, top + 3, 1, bot - top - 6, '#dff0ff'); ctx.globalAlpha = 0.7; P.p(x, Math.round(top + 14 + (x - L) * 0.9), '#ffffff'); P.p(x, Math.round(top + 18 + (x - L) * 0.9), '#ffffff'); ctx.globalAlpha = 1;
       P.r(x, top, 1, 3, '#e4e4de'); P.r(x, bot - 3, 1, 3, '#d8d8d2');
     }
-    const hx = Math.round(xf + (xf > x0 ? -3 : 2)), u = 1; if (Rx - L > 4) P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
+    const hx = Math.round(xf + (xf > x0 ? -3 : 2)), u = 1;
+    if (Rx - L > 4) {
+      if ((wh || 0) > 0.45) P.r(hx - 2, Math.round(77 + sh * u / 4), 4, 2, '#d0d0ca');
+      else P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
+    }
   }
   function tulleStir(ctx, P, wb, gust, t) { // the right sash's tulle stirs in the draught
     const [x0, x1] = SASH[2], A = wb * (1.5 + 2.5 * gust); ctx.globalAlpha = 0.22;

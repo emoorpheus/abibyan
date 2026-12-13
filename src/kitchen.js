@@ -306,7 +306,7 @@ const KITCHEN = (() => {
       ctx.globalAlpha = e; P.r(x0 + 8, y0 + 18, 6, 1, '#7fd0ff'); P.r(x0 + 10, y0 + 24, 2, 1, '#8fe0ff');
       const n = 2 + Math.floor(hot * 9);
       for (let i = 0; i < n; i++) { const ph = (t * (1.3 + hot) + i * 0.37) % 1, bx = x0 + 6 + Math.floor(hash(i, 3, 7) * 10); ctx.globalAlpha = 0.9 * e; P.p(bx + (ph > 0.5 ? 1 : 0), Math.round(y0 + 17 - ph * 7), '#e6f6ff'); if (hot > 0.4 && i % 3 === 0) P.p(bx + 1, Math.round(y0 + 16 - ph * 7), '#ffffff'); }
-      if (hot > 0.55) { const jg = Math.floor(t * (12 + hot * 14)) % 2; P.r(x0 + 6, y0 + 2 - jg, 9, 2, '#2d2d34'); P.r(x0 + 7, y0 + 1 - jg, 7, 1, '#5a5a64'); }
+      if (hot > 0.55) { const rck = Math.sin(t * (16 + hot * 18)), lx = rck > 0.35 ? 1 : 0, rx = rck < -0.35 ? 1 : 0; P.r(x0 + 6, y0 + 2 - lx, 5, 2, '#2d2d34'); P.r(x0 + 11, y0 + 2 - rx, 4, 2, '#2d2d34'); P.r(x0 + 7, y0 + 1 - Math.max(lx, rx), 7, 1, '#5a5a64'); }
       if (hot > 0.75) { ctx.globalAlpha = 0.8; for (let i = 0; i < 4; i++) P.p(x0 + 6 + ((t * 9 + i * 3) | 0) % 10, y0 + 10, '#f4fbff'); }
       R.pool(ctx, x0 + 11, y0 + 14, 15, 13, '#3a8cff', 0.14 * e);
       ctx.globalAlpha = 1;
@@ -331,13 +331,14 @@ const KITCHEN = (() => {
       P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 4, front ? '#d45840' : '#a83e2c');
       P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 1, '#f09064');
       R.pool(ctx, x0 + 10, y0 + 8, 16, 12, '#ffb040', 0.16 * pulse);
-      if (Math.floor(t * 2) % 2) P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0');
+      const ledA = 0.45 + 0.55 * Math.sin(t * 6.5);
+      ctx.globalAlpha = ledA; P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0'); ctx.globalAlpha = 1;
       // vent heat ripple
       const hp = (t * 0.9) % 1;
       ctx.globalAlpha = 0.35 * (1 - hp); P.r(x0 + 5 + Math.round(Math.sin(hp * 8) * 1.5), y0 - 2 - Math.round(hp * 8), 3, 1, '#ffe6b8'); ctx.globalAlpha = 1;
     } else if (m && m.ph === 'ding') {
       const bounce = m.t < 0.25 ? -Math.round(Math.sin(m.t / 0.25 * Math.PI) * 1.5) : 0;
-      const on = Math.floor(m.t * 4) % 2 === 0; if (on) { P.r(x0 + 20, y0 + 3 + bounce, 5, 1, '#b6ffd4'); }
+      const onA = 0.5 + 0.5 * Math.sin(m.t * 14); ctx.globalAlpha = onA; P.r(x0 + 20, y0 + 3 + bounce, 5, 1, '#b6ffd4'); ctx.globalAlpha = 1;
       if (m.t < 0.35) { const rk = m.t / 0.35; ctx.globalAlpha = 0.5 * (1 - rk); P.circ(x0 + 10, y0 + 8, 6 + rk * 12, '#ffe898'); ctx.globalAlpha = 1; }
       for (let j = 0; j < 2; j++) { const ph = (t * 0.6 + j * 0.5) % 1; ctx.globalAlpha = 0.45 * (1 - ph) * Math.max(0, 1 - m.t / 1.6); P.circ(x0 + 8 + j * 5 + Math.sin(ph * 6) * 2, y0 - 1 - ph * 14, 1.4 + ph * 2, '#ffffff'); }
       ctx.globalAlpha = 1;
@@ -412,9 +413,9 @@ const KITCHEN = (() => {
     if (c.inPan) {
       if (c.lump) { P.ell(cx, y0 + 3, 3.5, 2.2, '#2a1a12'); P.p(cx - 2, y0 + 1, '#3a2418'); P.p(cx + 2, y0 + 2, '#4a2e1c'); P.p(cx, y0 + 1, '#1a100a'); }
       else if (c.spread > 0) { const r = 1 + 4.6 * c.spread, col = pcol(c.done, c.burnt); P.ell(cx + 0.5, y0 + 4.4, r, Math.max(0.6, r * 0.24), col[0]); if (r > 3) P.r(Math.round(cx - r * 0.5), y0 + 4, Math.round(r), 1, col[1]);
-        if (c.done > 0.2 && Math.floor(t * 6) % 2) { P.p(cx - 2, y0 + 4, '#fff8d8'); P.p(cx + 3, y0 + 4, '#fff8d8'); } }
+        if (c.done > 0.2) { const sx1 = Math.round(Math.cos(t * 9) * 2.5), sx2 = Math.round(Math.sin(t * 11 + 1.5) * 3); P.p(cx + sx1, y0 + 4, '#fff8d8'); if (Math.sin(t * 14) > -0.2) P.p(cx + sx2, y0 + 4, '#fff2b0'); } }
     }
-    if (c.ph === 'pour' && c.k < 0.85) { const h = 9; P.r(cx + 2, y0 + 4 - h, 1, h, '#f2e2a8'); P.p(cx + 2, y0 + 4 - h, '#fff6d0'); } // batter poured from the ladle
+    if (c.ph === 'pour' && c.k < 0.85) { const k = c.k / 0.85, top = Math.round(y0 + 4 - 9 * (1 - k * 0.25)), len = Math.max(2, Math.round(9 * (1 - k * 0.55))); P.r(cx + 2, top, 1, len, '#f2e2a8'); P.p(cx + 2, top, '#fff6d0'); } // tapering batter stream
   }
   function cabsLive(ctx, P, cab) { // an upper cabinet door swung open: dark inside with its shelf and things, the door seen at an angle by its hinge
     if (!cab || cab.k <= 0) return; const [x, y, w, h] = CABS[cab.i], k = cab.k, hingeL = cab.i !== 2;
@@ -546,9 +547,9 @@ const KITCHEN = (() => {
     if (st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.cone(ctx, FRIDGE[0] + 10, FRIDGE[1] + 22, 18, FRIDGE[0] - 28, FLOOR + 26, 82, '#dff6ff', 0.24 * fk);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 34, 42, 46, '#eefaff', 0.26 * fk);
-      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 14, 54, 16, '#cceeff', 0.22 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 30, 42, '#f4fcff', 0.24 * fk);
+      R.pool(ctx, FRIDGE[0] + 4, FRIDGE[1] + 48, 52, 54, '#dcf4ff', 0.16 * fk);
+      R.pool(ctx, FRIDGE[0] - 2, FLOOR + 14, 48, 16, '#cceeff', 0.14 * fk);
       // spilling cold mist curls down onto the floor
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
@@ -595,9 +596,9 @@ const KITCHEN = (() => {
     ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
-      R.cone(ctx, FRIDGE[0] + 10, FRIDGE[1] + 22, 18, FRIDGE[0] - 28, FLOOR + 26, 82, '#dff6ff', 0.48 * fk);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 34, 46, 48, '#eefaff', 0.55 * fk);
-      R.pool(ctx, FRIDGE[0] - 8, FLOOR + 14, 62, 20, '#cceeff', 0.40 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.44 * fk);
+      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 68, 62, '#d8f2ff', 0.32 * fk);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 60, 20, '#bce6ff', 0.24 * fk);
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
         ctx.globalAlpha = 0.22 * (1 - phM) * fk;

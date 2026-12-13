@@ -452,7 +452,7 @@ function startServer() {
   assert.strictEqual(await page.evaluate(() => window.__game.GAGS.info().last), 'fresco', 'Fresco angels gag still works on ceiling');
 
   // --- 2D. ZAL ---
-  console.log('--- 2D. Testing Zal light + glowing leader duck ---');
+  console.log('--- 2D. Testing Zal 3-tier dual light + glowing leader duck ---');
   await page.evaluate(() => {
     window.__game.HOME.goTo('zal', true);
     window.__game.DUCKS._place('zal', 120, -1);
@@ -460,11 +460,15 @@ function startServer() {
   });
   await page.waitForTimeout(180);
   await tapRoomSpot('zal', (sp) => sp.light);
-  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('zal')), false, 'Zal light toggles OFF');
-  assert.strictEqual(await page.evaluate(() => window.__game.GAME.S.sleeping), true, 'Zal light OFF still sleeps');
+  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightMode('zal')), 'dim', 'Zal chandelier OFF alone enters dim mode');
+  assert.strictEqual(await page.evaluate(() => window.__game.GAME.S.sleeping), false, 'Zal dim mode must NOT sleep while spots are ON');
+  await tapRoomSpot('zal', (sp) => sp.zalSpots);
+  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('zal')), false, 'Zal both lights toggle OFF');
+  assert.strictEqual(await page.evaluate(() => window.__game.GAME.S.sleeping), true, 'Zal both lights OFF still sleeps');
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_zal_dark_duck.png') });
   await tapRoomSpot('zal', (sp) => sp.light);
-  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('zal')), true, 'Zal light toggles ON');
+  await tapRoomSpot('zal', (sp) => sp.zalSpots);
+  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightMode('zal')), 'lit', 'Zal both lights toggle ON');
 
   // --- 2E. BALCONY (excluded per user request) ---
   console.log('--- 2E. Testing Balcony remains non-switchable ---');

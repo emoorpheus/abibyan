@@ -247,10 +247,17 @@ const HALL = (() => {
     }
     P.r(68, FLOOR + 15, 44, 1, '#7a7976');
   }
-  function frontDoor(ctx, st) { // swung open when a parcel comes in: a dark gap + the door leaf seen edge-on at the hinge
-    const r = FRONT;
-    if (st && st.front > 0) { const P = Painter(ctx); P.r(r[0], r[1], r[2], r[3], CAS); P.r(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 4, '#3a3634'); P.r(r[0] + 3, r[1] + r[3] - 18, r[2] - 6, 18, '#5a5450'); P.r(r[0] + 3, r[1] + 4, 6, r[3] - 4, DOOR_L); P.r(r[0] + 8, r[1] + 4, 1, r[3] - 4, DOOR_D); }
-    else R.wallAt(ctx, spr('door', r[2], r[3], 'front'), r[0], r[1], 2);
+  function frontDoor(ctx, st) { // smooth perspective swing when a parcel comes in
+    const r = FRONT, k = Math.max(0, Math.min(1, (st && st.front) || 0));
+    if (k > 0.02) {
+      const P = Painter(ctx), e = k * k * (3 - 2 * k), lw = Math.max(4, Math.round((r[2] - 6) * (1 - 0.8 * e)));
+      P.r(r[0], r[1], r[2], r[3], CAS);
+      P.r(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 4, '#3a3634');
+      P.r(r[0] + 3, r[1] + r[3] - 18, r[2] - 6, 18, '#5a5450');
+      P.r(r[0] + 3, r[1] + 4, lw, r[3] - 4, DOOR_L);
+      P.r(r[0] + 3 + lw - 1, r[1] + 4, 1, r[3] - 4, DOOR_D);
+      if (lw > 6) P.p(r[0] + 3 + lw - 3, r[1] + Math.round(r[3] * 0.52), '#e8c454');
+    } else R.wallAt(ctx, spr('door', r[2], r[3], 'front'), r[0], r[1], 2);
   }
   // ---------- the etagere ----------
   function tray(P, L) { // dimpled tray: back edge, surface, front rim with a light top edge, shadow under it
@@ -327,7 +334,7 @@ const HALL = (() => {
     for (let x = rx + 7; x < rx + 13; x += 2) P.r(x, ry + 2, 1, 3, '#0c0c0e'); // the vent grille
     P.r(rx + 8, ry + 5, 4, 1, '#c8c8cc'); // «GL·iNet»
     // its LEDs: a calm blink; after a tap they go dark (reboot), then flash and Wi-Fi arcs pulse over the antennas
-    for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.floor(t * 14 + i * 3) % 2) : i === 0 || Math.floor(t * (2 + i) + i) % 3; P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a'); }
+    for (let i = 0; i < 3; i++) { const pulse = Math.sin(t * (14 + i * 2) + i) > 0, on = rk >= 0 ? (rk > 0.25 && pulse) : i === 0 || Math.sin(t * (2.5 + i * 0.9) + i) > -0.35; P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a'); }
     P.p(rx + 15, ry + 5, rk >= 0 && rk < 0.25 ? '#26302a' : '#3a8aff');
     if (rk > 0.25) for (let k = 0; k < 3; k++) { const ph = (t * 2 + k / 3) % 1, r = 2 + Math.round(ph * 6); ctx.globalAlpha = 1 - ph; for (let a = -3; a <= 3; a++) P.p(rx + 10 + Math.round(a / 3 * r), ry - 15 - Math.round(Math.cos(a / 3 * 1.1) * r * 0.5), '#5ac8ff'); ctx.globalAlpha = 1; }
   }
@@ -343,18 +350,19 @@ const HALL = (() => {
     const isMini = it.linux === 'minipc';
     const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
     if (isMini) {
-      P.p(lx + 17, ly + 2, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#ffffff' : '#40b8ff') : '#b8eeff');
-      P.p(lx + 17, ly + 3, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
+      const pulse = Math.sin(t * 12) > 0;
+      P.p(lx + 17, ly + 2, lk >= 0 ? (pulse ? '#ffffff' : '#40b8ff') : '#b8eeff');
+      P.p(lx + 17, ly + 3, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
       if (lk >= 0) {
-        const up = Math.round(Math.min(1, lk * 5, (1 - lk) * 5) * 7), c = pmap('tux');
+        const raw = Math.min(1, lk * 5, (1 - lk) * 5), up = Math.round((raw + Math.sin(raw * Math.PI) * 0.22) * 7), c = pmap('tux');
         if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 21, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 * Math.min(1, lk * 6); P.circ(lx + 17, ly + 3, 4, '#6ee0ff'); ctx.restore();
       }
       return;
     }
     // Linux box: the blue LED; on a tap the swirl glows and Tux pops up from behind it
-    P.p(lx + 13, ly + 5, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
-    if (lk >= 0) { const up = Math.round(Math.min(1, lk * 5, (1 - lk) * 5) * 7), c = pmap('tux'); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 19, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
+    P.p(lx + 13, ly + 5, lk >= 0 ? (Math.sin(t * 12) > 0 ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
+    if (lk >= 0) { const raw = Math.min(1, lk * 5, (1 - lk) * 5), up = Math.round((raw + Math.sin(raw * Math.PI) * 0.22) * 7), c = pmap('tux'); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 19, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * Math.min(1, lk * 6); P.r(lx + 2, ly - 1, 15, 4, '#e8782a'); ctx.restore(); }
   }
   // ---------- builders ----------
