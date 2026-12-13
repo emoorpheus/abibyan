@@ -705,7 +705,7 @@ const HOME = (() => {
     if (trip && trip.kind === 'guitar') drawGuitar(c, null, 0, 0, false);
     drawStool(c, false);
     let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
-    if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console') dx = Math.round(Math.sin(t * 22)); // rummaging
+    if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid') dx = Math.round(Math.sin(t * 22)); // rummaging
     const inBed = s.sleeping && room === 'zal'; const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY; // Round 11 #1: standing anywhere on the floor (walkTo) the shadow is under his feet, not at the middle line GY
     const hid = DASHA.hideMk(); // Round 22: still inside the gift box
     if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk); /* two-tone contact shadow: grounded, still soft */ }
@@ -739,7 +739,8 @@ const HOME = (() => {
     FRIENDS.render(c, P, 'fur');
     if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
     if (s.st.clean < 20 && !showerSt) drawStink(c);
-    ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, chairDx, g: GAGS.view() });
+    ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
+    if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     const lMode = roomLightMode(room);
     ROOMS.ambient(c, room, lMode === 'lit', roomH, -pad);
@@ -787,6 +788,45 @@ const HOME = (() => {
   }
   function drawTool(c) { const im = tool.img; const x = Math.round(tool.x - im.width / 2), y = Math.round(tool.y + tool.dy - im.height / 2); if (!tool.back) P.shadow(tool.x, tool.y + tool.dy + 10, 6, 2, 0.15); c.globalAlpha = tool.back ? Math.max(0, 1 - tool.back.t) : 1; c.drawImage(im, x, y); c.globalAlpha = 1; }
   function drawYardBack(c) { for (const b of falling) { const im = ROOMS.fur('banana1', ROOMS.FUR.banana1); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.save(); c.translate(Math.round(b.x), Math.round(b.y)); if (b.st === 'fall') c.rotate(b.rot); c.drawImage(im, -5, -6); c.restore(); c.globalAlpha = 1; } }
+  function drawHeistRod(c, P, sp) {
+    const tr = trip; if (!tr || tr.kind !== 'heistAid') return;
+    const s = (sp && sp.s) || GAME.ageDef().s;
+    const hx = Math.round(mk.x - 14 * s), hy = Math.round(mk.y + mk.jy - 48 * s);
+    if (tr.aidPh === 'catch') {
+      // holding the snagged glowing vitamin jar in paws
+      const jx = Math.round(mk.x - 9 * s), jy = Math.round(mk.y + mk.jy - 48 * s);
+      P.r(jx - 2, jy - 3, 4, 5, '#59c1ff'); P.r(jx - 2, jy - 4, 4, 1, '#ffffff'); P.p(jx - 1, jy - 2, '#d8f6ff');
+      return;
+    }
+    const bend = tr.aidPh === 'cast' ? Math.sin(tr.aidCast * Math.PI) * 5 : tr.aidPh === 'reel' ? 3 + Math.sin(tr.t * 14) * 1.5 : 0;
+    const tx = hx - 22, ty = hy - 34 + Math.round(bend);
+    // crisp pixel fishing rod handle, reel, and tapered pole
+    P.line(hx + 3, hy + 4, hx - 2, hy - 2, '#6a4020');
+    P.r(hx - 1, hy - 2, 3, 3, '#2d2d36'); P.p(hx, hy - 1, '#c8a040');
+    P.line(hx - 2, hy - 2, Math.round((hx + tx) / 2 - 2), Math.round((hy + ty) / 2 - bend * 0.5), '#8c5a2b');
+    P.line(Math.round((hx + tx) / 2 - 2), Math.round((hy + ty) / 2 - bend * 0.5), tx, ty, '#b88446');
+    // line & hook -> high medicine cabinet (18, 53)
+    let kx = tx, ky = ty + 4;
+    if (tr.aidPh === 'aim') {
+      kx = tx - 2 + Math.round(Math.sin(tr.t * 5) * 1.5); ky = ty + 10;
+    } else if (tr.aidPh === 'cast') {
+      const u = Math.min(1, tr.aidCast), e = 1 - Math.pow(1 - u, 2);
+      kx = Math.round(tx + (18 - tx) * e);
+      ky = Math.round(ty + (53 - ty) * e - Math.sin(u * Math.PI) * 26);
+    } else if (tr.aidPh === 'reel') {
+      const u = Math.min(1, tr.aidReel), e = u * u * (3 - 2 * u);
+      kx = Math.round(18 + (hx - 4 - 18) * e + Math.sin(tr.t * 10) * 2 * (1 - u));
+      ky = Math.round(53 + (hy - 4 - 53) * e);
+    }
+    const midX = Math.round((tx + kx) / 2 + (tr.aidPh === 'cast' ? -4 : Math.sin(tr.t * 7) * 2)), midY = Math.round((ty + ky) / 2 + 6);
+    c.globalAlpha = 0.85;
+    P.line(tx, ty, midX, midY, '#e8f4ff'); P.line(midX, midY, kx, ky, '#e8f4ff');
+    c.globalAlpha = 1;
+    P.p(kx, ky, '#c8d0d8'); P.p(kx - 1, ky + 1, '#c8d0d8'); P.p(kx, ky + 2, '#eef6ff');
+    if (tr.aidTaken && tr.aidPh === 'reel') {
+      P.r(kx - 2, ky + 2, 4, 5, '#59c1ff'); P.r(kx - 2, ky + 1, 4, 1, '#ffffff'); P.p(kx - 1, ky + 3, '#d8f6ff');
+    }
+  }
 
   // ---------- pointer input (scene coords) ----------
   function sceneY(y) { return y - topY() + camY; }
@@ -911,7 +951,7 @@ const HOME = (() => {
     tripStart(kind, null, true);
     if (!trip || trip.kind !== kind) return false;
     trip.auto = { pick: pickLoot, after };
-    trip.aidDoor = 0;
+    trip.aidDoor = 0; trip.aidPh = 'aim'; trip.aidCast = 0; trip.aidReel = 0; trip.aidTaken = false;
     return true;
   }
   function ovenCook() {
@@ -1054,7 +1094,7 @@ const HOME = (() => {
     // oven roast prep + carry + open door + load + turn knob
     oven: { path: [[76, 246]], dur: 3.4, wait: false, lead: 0, open: () => {} },
     // sneaky heist raids with Жучок
-    heistAid: { path: [[22, 246]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
+    heistAid: { path: [[68, 258]], dur: 2.35, wait: false, lead: 0.35, open: () => {} },
     heistBurrow: { path: [[96, 276], [84, 260]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
   };
   const VAC_TOP = 4; // his feet on the vacuum's lid
@@ -1430,7 +1470,22 @@ const HOME = (() => {
           for (let i = 0; i < 3; i++) fx.spawn('puff', 148 + rnd(-4, 6), 210 + rnd(-12, 10), { c: '#dff4ff', r0: 1.5, r1: 4.5, vx: rnd(-10, 4), vy: rnd(8, 18), life: 0.75, alpha: 0.5 });
         }
       }
-      if (tr.kind === 'heistAid') tr.aidDoor = Math.min(1, (tr.aidDoor || 0) + dt / 0.3);
+      if (tr.kind === 'heistAid') {
+        if (tr.t < 0.45) {
+          tr.aidPh = 'aim'; tr.aidCast = 0; tr.aidReel = 0; tr.aidDoor = 0;
+        } else if (tr.t < 1.00) {
+          if (tr.aidPh !== 'cast') { AUDIO.play('whoosh'); squish(0.92, 1.09, -0.05); }
+          tr.aidPh = 'cast'; tr.aidCast = (tr.t - 0.45) / 0.55; tr.aidDoor = 0;
+        } else if (tr.t < 1.75) {
+          if (tr.aidPh !== 'reel') { AUDIO.play('creak'); later(0.12, () => AUDIO.play('pop')); }
+          tr.aidPh = 'reel'; tr.aidDoor = Math.min(1, (tr.t - 1.00) / 0.25);
+          tr.aidReel = (tr.t - 1.00) / 0.75;
+          if (!tr.aidTaken && tr.t >= 1.12) { tr.aidTaken = true; fx.spawn('spark', 18, 53, { life: 0.5, vy: -12 }); }
+        } else {
+          if (tr.aidPh !== 'catch') { AUDIO.play('coin'); squish(1.10, 0.91); fx.spawn('spark', mk.x - 10, mk.y - 36, { life: 0.55, vy: -16 }); }
+          tr.aidPh = 'catch'; tr.aidDoor = 1; tr.aidReel = 1;
+        }
+      }
       tripBusy(tr, dt);
       if (tr.ph === 'do' && tr.t >= D.dur) { if (!tr.opened) tripOpen(); tr.t = 0; tr.ph = D.wait && held() ? 'wait' : 'back'; if (tr.ph === 'back') tripLeave(tr); }
       else if (tr.ph === 'wait' && !held()) { tr.ph = 'back'; tr.t = 0; tripLeave(tr); }
@@ -1584,7 +1639,10 @@ const HOME = (() => {
     if (tr.fxT > 0) return;
     if (tr.kind === 'fridge' && tr.door >= 1 && GAME.little() && mk.jy >= 0 && Math.random() < 0.5) hop(75); // the little one jumps to reach the shelves
     if (tr.kind === 'fridge' && tr.door >= 1) { tr.fxT = rnd(0.28, 0.42); const ids = TRIP_FOOD.filter((id) => DATA.FOODS[id]); fx.spawn('img', mk.x + rnd(-9, 9), hy - rnd(2, 12), { img: ART.food(pick(ids)), vx: rnd(-55, 55), vy: rnd(-120, -75), g: 380, life: 0.75 }); }
-    if (tr.kind === 'heistAid' && (tr.aidDoor || 0) >= 0.7) { tr.fxT = 0.25; fx.spawn('spark', 18 + rnd(-6, 6), 54 + rnd(-4, 6), { life: 0.55, vy: -12 }); }
+    if (tr.kind === 'heistAid') {
+      if (tr.aidPh === 'reel' && (tr.aidDoor || 0) >= 0.7) { tr.fxT = 0.22; fx.spawn('spark', 18 + rnd(-6, 6), 54 + rnd(-4, 6), { life: 0.5, vy: -12 }); }
+      return;
+    }
     if (tr.kind === 'heistBurrow') { tr.fxT = 0.22; AUDIO.play('dig'); for (let i = 0; i < 3; i++) fx.spawn('crumb', 68 + rnd(-10, 10), 252, { c: i % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-24, 24), vy: rnd(-48, -18), g: 220, life: 0.7, floor: 260 }); }
     if (tr.kind === 'wardrobe') { tr.fxT = rnd(0.12, 0.2); const [c, d] = pick(CLOTH_C), s = GAME.ageDef().s; fx.spawn('cloth', mk.x - 14 * s + rnd(-5, 5), mk.y - 62 * s + rnd(-8, 8), { c, d, vx: rnd(25, 95), vy: rnd(-125, -65), g: 340, life: 1.4, floor: rnd(242, 264) }); }
   }
@@ -1597,7 +1655,15 @@ const HOME = (() => {
       if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
       if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
     }
-    if (tr.kind === 'heistAid' && (ph === 'do' || ph === 'wait')) { back(); p.legs = 'stand'; p.armL = [-14, -30]; p.armR = [2, -96]; p.bob = Math.floor(tr.t * 6) % 2; return; }
+    if (tr.kind === 'heistAid' && (ph === 'do' || ph === 'wait')) {
+      p.back = 0; p.legs = 'stand'; p.eyes = { mode: tr.aidPh === 'catch' ? 'happy' : 'open', look: [-1, -1] }; p.ear = 1;
+      p.mouth = tr.aidPh === 'catch' ? 'laugh' : 'o'; p.open = tr.aidPh === 'catch' ? 0.67 : 0.25;
+      if (tr.aidPh === 'aim') { p.armL = [-20, -48]; p.armR = [-4, -44, 1]; p.hx = -1; }
+      else if (tr.aidPh === 'cast') { p.armL = [-22, -64]; p.armR = [-6, -54, 1]; p.hx = -2; }
+      else if (tr.aidPh === 'reel') { const b = Math.floor(tr.t * 10) % 2; p.armL = [-18, -54 + b * 2]; p.armR = [b ? -2 : -6, -46 - b * 2, 1]; p.hx = -1; }
+      else { p.armL = [-14, -46]; p.armR = [14, -56]; p.hx = 0; }
+      return;
+    }
     if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const b = Math.floor(tr.t * 8) % 2; p.armL = [-16, b ? -30 : -22]; p.armR = [-6, b ? -22 : -30]; return; }
     if (walking) {
       const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;

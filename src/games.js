@@ -7,7 +7,16 @@ const MINI = (() => {
   const SPX = (w, h, d, dc) => MONKEY.sprite(w, h, d, dc); const IT = MONKEY.K.IT;
   let G = null, st = null, gT = 0, quiet = false;
   const snd = (n, a) => { if (!quiet) AUDIO.play(n, a); }, laterSfx = (ms, n, okFn) => { const cur = G; setTimeout(() => { if (G && G === cur && st && !st.paused && !UI.hasModal() && (!okFn || okFn())) snd(n); }, ms); }, msg = (a, b) => { if (!quiet) UI.gmsg(a, b); }, tip = (t) => { if (!quiet) UI.gtip(t); }, flt = (x, y, t, i) => { if (!quiet) UI.float(x, y, t, i); };
-  const coinsFor = (L) => Math.min(4, 1 + Math.floor((L - 1) / 5));
+  const coinsFor = (L) => {
+    if (L <= 1) return 1;
+    if (L <= 3) return 2;
+    if (L <= 5) return 3;
+    if (L <= 7) return 4;
+    if (L <= 9) return 5;
+    if (L <= 12) return 7;
+    if (L <= 15) return 9;
+    return Math.min(18, 9 + Math.floor((L - 15) * 1.5));
+  };
   const pay = (gid) => (DATA.GAMES.find((g) => g.id === gid) || {}).pay || 1;
   const coinWord = (n) => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'монета' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'монеты' : 'монет'; };
   const fat = () => Math.round(GAME.fat() * 50) / 50;
@@ -16,7 +25,11 @@ const MINI = (() => {
   const AGE_REF = 0.621;
   function GS(s0) { const h = GAME.ageDef().s; return Math.min(s0 * h / AGE_REF, h * 1.1); }
   const GK = (s0) => GS(s0) / s0; // how much smaller than designed (1 = the grown-up's size)
-  function mp(s, o, fixed) { if (!fixed) s = GS(s); return Object.assign({ s, age: GAME.ageDef().age, f: fat(), cloth: Object.assign({}, S().wear), pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', tail: (Math.floor(gT * 2.6) % 8) * (Math.PI / 4) }, o); }
+  function mp(s, o, fixed) {
+    if (!fixed) s = GS(s);
+    const bl = gT % 3.7, em = bl > 3.50 && bl < 3.58 ? 'closed' : bl > 3.45 ? 'half' : 'open';
+    return Object.assign({ s, age: GAME.ageDef().age, f: fat(), cloth: Object.assign({}, S().wear), pose: 'idle', legs: 'stand', eyes: { mode: em }, mouth: 'smile', tail: (Math.floor(gT * 3.2) % 8) * (Math.PI / 4), tailMood: 'idle' }, o);
+  }
   function drawM(ctx, p, x, y, xf) {
     const sp = SPR.get(p, 'game');
     if (xf && (Math.abs((xf.sx || 1) - 1) > 0.005 || Math.abs((xf.sy || 1) - 1) > 0.005 || Math.abs(xf.rot || 0) > 0.005)) {
@@ -197,8 +210,9 @@ const MINI = (() => {
   }
   function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
   const api = {
-    levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level); /* Round 7 #6 / v92: console games pay more */ st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
+    levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level); /* Round 7 #6 / v92 / v104: steeper level curve + console multiplier */ st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
       for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
+      if ((st.level - 1) % 5 === 0) for (let i = 0; i < 8; i++) fx.spawn('star', rnd(30, 150), rnd(50, 100), { vx: rnd(-40, 40), vy: rnd(-50, -10), g: 120, life: 0.7, c: '#ffd23a' });
       if (G.onLevel) G.onLevel(st.level); sync(); },
     hurt() { if (!st || st.over) return true; st.hearts--; api.shake(4); api.hitStop(0.042); snd('hit'); sync(); if (st.hearts <= 0) { api.over(); return true; } return false; },
     shake(v) { if (!st) return; st.trauma = Math.min(1, (st.trauma || 0) + Math.min(0.95, (v || 3) * 0.14)); st.shake = Math.max(st.shake || 0, 0.18); },
@@ -291,7 +305,7 @@ const MINI = (() => {
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
   function duelResults() {
-    const d = st.duel, Fd = DATA.FRIENDS[d.fid], coins = d.win ? 8 + 2 * d.stage : 2; GAME.duelReward(d.fid, d.win, coins);
+    const d = st.duel, Fd = DATA.FRIENDS[d.fid], coins = d.win ? 8 + 3 * d.stage : 3; GAME.duelReward(d.fid, d.win, coins);
     const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
       <div class="bt"><button class="btn g" id="r-again">Реванш</button><button class="btn w" id="r-home">Домой</button></div>`);
@@ -445,10 +459,10 @@ const MINI = (() => {
         for (const it of items) drawItem(ctx, P, it);
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60) * sp.sx, 3, 0.25 - jy / 200);
         let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }
-        const p = mp(0.7, { pose: 'catch' }); if (near) p.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
-        if (Math.abs(m.vx) > 25) p.legs = (Math.floor(m.step * 9) % 2) ? 'spread' : 'kick';
-        if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; } else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; }
-        if (jy > 0 && stun <= 0) { p.pose = 'up'; p.legs = 'tuck'; }
+        const p = mp(0.7, { pose: 'catch', tailMood: 'happy' }); if (near) p.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
+        if (Math.abs(m.vx) > 25) { const f6 = Math.floor(m.step * 12) % 6; p.legs = 'w' + f6; p.wdir = Math.sign(m.vx); p.hatDx = -p.wdir; p.hy = (f6 === 1 || f6 === 4) ? 1 : 0; }
+        if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; p.ear = -1; } else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; p.ear = 1; }
+        if (jy > 0 && stun <= 0) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; p.hatLag = 1; }
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'idle'; p.tear = 1; }
         drawM(ctx, p, m.x, Y - Math.round(jy), sp);
         if (stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * K + Math.sin(a) * 3 - 3)); }
@@ -557,7 +571,7 @@ const MINI = (() => {
         for (const p of plats) drawPlat(ctx, P, p);
         for (const gd of golds) { const gy0 = Math.round(gd.y - camTop + Math.sin(gT * 4 + gd.x) * 2); drawGlow(ctx, gd.x, gy0, 12, '#ffd84a', 0.52); ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8); }
         for (const b of birds) drawBird(P, b);
-        const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread' });
+        const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread', ear: rising ? 1 : -1, hatLag: rising ? 1 : -1, tailMood: rising ? 'happy' : 'alert' });
         p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, rising ? -1 : 1]; if (m.vy > 380) { p.eyes = { mode: 'wide' }; p.mouth = 'o'; } if (m.happy > 0) { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
         if (dead) { p.eyes = { mode: 'wide' }; p.mouth = 'open'; p.open = 1; }
         const y = m.y - camTop; drawM(ctx, p, m.x, y, sp); if (m.x < 20) drawM(ctx, p, m.x + 200, y, sp); if (m.x > 160) drawM(ctx, p, m.x - 200, y, sp);
@@ -764,10 +778,10 @@ const MINI = (() => {
         for (let m0 = 0; m0 < 6; m0++) { const mx = 36 + ((m0 * 23 + gT * 8) % 108), my0 = 36 + ((m0 * 41 + Math.sin(gT + m0) * 18) % Math.max(60, my - 48)); ctx.globalAlpha = 0.25 + 0.15 * Math.sin(gT * 2 + m0); ctx.fillStyle = '#fff4c8'; ctx.fillRect(Math.round(mx), Math.round(my0), 1, 1); }
         ctx.restore();
         P.shadow(90, my, 34 * GK(1) * sp.sx, 6, 0.3);
-        const p = mp(1.0, { pose: 'idle' }); p.eyes.look = [0, 1];
-        if (hitT > 0) { p.pose = hitI < 2 ? 'drumL' : 'drumR'; p.mouth = 'o'; p.eyes.look = [hitI < 2 ? -1 : 1, 1]; }
+        const p = mp(1.0, { pose: 'idle', tailMood: 'happy' }); p.eyes.look = [0, 1];
+        if (hitT > 0) { p.pose = hitI < 2 ? 'drumL' : 'drumR'; p.mouth = 'o'; p.hy = 1; p.eyes.look = [hitI < 2 ? -1 : 1, 1]; }
         if (phase === 'input') { p.eyes.look = [0, 0]; p.mouth = 'smile'; }
-        if (faceT > 0) { if (faceM === 'ok') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.pose = 'up'; } else { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'shrug'; } }
+        if (faceT > 0) { if (faceM === 'ok') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.pose = 'up'; p.ear = 1; } else { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'shrug'; p.ear = -1; } }
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.tear = 1; }
         drawM(ctx, p, 90, my, sp);
         for (let i = 0; i < 4; i++) {
@@ -827,7 +841,7 @@ const MINI = (() => {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12; ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(48, 50 + dy); ctx.lineTo(136, 50 + dy); ctx.lineTo(160, my + 8); ctx.lineTo(30, my + 8); ctx.fill(); ctx.restore();
         P.shadow(84, my, 34 * GK(1) * sp.sx, 6, 0.32);
         let pose = 'liftLow', shake = 0; const p = mp(1.0, { pose }); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
-        if (phase === 'lift') { const k = pt; p.pose = k < 0.12 ? 'liftLow' : k < 0.6 ? 'liftHigh' : 'liftLow'; p.eyes = { mode: 'closed' }; p.mouth = k < 0.6 ? 'flat' : 'laugh'; if (k > 0.6) p.eyes = { mode: 'happy' }; p.sweat = GAME.fat() > 0.3 ? 1 : 0; }
+        if (phase === 'lift') { const k = pt; p.pose = k < 0.12 ? 'liftLow' : k < 0.6 ? 'liftHigh' : 'liftLow'; p.hy = k < 0.12 ? 1 : k < 0.6 ? -1 : 0; p.ear = k < 0.6 ? 1 : 0; p.eyes = { mode: k < 0.6 ? 'closed' : 'happy', brow: k < 0.6 ? 'angry' : null }; p.mouth = k < 0.6 ? 'flat' : 'laugh'; p.sweat = GAME.fat() > 0.3 ? 1 : 0; }
         if (phase === 'fail') { p.eyes = { mode: 'closed' }; p.mouth = 'wavy'; p.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
         if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
         const sprM = drawM(ctx, p, 84 + shake, my, sp);
@@ -913,15 +927,15 @@ const MINI = (() => {
         if (over) { pose = d.win ? 'idle' : 'happy'; if (d.win) o.eyes = 'closed'; }
         if (p.hop > 0 && pose !== 'dizzy') pose = 'catch';
         if (pn && pose !== 'dizzy') o.look = [Math.abs(pn.x - p.x) < 8 ? 0 : Math.sign(pn.x - p.x), -1];
-        const e = FART.sprite('pusya', Object.assign({ pose, f: Math.floor(gT * 2) % 2 }, o)), bob = Math.abs(p.vx) > 25 && Math.floor(p.step * 9) % 2 ? -1 : 0;
+        const e = FART.sprite('pusya', Object.assign({ pose, f: Math.floor(gT * 2) % 2, tail: Math.floor(gT * 6) % 6, ear: p.face > 0 ? 1 : 0 }, o)), bob = Math.abs(p.vx) > 25 && Math.floor(p.step * 9) % 2 ? -1 : 0;
         const hopP = p.hop > 0 ? Math.round(Math.sin(p.hop / 0.3 * Math.PI) * p.hopH) : 0; // Round 13b: she hops for the high ones
         ctx.save(); ctx.translate(Math.round(p.x), Math.round(Y + (hopP ? -hopP : bob))); ctx.rotate(spP.rot); ctx.scale(spP.sx, spP.sy); ctx.imageSmoothingEnabled = false;
         ctx.drawImage(e.cv, Math.round(-e.ox), Math.round(-e.oy)); ctx.restore();
         if (p.stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(p.x + Math.cos(a) * 11 - 3), Math.round(Y - 46 + Math.sin(a) * 3 - 3)); }
         // Абибян
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * (1 - jy / 60) * spM.sx, 3, 0.25 - jy / 200);
-        const near = nearest(m.x); const q = mp(0.7, { pose: 'catch' }); if (near) q.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
-        if (Math.abs(m.vx) > 25) q.legs = (Math.floor(m.step * 9) % 2) ? 'spread' : 'kick';
+        const near = nearest(m.x); const q = mp(0.7, { pose: 'catch', tailMood: 'happy' }); if (near) q.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
+        if (Math.abs(m.vx) > 25) { const f6 = Math.floor(m.step * 12) % 6; q.legs = 'w' + f6; q.wdir = Math.sign(m.vx); q.hatDx = -q.wdir; q.hy = (f6 === 1 || f6 === 4) ? 1 : 0; }
         if (m.stun > 0) { q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; q.pose = 'fall'; } else if (m.face > 0) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
         if (over) { if (d.win) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose = 'up'; } else { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.pose = 'idle'; q.tear = 1; } }
         const hopY = Math.max(m.hop > 0 ? Math.round(Math.sin(m.hop / 0.34 * Math.PI) * 76 * (1 - MK)) : 0, Math.round(jy)); if (hopY && m.stun <= 0 && !over) { q.pose = 'up'; q.legs = 'tuck'; }
@@ -1019,7 +1033,7 @@ const MINI = (() => {
         // Монти on a crate behind the drums
         P.r(MXF - 16, 238 + dy, 32, 12, '#3b2433'); P.r(MXF - 15, 239 + dy, 30, 10, '#8a5a32'); P.hl(MXF - 15, 239 + dy, 30, '#b07a46');
         let pose = mPoseT > 0 ? mPose : myTurn ? 'think' : 'idle'; if (over) pose = d.win ? 'sad' : 'happy';
-        const e = FART.sprite('monty', { pose, f: pose === 'talk' ? Math.floor(gT * 8) % 2 : Math.floor(gT * 2) % 2, arm: mT > 0 ? mArm : '' });
+        const e = FART.sprite('monty', { pose, f: pose === 'talk' ? Math.floor(gT * 8) % 2 : Math.floor(gT * 2) % 2, breath: Math.floor(gT * 3.2) % 4, nose: (Math.floor(gT * 5) % 8 === 0) ? 1 : 0, eyes: over ? (d.win ? 'sleep' : 'happy') : 'squint', arm: mT > 0 ? mArm : '' });
         ctx.save(); ctx.translate(MXF, 239 + dy); ctx.scale(spF.sx, spF.sy); ctx.imageSmoothingEnabled = false;
         ctx.drawImage(e.cv, Math.round(-e.ox), Math.round(-e.oy)); ctx.restore();
         for (let i = 0; i < 4; i++) {
@@ -1090,14 +1104,14 @@ const MINI = (() => {
         // Москит pumps a tiny dumbbell
         const up = B.phase === 'lift' && B.pt < 0.45, by = 250 + dy0 + Math.round(Math.sin(gT * 3) * 2);
         P.shadow(64, my, 7, 2, 0.2);
-        const e = FART.sprite('mosq', { pose: over ? (d.win ? 'idle' : 'happy') : B.phase === 'fail' ? 'idle' : up ? 'lift' : 'idle', f: Math.floor(gT * 14) % 2, look: [1, 0], k: 1 });
+        const e = FART.sprite('mosq', { pose: over ? (d.win ? 'idle' : 'happy') : B.phase === 'fail' ? 'idle' : up ? 'lift' : 'idle', f: Math.floor(gT * 14) % 2, wing: Math.floor(gT * 24) % 4, ant: (Math.floor(gT * 4) % 9 === 0) ? 1 : 0, look: [1, 0], k: 1 });
         ctx.drawImage(e.cv, Math.round(64 - e.ox), Math.round(by - e.oy));
         const dy = up ? by - 25 : by - 12; P.r(56, dy, 16, 2, '#3b2433'); P.hl(57, dy, 14, '#c8ccd8'); for (const sx of [54, 70]) { P.r(sx, dy - 3, 3, 7, '#3b2433'); P.r(sx + 1, dy - 2, 1, 5, '#e8453c'); }
         if (B.phase === 'fail') for (let k = 0; k < 2; k++) P.p(60 + k * 8, by - 22 - (Math.floor(gT * 8 + k) % 3), '#bfe6ff');
         // Абибян
         P.shadow(110, my, 30 * GK(0.95), 6, 0.32);
         const q = mp(0.95, { pose: 'liftLow' }); q.eyes = { mode: 'open', look: [1, 0] }; q.mouth = 'flat'; let shake = 0;
-        if (A.phase === 'lift') { const k = A.pt / 0.6; q.pose = k < 0.15 ? 'liftLow' : k < 0.7 ? 'liftHigh' : 'liftLow'; q.eyes = { mode: k < 0.7 ? 'closed' : 'happy' }; q.mouth = k < 0.7 ? 'flat' : 'laugh'; }
+        if (A.phase === 'lift') { const k = A.pt / 0.6; q.pose = k < 0.15 ? 'liftLow' : k < 0.7 ? 'liftHigh' : 'liftLow'; q.hy = k < 0.15 ? 1 : k < 0.7 ? -1 : 0; q.ear = k < 0.7 ? 1 : 0; q.eyes = { mode: k < 0.7 ? 'closed' : 'happy', brow: k < 0.7 ? 'angry' : null }; q.mouth = k < 0.7 ? 'flat' : 'laugh'; }
         if (A.phase === 'fail') { q.eyes = { mode: 'closed' }; q.mouth = 'wavy'; q.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
         if (over) { if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; } else { q.pose = 'idle'; q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; } }
         const sprA = drawM(ctx, q, 110 + shake, my, spA);
@@ -1201,7 +1215,7 @@ const MINI = (() => {
         const onMat = ai.y < matB, sy = onMat ? ai.y + 1 : KREST[1] + dy + 1; P.shadow(Math.round(ai.x), Math.round(sy), 6, 1.5, ai.fly ? 0.12 : 0.24);
         let pose = ai.fly ? 'fly' : ai.st === 'go' ? 'walk' : ai.face > 0 ? (lastWho === 'fr' ? 'happy' : 'look') : ai.st === 'think' || ai.st === 'think2' ? 'look' : 'idle';
         if (over) pose = d.win ? 'look' : 'happy';
-        const e = FART.sprite('zhuk', { pose, f: Math.floor(gT * (ai.fly ? 14 : 6)) % 2, look: ai.st === 'think' || ai.st === 'think2' ? [Math.sin(gT * 3) > 0 ? 1 : -1, 0] : null });
+        const e = FART.sprite('zhuk', { pose, f: Math.floor(gT * (ai.fly ? 14 : 6)) % 2, wing: ai.fly ? Math.floor(gT * 20) % 4 : 0, eyes: (!ai.fly && (gT % 3.4) > 3.25) ? 'half' : 'open', look: ai.st === 'think' || ai.st === 'think2' ? [Math.sin(gT * 3) > 0 ? 1 : -1, 0] : null });
         const hy = ai.fly ? -6 - Math.round(Math.sin(gT * 9) * 1.5) : -Math.round(ai.hop);
         ctx.drawImage(e.cv, Math.round(ai.x - e.ox), Math.round(ai.y - e.oy + hy));
       },
@@ -1349,9 +1363,9 @@ const MINI = (() => {
         if (phase === 'drop' && fall) crate(ctx, P, fall.x, fall.y + cam, fall.w);
         // Абибян on the trolley, legs tucked, one hand on the lever
         const p = mp(0.5, { legs: 'tuck', pose: 'idle' }); p.eyes = { mode: 'open', look: [0, 1] };
-        if (moodT > 0 && mood === 'perfect') { p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
-        else if (moodT > 0 && mood === 'cut') { p.eyes = { mode: 'wide', look: [0, 1] }; p.mouth = 'o'; p.open = 0.67; }
-        else if (moodT > 0 && mood === 'miss') { p.pose = 'cover'; p.mouth = 'wavy'; }
+        if (moodT > 0 && mood === 'perfect') { p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.ear = 1; }
+        else if (moodT > 0 && mood === 'cut') { p.eyes = { mode: 'wide', look: [0, 1], brow: 'up' }; p.mouth = 'o'; p.open = 0.67; p.ear = -1; }
+        else if (moodT > 0 && mood === 'miss') { p.pose = 'cover'; p.mouth = 'wavy'; p.ear = -1; }
         else if (phase === 'aim') { p.armR = [14, -34]; }
         if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
         drawM(ctx, p, tx, bY - 3);
@@ -1509,7 +1523,7 @@ const MINI = (() => {
         const bee = ARTG.bee(); for (const b of bees) { const sx = b.x - cam; if (sx > -14 && sx < RW + 14) { ctx.save(); ctx.translate(Math.round(sx) + 8, 0); ctx.scale(-1, 1); ctx.drawImage(bee, 0, Math.round(GY - b.y - 7)); ctx.restore(); if (Math.floor(step * 20) % 2) P.r(Math.round(sx) - 2, Math.round(GY - b.y - 8), 4, 1, '#ffffff'); } }
         // Абибян: run cycle / jump / fall; blinks while hurt; looks ahead
         if (!(m.inv > 0 && phase === 'run' && Math.floor(step * 14) % 2)) {
-          const air = !m.ground && phase !== 'next', p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : (Math.floor(m.step * 10) % 2 ? 'walkL' : 'walkR') }, 1); p.eyes = { mode: 'open', look: [1, 0] };
+          const air = !m.ground && phase !== 'next', f6 = Math.floor(m.step * 15) % 6, p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : 'rn' + f6, wdir: 1, hatDx: air ? 0 : -1, hy: !air && (f6 === 1 || f6 === 4) ? 1 : 0, tailMood: 'alert' }, 1); p.eyes = { mode: 'open', look: [1, 0] };
           if (!air && phase === 'run') p.bob = Math.floor(m.step * 10) % 2;
           if (phase === 'dead') { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
           else if (moodT > 0 && mood === 'hurt') { p.eyes = { mode: 'wide', look: [1, 0] }; p.mouth = 'o'; p.open = 0.67; }
@@ -1805,13 +1819,14 @@ const MINI = (() => {
       if (inv > 0 && phase === 'race' && Math.floor(step * 14) % 2) return;
       const lean = vx > 0.4 ? 1 : vx < -0.4 ? -1 : 0, wob = spin > 0 ? Math.round(Math.sin(step * 50) * 2.5) : 0, bob = off ? (Math.floor(step * 24) % 2) : (speed > vmax * 0.6 && Math.floor(step * 8) % 5 === 0 ? 1 : 0);
       const sx = Math.round(carSX()) + wob, sy = Math.round(raceRy0()) + bob;
-      const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand' }, 1); p.hx = lean;
+      const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand', hatDx: -lean, ear: lean ? 1 : 0 }, 1); p.hx = lean;
       if ((mood === 'yay' && moodT > 0) || phase === 'fin' || phase === 'next') { p.pose = 'up'; const w = Math.floor(step * 6) % 2; p.armL = [-23, -90 + w * 4]; p.armR = [23, -86 - w * 4]; } /* waving both arms over his head */
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(carSq.rot); ctx.scale(carSq.sx, carSq.sy); ctx.imageSmoothingEnabled = false;
       drawM(ctx, p, lean, -10);
       const car = raMyCar(); ctx.drawImage(car, -23, -26);
       if (spin > 0 || off || phase !== 'race') { P.r(-20, -14, 7, 2, '#ff4a5a'); P.r(13, -14, 7, 2, '#ff4a5a'); P.r(-19, -14, 3, 1, '#ffd0d4'); P.r(14, -14, 3, 1, '#ffd0d4'); }
       ctx.restore();
+      if (speed > vmax * 0.75 && Math.floor(step * 20) % 3 === 0) fx.spawn('puff', sx + (Math.floor(step * 10) % 2 ? -12 : 12), sy - 2, { c: '#d8dce4', r0: 1, r1: 3, vx: rnd(-6, 6), vy: -8, life: 0.28, alpha: 0.4 });
       if (spin > 0 && Math.floor(step * 30) % 2) fx.spawn('puff', sx + pick([-17, 17]), sy - 2, { c: '#e8e8f0', r0: 2, r1: 6, vx: rnd(-20, 20), vy: rnd(-25, -5), life: 0.5 });
     }
     function raPal() { return once('raPal', () => { const hz = '#cfe4ee', mixc = (a, b, t) => { const rgb = (c) => [1, 3, 5].map((o) => parseInt(c.slice(o, o + 2), 16)), A = rgb(a), B = rgb(b); const h2 = (v) => Math.round(v).toString(16).padStart(2, '0'); return '#' + h2(A[0] + (B[0] - A[0]) * t) + h2(A[1] + (B[1] - A[1]) * t) + h2(A[2] + (B[2] - A[2]) * t); };
@@ -2155,8 +2170,8 @@ const MINI = (() => {
     }
     function drawMe(ctx, P) {
       if (m.inv > 0 && phase === 'run' && Math.floor(step * 14) % 2) return;
-      const sx = Math.round(m.x - cam), sy = Math.round(BASE - m.h), air = !m.ground && phase !== 'next' && phase !== 'flag';
-      const p = mp(RF.MS, { pose: air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 || m.dbl ? 'tuck' : 'spread') : (Math.floor(m.step * 11) % 2 ? 'walkL' : 'walkR') }, 1); p.eyes = { mode: 'open', look: [1, 0] };
+      const sx = Math.round(m.x - cam), sy = Math.round(BASE - m.h), air = !m.ground && phase !== 'next' && phase !== 'flag', f6 = Math.floor(m.step * 16) % 6;
+      const p = mp(RF.MS, { pose: air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 || m.dbl ? 'tuck' : 'spread') : 'rn' + f6, wdir: 1, hatDx: air ? 0 : -1, hy: !air && (f6 === 1 || f6 === 4) ? 1 : 0, tailMood: 'alert' }, 1); p.eyes = { mode: 'open', look: [1, 0] };
       if (!air && phase === 'run') p.bob = Math.floor(m.step * 11) % 2;
       if (phase === 'dead') { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
       else if (phase === 'balloon') { p.pose = 'up'; p.armL = [-4, -62]; p.armR = [5, -64]; p.legs = 'spread'; p.eyes = { mode: 'wide', look: [1, -1] }; p.mouth = 'o'; p.open = 0.4; }
@@ -2174,5 +2189,5 @@ const MINI = (() => {
     return g;
   }
   const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, roofs: Roofs, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-  return { intro, duelIntro, seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+  return { intro, duelIntro, coinsFor, seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();

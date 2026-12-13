@@ -436,24 +436,32 @@ const KITCHEN = (() => {
     P.r(x + 5, y - 8, 3, 6, '#ffffff'); P.r(x + 5, y - 7, 3, 1, '#1a1a3a'); P.r(x + 5, y - 5, 3, 1, '#1a1a3a'); P.r(x + 5, y - 10, 3, 2, '#e8c090'); P.r(x + 4, y - 11, 5, 1, '#e8d070'); P.r(x + 5, y - 12, 3, 1, '#e8d070'); P.p(x + 5, y - 12, '#c94f4f');
     P.line(x + 8, y - 7, x + 12, y + 3, '#5a3a22'); ctx.globalAlpha = 0.5; P.r(x - 2, y + 3, 22, 1, '#c9a062'); ctx.globalAlpha = 1; ctx.restore();
   }
-  let wallClockTapT = 0, lastClockT = null;
-  function clockTap() { wallClockTapT = 0.65; }
+  let wallClockTapT = 0, lastClockT = null, clockAng = 0, clockV = 0;
+  function clockTap() { wallClockTapT = 0.85; clockV += 4.2; }
   function wallClockLive(ctx, P, t) {
     const dtC = lastClockT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastClockT));
     lastClockT = t;
+    let remC = dtC;
+    while (remC > 1e-5) {
+      const hC = Math.min(1 / 60, remC); remC -= hC;
+      clockV += (-36 * clockAng - 3.6 * clockV) * hC;
+      clockAng = Math.max(-0.5, Math.min(0.5, clockAng + clockV * hC));
+    }
     const d = new Date(), cx = WALL_CLOCK[0] + 13.5, cy = WALL_CLOCK[1] + 13.5;
     let hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2;
     let mA = (d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2;
     const sA = (d.getSeconds() + d.getMilliseconds() / 1000) / 60 * Math.PI * 2;
-    if (wallClockTapT > 0) {
-      wallClockTapT = Math.max(0, wallClockTapT - dtC * 1.4);
-      const wig = Math.sin(wallClockTapT * 28) * 0.35 * wallClockTapT;
-      hA += wig; mA += wig * 2.2;
+    if (wallClockTapT > 0 || Math.abs(clockAng) > 0.01) {
+      wallClockTapT = Math.max(0, wallClockTapT - dtC);
+      hA += clockAng * 0.6; mA += clockAng * 1.8;
     }
     P.line(cx, cy, cx + Math.sin(hA) * 4.2, cy - Math.cos(hA) * 4.2, '#1a1614');
     P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
     P.line(cx, cy, cx + Math.sin(sA) * 7.2, cy - Math.cos(sA) * 7.2, '#b84238');
     P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
+    // subtle brass pendulum bob ticking smoothly under clock
+    const pb = Math.round(Math.sin(t * Math.PI) * 2.2 + clockAng * 5);
+    P.p(Math.round(cx + pb), WALL_CLOCK[1] + 27, '#d4a64a');
   }
   function ovenLive(ctx, P, t, ov, anim) {
     const [x, y, w, h] = OVEN, dy = y + 12, dh = y + h - dy;
@@ -502,11 +510,11 @@ const KITCHEN = (() => {
     // soft warm glow cast onto the kitchen floor
     R.pool(ctx, x + w / 2, dy + 16, ready ? 20 : 17, ready ? 16 : 13, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.22 : 0.14) * pulse);
     R.pool(ctx, x + w / 2, FLOOR + 14, 18, 6, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.16 : 0.10) * pulse);
-    // gentle rising steam / aroma wisps
-    for (let i = 0; i < (ready ? 3 : 2); i++) {
-      const ph = (t * (ready ? 0.8 : 0.55) + i * 0.43) % 1;
-      ctx.globalAlpha = (ready ? 0.65 : 0.4) * (1 - ph);
-      P.circ(x + 6 + i * 4 + Math.sin(ph * 6 + i) * 1.5, y + 10 - ph * 10, 1 + ph * 1.5, ready ? '#fff6d8' : '#ffffff');
+    // gentle rising steam / aroma wisps + breathing heat shimmer
+    for (let i = 0; i < (ready ? 4 : 2); i++) {
+      const ph = (t * (ready ? 0.85 : 0.55) + i * 0.31) % 1;
+      ctx.globalAlpha = (ready ? 0.68 : 0.42) * (1 - ph);
+      P.circ(x + 5 + i * 4 + Math.sin(ph * 7 + i) * 1.8, y + 10 - ph * 12, 1 + ph * 1.5, ready ? '#fff6d8' : '#ffffff');
     }
     ctx.globalAlpha = 1;
   }

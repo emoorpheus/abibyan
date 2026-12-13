@@ -313,7 +313,10 @@ const BALCONY = (() => {
     if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } } // dial lit, the needle wiggles, the grille thumps
     if (it.whitebox && g.whitebox > 0) {
       R.pool(ctx, WHITEBOX[0] + 9, WHITEBOX[1] + 8, 13, 11, '#fff4c8', 0.28 * g.whitebox);
-      if (Math.floor(t * 10) % 2) P.p(WHITEBOX[0] + 9 + Math.round(Math.sin(t * 9) * 4), WHITEBOX[1] + 2, '#ffffff');
+      const figX = WHITEBOX[0] + 9 + Math.round(Math.sin(t * 5.2) * 3.5);
+      P.r(figX, WHITEBOX[1] + 2, 2, 3, '#ffd27a'); P.p(figX, WHITEBOX[1] + 1, '#ffffff');
+      const ny = WHITEBOX[1] - 1 - Math.round((t * 8) % 6);
+      ctx.globalAlpha = Math.max(0, 1 - ((t * 8) % 6) / 6); P.p(WHITEBOX[0] + 12, ny, '#ffe98a'); ctx.globalAlpha = 1;
     } else if (it.whitebox && Math.sin(t * 1.6) > 0.93) {
       P.p(WHITEBOX[0] + 7, WHITEBOX[1] + 5, '#ffffff');
     }
@@ -329,8 +332,9 @@ const BALCONY = (() => {
     const [x0, y0] = LAVA, half = (y) => 3 + (y - 6) * 0.17; // capsule half-width at row y (sprite coords)
     if (!on) { ctx.globalAlpha = 0.45; for (let y = 7; y < 24; y++) P.r(x0 + 7 - Math.floor(half(y)), y0 + y, Math.floor(half(y)) * 2, 1, '#2a1838'); ctx.globalAlpha = 1; P.ell(x0 + 7, y0 + 22, 3.5, 1.6, '#8a4a2a'); return; }
     R.pool(ctx, x0 + 7, y0 + 16, 26, 22, '#ff7ad0', ph === 'night' ? 0.22 : ph === 'evening' ? 0.17 : 0.10);
-    for (let k = 0; k < 4; k++) { const vy = Math.cos(t * (0.55 + k * 0.17) + k * 2.1), y = 15 + Math.sin(t * (0.55 + k * 0.17) + k * 2.1) * 7.5, x = 7 + Math.sin(t * 0.8 + k * 1.7) * Math.max(0, half(y) - 3), r = 1.5 + (k === 1 ? 0.7 : 0) + Math.sin(t * 1.3 + k) * 0.3;
-      P.ell(x0 + x, y0 + y, r * (1 - Math.abs(vy) * 0.15), r * (1.2 + Math.abs(vy) * 0.2), k % 2 ? '#ff84b8' : '#ff9a3a'); P.p(Math.round(x0 + x - 0.6), Math.round(y0 + y - r * 0.6), '#ffd890'); }
+    for (let k = 0; k < 5; k++) { const vy = Math.cos(t * (0.52 + k * 0.14) + k * 1.8), y = 15 + Math.sin(t * (0.52 + k * 0.14) + k * 1.8) * 7.5, x = 7 + Math.sin(t * 0.75 + k * 1.5) * Math.max(0, half(y) - 3), r = 1.4 + (k === 1 ? 0.7 : 0) + Math.sin(t * 1.2 + k) * 0.3;
+      const sx = r * (1 - Math.abs(vy) * 0.16), sy = r * (1.22 + Math.abs(vy) * 0.22);
+      P.ell(x0 + x, y0 + y, sx, sy, k % 2 ? '#ff84b8' : '#ff9a3a'); P.p(Math.round(x0 + x - 0.5), Math.round(y0 + y - r * 0.6), '#ffd890'); }
     P.ell(x0 + 7, y0 + 22.5, 4, 1.4, '#ff8a3a');
   }
   // ---------- Round 5 D: the middle sash opens outward (hinged on the left; ~150° → it ends up outside, behind the left sash) ----------

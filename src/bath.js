@@ -183,7 +183,7 @@ const BATH = (() => {
       P.r(ax + 1, ay + 1, aw - 2, ah - 2, '#d6dce2');
       P.r(ax + 2, ay + 2, aw - 4, ah - 4, '#eef2f5');
       P.r(ax + 2, ay + 9, aw - 4, 1, '#9aa2ac');
-      P.r(ax + 4, ay + 4, 4, 5, '#59c1ff'); P.r(ax + 4, ay + 3, 4, 1, '#f4f4f4');
+      if (!st.aidTaken) { P.r(ax + 4, ay + 4, 4, 5, '#59c1ff'); P.r(ax + 4, ay + 3, 4, 1, '#f4f4f4'); }
       P.r(ax + 10, ay + 5, 4, 4, '#ffd23a'); P.r(ax + 10, ay + 4, 4, 1, '#e8702a');
       P.r(ax + 4, ay + 11, 5, 5, '#ef5a6a'); P.r(ax + 5, ay + 10, 3, 1, '#ffffff');
       P.r(ax + 11, ay + 11, 4, 5, '#3fdc7a'); P.r(ax + 11, ay + 10, 4, 1, '#ffffff');
@@ -244,18 +244,23 @@ const BATH = (() => {
       ctx.globalAlpha = 1;
     } else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
     if (st && st.showerOn) {
-      const ph = Math.floor(t * 24);
-      ctx.globalAlpha = 0.85;
-      for (const sx of [83, 86, 90, 94, 97]) {
-        for (let y = HEAD[1]; y < HEAD[1] + 9; y++) {
+      const ph = Math.floor(t * 28);
+      ctx.globalAlpha = 0.88;
+      for (const sx of [82, 85, 88, 91, 94, 97]) {
+        for (let y = HEAD[1]; y < HEAD[1] + 11; y++) {
           P.p(sx, y, (y + sx + ph) % 3 === 0 ? '#e8f8ff' : (y + ph) % 2 ? '#c8ecff' : '#8cd0f8');
         }
       }
-      // gentle shower mist puffs
+      // rising shower steam curls + subtle floor splash glints
+      for (let i = 0; i < 4; i++) {
+        const u = (t * 0.55 + i * 0.25) % 1;
+        ctx.globalAlpha = 0.34 * (1 - u);
+        P.circ(80 + i * 6 + Math.sin(u * 6 + i) * 2.2, HEAD[1] + 18 - u * 14, 1.4 + u * 2, '#eef8ff');
+      }
+      ctx.globalAlpha = 0.5;
       for (let i = 0; i < 3; i++) {
-        const u = (t * 0.5 + i * 0.33) % 1;
-        ctx.globalAlpha = 0.32 * (1 - u);
-        P.circ(82 + i * 8 + Math.sin(u * 6 + i) * 2, HEAD[1] + 18 - u * 12, 1.5 + u * 2, '#eef8ff');
+        const u = (t * 2.2 + i * 0.33) % 1;
+        P.r(Math.round(76 + i * 10 - u * 2), CAB[1] + 162, Math.round(2 + u * 4), 1, '#dff4ff');
       }
       ctx.globalAlpha = 1;
     }

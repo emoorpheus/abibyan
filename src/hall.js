@@ -456,7 +456,7 @@ const HALL = (() => {
     }
     if (it.router) {
       const [rx, ry] = ROUTER, rk = g.router === undefined ? -1 : g.router;
-      for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.floor(t * 14 + i * 3) % 2) : i === 0 || Math.floor(t * (2 + i) + i) % 3; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }
+      for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.sin(t * (11 + i * 3)) > 0) : i === 0 || Math.sin(t * (3.1 + i * 2.7) + i * 1.9) > -0.2; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }
       if (!(rk >= 0 && rk < 0.25)) P.p(rx + 15, ry + 5, '#3a8aff');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; P.circ(rx + 6, ry + 5, 4, '#5aa8ff'); P.circ(rx + 15, ry + 5, 3, '#3a8aff'); ctx.restore();
     }
@@ -464,7 +464,7 @@ const HALL = (() => {
       const isMini = it.linux === 'minipc';
       const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
       const px = isMini ? lx + 17 : lx + 13, py = isMini ? ly + 2 : ly + 5;
-      P.p(px, py, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#6ad4ff');
+      P.p(px, py, lk >= 0 ? (Math.sin(t * 17) > 0 ? '#7ad8ff' : '#2a6aff') : (Math.sin(t * 2.3) > -0.4 ? '#6ad4ff' : '#3a7acc'));
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(px, py, 3, '#3a8aff'); ctx.restore();
     }
     if (it.vacuum && it.vacuum !== 'none') {

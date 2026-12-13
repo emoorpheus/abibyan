@@ -506,7 +506,7 @@ const FRIENDS = (() => {
     const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
     const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
     const tgtRoom = isMosq ? 'bath' : 'balcony';
-    const tgtAt = isMosq ? [54, 252] : [96, 286];
+    const tgtAt = isMosq ? [68, 258] : [96, 286];
     const pickLoot = () => {
       if (!heist) return null;
       if (isMosq) {
@@ -832,7 +832,8 @@ const FRIENDS = (() => {
       const q = ridePos(), walking = HOME.walking || (HOME.trip && HOME.trip.ph === 'go');
       f.x = q[0]; f.y = q[1] - (walking ? Math.abs(Math.sin(t * 9.5)) * 1.8 : Math.abs(Math.sin(t * 3.8)) * 0.8);
       f.room = HOME.room; f.jy = 0; f.vy = 0;
-      if (Math.sin(t * 2.7) > 0.72 && t > f.poseUntil) { f.pose = 'fly'; f.poseUntil = t + 0.35; }
+      if (heist && heist.ph === 'aid') { f.look = [-1, -1]; f.lookUntil = t + 0.3; f.pose = 'happy'; f.poseUntil = t + 0.3; }
+      else if (Math.sin(t * 2.7) > 0.72 && t > f.poseUntil) { f.pose = 'fly'; f.poseUntil = t + 0.35; }
     }
     if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
     if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; } // Round 12 #2: a little clink when he clips back on

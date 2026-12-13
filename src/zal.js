@@ -444,8 +444,8 @@ const ZAL = (() => {
   }
   const curtainK = () => { try { return GAGS.view().curtain || 0; } catch (e) { return 0; } }; // GAGS loads after the rooms (and may still be in its TDZ at boot)
   const closedK = () => (curtainK() >= 1 ? 1 : 0); // the cached background: either tied back or fully shut
-  let dreamSwayT = 0, lastDreamT = null;
-  function dreamTap() { dreamSwayT = 1.6; }
+  let dreamSwayT = 0, lastDreamT = null, dreamAng = 0, dreamV = 0;
+  function dreamTap() { dreamSwayT = 1.8; dreamV += 1.4; }
   function tvBracket(P, tv, lvl) {
     if (!tv) return;
     const h = sprTV(lvl).height, cx = Math.round(tv.at[0] + tv.w / 2), ty = tv.at[1], by = ty + h;
@@ -613,27 +613,41 @@ const ZAL = (() => {
       } else {
         for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
       }
-      if (Math.sin(t * 2.1 + 0.4) > 0.88) P.p(cp.clock[0] + 2 + Math.floor(t * 2) % 3, cp.clock[1] + 13, '#b8eeff');
+      // animated koi fish swimming arc inside the bowl/box
+      const kx = Math.round(cp.clock[0] + 5 + Math.sin(t * 1.9) * 2.5), ky = Math.round(cp.clock[1] + 11 + Math.cos(t * 3.8) * 0.8);
+      P.p(kx, ky, '#ff7a3a'); P.p(kx + (Math.cos(t * 1.9) > 0 ? -1 : 1), ky, '#ffd2a0');
     }
-    if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.90) {
+    if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.86) {
       const [jx, jy] = commodePos(lvl).jewel;
       P.p(jx + 7 + (Math.floor(t * 1.5) % 3), jy + 12, '#ffffff');
     }
-    if (it.commode_fan && Math.sin(t * 2.3) > 0.88) {
+    if (it.commode_fan) {
       const [fx, fy] = commodePos(lvl).fan;
-      P.p(fx + 3 + (Math.floor(t * 3) % 6), fy + 4, '#fff8e8');
+      if (g.commodeFan > 0) {
+        const fw = Math.round(Math.sin(t * 18) * 1.5);
+        ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
+      } else if (Math.sin(t * 2.3) > 0.88) {
+        P.p(fx + 3 + (Math.floor(t * 3) % 6), fy + 4, '#fff8e8');
+      }
     }
     if (it.dreamcatcher) {
       const dtD = lastDreamT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastDreamT));
       lastDreamT = t;
-      if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.4);
-      const sw1 = Math.round(Math.sin(t * 14) * dreamSwayT + Math.sin(t * 1.6) * 0.7);
-      const sw2 = Math.round(Math.sin(t * 13 + 1.1) * dreamSwayT + Math.sin(t * 1.9 + 1.1) * 0.7);
-      const sw3 = Math.round(Math.sin(t * 15 + 2.3) * dreamSwayT + Math.sin(t * 1.4 + 2.3) * 0.7);
-      ctx.globalAlpha = dreamSwayT > 0 ? 0.38 : 0.18;
-      if (sw1) P.p(DREAM[0] + 14 + sw1, DREAM[1] + 62, '#f5eee0');
-      if (sw2) P.p(DREAM[0] + 7 + sw2, DREAM[1] + 57, '#f5eee0');
-      if (sw3) P.p(DREAM[0] + 21 + sw3, DREAM[1] + 56, '#f5eee0');
+      let remD = dtD;
+      while (remD > 1e-5) {
+        const hD = Math.min(1 / 60, remD); remD -= hD;
+        const breeze = Math.sin(t * 1.35) * 0.25 + (g.gust || 0) * Math.sin(t * 5.5) * 1.2;
+        dreamV += (-22 * dreamAng - 2.2 * dreamV + breeze) * hD;
+        dreamAng = Math.max(-0.4, Math.min(0.4, dreamAng + dreamV * hD));
+      }
+      if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.2);
+      const sw1 = Math.round(dreamAng * 5 + Math.sin(t * 2.4) * 0.7);
+      const sw2 = Math.round(dreamAng * 4.2 + Math.sin(t * 2.1 - 0.9) * 0.8);
+      const sw3 = Math.round(dreamAng * 4.5 + Math.sin(t * 2.6 - 1.7) * 0.8);
+      ctx.globalAlpha = dreamSwayT > 0 ? 0.72 : 0.42;
+      P.r(DREAM[0] + 13 + sw1, DREAM[1] + 59, 2, 4, '#e8dcc8'); P.p(DREAM[0] + 14 + sw1, DREAM[1] + 58, '#c8644a');
+      P.r(DREAM[0] + 6 + sw2, DREAM[1] + 54, 2, 4, '#f5eee0'); P.p(DREAM[0] + 7 + sw2, DREAM[1] + 53, '#7aa88a');
+      P.r(DREAM[0] + 20 + sw3, DREAM[1] + 53, 2, 4, '#f5eee0'); P.p(DREAM[0] + 21 + sw3, DREAM[1] + 52, '#7aa88a');
       ctx.globalAlpha = 1;
     }
     if (on && !(g.curtain >= 0.5) && (ph === 'day' || ph === 'morning')) {

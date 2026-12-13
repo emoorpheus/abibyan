@@ -320,8 +320,8 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #tut .tn{font-size:5.8u;color:var(--ink2);margin-bottom:1u}
 #tut .tb{display:flex;justify-content:flex-end;gap:2.5u;margin-top:2.5u}
 #tut .btn.sure{background:#ffd2c8;color:#8a2a22;border-color:#c67060}
-.tut-hi{animation:tutHi 1s ease-in-out infinite;position:relative;z-index:4}
-@keyframes tutHi{0%,100%{box-shadow:0 0 0 2px #ffd23a,0 0 0 3px var(--bdr)}50%{box-shadow:0 0 0 4px #ffd23a,0 0 0 5px var(--bdr)}}
+.tut-hi{box-shadow:0 0 0 2.5px #ffd23a,0 0 0 3.5px var(--bdr);animation:tutHi 1s ease-in-out infinite;position:relative;z-index:4}
+@keyframes tutHi{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
 /* album page & gag map */
 .alb-shot{display:flex;align-items:center;justify-content:center;gap:2u;width:100%;margin:0 0 2.5u}

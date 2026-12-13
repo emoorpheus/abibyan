@@ -301,8 +301,8 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #tut .tn{font-size:calc(var(--u)*5.8);color:var(--ink2);margin-bottom:calc(var(--u)*1)}
 #tut .tb{display:flex;justify-content:flex-end;gap:calc(var(--u)*2.5);margin-top:calc(var(--u)*2.5)}
 #tut .btn.sure{background:#ffd2c8;color:#8a2a22;border-color:#c67060}
-.tut-hi{animation:tutHi 1s ease-in-out infinite;position:relative;z-index:4}
-@keyframes tutHi{0%,100%{box-shadow:0 0 0 2px #ffd23a,0 0 0 3px var(--bdr)}50%{box-shadow:0 0 0 4px #ffd23a,0 0 0 5px var(--bdr)}}
+.tut-hi{box-shadow:0 0 0 2.5px #ffd23a,0 0 0 3.5px var(--bdr);animation:tutHi 1s ease-in-out infinite;position:relative;z-index:4}
+@keyframes tutHi{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .alb-shot{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*2);width:100%;margin:0 0 calc(var(--u)*2.5)}
 .alb-shot img{width:calc(var(--u)*9.5);height:calc(var(--u)*9.5)}
 .alb{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*2.4)}
@@ -544,7 +544,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_6c38a851b1';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_cf018cd882';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_fresh1", "coins": 100000, "top": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -2494,8 +2494,8 @@ for (let k = 0; k < 6; k++) { const x = Math.round((k < 3 ? gx - 16 + k * 3 : gx
 }
 const curtainK = () => { try { return GAGS.view().curtain || 0; } catch (e) { return 0; } };
 const closedK = () => (curtainK() >= 1 ? 1 : 0);
-let dreamSwayT = 0, lastDreamT = null;
-function dreamTap() { dreamSwayT = 1.6; }
+let dreamSwayT = 0, lastDreamT = null, dreamAng = 0, dreamV = 0;
+function dreamTap() { dreamSwayT = 1.8; dreamV += 1.4; }
 function tvBracket(P, tv, lvl) {
 if (!tv) return;
 const h = sprTV(lvl).height, cx = Math.round(tv.at[0] + tv.w / 2), ty = tv.at[1], by = ty + h;
@@ -2653,27 +2653,40 @@ for (let k = 0; k < 3; k++) { const h = 1 + ((Math.floor(t * 10 + k * 2) % 3)); 
 } else {
 for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
 }
-if (Math.sin(t * 2.1 + 0.4) > 0.88) P.p(cp.clock[0] + 2 + Math.floor(t * 2) % 3, cp.clock[1] + 13, '#b8eeff');
+const kx = Math.round(cp.clock[0] + 5 + Math.sin(t * 1.9) * 2.5), ky = Math.round(cp.clock[1] + 11 + Math.cos(t * 3.8) * 0.8);
+P.p(kx, ky, '#ff7a3a'); P.p(kx + (Math.cos(t * 1.9) > 0 ? -1 : 1), ky, '#ffd2a0');
 }
-if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.90) {
+if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.86) {
 const [jx, jy] = commodePos(lvl).jewel;
 P.p(jx + 7 + (Math.floor(t * 1.5) % 3), jy + 12, '#ffffff');
 }
-if (it.commode_fan && Math.sin(t * 2.3) > 0.88) {
+if (it.commode_fan) {
 const [fx, fy] = commodePos(lvl).fan;
+if (g.commodeFan > 0) {
+const fw = Math.round(Math.sin(t * 18) * 1.5);
+ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
+} else if (Math.sin(t * 2.3) > 0.88) {
 P.p(fx + 3 + (Math.floor(t * 3) % 6), fy + 4, '#fff8e8');
+}
 }
 if (it.dreamcatcher) {
 const dtD = lastDreamT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastDreamT));
 lastDreamT = t;
-if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.4);
-const sw1 = Math.round(Math.sin(t * 14) * dreamSwayT + Math.sin(t * 1.6) * 0.7);
-const sw2 = Math.round(Math.sin(t * 13 + 1.1) * dreamSwayT + Math.sin(t * 1.9 + 1.1) * 0.7);
-const sw3 = Math.round(Math.sin(t * 15 + 2.3) * dreamSwayT + Math.sin(t * 1.4 + 2.3) * 0.7);
-ctx.globalAlpha = dreamSwayT > 0 ? 0.38 : 0.18;
-if (sw1) P.p(DREAM[0] + 14 + sw1, DREAM[1] + 62, '#f5eee0');
-if (sw2) P.p(DREAM[0] + 7 + sw2, DREAM[1] + 57, '#f5eee0');
-if (sw3) P.p(DREAM[0] + 21 + sw3, DREAM[1] + 56, '#f5eee0');
+let remD = dtD;
+while (remD > 1e-5) {
+const hD = Math.min(1 / 60, remD); remD -= hD;
+const breeze = Math.sin(t * 1.35) * 0.25 + (g.gust || 0) * Math.sin(t * 5.5) * 1.2;
+dreamV += (-22 * dreamAng - 2.2 * dreamV + breeze) * hD;
+dreamAng = Math.max(-0.4, Math.min(0.4, dreamAng + dreamV * hD));
+}
+if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.2);
+const sw1 = Math.round(dreamAng * 5 + Math.sin(t * 2.4) * 0.7);
+const sw2 = Math.round(dreamAng * 4.2 + Math.sin(t * 2.1 - 0.9) * 0.8);
+const sw3 = Math.round(dreamAng * 4.5 + Math.sin(t * 2.6 - 1.7) * 0.8);
+ctx.globalAlpha = dreamSwayT > 0 ? 0.72 : 0.42;
+P.r(DREAM[0] + 13 + sw1, DREAM[1] + 59, 2, 4, '#e8dcc8'); P.p(DREAM[0] + 14 + sw1, DREAM[1] + 58, '#c8644a');
+P.r(DREAM[0] + 6 + sw2, DREAM[1] + 54, 2, 4, '#f5eee0'); P.p(DREAM[0] + 7 + sw2, DREAM[1] + 53, '#7aa88a');
+P.r(DREAM[0] + 20 + sw3, DREAM[1] + 53, 2, 4, '#f5eee0'); P.p(DREAM[0] + 21 + sw3, DREAM[1] + 52, '#7aa88a');
 ctx.globalAlpha = 1;
 }
 if (on && !(g.curtain >= 0.5) && (ph === 'day' || ph === 'morning')) {
@@ -3131,7 +3144,7 @@ R.pool(ctx, x + 5, y + 8, 15, 13, soft ? '#f8ecff' : '#ffcf7a', st && st.dim ? 0
 }
 if (it.router) {
 const [rx, ry] = ROUTER, rk = g.router === undefined ? -1 : g.router;
-for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.floor(t * 14 + i * 3) % 2) : i === 0 || Math.floor(t * (2 + i) + i) % 3; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }
+for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.sin(t * (11 + i * 3)) > 0) : i === 0 || Math.sin(t * (3.1 + i * 2.7) + i * 1.9) > -0.2; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }
 if (!(rk >= 0 && rk < 0.25)) P.p(rx + 15, ry + 5, '#3a8aff');
 ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; P.circ(rx + 6, ry + 5, 4, '#5aa8ff'); P.circ(rx + 15, ry + 5, 3, '#3a8aff'); ctx.restore();
 }
@@ -3139,7 +3152,7 @@ if (it.linux && it.linux !== 'none') {
 const isMini = it.linux === 'minipc';
 const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
 const px = isMini ? lx + 17 : lx + 13, py = isMini ? ly + 2 : ly + 5;
-P.p(px, py, lk >= 0 ? (Math.floor(t * 10) % 2 ? '#7ad8ff' : '#2a6aff') : '#6ad4ff');
+P.p(px, py, lk >= 0 ? (Math.sin(t * 17) > 0 ? '#7ad8ff' : '#2a6aff') : (Math.sin(t * 2.3) > -0.4 ? '#6ad4ff' : '#3a7acc'));
 ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(px, py, 3, '#3a8aff'); ctx.restore();
 }
 if (it.vacuum && it.vacuum !== 'none') {
@@ -3565,24 +3578,31 @@ for (let i = 0; i < 18; i++) { const up = Math.round(Math.pow((i - 9) / 9, 2) * 
 P.r(x + 5, y - 8, 3, 6, '#ffffff'); P.r(x + 5, y - 7, 3, 1, '#1a1a3a'); P.r(x + 5, y - 5, 3, 1, '#1a1a3a'); P.r(x + 5, y - 10, 3, 2, '#e8c090'); P.r(x + 4, y - 11, 5, 1, '#e8d070'); P.r(x + 5, y - 12, 3, 1, '#e8d070'); P.p(x + 5, y - 12, '#c94f4f');
 P.line(x + 8, y - 7, x + 12, y + 3, '#5a3a22'); ctx.globalAlpha = 0.5; P.r(x - 2, y + 3, 22, 1, '#c9a062'); ctx.globalAlpha = 1; ctx.restore();
 }
-let wallClockTapT = 0, lastClockT = null;
-function clockTap() { wallClockTapT = 0.65; }
+let wallClockTapT = 0, lastClockT = null, clockAng = 0, clockV = 0;
+function clockTap() { wallClockTapT = 0.85; clockV += 4.2; }
 function wallClockLive(ctx, P, t) {
 const dtC = lastClockT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastClockT));
 lastClockT = t;
+let remC = dtC;
+while (remC > 1e-5) {
+const hC = Math.min(1 / 60, remC); remC -= hC;
+clockV += (-36 * clockAng - 3.6 * clockV) * hC;
+clockAng = Math.max(-0.5, Math.min(0.5, clockAng + clockV * hC));
+}
 const d = new Date(), cx = WALL_CLOCK[0] + 13.5, cy = WALL_CLOCK[1] + 13.5;
 let hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2;
 let mA = (d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2;
 const sA = (d.getSeconds() + d.getMilliseconds() / 1000) / 60 * Math.PI * 2;
-if (wallClockTapT > 0) {
-wallClockTapT = Math.max(0, wallClockTapT - dtC * 1.4);
-const wig = Math.sin(wallClockTapT * 28) * 0.35 * wallClockTapT;
-hA += wig; mA += wig * 2.2;
+if (wallClockTapT > 0 || Math.abs(clockAng) > 0.01) {
+wallClockTapT = Math.max(0, wallClockTapT - dtC);
+hA += clockAng * 0.6; mA += clockAng * 1.8;
 }
 P.line(cx, cy, cx + Math.sin(hA) * 4.2, cy - Math.cos(hA) * 4.2, '#1a1614');
 P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
 P.line(cx, cy, cx + Math.sin(sA) * 7.2, cy - Math.cos(sA) * 7.2, '#b84238');
 P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
+const pb = Math.round(Math.sin(t * Math.PI) * 2.2 + clockAng * 5);
+P.p(Math.round(cx + pb), WALL_CLOCK[1] + 27, '#d4a64a');
 }
 function ovenLive(ctx, P, t, ov, anim) {
 const [x, y, w, h] = OVEN, dy = y + 12, dh = y + h - dy;
@@ -3624,10 +3644,10 @@ P.r(101, y + 4, 4, 2, '#2a0e04'); P.p(102, y + 4, '#ff7a2a'); P.p(103, y + 5, '#
 ctx.globalAlpha = 1;
 R.pool(ctx, x + w / 2, dy + 16, ready ? 20 : 17, ready ? 16 : 13, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.22 : 0.14) * pulse);
 R.pool(ctx, x + w / 2, FLOOR + 14, 18, 6, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.16 : 0.10) * pulse);
-for (let i = 0; i < (ready ? 3 : 2); i++) {
-const ph = (t * (ready ? 0.8 : 0.55) + i * 0.43) % 1;
-ctx.globalAlpha = (ready ? 0.65 : 0.4) * (1 - ph);
-P.circ(x + 6 + i * 4 + Math.sin(ph * 6 + i) * 1.5, y + 10 - ph * 10, 1 + ph * 1.5, ready ? '#fff6d8' : '#ffffff');
+for (let i = 0; i < (ready ? 4 : 2); i++) {
+const ph = (t * (ready ? 0.85 : 0.55) + i * 0.31) % 1;
+ctx.globalAlpha = (ready ? 0.68 : 0.42) * (1 - ph);
+P.circ(x + 5 + i * 4 + Math.sin(ph * 7 + i) * 1.8, y + 10 - ph * 12, 1 + ph * 1.5, ready ? '#fff6d8' : '#ffffff');
 }
 ctx.globalAlpha = 1;
 }
@@ -3857,7 +3877,7 @@ const ax = 8, ay = 44, aw = 20, ah = 18;
 P.r(ax + 1, ay + 1, aw - 2, ah - 2, '#d6dce2');
 P.r(ax + 2, ay + 2, aw - 4, ah - 4, '#eef2f5');
 P.r(ax + 2, ay + 9, aw - 4, 1, '#9aa2ac');
-P.r(ax + 4, ay + 4, 4, 5, '#59c1ff'); P.r(ax + 4, ay + 3, 4, 1, '#f4f4f4');
+if (!st.aidTaken) { P.r(ax + 4, ay + 4, 4, 5, '#59c1ff'); P.r(ax + 4, ay + 3, 4, 1, '#f4f4f4'); }
 P.r(ax + 10, ay + 5, 4, 4, '#ffd23a'); P.r(ax + 10, ay + 4, 4, 1, '#e8702a');
 P.r(ax + 4, ay + 11, 5, 5, '#ef5a6a'); P.r(ax + 5, ay + 10, 3, 1, '#ffffff');
 P.r(ax + 11, ay + 11, 4, 5, '#3fdc7a'); P.r(ax + 11, ay + 10, 4, 1, '#ffffff');
@@ -3916,17 +3936,22 @@ P.line(MIR[0] + 4, MIR[1] + 8, MIR[0] + 11, MIR[1] + 3, '#ffffff');
 ctx.globalAlpha = 1;
 } else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8);
 if (st && st.showerOn) {
-const ph = Math.floor(t * 24);
-ctx.globalAlpha = 0.85;
-for (const sx of [83, 86, 90, 94, 97]) {
-for (let y = HEAD[1]; y < HEAD[1] + 9; y++) {
+const ph = Math.floor(t * 28);
+ctx.globalAlpha = 0.88;
+for (const sx of [82, 85, 88, 91, 94, 97]) {
+for (let y = HEAD[1]; y < HEAD[1] + 11; y++) {
 P.p(sx, y, (y + sx + ph) % 3 === 0 ? '#e8f8ff' : (y + ph) % 2 ? '#c8ecff' : '#8cd0f8');
 }
 }
+for (let i = 0; i < 4; i++) {
+const u = (t * 0.55 + i * 0.25) % 1;
+ctx.globalAlpha = 0.34 * (1 - u);
+P.circ(80 + i * 6 + Math.sin(u * 6 + i) * 2.2, HEAD[1] + 18 - u * 14, 1.4 + u * 2, '#eef8ff');
+}
+ctx.globalAlpha = 0.5;
 for (let i = 0; i < 3; i++) {
-const u = (t * 0.5 + i * 0.33) % 1;
-ctx.globalAlpha = 0.32 * (1 - u);
-P.circ(82 + i * 8 + Math.sin(u * 6 + i) * 2, HEAD[1] + 18 - u * 12, 1.5 + u * 2, '#eef8ff');
+const u = (t * 2.2 + i * 0.33) % 1;
+P.r(Math.round(76 + i * 10 - u * 2), CAB[1] + 162, Math.round(2 + u * 4), 1, '#dff4ff');
 }
 ctx.globalAlpha = 1;
 }
@@ -4257,7 +4282,10 @@ if (it.telescope && Math.sin(t * 1.8 + 1.2) > 0.90) P.p(TEL[0] + 6, TEL[1] + 6, 
 if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } }
 if (it.whitebox && g.whitebox > 0) {
 R.pool(ctx, WHITEBOX[0] + 9, WHITEBOX[1] + 8, 13, 11, '#fff4c8', 0.28 * g.whitebox);
-if (Math.floor(t * 10) % 2) P.p(WHITEBOX[0] + 9 + Math.round(Math.sin(t * 9) * 4), WHITEBOX[1] + 2, '#ffffff');
+const figX = WHITEBOX[0] + 9 + Math.round(Math.sin(t * 5.2) * 3.5);
+P.r(figX, WHITEBOX[1] + 2, 2, 3, '#ffd27a'); P.p(figX, WHITEBOX[1] + 1, '#ffffff');
+const ny = WHITEBOX[1] - 1 - Math.round((t * 8) % 6);
+ctx.globalAlpha = Math.max(0, 1 - ((t * 8) % 6) / 6); P.p(WHITEBOX[0] + 12, ny, '#ffe98a'); ctx.globalAlpha = 1;
 } else if (it.whitebox && Math.sin(t * 1.6) > 0.93) {
 P.p(WHITEBOX[0] + 7, WHITEBOX[1] + 5, '#ffffff');
 }
@@ -4272,8 +4300,9 @@ function lava(ctx, P, t, on, ph) {
 const [x0, y0] = LAVA, half = (y) => 3 + (y - 6) * 0.17;
 if (!on) { ctx.globalAlpha = 0.45; for (let y = 7; y < 24; y++) P.r(x0 + 7 - Math.floor(half(y)), y0 + y, Math.floor(half(y)) * 2, 1, '#2a1838'); ctx.globalAlpha = 1; P.ell(x0 + 7, y0 + 22, 3.5, 1.6, '#8a4a2a'); return; }
 R.pool(ctx, x0 + 7, y0 + 16, 26, 22, '#ff7ad0', ph === 'night' ? 0.22 : ph === 'evening' ? 0.17 : 0.10);
-for (let k = 0; k < 4; k++) { const vy = Math.cos(t * (0.55 + k * 0.17) + k * 2.1), y = 15 + Math.sin(t * (0.55 + k * 0.17) + k * 2.1) * 7.5, x = 7 + Math.sin(t * 0.8 + k * 1.7) * Math.max(0, half(y) - 3), r = 1.5 + (k === 1 ? 0.7 : 0) + Math.sin(t * 1.3 + k) * 0.3;
-P.ell(x0 + x, y0 + y, r * (1 - Math.abs(vy) * 0.15), r * (1.2 + Math.abs(vy) * 0.2), k % 2 ? '#ff84b8' : '#ff9a3a'); P.p(Math.round(x0 + x - 0.6), Math.round(y0 + y - r * 0.6), '#ffd890'); }
+for (let k = 0; k < 5; k++) { const vy = Math.cos(t * (0.52 + k * 0.14) + k * 1.8), y = 15 + Math.sin(t * (0.52 + k * 0.14) + k * 1.8) * 7.5, x = 7 + Math.sin(t * 0.75 + k * 1.5) * Math.max(0, half(y) - 3), r = 1.4 + (k === 1 ? 0.7 : 0) + Math.sin(t * 1.2 + k) * 0.3;
+const sx = r * (1 - Math.abs(vy) * 0.16), sy = r * (1.22 + Math.abs(vy) * 0.22);
+P.ell(x0 + x, y0 + y, sx, sy, k % 2 ? '#ff84b8' : '#ff9a3a'); P.p(Math.round(x0 + x - 0.5), Math.round(y0 + y - r * 0.6), '#ffd890'); }
 P.ell(x0 + 7, y0 + 22.5, 4, 1.4, '#ff8a3a');
 }
 function sashOpen(ctx, P, wb) {
@@ -8685,7 +8714,7 @@ const w = modal(`<h2>Настройки</h2>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 103 · Классическая графика и озвучка G1</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 104 · Живые комнаты, мини-игры, монеты за уровни и удочка у Москита</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -9663,7 +9692,7 @@ GAME.save(true);
 const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
 const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
 const tgtRoom = isMosq ? 'bath' : 'balcony';
-const tgtAt = isMosq ? [54, 252] : [96, 286];
+const tgtAt = isMosq ? [68, 258] : [96, 286];
 const pickLoot = () => {
 if (!heist) return null;
 if (isMosq) {
@@ -9972,7 +10001,8 @@ if (f.ride) {
 const q = ridePos(), walking = HOME.walking || (HOME.trip && HOME.trip.ph === 'go');
 f.x = q[0]; f.y = q[1] - (walking ? Math.abs(Math.sin(t * 9.5)) * 1.8 : Math.abs(Math.sin(t * 3.8)) * 0.8);
 f.room = HOME.room; f.jy = 0; f.vy = 0;
-if (Math.sin(t * 2.7) > 0.72 && t > f.poseUntil) { f.pose = 'fly'; f.poseUntil = t + 0.35; }
+if (heist && heist.ph === 'aid') { f.look = [-1, -1]; f.lookUntil = t + 0.3; f.pose = 'happy'; f.poseUntil = t + 0.3; }
+else if (Math.sin(t * 2.7) > 0.72 && t > f.poseUntil) { f.pose = 'fly'; f.poseUntil = t + 0.35; }
 }
 if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
 if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; }
@@ -10488,7 +10518,7 @@ if (p.st === 'off') c.globalAlpha = Math.max(0, 1 - p.t / 0.8);
 P.r(x - 4, y - 5, 8, 4, '#9aa0aa'); P.r(x - 3, y - 6, 6, 1, '#aab0ba'); P.r(x + 3, y - 5, 2, 2, '#7a808a');
 P.r(x - 5, y - 8 + bob, 3, 3, '#8a909a'); P.p(x - 6, y - 7 + bob, '#e0a060'); P.p(x - 5, y - 8 + bob, '#ffb040');
 P.p(x - 3, y - 6, '#5aa088'); P.p(x - 2, y - 5, '#8a5aa0');
-if (fly) { const w = Math.floor(t * 16) % 2; P.r(x - 2, y - 8 - w * 2, 5, 2, '#b8bec8'); } else { P.r(x - 2, y - 5, 4, 2, '#b0b6c0'); P.p(x - 1, y - 4, '#5a606a'); P.p(x + 1, y - 4, '#5a606a'); }
+if (fly) { const w = Math.floor(t * 20) % 4; P.r(x - 2, y - 7 - (w === 1 || w === 2 ? 2 : 0) - (w === 2 ? 1 : 0), 5, 2, '#b8bec8'); } else { P.r(x - 2, y - 5, 4, 2, '#b0b6c0'); P.p(x - 1, y - 4, '#5a606a'); P.p(x + 1, y - 4, '#5a606a'); }
 if (!fly) { P.p(x - 2, y - 1, '#e07a7a'); P.p(x + 1, y - 1, '#e07a7a'); }
 c.globalAlpha = 1;
 }
@@ -10749,9 +10779,9 @@ if (p.st === 'open') { const fl = Math.min(1, p.t / 0.28), fy = Math.round(4 * (
 c.globalAlpha = 1;
 }
 let moth = null, fly = null, plaster = 0;
-function drawMoth(c, P) { if (!moth) return; const k = moth.t / 6, a = moth.t * 3.1, out = Math.max(0, moth.t - 5) * 60, x = Math.round(90 + Math.cos(a) * 15 + out), y = Math.round(40 + Math.sin(a * 1.7) * 6 - out * 0.6), w = Math.floor(moth.t * 18) % 2; P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - w, y - 1 + w, 2, 1, '#c8b89c'); P.r(x + 1 + w, y - 1 + w, 2, 1, '#c8b89c'); }
-function drawFly(c, P) { if (!fly) return; const a = fly.t * 2.3, x = Math.round(93 + Math.sin(a) * 20 + fly.t * 6), y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6), w = Math.floor(fly.t * 14) % 2; c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6); P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w, 2, 2, '#ff8ad0'); P.r(x + 1, y + w, 2, 2, '#ffd23a'); c.globalAlpha = 1; }
-function drawFrog(c, P) { const k = ak('frog'); if (k < 0) return; const up = Math.min(1, Math.min(k, 1 - k) * 6), x = 161, y = Math.round(268 - up * 6); if (up <= 0) return; P.r(x - 4, y, 9, 5, '#5aae46'); P.r(x - 4, y - 2, 3, 3, '#6cc24a'); P.r(x + 2, y - 2, 3, 3, '#6cc24a'); P.p(x - 3, y - 1, '#1a1a1a'); P.p(x + 3, y - 1, '#1a1a1a'); P.r(x - 2, y + 2, 5, 1, '#2e6a2a'); if (k > 0.3 && k < 0.6 && Math.floor(k * 20) % 2) P.ell(x, y + 4, 2, 1.5, '#f4f0a0'); }
+function drawMoth(c, P) { if (!moth) return; const a = moth.t * 3.1, out = Math.max(0, moth.t - 5) * 60, x = Math.round(90 + Math.cos(a) * 15 + out), y = Math.round(40 + Math.sin(a * 1.7) * 6 - out * 0.6), w = [0, 1, 2, 1][Math.floor(moth.t * 22) % 4]; P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); P.r(x + 1 + (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); }
+function drawFly(c, P) { if (!fly) return; const a = fly.t * 2.3, x = Math.round(93 + Math.sin(a) * 20 + fly.t * 6), y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6), w = [0, 1, 2, 1][Math.floor(fly.t * 18) % 4]; c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6); P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w - 1, 2, 2, '#ff8ad0'); P.r(x + 1, y + w - 1, 2, 2, '#ffd23a'); c.globalAlpha = 1; }
+function drawFrog(c, P) { const k = ak('frog'); if (k < 0) return; const up = Math.min(1, Math.min(k, 1 - k) * 6), x = 161, cr = k > 0.22 && k < 0.30 ? 1 : 0, y = Math.round(268 - up * 6 + cr); if (up <= 0) return; P.r(x - 4, y, 9, 5 - cr, '#5aae46'); P.r(x - 4, y - 2, 3, 3, '#6cc24a'); P.r(x + 2, y - 2, 3, 3, '#6cc24a'); P.p(x - 3, y - 1, '#1a1a1a'); P.p(x + 3, y - 1, '#1a1a1a'); P.r(x - 2, y + 2 - cr, 5, 1, '#2e6a2a'); if (k > 0.3 && k < 0.6 && Math.floor(k * 20) % 2) P.ell(x, y + 4, 2.2, 1.6, '#f4f0a0'); }
 function drawAid(c, P) { const k = V.aid; if (k <= 0) return; const kp = spots('bath').kit; if (!kp) return; const [x, y] = kp, ek = k * k * (3 - 2 * k), up = Math.round(5 * ek); P.r(x + 2, y + 1, 16, 4, '#6a2a2a'); P.r(x + 3, y + 2, 4, 2, '#f0c8a0'); P.r(x + 8, y + 2, 4, 2, '#f4d8b8'); P.r(x + 13, y + 2, 4, 2, '#f0c8a0'); P.r(x + 1, y + 1 - up, 18, 3, '#e8453c'); P.r(x + 1, y + 1 - up, 18, 1, '#ff7a6a'); P.r(x + 9, y + 1 - up, 2, 3, '#ffffff'); }
 function drawPlaster(c, P) { if (plaster <= 0 || HOME.room === undefined) return; const mk = HOME.mk, sp = mk.sp; if (!sp || S().sleeping) return; const s = ag(), x = Math.round(mk.x - 10 * s), y = Math.round(mk.y + mk.jy + sp.head.y - 2 * s); c.globalAlpha = Math.min(1, plaster / 0.5); for (let i = -3; i <= 3; i++) { P.p(x + i, y + i, '#f0c8a0'); P.p(x + i + 1, y + i, '#e8b890'); P.p(x + i, y - i, '#f0c8a0'); P.p(x + i + 1, y - i, '#e8b890'); } P.p(x, y, '#d8a07a'); c.globalAlpha = 1; }
 function drawStars(c, P) {
@@ -13002,7 +13032,7 @@ GAGS.draw(c, P, 'mid');
 if (trip && trip.kind === 'guitar') drawGuitar(c, null, 0, 0, false);
 drawStool(c, false);
 let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
-if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console') dx = Math.round(Math.sin(t * 22));
+if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid') dx = Math.round(Math.sin(t * 22));
 const inBed = s.sleeping && room === 'zal'; const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY;
 const hid = DASHA.hideMk();
 if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk);  }
@@ -13036,7 +13066,8 @@ if (showerSt) drawStream(c);
 FRIENDS.render(c, P, 'fur');
 if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
 if (s.st.clean < 20 && !showerSt) drawStink(c);
-ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, chairDx, g: GAGS.view() });
+ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
+if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
 if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
 const lMode = roomLightMode(room);
 ROOMS.ambient(c, room, lMode === 'lit', roomH, -pad);
@@ -13083,6 +13114,42 @@ c.save(); c.translate(cx, cy); c.rotate(-0.6 * tilt); c.drawImage(canSpr, -13, -
 }
 function drawTool(c) { const im = tool.img; const x = Math.round(tool.x - im.width / 2), y = Math.round(tool.y + tool.dy - im.height / 2); if (!tool.back) P.shadow(tool.x, tool.y + tool.dy + 10, 6, 2, 0.15); c.globalAlpha = tool.back ? Math.max(0, 1 - tool.back.t) : 1; c.drawImage(im, x, y); c.globalAlpha = 1; }
 function drawYardBack(c) { for (const b of falling) { const im = ROOMS.fur('banana1', ROOMS.FUR.banana1); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.save(); c.translate(Math.round(b.x), Math.round(b.y)); if (b.st === 'fall') c.rotate(b.rot); c.drawImage(im, -5, -6); c.restore(); c.globalAlpha = 1; } }
+function drawHeistRod(c, P, sp) {
+const tr = trip; if (!tr || tr.kind !== 'heistAid') return;
+const s = (sp && sp.s) || GAME.ageDef().s;
+const hx = Math.round(mk.x - 14 * s), hy = Math.round(mk.y + mk.jy - 48 * s);
+if (tr.aidPh === 'catch') {
+const jx = Math.round(mk.x - 9 * s), jy = Math.round(mk.y + mk.jy - 48 * s);
+P.r(jx - 2, jy - 3, 4, 5, '#59c1ff'); P.r(jx - 2, jy - 4, 4, 1, '#ffffff'); P.p(jx - 1, jy - 2, '#d8f6ff');
+return;
+}
+const bend = tr.aidPh === 'cast' ? Math.sin(tr.aidCast * Math.PI) * 5 : tr.aidPh === 'reel' ? 3 + Math.sin(tr.t * 14) * 1.5 : 0;
+const tx = hx - 22, ty = hy - 34 + Math.round(bend);
+P.line(hx + 3, hy + 4, hx - 2, hy - 2, '#6a4020');
+P.r(hx - 1, hy - 2, 3, 3, '#2d2d36'); P.p(hx, hy - 1, '#c8a040');
+P.line(hx - 2, hy - 2, Math.round((hx + tx) / 2 - 2), Math.round((hy + ty) / 2 - bend * 0.5), '#8c5a2b');
+P.line(Math.round((hx + tx) / 2 - 2), Math.round((hy + ty) / 2 - bend * 0.5), tx, ty, '#b88446');
+let kx = tx, ky = ty + 4;
+if (tr.aidPh === 'aim') {
+kx = tx - 2 + Math.round(Math.sin(tr.t * 5) * 1.5); ky = ty + 10;
+} else if (tr.aidPh === 'cast') {
+const u = Math.min(1, tr.aidCast), e = 1 - Math.pow(1 - u, 2);
+kx = Math.round(tx + (18 - tx) * e);
+ky = Math.round(ty + (53 - ty) * e - Math.sin(u * Math.PI) * 26);
+} else if (tr.aidPh === 'reel') {
+const u = Math.min(1, tr.aidReel), e = u * u * (3 - 2 * u);
+kx = Math.round(18 + (hx - 4 - 18) * e + Math.sin(tr.t * 10) * 2 * (1 - u));
+ky = Math.round(53 + (hy - 4 - 53) * e);
+}
+const midX = Math.round((tx + kx) / 2 + (tr.aidPh === 'cast' ? -4 : Math.sin(tr.t * 7) * 2)), midY = Math.round((ty + ky) / 2 + 6);
+c.globalAlpha = 0.85;
+P.line(tx, ty, midX, midY, '#e8f4ff'); P.line(midX, midY, kx, ky, '#e8f4ff');
+c.globalAlpha = 1;
+P.p(kx, ky, '#c8d0d8'); P.p(kx - 1, ky + 1, '#c8d0d8'); P.p(kx, ky + 2, '#eef6ff');
+if (tr.aidTaken && tr.aidPh === 'reel') {
+P.r(kx - 2, ky + 2, 4, 5, '#59c1ff'); P.r(kx - 2, ky + 1, 4, 1, '#ffffff'); P.p(kx - 1, ky + 3, '#d8f6ff');
+}
+}
 function sceneY(y) { return y - topY() + camY; }
 function monkeyPart(x, y) {
 const sp = mk.sp; if (!sp || !SPR.hit(sp, x - mk.x0, y - mk.y0)) return null;
@@ -13201,7 +13268,7 @@ if (!kind || (target === 'mosq' && room !== 'bath') || (target === 'monty' && ro
 tripStart(kind, null, true);
 if (!trip || trip.kind !== kind) return false;
 trip.auto = { pick: pickLoot, after };
-trip.aidDoor = 0;
+trip.aidDoor = 0; trip.aidPh = 'aim'; trip.aidCast = 0; trip.aidReel = 0; trip.aidTaken = false;
 return true;
 }
 function ovenCook() {
@@ -13320,7 +13387,7 @@ toilet: { path: [[28, 246]], sit: true, dur: 4.2, wait: false, lead: 0.35, open:
 wash: { path: [[116, 242]], dur: 0.5, wait: true, lead: 0, hold: () => !!(GAGS.view().wash && GAGS.view().wash.ph === 'load'), open: () => {} },
 sink: { path: [[118, 236], [150, 232]], dur: 2.3, wait: false, lead: 0.35, open: () => {} },
 oven: { path: [[76, 246]], dur: 3.4, wait: false, lead: 0, open: () => {} },
-heistAid: { path: [[22, 246]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
+heistAid: { path: [[68, 258]], dur: 2.35, wait: false, lead: 0.35, open: () => {} },
 heistBurrow: { path: [[96, 276], [84, 260]], dur: 1.35, wait: false, lead: 0.28, open: () => {} },
 };
 const VAC_TOP = 4;
@@ -13687,7 +13754,22 @@ if (prevD < 0.4 && tr.door >= 0.4) {
 for (let i = 0; i < 3; i++) fx.spawn('puff', 148 + rnd(-4, 6), 210 + rnd(-12, 10), { c: '#dff4ff', r0: 1.5, r1: 4.5, vx: rnd(-10, 4), vy: rnd(8, 18), life: 0.75, alpha: 0.5 });
 }
 }
-if (tr.kind === 'heistAid') tr.aidDoor = Math.min(1, (tr.aidDoor || 0) + dt / 0.3);
+if (tr.kind === 'heistAid') {
+if (tr.t < 0.45) {
+tr.aidPh = 'aim'; tr.aidCast = 0; tr.aidReel = 0; tr.aidDoor = 0;
+} else if (tr.t < 1.00) {
+if (tr.aidPh !== 'cast') { AUDIO.play('whoosh'); squish(0.92, 1.09, -0.05); }
+tr.aidPh = 'cast'; tr.aidCast = (tr.t - 0.45) / 0.55; tr.aidDoor = 0;
+} else if (tr.t < 1.75) {
+if (tr.aidPh !== 'reel') { AUDIO.play('creak'); later(0.12, () => AUDIO.play('pop')); }
+tr.aidPh = 'reel'; tr.aidDoor = Math.min(1, (tr.t - 1.00) / 0.25);
+tr.aidReel = (tr.t - 1.00) / 0.75;
+if (!tr.aidTaken && tr.t >= 1.12) { tr.aidTaken = true; fx.spawn('spark', 18, 53, { life: 0.5, vy: -12 }); }
+} else {
+if (tr.aidPh !== 'catch') { AUDIO.play('coin'); squish(1.10, 0.91); fx.spawn('spark', mk.x - 10, mk.y - 36, { life: 0.55, vy: -16 }); }
+tr.aidPh = 'catch'; tr.aidDoor = 1; tr.aidReel = 1;
+}
+}
 tripBusy(tr, dt);
 if (tr.ph === 'do' && tr.t >= D.dur) { if (!tr.opened) tripOpen(); tr.t = 0; tr.ph = D.wait && held() ? 'wait' : 'back'; if (tr.ph === 'back') tripLeave(tr); }
 else if (tr.ph === 'wait' && !held()) { tr.ph = 'back'; tr.t = 0; tripLeave(tr); }
@@ -13839,7 +13921,10 @@ if (tr.sndT <= 0) { tr.sndT = rnd(0.15, 0.28); AUDIO.play('rustle'); }
 if (tr.fxT > 0) return;
 if (tr.kind === 'fridge' && tr.door >= 1 && GAME.little() && mk.jy >= 0 && Math.random() < 0.5) hop(75);
 if (tr.kind === 'fridge' && tr.door >= 1) { tr.fxT = rnd(0.28, 0.42); const ids = TRIP_FOOD.filter((id) => DATA.FOODS[id]); fx.spawn('img', mk.x + rnd(-9, 9), hy - rnd(2, 12), { img: ART.food(pick(ids)), vx: rnd(-55, 55), vy: rnd(-120, -75), g: 380, life: 0.75 }); }
-if (tr.kind === 'heistAid' && (tr.aidDoor || 0) >= 0.7) { tr.fxT = 0.25; fx.spawn('spark', 18 + rnd(-6, 6), 54 + rnd(-4, 6), { life: 0.55, vy: -12 }); }
+if (tr.kind === 'heistAid') {
+if (tr.aidPh === 'reel' && (tr.aidDoor || 0) >= 0.7) { tr.fxT = 0.22; fx.spawn('spark', 18 + rnd(-6, 6), 54 + rnd(-4, 6), { life: 0.5, vy: -12 }); }
+return;
+}
 if (tr.kind === 'heistBurrow') { tr.fxT = 0.22; AUDIO.play('dig'); for (let i = 0; i < 3; i++) fx.spawn('crumb', 68 + rnd(-10, 10), 252, { c: i % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-24, 24), vy: rnd(-48, -18), g: 220, life: 0.7, floor: 260 }); }
 if (tr.kind === 'wardrobe') { tr.fxT = rnd(0.12, 0.2); const [c, d] = pick(CLOTH_C), s = GAME.ageDef().s; fx.spawn('cloth', mk.x - 14 * s + rnd(-5, 5), mk.y - 62 * s + rnd(-8, 8), { c, d, vx: rnd(25, 95), vy: rnd(-125, -65), g: 340, life: 1.4, floor: rnd(242, 264) }); }
 }
@@ -13852,7 +13937,15 @@ if (tr.ph === 'carry') { const f6 = Math.floor((tr.stepPh || 0) * 1.5) % 6; p.le
 if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
 if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
 }
-if (tr.kind === 'heistAid' && (ph === 'do' || ph === 'wait')) { back(); p.legs = 'stand'; p.armL = [-14, -30]; p.armR = [2, -96]; p.bob = Math.floor(tr.t * 6) % 2; return; }
+if (tr.kind === 'heistAid' && (ph === 'do' || ph === 'wait')) {
+p.back = 0; p.legs = 'stand'; p.eyes = { mode: tr.aidPh === 'catch' ? 'happy' : 'open', look: [-1, -1] }; p.ear = 1;
+p.mouth = tr.aidPh === 'catch' ? 'laugh' : 'o'; p.open = tr.aidPh === 'catch' ? 0.67 : 0.25;
+if (tr.aidPh === 'aim') { p.armL = [-20, -48]; p.armR = [-4, -44, 1]; p.hx = -1; }
+else if (tr.aidPh === 'cast') { p.armL = [-22, -64]; p.armR = [-6, -54, 1]; p.hx = -2; }
+else if (tr.aidPh === 'reel') { const b = Math.floor(tr.t * 10) % 2; p.armL = [-18, -54 + b * 2]; p.armR = [b ? -2 : -6, -46 - b * 2, 1]; p.hx = -1; }
+else { p.armL = [-14, -46]; p.armR = [14, -56]; p.hx = 0; }
+return;
+}
 if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const b = Math.floor(tr.t * 8) % 2; p.armL = [-16, b ? -30 : -22]; p.armR = [-6, b ? -22 : -30]; return; }
 if (walking) {
 const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;
@@ -14351,14 +14444,27 @@ const fx = FX.make(); const cache = {}; const once = (k, fn) => cache[k] || (cac
 const SPX = (w, h, d, dc) => MONKEY.sprite(w, h, d, dc); const IT = MONKEY.K.IT;
 let G = null, st = null, gT = 0, quiet = false;
 const snd = (n, a) => { if (!quiet) AUDIO.play(n, a); }, laterSfx = (ms, n, okFn) => { const cur = G; setTimeout(() => { if (G && G === cur && st && !st.paused && !UI.hasModal() && (!okFn || okFn())) snd(n); }, ms); }, msg = (a, b) => { if (!quiet) UI.gmsg(a, b); }, tip = (t) => { if (!quiet) UI.gtip(t); }, flt = (x, y, t, i) => { if (!quiet) UI.float(x, y, t, i); };
-const coinsFor = (L) => Math.min(4, 1 + Math.floor((L - 1) / 5));
+const coinsFor = (L) => {
+if (L <= 1) return 1;
+if (L <= 3) return 2;
+if (L <= 5) return 3;
+if (L <= 7) return 4;
+if (L <= 9) return 5;
+if (L <= 12) return 7;
+if (L <= 15) return 9;
+return Math.min(18, 9 + Math.floor((L - 15) * 1.5));
+};
 const pay = (gid) => (DATA.GAMES.find((g) => g.id === gid) || {}).pay || 1;
 const coinWord = (n) => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'монета' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'монеты' : 'монет'; };
 const fat = () => Math.round(GAME.fat() * 50) / 50;
 const AGE_REF = 0.621;
 function GS(s0) { const h = GAME.ageDef().s; return Math.min(s0 * h / AGE_REF, h * 1.1); }
 const GK = (s0) => GS(s0) / s0;
-function mp(s, o, fixed) { if (!fixed) s = GS(s); return Object.assign({ s, age: GAME.ageDef().age, f: fat(), cloth: Object.assign({}, S().wear), pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', tail: (Math.floor(gT * 2.6) % 8) * (Math.PI / 4) }, o); }
+function mp(s, o, fixed) {
+if (!fixed) s = GS(s);
+const bl = gT % 3.7, em = bl > 3.50 && bl < 3.58 ? 'closed' : bl > 3.45 ? 'half' : 'open';
+return Object.assign({ s, age: GAME.ageDef().age, f: fat(), cloth: Object.assign({}, S().wear), pose: 'idle', legs: 'stand', eyes: { mode: em }, mouth: 'smile', tail: (Math.floor(gT * 3.2) % 8) * (Math.PI / 4), tailMood: 'idle' }, o);
+}
 function drawM(ctx, p, x, y, xf) {
 const sp = SPR.get(p, 'game');
 if (xf && (Math.abs((xf.sx || 1) - 1) > 0.005 || Math.abs((xf.sy || 1) - 1) > 0.005 || Math.abs(xf.rot || 0) > 0.005)) {
@@ -14521,6 +14627,7 @@ function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }
 const api = {
 levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level);  st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
 for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
+if ((st.level - 1) % 5 === 0) for (let i = 0; i < 8; i++) fx.spawn('star', rnd(30, 150), rnd(50, 100), { vx: rnd(-40, 40), vy: rnd(-50, -10), g: 120, life: 0.7, c: '#ffd23a' });
 if (G.onLevel) G.onLevel(st.level); sync(); },
 hurt() { if (!st || st.over) return true; st.hearts--; api.shake(4); api.hitStop(0.042); snd('hit'); sync(); if (st.hearts <= 0) { api.over(); return true; } return false; },
 shake(v) { if (!st) return; st.trauma = Math.min(1, (st.trauma || 0) + Math.min(0.95, (v || 3) * 0.14)); st.shake = Math.max(st.shake || 0, 0.18); },
@@ -14611,7 +14718,7 @@ w.querySelector('#r-again').onclick = () => { snd('click'); UI.closeModal(w); st
 w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
 }
 function duelResults() {
-const d = st.duel, Fd = DATA.FRIENDS[d.fid], coins = d.win ? 8 + 2 * d.stage : 2; GAME.duelReward(d.fid, d.win, coins);
+const d = st.duel, Fd = DATA.FRIENDS[d.fid], coins = d.win ? 8 + 3 * d.stage : 3; GAME.duelReward(d.fid, d.win, coins);
 const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
       <div class="bt"><button class="btn g" id="r-again">Реванш</button><button class="btn w" id="r-home">Домой</button></div>`);
@@ -14757,10 +14864,10 @@ drawSunRays(ctx, gy, gT, '#fff4cc', 0.11);
 for (const it of items) drawItem(ctx, P, it);
 const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60) * sp.sx, 3, 0.25 - jy / 200);
 let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }
-const p = mp(0.7, { pose: 'catch' }); if (near) p.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
-if (Math.abs(m.vx) > 25) p.legs = (Math.floor(m.step * 9) % 2) ? 'spread' : 'kick';
-if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; } else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; }
-if (jy > 0 && stun <= 0) { p.pose = 'up'; p.legs = 'tuck'; }
+const p = mp(0.7, { pose: 'catch', tailMood: 'happy' }); if (near) p.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
+if (Math.abs(m.vx) > 25) { const f6 = Math.floor(m.step * 12) % 6; p.legs = 'w' + f6; p.wdir = Math.sign(m.vx); p.hatDx = -p.wdir; p.hy = (f6 === 1 || f6 === 4) ? 1 : 0; }
+if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; p.ear = -1; } else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; p.ear = 1; }
+if (jy > 0 && stun <= 0) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; p.hatLag = 1; }
 if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'idle'; p.tear = 1; }
 drawM(ctx, p, m.x, Y - Math.round(jy), sp);
 if (stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * K + Math.sin(a) * 3 - 3)); }
@@ -14862,7 +14969,7 @@ if (zi <= 3) drawSunRays(ctx, ch, gT, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0
 for (const p of plats) drawPlat(ctx, P, p);
 for (const gd of golds) { const gy0 = Math.round(gd.y - camTop + Math.sin(gT * 4 + gd.x) * 2); drawGlow(ctx, gd.x, gy0, 12, '#ffd84a', 0.52); ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8); }
 for (const b of birds) drawBird(P, b);
-const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread' });
+const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread', ear: rising ? 1 : -1, hatLag: rising ? 1 : -1, tailMood: rising ? 'happy' : 'alert' });
 p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, rising ? -1 : 1]; if (m.vy > 380) { p.eyes = { mode: 'wide' }; p.mouth = 'o'; } if (m.happy > 0) { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
 if (dead) { p.eyes = { mode: 'wide' }; p.mouth = 'open'; p.open = 1; }
 const y = m.y - camTop; drawM(ctx, p, m.x, y, sp); if (m.x < 20) drawM(ctx, p, m.x + 200, y, sp); if (m.x > 160) drawM(ctx, p, m.x - 200, y, sp);
@@ -15059,10 +15166,10 @@ ctx.fillStyle = '#a8dcff'; ctx.beginPath(); ctx.moveTo(138, 0); ctx.lineTo(158, 
 for (let m0 = 0; m0 < 6; m0++) { const mx = 36 + ((m0 * 23 + gT * 8) % 108), my0 = 36 + ((m0 * 41 + Math.sin(gT + m0) * 18) % Math.max(60, my - 48)); ctx.globalAlpha = 0.25 + 0.15 * Math.sin(gT * 2 + m0); ctx.fillStyle = '#fff4c8'; ctx.fillRect(Math.round(mx), Math.round(my0), 1, 1); }
 ctx.restore();
 P.shadow(90, my, 34 * GK(1) * sp.sx, 6, 0.3);
-const p = mp(1.0, { pose: 'idle' }); p.eyes.look = [0, 1];
-if (hitT > 0) { p.pose = hitI < 2 ? 'drumL' : 'drumR'; p.mouth = 'o'; p.eyes.look = [hitI < 2 ? -1 : 1, 1]; }
+const p = mp(1.0, { pose: 'idle', tailMood: 'happy' }); p.eyes.look = [0, 1];
+if (hitT > 0) { p.pose = hitI < 2 ? 'drumL' : 'drumR'; p.mouth = 'o'; p.hy = 1; p.eyes.look = [hitI < 2 ? -1 : 1, 1]; }
 if (phase === 'input') { p.eyes.look = [0, 0]; p.mouth = 'smile'; }
-if (faceT > 0) { if (faceM === 'ok') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.pose = 'up'; } else { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'shrug'; } }
+if (faceT > 0) { if (faceM === 'ok') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.pose = 'up'; p.ear = 1; } else { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'shrug'; p.ear = -1; } }
 if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.tear = 1; }
 drawM(ctx, p, 90, my, sp);
 for (let i = 0; i < 4; i++) {
@@ -15118,7 +15225,7 @@ ctx.drawImage(bgGym(ch), 0, 0);
 ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12; ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(48, 50 + dy); ctx.lineTo(136, 50 + dy); ctx.lineTo(160, my + 8); ctx.lineTo(30, my + 8); ctx.fill(); ctx.restore();
 P.shadow(84, my, 34 * GK(1) * sp.sx, 6, 0.32);
 let pose = 'liftLow', shake = 0; const p = mp(1.0, { pose }); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
-if (phase === 'lift') { const k = pt; p.pose = k < 0.12 ? 'liftLow' : k < 0.6 ? 'liftHigh' : 'liftLow'; p.eyes = { mode: 'closed' }; p.mouth = k < 0.6 ? 'flat' : 'laugh'; if (k > 0.6) p.eyes = { mode: 'happy' }; p.sweat = GAME.fat() > 0.3 ? 1 : 0; }
+if (phase === 'lift') { const k = pt; p.pose = k < 0.12 ? 'liftLow' : k < 0.6 ? 'liftHigh' : 'liftLow'; p.hy = k < 0.12 ? 1 : k < 0.6 ? -1 : 0; p.ear = k < 0.6 ? 1 : 0; p.eyes = { mode: k < 0.6 ? 'closed' : 'happy', brow: k < 0.6 ? 'angry' : null }; p.mouth = k < 0.6 ? 'flat' : 'laugh'; p.sweat = GAME.fat() > 0.3 ? 1 : 0; }
 if (phase === 'fail') { p.eyes = { mode: 'closed' }; p.mouth = 'wavy'; p.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
 if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
 const sprM = drawM(ctx, p, 84 + shake, my, sp);
@@ -15195,14 +15302,14 @@ if (p.stun > 0) pose = 'dizzy'; else if (p.wash > 0) pose = 'wash'; else if (p.f
 if (over) { pose = d.win ? 'idle' : 'happy'; if (d.win) o.eyes = 'closed'; }
 if (p.hop > 0 && pose !== 'dizzy') pose = 'catch';
 if (pn && pose !== 'dizzy') o.look = [Math.abs(pn.x - p.x) < 8 ? 0 : Math.sign(pn.x - p.x), -1];
-const e = FART.sprite('pusya', Object.assign({ pose, f: Math.floor(gT * 2) % 2 }, o)), bob = Math.abs(p.vx) > 25 && Math.floor(p.step * 9) % 2 ? -1 : 0;
+const e = FART.sprite('pusya', Object.assign({ pose, f: Math.floor(gT * 2) % 2, tail: Math.floor(gT * 6) % 6, ear: p.face > 0 ? 1 : 0 }, o)), bob = Math.abs(p.vx) > 25 && Math.floor(p.step * 9) % 2 ? -1 : 0;
 const hopP = p.hop > 0 ? Math.round(Math.sin(p.hop / 0.3 * Math.PI) * p.hopH) : 0;
 ctx.save(); ctx.translate(Math.round(p.x), Math.round(Y + (hopP ? -hopP : bob))); ctx.rotate(spP.rot); ctx.scale(spP.sx, spP.sy); ctx.imageSmoothingEnabled = false;
 ctx.drawImage(e.cv, Math.round(-e.ox), Math.round(-e.oy)); ctx.restore();
 if (p.stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(p.x + Math.cos(a) * 11 - 3), Math.round(Y - 46 + Math.sin(a) * 3 - 3)); }
 const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * (1 - jy / 60) * spM.sx, 3, 0.25 - jy / 200);
-const near = nearest(m.x); const q = mp(0.7, { pose: 'catch' }); if (near) q.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
-if (Math.abs(m.vx) > 25) q.legs = (Math.floor(m.step * 9) % 2) ? 'spread' : 'kick';
+const near = nearest(m.x); const q = mp(0.7, { pose: 'catch', tailMood: 'happy' }); if (near) q.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
+if (Math.abs(m.vx) > 25) { const f6 = Math.floor(m.step * 12) % 6; q.legs = 'w' + f6; q.wdir = Math.sign(m.vx); q.hatDx = -q.wdir; q.hy = (f6 === 1 || f6 === 4) ? 1 : 0; }
 if (m.stun > 0) { q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; q.pose = 'fall'; } else if (m.face > 0) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
 if (over) { if (d.win) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose = 'up'; } else { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.pose = 'idle'; q.tear = 1; } }
 const hopY = Math.max(m.hop > 0 ? Math.round(Math.sin(m.hop / 0.34 * Math.PI) * 76 * (1 - MK)) : 0, Math.round(jy)); if (hopY && m.stun <= 0 && !over) { q.pose = 'up'; q.legs = 'tuck'; }
@@ -15296,7 +15403,7 @@ if (over) { if (d.win) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose =
 drawM(ctx, q, MXA, my, spA);
 P.r(MXF - 16, 238 + dy, 32, 12, '#3b2433'); P.r(MXF - 15, 239 + dy, 30, 10, '#8a5a32'); P.hl(MXF - 15, 239 + dy, 30, '#b07a46');
 let pose = mPoseT > 0 ? mPose : myTurn ? 'think' : 'idle'; if (over) pose = d.win ? 'sad' : 'happy';
-const e = FART.sprite('monty', { pose, f: pose === 'talk' ? Math.floor(gT * 8) % 2 : Math.floor(gT * 2) % 2, arm: mT > 0 ? mArm : '' });
+const e = FART.sprite('monty', { pose, f: pose === 'talk' ? Math.floor(gT * 8) % 2 : Math.floor(gT * 2) % 2, breath: Math.floor(gT * 3.2) % 4, nose: (Math.floor(gT * 5) % 8 === 0) ? 1 : 0, eyes: over ? (d.win ? 'sleep' : 'happy') : 'squint', arm: mT > 0 ? mArm : '' });
 ctx.save(); ctx.translate(MXF, 239 + dy); ctx.scale(spF.sx, spF.sy); ctx.imageSmoothingEnabled = false;
 ctx.drawImage(e.cv, Math.round(-e.ox), Math.round(-e.oy)); ctx.restore();
 for (let i = 0; i < 4; i++) {
@@ -15362,13 +15469,13 @@ const over = api.over_, d = api.duel || {};
 meter(P, A, dy0); meter(P, B, dy0);
 const up = B.phase === 'lift' && B.pt < 0.45, by = 250 + dy0 + Math.round(Math.sin(gT * 3) * 2);
 P.shadow(64, my, 7, 2, 0.2);
-const e = FART.sprite('mosq', { pose: over ? (d.win ? 'idle' : 'happy') : B.phase === 'fail' ? 'idle' : up ? 'lift' : 'idle', f: Math.floor(gT * 14) % 2, look: [1, 0], k: 1 });
+const e = FART.sprite('mosq', { pose: over ? (d.win ? 'idle' : 'happy') : B.phase === 'fail' ? 'idle' : up ? 'lift' : 'idle', f: Math.floor(gT * 14) % 2, wing: Math.floor(gT * 24) % 4, ant: (Math.floor(gT * 4) % 9 === 0) ? 1 : 0, look: [1, 0], k: 1 });
 ctx.drawImage(e.cv, Math.round(64 - e.ox), Math.round(by - e.oy));
 const dy = up ? by - 25 : by - 12; P.r(56, dy, 16, 2, '#3b2433'); P.hl(57, dy, 14, '#c8ccd8'); for (const sx of [54, 70]) { P.r(sx, dy - 3, 3, 7, '#3b2433'); P.r(sx + 1, dy - 2, 1, 5, '#e8453c'); }
 if (B.phase === 'fail') for (let k = 0; k < 2; k++) P.p(60 + k * 8, by - 22 - (Math.floor(gT * 8 + k) % 3), '#bfe6ff');
 P.shadow(110, my, 30 * GK(0.95), 6, 0.32);
 const q = mp(0.95, { pose: 'liftLow' }); q.eyes = { mode: 'open', look: [1, 0] }; q.mouth = 'flat'; let shake = 0;
-if (A.phase === 'lift') { const k = A.pt / 0.6; q.pose = k < 0.15 ? 'liftLow' : k < 0.7 ? 'liftHigh' : 'liftLow'; q.eyes = { mode: k < 0.7 ? 'closed' : 'happy' }; q.mouth = k < 0.7 ? 'flat' : 'laugh'; }
+if (A.phase === 'lift') { const k = A.pt / 0.6; q.pose = k < 0.15 ? 'liftLow' : k < 0.7 ? 'liftHigh' : 'liftLow'; q.hy = k < 0.15 ? 1 : k < 0.7 ? -1 : 0; q.ear = k < 0.7 ? 1 : 0; q.eyes = { mode: k < 0.7 ? 'closed' : 'happy', brow: k < 0.7 ? 'angry' : null }; q.mouth = k < 0.7 ? 'flat' : 'laugh'; }
 if (A.phase === 'fail') { q.eyes = { mode: 'closed' }; q.mouth = 'wavy'; q.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
 if (over) { if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; } else { q.pose = 'idle'; q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; } }
 const sprA = drawM(ctx, q, 110 + shake, my, spA);
@@ -15461,7 +15568,7 @@ drawM(ctx, q, 46, mY, spM);
 const onMat = ai.y < matB, sy = onMat ? ai.y + 1 : KREST[1] + dy + 1; P.shadow(Math.round(ai.x), Math.round(sy), 6, 1.5, ai.fly ? 0.12 : 0.24);
 let pose = ai.fly ? 'fly' : ai.st === 'go' ? 'walk' : ai.face > 0 ? (lastWho === 'fr' ? 'happy' : 'look') : ai.st === 'think' || ai.st === 'think2' ? 'look' : 'idle';
 if (over) pose = d.win ? 'look' : 'happy';
-const e = FART.sprite('zhuk', { pose, f: Math.floor(gT * (ai.fly ? 14 : 6)) % 2, look: ai.st === 'think' || ai.st === 'think2' ? [Math.sin(gT * 3) > 0 ? 1 : -1, 0] : null });
+const e = FART.sprite('zhuk', { pose, f: Math.floor(gT * (ai.fly ? 14 : 6)) % 2, wing: ai.fly ? Math.floor(gT * 20) % 4 : 0, eyes: (!ai.fly && (gT % 3.4) > 3.25) ? 'half' : 'open', look: ai.st === 'think' || ai.st === 'think2' ? [Math.sin(gT * 3) > 0 ? 1 : -1, 0] : null });
 const hy = ai.fly ? -6 - Math.round(Math.sin(gT * 9) * 1.5) : -Math.round(ai.hop);
 ctx.drawImage(e.cv, Math.round(ai.x - e.ox), Math.round(ai.y - e.oy + hy));
 },
@@ -15598,9 +15705,9 @@ if (phase === 'aim') { P.vl(tx, bY + 8, hY - bY - 10, '#3b3742'); P.r(tx - 2, hY
 else { P.vl(tx, bY + 8, hY - bY - 14, '#3b3742'); P.r(tx - 2, hY - 7, 5, 3, '#3b2433'); }
 if (phase === 'drop' && fall) crate(ctx, P, fall.x, fall.y + cam, fall.w);
 const p = mp(0.5, { legs: 'tuck', pose: 'idle' }); p.eyes = { mode: 'open', look: [0, 1] };
-if (moodT > 0 && mood === 'perfect') { p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
-else if (moodT > 0 && mood === 'cut') { p.eyes = { mode: 'wide', look: [0, 1] }; p.mouth = 'o'; p.open = 0.67; }
-else if (moodT > 0 && mood === 'miss') { p.pose = 'cover'; p.mouth = 'wavy'; }
+if (moodT > 0 && mood === 'perfect') { p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.ear = 1; }
+else if (moodT > 0 && mood === 'cut') { p.eyes = { mode: 'wide', look: [0, 1], brow: 'up' }; p.mouth = 'o'; p.open = 0.67; p.ear = -1; }
+else if (moodT > 0 && mood === 'miss') { p.pose = 'cover'; p.mouth = 'wavy'; p.ear = -1; }
 else if (phase === 'aim') { p.armR = [14, -34]; }
 if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
 drawM(ctx, p, tx, bY - 3);
@@ -15739,7 +15846,7 @@ for (const b of lv.blocks) { const sx = b.x - cam; if (sx > -14 && sx < RW + 2) 
 for (const e of en) { const sx = e.x - cam; if (sx < -14 || sx > RW + 14) continue; if (e.alive) suShroom(P, sx, GY, e.step, false); else if (e.flat > 0) suShroom(P, sx, GY, 0, true); }
 const bee = ARTG.bee(); for (const b of bees) { const sx = b.x - cam; if (sx > -14 && sx < RW + 14) { ctx.save(); ctx.translate(Math.round(sx) + 8, 0); ctx.scale(-1, 1); ctx.drawImage(bee, 0, Math.round(GY - b.y - 7)); ctx.restore(); if (Math.floor(step * 20) % 2) P.r(Math.round(sx) - 2, Math.round(GY - b.y - 8), 4, 1, '#ffffff'); } }
 if (!(m.inv > 0 && phase === 'run' && Math.floor(step * 14) % 2)) {
-const air = !m.ground && phase !== 'next', p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : (Math.floor(m.step * 10) % 2 ? 'walkL' : 'walkR') }, 1); p.eyes = { mode: 'open', look: [1, 0] };
+const air = !m.ground && phase !== 'next', f6 = Math.floor(m.step * 15) % 6, p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : 'rn' + f6, wdir: 1, hatDx: air ? 0 : -1, hy: !air && (f6 === 1 || f6 === 4) ? 1 : 0, tailMood: 'alert' }, 1); p.eyes = { mode: 'open', look: [1, 0] };
 if (!air && phase === 'run') p.bob = Math.floor(m.step * 10) % 2;
 if (phase === 'dead') { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
 else if (moodT > 0 && mood === 'hurt') { p.eyes = { mode: 'wide', look: [1, 0] }; p.mouth = 'o'; p.open = 0.67; }
@@ -16014,13 +16121,14 @@ function drawMe(ctx, P) {
 if (inv > 0 && phase === 'race' && Math.floor(step * 14) % 2) return;
 const lean = vx > 0.4 ? 1 : vx < -0.4 ? -1 : 0, wob = spin > 0 ? Math.round(Math.sin(step * 50) * 2.5) : 0, bob = off ? (Math.floor(step * 24) % 2) : (speed > vmax * 0.6 && Math.floor(step * 8) % 5 === 0 ? 1 : 0);
 const sx = Math.round(carSX()) + wob, sy = Math.round(raceRy0()) + bob;
-const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand' }, 1); p.hx = lean;
+const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand', hatDx: -lean, ear: lean ? 1 : 0 }, 1); p.hx = lean;
 if ((mood === 'yay' && moodT > 0) || phase === 'fin' || phase === 'next') { p.pose = 'up'; const w = Math.floor(step * 6) % 2; p.armL = [-23, -90 + w * 4]; p.armR = [23, -86 - w * 4]; }
 ctx.save(); ctx.translate(sx, sy); ctx.rotate(carSq.rot); ctx.scale(carSq.sx, carSq.sy); ctx.imageSmoothingEnabled = false;
 drawM(ctx, p, lean, -10);
 const car = raMyCar(); ctx.drawImage(car, -23, -26);
 if (spin > 0 || off || phase !== 'race') { P.r(-20, -14, 7, 2, '#ff4a5a'); P.r(13, -14, 7, 2, '#ff4a5a'); P.r(-19, -14, 3, 1, '#ffd0d4'); P.r(14, -14, 3, 1, '#ffd0d4'); }
 ctx.restore();
+if (speed > vmax * 0.75 && Math.floor(step * 20) % 3 === 0) fx.spawn('puff', sx + (Math.floor(step * 10) % 2 ? -12 : 12), sy - 2, { c: '#d8dce4', r0: 1, r1: 3, vx: rnd(-6, 6), vy: -8, life: 0.28, alpha: 0.4 });
 if (spin > 0 && Math.floor(step * 30) % 2) fx.spawn('puff', sx + pick([-17, 17]), sy - 2, { c: '#e8e8f0', r0: 2, r1: 6, vx: rnd(-20, 20), vy: rnd(-25, -5), life: 0.5 });
 }
 function raPal() { return once('raPal', () => { const hz = '#cfe4ee', mixc = (a, b, t) => { const rgb = (c) => [1, 3, 5].map((o) => parseInt(c.slice(o, o + 2), 16)), A = rgb(a), B = rgb(b); const h2 = (v) => Math.round(v).toString(16).padStart(2, '0'); return '#' + h2(A[0] + (B[0] - A[0]) * t) + h2(A[1] + (B[1] - A[1]) * t) + h2(A[2] + (B[2] - A[2]) * t); };
@@ -16340,8 +16448,8 @@ ctx.drawImage(bb, 4, banY); for (let k = 0; k < 10; k++) P.r(14 + k * 4, banY + 
 }
 function drawMe(ctx, P) {
 if (m.inv > 0 && phase === 'run' && Math.floor(step * 14) % 2) return;
-const sx = Math.round(m.x - cam), sy = Math.round(BASE - m.h), air = !m.ground && phase !== 'next' && phase !== 'flag';
-const p = mp(RF.MS, { pose: air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 || m.dbl ? 'tuck' : 'spread') : (Math.floor(m.step * 11) % 2 ? 'walkL' : 'walkR') }, 1); p.eyes = { mode: 'open', look: [1, 0] };
+const sx = Math.round(m.x - cam), sy = Math.round(BASE - m.h), air = !m.ground && phase !== 'next' && phase !== 'flag', f6 = Math.floor(m.step * 16) % 6;
+const p = mp(RF.MS, { pose: air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 || m.dbl ? 'tuck' : 'spread') : 'rn' + f6, wdir: 1, hatDx: air ? 0 : -1, hy: !air && (f6 === 1 || f6 === 4) ? 1 : 0, tailMood: 'alert' }, 1); p.eyes = { mode: 'open', look: [1, 0] };
 if (!air && phase === 'run') p.bob = Math.floor(m.step * 11) % 2;
 if (phase === 'dead') { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
 else if (phase === 'balloon') { p.pose = 'up'; p.armL = [-4, -62]; p.armR = [5, -64]; p.legs = 'spread'; p.eyes = { mode: 'wide', look: [1, -1] }; p.mouth = 'o'; p.open = 0.4; }
@@ -16359,7 +16467,7 @@ if (m.sheet && (m.tg > 0 || phase === 'balloon' || !m.ground)) { P.r(sx - 5, sy 
 return g;
 }
 const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, roofs: Roofs, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-return { intro, duelIntro, seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+return { intro, duelIntro, coinsFor, seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();
 'use strict';
 const TUT = (() => {
