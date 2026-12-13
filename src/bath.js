@@ -281,6 +281,7 @@ const BATH = (() => {
     }
     if (g.rail > 0) railHeat(ctx, P, g.rail, t);
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); } // the cat rug opens its eyes
+    if (blOn && Math.sin(t * 1.9) > 0.90) P.p(CAB[0] + 14, CAB[1] + 153, '#fff8c8');
   }
   function litSconce(ctx, P, x, y, rList, alpha) {
     P.r(x + 1, y + 2, 6, 11, '#f4e3b8');

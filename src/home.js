@@ -201,7 +201,17 @@ const HOME = (() => {
       pose: (k, p) => { const tt = k * 6.4, b = Math.floor(tt / 0.4) % 2; p.eyes.mode = b ? 'open' : 'happy'; if (!mk.talk) p.mouth = 'smile';
         if (tt < 3.2) { if (!b) { p.pose = 'up'; p.legs = 'spread'; } } else { p.pose = 'up'; p.armL = b ? [-15, -98] : [-27, -46]; p.armR = b ? [27, -46] : [15, -98]; p.hx = b ? -2 : 2; } } },
   };
-  function act(name, o) { const def = ACTS[name]; if (!def) return; if (mk.act && mk.act.keep && !(o && o.keep)) return; mk.act = Object.assign({ name, def, t: 0, dur: def.dur }, o); if (def.start) def.start(mk.act); }
+  function act(name, o) {
+    const def = ACTS[name]; if (!def) return; if (mk.act && mk.act.keep && !(o && o.keep)) return;
+    mk.act = Object.assign({ name, def, t: 0, dur: def.dur }, o);
+    if (name === 'wow') squish(0.91, 1.12, -0.04);
+    else if (name === 'shrug' || name === 'whine') squish(1.07, 0.94, name === 'whine' ? 0.04 : 0);
+    else if (name === 'sad' || name === 'shy') squish(1.04, 0.95, 0.03);
+    else if (name === 'wave' || name === 'mirror') squish(0.95, 1.06, -0.03);
+    else if (name === 'belly' || name === 'rub') squish(1.05, 0.96);
+    else if (name === 'scratch' || name === 'think') squish(0.97, 1.03, 0.02);
+    if (def.start) def.start(mk.act);
+  }
   function face(eyes, mouth, dur, o = {}) { mk.face = Object.assign({ eyes, mouth, until: t + dur }, o); }
   function stepSpring(st, tx, ty, tr, dt) {
     let rem = Math.min(0.1, dt);
@@ -437,13 +447,21 @@ const HOME = (() => {
       if (mk.act) {
         const nm = mk.act.name, kA = Math.min(1, mk.act.t / mk.act.dur);
         if (nm === 'stretch' || nm === 'yawn') { const p2 = Math.sin(Math.PI * kA); stx -= p2 * 0.06; sty += p2 * 0.07; }
-        else if (nm === 'dance' || nm === 'jig' || nm === 'sway') { str += Math.sin(mk.act.t * 7.5) * 0.065; }
+        else if (nm === 'dance' || nm === 'jig' || nm === 'sway') {
+          const bWave = Math.sin(mk.act.t * 9.5);
+          str += Math.sin(mk.act.t * 7.5) * 0.065;
+          stx += bWave * 0.035; sty -= bWave * 0.035;
+        }
+        else if (nm === 'exercise') { const bWave = Math.sin(mk.act.t * 7.8); stx += bWave * 0.04; sty -= bWave * 0.04; }
         else if (nm === 'peek') { str += (kA < 0.5 ? -1 : 1) * 0.055; }
         else if (nm === 'wave') { str -= 0.04; }
+        else if (nm === 'sad' || nm === 'whine') { stx += 0.03; sty -= 0.03; }
       }
+    } else if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') {
+      str += Math.sin(trip.stepPh * Math.PI) * 0.045;
     }
     stepSpring(mk, stx, sty, str, dt);
-    mk.blinkT -= dt; if (mk.blinkT <= 0) { mk.blink = 0.13; mk.blinkT = rnd(2.2, 5.5); if (Math.random() < 0.18) later(0.28, () => { mk.blink = 0.12; }); } if (mk.blink > 0) mk.blink -= dt;
+    mk.blinkT -= dt; if (mk.blinkT <= 0) { mk.blink = 0.12; mk.blinkT = rnd(2.2, 5.5); if (Math.random() < 0.22) later(0.14, () => { mk.blink = 0.09; }); } if (mk.blink > 0) mk.blink -= dt;
     mk.glanceT -= dt; if (mk.glanceT <= 0) { mk.glance = Math.random() < 0.5 ? null : [pick([-1, 0, 1]), pick([-1, 0, 0, 1])]; mk.glanceT = rnd(1.4, 4); }
     if (hoverPt && t - hoverPt.t < 1.2) lookAt(hoverPt.x, hoverPt.y, 0.3);
     if (mk.act) { const a = mk.act; a.t += dt; if (a.def.tick) a.def.tick(a, dt); if (a.t >= a.dur) { mk.act = null; if (a.def.end) a.def.end(a); if (a.then) a.then(); } }
@@ -492,7 +510,9 @@ const HOME = (() => {
   }
   function idleAct() {
     const s = S(), st = s.st, f = GAME.fat(); const skuf = f >= 0.72;
-    const W = [['look', 2.6], ['peek', 1.4], ['sway', st.fun > 45 && st.energy > 30 ? 1.5 : 0.4], ['stroll', st.energy > 28 && !preview && !UI.sheetOpen && !FRIENDS.busy() ? 2.2 : 0], ['wave', 1.1], ['scratch', 1.4], ['think', 0.9], ['shrug', 0.6], ['hop', st.fun > 60 ? 1.1 : 0.2], ['dance', st.fun > 70 && st.energy > 45 ? 0.8 : 0], ['belly', f > 0.3 ? 2 : 0.5], ['rub', skuf ? 2.2 : 0], ['yawn', st.energy < 40 ? 3 : 0.35], ['sad', (st.food < 20 || st.fun < 20) ? 2.5 : 0], ['tv', room === 'zal' && tvOn ? 1.4 : 0]];
+    const isNight = typeof ROOMS !== 'undefined' && ROOMS.phase && ROOMS.phase() === 'night';
+    const ovenReady = room === 'kitchen' && typeof GAME !== 'undefined' && GAME.ovenInfo && GAME.ovenInfo().st === 'ready';
+    const W = [['look', 2.4], ['peek', 1.4], ['sway', st.fun > 45 && st.energy > 30 ? 1.6 : 0.4], ['stroll', st.energy > 28 && !preview && !UI.sheetOpen && !FRIENDS.busy() ? 2.2 : 0], ['wave', 1.1], ['scratch', 1.4], ['think', 0.9], ['shrug', 0.6], ['hop', (st.fun > 60 || ovenReady) ? 1.4 : 0.2], ['dance', st.fun > 75 && st.energy > 45 ? 1.0 : 0], ['belly', (f > 0.3 || st.food < 40) ? 2.2 : 0.5], ['rub', skuf ? 2.2 : 0], ['yawn', (st.energy < 38 || isNight) ? 3.2 : 0.35], ['sad', (st.food < 20 || st.fun < 20) ? 2.5 : 0], ['tv', room === 'zal' && tvOn ? 1.4 : 0]];
     let sum = 0; for (const w of W) sum += w[1]; let r = Math.random() * sum; for (const [n, w] of W) { r -= w; if (r <= 0) {
       if (n === 'stroll') {
         const maxX = room === 'balcony' ? 108 : 154;
@@ -587,9 +607,16 @@ const HOME = (() => {
     const gift = typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn();
     if (hdrH > 0 && (camY > 0 || gift)) drawTopPanel(ctx, hdrH);
     if (flash > 0) {
-      ctx.globalAlpha = Math.min(1, flash);
+      const f = Math.min(1, flash), fe = f * f;
+      ctx.globalAlpha = fe;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, RW, curH);
+      if (f > 0.15) {
+        ctx.globalAlpha = Math.min(0.45, f * 0.42);
+        ctx.fillStyle = '#fff8e8';
+        ctx.fillRect(0, 0, RW, 4); ctx.fillRect(0, curH - 4, RW, 4);
+        ctx.fillRect(0, 0, 4, curH); ctx.fillRect(RW - 4, 0, 4, curH);
+      }
       ctx.globalAlpha = 1;
     }
   }
@@ -1305,29 +1332,30 @@ const HOME = (() => {
     }
     if (tr.ph === 'prep') {
       tr.fxT -= dt; tr.sndT -= dt;
-      if (tr.sndT <= 0) { tr.sndT = 0.28; AUDIO.play('pop'); }
+      if (tr.sndT <= 0) { tr.sndT = 0.28; AUDIO.play('pop'); squish(1.04, 0.97); }
       if (tr.fxT <= 0) { tr.fxT = 0.16; fx.spawn('crumb', 80 + rnd(-5, 5), 156 + rnd(-3, 2), { c: pick(['#e88a3a', '#66b848', '#f2d680']), sz: 1, vx: rnd(-16, 16), vy: rnd(-28, -10), g: 160, life: 0.55 }); }
-      if (tr.t >= 1.25) { AUDIO.play('lift'); ov.pot = 'held'; tr.ph = 'carry'; ov.ph = 'carry'; tr.t = 0; tr.path = [[82, 248]]; tr.i = 0; }
+      if (tr.t >= 1.25) { AUDIO.play('lift'); squish(1.10, 0.90); ov.pot = 'held'; tr.ph = 'carry'; ov.ph = 'carry'; tr.t = 0; tr.path = [[82, 248]]; tr.i = 0; }
       return;
     }
     if (tr.ph === 'carry') {
-      if (walkTick(tr, dt)) { tr.ph = 'open'; ov.ph = 'open'; tr.t = 0; AUDIO.play('creak'); }
+      if (walkTick(tr, dt)) { tr.ph = 'open'; ov.ph = 'open'; tr.t = 0; AUDIO.play('creak'); squish(1.05, 0.96, 0.03); }
       return;
     }
     if (tr.ph === 'open') {
-      ov.door = Math.min(1, tr.t / 0.45);
-      if (tr.t >= 0.55) { tr.ph = 'load'; ov.ph = 'load'; tr.t = 0; ov.pot = 'rack'; AUDIO.play('thunk'); }
+      const u = Math.min(1, tr.t / 0.45);
+      ov.door = 1 - Math.pow(1 - u, 3);
+      if (tr.t >= 0.55) { tr.ph = 'load'; ov.ph = 'load'; tr.t = 0; ov.pot = 'rack'; AUDIO.play('thunk'); squish(1.07, 0.94, 0.04); }
       return;
     }
     if (tr.ph === 'load') {
       if (tr.t < 0.45) { ov.door = 1; ov.pot = 'rack'; }
-      else if (tr.t < 0.80) { ov.door = Math.max(0, 1 - (tr.t - 0.45) / 0.35); if (!ov.closedSnd && tr.t >= 0.76) { ov.closedSnd = true; AUDIO.play('fridgeClose'); } }
+      else if (tr.t < 0.80) { const u = (tr.t - 0.45) / 0.35; ov.door = Math.max(0, 1 - u * u); if (!ov.closedSnd && tr.t >= 0.76) { ov.closedSnd = true; AUDIO.play('fridgeClose'); squish(1.04, 0.96); } }
       else {
         ov.door = 0;
         if (!ov.knobbed) {
           ov.knobbed = true; ov.heat = 1;
-          AUDIO.play('switch'); AUDIO.play('hob');
-          for (let i = 0; i < 5; i++) fx.spawn('spark', 102 + rnd(-7, 7), 187 + rnd(-4, 8), { life: 0.7, vy: -12 });
+          AUDIO.play('switch'); AUDIO.play('hob'); squish(0.93, 1.09);
+          for (let i = 0; i < 6; i++) fx.spawn('spark', 102 + rnd(-7, 7), 187 + rnd(-4, 8), { life: 0.7, vy: -14 });
           if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_ovenStart), 'happy');
         }
       }
@@ -1349,7 +1377,7 @@ const HOME = (() => {
     if (tr.kind === 'knob' && tr.ph === 'go' && !tr.got && tr.i >= 1) { tr.got = true; GAGS.knobPick(); if (!GAME.ageDef().babble) say(pick(DATA.LINES.g_knobPick || ['Ага, вот ты где!'])); }
     if (tr.ph === 'go') {
       tr.shY = tr.my;
-      if (walkTick(tr, dt)) { tr.t = 0; if (D.sit || tr.climb) { tr.ph = 'sit'; tr.y0 = tr.my; tr.x0 = tr.mx; tr.seatY = tr.kind === 'toilet' ? 208 : (tr.climb ? tr.cy : D.floor ? tr.my + (18.5 - 5.2 * GAME.fat()) * s : seatY()); if (!tr.stool) AUDIO.play('jump'); } else { tr.ph = 'do'; if (tr.kind === 'fridge') AUDIO.play('fridge'); if (tr.kind === 'mirror') mirrorPose(tr); } }
+      if (walkTick(tr, dt)) { tr.t = 0; if (D.sit || tr.climb) { tr.ph = 'sit'; tr.y0 = tr.my; tr.x0 = tr.mx; tr.seatY = tr.kind === 'toilet' ? 208 : (tr.climb ? tr.cy : D.floor ? tr.my + (18.5 - 5.2 * GAME.fat()) * s : seatY()); if (!tr.stool) { AUDIO.play('jump'); squish(0.90, 1.12); } } else { tr.ph = 'do'; if (tr.kind === 'fridge') AUDIO.play('fridge'); if (tr.kind === 'mirror') mirrorPose(tr); } }
     } else if (tr.ph === 'sit' && tr.hops) { // Round 15b #4: up in a few hops (onto the bed rail, then the footboard post)
       if (tr.x0h === undefined) tr.x0h = tr.mx; const H = tr.hops, i = Math.min(H.length - 1, Math.floor(tr.t / HOP_T)), k = Math.min(1, (tr.t - i * HOP_T) / HOP_T), a = i ? H[i - 1] : [tr.x0h, tr.y0], b = H[i];
       if ((tr.hopN || 0) <= i) { tr.hopN = i + 1; if (i) AUDIO.play('creak'); }
@@ -1361,9 +1389,15 @@ const HOME = (() => {
       tr.mx = (tr.x0 !== undefined ? tr.x0 : tr.mx) + (targetX - (tr.x0 !== undefined ? tr.x0 : tr.mx)) * k;
       tr.my = tr.y0 + (tr.seatY - tr.y0) * k - Math.sin(Math.PI * k) * (D.floor ? 6 : 14) * Math.max(0.6, s);
       tr.seat = k > 0.5 ? 1 : 0; tr.shY = tr.climb || D.floor ? tr.y0 : GY;
-      if (k >= 1) { tr.ph = 'do'; tr.t = 0; tr.mx = targetX; tr.my = tr.seatY; tr.shY = tr.climb ? tr.seatY : D.floor ? tr.y0 : null; if (D.floor) conOn(tr); else AUDIO.play('creak'); if (tr.climb && tr.kind === 'fridge') AUDIO.play('fridge'); }
+      if (k >= 1) { tr.ph = 'do'; tr.t = 0; tr.mx = targetX; tr.my = tr.seatY; tr.shY = tr.climb ? tr.seatY : D.floor ? tr.y0 : null; squish(1.10, 0.91); if (D.floor) conOn(tr); else AUDIO.play('creak'); if (tr.climb && tr.kind === 'fridge') AUDIO.play('fridge'); }
     } else if (tr.ph === 'do' || tr.ph === 'wait') {
-      if (tr.kind === 'fridge') tr.door = Math.min(1, tr.door + dt / 0.3);
+      if (tr.kind === 'fridge') {
+        const prevD = tr.door;
+        tr.door = Math.min(1, tr.door + dt / 0.3);
+        if (prevD < 0.4 && tr.door >= 0.4) {
+          for (let i = 0; i < 3; i++) fx.spawn('puff', 148 + rnd(-4, 6), 210 + rnd(-12, 10), { c: '#dff4ff', r0: 1.5, r1: 4.5, vx: rnd(-10, 4), vy: rnd(8, 18), life: 0.75, alpha: 0.5 });
+        }
+      }
       if (tr.kind === 'heistAid') tr.aidDoor = Math.min(1, (tr.aidDoor || 0) + dt / 0.3);
       tripBusy(tr, dt);
       if (tr.ph === 'do' && tr.t >= D.dur) { if (!tr.opened) tripOpen(); tr.t = 0; tr.ph = D.wait && held() ? 'wait' : 'back'; if (tr.ph === 'back') tripLeave(tr); }
@@ -1402,7 +1436,7 @@ const HOME = (() => {
   // after the pancakes he hops down, picks it up again and carries it back to its place by the sofa
   function carryStoolTick(tr, dt, o) {
     const sp = ROOMS.spots(o.room, S().home.items) || {}, st = sp[o.spot], at = sp[o.at]; if (!st || !at) return false;
-    const hf = o.homeFeet(st), grab = (x, y) => { tr.sAt = [x, y]; tr.sk = 0; o.set('held'); AUDIO.play('lift'); };
+    const hf = o.homeFeet(st), grab = (x, y) => { tr.sAt = [x, y]; tr.sk = 0; o.set('held'); AUDIO.play('lift'); squish(1.07, 0.94); };
     if (tr.ph === 'go' && tr.i >= 1 && !tr.got) {
       if (o.get() !== 'held') { grab(hf[0], hf[1]); tr.dir = -1; }
       tr.sk = Math.min(1, tr.sk + dt / o.grabT); tr.shY = tr.my; if (tr.sk < 1) return true; tr.got = true; return false;
@@ -1410,7 +1444,7 @@ const HOME = (() => {
     if (tr.ph === 'sit' && !tr.placed) {
       if (!tr.lower) { tr.lower = true; tr.sAt = [at[0], at[1]]; tr.dir = 1; }
       tr.sk = Math.max(0, tr.sk - dt / o.putT); tr.t = 0; tr.shY = tr.my;
-      if (tr.sk > 0) return true; tr.placed = true; o.set('placed'); AUDIO.play('thunk'); AUDIO.play('jump'); return true;
+      if (tr.sk > 0) return true; tr.placed = true; o.set('placed'); AUDIO.play('thunk'); AUDIO.play('jump'); squish(0.89, 1.13); return true;
     }
     if (tr.ph === 'back' && tr.left && !tr.got2) {
       if (o.get() === 'placed') grab(at[0], at[1]);
@@ -1494,11 +1528,12 @@ const HOME = (() => {
       if (tr.ph === 'do') {
         if (!tr.tapOn && tr.t >= 0.22) {
           tr.tapOn = true;
+          squish(1.06, 0.95, 0.04);
           if (typeof GAGS !== 'undefined' && GAGS.sinkTurnOn) GAGS.sinkTurnOn(tr.mode);
         }
         if (tr.tapOn && tr.mode === 'paws') {
           tr.fxT -= dt; tr.sndT -= dt;
-          if (tr.sndT <= 0) { tr.sndT = 0.45; AUDIO.play('scrub'); }
+          if (tr.sndT <= 0) { tr.sndT = 0.45; AUDIO.play('scrub'); squish(1.04, 0.97, -0.025); }
           if (tr.fxT <= 0) {
             tr.fxT = 0.26;
             fx.spawn('bubble', 152 + rnd(-6, 6), 165, { r: Math.floor(rnd(0, 2)), vy: rnd(-18, -9), vx: rnd(-6, 6), wob: 3, life: 0.8 });
@@ -1862,9 +1897,9 @@ const HOME = (() => {
     const e = mk.eat; e.t += dt; e.cT -= dt; const m = mouthPos();
     if (e.cT <= 0 && e.t < e.dur - 0.2) { e.cT = 0.11; squish(1.06, 0.95); const c = FOODC[e.id] || '#e8c070'; fx.spawn('crumb', m.x + rnd(-5, 5), m.y + 2, { c, sz: Math.random() < 0.4 ? 2 : 1, vx: rnd(-30, 30), vy: rnd(-40, -10), g: 320, life: 1, floor: GY + rnd(-3, 3) }); if (Math.random() < 0.4) AUDIO.play('chomp'); }
     if (e.t >= e.dur) {
-      mk.eat = null; AUDIO.play('gulp'); squish(1.10, 0.91); const id = e.id;
+      mk.eat = null; AUDIO.play('gulp'); squish(e.yuck ? 1.07 : 0.94, e.yuck ? 0.94 : 1.08, e.yuck ? -0.06 : 0); const id = e.id;
       if (e.over) { later(0.3, () => { AUDIO.play('burp'); const mm = mouthPos(); for (let i = 0; i < 4; i++) fx.spawn('puff', mm.x + rnd(-4, 4), mm.y + rnd(-2, 2), { c: '#cfe8a0', r0: 1, r1: rnd(4, 7), vx: rnd(-20, 20), vy: rnd(-25, -8), life: 0.7, alpha: 0.7 }); face('closed', 'o', 0.6); later(0.6, () => say(pick(L.full))); }); return; }
-      if (e.yuck) { face('closed', 'wavy', 1); later(0.3, () => say(pick(L.yuck), 'sad')); return; }
+      if (e.yuck) { face('closed', 'wavy', 1); later(0.14, () => squish(1.05, 0.95, 0.06)); later(0.3, () => say(pick(L.yuck), 'sad')); return; }
       if (id === 'coffee' || id === 'energy') { act('wow'); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(40, 100), { life: 0.6 }); if (Math.random() < 0.6) later(0.2, () => say(id === 'coffee' ? 'Бодрячком!' : 'Вжух! Я заряжен!', 'happy')); return; }
       if (id === 'potion') { for (let i = 0; i < 8; i++) fx.spawn('heart', mk.x + rnd(-26, 26), mk.y - rnd(40, 100), { vy: -20, life: 1.2, wob: 5 }); act('dance'); return; }
       if (id === 'cake') { confetti(24); }
@@ -1914,14 +1949,14 @@ const HOME = (() => {
         trip = null;
       }
       rest.x = MX; rest.y = GY; stopTravel();
-      s.light = false; s.sleeping = true; mk.act = null; mk.talk = null; UI.hideBubble(); bubbleOn = false; mk.snoreT = 2; mk.zT = 0.6; AUDIO.play('yawn'); if (mic.on) micStop();
+      s.light = false; s.sleeping = true; mk.act = null; mk.talk = null; UI.hideBubble(); bubbleOn = false; mk.snoreT = 2; mk.zT = 0.6; squish(1.06, 0.93); AUDIO.play('yawn'); if (mic.on) micStop();
     }
     else wakeUp(false);
     updateCeilColor(room); UI.updateBar(); GAME.save();
   }
   function wakeUp(auto, silent) {
     const s = S(); s.sleeping = false; s.light = true; GAME.checkAch(); updateCeilColor(room); UI.updateBar(); GAME.save(true);
-    if (silent) return; act('stretch');
+    if (silent) return; squish(0.90, 1.14); act('stretch'); fx.spawn('puff', mk.x + 8, headTop() + 14, { vx: 4, vy: -10, r0: 1, r1: 3.5, life: 0.7, c: '#ffffff', alpha: 0.45 });
     if (auto) later(1.6, () => say(pick(['Вышпалшя!', 'Доброе утро!', 'Я полон шил!']), 'happy')); else if (s.st.energy < 60) later(1.6, () => say('Ну вот, разбудили...', 'sad'));
   }
   function sleepTick(dt) {
@@ -1992,8 +2027,8 @@ const HOME = (() => {
   }
 
   // ---------- misc API ----------
-  function react(type) { if (type === 'happy') { face('happy', 'laugh', 0.8); hop(110); } else if (type === 'sad') { act('sad'); } }
-  function celebrate() { AUDIO.play('star'); confetti(30); face('happy', 'laugh', 1.2); hop(150); }
+  function react(type) { if (type === 'happy') { face('happy', 'laugh', 0.8); hop(110); squish(0.92, 1.10, -0.04); for (let i = 0; i < 3; i++) fx.spawn('spark', mk.x + rnd(-16, 16), mk.y - rnd(24, 72), { life: 0.55, vy: -14 }); } else if (type === 'sad') { act('sad'); } }
+  function celebrate() { AUDIO.play('star'); confetti(30); face('happy', 'laugh', 1.2); hop(150); squish(0.90, 1.13); for (let i = 0; i < 5; i++) fx.spawn('spark', mk.x + rnd(-20, 20), mk.y - rnd(25, 85), { life: 0.65, vy: -16 }); }
   function onWant(w) { if (w && APP.scene === 'home' && !S().sleeping && t - lastSay > 2) later(0.4, () => say(wantLine(w))); }
   function onWantDone() { const ht = headTop(), ty = topY(); UI.float(mk.x + 34, ht + ty + 4 - camY, '+3', UI.I('coin')); AUDIO.play('coin'); for (let i = 0; i < 5; i++) fx.spawn('heart', mk.x + rnd(-20, 20), ht + rnd(0, 30), { vy: -22, life: 1.1, wob: 5 }); later(0.2, () => say(pick(['Шпашибо!', 'Ура, ты лучший!', 'Обожаю тебя!']), 'happy')); }
   function stageFx(a) { confetti(20); for (let i = 0; i < 6; i++) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(10, 90), { c: '#ffffff', r0: 2, r1: 8, life: 0.6, alpha: 0.8 }); if (a.after === 'Скуф') ALBUM.moment('skuf', { title: 'Настоящий скуф!', delay: 1.2, room }); later(0.6, () => say(a.after === 'Скуф' ? 'Я штал наштоящим шкуфом!' : a.up ? 'Кажетшя, я поправилшя...' : 'Я похудел!', 'happy')); }
@@ -2024,7 +2059,7 @@ const HOME = (() => {
     // Round 20 (battery): something moves on its own → main.js draws at full 60 fps (a room slide, a walk, a jump, the camera, guests)
     lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || camY !== camT || flash > 0.05 || (typeof FRIENDS !== 'undefined' && FRIENDS.busy()),
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
-    say, wake: (silent) => wakeUp(false, silent), react, celebrate, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+    say, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
     micToggle, micActive: () => mic.on, toggleLight, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, get sneaking() { return sneaking; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },

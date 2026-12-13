@@ -59,8 +59,9 @@ const FART = (() => {
     const lx = 3.5 * fz, tx = 4 * fz;
     return get(key, 42, 44, 21, 43, (a) => {
       const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
-      // tail curls up the right side
-      a.tube([[30 + tx, 39, 2.6], [36 + tx, 35, 2.6], [38.5 + tx, 28, 2.4], [37 + tx, 21, 2.2], [34.5 + tx, 18, 2]], K.TAIL, fur);
+      // tail curls up the right side (subtle swish on odd idle/happy frame)
+      const sw = (p === 'idle' || p === 'happy') && f ? 1.5 : 0;
+      a.tube([[30 + tx, 39, 2.6], [36 + tx + sw * 0.5, 35, 2.6], [38.5 + tx + sw, 28, 2.4], [37 + tx + sw, 21, 2.2], [34.5 + tx + sw * 0.8, 18, 2]], K.TAIL, fur);
       a.ell(12 - lx, 36, 7, 6.5, K.LEG, fur); a.ell(30 + lx, 36, 7, 6.5, K.LEG, fur);
       a.ellU([[21, 32 - 0.4 * fz, 11 + 6 * fz, 10 + 1.4 * fz], [21, 26, 8.5 + 2.8 * fz, 7 + 0.5 * fz]], K.BODY, fur, { vb: 0.05 });
       a.tube([[13.5 - 2 * fz, 24.6, 1.7], [21, 26.6, 1.8], [28.5 + 2 * fz, 24.6, 1.7]], K.ACC, red);
@@ -135,8 +136,8 @@ const FART = (() => {
       const ty = Math.round(19 + y);
       if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); for (let yy = ty; yy <= ty + 1; yy++) d.px(x, yy, '#ffffff'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); d.px(24, ty, '#cfc8bc'); d.px(25, ty + 1, '#e8e2d8'); }
       else { for (let x = 23; x <= 26; x++) d.px(x, ty, '#5a2a1a'); d.px(24, ty + 1, '#5a2a1a'); d.px(25, ty + 1, '#5a2a1a'); }
-      // whiskers (long, drooping black threads); twitch when he mumbles
-      const w = p === 'talk' ? (f ? 1 : -1) : 0, W = '#141216';
+      // whiskers (long, drooping black threads); twitch when he mumbles or idles
+      const w = (p === 'talk' || (p === 'idle' && f)) ? (f ? 1 : -1) : 0, W = '#141216';
       line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - w, W);
       line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - w, W);
       if (o.blush || p === 'happy' || p === 'eat') { d.pxk(12, Math.round(15 + y), '#f0a0a0', FM); d.pxk(13, Math.round(15 + y), '#f0a0a0', FM); d.pxk(36, Math.round(15 + y), '#f0a0a0', FM); d.pxk(37, Math.round(15 + y), '#f0a0a0', FM); }

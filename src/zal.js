@@ -606,20 +606,44 @@ const ZAL = (() => {
       R.pool(ctx, cx + 6, cy + 1, 15, 12, '#ffcf6a', 0.18 + Math.sin(t * 8) * 0.025);
     }
     if (it.commode_clock) {
-      const d = new Date(), [lx, ly] = commodePos(lvl).led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
+      const d = new Date(), cp = commodePos(lvl), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
       P.r(lx, ly, 5, 3, '#0a0c10');
       if (g.commodeClock > 0) {
         for (let k = 0; k < 3; k++) { const h = 1 + ((Math.floor(t * 10 + k * 2) % 3)); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
       } else {
         for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
       }
+      if (Math.sin(t * 2.1 + 0.4) > 0.88) P.p(cp.clock[0] + 2 + Math.floor(t * 2) % 3, cp.clock[1] + 13, '#b8eeff');
+    }
+    if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.90) {
+      const [jx, jy] = commodePos(lvl).jewel;
+      P.p(jx + 7 + (Math.floor(t * 1.5) % 3), jy + 12, '#ffffff');
+    }
+    if (it.commode_fan && Math.sin(t * 2.3) > 0.88) {
+      const [fx, fy] = commodePos(lvl).fan;
+      P.p(fx + 3 + (Math.floor(t * 3) % 6), fy + 4, '#fff8e8');
     }
     if (it.dreamcatcher) {
       const dtD = lastDreamT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastDreamT));
       lastDreamT = t;
       if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.4);
-      const sw = Math.round(Math.sin(t * 14) * dreamSwayT + Math.sin(t * 1.6) * 0.65);
-      if (sw) { ctx.globalAlpha = dreamSwayT > 0 ? 0.34 : 0.16; P.p(DREAM[0] + 14 + sw, DREAM[1] + 62, '#f5eee0'); P.p(DREAM[0] + 7 + sw, DREAM[1] + 57, '#f5eee0'); P.p(DREAM[0] + 21 + sw, DREAM[1] + 56, '#f5eee0'); ctx.globalAlpha = 1; }
+      const sw1 = Math.round(Math.sin(t * 14) * dreamSwayT + Math.sin(t * 1.6) * 0.7);
+      const sw2 = Math.round(Math.sin(t * 13 + 1.1) * dreamSwayT + Math.sin(t * 1.9 + 1.1) * 0.7);
+      const sw3 = Math.round(Math.sin(t * 15 + 2.3) * dreamSwayT + Math.sin(t * 1.4 + 2.3) * 0.7);
+      ctx.globalAlpha = dreamSwayT > 0 ? 0.38 : 0.18;
+      if (sw1) P.p(DREAM[0] + 14 + sw1, DREAM[1] + 62, '#f5eee0');
+      if (sw2) P.p(DREAM[0] + 7 + sw2, DREAM[1] + 57, '#f5eee0');
+      if (sw3) P.p(DREAM[0] + 21 + sw3, DREAM[1] + 56, '#f5eee0');
+      ctx.globalAlpha = 1;
+    }
+    if (on && !(g.curtain >= 0.5) && (ph === 'day' || ph === 'morning')) {
+      ctx.globalAlpha = 0.25;
+      for (let i = 0; i < 3; i++) {
+        const mx = Math.round(GLASS[0] + 6 + ((t * (2.5 + i * 0.8) + i * 11) % (GLASS[2] - 8)));
+        const my = Math.round(GLASS[1] + 18 + i * 16 + Math.sin(t * 1.3 + i * 2) * 3);
+        P.p(mx, my, '#fff6d8');
+      }
+      ctx.globalAlpha = 1;
     }
   }
   function night(ctx, P, H, t) { // light off: the fire keeps burning and glows warm; the star night-light glows on the sill

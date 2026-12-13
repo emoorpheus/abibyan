@@ -115,12 +115,14 @@ const DUCKS = (() => {
       if (isDark && i === 0) return; // leader duck + halo are rendered once on top in renderGlow()
       const step = Math.floor(t * 2.6 + i * 0.5) % 2, hopping = hop && hop.id === d.id, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, isDark);
       if (d.x < -d.w || d.x > RW + d.w) return;
-      const wadd = hopping ? (hop.k < 0.2 || hop.k > 0.8 ? 1.12 : 0.90) : (1 + Math.sin(t * 5.2 + i * 0.8) * 0.04);
+      const wadd = hopping ? (hop.k < 0.2 || hop.k > 0.8 ? 1.12 : 0.90) : (1 + Math.sin(t * 5.2 + i * 0.8) * 0.045);
+      const bobRot = hopping ? 0 : Math.sin(t * 3.1 + i * 1.2) * 0.035;
       const sx = wadd, sy = 2 - wadd;
       P.shadow(d.x, d.y + 1, (d.w / 2) * sx * (1 - up / 18), 1.5, 0.22);
-      if (Math.abs(sx - 1) > 0.015) {
+      if (Math.abs(sx - 1) > 0.015 || Math.abs(bobRot) > 0.01) {
         c.save(); c.imageSmoothingEnabled = false;
         c.translate(Math.round(d.x), d.y + 1 - up);
+        if (Math.abs(bobRot) > 0.01) c.rotate(bobRot);
         c.scale(sx, sy);
         c.drawImage(cv, Math.round(-cv.width / 2), -cv.height);
         c.restore();

@@ -191,14 +191,16 @@ const UI = (() => {
   const wantIcon = (w) => w.type === 'food' ? F(w.id) : I({ play: 'game', pet: 'heart', wash: 'soap', harvest: 'tree', tickle: 'fun' }[w.type] || 'star');
   const wantText = (w) => w.type === 'food' ? `${S().name} хочет: ${DATA.FOODS[w.id].name.toLowerCase()}!` : { play: 'Хочет поиграть в мини-игру!', pet: 'Хочет, чтобы его погладили по голове (5 раз).', wash: 'Хочет помыться с мылом!', harvest: 'Хочет банан прямо с пальмы на балконе!', tickle: 'Хочет, чтобы его пощекотали за пузико (3 раза).' }[w.type];
   // ---- sheets ----
+  function pulseTab(b) { if (!b) return; b.classList.remove('tab-in'); void b.offsetWidth; b.classList.add('tab-in'); }
+  function justPop(sel, cls = 'just-bought') { const e = sel ? $(sel, sheet) : null; if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   function openSheet(kind, title, tabs, tab, render) {
     sheetKind = kind; sheetTab = tab; HOME.setPreview(true);
     sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${esc(title)}</div><div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
       ${tabs ? `<div class="tabs${tabs.length >= 4 ? ' many' : ''}">${tabs.map((t) => `<button class="tab notch ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.icon ? im(t.icon) : ''}${t.name}</button>`).join('')}</div>` : ''}<div class="sh-body" id="sh-body"></div>`;
     sheet.classList.add('open'); root.classList.add('sheeting'); if (!APP.lay.ct) hud.classList.add('hidden'); bar.classList.add('hidden'); if (wantEl) wantEl.style.visibility = 'hidden';
     $('#sh-x').onclick = () => { click(); closeSheet(); };
-    sheet.querySelectorAll('.tab').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetTab = b.dataset.t; sheet.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b)); HOME.setPreview(true); render(sheetTab); });
-    sheet._render = render; render(tab);
+    sheet.querySelectorAll('.tab').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetTab = b.dataset.t; sheet.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b)); HOME.setPreview(true); render(sheetTab); pulseTab($('#sh-body')); });
+    sheet._render = render; render(tab); pulseTab($('#sh-body'));
   }
   function rerender() { if (sheetKind && sheet._render) { const b = $('#sh-body'), st = b ? b.scrollTop : 0; sheet._render(sheetTab); const b2 = $('#sh-body'); if (b2) b2.scrollTop = st; } }
   function closeSheet() { if (!sheetKind) return; sheetKind = null; sheet.classList.remove('open'); root.classList.remove('sheeting'); HOME.setPreview(false); HOME.clearTry(); if (APP.scene === 'home') { hud.classList.remove('hidden'); bar.classList.remove('hidden'); } if (wantEl) wantEl.style.visibility = ''; setBar(barRoom); }
@@ -217,11 +219,11 @@ const UI = (() => {
     body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
       c.onclick = (e) => { const s = S(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id]) HOME.goTo(D.room, true); return; }
         if (D.need && !GAME.hasUp(D.need)) { AUDIO.play('nope'); toast('Сначала купи телевизор', I('lock')); return; }
-        if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); HOME.goTo(D.room, true); HOME.celebrate(); rerender(); refresh(); } else AUDIO.play('nope'); }; });
+        if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); HOME.goTo(D.room, true); HOME.celebrate(); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); }; });
   }
   function bindUps(body) {
     body.querySelectorAll('[data-up]').forEach((c) => c.onclick = (e) => { const k = c.dataset.up, U = DATA.UPGRADES[k]; HOME.goTo(U.room, true); if (!e.target.closest('[data-buy]')) { click(); return; }
-      const nx = GAME.upgradeInfo(k).next; if (nx && GAME.upgrade(k)) { AUDIO.play('buy'); toast('Обновка: ' + nx.name, upIcon(k, nx.v), 'gold'); HOME.celebrate(); rerender(); refresh(); } else AUDIO.play('nope'); });
+      const nx = GAME.upgradeInfo(k).next; if (nx && GAME.upgrade(k)) { AUDIO.play('buy'); toast('Обновка: ' + nx.name, upIcon(k, nx.v), 'gold'); HOME.celebrate(); rerender(); justPop(`.card[data-up="${k}"]`); refresh(); } else AUDIO.play('nope'); });
   }
   // Round 6 E: tab «Техника» — the phone (the mini-games live in it), the computer and the TV
   function openShop(tab = 'food', sub) {
@@ -244,7 +246,7 @@ const UI = (() => {
         const ids = DATA.FOOD_ORDER.filter((f) => ((t === 'food' && (!DATA.FOODS[f].special || f === 'tea')) || (t === 'special' && !!DATA.FOODS[f].special)) && !DATA.FOODS[f].cook).sort((a, b) => (DATA.FOODS[a].price || 0) - (DATA.FOODS[b].price || 0));
         body.innerHTML = `<div class="grid">${ids.map((id) => { const f = DATA.FOODS[id], al = !GAME.ageOK(f), lock = s.lvl < f.lvl || al; return `<div class="card notch" data-id="${id}">${im(F(id), 'px ic')}<div class="nm">${f.name}</div>${s.inv[id] ? `<span class="cnt">${s.inv[id]}</span>` : ''}${priceBtn(f.price, s.coins >= f.price && !lock)}${lockTag(f, al)}</div>`; }).join('')}</div><div class="hint">Нажми на карточку — узнаешь, что даёт еда</div>`;
         body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, f = DATA.FOODS[id];
-          c.onclick = (e) => { if (!GAME.ageOK(f)) { AUDIO.play('nope'); ageToast(f, f.name); return; } if (e.target.closest('[data-buy]')) { if (GAME.buyFood(id)) { AUDIO.play('buy'); float(90, 150, '+1 ' + f.name); rerender(); refresh(); } else AUDIO.play('nope'); return; }
+          c.onclick = (e) => { if (!GAME.ageOK(f)) { AUDIO.play('nope'); ageToast(f, f.name); return; } if (e.target.closest('[data-buy]')) { if (GAME.buyFood(id)) { AUDIO.play('buy'); float(90, 150, '+1 ' + f.name); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); return; }
             click(); const parts = [`+${f.food || 0} еды`]; if (f.kg) parts.push((f.kg > 0 ? '+' : '−') + Math.abs(f.kg).toString().replace('.', ',') + ' кг'); if (f.fun) parts.push((f.fun > 0 ? '+' : '') + f.fun + ' веселья'); if (f.energy) parts.push('+' + f.energy + ' энергии'); toast(`${f.name}: ${f.desc} ${f.nonfood ? '' : '(' + parts.join(', ') + ')'}`, F(id)); }; });
       } else if (t === 'home') {
         const subs = DATA.ROOMS.map((r) => [r.id, r.name]);
@@ -260,7 +262,7 @@ const UI = (() => {
           c.onclick = (e) => { const b = e.target.closest('[data-buy]'); if (!b) { click(); if (D.room) HOME.goTo(D.room, true); return; }
             if (s.owned[id]) { if (GAME.placed(id) && (D.fixed || D.kind !== 'item')) return; GAME.place(id); AUDIO.play('pop'); }
             else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room) HOME.goTo(D.room, true); HOME.celebrate(); } else { AUDIO.play('nope'); return; }
-            rerender(); refresh(); }; });
+            rerender(); justPop(`.card[data-id="${id}"]`); refresh(); }; });
       }
     });
   }
@@ -327,7 +329,7 @@ const UI = (() => {
         };
         body.querySelectorAll('[data-ogo]').forEach((b) => b.onclick = () => {
           HOME.clearTry();
-          if (GAME.applyOutfit(b.dataset.ogo)) { AUDIO.play('pop'); HOME.react('happy'); rerender(); refresh(); }
+          if (GAME.applyOutfit(b.dataset.ogo)) { AUDIO.play('pop'); HOME.react('happy'); rerender(); justPop(`.outfit-card[data-oid="${b.dataset.ogo}"]`, 'just-applied'); refresh(); }
         });
         body.querySelectorAll('[data-osave]').forEach((b) => b.onclick = () => {
           if (GAME.overwriteOutfit(b.dataset.osave)) { AUDIO.play('pop'); toast('Образ обновлён текущей одеждой!', I('shirt')); rerender(); }
@@ -414,7 +416,8 @@ const UI = (() => {
         body.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const D = GAME.claimTask(+b.dataset.i); if (!D) { AUDIO.play('nope'); return; } AUDIO.play('coin'); toast(`Задание выполнено! +${D.coins}`, I('coin'), 'gold'); rerender(); refresh(); });
         const bb = body.querySelector('[data-b]'); if (bb) bb.onclick = () => { const r = GAME.claimBonus(); if (!r) { AUDIO.play('nope'); return; } AUDIO.play('star'); HOME.celebrate(); toast(`Сундучок: +${r.coins} и ${DATA.FOODS[r.food].name.toLowerCase()}`, F(r.food), 'gold'); rerender(); refresh(); };
       } else if (t === 'cal') {
-        body.innerHTML = SEASONS.calendarHtml(im, calYM.y, calYM.m, calYM.sel);
+        body.innerHTML = SEASONS.calendarHtml(im, calYM.y, calYM.m, calYM.sel, calYM.dir);
+        calYM.dir = 0;
         SEASONS.calendarBind(body, calYM, rerender);
       } else {
         const A = GAME.ageDef(), nx = GAME.nextAge(); const pc = (a, b) => Math.max(0, Math.min(100, a / b * 100)).toFixed(0);
@@ -530,7 +533,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 101 · Классическая графика и озвучка G1</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 102 · Классическая графика и озвучка G1</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -686,7 +689,7 @@ const UI = (() => {
     if (o.hint) { const h = el('div', 'np', esc('Управление: ' + o.hint)); h.id = 'ghint'; root.appendChild(h); }
   }
   const setT = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }; // Round 19: the game HUD touches the DOM only when a value changed
-  function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) setT($('#g-lvl'), 'Ур. ' + o.level); if (o.prog !== undefined) { const p = $('#g-prog'), w = Math.min(100, o.prog * 100).toFixed(1) + '%'; if (p && p._w !== w) { p._w = w; p.style.width = w; } } if (o.coins !== undefined) setT($('#g-coins span'), '+' + o.coins); if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
+  function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) { const lv = $('#g-lvl'), nt = 'Ур. ' + o.level; if (lv && lv.textContent !== nt) { lv.textContent = nt; lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); } } if (o.prog !== undefined) { const p = $('#g-prog'), w = Math.min(100, o.prog * 100).toFixed(1) + '%'; if (p && p._w !== w) { p._w = w; p.style.width = w; } } if (o.coins !== undefined) { const cs = $('#g-coins span'), ct = '+' + o.coins; if (cs && cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); } } if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }

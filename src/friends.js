@@ -457,18 +457,18 @@ const FRIENDS = (() => {
     if (!heistOK() || HOME.room !== HOMES.zhuk.room || HOME.trip || UI.hasModal()) return false;
     const z = F.zhuk, p = F.pusya, s = S(); offerUntil = 0; heist = { ph: 'plan', src }; s.friends.heistAt = Date.now(); GAME.save(true);
     const stop = () => { if (scene) scene.q.length = 0; return 0.1; }; // something went wrong (a tap stopped him…): wrap up, no loot
-    const go = (r, x, y, flag) => () => { HOME.sneak(true); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
+    const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
     const loot = () => { const ok = LOOT.filter((k) => { const Fo = DATA.FOODS[k]; return Fo && (Fo.lvl || 0) <= s.lvl && (Fo.age || 0) <= s.grow.stage && (!GAME.ageDef().babble || Fo.kg < 0.3); }); return heist.got = ok.length ? pick(ok) : null; };
     run('zhuk', [...(src === 'offer' ? HL.yes : HL.plan).map(hline),
-      () => { AUDIO.play('jingle'); hop(z, 80); return 0.25; },
-      () => { const q = ridePos(); z.onFur = true; z.pose = 'walk'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 70, 22, () => { z.ride = true; }); return z.path.dur + 0.15; },
+      () => { AUDIO.play('jingle'); hop(z, 80); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
+      () => { const q = ridePos(); z.onFur = true; z.pose = 'walk'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 70, 22, () => { z.ride = true; HOME.squish(1.08, 0.93); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
       () => { heist.ph = 'sneak'; p.nap = true; return go('kitchen', 118, 252, 'at')(); }, waitFor(() => heist && heist.at, 45),
       () => HOME.room === 'kitchen' && heist.at ? 0.1 : stop(), ...HL.tiptoe.map(hline),
-      () => { heist.ph = 'fridge'; if (!HOME.fridgeSnack(loot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; }, waitFor(() => heist && heist.back, 30),
+      () => { heist.ph = 'fridge'; HOME.squish(0.90, 1.13); if (!HOME.fridgeSnack(loot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; }, waitFor(() => heist && heist.back, 30),
       () => { heist.ph = 'caught'; HOME.sneak(false); if (!heist.got) { scene.q.unshift(...HL.empty.map(hline)); return 0.2; } const n = s.inv[heist.got] = (s.inv[heist.got] || 0) + 1; UI.toast(`Добыча: ${DATA.FOODS[heist.got].name} (теперь ×${n})`, UI.F(heist.got), 'gold'); GAME.save(); ALBUM.moment('heist', { title: 'Удачная вылазка', cap: S().name + ' и Жучок', delay: 0.3, room: 'kitchen' }); return 0.4; },
-      () => { if (!heist.got) return 0.1; p.nap = false; p.look = [Math.sign(HOME.mk.x - p.x) || 1, 0]; p.lookUntil = t + 4; hop(p, 70); AUDIO.play(SND.pusya); return 0.3; },
+      () => { if (!heist.got) return 0.1; p.nap = false; p.look = [Math.sign(HOME.mk.x - p.x) || 1, 0]; p.lookUntil = t + 4; squishF(p, 0.80, 1.25); hop(p, 92); HOME.fx.spawn('ring', p.x, p.headY, { r0: 2, r1: 11, life: 0.4, c: '#ffd23a' }); HOME.fx.spawn('spark', p.x + rnd(-6, 6), p.headY - 4, { life: 0.5 }); AUDIO.play(SND.pusya); return 0.3; },
       () => { if (!heist.got) return 0.1; scene.q.unshift(hline(HL.caught[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...HL.caught.slice(1).map(hline), () => { p.nap = true; return 0.6; }); return 0.1; },
-      () => { heist.ph = 'run'; return go('hall', 90, 262, 'home')(); }, waitFor(() => heist && heist.home, 45),
+      () => { heist.ph = 'run'; HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => heist && heist.home, 45),
       () => { HOME.sneak(false); p.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       ...HL.home.map(hline),
       () => { if (heist && heist.got && HOME.room === 'hall') { heist.ph = 'done'; GAME.stat('fun', 15); GAME.friendChat('zhuk'); s.stats.heists = (s.stats.heists || 0) + 1; gain('+15', 'fun'); GAME.save(true); } return 0.1; },
@@ -504,7 +504,7 @@ const FRIENDS = (() => {
     s.friends[isMosq ? 'mosqOutAt' : 'montyOutAt'] = Date.now();
     GAME.save(true);
     const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
-    const go = (r, x, y, flag) => () => { HOME.sneak(true); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
+    const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
     const tgtRoom = isMosq ? 'bath' : 'balcony';
     const tgtAt = isMosq ? [54, 252] : [96, 286];
     const pickLoot = () => {
@@ -519,12 +519,12 @@ const FRIENDS = (() => {
     const tl = tline(target);
     run('zhuk', [
       ...D.plan.map(tl),
-      () => { AUDIO.play('jingle'); hop(z, 80); return 0.25; },
-      () => { const q = ridePos(); z.onFur = true; z.pose = 'walk'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 70, 22, () => { z.ride = true; }); return z.path.dur + 0.15; },
+      () => { AUDIO.play('jingle'); hop(z, 80); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
+      () => { const q = ridePos(); z.onFur = true; z.pose = 'walk'; z.poseUntil = t + 1; moveTo(z, q[0], q[1], 70, 22, () => { z.ride = true; HOME.squish(1.08, 0.93); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
       () => { heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at')(); }, waitFor(() => heist && heist.at, 45),
       () => HOME.room === tgtRoom && heist && heist.at ? 0.1 : stop(),
       ...D.tiptoe.map(tl),
-      () => { heist.ph = isMosq ? 'aid' : 'burrow'; if (!HOME.heistRaid(target, pickLoot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; }, waitFor(() => heist && heist.back, 30),
+      () => { heist.ph = isMosq ? 'aid' : 'burrow'; HOME.squish(0.90, 1.13); if (!HOME.heistRaid(target, pickLoot, () => { if (heist) heist.back = true; })) return stop(); return 0.3; }, waitFor(() => heist && heist.back, 30),
       () => {
         heist.ph = 'caught'; HOME.sneak(false);
         const treat = heist.got;
@@ -544,9 +544,9 @@ const FRIENDS = (() => {
         }
         return 0.4;
       },
-      () => { tf.nap = false; tf.look = [Math.sign(HOME.mk.x - tf.x) || 1, 0]; tf.lookUntil = t + 4; hop(tf, 70); AUDIO.play(SND[target] || 'pop'); return 0.3; },
+      () => { tf.nap = false; tf.look = [Math.sign(HOME.mk.x - tf.x) || 1, 0]; tf.lookUntil = t + 4; squishF(tf, 0.80, 1.25); hop(tf, 92); HOME.fx.spawn('ring', tf.x, tf.headY, { r0: 2, r1: 11, life: 0.4, c: '#ffd23a' }); HOME.fx.spawn('spark', tf.x + rnd(-6, 6), tf.headY - 4, { life: 0.5 }); AUDIO.play(SND[target] || 'pop'); return 0.3; },
       () => { scene.q.unshift(tl(D.caught[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover' }); return 0.5; }, ...D.caught.slice(1).map(tl), () => { tf.nap = true; return 0.6; }); return 0.1; },
-      () => { heist.ph = 'run'; return go('hall', 90, 262, 'home')(); }, waitFor(() => heist && heist.home, 45),
+      () => { heist.ph = 'run'; HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => heist && heist.home, 45),
       () => { HOME.sneak(false); tf.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       ...D.home.map(tl),
       () => {
@@ -828,7 +828,12 @@ const FRIENDS = (() => {
 
   // ---------- per-frame ----------
   function tickFriend(f, dt) {
-    if (f.ride) { const q = ridePos(); f.x = q[0]; f.y = q[1]; f.room = HOME.room; f.jy = 0; f.vy = 0; } // Round 15b #3: Жучок on Абибян's shoulder
+    if (f.ride) {
+      const q = ridePos(), walking = HOME.walking || (HOME.trip && HOME.trip.ph === 'go');
+      f.x = q[0]; f.y = q[1] - (walking ? Math.abs(Math.sin(t * 9.5)) * 1.8 : Math.abs(Math.sin(t * 3.8)) * 0.8);
+      f.room = HOME.room; f.jy = 0; f.vy = 0;
+      if (Math.sin(t * 2.7) > 0.72 && t > f.poseUntil) { f.pose = 'fly'; f.poseUntil = t + 0.35; }
+    }
     if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
     if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; } // Round 12 #2: a little clink when he clips back on
     if (f.path) {
@@ -847,18 +852,31 @@ const FRIENDS = (() => {
     let tx = 1, ty = 1, tr = 0;
     if (f.path && !FLY[f.id]) {
       tr = Math.sin(f.path.t * 11) * 0.05;
+    } else if (f.ride) {
+      tr = Math.sin(t * 6.5) * 0.08;
     } else if (hanging(f)) {
-      tr = Math.sin(t * 1.6 + 0.6) * 0.065;
+      tr = Math.sin(t * 1.6 + 0.6) * 0.065 + (f.pose === 'happy' ? Math.sin(t * 8.2) * 0.06 : 0);
     } else if (FLY[f.id]) {
-      tr = Math.cos(t * 1.9) * 0.055;
+      tr = Math.cos(t * 1.9) * 0.055 + (f.look ? f.look[0] * 0.035 : 0);
     } else if (f.id === 'pusya' || f.id === 'monty') {
-      const br = Math.sin(t * (f.nap ? 1.5 : 2.0) + (f.id === 'monty' ? 1.1 : 0));
+      const br = Math.sin(t * (f.nap ? 1.5 : 2.15) + (f.id === 'monty' ? 1.35 : 0));
       const amp = f.nap ? 0.036 : 0.025;
       tx = 1 + br * amp; ty = 1 - br * amp;
+      if (f.id === 'monty' && f.pose === 'think') tr = 0.045;
     }
     stepFriendSpring(f, tx, ty, tr, dt);
     f.blinkT -= dt; if (f.blinkT < -0.13) f.blinkT = rnd(2.5, 5.5);
-    if (!scene || scene.id !== f.id) { f.idleT -= dt; if (f.idleT <= 0 && !f.path && t > f.poseUntil) { f.idleT = rnd(6, 12); const P = { pusya: ['wash', 'happy', 'idle'], monty: ['think', 'happy', 'idle'], mosq: ['happy', 'idle'], zhuk: ['happy', 'idle', 'idle'] }[f.id] || ['idle']; f.pose = pick(P); f.poseUntil = t + rnd(1.4, 2.4); if (f.id !== 'monty' && Math.random() < 0.5) { f.look = [pick([-1, 0, 1]), pick([-1, 0, 0])]; f.lookUntil = t + 2; } } }
+    if (!scene || scene.id !== f.id) {
+      f.idleT -= dt;
+      if (f.idleT <= 0 && !f.path && t > f.poseUntil) {
+        f.idleT = rnd(5.5, 11.0);
+        const P = { pusya: ['wash', 'happy', 'knead', 'idle'], monty: ['think', 'happy', 'idle'], mosq: ['happy', 'idle'], zhuk: ['happy', 'brush', 'fly', 'idle'] }[f.id] || ['idle'];
+        f.pose = pick(P); f.poseUntil = t + rnd(1.4, 2.4);
+        if (f.id === 'pusya' && (f.pose === 'happy' || f.pose === 'knead')) squishF(f, 1.07, 0.94, rnd(-0.03, 0.03));
+        if (f.id === 'monty' && f.pose === 'happy') { squishF(f, 0.94, 1.07); if (f.room === HOME.room) HOME.fx.spawn('crumb', f.x + rnd(-8, 8), f.y, { c: '#6a4a30', vx: rnd(-12, 12), vy: -18, g: 120, life: 0.5 }); }
+        if (f.id !== 'monty' && Math.random() < 0.55) { f.look = [pick([-1, 0, 1]), pick([-1, 0, 0])]; f.lookUntil = t + 2; }
+      }
+    }
     if (f.mode === 'home' && !f.path && (!scene || scene.id !== f.id) && !party && !f.onFur && !f.ride && f.room === HOMES[f.id].room) {
       const hx = HOMES[f.id].x, hy = HOMES[f.id].y;
       if (Math.hypot(f.x - hx, f.y - hy) > 8) {
@@ -945,11 +963,11 @@ const FRIENDS = (() => {
       drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1]; return;
     }
     if (FLY[f.id]) {
-      x += Math.sin(t * 1.9) * 2.2;
-      y += Math.sin(t * 3.8) * 1.8 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
-      P.shadow(x, f.gy + 1, 7, 2, 0.12);
+      x += Math.sin(t * 1.9 + 0.4) * 2.5;
+      y += Math.sin(t * 3.1) * 1.9 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
+      P.shadow(x, f.gy + 1, 7 * (f.sx || 1), 2, 0.12);
     } else {
-      const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(x, f.y + 1, e.w * 0.36 * ks, 3 * ks, 0.2);
+      const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(x, f.y + 1, e.w * 0.36 * ks * (f.sx || 1), 3 * ks, 0.2);
     }
     const x0 = Math.round(x - e.ox), y0 = Math.round(y - e.oy);
     if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003 && Math.abs(f.rot) <= 0.003) {

@@ -518,6 +518,9 @@ const KITCHEN = (() => {
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
       R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 22, 8, '#d4f2ff', 0.16 * Math.min(1, st.fridge));
     }
+    if (it.friendMenu && Math.sin(t * 1.7 + 0.5) > 0.90) {
+      P.p(50 + (Math.floor(t * 2) % 7), 86, '#fff6c8');
+    }
     gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
     { const cx = CHAIR[0] + Math.round(st.chairDx || 0); P.shadow(cx + 11, CHAIR[1] + 52, 12, 2, 0.25); R.sprAt(ctx, spr('chair'), cx, CHAIR[1]); }

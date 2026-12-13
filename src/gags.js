@@ -54,7 +54,7 @@ const GAGS = (() => {
   const knobFix = () => { V.knob.st = 'on'; V.knob.n = 0; sfx('screw'); later(0.35, () => line('g_knobFix', 'happy')); };
 
   // ================= windows =================
-  const WIN = { zal: { want: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false }, balcony: { want: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false } };
+  const WIN = { zal: { want: 0, _t: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false }, balcony: { want: 0, _t: 0, cold: 0, gustT: 0, sndT: 0, pigT: 0, plane: false, said: false } };
   let pig = null; // the pigeon on the zal sill: { st: 'in' | 'sit' | 'off', t, x, y, cooT }
   function winSeason() {
     const sc = typeof SEASONS !== 'undefined' ? SEASONS.cur() : null;
@@ -102,7 +102,9 @@ const GAGS = (() => {
   function pigeonOff() { if (!pig) return; pig.st = 'off'; pig.t = 0; sfx('flap'); for (let i = 0; i < 3; i++) fxs('crumb', pig.x + rnd(-3, 3), pig.y - 4, { c: '#c8ccd4', vx: rnd(-20, 20), vy: rnd(-30, -5), g: 60, life: 1.1, wob: 6 }); }
   function winTick(dt) {
     for (const r of ['zal', 'balcony']) {
-      const w = WIN[r]; V.win[r] = w.want ? Math.min(1, V.win[r] + dt / 0.45) : Math.max(0, V.win[r] - dt / 0.35);
+      const w = WIN[r];
+      w._t = w.want ? Math.min(1, (w._t || 0) + dt / 0.45) : Math.max(0, (w._t || 0) - dt / 0.35);
+      V.win[r] = w._t * w._t * (3 - 2 * w._t);
       if (!w.want) continue; w.cold += dt;
       if (here(r) && V.win[r] >= 1) {
         w.sndT -= dt; if (w.sndT <= 0) { w.sndT = 3.1; sfx('street', r); }
@@ -224,13 +226,13 @@ const GAGS = (() => {
     c.glow = c.ph === 'done' ? Math.max(0, 1 - k * 1.4) : Math.min(1, c.glow + dt / 0.7);
     if (c.burnt && (c.ph === 'fry' || c.ph === 'flip' || c.ph === 'toss') && c.done > 0.35) { c.smokeT -= dt; if (c.smokeT <= 0) { c.smokeT = 0.16; fxs('puff', panXY()[0] + rnd(-4, 4), panXY()[1] - 3, { c: '#6a6468', r0: 1.5, r1: 6, vy: -16, vx: rnd(-4, 4), life: 1.3, alpha: 0.55 }); } }
     else if ((c.ph === 'fry' || c.ph === 'fry2') && Math.random() < dt * 3) fxs('puff', panXY()[0] + rnd(-4, 4), panXY()[1] - 3, { c: '#ffffff', r0: 1, r1: 4, vy: -14, life: 0.9, alpha: 0.35 });
-    if (c.ph === 'heat' && k >= 1) { cookPh(c, 'pour'); sfx('fry'); }
-    else if (c.ph === 'pour') { c.spread = k; if (k >= 1) cookPh(c, 'fry'); }
-    else if (c.ph === 'fry') { c.done = (c.burnt ? 1 : 0.5) * k; if (k >= 1) { cookPh(c, 'flip'); sfx('flip'); c.head = !c.burnt && (force.head || (!c.first && Math.random() < 0.18)); force.head = false; c.first = false; } }
+    if (c.ph === 'heat' && k >= 1) { cookPh(c, 'pour'); sfx('fry'); HOME.squish(1.05, 0.96); }
+    else if (c.ph === 'pour') { c.spread = k * k * (3 - 2 * k); if (k >= 1) cookPh(c, 'fry'); }
+    else if (c.ph === 'fry') { c.done = (c.burnt ? 1 : 0.5) * k; if (k >= 1) { cookPh(c, 'flip'); sfx('flip'); HOME.squish(0.91, 1.11); c.head = !c.burnt && (force.head || (!c.first && Math.random() < 0.18)); force.head = false; c.first = false; } }
     else if (c.ph === 'flip') { if (k >= 1) {
-      if (c.burnt) { c.lump = true; sfx('fail'); line('g_burnt'); HOME.face('closed', 'wavy', 1.2); cookPh(c, 'toss'); }
-      else if (c.head) { sfx('splat'); line('g_head'); if (GAME.soilCloth && S().wear && S().wear.hat) GAME.soilCloth(S().wear.hat, 18); cookPh(c, 'head'); }
-      else { sfx('pop'); cookPh(c, 'fry2'); sfx('fry'); }
+      if (c.burnt) { c.lump = true; sfx('fail'); line('g_burnt'); HOME.face('closed', 'wavy', 1.2); HOME.squish(1.09, 0.92); cookPh(c, 'toss'); }
+      else if (c.head) { sfx('splat'); line('g_head'); HOME.squish(1.13, 0.88); if (GAME.soilCloth && S().wear && S().wear.hat) GAME.soilCloth(S().wear.hat, 18); cookPh(c, 'head'); }
+      else { sfx('pop'); HOME.squish(1.05, 0.96); cookPh(c, 'fry2'); sfx('fry'); }
     } }
     else if (c.ph === 'head') { if (k >= 1) pancakeDone(c); }
     else if (c.ph === 'fry2') { c.done = 0.5 + 0.5 * k; if (k >= 1) pancakeDone(c); }
@@ -333,6 +335,8 @@ const GAGS = (() => {
     else if (w.ph === 'fill') { if (k >= 1) { next('wash'); if (inB) sfx('wash'); } }
     else if (w.ph === 'wash') {
       w.a += dt * 2.4 * w.dir; if (Math.floor(w.t / 1.25) % 2 !== (w.dir > 0 ? 0 : 1)) w.dir = -w.dir;
+      w.dx = Math.sin(t * 22) * 0.35;
+      if (inB && Math.random() < dt * 2.4) fxs('bubble', 158 + rnd(-8, 8), 186, { r: Math.floor(rnd(0, 2)), vy: rnd(-20, -10), vx: rnd(-6, 6), wob: 4, life: 1.1 });
       if (inB) HOME.lookAt(158, 204, 0.3);
       if (!w.dizzy && w.t > 2 && inB && !zzz() && !HOME.trip) { w.dizzy = true; HOME.mk.dizzy = 2.4; sfx('whoosh'); later(0.25, () => line('g_dizzyWash')); }
       if (k >= 1) { next('spin'); if (inB) sfx('spin'); }
@@ -394,8 +398,8 @@ const GAGS = (() => {
         fxs('cloth', x0, y0, { c, d, shape, vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * 260 * T * T) / T, g: 260, life: T });
       }
       sw.sudsT -= dt; sw.scrubT -= dt;
-      if (inB && sw.sudsT <= 0) { sw.sudsT = 0.2; fxs('bubble', 154 + rnd(-11, 11), 165, { r: Math.floor(rnd(0, 3)), vy: rnd(-20, -10), vx: rnd(-7, 7), wob: 4, life: 1.0 }); }
-      if (inB && sw.scrubT <= 0) { sw.scrubT = 0.55; sfx('scrub'); }
+      if (inB && sw.sudsT <= 0) { sw.sudsT = 0.2; fxs('bubble', 154 + rnd(-11, 11), 165, { r: Math.floor(rnd(0, 3)), vy: rnd(-20, -10), vx: rnd(-7, 7), wob: 4, life: 1.0 }); fxs('drop', 153 + rnd(-6, 6), 166, { vx: rnd(-10, 10), vy: rnd(-18, -8), g: 220, life: 0.38, c: '#c8ecff' }); }
+      if (inB && sw.scrubT <= 0) { sw.scrubT = 0.55; sfx('scrub'); HOME.squish(1.04, 0.97, -0.025); }
       if (k >= 1) { sw.ph = 'rinse'; sw.t = 0; if (inB) sfx('splash'); }
     } else if (sw.ph === 'rinse') {
       if (inB && Math.random() < dt * 8) fxs('drop', 153 + rnd(-6, 6), 166, { vx: rnd(-14, 14), vy: rnd(-20, -6), g: 220, life: 0.45, c: '#c8ecff' });
@@ -440,14 +444,15 @@ const GAGS = (() => {
   function parcelTick(dt) {
     V.front = frontWant ? Math.min(1, V.front + dt / 0.3) : Math.max(0, V.front - dt / 0.3);
     const p = parcel; if (!p) return; p.t += dt;
-    if (p.st === 'in') { const k = Math.min(1, p.t / 0.7); p.x = 90 - 42 * k; p.y = 244 + 10 * k; if (k >= 1) { p.st = 'wait'; p.t = 0; } }
+    if (p.st === 'in') { const k = Math.min(1, p.t / 0.7), e = 1 - Math.pow(1 - k, 3); p.x = 90 - 42 * e; p.y = 244 + 10 * e - Math.sin(k * Math.PI) * 3; if (k >= 1) { p.st = 'wait'; p.t = 0; p.y = 254; fxs('spark', p.x, p.y - 8, { life: 0.5, vy: -10 }); } }
     else if (p.st === 'open' && p.t > 1.3) parcel = null;
   }
   function drawParcel(c, P) {
     const p = parcel; if (!p) return; const x = Math.round(p.x), y = Math.round(p.y);
+    const bounce = p.st === 'wait' && p.t < 0.28 ? Math.round(Math.sin(p.t / 0.28 * Math.PI) * 2) : (p.st === 'open' && p.t < 0.25 ? Math.round(Math.sin(p.t / 0.25 * Math.PI) * 2) : 0);
     if (p.st === 'open') c.globalAlpha = Math.max(0, 1 - p.t / 1.3);
-    P.shadow(x, y + 1, 10, 2, 0.25); P.r(x - 9, y - 10, 18, 11, '#c8955a'); P.r(x - 9, y - 10, 18, 1, '#e0b47a'); P.r(x - 1, y - 10, 2, 11, '#e8d8b0'); P.r(x - 9, y - 5, 18, 1, '#a87a48');
-    if (p.st === 'open') { P.r(x - 12, y - 14, 10, 3, '#d8a46a'); P.r(x + 2, y - 14, 10, 3, '#d8a46a'); } else { P.r(x + 3, y - 8, 4, 2, '#ffffff'); P.p(x + 4, y - 7, '#e8453c'); }
+    P.shadow(x, y + 1, 10, 2, 0.25); P.r(x - 9, y - 10 - bounce, 18, 11 + bounce, '#c8955a'); P.r(x - 9, y - 10 - bounce, 18, 1, '#e0b47a'); P.r(x - 1, y - 10 - bounce, 2, 11 + bounce, '#e8d8b0'); P.r(x - 9, y - 5 - bounce, 18, 1, '#a87a48');
+    if (p.st === 'open') { P.r(x - 12, y - 14 - bounce, 10, 3, '#d8a46a'); P.r(x + 2, y - 14 - bounce, 10, 3, '#d8a46a'); } else { P.r(x + 3, y - 8 - bounce, 4, 2, '#ffffff'); P.p(x + 4, y - 7 - bounce, '#e8453c'); }
     c.globalAlpha = 1;
   }
 
@@ -456,7 +461,7 @@ const GAGS = (() => {
   function drawMoth(c, P) { if (!moth) return; const k = moth.t / 6, a = moth.t * 3.1, out = Math.max(0, moth.t - 5) * 60, x = Math.round(90 + Math.cos(a) * 15 + out), y = Math.round(40 + Math.sin(a * 1.7) * 6 - out * 0.6), w = Math.floor(moth.t * 18) % 2; P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - w, y - 1 + w, 2, 1, '#c8b89c'); P.r(x + 1 + w, y - 1 + w, 2, 1, '#c8b89c'); }
   function drawFly(c, P) { if (!fly) return; const a = fly.t * 2.3, x = Math.round(93 + Math.sin(a) * 20 + fly.t * 6), y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6), w = Math.floor(fly.t * 14) % 2; c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6); P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w, 2, 2, '#ff8ad0'); P.r(x + 1, y + w, 2, 2, '#ffd23a'); c.globalAlpha = 1; }
   function drawFrog(c, P) { const k = ak('frog'); if (k < 0) return; const up = Math.min(1, Math.min(k, 1 - k) * 6), x = 161, y = Math.round(268 - up * 6); if (up <= 0) return; P.r(x - 4, y, 9, 5, '#5aae46'); P.r(x - 4, y - 2, 3, 3, '#6cc24a'); P.r(x + 2, y - 2, 3, 3, '#6cc24a'); P.p(x - 3, y - 1, '#1a1a1a'); P.p(x + 3, y - 1, '#1a1a1a'); P.r(x - 2, y + 2, 5, 1, '#2e6a2a'); if (k > 0.3 && k < 0.6 && Math.floor(k * 20) % 2) P.ell(x, y + 4, 2, 1.5, '#f4f0a0'); }
-  function drawAid(c, P) { const k = V.aid; if (k <= 0) return; const kp = spots('bath').kit; if (!kp) return; const [x, y] = kp, up = Math.round(5 * k); P.r(x + 2, y + 1, 16, 4, '#6a2a2a'); P.r(x + 3, y + 2, 4, 2, '#f0c8a0'); P.r(x + 8, y + 2, 4, 2, '#f4d8b8'); P.r(x + 13, y + 2, 4, 2, '#f0c8a0'); P.r(x + 1, y + 1 - up, 18, 3, '#e8453c'); P.r(x + 1, y + 1 - up, 18, 1, '#ff7a6a'); P.r(x + 9, y + 1 - up, 2, 3, '#ffffff'); }
+  function drawAid(c, P) { const k = V.aid; if (k <= 0) return; const kp = spots('bath').kit; if (!kp) return; const [x, y] = kp, ek = k * k * (3 - 2 * k), up = Math.round(5 * ek); P.r(x + 2, y + 1, 16, 4, '#6a2a2a'); P.r(x + 3, y + 2, 4, 2, '#f0c8a0'); P.r(x + 8, y + 2, 4, 2, '#f4d8b8'); P.r(x + 13, y + 2, 4, 2, '#f0c8a0'); P.r(x + 1, y + 1 - up, 18, 3, '#e8453c'); P.r(x + 1, y + 1 - up, 18, 1, '#ff7a6a'); P.r(x + 9, y + 1 - up, 2, 3, '#ffffff'); }
   function drawPlaster(c, P) { if (plaster <= 0 || HOME.room === undefined) return; const mk = HOME.mk, sp = mk.sp; if (!sp || S().sleeping) return; const s = ag(), x = Math.round(mk.x - 10 * s), y = Math.round(mk.y + mk.jy + sp.head.y - 2 * s); c.globalAlpha = Math.min(1, plaster / 0.5); for (let i = -3; i <= 3; i++) { P.p(x + i, y + i, '#f0c8a0'); P.p(x + i + 1, y + i, '#e8b890'); P.p(x + i, y - i, '#f0c8a0'); P.p(x + i + 1, y - i, '#e8b890'); } P.p(x, y, '#d8a07a'); c.globalAlpha = 1; }
   function drawStars(c, P) { // the star night-light projects slowly turning stars on the walls and ceiling
     const a = anim.stars; if (!a) return; const e = Math.max(0, Math.min(1, a.t / 0.25, (a.dur - a.t) / 0.8)), cx = 96, cy = 120, ph = ROOMS.phase(), dark = !S().light || ph === 'night';

@@ -229,7 +229,8 @@ const SEASONS = (() => {
     } else if (id === 'newyear') {
       P.r(x - 4, y - 6, 9, 6, '#c8343a'); P.r(x - 4, y - 6, 9, 1, '#e8545a'); P.r(x - 4, y - 1, 9, 1, '#8a1e24'); P.r(x - 1, y - 8, 3, 2, '#6a3a20'); // pot + trunk
       for (const [b, top, bot] of [[8, -16, -8], [6, -21, -14], [4, -26, -19]]) for (let yy = top; yy <= bot; yy++) { const k = (yy - top) / (bot - top), hw = Math.round(1 + (b - 1) * k); P.r(x - hw, y + yy, hw * 2 + 1, 1, yy === bot ? '#1f6a30' : '#2e8a3e'); P.p(x - hw, y + yy, '#3fa44e'); P.p(x + hw, y + yy, '#1f6a30'); }
-      P.r(x - 1, y - 29, 3, 3, '#ffd23a'); P.p(x, y - 30, '#fff4a0'); P.p(x - 2, y - 28, '#ffd23a'); P.p(x + 2, y - 28, '#ffd23a'); // star
+      const starTw = 0.75 + 0.25 * Math.sin(tt * 3.6);
+      P.r(x - 1, y - 29, 3, 3, starTw > 0.7 ? '#ffe866' : '#ffd23a'); P.p(x, y - 30, '#fff4a0'); P.p(x - 2, y - 28, '#ffd23a'); P.p(x + 2, y - 28, '#ffd23a'); // star
       const L = [[-5, -9], [3, -11], [-2, -13], [5, -9], [-3, -16], [2, -17], [-1, -20], [1, -23], [-6, -10], [4, -14]], C = ['#ff4a5a', '#ffd23a', '#59c1ff', '#ff8cf0'];
       L.forEach(([dx, dy], i) => { const on = V.lights > 0 ? Math.floor(tt * 14 + i) % 2 : Math.floor(tt * 2 + i * 0.7) % 3 !== 0; if (on) P.p(x + dx, y + dy, C[i % 4]); });
       if (V.lights > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18; P.circ(x, y - 14, 13, '#fff0a0'); ctx.restore(); }
@@ -242,7 +243,7 @@ const SEASONS = (() => {
       if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, bx = land ? x + 10 : k <= 0.7 ? x + 10 + (0.7 - k) * 60 : x + 10 - (k - 2.6) * 70, by = land ? y - 3 : y - 3 - (k <= 0.7 ? (0.7 - k) * 40 : (k - 2.6) * 50), hop = land && Math.floor(k * 6) % 3 === 0 ? 1 : 0, wg = !land && Math.floor(k * 12) % 2;
         P.ell(bx, by - hop - 2, 3, 2.2, '#5a8ad8'); P.r(bx - 1, by - hop - 1, 3, 1, '#ffd0a0'); P.p(bx - 3, by - hop - 3, '#3a6ab8'); P.p(bx - 3, by - hop - 4, '#1a1020'); P.p(bx - 4, by - hop - 3, '#f0a030'); P.p(bx + 3, by - hop - 2, '#3a6ab8'); P.p(bx + 1, by - hop - 4 - wg, '#3a6ab8'); }
     } else if (id === 'summer') {
-      const sp = V.fast > 0 ? 34 : 9, a0 = tt * sp, cx = x, cy = y - 15;
+      const sp = 9 + (V.fast > 0 ? 25 * (V.fast / 2.2) : 0), a0 = tt * sp, cx = x, cy = y - 15;
       P.r(x - 5, y - 2, 11, 2, '#8a8e98'); P.r(x - 5, y - 2, 11, 1, '#b8bcc6'); P.r(x - 1, y - 8, 2, 6, '#9aa0aa'); P.p(x + 2, y - 2, V.fast > 0 ? '#ff4a5a' : '#4ad06a');
       P.circ(cx, cy, 7, '#7a808c'); P.circ(cx, cy, 6, '#dfe6f0');
       for (let k = 0; k < 3; k++) { const a = a0 + k * Math.PI * 2 / 3; for (let r = 1; r <= 5; r++) { const ww = r > 2 ? 1 : 0; P.p(cx + Math.cos(a) * r, cy + Math.sin(a) * r, '#59a8e8'); if (ww) P.p(cx + Math.cos(a + 0.35) * r, cy + Math.sin(a + 0.35) * r, '#8ac8ff'); } }
@@ -283,7 +284,7 @@ const SEASONS = (() => {
       <div class="list">${LIST.map((e) => `<div class="li notch ${e.id === now ? 'cur done' : ''}"><img class="px ic" src="${thumb(e.id)}" alt=""><div class="tx"><div class="t1">${e.name}${e.id === now ? ' · сейчас' : ''} <span style="opacity:.65;font-weight:400">(${e.dates})</span></div><div class="t2">${e.what}</div></div></div>`).join('')}</div>`;
   }
   function fmtUntil(n) { return n === 0 ? 'сегодня' : n === 1 ? 'завтра' : `через ${n} дн.`; }
-  function calendarHtml(im, viewY, viewM, selDay) {
+  function calendarHtml(im, viewY, viewM, selDay, slideDir) {
     const now = new Date(), sc = schedule(now), s = S();
     const y = viewY !== undefined ? viewY : sc.y, m = viewM !== undefined ? viewM : sc.m;
     const isCurMonth = y === sc.y && m === sc.m;
@@ -339,7 +340,7 @@ const SEASONS = (() => {
           <span>Забота: <b>${care}/${DATA.GROW.cap}</b></span>
         </div>
       </div>
-      <div class="cal-box notch">
+      <div class="cal-box notch${slideDir < 0 ? ' slide-l' : slideDir > 0 ? ' slide-r' : ''}">
         <div class="cal-head">
           <button class="btn sm cal-nav" id="cal-prev" aria-label="Предыдущий месяц" type="button">‹</button>
           <div class="cal-m">${MONTHS[m]} ${y}<span>${mSeason}</span></div>
@@ -358,11 +359,11 @@ const SEASONS = (() => {
   }
   function calendarBind(body, state, onChange) {
     const p = body.querySelector('#cal-prev'), n = body.querySelector('#cal-next'), nowB = body.querySelector('#cal-now');
-    if (p) p.onclick = () => { AUDIO.play('tab'); state.m--; if (state.m < 0) { state.m = 11; state.y--; } state.sel = 1; onChange(); };
-    if (n) n.onclick = () => { AUDIO.play('tab'); state.m++; if (state.m > 11) { state.m = 0; state.y++; } state.sel = 1; onChange(); };
-    if (nowB) nowB.onclick = () => { AUDIO.play('tab'); const d = new Date(); state.y = d.getFullYear(); state.m = d.getMonth(); state.sel = d.getDate(); onChange(); };
+    if (p) p.onclick = () => { AUDIO.play('tab'); state.dir = -1; state.m--; if (state.m < 0) { state.m = 11; state.y--; } state.sel = 1; onChange(); };
+    if (n) n.onclick = () => { AUDIO.play('tab'); state.dir = 1; state.m++; if (state.m > 11) { state.m = 0; state.y++; } state.sel = 1; onChange(); };
+    if (nowB) nowB.onclick = () => { AUDIO.play('tab'); state.dir = -1; const d = new Date(); state.y = d.getFullYear(); state.m = d.getMonth(); state.sel = d.getDate(); onChange(); };
     body.querySelectorAll('.cal-d[data-day]').forEach((b) => {
-      b.onclick = () => { AUDIO.play('click'); state.sel = +b.dataset.day; onChange(); };
+      b.onclick = () => { AUDIO.play('click'); state.dir = 0; state.sel = +b.dataset.day; onChange(); };
     });
   }
   return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, schedule, dayEvents, calendarHtml, calendarBind, info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };

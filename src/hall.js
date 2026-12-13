@@ -429,6 +429,14 @@ const HALL = (() => {
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
+    if ((scOn || plOn) && H.items.hall_painting && Math.sin(t * 1.35 + 0.7) > 0.92) {
+      const sh = Math.floor((t * 8) % 10);
+      ctx.globalAlpha = 0.24; P.p(PAINTING[0] + 4 + sh, PAINTING[1] + 4 + sh, '#ffffff'); ctx.globalAlpha = 1;
+    }
+    if (!g.vac || !g.vac.on) {
+      const pulse = Math.sin(t * 2.4) > 0 ? '#6ad8ff' : '#3a90c0';
+      P.p(DOCK[0] + (H.items.vacuum === 'mijia' ? 10 : DOCK[2] / 2), DOCK[1] + (H.items.vacuum === 'mijia' ? -3 : 5), pulse);
+    }
   }
   function night(ctx, P, H, t, st) { // dim/dark: active fixtures keep glowing through dimness; completely dark keeps only tiny LEDs
     const it = H.items, g = (st && st.g) || {};
