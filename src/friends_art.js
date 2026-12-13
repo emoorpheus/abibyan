@@ -381,113 +381,15 @@ const FART = (() => {
       at(7.6, 34.5, E); at(7.4, 35.8, E); at(19.6, 33.8, E); at(19.8, 35.2, E);
     }, { head: [14, 2] });
   }
-  // ================= v95 Cohesive Pixel-Art Sprite Sheets (strict hierarchy + real fullness warping + lively 6-frame sheets) =================
-  // Logical in-room dimensions on 180-wide space:
-  // 1. Monty: 76x58 | 2. Pusya: 38x50 | 3. Abibyan: 34..49.5 (grows +46%!) | 4. Moskit: 33x36 | 5. Zhuchok: 15x23 (NO head ring!)
-  const PB_META = {
-    monty: { lw: 76, lh: 58, ox: 38, oy: 57, head: [38, 4], mouth: [38, 26], belly0: 0.35, belly1: 0.90 },
-    pusya: { lw: 38, lh: 50, ox: 19, oy: 49, head: [19, 3], mouth: [18, 22], belly0: 0.44, belly1: 0.92 },
-    mosq:  { lw: 33, lh: 36, ox: 17, oy: 35, head: [17, 3], mouth: [17, 21], belly0: 0.42, belly1: 0.92 },
-    zhuk:  { lw: 15, lh: 23, ox: 8,  oy: 22, head: [8, 2],  mouth: [8, 12], small: 1, belly0: 0.38, belly1: 0.88 },
-  };
-  function pbFrame(id, o) {
-    const p = o.pose || 'idle', f = o.f | 0;
-    if (id === 'monty') {
-      if (p === 'sleep') return (f & 1) ? 3 : 2;
-      if (p === 'happy' || p === 'eat' || p === 'talk' || o.arm) return (f & 1) ? 5 : 4;
-      return (f & 1) ? 1 : 0;
-    }
-    if (id === 'pusya') {
-      if (p === 'sleep') return 3;
-      if (p === 'happy' || p === 'knead' || p === 'eat' || o.eyes === 'happy') return (f & 1) ? 4 : 1;
-      if (p === 'talk' || p === 'catch' || o.mouth === 'open') return (f & 1) ? 5 : 1;
-      if (o.eyes === 'closed' || p === 'wash') return 2;
-      return (f & 1) ? 1 : 0;
-    }
-    if (id === 'mosq') {
-      if (p === 'sleep') return (f & 1) ? 4 : 3;
-      if (p === 'happy' || p === 'eat') return (f & 1) ? 5 : 1;
-      return [0, 1, 2, 1][f & 3];
-    }
-    if (id === 'zhuk') {
-      if (p === 'sleep' || o.eyes === 'closed') return 4;
-      if (p === 'sneak') return 5;
-      if (p === 'happy' || p === 'eat') return (f & 1) ? 2 : 1;
-      if (p === 'talk' || p === 'walk' || p === 'brush') return (f & 1) ? 3 : 1;
-      return (f & 1) ? 1 : 0;
-    }
-    return 0;
-  }
-  // Nearest-neighbor pixel-row belly/fullness warper so fed/skinny friends visibly change shape while staying 100% crisp pixel art!
-  function warpFriendFat(frCv, fz, b0, b1) {
-    const sw = frCv.width, sh = frCv.height;
-    // fz=0 (normal default 0) -> 1.0x; fz>0 -> plump up to 1.32x belly width! (sandbox skinny f=-0.2 or 0 handled cleanly)
-    const maxScale = 1 + 0.32 * fz;
-    const nw = Math.max(sw, Math.ceil(sw * maxScale) + 2);
-    const out = PX.canvas(nw, sh), ctx = out.getContext('2d');
-    const srcD = frCv.getContext('2d').getImageData(0, 0, sw, sh).data;
-    const dst = ctx.createImageData(nw, sh), dd = dst.data;
-    const scx = sw * 0.5, dcx = nw * 0.5;
-    for (let y = 0; y < sh; y++) {
-      const yn = y / Math.max(1, sh - 1);
-      let rowK = 1 + 0.08 * fz;
-      if (yn >= b0 && yn <= b1) {
-        const u = Math.sin(((yn - b0) / Math.max(0.01, b1 - b0)) * Math.PI);
-        rowK = 1 + (0.08 + 0.24 * u) * fz;
-      }
-      for (let x = 0; x < nw; x++) {
-        const sx = Math.floor(scx + (x + 0.5 - dcx) / rowK);
-        if (sx < 0 || sx >= sw) continue;
-        const si = (y * sw + sx) * 4;
-        if (srcD[si + 3] === 0) continue;
-        const di = (y * nw + x) * 4;
-        dd[di] = srcD[si]; dd[di + 1] = srcD[si + 1]; dd[di + 2] = srcD[si + 2]; dd[di + 3] = srcD[si + 3];
-      }
-    }
-    ctx.putImageData(dst, 0, 0);
-    return out;
-  }
-  function pbSprite(id, o) {
-    if (typeof CSPR === 'undefined') return null;
-    const fi = pbFrame(id, o), fr = CSPR.frame(id, fi);
-    if (!fr) return null;
-    const fz = fatQ(o), k = 'pb95|' + id + '|' + fi + '|' + fz;
-    let e = cache.get(k);
-    if (e) { cache.delete(k); cache.set(k, e); return e; }
-    const M0 = PB_META[id];
-    const hdSrc = fz > 0 ? warpFriendFat(fr.cv, fz, M0.belly0, M0.belly1) : fr.cv;
-    const sx = hdSrc.width / fr.w;
-    const w = Math.round(M0.lw * sx), h = M0.lh;
-    const cv = PX.canvas(w, h), x = cv.getContext('2d');
-    x.imageSmoothingEnabled = false;
-    x.drawImage(hdSrc, 0, 0, hdSrc.width, hdSrc.height, 0, 0, w, h);
-    e = { cv, hdCv: hdSrc, hdW: hdSrc.width, hdH: hdSrc.height, w, h, ox: Math.round(M0.ox * sx), oy: M0.oy, head: [Math.round(M0.head[0] * sx), M0.head[1]], mouth: [Math.round(M0.mouth[0] * sx), M0.mouth[1]], key: k, sc: 1 };
-    if (M0.small) e.small = 1;
-    cache.set(k, e);
-    while (cache.size > MAXC) cache.delete(cache.keys().next().value);
-    return e;
-  }
   const BY = { pusya, monty, mosq, zhuk, carrot, pepper };
-  function sprite(id, o) {
-    o = o || {};
-    if (PB_META[id]) {
-      const pb = pbSprite(id, o);
-      if (pb) return pb;
-    }
-    return BY[id](o);
-  }
-  // big portrait for cards (HD Pipeline B portrait when ready; integer nearest-neighbor fallback)
+  function sprite(id, o) { return BY[id](o || {}); }
+  // big portrait for cards (3x nearest-neighbour; integer scale keeps pixels crisp)
   const pcache = {};
   function portrait(id) {
-    if (typeof CSPR !== 'undefined') {
-      const u = CSPR.portrait(id);
-      if (u) return u;
-    }
     if (pcache[id]) return pcache[id];
     const e = sprite(id, { pose: 'happy', k: 1, big: 1 }), k = 3, pad = 4, c = PX.canvas((e.w + pad * 2) * k, (e.h + pad * 2) * k), x = c.getContext('2d');
     x.imageSmoothingEnabled = false; x.drawImage(e.cv, pad * k, pad * k, e.w * k, e.h * k); return (pcache[id] = c.toDataURL());
   }
-  if (typeof CSPR !== 'undefined' && CSPR.onReady) CSPR.onReady(() => { cache.clear(); for (const k in pcache) delete pcache[k]; });
   // alpha-mask hit test in sprite-local pixels, with a little finger padding
   function hit(e, lx, ly, pad = 0) {
     if (!e) return false; if (!e.mask) { const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data, m = new Uint8Array(e.w * e.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 0 ? 1 : 0; e.mask = m; }
@@ -495,5 +397,5 @@ const FART = (() => {
     for (let dy = -pad; dy <= pad; dy++) for (let dx = -pad; dx <= pad; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < e.w && y < e.h && e.mask[y * e.w + x]) return true; }
     return false;
   }
-  return { sprite, portrait, hit, clear() { cache.clear(); for (const k in pcache) delete pcache[k]; } };
+  return { sprite, portrait, hit, clear() { cache.clear(); } };
 })();

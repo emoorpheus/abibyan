@@ -301,18 +301,17 @@ const DATA = (() => {
   // ---- growth: the monkey grows up from care over many days (pts = care points, days = days with 30+ care) ----
   // Round 8: 10 smaller stages — the newborn keeps its size (44 px), every stage only a little taller (adult 70 px, was 108); Кроха, Малыш, Карапуз only babble («Э-э-э»), the adult can become a skuf
   const AGES = [
-    // 10 stages: v95 clear +46% visible growth curve (0.34 -> 0.495) while preserving strict hierarchy:
-    // 1. Monty (58) > 2. Pusya (50) > 3. Abibyan (34..49.5) > 4. Moskit (36) > 5. Zhuchok (23)
-    { id: 'newborn', name: 'Кроха', pts: 0, days: 0, age: 0, s: 0.34, voice: 1.03, kg: 0.2, babble: 1, lines: 'baby' },
-    { id: 'baby', name: 'Малыш', pts: 350, days: 5, age: 0.1, s: 0.355, voice: 1.02, kg: 0.3, babble: 1, lines: 'baby' },
-    { id: 'toddler', name: 'Карапуз', pts: 700, days: 9, age: 0.2, s: 0.37, voice: 1.005, kg: 0.38, babble: 1, lines: 'baby' },
-    { id: 'kid', name: 'Детёныш', pts: 1100, days: 14, age: 0.3, s: 0.39, voice: 0.99, kg: 0.45, lines: 'kid' },
-    { id: 'school', name: 'Школьник', pts: 1500, days: 18, age: 0.45, s: 0.41, voice: 0.98, kg: 0.53, lines: 'kid' },
-    { id: 'teen', name: 'Подросток', pts: 2000, days: 23, age: 0.6, s: 0.43, voice: 0.965, kg: 0.62, lines: 'teen' },
-    { id: 'young', name: 'Юнец', pts: 2600, days: 28, age: 0.75, s: 0.45, voice: 0.955, kg: 0.7, lines: 'teen' },
-    { id: 'grown', name: 'Молодой', pts: 3600, days: 38, age: 0.88, s: 0.47, voice: 0.95, kg: 0.8, lines: 'teen' },
-    { id: 'adult', name: 'Взрослый', pts: 5200, days: 56, age: 1, s: 0.485, voice: 0.94, kg: 1, perk: 'вырос совсем большим' },
-    { id: 'legend', name: 'Легенда', pts: 8000, days: 90, age: 1, s: 0.495, voice: 0.93, kg: 1, legend: 1, perk: 'ежедневный подарок ×2' },
+    // 10 stages: slow growth up to 90 days for the final Legend stage, proportional milestones
+    { id: 'newborn', name: 'Кроха', pts: 0, days: 0, age: 0, s: 0.42, voice: 1.03, kg: 0.2, babble: 1, lines: 'baby' },
+    { id: 'baby', name: 'Малыш', pts: 350, days: 5, age: 0.1, s: 0.443, voice: 1.02, kg: 0.3, babble: 1, lines: 'baby' },
+    { id: 'toddler', name: 'Карапуз', pts: 700, days: 9, age: 0.2, s: 0.459, voice: 1.005, kg: 0.38, babble: 1, lines: 'baby' },
+    { id: 'kid', name: 'Детёныш', pts: 1100, days: 14, age: 0.3, s: 0.486, voice: 0.99, kg: 0.45, lines: 'kid' },
+    { id: 'school', name: 'Школьник', pts: 1500, days: 18, age: 0.45, s: 0.514, voice: 0.98, kg: 0.53, lines: 'kid' },
+    { id: 'teen', name: 'Подросток', pts: 2000, days: 23, age: 0.6, s: 0.544, voice: 0.965, kg: 0.62, lines: 'teen' },
+    { id: 'young', name: 'Юнец', pts: 2600, days: 28, age: 0.75, s: 0.565, voice: 0.955, kg: 0.7, lines: 'teen' },
+    { id: 'grown', name: 'Молодой', pts: 3600, days: 38, age: 0.88, s: 0.596, voice: 0.95, kg: 0.8, lines: 'teen' },
+    { id: 'adult', name: 'Взрослый', pts: 5200, days: 56, age: 1, s: 0.621, voice: 0.94, kg: 1, perk: 'вырос совсем большим' },
+    { id: 'legend', name: 'Легенда', pts: 8000, days: 90, age: 1, s: 0.623, voice: 0.93, kg: 1, legend: 1, perk: 'ежедневный подарок ×2' },
   ];
   // the Round 6/7 table (7 stages) — v4 saves keep their stage by id, the weight follows the new factor
   const AGES_V4 = [

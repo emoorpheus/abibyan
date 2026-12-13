@@ -17,33 +17,7 @@ const MINI = (() => {
   function GS(s0) { const h = GAME.ageDef().s; return Math.min(s0 * h / AGE_REF, h * 1.1); }
   const GK = (s0) => GS(s0) / s0; // how much smaller than designed (1 = the grown-up's size)
   function mp(s, o, fixed) { if (!fixed) s = GS(s); return Object.assign({ s, age: GAME.ageDef().age, f: fat(), cloth: Object.assign({}, S().wear), pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', tail: (Math.floor(gT * 2.6) % 8) * (Math.PI / 4) }, o); }
-  const HDS = 3;
-  let hdPass = false, hdHasFg = false, hdBgC = null, hdBgCtx = null, hdBgP = null, hdFgC = null, hdFgCtx = null, hdFgP = null;
-  const hdActors = [], hdGlows = [];
-  function drawM(ctx, p, x, y, opt) {
-    const sp = SPR.get(p, 'game');
-    if (hdPass && !(opt && opt.inline)) { hdActors.push({ kind: 'mk', p, x, y, sp, opt }); return sp; }
-    if (opt && opt.rot) {
-      const py = opt.pivotY || 0;
-      ctx.save(); ctx.translate(Math.round(x), Math.round(y + py)); ctx.rotate(opt.rot);
-      ctx.drawImage(sp.cv, -Math.round(sp.ox), -Math.round(sp.oy + py));
-      ctx.restore();
-      return sp;
-    }
-    ctx.drawImage(sp.cv, Math.round(x - sp.ox), Math.round(y - sp.oy));
-    return sp;
-  }
-  function drawF(ctx, e, x, y) {
-    if (hdPass) { hdActors.push({ kind: 'fr', e, x, y }); return; }
-    ctx.drawImage(e.cv, Math.round(x - e.ox), Math.round(y - e.oy));
-  }
-  function hdFg(ctx, P, fn) {
-    if (hdPass && hdFgCtx) { hdHasFg = true; fn(hdFgCtx, hdFgP); }
-    else fn(ctx, P);
-  }
-  function hdGlow(x, y, r, col, a) {
-    if (hdPass) hdGlows.push({ x, y, r, col, a });
-  }
+  function drawM(ctx, p, x, y) { const sp = SPR.get(p, 'game'); ctx.drawImage(sp.cv, Math.round(x - sp.ox), Math.round(y - sp.oy)); return sp; }
   const tile = (w, h, fn) => { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d')), c.getContext('2d')); return c; };
 
   // ---------- shared art ----------
@@ -181,196 +155,44 @@ const MINI = (() => {
   function drawFloorExt(ctx, P, gid, ch) {
     // All tall-screen mini-games now render full-height backgrounds natively
   }
-  function drawGameHDAtmos(c, gid, ch, sc) {
-    const W = RW * sc, H = ch * sc;
-    c.save();
-    if (gid === 'catch' || gid === 'd_catch') {
-      // Sun halo + diagonal golden volumetric rays piercing tropical canopy
-      const sg = c.createRadialGradient(142 * sc, 56 * sc, 6 * sc, 142 * sc, 56 * sc, 62 * sc);
-      sg.addColorStop(0, 'rgba(255,250,205,0.44)'); sg.addColorStop(0.5, 'rgba(255,232,140,0.16)'); sg.addColorStop(1, 'rgba(255,220,110,0)');
-      c.fillStyle = sg; c.fillRect(0, 0, W, H * 0.55);
-      for (let i = 0; i < 3; i++) {
-        const bx = (56 + i * 44) * sc, bw = (22 + (i % 2) * 10) * sc;
-        const rg = c.createLinearGradient(bx + 26 * sc, 0, bx - 38 * sc, ch * 0.72 * sc);
-        rg.addColorStop(0, 'rgba(255,248,200,0.18)'); rg.addColorStop(0.6, 'rgba(255,242,175,0.06)'); rg.addColorStop(1, 'rgba(255,240,170,0)');
-        c.fillStyle = rg;
-        c.beginPath(); c.moveTo(bx + 18 * sc, 0); c.lineTo(bx + 18 * sc + bw, 0); c.lineTo(bx - 42 * sc + bw * 1.4, ch * 0.76 * sc); c.lineTo(bx - 42 * sc, ch * 0.76 * sc); c.closePath(); c.fill();
-      }
-      // Drifting sunlit jungle pollen motes
-      for (let k = 0; k < 14; k++) {
-        const mx = ((k * 37 + gT * (4 + (k % 3) * 2.5) + Math.sin(gT * 1.2 + k) * 9) % RW + RW) % RW * sc;
-        const my = ((k * 29 + gT * (2.5 + (k % 2) * 2)) % (ch * 0.72)) * sc;
-        const al = 0.28 + 0.25 * Math.sin(gT * 2.6 + k * 1.7);
-        c.fillStyle = `rgba(255,248,196,${al.toFixed(2)})`;
-        c.beginPath(); c.arc(mx, my, (0.9 + (k % 2) * 0.5) * sc, 0, Math.PI * 2); c.fill();
-      }
-    } else if (gid === 'super' || gid === 'vine' || gid === 'balloon') {
-      // Bright tropical adventure sunbeams + floating sunlit leaves/pollen
-      for (let i = 0; i < 2; i++) {
-        const bx = (48 + i * 74) * sc;
-        const rg = c.createLinearGradient(bx + 24 * sc, 0, bx - 36 * sc, ch * 0.65 * sc);
-        rg.addColorStop(0, 'rgba(255,252,216,0.15)'); rg.addColorStop(1, 'rgba(255,252,216,0)');
-        c.fillStyle = rg;
-        c.beginPath(); c.moveTo(bx + 14 * sc, 0); c.lineTo(bx + 44 * sc, 0); c.lineTo(bx - 16 * sc, ch * 0.68 * sc); c.lineTo(bx - 52 * sc, ch * 0.68 * sc); c.closePath(); c.fill();
-      }
-      for (let k = 0; k < 10; k++) {
-        const mx = ((k * 43 - gT * (14 + (k % 3) * 5)) % RW + RW) % RW * sc;
-        const my = (36 + (k * 27) % Math.max(80, Math.round(ch * 0.58)) + Math.sin(gT * 2.4 + k) * 5) * sc;
-        c.fillStyle = k % 3 === 0 ? 'rgba(130,224,104,0.45)' : 'rgba(255,248,195,0.34)';
-        c.fillRect(Math.round(mx), Math.round(my), Math.round((k % 3 === 0 ? 2.2 : 1.2) * sc), Math.round((k % 3 === 0 ? 1.2 : 1.2) * sc));
-      }
-    } else if (gid === 'bongo' || gid === 'd_bongo') {
-      // Warm theatrical stage glow & velvet vignette
-      const vg = c.createRadialGradient(W * 0.5, H * 0.56, W * 0.22, W * 0.5, H * 0.52, Math.max(W, H) * 0.65);
-      vg.addColorStop(0, 'rgba(255,232,165,0.08)'); vg.addColorStop(0.65, 'rgba(20,8,34,0)'); vg.addColorStop(1, 'rgba(10,4,20,0.38)');
-      c.fillStyle = vg; c.fillRect(0, 0, W, H);
-      for (let k = 0; k < 10; k++) {
-        const mx = (40 + ((k * 23 + Math.sin(gT + k) * 8) % 100)) * sc;
-        const my = ((k * 31 + gT * 4) % Math.round(ch * 0.7)) * sc;
-        c.fillStyle = `rgba(255,242,190,${(0.2 + 0.16 * Math.sin(gT * 3 + k)).toFixed(2)})`;
-        c.fillRect(Math.round(mx), Math.round(my), 2, 2);
-      }
-    } else if (gid === 'gym' || gid === 'd_gym') {
-      const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0;
-      // Overhead crisp gym spotlight + soft glossy reflection on mirror
-      const lg = c.createLinearGradient(0, 0, 0, (240 + dy) * sc);
-      lg.addColorStop(0, 'rgba(255,250,235,0.16)'); lg.addColorStop(1, 'rgba(255,250,235,0)');
-      c.fillStyle = lg; c.fillRect(24 * sc, 0, 132 * sc, (240 + dy) * sc);
-      c.fillStyle = 'rgba(255,255,255,0.12)';
-      c.beginPath(); c.moveTo(46 * sc, (52 + dy) * sc); c.lineTo(74 * sc, (52 + dy) * sc); c.lineTo(54 * sc, (140 + dy) * sc); c.lineTo(42 * sc, (140 + dy) * sc); c.closePath(); c.fill();
-    } else if (gid === 'roofs') {
-      const d = (G && G.lv) ? G.lv.d : 0;
-      if (d <= 1) {
-        const rg = c.createLinearGradient(W, 0, W * 0.2, H * 0.65);
-        rg.addColorStop(0, d === 0 ? 'rgba(255,248,200,0.18)' : 'rgba(255,222,145,0.22)'); rg.addColorStop(1, 'rgba(255,235,175,0)');
-        c.fillStyle = rg; c.fillRect(0, 0, W, H * 0.65);
-      } else if (d === 3) {
-        const sg = c.createLinearGradient(0, 0, 0, H * 0.65);
-        sg.addColorStop(0, 'rgba(130,68,145,0.10)'); sg.addColorStop(0.65, 'rgba(255,155,95,0.18)'); sg.addColorStop(1, 'rgba(255,190,120,0)');
-        c.fillStyle = sg; c.fillRect(0, 0, W, H * 0.65);
-      } else if (d === 4) {
-        const ng = c.createRadialGradient(W * 0.5, H * 0.45, W * 0.25, W * 0.5, H * 0.5, Math.max(W, H) * 0.66);
-        ng.addColorStop(0, 'rgba(120,165,255,0.05)'); ng.addColorStop(1, 'rgba(6,8,24,0.34)');
-        c.fillStyle = ng; c.fillRect(0, 0, W, H);
-      }
-    } else if (gid === 'race') {
-      const sg = c.createRadialGradient(142 * sc, 56 * sc, 4 * sc, 142 * sc, 56 * sc, 56 * sc);
-      sg.addColorStop(0, 'rgba(255,252,220,0.36)'); sg.addColorStop(1, 'rgba(255,240,180,0)');
-      c.fillStyle = sg; c.fillRect(0, 0, W, H * 0.5);
-    } else if (gid === 'd_keys') {
-      // Cozy warm table lamp glow over the felt keyring board
-      const lg = c.createRadialGradient(W * 0.5, H * 0.36, 18 * sc, W * 0.5, H * 0.38, W * 0.68);
-      lg.addColorStop(0, 'rgba(255,244,200,0.14)'); lg.addColorStop(0.7, 'rgba(255,220,150,0)'); lg.addColorStop(1, 'rgba(28,16,10,0.22)');
-      c.fillStyle = lg; c.fillRect(0, 0, W, H);
-    }
-    // Render dynamic glowing auras around golden bananas, '?' blocks & lit drums
-    if (hdGlows.length) {
-      c.globalCompositeOperation = 'lighter';
-      for (const gl of hdGlows) {
-        const gx = gl.x * sc, gy = gl.y * sc, gr = gl.r * sc;
-        if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gr) || gr <= 0) continue;
-        const g0 = c.createRadialGradient(gx, gy, gr * 0.1, gx, gy, gr);
-        g0.addColorStop(0, gl.col); g0.addColorStop(1, 'rgba(255,220,100,0)');
-        c.globalAlpha = gl.a || 0.35;
-        c.fillStyle = g0;
-        c.beginPath(); c.arc(gx, gy, gr, 0, Math.PI * 2); c.fill();
-      }
-      c.globalAlpha = 1;
-      c.globalCompositeOperation = 'source-over';
-    }
-    c.restore();
-  }
   let shkCv = null, shkCtx = null, shkP = null;
-  function render(ctx, hdCtx) {
+  function render(ctx) {
     if (!G) return;
     const cvEl = ctx.canvas;
     const ch = (cvEl && cvEl.height) || RH;
     const gid = st ? st.gid : '';
     const dx = st && st.shake > 0 ? Math.round(rnd(-2, 2)) : 0;
     const dy = st && st.shake > 0 ? Math.round(rnd(-2, 2)) : 0;
-    // 1. Standard 180xch logical canvas (kept 100% intact for snapshot() and test pixel checks)
     if (dx === 0 && dy === 0) {
       ctx.clearRect(0, 0, RW, ch);
       const P = Painter(ctx);
       G.render(ctx, P);
       fx.draw(ctx, P, 0);
       if (ch > RH) drawFloorExt(ctx, P, gid, ch);
-    } else {
-      if (!shkCv || shkCv.height !== ch) {
-        shkCv = PX.canvas(RW, ch);
-        shkCtx = shkCv.getContext('2d');
-        shkP = Painter(shkCtx);
-      }
-      shkCtx.clearRect(0, 0, RW, ch);
-      G.render(shkCtx, shkP);
-      fx.draw(shkCtx, shkP, 0);
-      if (ch > RH) drawFloorExt(shkCtx, shkP, gid, ch);
-      ctx.clearRect(0, 0, RW, ch);
-      ctx.drawImage(shkCv, dx, dy);
-      if (dy > 0) ctx.drawImage(shkCv, 0, 0, RW, 1, dx, 0, RW, dy);
-      if (dy < 0) ctx.drawImage(shkCv, 0, ch - 1, RW, 1, dx, ch + dy, RW, -dy);
-      if (dx > 0) {
-        ctx.drawImage(shkCv, 0, 0, 1, ch, 0, dy, dx, ch);
-        if (dy > 0) ctx.drawImage(shkCv, 0, 0, 1, 1, 0, 0, dx, dy);
-        if (dy < 0) ctx.drawImage(shkCv, 0, ch - 1, 1, 1, 0, ch + dy, dx, -dy);
-      }
-      if (dx < 0) {
-        ctx.drawImage(shkCv, RW - 1, 0, 1, ch, RW + dx, dy, -dx, ch);
-        if (dy > 0) ctx.drawImage(shkCv, RW - 1, 0, 1, 1, RW + dx, 0, -dx, dy);
-        if (dy < 0) ctx.drawImage(shkCv, RW - 1, ch - 1, 1, 1, RW + dx, ch + dy, -dx, -dy);
-      }
+      return;
     }
-    // 2. v94 3x Hi-DPI composite layer (#hd 540x1173): crisp backgrounds + volumetric atmosphere + native Full-HD clothed Abibyan & friends!
-    if (hdCtx && !quiet) {
-      if (!hdBgC || hdBgC.height !== ch) {
-        hdBgC = PX.canvas(RW, ch); hdBgCtx = hdBgC.getContext('2d'); hdBgCtx.imageSmoothingEnabled = false; hdBgP = Painter(hdBgCtx);
-        hdFgC = PX.canvas(RW, ch); hdFgCtx = hdFgC.getContext('2d'); hdFgCtx.imageSmoothingEnabled = false; hdFgP = Painter(hdFgCtx);
-      }
-      hdBgCtx.clearRect(0, 0, RW, ch);
-      hdFgCtx.clearRect(0, 0, RW, ch);
-      hdActors.length = 0; hdGlows.length = 0; hdHasFg = false; hdPass = true;
-      try { G.render(hdBgCtx, hdBgP); } finally { hdPass = false; }
-
-      const hw = hdCtx.canvas.width, hh = hdCtx.canvas.height;
-      hdCtx.save();
-      hdCtx.imageSmoothingEnabled = false;
-      hdCtx.clearRect(0, 0, hw, hh);
-      if (dx || dy) {
-        hdCtx.drawImage(hdBgC, 0, 0, RW, ch, 0, 0, hw, hh);
-        hdCtx.translate(dx * HDS, dy * HDS);
-      }
-      hdCtx.drawImage(hdBgC, 0, 0, RW, ch, 0, 0, hw, hh);
-      drawGameHDAtmos(hdCtx, gid, ch, HDS);
-      // Render all queued actors at native Full-HD resolution!
-      for (let i = 0; i < hdActors.length; i++) {
-        const a = hdActors[i];
-        if (a.kind === 'mk') {
-          const o = a.opt || {};
-          if (o.rot && o.pivotY) {
-            hdCtx.save();
-            hdCtx.translate(Math.round(a.x * HDS), Math.round((a.y + o.pivotY) * HDS));
-            hdCtx.rotate(o.rot);
-            MONKEY.drawHD(hdCtx, 0, Math.round(-o.pivotY * HDS), a.p, a.sp, HDS, { sx: o.sx, sy: o.sy });
-            hdCtx.restore();
-          } else {
-            MONKEY.drawHD(hdCtx, a.x * HDS, a.y * HDS, a.p, a.sp, HDS, o);
-          }
-        } else if (a.kind === 'fr' && a.e) {
-          const src = a.e.hdCv || a.e.cv;
-          hdCtx.imageSmoothingEnabled = false;
-          hdCtx.drawImage(src, 0, 0, src.width, src.height, Math.round((a.x - a.e.ox) * HDS), Math.round((a.y - a.e.oy) * HDS), Math.round(a.e.w * HDS), Math.round(a.e.h * HDS));
-        }
-      }
-      if (hdHasFg) {
-        hdCtx.imageSmoothingEnabled = false;
-        hdCtx.drawImage(hdFgC, 0, 0, RW, ch, 0, 0, hw, hh);
-      }
-      // Crisp 3x particles on top
-      hdCtx.save();
-      hdCtx.scale(HDS, HDS);
-      fx.draw(hdCtx, Painter(hdCtx), 0);
-      hdCtx.restore();
-      hdCtx.restore();
+    if (!shkCv || shkCv.height !== ch) {
+      shkCv = PX.canvas(RW, ch);
+      shkCtx = shkCv.getContext('2d');
+      shkP = Painter(shkCtx);
+    }
+    shkCtx.clearRect(0, 0, RW, ch);
+    G.render(shkCtx, shkP);
+    fx.draw(shkCtx, shkP, 0);
+    if (ch > RH) drawFloorExt(shkCtx, shkP, gid, ch);
+    ctx.clearRect(0, 0, RW, ch);
+    ctx.drawImage(shkCv, dx, dy);
+    if (dy > 0) ctx.drawImage(shkCv, 0, 0, RW, 1, dx, 0, RW, dy);
+    if (dy < 0) ctx.drawImage(shkCv, 0, ch - 1, RW, 1, dx, ch + dy, RW, -dy);
+    if (dx > 0) {
+      ctx.drawImage(shkCv, 0, 0, 1, ch, 0, dy, dx, ch);
+      if (dy > 0) ctx.drawImage(shkCv, 0, 0, 1, 1, 0, 0, dx, dy);
+      if (dy < 0) ctx.drawImage(shkCv, 0, ch - 1, 1, 1, 0, ch + dy, dx, -dy);
+    }
+    if (dx < 0) {
+      ctx.drawImage(shkCv, RW - 1, 0, 1, ch, RW + dx, dy, -dx, ch);
+      if (dy > 0) ctx.drawImage(shkCv, RW - 1, 0, 1, 1, RW + dx, 0, -dx, dy);
+      if (dy < 0) ctx.drawImage(shkCv, RW - 1, ch - 1, 1, 1, RW + dx, ch + dy, -dx, -dy);
     }
   }
   function results() {
@@ -438,46 +260,25 @@ const MINI = (() => {
   // =====================================================================
   // 1) Банановый ливень — catch falling bananas
   // =====================================================================
-  function bgCatch(ch = RH, gy = ch - 28) { return once('bgCatch94_' + ch + '_' + gy, () => tile(RW, ch, (P, x) => {
+  function bgCatch(ch = RH, gy = ch - 28) { return once('bgCatch_' + ch + '_' + gy, () => tile(RW, ch, (P, x) => {
     const dy = gy - 292;
-    ROOMS.vgrad(P, 0, 0, RW, gy - 4, ['#4ba6ea', '#78c6f4', '#b0e2fa', '#e4f6ea']);
-    x.globalAlpha = 0.48; P.circ(142, 56, 23, '#fff9d8'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe268'); P.circ(139, 53, 6, '#fffad0');
-    ROOMS.cloud(P, 34, 62, 0.9); ROOMS.cloud(P, 98, 94, 0.72); ROOMS.cloud(P, 158, 126, 0.62);
-    // Distant misty tropical ridge
-    for (let i = 0; i < RW; i++) { const h = Math.round(176 + dy + Math.sin(i / 28 + 0.6) * 12 + Math.sin(i / 10) * 3); P.vl(i, h, gy - h, '#a8dcc8'); P.p(i, h, '#d2f2df'); }
-    // Mid emerald hills
-    for (let i = 0; i < RW; i++) { const h = Math.round(198 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, gy - h, '#7bc484'); P.p(i, h, '#b8ebb0'); P.p(i, h + 1, '#98dc94'); }
-    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, gy - h, '#52ae4e'); P.p(i, h, '#92e276'); P.p(i, h + 1, '#70c85c'); }
-    // Lush tropical bushes + wildflowers along meadow edge
-    for (let k = 0; k < 11; k++) { const bx = k * 18 + 4, br = 9 + (k % 3) * 3, by = gy - 4; P.ell(bx, by, br, 6 + (k % 2) * 2, '#328232'); P.ell(bx - 2, by - 2, br - 3, 4, '#50b044'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86e068'); if (k % 2 === 0) P.p(bx + 2, by - 3, k % 4 === 0 ? '#ffe868' : '#ff8aa8'); }
+    ROOMS.vgrad(P, 0, 0, RW, gy - 4, ['#54aee8', '#7ac4f2', '#a8dcf8', '#daf2fc']);
+    x.globalAlpha = 0.45; P.circ(142, 56, 22, '#fff8d4'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe066'); P.circ(139, 53, 6, '#fff8c4');
+    ROOMS.cloud(P, 36, 60, 0.9); ROOMS.cloud(P, 100, 96, 0.7); ROOMS.cloud(P, 160, 128, 0.6);
+    for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, gy - h, '#8ec994'); P.p(i, h, '#bce8b0'); P.p(i, h + 1, '#a4da9e'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, gy - h, '#5cb454'); P.p(i, h, '#94df78'); P.p(i, h + 1, '#78cc64'); }
+    for (let k = 0; k < 10; k++) { const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = gy - 4; P.ell(bx, by, br, 6 + (k % 2) * 2, '#3d8f38'); P.ell(bx - 2, by - 2, br - 3, 4, '#58b448'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86dc68'); }
     const tr = ROOMS.fur('tree', ROOMS.FUR.tree); x.drawImage(tr, -38, 104 + dy); x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -40, 118 + dy); x.restore();
-    // Overhanging tropical palm fronds framing top corners (below HUD)
-    const fy0 = ch > RH ? 52 : 12;
-    for (const sd of [1, -1]) {
-      const ox = sd > 0 ? 0 : RW - 1;
-      for (let f = 0; f < 3; f++) {
-        const len = 36 - f * 7, y0 = fy0 + f * 9;
-        for (let t = 0; t < len; t++) {
-          const px = ox + sd * t, py = y0 + Math.round(t * t / (len * 2.1) + f * 2);
-          P.r(px, py, 2, 3, f === 0 ? '#26722c' : '#3a963c');
-          if (t % 3 === 1) P.p(px, py - 1, '#78da5c');
-          if (t % 4 === 2) P.vl(px, py + 2, 3, '#1c5622');
-        }
-      }
-    }
-    // Raised lush turf + wildflowers
-    P.r(0, gy - 4, RW, 11, '#449836'); P.hl(0, gy - 4, RW, '#8ae268'); P.hl(0, gy - 3, RW, '#64bc48');
-    for (let i = 0; i < RW; i += 3) { P.vl(i, gy - 7 + (i * 7 % 3), 3, i % 6 ? '#76d058' : '#a0ee78'); if (i % 18 === 6) { P.p(i, gy - 5, i % 36 === 6 ? '#ffe868' : '#ff8aa8'); P.p(i + 1, gy - 6, '#ffffff'); } }
-    // Stratified rich mossy soil beneath raised ground
+    P.r(0, gy - 4, RW, 12, '#4ea03c'); P.hl(0, gy - 4, RW, '#82d660');
+    for (let i = 0; i < RW; i += 3) { P.vl(i, gy - 7 + (i * 7 % 3), 3, i % 6 ? '#76cc58' : '#96e472'); if (i % 27 === 9) P.p(i, gy - 5, i % 54 === 9 ? '#ffe868' : '#ff8aa8'); }
     const soilY = gy + 6, soilH = ch - soilY;
-    P.r(0, soilY, RW, soilH, '#7d4f32'); P.hl(0, soilY, RW, '#4c2c18'); P.hl(0, soilY + 1, RW, '#986644');
-    for (let i = 0; i < RW; i += 7) P.r(i, soilY, 4, 2 + (i % 3), '#3d8832'); // hanging moss fringe
-    if (soilH > 26) { const midY = soilY + Math.round(soilH * 0.42); P.r(0, midY, RW, ch - midY, '#643d26'); P.hl(0, midY, RW, '#52301c'); }
-    if (soilH > 58) { const botY = soilY + Math.round(soilH * 0.74); P.r(0, botY, RW, ch - botY, '#4e2d1b'); P.hl(0, botY, RW, '#402415'); }
-    for (let k = 0; k < Math.max(36, Math.round(soilH * 1.5)); k++) {
+    P.r(0, soilY, RW, soilH, '#7d5034'); P.hl(0, soilY, RW, '#56341e'); P.hl(0, soilY + 1, RW, '#946444');
+    if (soilH > 26) { const midY = soilY + Math.round(soilH * 0.42); P.r(0, midY, RW, ch - midY, '#663f28'); P.hl(0, midY, RW, '#583520'); }
+    if (soilH > 58) { const botY = soilY + Math.round(soilH * 0.74); P.r(0, botY, RW, ch - botY, '#52301d'); P.hl(0, botY, RW, '#462818'); }
+    for (let k = 0; k < Math.max(30, Math.round(soilH * 1.4)); k++) {
       const px = Math.floor(PX.hash(k, 1, 4) * RW), py = soilY + 4 + Math.floor(PX.hash(k, 2, 4) * Math.max(12, soilH - 6));
-      P.p(px, py, k % 5 === 0 ? '#ae7d56' : k % 3 === 0 ? '#3c2112' : k % 2 ? '#5a3620' : '#946542');
-      if (k % 11 === 0 && py + 2 < ch) { P.r(px, py, 3, 2, '#6a4834'); P.p(px, py, '#9a745c'); }
+      P.p(px, py, k % 5 === 0 ? '#a87852' : k % 3 === 0 ? '#402414' : k % 2 ? '#5e3a22' : '#906240');
+      if (k % 11 === 0 && py + 2 < ch) { P.p(px + 1, py + 1, '#3d2213'); P.p(px + 2, py + 2, '#5a3620'); }
     }
   })); }
   // Round 13c: a jump for the banana games (solo and the duel): ↑ / W / пробел, a swipe up, or a quick tap on Абибян.
@@ -564,8 +365,8 @@ const MINI = (() => {
         if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; } else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; }
         if (jy > 0 && stun <= 0) { p.pose = 'up'; p.legs = 'tuck'; }
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'idle'; p.tear = 1; }
-        drawM(ctx, p, m.x, Y - Math.round(jy), faceT > 0.2 ? { sx: 1.07, sy: 0.93 } : jy > 4 ? { sx: 0.93, sy: 1.08 } : null);
-        if (stun > 0) hdFg(ctx, P, (fc) => { for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; fc.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * K + Math.sin(a) * 3 - 3)); } });
+        drawM(ctx, p, m.x, Y - Math.round(jy));
+        if (stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * K + Math.sin(a) * 3 - 3)); }
       },
       down(x, y) { target = x; J.down(x, y); }, secondTap() { J.press(); }, move(x, y) { if (target !== null) target = x; J.move(x, y); }, up() { target = null; J.up(); },
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowRight' || k === 'KeyD') keys.R = d; J.key(k, d); },
@@ -583,17 +384,15 @@ const MINI = (() => {
       faceT = 0.35; faceE = 'happy';
       if (it.type === 'heart') { api.heal(); fx.spawn('heart', it.x, it.y, { vy: -30, life: 0.8 }); return; }
       caught += it.type === 'bunch' ? 3 : 1; snd('chomp');
-      for (let k = 0; k < (it.type === 'bunch' ? 7 : 5); k++) fx.spawn('spark', it.x + rnd(-8, 8), it.y + rnd(-8, 8), { vy: rnd(-28, -8), life: 0.45 });
-      fx.spawn('ring', it.x, it.y, { r0: 3, r1: 12, life: 0.24 });
+      for (let k = 0; k < 3; k++) fx.spawn('spark', it.x + rnd(-6, 6), it.y + rnd(-6, 6), { life: 0.4 });
       if (it.type === 'gold') { api.bonus(1, it.x, it.y - 10); faceE = 'wide'; }
-      else flt(it.x, it.y - 10, it.type === 'bunch' ? '+3' : '+1');
       api.prog(caught / need); if (caught >= need) api.levelUp();
     }
     function drawItem(ctx, P, it) {
       const x = Math.round(it.x), y = Math.round(it.y);
-      if (it.type === 'banana') { hdGlow(x, y, 13, 'rgba(255,226,92,0.85)', 0.28); ctx.drawImage(ART.food('banana'), x - 8, y - 8); }
-      else if (it.type === 'gold') { hdGlow(x, y, 17, 'rgba(255,236,120,1)', 0.5); ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); }
-      else if (it.type === 'bunch') { hdGlow(x, y, 16, 'rgba(255,226,92,0.9)', 0.36); ctx.drawImage(ARTG.bunch(), x - 12, y - 11); }
+      if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8);
+      else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); }
+      else if (it.type === 'bunch') ctx.drawImage(ARTG.bunch(), x - 12, y - 11);
       else if (it.type === 'coconut') { ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
       else if (it.type === 'heart') ctx.drawImage(ART.icon('heart'), x - 6, y - 6);
       else if (it.type === 'bee') { ctx.drawImage(ARTG.bee(), x - 8, y - 6); const w = Math.floor(gT * 24) % 2; ctx.globalAlpha = 0.8; P.r(x - 2, y - 8 - w, 3, 2, '#e8f6ff'); P.r(x + 1, y - 8 - w, 3, 2, '#ffffff'); ctx.globalAlpha = 1; }
@@ -664,7 +463,7 @@ const MINI = (() => {
         }
         decor(ctx, P, zi);
         for (const p of plats) drawPlat(ctx, P, p);
-        for (const gd of golds) { const gx = Math.round(gd.x), gy = Math.round(gd.y - camTop + Math.sin(gT * 4 + gd.x) * 2); hdGlow(gx, gy, 15, 'rgba(255,235,120,0.9)', 0.45); ctx.drawImage(ARTG.gold(), gx - 8, gy - 8); }
+        for (const gd of golds) { ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), Math.round(gd.y - camTop - 8 + Math.sin(gT * 4 + gd.x) * 2)); }
         for (const b of birds) drawBird(P, b);
         const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread' });
         p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, rising ? -1 : 1]; if (m.vy > 380) { p.eyes = { mode: 'wide' }; p.mouth = 'o'; } if (m.happy > 0) { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
@@ -866,10 +665,8 @@ const MINI = (() => {
         if (faceT > 0) { if (faceM === 'ok') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.pose = 'up'; } else { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'shrug'; } }
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.tear = 1; }
         drawM(ctx, p, 90, my);
-        hdFg(ctx, P, (fc, fP) => {
-          for (let i = 0; i < 4; i++) { const on = lit[i] > 0; if (on) { hdGlow(DX[i], DY - 18, 28, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i], 0.42); fc.globalAlpha = 0.35; fP.circ(DX[i], DY - 18, 22, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i]); fc.globalAlpha = 1; } fc.drawImage(ARTG.drum(i, on), DX[i] - 19, DY - 30 + (on ? 1 : 0)); }
-          if (phase === 'input') for (let i = 0; i < 4; i++) { fc.globalAlpha = 0.5 + Math.sin(gT * 4 + i) * 0.2; fP.r(DX[i] - 1, DY + 16, 3, 3, '#fff6d8'); fc.globalAlpha = 1; }
-        });
+        for (let i = 0; i < 4; i++) { const on = lit[i] > 0; if (on) { ctx.globalAlpha = 0.35; P.circ(DX[i], DY - 18, 22, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i]); ctx.globalAlpha = 1; } ctx.drawImage(ARTG.drum(i, on), DX[i] - 19, DY - 30 + (on ? 1 : 0)); }
+        if (phase === 'input') for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.5 + Math.sin(gT * 4 + i) * 0.2; P.r(DX[i] - 1, DY + 16, 3, 3, '#fff6d8'); ctx.globalAlpha = 1; }
       },
       down(x, y) { if (phase !== 'input' || y < 190) return; let best = -1, bd = 99; for (let i = 0; i < 4; i++) { const d = Math.abs(x - DX[i]); if (d < bd) { bd = d; best = i; } } if (bd < 22) tap(best); },
       key(k, d) { if (!d || phase !== 'input') return; const map = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 }; if (k in map) tap(map[k]); },
@@ -920,10 +717,8 @@ const MINI = (() => {
         if (phase === 'fail') { p.eyes = { mode: 'closed' }; p.mouth = 'wavy'; p.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
         if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
         const sp = drawM(ctx, p, 84 + shake, my);
-        hdFg(ctx, P, (fc, fP) => {
-          if (!api.over_ && sp.handL && sp.handR) drawBar(fc, fP, 84 + shake + (sp.handL.x + sp.handR.x) / 2, my + sp.handR.y + 1, Math.abs(sp.handR.x - sp.handL.x));
-          else drawBar(fc, fP, 84, my + 2, 30);
-        });
+        if (!api.over_ && sp.handL && sp.handR) drawBar(ctx, P, 84 + shake + (sp.handL.x + sp.handR.x) / 2, my + sp.handR.y + 1, Math.abs(sp.handR.x - sp.handL.x));
+        else drawBar(ctx, P, 84, my + 2, 30);
         // meter
         P.rbox(MX0 - 2, y0 - 6, 18, y1 - y0 + 12, ['#3b2433', '#2a2430', '#4a4252', '#5a5262']);
         ROOMS.vgrad(P, MX0 + 1, y0 - 3, 12, y1 - y0 + 6, ['#ef5a5a', '#ffd04a', '#ef5a5a']);
@@ -989,7 +784,7 @@ const MINI = (() => {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         const gy = (!quiet && ch > RH) ? Y : ch - 28;
         ctx.drawImage(bgCatch(ch, gy), 0, 0);
-        for (const it of items) { const x = Math.round(it.x), y = Math.round(it.y); if (it.type === 'banana') { hdGlow(x, y, 13, 'rgba(255,226,92,0.85)', 0.28); ctx.drawImage(ART.food('banana'), x - 8, y - 8); } else if (it.type === 'gold') { hdGlow(x, y, 17, 'rgba(255,236,120,1)', 0.5); ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); } else ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
+        for (const it of items) { const x = Math.round(it.x), y = Math.round(it.y); if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8); else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); } else ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
         const over = api.over_, d = api.duel || {};
         // Пуся
         P.shadow(p.x, Y + 1, 13, 3, 0.25);
@@ -1000,8 +795,8 @@ const MINI = (() => {
         if (pn && pose !== 'dizzy') o.look = [Math.abs(pn.x - p.x) < 8 ? 0 : Math.sign(pn.x - p.x), -1];
         const e = FART.sprite('pusya', Object.assign({ pose, f: Math.floor(gT * 2) % 2 }, o)), bob = Math.abs(p.vx) > 25 && Math.floor(p.step * 9) % 2 ? -1 : 0;
         const hopP = p.hop > 0 ? Math.round(Math.sin(p.hop / 0.3 * Math.PI) * p.hopH) : 0; // Round 13b: she hops for the high ones
-        drawF(ctx, e, p.x, Y + (hopP ? -hopP : bob));
-        if (p.stun > 0) hdFg(ctx, P, (fc) => { for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; fc.drawImage(FX.G.star, Math.round(p.x + Math.cos(a) * 11 - 3), Math.round(Y - 46 + Math.sin(a) * 3 - 3)); } });
+        ctx.drawImage(e.cv, Math.round(p.x - e.ox), Math.round(Y - e.oy + (hopP ? -hopP : bob)));
+        if (p.stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(p.x + Math.cos(a) * 11 - 3), Math.round(Y - 46 + Math.sin(a) * 3 - 3)); }
         // Абибян
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * (1 - jy / 60), 3, 0.25 - jy / 200);
         const near = nearest(m.x); const q = mp(0.7, { pose: 'catch' }); if (near) q.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
@@ -1009,8 +804,8 @@ const MINI = (() => {
         if (m.stun > 0) { q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; q.pose = 'fall'; } else if (m.face > 0) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
         if (over) { if (d.win) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose = 'up'; } else { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.pose = 'idle'; q.tear = 1; } }
         const hopY = Math.max(m.hop > 0 ? Math.round(Math.sin(m.hop / 0.34 * Math.PI) * 76 * (1 - MK)) : 0, Math.round(jy)); if (hopY && m.stun <= 0 && !over) { q.pose = 'up'; q.legs = 'tuck'; }
-        drawM(ctx, q, m.x, Y - hopY, m.face > 0.2 ? { sx: 1.07, sy: 0.93 } : hopY > 4 ? { sx: 0.93, sy: 1.08 } : null);
-        if (m.stun > 0) hdFg(ctx, P, (fc) => { for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; fc.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * MK + Math.sin(a) * 3 - 3)); } });
+        drawM(ctx, q, m.x, Y - hopY);
+        if (m.stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * MK + Math.sin(a) * 3 - 3)); }
       },
       down(x, y) { target = x; J.down(x, y); }, secondTap() { J.press(); }, move(x, y) { if (target !== null) target = x; J.move(x, y); }, up(x) { target = null; J.up(); },
       key(k, dn) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = dn; if (k === 'ArrowRight' || k === 'KeyD') keys.R = dn; J.key(k, dn); },
@@ -1097,18 +892,16 @@ const MINI = (() => {
         P.r(MXF - 16, 238 + dy, 32, 12, '#3b2433'); P.r(MXF - 15, 239 + dy, 30, 10, '#8a5a32'); P.hl(MXF - 15, 239 + dy, 30, '#b07a46');
         let pose = mPoseT > 0 ? mPose : myTurn ? 'think' : 'idle'; if (over) pose = d.win ? 'sad' : 'happy';
         const e = FART.sprite('monty', { pose, f: pose === 'talk' ? Math.floor(gT * 8) % 2 : Math.floor(gT * 2) % 2, arm: mT > 0 ? mArm : '' });
-        drawF(ctx, e, MXF, 239 + dy);
-        hdFg(ctx, P, (fc, fP) => {
-          for (let i = 0; i < 4; i++) { const on = lit[i] > 0; if (on) { hdGlow(DX[i], DY - 18, 28, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i], 0.42); fc.globalAlpha = 0.35; fP.circ(DX[i], DY - 18, 22, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i]); fc.globalAlpha = 1; } fc.drawImage(ARTG.drum(i, on), DX[i] - 19, DY - 30 + (on ? 1 : 0)); }
-          if (myTurn) for (let i = 0; i < 4; i++) { fc.globalAlpha = 0.5 + Math.sin(gT * 4 + i) * 0.2; fP.r(DX[i] - 1, DY + 16, 3, 3, '#fff6d8'); fc.globalAlpha = 1; }
-          // sequence pips: neutral dots indicating rhythm length and player's progress (does not cheat-leak colors)
-          for (let i = 0; i < seq.length; i++) {
-            const x = 90 - seq.length * 3.5 + i * 7, y = 300 + dy;
-            const hit = (phase === 'pin' && i < idx) || phase === 'padd' || phase === 'fwait' || phase === 'fturn';
-            fP.r(Math.round(x), y, 5, 5, '#3b2433');
-            fP.r(Math.round(x) + 1, y + 1, 3, 3, hit ? '#ffd23a' : '#605868');
-          }
-        });
+        ctx.drawImage(e.cv, Math.round(MXF - e.ox), Math.round(239 + dy - e.oy));
+        for (let i = 0; i < 4; i++) { const on = lit[i] > 0; if (on) { ctx.globalAlpha = 0.35; P.circ(DX[i], DY - 18, 22, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i]); ctx.globalAlpha = 1; } ctx.drawImage(ARTG.drum(i, on), DX[i] - 19, DY - 30 + (on ? 1 : 0)); }
+        if (myTurn) for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.5 + Math.sin(gT * 4 + i) * 0.2; P.r(DX[i] - 1, DY + 16, 3, 3, '#fff6d8'); ctx.globalAlpha = 1; }
+        // sequence pips: neutral dots indicating rhythm length and player's progress (does not cheat-leak colors)
+        for (let i = 0; i < seq.length; i++) {
+          const x = 90 - seq.length * 3.5 + i * 7, y = 300 + dy;
+          const hit = (phase === 'pin' && i < idx) || phase === 'padd' || phase === 'fwait' || phase === 'fturn';
+          P.r(Math.round(x), y, 5, 5, '#3b2433');
+          P.r(Math.round(x) + 1, y + 1, 3, 3, hit ? '#ffd23a' : '#605868');
+        }
       },
       down(x, y) { if ((phase !== 'pin' && phase !== 'padd') || y < 190) return; let best = -1, bd = 99; for (let i = 0; i < 4; i++) { const dd = Math.abs(x - DX[i]); if (dd < bd) { bd = dd; best = i; } } if (bd < 22) tap(best); },
       key(k, dn) { if (!dn || (phase !== 'pin' && phase !== 'padd')) return; const map = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 }; if (k in map) tap(map[k]); },
@@ -1160,12 +953,9 @@ const MINI = (() => {
         const up = B.phase === 'lift' && B.pt < 0.45, by = 250 + dy0 + Math.round(Math.sin(gT * 3) * 2);
         P.shadow(64, my, 7, 2, 0.2);
         const e = FART.sprite('mosq', { pose: over ? (d.win ? 'idle' : 'happy') : B.phase === 'fail' ? 'idle' : up ? 'lift' : 'idle', f: Math.floor(gT * 14) % 2, look: [1, 0], k: 1 });
-        drawF(ctx, e, 64, by);
-        const dy = up ? by - 25 : by - 12;
-        hdFg(ctx, P, (fc, fP) => {
-          fP.r(56, dy, 16, 2, '#3b2433'); fP.hl(57, dy, 14, '#c8ccd8'); for (const sx of [54, 70]) { fP.r(sx, dy - 3, 3, 7, '#3b2433'); fP.r(sx + 1, dy - 2, 1, 5, '#e8453c'); }
-          if (B.phase === 'fail') for (let k = 0; k < 2; k++) fP.p(60 + k * 8, by - 22 - (Math.floor(gT * 8 + k) % 3), '#bfe6ff');
-        });
+        ctx.drawImage(e.cv, Math.round(64 - e.ox), Math.round(by - e.oy));
+        const dy = up ? by - 25 : by - 12; P.r(56, dy, 16, 2, '#3b2433'); P.hl(57, dy, 14, '#c8ccd8'); for (const sx of [54, 70]) { P.r(sx, dy - 3, 3, 7, '#3b2433'); P.r(sx + 1, dy - 2, 1, 5, '#e8453c'); }
+        if (B.phase === 'fail') for (let k = 0; k < 2; k++) P.p(60 + k * 8, by - 22 - (Math.floor(gT * 8 + k) % 3), '#bfe6ff');
         // Абибян
         P.shadow(110, my, 30 * GK(0.95), 6, 0.32);
         const q = mp(0.95, { pose: 'liftLow' }); q.eyes = { mode: 'open', look: [1, 0] }; q.mouth = 'flat'; let shake = 0;
@@ -1173,7 +963,7 @@ const MINI = (() => {
         if (A.phase === 'fail') { q.eyes = { mode: 'closed' }; q.mouth = 'wavy'; q.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
         if (over) { if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; } else { q.pose = 'idle'; q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; } }
         const sp = drawM(ctx, q, 110 + shake, my);
-        if (!over && sp.handL && sp.handR) hdFg(ctx, P, (fc, fP) => { bar(fP, 110 + shake + (sp.handL.x + sp.handR.x) / 2, my + sp.handR.y + 1, Math.abs(sp.handR.x - sp.handL.x)); });
+        if (!over && sp.handL && sp.handR) bar(P, 110 + shake + (sp.handL.x + sp.handR.x) / 2, my + sp.handR.y + 1, Math.abs(sp.handR.x - sp.handL.x));
       },
       down() { if (A.phase === 'aim' && !api.over_) lift(A, 'me'); },
       key(k, dn) { if (dn && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
@@ -1272,7 +1062,7 @@ const MINI = (() => {
         if (over) pose = d.win ? 'look' : 'happy';
         const e = FART.sprite('zhuk', { pose, f: Math.floor(gT * (ai.fly ? 14 : 6)) % 2, look: ai.st === 'think' || ai.st === 'think2' ? [Math.sin(gT * 3) > 0 ? 1 : -1, 0] : null });
         const hy = ai.fly ? -6 - Math.round(Math.sin(gT * 9) * 1.5) : -Math.round(ai.hop);
-        drawF(ctx, e, ai.x, ai.y + hy);
+        ctx.drawImage(e.cv, Math.round(ai.x - e.ox), Math.round(ai.y - e.oy + hy));
       },
       down(x, y) {
         if (turn !== 'me' || phase !== 'pick' || api.over_) return;
@@ -1481,54 +1271,15 @@ const MINI = (() => {
     if (!blocks.length) blocks.push({ x: obs.length ? Math.min(100, obs[0].x - 40) : 100, y: SU.BLOCK });
     return { obs, blocks, flag: len - 40, len, v };
   }
-  function bgSuper() { return once('bgSuper94', () => tile(RW, RH, (P) => { ROOMS.vgrad(P, 0, 0, RW, RH, ['#3896ec', '#6bc0f8', '#aae0fe', '#e4f8f4']); })); }
-  function canopySuper() { return once('canopySuper94', () => tile(240, 96, (P) => {
-    // Distant sunlit tropical jungle silhouettes + hanging vines (4-layer parallax behind hills)
-    for (let x = 0; x < 240; x++) {
-      const h = Math.round(52 + Math.sin(x / 38 * Math.PI) * 14 + Math.sin(x / 13) * 5);
-      P.vl(x, 96 - h, h, '#94d6b8'); P.p(x, 96 - h, '#c6eedc');
-    }
-    for (let k = 0; k < 6; k++) {
-      const tx = 16 + k * 40 + (k % 2) * 8;
-      P.r(tx - 2, 22, 5, 74, '#6ab28a'); P.vl(tx - 2, 22, 74, '#88caa4');
-      P.ell(tx, 22, 20, 11, '#5ca878'); P.ell(tx - 5, 19, 14, 7, '#7cc694'); P.ell(tx + 7, 20, 12, 6, '#7cc694');
-      if (k % 2 === 0) for (let vy = 28; vy < 58; vy++) P.p(tx + 12 + Math.round(Math.sin(vy / 5) * 1.5), vy, '#509668');
-    }
+  function bgSuper() { return once('bgSuper', () => tile(RW, RH, (P) => { ROOMS.vgrad(P, 0, 0, RW, RH, ['#4aa8f0', '#7cc4f4', '#b8e2fa', '#dff2fc']); })); }
+  function hillsSuper() { return once('hillsSuper', () => tile(240, 60, (P) => { // far hills (parallax), a repeating 240-px strip
+    for (const [cx, w, h, c, hi] of [[40, 70, 44, '#70c258', '#9ae478'], [150, 90, 56, '#5cb048', '#86d668'], [215, 60, 34, '#70c258', '#9ae478']]) for (let x = -w; x <= w; x++) { const y = Math.round(h * Math.sqrt(Math.max(0, 1 - (x / w) ** 2))); for (const dx of [0, 240, -240]) { P.r(cx + x + dx, 60 - y, 1, y, c); if (y > 1) P.p(cx + x + dx, 60 - y, hi); } }
+    for (let k = 0; k < 26; k++) { const hx = Math.floor(PX.hash(k, 1, 7) * 240), hy = 38 + Math.floor(PX.hash(k, 2, 7) * 18); P.r(hx, hy, 2, 1, '#4a9836'); P.p(hx, hy - 1, '#8ce06c'); }
   })); }
-  function hillsSuper() { return once('hillsSuper94', () => tile(240, 68, (P) => { // lush mid-ground hills (parallax), repeating 240-px strip
-    for (const [cx, w, h, c, hi, sh] of [[40, 74, 48, '#5eb84e', '#9cf07c', '#3c8e34'], [150, 92, 60, '#4ba440', '#84de68', '#2f7a2a'], [218, 62, 38, '#5eb84e', '#9cf07c', '#3c8e34']]) {
-      for (let x = -w; x <= w; x++) {
-        const y = Math.round(h * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)));
-        for (const dx of [0, 240, -240]) {
-          P.r(cx + x + dx, 68 - y, 1, y, c);
-          if (y > 2) { P.p(cx + x + dx, 68 - y, hi); P.p(cx + x + dx, 69 - y, '#76ce5c'); }
-          if (x > w * 0.4 && y > 6) P.r(cx + x + dx, 68 - Math.round(y * 0.7), 1, Math.round(y * 0.7), sh);
-        }
-      }
-    }
-    for (let k = 0; k < 34; k++) {
-      const hx = Math.floor(PX.hash(k, 1, 7) * 240), hy = 40 + Math.floor(PX.hash(k, 2, 7) * 22);
-      P.r(hx, hy, 3, 2, '#3a862e'); P.p(hx, hy - 1, '#92e872');
-      if (k % 5 === 0) P.p(hx + 1, hy - 1, k % 10 === 0 ? '#ffe868' : '#ff8aa8');
-    }
-  })); }
-  function suBrick(P, x, y, topRow) {
-    // Rich mossy ancient stone-terracotta block
-    P.r(x, y, 12, 12, '#9a6846');
-    P.r(x, y, 12, 1, '#cb966c'); P.r(x, y + 6, 12, 1, '#bf875e');
-    P.r(x, y + 5, 12, 1, '#58341e'); P.r(x, y + 11, 12, 1, '#4c2c18');
-    P.r(x + 5, y, 1, 5, '#58341e'); P.r(x + 2, y + 6, 1, 5, '#58341e'); P.r(x + 9, y + 6, 1, 5, '#58341e');
-    P.r(x + 1, y + 1, 3, 2, '#b47f58'); P.r(x + 4, y + 7, 4, 2, '#ad7852');
-    P.p(x + 1, y + 1, '#e6b88e'); P.p(x + 7, y + 1, '#dda87c'); P.p(x + 4, y + 7, '#dfae82');
-    if (topRow) {
-      // Organic hanging moss clusters on the upper stone course
-      P.r(x, y, 5, 2, '#3f9630'); P.r(x + 1, y + 2, 2, 2, '#2f7824'); P.p(x + 1, y, '#7ae05c');
-      P.r(x + 7, y, 4, 2, '#3f9630'); P.p(x + 9, y + 2, '#2f7824'); P.p(x + 8, y, '#7ae05c');
-    }
-  }
+  function suBrick(P, x, y) { P.r(x, y, 12, 12, '#c87038'); P.r(x, y, 12, 1, '#eb9f64'); P.r(x, y + 6, 12, 1, '#e08e52'); P.r(x, y + 5, 12, 1, '#7a3e1c'); P.r(x, y + 11, 12, 1, '#7a3e1c'); P.r(x + 5, y, 1, 5, '#7a3e1c'); P.r(x + 2, y + 6, 1, 5, '#7a3e1c'); P.r(x + 9, y + 6, 1, 5, '#7a3e1c'); P.p(x + 1, y + 1, '#f8c28a'); P.p(x + 4, y + 7, '#f4b47c'); }
   function suPipe(P, x, top, h) { const w = SU.PW; x = Math.round(x); const y = Math.round(top);
-    P.r(x + 1, y + 6, w - 2, h - 6, '#123a12'); P.r(x + 2, y + 6, w - 4, h - 6, '#36a434'); P.r(x + 4, y + 6, 3, h - 6, '#7fe46a'); P.vl(x + 5, y + 6, h - 6, '#b8f89e'); P.r(x + w - 5, y + 6, 2, h - 6, '#1e6e1e');
-    P.r(x - 1, y, w + 2, 7, '#123a12'); P.r(x, y + 1, w, 5, '#36a434'); P.r(x + 2, y + 1, 3, 5, '#8af47a'); P.vl(x + 3, y + 1, 5, '#c8ffb0'); P.r(x + w - 4, y + 1, 3, 5, '#1e6e1e'); P.hl(x, y + 1, w, '#a8f88e'); }
+    P.r(x + 1, y + 6, w - 2, h - 6, '#123a12'); P.r(x + 2, y + 6, w - 4, h - 6, '#3fae3a'); P.r(x + 4, y + 6, 3, h - 6, '#7fe06a'); P.r(x + w - 5, y + 6, 2, h - 6, '#1f7a1f');
+    P.r(x - 1, y, w + 2, 7, '#123a12'); P.r(x, y + 1, w, 5, '#3fae3a'); P.r(x + 2, y + 1, 3, 5, '#8af07a'); P.r(x + w - 4, y + 1, 3, 5, '#1f7a1f'); }
   function suBlock(P, x, y, used, bump) { x = Math.round(x); y = Math.round(y - bump);
     P.r(x, y, 12, 12, '#5a2a0a'); P.r(x + 1, y + 1, 10, 10, used ? '#a8743a' : '#f4b82a'); if (used) { P.r(x + 1, y + 1, 10, 1, '#c8945a'); return; }
     P.r(x + 1, y + 1, 10, 1, '#ffe08a'); P.r(x + 1, y + 10, 10, 1, '#c8841a'); for (const [a, b] of [[2, 2], [9, 2], [2, 9], [9, 9]]) P.p(x + a, y + b, '#8a4a12');
@@ -1540,7 +1291,7 @@ const MINI = (() => {
     P.r(x - 4, y + 6, 8, 3, '#f4d8a8'); P.p(x - 2, y + 6, '#ffffff'); P.p(x + 1, y + 6, '#ffffff'); P.p(x - 2, y + 7, '#1a0a04'); P.p(x + 1, y + 7, '#1a0a04'); P.p(x - 3, y + 5, '#1a0a04'); P.p(x + 2, y + 5, '#1a0a04');
     P.r(x - 5 + f, y + 9, 4, 2, '#1a0a04'); P.r(x + 1 - f, y + 9, 4, 2, '#1a0a04'); }
   function Super() {
-    let lv, m, en, bees, used, cam, v, phase, pt, flagH, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop, landT = 0;
+    let lv, m, en, bees, used, cam, v, phase, pt, flagH, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop;
     const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 - Math.round(cv.height * 0.23) : SU.GY;
     const groundAt = (x) => !lv.obs.some((o) => o.type === 'pit' && x - SU.MW / 2 + 1 > o.x && x + SU.MW / 2 - 1 < o.x + o.w); // he stands while any part of him is over ground
     const pipeAt = (x) => lv.obs.find((o) => o.type === 'pipe' && x + SU.MW / 2 > o.x && x - SU.MW / 2 < o.x + o.w);
@@ -1553,7 +1304,7 @@ const MINI = (() => {
       onLevel(L) { setup(L); },
       demo() { m.h = 26; m.vy = -40; m.ground = false; m.x = 120; cam = m.x - 52; const p0 = lv.obs.find((o) => o.type === 'pipe'); if (p0) { p0.x = 150; p0.h = SU.TALL; } en.push({ x: 196, vx: -18, alive: 1, flat: 0, step: 0 }); lv.blocks.push({ x: 104, y: SU.BLOCK }); },
       update(dt) {
-        const L = api.level; step += dt; if (moodT > 0) moodT -= dt; if (m.inv > 0) m.inv -= dt; if (landT > 0) landT -= dt;
+        const L = api.level; step += dt; if (moodT > 0) moodT -= dt; if (m.inv > 0) m.inv -= dt;
         for (const b of lv.blocks) if (b.bump > 0) b.bump = Math.max(0, b.bump - dt);
         for (const c of hop) c.t += dt; hop = hop.filter((c) => c.t < 0.5);
         if (phase === 'dead') { m.vy += SU.G * dt; m.h -= m.vy * dt; return; }
@@ -1588,23 +1339,20 @@ const MINI = (() => {
         ctx.drawImage(bgSuper(), 0, 0, RW, ch);
         const clY = (!quiet && ch > RH) ? 68 : 40;
         for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, clY + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
-        const cx0 = Math.round(-((cam * 0.15) % 240)); ctx.drawImage(canopySuper(), cx0, GY - 96); ctx.drawImage(canopySuper(), cx0 + 240, GY - 96);
-        const hx = Math.round(-((cam * 0.3) % 240)); ctx.drawImage(hillsSuper(), hx, GY - 68); ctx.drawImage(hillsSuper(), hx + 240, GY - 68);
-        // ground (mossy ancient stone-terracotta bricks with lush overhanging turf), with pits cut out
+        const hx = Math.round(-((cam * 0.3) % 240)); ctx.drawImage(hillsSuper(), hx, GY - 60); ctx.drawImage(hillsSuper(), hx + 240, GY - 60);
+        // ground (bricks with a grass lip), with the pits cut out
         const x0 = Math.floor(cam / 12) * 12;
-        for (let x = x0; x < cam + RW + 12; x += 12) { if (!groundTile(x)) continue; const sx = Math.round(x - cam); for (let y = GY; y < ch; y += 12) suBrick(P, sx, y, y === GY); P.r(sx, GY - 2, 12, 4, '#3a9828'); P.r(sx, GY - 2, 12, 1, '#8cf066'); P.r(sx, GY - 1, 12, 1, '#58be3c'); for (let k = 0; k < 4; k++) P.p(sx + 1 + k * 3, GY - 3, k % 2 ? '#7ee45c' : '#a8f882'); if (!groundTile(x - 12)) P.r(sx, GY - 1, 1, ch - GY + 1, '#4c2c18'); if (!groundTile(x + 12)) P.r(sx + 11, GY - 1, 1, ch - GY + 1, '#4c2c18'); }
+        for (let x = x0; x < cam + RW + 12; x += 12) { if (!groundTile(x)) continue; const sx = Math.round(x - cam); for (let y = GY; y < ch; y += 12) suBrick(P, sx, y); P.r(sx, GY - 1, 12, 3, '#3f9f2a'); P.r(sx, GY - 1, 12, 1, '#7fdf5a'); for (let k = 0; k < 3; k++) P.p(sx + 2 + k * 4, GY - 2, '#5fbf3a'); if (!groundTile(x - 12)) P.r(sx, GY - 1, 1, ch - GY + 1, '#5a2a0a'); if (!groundTile(x + 12)) P.r(sx + 11, GY - 1, 1, ch - GY + 1, '#5a2a0a'); }
         // the flag and the little castle
         const fx0 = Math.round(lv.flag - cam); if (fx0 > -40 && fx0 < RW + 40) {
           P.r(fx0, GY - 92, 1, 92, '#e8e8ec'); P.r(fx0 + 1, GY - 92, 1, 92, '#a8a8b4'); P.ell(fx0 + 0.5, GY - 94, 2.2, 2.2, '#3fdc7a'); P.r(fx0 - 4, GY - 3, 10, 3, '#5a5a66');
-          const fy = Math.round(GY - 88 + (phase === 'flag' || phase === 'next' ? Math.min(70, pt * 70) : 0)); hdGlow(fx0 - 7, fy + 5, 18, 'rgba(255,232,110,0.9)', 0.35); P.r(fx0 - 15, fy, 15, 10, '#ffd23a'); P.r(fx0 - 15, fy, 15, 1, '#fff08a'); P.r(fx0 - 15, fy + 9, 15, 1, '#c89a12'); P.ell(fx0 - 8, fy + 5, 3.5, 2, '#a86a28'); P.p(fx0 - 9, fy + 4, '#f4d8a8');
-          const cx = fx0 + 36; for (let y = GY - 36; y < GY; y += 12) for (let x = cx; x < cx + 36; x += 12) suBrick(P, x, y, false); for (let k = 0; k < 3; k++) suBrick(P, cx + k * 12 + 2, GY - 44, false); P.r(cx + 14, GY - 18, 8, 18, '#1a0a04'); P.r(cx + 15, GY - 20, 6, 2, '#1a0a04'); }
+          const fy = Math.round(GY - 88 + (phase === 'flag' || phase === 'next' ? Math.min(70, pt * 70) : 0)); P.r(fx0 - 15, fy, 15, 10, '#ffd23a'); P.r(fx0 - 15, fy, 15, 1, '#fff08a'); P.r(fx0 - 15, fy + 9, 15, 1, '#c89a12'); P.ell(fx0 - 8, fy + 5, 3.5, 2, '#a86a28'); P.p(fx0 - 9, fy + 4, '#f4d8a8');
+          const cx = fx0 + 36; for (let y = GY - 36; y < GY; y += 12) for (let x = cx; x < cx + 36; x += 12) suBrick(P, x, y); for (let k = 0; k < 3; k++) suBrick(P, cx + k * 12 + 2, GY - 44); P.r(cx + 14, GY - 18, 8, 18, '#1a0a04'); P.r(cx + 15, GY - 20, 6, 2, '#1a0a04'); }
         for (const o of lv.obs) if (o.type === 'pipe') { const sx = o.x - cam; if (sx > -24 && sx < RW + 4) suPipe(P, sx, GY - o.h, o.h + 2); }
-        for (const b of lv.blocks) { const sx = b.x - cam; if (sx > -14 && sx < RW + 2) { if (!b.used) hdGlow(sx + 6, GY - b.y - 6, 15, 'rgba(255,222,96,0.9)', 0.32); suBlock(P, sx, GY - b.y - 12, b.used, b.bump > 0 ? Math.sin(Math.PI * (1 - b.bump / 0.15)) * 3 : 0); } }
+        for (const b of lv.blocks) { const sx = b.x - cam; if (sx > -14 && sx < RW + 2) suBlock(P, sx, GY - b.y - 12, b.used, b.bump > 0 ? Math.sin(Math.PI * (1 - b.bump / 0.15)) * 3 : 0); }
         for (const e of en) { const sx = e.x - cam; if (sx < -14 || sx > RW + 14) continue; if (e.alive) suShroom(P, sx, GY, e.step, false); else if (e.flat > 0) suShroom(P, sx, GY, 0, true); }
         const bee = ARTG.bee(); for (const b of bees) { const sx = b.x - cam; if (sx > -14 && sx < RW + 14) { ctx.save(); ctx.translate(Math.round(sx) + 8, 0); ctx.scale(-1, 1); ctx.drawImage(bee, 0, Math.round(GY - b.y - 7)); ctx.restore(); if (Math.floor(step * 20) % 2) P.r(Math.round(sx) - 2, Math.round(GY - b.y - 8), 4, 1, '#ffffff'); } }
-        // Ground contact shadow under Abibyan
-        if (m.h >= 0 && m.h < 76) { const sk = 1 - m.h / 86; P.shadow(Math.round(m.x - cam), GY + 1, 7 * sk, 2 * sk, 0.28 * sk); }
-        // Абибян: run cycle / jump / fall; blinks while hurt; looks ahead (HD Pipeline B with squash & stretch!)
+        // Абибян: run cycle / jump / fall; blinks while hurt; looks ahead
         if (!(m.inv > 0 && phase === 'run' && Math.floor(step * 14) % 2)) {
           const air = !m.ground && phase !== 'next', p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : (Math.floor(m.step * 10) % 2 ? 'walkL' : 'walkR') }, 1); p.eyes = { mode: 'open', look: [1, 0] };
           if (!air && phase === 'run') p.bob = Math.floor(m.step * 10) % 2;
@@ -1613,11 +1361,10 @@ const MINI = (() => {
           else if ((moodT > 0 && mood === 'yay') || phase === 'flag' || phase === 'next') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
           else if (air) { p.mouth = 'o'; p.open = 0.34; }
           if (phase === 'flag' && m.h > 0) { p.pose = 'up'; p.armL = [-6, -60]; p.armR = [6, -64]; }
-          const sq = landT > 0 ? { sx: 1.12, sy: 0.88 } : air && m.vy < -90 ? { sx: 0.92, sy: 1.09 } : null;
-          drawM(ctx, p, m.x - cam, GY - m.h, sq);
+          drawM(ctx, p, m.x - cam, GY - m.h);
         }
         // the coins popping out of the blocks
-        if (hop.length) hdFg(ctx, P, (fc) => { for (const c of hop) { const k = c.t / 0.5; if (k > 1) continue; const img = ARTG.gold(); fc.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; fc.drawImage(img, Math.round(c.x - cam + 6 - img.width / 4), Math.round(GY - c.y - 14 - Math.sin(Math.PI * k) * 22), img.width / 2, img.height / 2); fc.globalAlpha = 1; } });
+        for (const c of hop) { const k = c.t / 0.5; if (k > 1) continue; const img = ARTG.gold(); ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; ctx.drawImage(img, Math.round(c.x - cam + 6 - img.width / 4), Math.round(GY - c.y - 14 - Math.sin(Math.PI * k) * 22), img.width / 2, img.height / 2); ctx.globalAlpha = 1; }
       },
       down() { if (phase !== 'run') return; tip(null); heldBtn = true; if (m.ground || coy > 0) jump(); else buf = 0.12; },
       up() { heldBtn = false; if (m.vy < -SU.CUT) m.vy = -SU.CUT; },
@@ -1645,7 +1392,7 @@ const MINI = (() => {
       m = { x: 30, h: 0, vy: 0, ground: true, kb: 0, inv: 0, step: 0 }; cam = 0; phase = 'run'; pt = 0; api.prog(0);
       if (L === api.st0) tip('Тапай — прыжок, держи — выше!');
     }
-    function landFx() { landT = 0.14; for (let k = 0; k < 4; k++) fx.spawn('crumb', m.x - cam + rnd(-5, 5), GY - m.h, { c: '#e8e0c8', sz: 2, vx: rnd(-24, 24) - v * 0.5, vy: rnd(-34, -12), g: 200, life: 0.35 }); }
+    function landFx() { for (let k = 0; k < 3; k++) fx.spawn('crumb', m.x - cam + rnd(-5, 5), GY - m.h, { c: '#e8e0c8', sz: 2, vx: rnd(-20, 20) - v * 0.5, vy: rnd(-30, -10), g: 200, life: 0.35 }); }
     function bonk(b) { b.used = true; b.bump = 0.15; used++; snd('pop'); if (used === 1 || used === 3) { hop.push({ x: b.x, y: b.y + 12, t: 0 }); api.bonus(1, b.x - cam + 6, GY - b.y - 34); } else flt(b.x - cam + 6, GY - b.y - 24, 'Пусто!'); }
     function stomp(e) { e.alive = 0; e.flat = 0.45; stomps++; chain++; mood = 'yay'; moodT = 0.5; snd('squeak'); m.vy = -(heldBtn ? 230 : 190); m.ground = false;
       for (let k = 0; k < 5; k++) fx.spawn('spark', e.x - cam + rnd(-6, 6), GY - rnd(2, 10), { life: 0.35, vx: -v }); if (chain >= 3) api.bonus(1, e.x - cam, GY - 30); else flt(e.x - cam, GY - 26, 'Бум!'); }
@@ -1894,7 +1641,7 @@ const MINI = (() => {
       const sx = Math.round(carSX()) + wob, sy = Math.round(raceRy0()) + bob;
       const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand' }, 1); p.hx = lean;
       if ((mood === 'yay' && moodT > 0) || phase === 'fin' || phase === 'next') { p.pose = 'up'; const w = Math.floor(step * 6) % 2; p.armL = [-23, -90 + w * 4]; p.armR = [23, -86 - w * 4]; } /* waving both arms over his head */
-      drawM(ctx, p, sx + lean, sy - 10, { inline: true });
+      drawM(ctx, p, sx + lean, sy - 10);
       const car = raMyCar(); ctx.drawImage(car, sx - 23, sy - 26);
       if (spin > 0 || off || phase !== 'race') { P.r(sx - 20, sy - 14, 7, 2, '#ff4a5a'); P.r(sx + 13, sy - 14, 7, 2, '#ff4a5a'); P.r(sx - 19, sy - 14, 3, 1, '#ffd0d4'); P.r(sx + 14, sy - 14, 3, 1, '#ffd0d4'); }
       if (spin > 0 && Math.floor(step * 30) % 2) fx.spawn('puff', sx + pick([-17, 17]), sy - 2, { c: '#e8e8f0', r0: 2, r1: 6, vx: rnd(-20, 20), vy: rnd(-25, -5), life: 0.5 });
@@ -2221,7 +1968,7 @@ const MINI = (() => {
           if (kind === 0) { P.r(cx - 1, y + 1, 3, 4, c); P.r(cx, y + 5, 2, 1, c); } else if (kind === 1) { P.r(cx - 3, y + 1, 6, 2, c); P.r(cx - 2, y + 3, 4, 3, c); } else { P.r(cx - 2, y + 1, 4, 5, c); P.r(cx - 2, y + 1, 4, 1, PX.shade(c, 0.8)); } } }
       // bananas
       const bb = rfBan(), gg = rfGold();
-      for (const b of lv.ban) { if (b.got) continue; const sx = Math.round(b.x - cam); if (sx < -12 || sx > RW + 12) continue; const bob = Math.round(Math.sin(step * 4 + b.x * 0.1)); if (b.gold) { hdGlow(sx, BASE - b.h + bob, 14, 'rgba(255,235,120,0.95)', 0.45); ctx.drawImage(gg, sx - 6, BASE - b.h - 6 + bob); if (Math.floor(step * 6) % 3 === 0) P.p(sx + 4, BASE - b.h - 6 + bob, '#ffffff'); } else { hdGlow(sx, BASE - b.h + bob, 9, 'rgba(255,228,96,0.75)', 0.22); ctx.drawImage(bb, sx - 4, BASE - b.h - 4 + bob); } }
+      for (const b of lv.ban) { if (b.got) continue; const sx = Math.round(b.x - cam); if (sx < -12 || sx > RW + 12) continue; const bob = Math.round(Math.sin(step * 4 + b.x * 0.1)); if (b.gold) { ctx.drawImage(gg, sx - 6, BASE - b.h - 6 + bob); if (Math.floor(step * 6) % 3 === 0) P.p(sx + 4, BASE - b.h - 6 + bob, '#ffffff'); } else ctx.drawImage(bb, sx - 4, BASE - b.h - 4 + bob); }
       for (const p of pops) { const k = p.t / 0.35; if (k > 1) continue; ctx.globalAlpha = 1 - k; ctx.drawImage(p.gold ? gg : bb, Math.round(p.x - cam - (p.gold ? 6 : 4)), Math.round(BASE - p.h - (p.gold ? 6 : 4) - k * 14)); ctx.globalAlpha = 1; }
       // pigeons (gulls by the river)
       for (const b of lv.birds) { const sx = Math.round(b.x - cam), sy = Math.round(BASE - b.h); if (sx < -8 || sx > RW + 8 || sy < -8) continue; const gull = d === 3, body = gull ? '#f4f4f4' : '#8a8a9a', wing = gull ? '#b8bcc8' : '#6a6a7a', head = gull ? '#f4f4f4' : '#5a5a6a';
@@ -2248,9 +1995,9 @@ const MINI = (() => {
       if (phase === 'flag' || phase === 'next') { p.pose = 'up'; const w = Math.floor(step * 6) % 2; p.armL = [-6, -60 + w * 4]; p.armR = [6, -64 - w * 4]; p.legs = 'stand'; }
       if (phase === 'balloon') { const bal = ARTG.balloon(), bx = sx + 4, by = sy - 30 - 27 + Math.round(Math.sin(step * 3) * 1.5); P.line(sx + 4, sy - 22, bx, by + 27, '#f4f4f4'); ctx.drawImage(bal, bx - 12, by); }
       const rot = m.dbl && air && phase === 'run' && m.spin < 0.36 ? Math.floor(m.spin / 0.09) % 4 : 0;
-      if (rot) drawM(ctx, p, sx, sy, { rot: rot * Math.PI / 2, pivotY: -12 });
-      else drawM(ctx, p, sx, sy, air && m.vy < -90 ? { sx: 0.92, sy: 1.08 } : null);
-      if (m.sheet && (m.tg > 0 || phase === 'balloon' || !m.ground)) hdFg(ctx, P, (fc, fP) => { fP.r(sx - 5, sy - 26, 11, 6, m.sheet); fP.r(sx - 6, sy - 21, 3, 4, m.sheet); fP.r(sx + 4, sy - 21, 3, 3, m.sheet); fP.r(sx - 5, sy - 26, 11, 1, PX.shade(m.sheet, 1.1)); });
+      if (rot) { const sp = SPR.get(p, 'game'); ctx.save(); ctx.translate(sx, sy - 12); ctx.rotate(rot * Math.PI / 2); ctx.drawImage(sp.cv, -Math.round(sp.ox), -Math.round(sp.oy) + 12); ctx.restore(); }
+      else drawM(ctx, p, sx, sy);
+      if (m.sheet && (m.tg > 0 || phase === 'balloon' || !m.ground)) { P.r(sx - 5, sy - 26, 11, 6, m.sheet); P.r(sx - 6, sy - 21, 3, 4, m.sheet); P.r(sx + 4, sy - 21, 3, 3, m.sheet); P.r(sx - 5, sy - 26, 11, 1, PX.shade(m.sheet, 1.1)); }
     }
     return g;
   }

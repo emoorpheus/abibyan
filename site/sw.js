@@ -1,4 +1,4 @@
-const CACHE = 'abibyan-v95-860df306ad';
+const CACHE = 'abibyan-v96-aedb3f0d9f';
 const VOICE_CACHE = 'abibyan-voice-c1aaac51ed';
 const CORE = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const cleanHtml = (res) => (res && res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);

@@ -1,7 +1,7 @@
-import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess, struct
-APP_VER = 95
+import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
+APP_VER = 96
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
-_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/', '/*CHAR_SPRITES*/')
+_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
                          'return', 'case', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'new', 'else', 'do'))
 def strip_js(code):
@@ -153,21 +153,6 @@ assert '/*PRIO_FX*/{}' in js
 js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
 js = js.replace('/*PRIO_FX*/{}', json.dumps(prio_fx, ensure_ascii=False), 1)
 print('priority voice: %d lines, %d fx embedded (zero-latency)' % (len(prio_lines), len(prio_fx)))
-# Round 95: Cohesive pixel-art sprite sheets (harmonized pixel density, 6 animated frames per friend + 4 base frames for Abibyan)
-_spr_dir = root / 'assets' / 'sprites'
-_spr_frames = {'monty': 6, 'pusya': 6, 'abibyan': 4, 'mosq': 6, 'zhuk': 6}
-_cspr = {}
-if _spr_dir.is_dir():
-    for f in sorted(_spr_dir.glob('*.png')):
-        raw = f.read_bytes()
-        w, h = struct.unpack('>II', raw[16:24])
-        _cspr[f.stem] = {'src': 'data:image/png;base64,' + base64.b64encode(raw).decode(), 'w': w, 'h': h, 'n': _spr_frames.get(f.stem, 1)}
-    _ameta = _spr_dir / 'abibyan_meta.json'
-    if _ameta.is_file():
-        _cspr['_abiMeta'] = json.loads(_ameta.read_text())
-assert '/*CHAR_SPRITES*/{}' in js
-js = js.replace('/*CHAR_SPRITES*/{}', json.dumps(_cspr, ensure_ascii=False), 1)
-print('character sprites (HD): %d PNG sheets embedded (%.1f KB raw)' % (sum(1 for k in _cspr if not k.startswith('_')), sum((_spr_dir / (k + '.png')).stat().st_size for k in _cspr if not k.startswith('_')) / 1024))
 # Round 22: pictures for «24 секрета» — assets/secrets/<n>.jpg|png|webp go into the game as data: URLs (keep each under ~200 KB)
 _sec = root / 'assets' / 'secrets'; _img = {}
 if _sec.is_dir():
@@ -226,7 +211,7 @@ html = f'''<!doctype html>
 <title>Мой Абибян — плюшевый тамагочи</title>
 <style>{fonts}
 {css}</style></head>
-<body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><canvas id="hd" width="540" height="960"></canvas><div id="ui"></div></div></div>
+<body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
   <div style="max-width:340px;background:#2d1f35;border:2px solid #e8cba5;border-radius:12px;padding:18px 16px">
     <div style="font-size:18px;font-weight:700;margin-bottom:8px">Не удалось запустить игру</div>
@@ -382,19 +367,6 @@ test_html = testify(html)
 (root / 'dist' / 'abibyan-test.html').write_text(test_html); print('built test', root / 'dist' / 'abibyan-test.html')
 fresh_html = testify(html, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)')
 (root / 'dist' / 'abibyan-fresh.html').write_text(fresh_html); print('built fresh', root / 'dist' / 'abibyan-fresh.html')
-# Round 95: Dedicated local-only full-access QA sandbox (NEVER copied to site/ or dist/site/)
-_sb_path = root / 'tools' / 'sandbox_overlay.js'
-if _sb_path.is_file():
-    _sb_js = _sb_path.read_text()
-    _sb_cfg = json.dumps({'coins': 99999, 'top': True, 'key': 'martyn_tamagotchi_sandbox_v1'})
-    sb_html = html.replace('<title>Мой Абибян — плюшевый тамагочи</title>', '<title>Абибян — SANDBOX QA (local only)</title>', 1)
-    sb_html = sb_html.replace('<script>\n', f'<script>window.ABI_TEST = {_sb_cfg}; window.ABI_NODATE = true;</script>\n<script>\n', 1)
-    sb_html = re.sub(r"/\*SW_START\*/.*?/\*SW_END\*/", "// sandbox: no sw", sb_html, flags=re.S)
-    sb_html = re.sub(r"navigator\.serviceWorker\.register\([^)]+\)", "// sandbox: no sw", sb_html)
-    sb_html = sb_html.replace('</body></html>', f'<script>\n{_sb_js}\n</script></body></html>', 1)
-    assert '__SANDBOX' in sb_html and '__SANDBOX' not in html_site
-    (root / 'dist' / 'abibyan-sandbox.html').write_text(sb_html)
-    print('built sandbox (local only)', root / 'dist' / 'abibyan-sandbox.html')
 
 # ---- website / phone-app package (GitHub Pages, Netlify, any static hosting) ----
 site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkdir(parents=True)
