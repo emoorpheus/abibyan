@@ -647,9 +647,9 @@ const HOME = (() => {
     drawStool(c, false);
     let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
     if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console') dx = Math.round(Math.sin(t * 22)); // rummaging
-    const inBed = s.sleeping && room === 'zal'; const sk = Math.max(0.45, 1 + mk.jy / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY; // Round 11 #1: standing anywhere on the floor (walkTo) the shadow is under his feet, not at the middle line GY
+    const inBed = s.sleeping && room === 'zal'; const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY; // Round 11 #1: standing anywhere on the floor (walkTo) the shadow is under his feet, not at the middle line GY
     const hid = DASHA.hideMk(); // Round 22: still inside the gift box
-    if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks, ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2); /* two-tone contact shadow: grounded, still soft */ }
+    if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk); /* two-tone contact shadow: grounded, still soft */ }
     const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
     if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, 72, 148); }
     if (!hid) {

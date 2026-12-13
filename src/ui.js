@@ -108,7 +108,7 @@ const UI = (() => {
   }
   const click = () => AUDIO.play('click');
   // HUD reward feedback (skill: maximizing-game-feel — counters tick up, the pill pops; spending gives a small nudge)
-  let coinShown = null, coinTw = null; const lastSt = {};
+  let coinShown = null, coinTw = null, lastLvl = null, lastXp = null; const lastSt = {};
   const replay = (el, cls) => { el.classList.remove('up', 'down', 'gain'); void el.offsetWidth; el.classList.add(cls); };
   function coinsTo(v) {
     const el = $('#h-coins span'); if (coinShown === null || document.hidden) { coinShown = v; coinTw = null; el.textContent = v; return; }
@@ -122,6 +122,9 @@ const UI = (() => {
     const s = S(); if (!hud) return;
     if (typeof TUT !== 'undefined') TUT.check();
     coinsTo(s.coins); $('#h-lvl b').textContent = s.lvl; $('#h-xp i').style.width = Math.min(100, s.xp / DATA.xpNeed(s.lvl) * 100) + '%';
+    if (lastLvl !== null && s.lvl > lastLvl) replay($('#h-lvl'), 'up');
+    if (lastXp !== null && (s.xp > lastXp || s.lvl > lastLvl)) replay($('#h-xp'), 'gain');
+    lastLvl = s.lvl; lastXp = s.xp;
     $('#h-name').textContent = s.name; $('#h-kg span').textContent = s.kg.toFixed(1).replace('.', ',') + ' кг';
     for (const k of ['food', 'fun', 'energy', 'clean']) { const v = s.st[k], e = $('#s-' + k); if (lastSt[k] !== undefined && v - lastSt[k] >= 2.5) replay(e, 'gain'); lastSt[k] = v; const f = e.firstChild; f.style.height = `calc((100% - var(--u)*2) * ${(Math.round(v / 100 * 17) / 17).toFixed(3)})`; f.style.background = v > 60 ? '#6cc24a' : v > 30 ? '#ffd04a' : '#ef5a5a'; e.classList.toggle('low', v < 18); }
     { const G = s.grow, A = GAME.ageDef(), nx = GAME.nextAge(), k = nx ? Math.max(0, Math.min(1, (G.pts - A.pts) / (nx.pts - A.pts))) : 1; const g = $('#h-grow');
@@ -527,7 +530,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 100 · Классическая графика и озвучка G1</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 101 · Классическая графика и озвучка G1</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');

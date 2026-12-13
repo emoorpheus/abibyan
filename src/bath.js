@@ -234,10 +234,15 @@ const BATH = (() => {
   function dyn(ctx, P, H, t, st) {
     const g = (st && st.g) || {};
     const blOn = !st || st.bathLight !== false;
-    if (blOn) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of TOP_SCX) for (const r of [11, 6]) P.circ(x + 4, TOP_SCY + 8, r, '#fff1c0'); ctx.restore(); }
+    if (blOn) { for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14); }
     else for (const x of TOP_SCX) drawSconceOff(P, x, TOP_SCY);
-    if (g.bsc !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of SCX) for (const r of [10, 6]) P.circ(x + 4, MIR[1] + 16, r, '#fff1c0'); ctx.restore(); }
-    else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
+    if (g.bsc !== false) {
+      for (const x of SCX) R.pool(ctx, x + 4, MIR[1] + 16, 12, 11, '#fff1c0', 0.14);
+      // subtle mirror glass highlight shimmer when mirror lights are on
+      ctx.globalAlpha = 0.14 + Math.sin(t * 1.8) * 0.04;
+      P.line(MIR[0] + 4, MIR[1] + 8, MIR[0] + 11, MIR[1] + 3, '#ffffff');
+      ctx.globalAlpha = 1;
+    } else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
     if (st && st.showerOn) {
       const ph = Math.floor(t * 24);
       ctx.globalAlpha = 0.85;
@@ -245,6 +250,12 @@ const BATH = (() => {
         for (let y = HEAD[1]; y < HEAD[1] + 9; y++) {
           P.p(sx, y, (y + sx + ph) % 3 === 0 ? '#e8f8ff' : (y + ph) % 2 ? '#c8ecff' : '#8cd0f8');
         }
+      }
+      // gentle shower mist puffs
+      for (let i = 0; i < 3; i++) {
+        const u = (t * 0.5 + i * 0.33) % 1;
+        ctx.globalAlpha = 0.32 * (1 - u);
+        P.circ(82 + i * 8 + Math.sin(u * 6 + i) * 2, HEAD[1] + 18 - u * 12, 1.5 + u * 2, '#eef8ff');
       }
       ctx.globalAlpha = 1;
     }
@@ -264,6 +275,7 @@ const BATH = (() => {
     if (g.tap > 0) { // the faucet runs
       ctx.globalAlpha = Math.min(1, g.tap * 1.5); for (let y = 164; y < 170; y++) { P.p(152, y, (y + Math.floor(t * 20)) % 3 ? '#9fd8ff' : '#e6f6ff'); P.p(153, y, '#c8ecff'); }
       const sp = Math.floor(t * 12) % 2; P.p(150 - sp, 168, '#bfe6ff'); P.p(155 + sp, 168, '#bfe6ff'); P.r(148, 169, 10, 1, '#d8f0ff');
+      const dph = (t * 6) % 1; P.p(149 - Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff'); P.p(156 + Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff');
       if (!g.sinkWash) { for (let i = 0; i < 4; i++) P.ell(147 + i * 4, 169 - (i & 1), 1.6, 1.1, i % 2 ? '#ffffff' : '#dff2ff'); }
       ctx.globalAlpha = 1;
     }
@@ -273,9 +285,7 @@ const BATH = (() => {
   function litSconce(ctx, P, x, y, rList, alpha) {
     P.r(x + 1, y + 2, 6, 11, '#f4e3b8');
     for (let yy = y + 4; yy < y + 12; yy += 2) P.r(x + 1, yy, 6, 1, '#dfc896');
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alpha;
-    for (const r of rList) P.circ(x + 4, y + 8, r, '#ffe9a8');
-    ctx.restore();
+    R.pool(ctx, x + 4, y + 8, rList[0] || 14, (rList[0] || 14) * 0.9, '#ffe9a8', alpha * 1.85);
   }
   function night(ctx, P, H, t, st) { // dim/dark: whichever lamp group stays on glows through dimness; completely dark keeps cat eyes & washer LED
     const g = (st && st.g) || {};

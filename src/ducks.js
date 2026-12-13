@@ -113,9 +113,20 @@ const DUCKS = (() => {
       if (drawnDucks.has(d.id)) return;
       drawnDucks.add(d.id);
       if (isDark && i === 0) return; // leader duck + halo are rendered once on top in renderGlow()
-      const step = Math.floor(t * 2.6 + i * 0.5) % 2, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, isDark);
+      const step = Math.floor(t * 2.6 + i * 0.5) % 2, hopping = hop && hop.id === d.id, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, isDark);
       if (d.x < -d.w || d.x > RW + d.w) return;
-      P.shadow(d.x, d.y + 1, d.w / 2, 1.5, 0.22); c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up);
+      const wadd = hopping ? (hop.k < 0.2 || hop.k > 0.8 ? 1.12 : 0.90) : (1 + Math.sin(t * 5.2 + i * 0.8) * 0.04);
+      const sx = wadd, sy = 2 - wadd;
+      P.shadow(d.x, d.y + 1, (d.w / 2) * sx * (1 - up / 18), 1.5, 0.22);
+      if (Math.abs(sx - 1) > 0.015) {
+        c.save(); c.imageSmoothingEnabled = false;
+        c.translate(Math.round(d.x), d.y + 1 - up);
+        c.scale(sx, sy);
+        c.drawImage(cv, Math.round(-cv.width / 2), -cv.height);
+        c.restore();
+      } else {
+        c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up);
+      }
     });
   }
   function renderGlow(c, P) {
@@ -135,6 +146,7 @@ const DUCKS = (() => {
   function at(x, y) { if (HOME.room !== st().room) return null; const c = pos().filter((q) => Math.abs(x - q.x) <= q.w / 2 + 3 && y <= q.y + 5 && y >= q.y - q.h - 4).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x)); return c.length ? c[0].id : null; }
   function tap(id) {
     const d = pos().find((q) => q.id === id); if (!d) return; hop = { id, k: 0 }; AUDIO.play('squeak'); HOME.lookAt(d.x, d.y - 8, 1.6);
+    HOME.fx.spawn('ring', d.x, d.y + 1, { r0: 2, r1: 9, life: 0.35, c: '#ffe898', sy: 0.45 });
     HOME.fx.spawn('note', d.x + 2, d.y - d.h - 4, { vy: -22, vx: (Math.random() - 0.5) * 16, life: 0.9 }); // Round 10 #2: a little «кря» note pops up
     if (!GAME.ageDef().babble && Math.random() < 0.7) HOME.say(DATA.LINES.ducks[Math.floor(Math.random() * DATA.LINES.ducks.length)], 'happy');
   }

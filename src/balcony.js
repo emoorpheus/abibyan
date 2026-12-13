@@ -272,6 +272,13 @@ const BALCONY = (() => {
     const it = H.items, ph = R.phase(), lvl = pcLvl(it);
     if (ph !== 'night') { ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2], 50); ctx.clip(); ctx.globalAlpha = 0.92;
       for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12); } ctx.restore(); }
+    else {
+      for (let k = 0; k < 7; k++) {
+        const sx = GL[0] + 10 + Math.floor(hash(k, 7, 19) * (GL[2] - 20)), sy = GL[1] + 6 + Math.floor(hash(k, 8, 19) * 34);
+        ctx.globalAlpha = 0.45 + 0.45 * Math.sin(t * 2.2 + k * 1.7); P.p(sx, sy, k % 2 ? '#ffffff' : '#c8d6ff');
+      }
+      ctx.globalAlpha = 1;
+    }
     if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
     if (it.feeder) { const hop = Math.floor(t / 1.7) % 3, bx = FEED[0] + 2 + hop * 5, by = FEED[1] + 21 - (t % 1.7 < 0.15 ? 2 : 0); // a sparrow pecking seeds
       P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2, '#6a4a30'); P.p(bx - 1, by - 2, '#e8a030'); P.p(bx + 1, by - 2, '#1a1010'); P.p(bx + 4, by - 1, '#5a3a24'); }
@@ -280,7 +287,7 @@ const BALCONY = (() => {
     ctx.drawImage(roomLayer(H, ph), 0, 0);
     if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1]); else tulleStir(ctx, P, wb, g.gust || 0, t);
     if (it.gnome) R.sprAt(ctx, fur('gnome', R.FUR.gnome), -1, BOX[1] - 22 - Math.round((g.gnome || 0) * 4));
-    if (it.hammock) { const k = (g.ham || 0) * 0.12; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, k, 1, -k * HAM[1], 0); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
+    if (it.hammock) { const k = Math.sin(t * 1.1) * 0.015 + (g.ham || 0) * 0.12; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, k, 1, -k * HAM[1], 0); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
     // Round 11 #3: the drawer block (and its «stash» drawer) is gone
     // bananas on the palm (scaled to treeStage and treeMax)
     const ts = st.treeSlots;
@@ -288,12 +295,17 @@ const BALCONY = (() => {
     const curSlots = treeSlotsPos(stg);
     const maxN = typeof GAME !== 'undefined' && GAME.treeMax ? GAME.treeMax() : 5;
     for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); }
-    if (lvl) pcScreen(ctx, P, lvl, t);
+    if (lvl) { pcScreen(ctx, P, lvl, t); const [px, py, pw, ph0] = PCS[lvl].scr; R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 0.9, ph0 * 0.9, '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.16 : 0.06); }
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
     if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } } // dial lit, the needle wiggles, the grille thumps
     if (it.whitebox && g.whitebox > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 * g.whitebox;
-      P.circ(WHITEBOX[0] + 9, WHITEBOX[1] + 8, 12, '#fff4c8');
+      R.pool(ctx, WHITEBOX[0] + 9, WHITEBOX[1] + 8, 13, 11, '#fff4c8', 0.28 * g.whitebox);
+      if (Math.floor(t * 10) % 2) P.p(WHITEBOX[0] + 9 + Math.round(Math.sin(t * 9) * 4), WHITEBOX[1] + 2, '#ffffff');
+    }
+    const sub = R.subPhase ? R.subPhase() : ph;
+    if (sub === 'sunset' || sub === 'morning') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sub === 'sunset' ? 0.16 : 0.10;
+      P.r(0, SILL - 1, RW, 2, sub === 'sunset' ? '#ffb46e' : '#ffe4bc');
       ctx.restore();
     }
   }
@@ -301,7 +313,7 @@ const BALCONY = (() => {
   function lava(ctx, P, t, on, ph) {
     const [x0, y0] = LAVA, half = (y) => 3 + (y - 6) * 0.17; // capsule half-width at row y (sprite coords)
     if (!on) { ctx.globalAlpha = 0.45; for (let y = 7; y < 24; y++) P.r(x0 + 7 - Math.floor(half(y)), y0 + y, Math.floor(half(y)) * 2, 1, '#2a1838'); ctx.globalAlpha = 1; P.ell(x0 + 7, y0 + 22, 3.5, 1.6, '#8a4a2a'); return; }
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ph === 'night' ? 0.12 : ph === 'evening' ? 0.09 : 0.05; for (const r of [26, 17, 10]) P.circ(x0 + 7, y0 + 16, r, '#ff7ad0'); ctx.restore();
+    R.pool(ctx, x0 + 7, y0 + 16, 26, 22, '#ff7ad0', ph === 'night' ? 0.22 : ph === 'evening' ? 0.17 : 0.10);
     for (let k = 0; k < 3; k++) { const y = 15 + Math.sin(t * (0.55 + k * 0.17) + k * 2.1) * 7.5, x = 7 + Math.sin(t * 0.8 + k * 1.7) * Math.max(0, half(y) - 3), r = 1.6 + (k === 1 ? 0.8 : 0) + Math.sin(t * 1.3 + k) * 0.3;
       P.ell(x0 + x, y0 + y, r, r * 1.25, '#ff9a3a'); P.p(Math.round(x0 + x - 0.6), Math.round(y0 + y - r * 0.6), '#ffd890'); }
     P.ell(x0 + 7, y0 + 22.5, 4, 1.4, '#ff8a3a');

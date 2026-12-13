@@ -444,7 +444,7 @@ const ZAL = (() => {
   }
   const curtainK = () => { try { return GAGS.view().curtain || 0; } catch (e) { return 0; } }; // GAGS loads after the rooms (and may still be in its TDZ at boot)
   const closedK = () => (curtainK() >= 1 ? 1 : 0); // the cached background: either tied back or fully shut
-  let dreamSwayT = 0;
+  let dreamSwayT = 0, lastDreamT = null;
   function dreamTap() { dreamSwayT = 1.6; }
   function tvBracket(P, tv, lvl) {
     if (!tv) return;
@@ -514,10 +514,22 @@ const ZAL = (() => {
     }
     P.r(x + 3, base + 1, w - 6, 3, '#5a3a22'); P.r(x + 3, base + 1, w - 6, 1, '#8a6040'); P.r(x + 5, base + 3, w - 10, 2, '#4a2e1a');
     for (let k = 0; k < 6; k++) { const on = Math.sin(t * (3 + k) + k * 2) > -0.2; if (on) P.p(x + 4 + k * 4, base + 4 + (k % 2), k % 2 ? '#ff6a2a' : '#ffb43a'); }
+    // rising pixel embers inside the hearth
+    for (let k = 0; k < 4; k++) {
+      const u = (t * (0.45 + k * 0.11) + k * 0.27) % 1;
+      const ex = Math.round(x + 5 + ((k * 7 + Math.sin(t * 4 + k * 2) * 3 + w - 10) % Math.max(4, w - 10)));
+      const ey = Math.round(base - 2 - u * (h - 10));
+      ctx.globalAlpha = (1 - u) * (bright ? 0.85 : 0.65);
+      P.p(ex, ey, u < 0.45 ? '#fff0a0' : '#ff9838');
+    }
+    ctx.globalAlpha = 1;
   }
-  function glow(ctx, P, t, a) { // three hard-edged bands (no smooth gradient) + a warm patch on the floor
-    const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (0.9 + Math.sin(t * 7.3) * 0.06 + Math.sin(t * 3.1) * 0.05);
-    for (const r of [32, 24, 17]) P.circ(cx, cy, r, '#ff8a3a'); P.ell(cx, FLOOR + 10, 30, 6, '#ff8a3a'); ctx.restore(); }
+  function glow(ctx, P, t, a) { // layered warm hearth glow + floor bounce spill
+    const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
+    const flick = 0.88 + Math.sin(t * 7.3) * 0.07 + Math.sin(t * 3.1) * 0.05;
+    R.pool(ctx, cx, cy, 34, 24, '#ff8a3a', a * flick * 1.15);
+    R.pool(ctx, cx, FLOOR + 12, 34, 8, '#ff9848', a * flick * 0.95);
+  }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
   function casement(ctx, P, wz, gust, t) {
@@ -561,10 +573,8 @@ const ZAL = (() => {
     if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
     if (on) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07;
-      for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) for (let r = 10; r > 3; r -= 3) P.circ(CH[0] + cx, CH[1] + y + 5, r, '#fff1c0');
-      ctx.restore();
-      ctx.globalAlpha = 0.08; ctx.fillStyle = '#fff1b0'; ctx.beginPath(); ctx.moveTo(CH[0] + 6, CH[1] + 22); ctx.lineTo(CH[0] + 38, CH[1] + 22); ctx.lineTo(132, GROUND); ctx.lineTo(48, GROUND); ctx.fill(); ctx.globalAlpha = 1;
+      for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 9, 8, '#fff1c0', 0.14);
+      R.cone(ctx, CH[0] + 22, CH[1] + 22, 32, 90, GROUND + 8, 86, '#fff1b0', 0.12);
     }
     const g = st.g || {}, ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
     if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS); // Round 10 #8: the event's weather behind the glass
@@ -575,7 +585,9 @@ const ZAL = (() => {
     if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
     if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN);
     if (tv) {
-      if (st.tvOn !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.045; P.r(tv.scr[0] - 2, tv.scr[1] - 2, tv.scr[2] + 4, tv.scr[3] + 4, '#7cc4ff'); ctx.restore(); }
+      if (st.tvOn !== false) {
+        R.pool(ctx, tv.scr[0] + tv.scr[2] / 2, tv.scr[1] + tv.scr[3] / 2, tv.scr[2] * 0.8, tv.scr[3] * 0.85, '#7cc4ff', 0.11);
+      }
       R.tvScreen(ctx, P, tv.scr, t, st.tvOn !== false);
       if (st.tvGame && st.tvOn !== false) conMenu(P, tv.scr, st.con, t);
     }
@@ -591,9 +603,7 @@ const ZAL = (() => {
         P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
         if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
       }
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 + Math.sin(t * 8) * 0.015;
-      for (const r of [14, 9, 5]) P.circ(cx + 6, cy + 1, r, '#ffcf6a');
-      ctx.restore();
+      R.pool(ctx, cx + 6, cy + 1, 15, 12, '#ffcf6a', 0.18 + Math.sin(t * 8) * 0.025);
     }
     if (it.commode_clock) {
       const d = new Date(), [lx, ly] = commodePos(lvl).led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
@@ -604,14 +614,16 @@ const ZAL = (() => {
         for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
       }
     }
-    if (it.dreamcatcher && dreamSwayT > 0) {
-      dreamSwayT = Math.max(0, dreamSwayT - 0.03);
-      const sw = Math.round(Math.sin(t * 14) * dreamSwayT);
-      if (sw) { ctx.globalAlpha = 0.28; P.p(DREAM[0] + 14 + sw, DREAM[1] + 62, '#f5eee0'); P.p(DREAM[0] + 7 + sw, DREAM[1] + 57, '#f5eee0'); P.p(DREAM[0] + 21 + sw, DREAM[1] + 56, '#f5eee0'); ctx.globalAlpha = 1; }
+    if (it.dreamcatcher) {
+      const dtD = lastDreamT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastDreamT));
+      lastDreamT = t;
+      if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.4);
+      const sw = Math.round(Math.sin(t * 14) * dreamSwayT + Math.sin(t * 1.6) * 0.65);
+      if (sw) { ctx.globalAlpha = dreamSwayT > 0 ? 0.34 : 0.16; P.p(DREAM[0] + 14 + sw, DREAM[1] + 62, '#f5eee0'); P.p(DREAM[0] + 7 + sw, DREAM[1] + 57, '#f5eee0'); P.p(DREAM[0] + 21 + sw, DREAM[1] + 56, '#f5eee0'); ctx.globalAlpha = 1; }
     }
   }
   function night(ctx, P, H, t) { // light off: the fire keeps burning and glows warm; the star night-light glows on the sill
-    fire(ctx, P, t, true); glow(ctx, P, t, 0.07);
+    fire(ctx, P, t, true); glow(ctx, P, t, 0.085);
     if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
       const [cx, cy] = commodePos(tvLvl(H.items)).cand;
       for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
@@ -620,16 +632,14 @@ const ZAL = (() => {
         P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
         if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
       }
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + Math.sin(t * 7) * 0.02;
-      for (const r of [18, 11, 6]) P.circ(cx + 6, cy + 1, r, '#ffcf6a');
-      ctx.restore();
+      R.pool(ctx, cx + 6, cy + 1, 19, 15, '#ffcf6a', 0.24 + Math.sin(t * 7) * 0.03);
     }
     if (H.items.commode_clock) {
       const d = new Date(), [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff';
       P.r(lx, ly, 5, 3, '#0a0c10');
       for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
     }
-    if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07 + Math.sin(t * 2) * 0.015; for (const r of [22, 15, 9]) P.circ(x + 8, y + 8, r, '#ffd27a'); ctx.restore(); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
+    if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; R.pool(ctx, x + 8, y + 8, 22, 22, '#ffd27a', 0.16 + Math.sin(t * 2) * 0.03); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
   }
   // blanket pulled up to the chest when he sleeps (drawn over the monkey), then the footboard / rail stay in front
   function bedFront(ctx, H, cx) {

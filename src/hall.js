@@ -421,14 +421,11 @@ const HALL = (() => {
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
     const ph = R.phase(), ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
     if (plOn) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga;
-      for (const r of [16, 11, 7]) P.circ(90, 38, r, '#fff1c0');
-      ctx.restore();
+      R.pool(ctx, 90, 38, 17, 13, '#fff1c0', ga * 1.9);
+      R.cone(ctx, 90, 42, 22, 90, 180, 68, '#fff1c0', ga * 0.9);
     }
     if (scOn) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga;
-      for (const [x, y, soft] of SCONCES) for (const r of [12, 8, 5]) P.circ(x + 5, y + 8, r, soft ? '#fff6ea' : '#ffcf7a');
-      ctx.restore();
+      for (const [x, y, soft] of SCONCES) R.pool(ctx, x + 5, y + 8, 13, 12, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9);
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
@@ -437,18 +434,16 @@ const HALL = (() => {
     const it = H.items, g = (st && st.g) || {};
     if (st && st.plafond !== false) {
       R.sprAt(ctx, spr('plafond', 0), 72, 25);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = st.dim ? 0.07 : 0.09;
-      for (const r of [18, 12, 7]) P.circ(90, 38, r, '#fff1c0');
-      ctx.restore();
+      const a = st.dim ? 0.14 : 0.18;
+      R.pool(ctx, 90, 38, 18, 14, '#fff1c0', a);
+      R.cone(ctx, 90, 42, 22, 90, 180, 68, '#fff1c0', a * 0.45);
     }
     if (st && st.sconces !== false) {
       for (const [x, y, soft] of SCONCES) {
         P.r(x + 2, y + 4, 6, 11, soft ? '#f3f0e8' : '#f5d690');
         P.r(x + 2, y + 9, 6, 1, '#5a3a20');
         P.p(x + 5, y + 6, soft ? '#ffffff' : '#fff4cc'); P.p(x + 4, y + 7, soft ? '#ffffff' : '#fff4cc');
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = st && st.dim ? 0.07 : 0.09;
-        for (const r of [14, 9, 5]) P.circ(x + 5, y + 8, r, soft ? '#fff6ea' : '#ffcf7a');
-        ctx.restore();
+        R.pool(ctx, x + 5, y + 8, 15, 13, soft ? '#f8ecff' : '#ffcf7a', st && st.dim ? 0.14 : 0.18);
       }
     }
     if (it.router) {

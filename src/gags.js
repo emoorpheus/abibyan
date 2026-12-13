@@ -467,7 +467,7 @@ const GAGS = (() => {
   }
 
   // ================= zal curtains (Round 6 C): V.curtain 0 = tied back … 1 = drawn shut =================
-  const curt = { want: 0, said: true };
+  const curt = { want: 0, said: true, t: 0 };
   function curtainTap() {
     const close = !curt.want;
     if (close && (WIN.zal.want || V.win.zal > 0)) { if (WIN.zal.want) winTap('zal'); if (pig && pig.st !== 'off') pigeonOff(); later(0.45, () => curtainGo(1)); } // shut the window first
@@ -475,8 +475,10 @@ const GAGS = (() => {
   }
   function curtainGo(w) { curt.want = w; curt.said = false; sfx('curtain'); if (!zzz()) HOME.lookAt(100, 110, 1.6); }
   function curtainTick(dt) {
-    V.curtain = curt.want ? Math.min(1, V.curtain + dt / 1.0) : Math.max(0, V.curtain - dt / 0.9);
-    if (!curt.said && (V.curtain >= 1 || V.curtain <= 0)) { curt.said = true; if (here('zal')) { const ph = ROOMS.phase(); line(curt.want ? (ph === 'evening' || ph === 'night' ? 'g_curtainNight' : 'g_curtainDay') : 'g_curtainOpen', 'happy'); } }
+    curt.t = curt.want ? Math.min(1, curt.t + dt / 1.0) : Math.max(0, curt.t - dt / 0.9);
+    const u = curt.t;
+    V.curtain = u * u * (3 - 2 * u);
+    if (!curt.said && (curt.t >= 1 || curt.t <= 0)) { curt.said = true; if (here('zal')) { const ph = ROOMS.phase(); line(curt.want ? (ph === 'evening' || ph === 'night' ? 'g_curtainNight' : 'g_curtainDay') : 'g_curtainOpen', 'happy'); } }
   }
   function drawDim(c) { // shut curtains in daylight make the zal a bit dimmer
     const k = V.curtain, ph = ROOMS.phase(); if (k <= 0 || HOME.room !== 'zal' || (ph !== 'day' && ph !== 'morning') || !S().light) return;
@@ -513,7 +515,8 @@ const GAGS = (() => {
   function drawVac(c, P, layer) { // the round robot vacuum (28 px): behind him while it is further back or he rides it, in front of him when it is nearer
     const vMode = S().home.items.vacuum;
     if (HOME.room !== 'hall' || !vMode || vMode === 'none') return; const o = V.vac, tr = HOME.trip, on = !!(tr && tr.kind === 'vac' && tr.ph !== 'go'), front = !on && o.y > HOME.mk.y; if ((layer === 'top') !== front) return;
-    vacBody(P, Math.round(o.x), Math.round(o.y), o.on, Math.floor(o.t * 16) % 2, vMode === 'mijia');
+    const bob = o.on ? (Math.floor(o.t * 14) % 2 ? -1 : 0) : 0;
+    vacBody(P, Math.round(o.x), Math.round(o.y) + bob, o.on, Math.floor(o.t * 16) % 2, vMode === 'mijia');
   }
   function vacBody(P, x, y, on, f, isMijia) {
     if (isMijia) {

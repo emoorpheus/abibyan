@@ -49,6 +49,57 @@ const ROOMS = (() => {
     const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
     return h >= m0 && h < d0 ? 'morning' : h >= d0 && h < e0 ? 'day' : h >= e0 && h < n0 ? 'evening' : 'night';
   }
+  function subPhase(d = new Date()) {
+    const h = d.getHours() + d.getMinutes() / 60;
+    const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
+    if (h >= m0 && h < d0) return 'morning';
+    if (h >= d0 && h < e0 - 1.2) return 'day';
+    if (h >= e0 - 1.2 && h < e0 + 0.5) return 'sunset';
+    if (h >= e0 + 0.5 && h < n0) return 'evening';
+    return 'night';
+  }
+  const LIGHT_PRESETS = {
+    morning: { beamCol: '#ffe2b8', beamA: 0.11, patchA: 0.24, ambMul: '#fff8ec' },
+    day: { beamCol: '#fff4d2', beamA: 0.08, patchA: 0.20, ambMul: null },
+    sunset: { beamCol: '#ffaa62', beamA: 0.13, patchA: 0.28, ambMul: '#ffe6ca' },
+    evening: { beamCol: '#ffb46e', beamA: 0.09, patchA: 0.18, ambMul: '#ffead4' },
+    night: { beamCol: '#8da4f0', beamA: 0.03, patchA: 0.05, ambMul: '#d4d4ee' },
+  };
+  function pool(ctx, x, y, rx, ry, col, a) {
+    if (a <= 0.005) return;
+    const cx = Math.round(x), cy = Math.round(y);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = col;
+    ctx.globalAlpha = a * 0.30;
+    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, Math.round(rx)), Math.max(2, Math.round(ry)), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = a * 0.45;
+    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, Math.round(rx * 0.62)), Math.max(2, Math.round(ry * 0.62)), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = a * 0.60;
+    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, Math.round(rx * 0.28)), Math.max(1, Math.round(ry * 0.28)), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function cone(ctx, x0, y0, w0, x1, y1, w1, col, a) {
+    if (a <= 0.005) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = col;
+    ctx.globalAlpha = a * 0.48;
+    ctx.beginPath();
+    ctx.moveTo(Math.round(x0 - w0 / 2), Math.round(y0));
+    ctx.lineTo(Math.round(x0 + w0 / 2), Math.round(y0));
+    ctx.lineTo(Math.round(x1 + w1 / 2), Math.round(y1));
+    ctx.lineTo(Math.round(x1 - w1 / 2), Math.round(y1));
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = a * 0.42;
+    ctx.beginPath();
+    ctx.moveTo(Math.round(x0 - w0 * 0.28), Math.round(y0));
+    ctx.lineTo(Math.round(x0 + w0 * 0.28), Math.round(y0));
+    ctx.lineTo(Math.round(x1 + w1 * 0.28), Math.round(y1));
+    ctx.lineTo(Math.round(x1 - w1 * 0.28), Math.round(y1));
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   function drawSky(ctx, P, x, y, w, h, ph, big) {
     vgrad(P, x, y, w, h, SKY[ph]);
     if (ph === 'night') { for (let k = 0; k < (big ? 60 : 14); k++) { const sx = x + Math.floor(hash(k, 3, 1) * w), sy = y + Math.floor(hash(k, 4, 1) * h * 0.8); P.p(sx, sy, k % 5 ? '#c8d2ff' : '#ffffff'); } }
@@ -209,25 +260,33 @@ const ROOMS = (() => {
   }
   function sunbeam(ctx, P, room, ph) {
     const g = beamGeo(room, ph); if (!g) return; const { x, y, ww, wh, dir, fy, fh, dx, col } = g;
+    const sp = LIGHT_PRESETS[subPhase()] || LIGHT_PRESETS.day;
+    const cUse = sp.beamCol || col;
     const A = [[x, y], [x + ww, y], [x + ww, y + wh], [x, y + wh]], B = [[x + dx, fy], [x + ww + dx, fy], [x + ww + dx + dir * 4, fy + fh], [x + dx + dir * 4, fy + fh]];
     const hull = dir < 0 ? [A[0], A[1], A[2], B[2], B[3], B[0]] : [A[0], A[1], B[1], B[2], B[3], A[3]];
-    ctx.globalAlpha = 0.07; polyFill(P, hull, col);
+    ctx.globalAlpha = sp.beamA * 0.85; polyFill(P, hull, cUse);
+    // inner bright shaft core
+    const cx0 = x + ww * 0.18, cw0 = ww * 0.64;
+    const C0 = [[cx0, y], [cx0 + cw0, y], [cx0 + cw0, y + wh], [cx0, y + wh]], D0 = [[cx0 + dx, fy], [cx0 + cw0 + dx, fy], [cx0 + cw0 + dx + dir * 4, fy + fh], [cx0 + dx + dir * 4, fy + fh]];
+    const inner = dir < 0 ? [C0[0], C0[1], C0[2], D0[2], D0[3], D0[0]] : [C0[0], C0[1], D0[1], D0[2], D0[3], C0[3]];
+    ctx.globalAlpha = sp.beamA * 0.55; polyFill(P, inner, '#fffcf0');
     // floor patch: the four panes, sheared like the beam
     const pw = (ww - 11) / 2, ph2 = (fh - 3) / 2;
-    ctx.globalAlpha = 0.2;
+    ctx.globalAlpha = sp.patchA;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const y0 = fy + 1 + j * (ph2 + 1), y1 = y0 + ph2, sh = (yy) => dx + dir * 4 * (yy - fy) / fh, x0 = x + 4 + i * (pw + 3);
-      polyFill(P, [[x0 + sh(y0), y0], [x0 + pw + sh(y0), y0], [x0 + pw + sh(y1), y1], [x0 + sh(y1), y1]], col);
+      polyFill(P, [[x0 + sh(y0), y0], [x0 + pw + sh(y0), y0], [x0 + pw + sh(y1), y1], [x0 + sh(y1), y1]], cUse);
     }
     ctx.globalAlpha = 1;
   }
-  // dust motes drifting in the beam (animated, cheap: 8 pixels)
+  // dust motes drifting in the beam (animated, cheap: 12 pixels)
   function motes(ctx, P, room, t, ph) {
     const g = beamGeo(room, ph); if (!g) return; const { x, y, ww, wh, fy, dx, col } = g;
-    for (let k = 0; k < 8; k++) {
+    const sp = LIGHT_PRESETS[subPhase()] || LIGHT_PRESETS.day;
+    for (let k = 0; k < 12; k++) {
       const u = (hash(k, 1, 77) + t * (0.012 + hash(k, 2, 77) * 0.01)) % 1, v = hash(k, 3, 77) + Math.sin(t * 0.7 + k * 2.1) * 0.06;
       const py = y + wh * 0.5 + (fy - y - wh * 0.5) * u, px = x + ww * Math.max(0.05, Math.min(0.95, v)) + dx * u;
-      ctx.globalAlpha = (0.35 + 0.35 * Math.sin(t * 1.7 + k * 1.3)) * Math.sin(u * Math.PI); P.p(px, py, k % 3 ? '#fffaf0' : col);
+      ctx.globalAlpha = (0.38 + 0.35 * Math.sin(t * 1.7 + k * 1.3)) * Math.sin(u * Math.PI); P.p(px, py, k % 3 ? '#fffaf0' : (sp.beamCol || col));
     }
     ctx.globalAlpha = 1;
   }
@@ -247,7 +306,7 @@ const ROOMS = (() => {
   const TV_COLS = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'];
   function dyn(ctx, room, H, t, S) {
     const P = Painter(ctx), it = H.items;
-    if (room !== 'zal' || S.light !== false) motes(ctx, P, room, t, phase());
+    if ((room !== 'zal' || (S && S.light !== false && !(S.g && S.g.curtain >= 0.5)))) motes(ctx, P, room, t, phase());
     if (EXT[room] && EXT[room].dyn) EXT[room].dyn(ctx, P, H, t, S);
   }
   // blanket pulled up to the chest when the monkey sleeps in bed (drawn over the monkey)
@@ -285,11 +344,12 @@ const ROOMS = (() => {
       P.r(x - 1, y, 3, 3, on ? c : PX.shade(c, mode === 3 ? 0.4 : 0.55)); if (on) P.p(x - 1, y, '#ffffff'); }
   }
   function steam(ctx, P, x, y, t, col = '#ffffff') { for (let k = 0; k < 3; k++) { const ph = (t * 0.5 + k / 3) % 1; ctx.globalAlpha = 0.55 * (1 - ph); P.circ(x + Math.sin(ph * 6 + k) * 3, y - ph * 22, 1.5 + ph * 2.5, col); } ctx.globalAlpha = 1; }
-  // time-of-day ambience over the whole scene (room + monkey): warm evening, dimmer lamp-lit night
-  const AMB = { evening: '#fff0dc', night: '#dcd8ee' };
+  // time-of-day ambience over the whole scene (room + monkey): 5-phase color grading (warm-key / cool-fill)
   function ambient(ctx, room, lightOn, H = RH, y0 = 0) {
-    if (!lightOn) return; const c = AMB[phase()]; if (!c) return;
-    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
+    if (!lightOn) return;
+    const pr = LIGHT_PRESETS[subPhase()];
+    if (!pr || !pr.ambMul) return;
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = pr.ambMul; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
   }
   function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off or dim
     const P = Painter(ctx); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = st && st.dim ? '#8488ad' : '#3b4078'; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
@@ -313,5 +373,5 @@ const ROOMS = (() => {
     return (cache.fx[k] = { cv, rows, mean });
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, LIGHT_PRESETS, pool, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
 })();

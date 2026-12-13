@@ -436,19 +436,23 @@ const KITCHEN = (() => {
     P.r(x + 5, y - 8, 3, 6, '#ffffff'); P.r(x + 5, y - 7, 3, 1, '#1a1a3a'); P.r(x + 5, y - 5, 3, 1, '#1a1a3a'); P.r(x + 5, y - 10, 3, 2, '#e8c090'); P.r(x + 4, y - 11, 5, 1, '#e8d070'); P.r(x + 5, y - 12, 3, 1, '#e8d070'); P.p(x + 5, y - 12, '#c94f4f');
     P.line(x + 8, y - 7, x + 12, y + 3, '#5a3a22'); ctx.globalAlpha = 0.5; P.r(x - 2, y + 3, 22, 1, '#c9a062'); ctx.globalAlpha = 1; ctx.restore();
   }
-  let wallClockTapT = 0;
+  let wallClockTapT = 0, lastClockT = null;
   function clockTap() { wallClockTapT = 0.65; }
-  function wallClockLive(ctx, P, dtTick) {
+  function wallClockLive(ctx, P, t) {
+    const dtC = lastClockT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastClockT));
+    lastClockT = t;
     const d = new Date(), cx = WALL_CLOCK[0] + 13.5, cy = WALL_CLOCK[1] + 13.5;
     let hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2;
     let mA = (d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2;
+    const sA = (d.getSeconds() + d.getMilliseconds() / 1000) / 60 * Math.PI * 2;
     if (wallClockTapT > 0) {
-      wallClockTapT = Math.max(0, wallClockTapT - 0.025);
+      wallClockTapT = Math.max(0, wallClockTapT - dtC * 1.4);
       const wig = Math.sin(wallClockTapT * 28) * 0.35 * wallClockTapT;
       hA += wig; mA += wig * 2.2;
     }
     P.line(cx, cy, cx + Math.sin(hA) * 4.2, cy - Math.cos(hA) * 4.2, '#1a1614');
     P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
+    P.line(cx, cy, cx + Math.sin(sA) * 7.2, cy - Math.cos(sA) * 7.2, '#b84238');
     P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
   }
   function ovenLive(ctx, P, t, ov, anim) {
@@ -496,9 +500,8 @@ const KITCHEN = (() => {
     }
     ctx.globalAlpha = 1;
     // soft warm glow cast onto the kitchen floor
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (ready ? 0.13 : 0.08) * pulse;
-    for (const r of [18, 11]) P.circ(x + w / 2, dy + 16, r, ready ? '#ffd26a' : '#ff8a2a');
-    ctx.restore();
+    R.pool(ctx, x + w / 2, dy + 16, ready ? 20 : 17, ready ? 16 : 13, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.22 : 0.14) * pulse);
+    R.pool(ctx, x + w / 2, FLOOR + 14, 18, 6, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.16 : 0.10) * pulse);
     // gentle rising steam / aroma wisps
     for (let i = 0; i < (ready ? 3 : 2); i++) {
       const ph = (t * (ready ? 0.8 : 0.55) + i * 0.43) % 1;
@@ -511,7 +514,10 @@ const KITCHEN = (() => {
     const it = H.items, g = st.g || {};
     if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
     stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st.ovenAnim); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
-    if (st.fridge > 0) fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
+    if (st.fridge > 0) {
+      fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
+      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 22, 8, '#d4f2ff', 0.16 * Math.min(1, st.fridge));
+    }
     gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
     { const cx = CHAIR[0] + Math.round(st.chairDx || 0); P.shadow(cx + 11, CHAIR[1] + 52, 12, 2, 0.25); R.sprAt(ctx, spr('chair'), cx, CHAIR[1]); }
@@ -520,11 +526,12 @@ const KITCHEN = (() => {
     if (st.lamp === false) {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
     } else {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08;
-      for (const x of [30, 90, 150]) for (const r of [16, 10, 6]) P.circ(x, 10, r, '#fff4cc');
-      ctx.restore();
+      for (const x of [30, 90, 150]) {
+        R.pool(ctx, x, 10, 16, 12, '#fff4cc', 0.15);
+        R.cone(ctx, x, 12, 10, x, 136, 46, '#fff2c4', 0.07);
+      }
     }
-    if (it.lamp && st.lamp !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07; for (const r of [26, 18, 11]) P.circ(62, FLOOR - 78, r, '#ffe9a0'); ctx.restore(); }
+    if (it.lamp && st.lamp !== false) R.pool(ctx, 62, FLOOR - 78, 26, 22, '#ffe9a0', 0.16);
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
       for (let k = 0; k < 14; k++) { const ph = (t * 0.6 + k * 0.37) % 1, cyc = Math.floor(t * 0.6 + k * 0.37); const x = (hash(k, 1, cyc) * RW) | 0, y = 50 + ((hash(k, 2, cyc) * 170) | 0); ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.6; P.r(x, y, 2, 2, ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'][k % 5]); } ctx.globalAlpha = 1; }
   }
@@ -532,15 +539,18 @@ const KITCHEN = (() => {
     const it = H.items, g = (st && st.g) || {};
     if (it.kettle && st.th && st.th.kettle && st.th.kettle.ph === 'boil') {
       kettleLive(ctx, P, t, st.th.kettle);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; for (const r of [18, 12]) P.circ(KET[0] + 11, KET[1] + 14, r, '#4ca0ff'); ctx.restore();
+      R.pool(ctx, KET[0] + 11, KET[1] + 14, 18, 16, '#4ca0ff', 0.17);
     }
     if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') microLive(ctx, P, t, st.th.micro);
     if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
     ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
-    if (st && st.fridge > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08 * Math.min(1, st.fridge); for (const r of [24, 15]) P.circ(FRIDGE[0] + 19, FRIDGE[1] + 22, r, '#dff4ff'); ctx.restore(); }
+    if (st && st.fridge > 0) {
+      R.pool(ctx, FRIDGE[0] + 19, FRIDGE[1] + 22, 24, 22, '#dff4ff', 0.16 * Math.min(1, st.fridge));
+      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 22, 8, '#d4f2ff', 0.14 * Math.min(1, st.fridge));
+    }
     if (it.candles && g.candles) {
       candles(P); candlesLive(ctx, P, t, true);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 + Math.sin(t * 7) * 0.015; for (const r of [18, 12]) P.circ(126, 202, r, '#ffcf6a'); ctx.restore();
+      R.pool(ctx, 126, 202, 18, 16, '#ffcf6a', 0.18 + Math.sin(t * 7) * 0.025);
     }
   }
   function spots(it) {
