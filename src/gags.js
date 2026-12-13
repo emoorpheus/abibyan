@@ -222,13 +222,22 @@ const GAGS = (() => {
     }
   }
   function drawPigeon(c, P) {
-    const p = pig; if (!p) return; const x = Math.round(p.x), y = Math.round(p.y), fly = p.st !== 'sit', bob = p.st === 'sit' && pig.cooT < 0.5 ? 1 : 0;
+    const p = pig; if (!p) return; const x = Math.round(p.x), y = Math.round(p.y), fly = p.st !== 'sit';
+    const peck = !fly && p.cooT < 0.65 ? Math.round(Math.sin(((0.65 - p.cooT) / 0.65) * Math.PI * 2) * 1.2) : 0;
+    const bob = !fly ? Math.max(0, peck) : Math.round(Math.sin(t * 9) * 0.8);
     if (p.st === 'off') c.globalAlpha = Math.max(0, 1 - p.t / 0.8);
-    P.r(x - 4, y - 5, 8, 4, '#9aa0aa'); P.r(x - 3, y - 6, 6, 1, '#aab0ba'); P.r(x + 3, y - 5, 2, 2, '#7a808a'); // body + tail
-    P.r(x - 5, y - 8 + bob, 3, 3, '#8a909a'); P.p(x - 6, y - 7 + bob, '#e0a060'); P.p(x - 5, y - 8 + bob, '#ffb040'); // head, beak, eye
-    P.p(x - 3, y - 6, '#5aa088'); P.p(x - 2, y - 5, '#8a5aa0'); // the shiny neck
-    if (fly) { const w = Math.floor(t * 20) % 4; P.r(x - 2, y - 7 - (w === 1 || w === 2 ? 2 : 0) - (w === 2 ? 1 : 0), 5, 2, '#b8bec8'); } else { P.r(x - 2, y - 5, 4, 2, '#b0b6c0'); P.p(x - 1, y - 4, '#5a606a'); P.p(x + 1, y - 4, '#5a606a'); }
-    if (!fly) { P.p(x - 2, y - 1, '#e07a7a'); P.p(x + 1, y - 1, '#e07a7a'); }
+    P.r(x - 4, y - 5, 8, 4, '#9aa0aa'); P.r(x - 3, y - 6, 6, 1, '#aab0ba'); P.r(x + 3, y - 5, 2, 2, '#7a808a');
+    P.r(x - 5, y - 8 + bob, 3, 3, '#8a909a'); P.p(x - 6, y - 7 + bob, '#e0a060'); P.p(x - 5, y - 8 + bob, '#ffb040');
+    P.p(x - 3, y - 6, '#5aa088'); P.p(x - 2, y - 5, '#8a5aa0');
+    if (fly) {
+      const wf = Math.sin(t * 22);
+      const wy = wf > 0.35 ? -9 : wf < -0.35 ? -5 : -7;
+      P.r(x - 2, y + wy, 5, 2, '#b8bec8');
+      if (wf > 0.35) P.r(x - 1, y + wy - 1, 3, 1, '#dce2ec');
+    } else {
+      P.r(x - 2, y - 5, 4, 2, '#b0b6c0'); P.p(x - 1, y - 4, '#5a606a'); P.p(x + 1, y - 4, '#5a606a');
+      P.p(x - 2, y - 1, '#e07a7a'); P.p(x + 1, y - 1, '#e07a7a');
+    }
     c.globalAlpha = 1;
   }
   function planeIn() { // a paper plane glides in through the open balcony sash and lands on the floor
@@ -609,9 +618,38 @@ const GAGS = (() => {
 
   // ================= little flyers: the moth, the butterfly, the frog, the plaster, projected stars =================
   let moth = null, fly = null, plaster = 0;
-  function drawMoth(c, P) { if (!moth) return; const a = moth.t * 3.1, out = Math.max(0, moth.t - 5) * 60, x = Math.round(90 + Math.cos(a) * 15 + out), y = Math.round(40 + Math.sin(a * 1.7) * 6 - out * 0.6), w = [0, 1, 2, 1][Math.floor(moth.t * 22) % 4]; P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); P.r(x + 1 + (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); }
-  function drawFly(c, P) { if (!fly) return; const a = fly.t * 2.3, x = Math.round(93 + Math.sin(a) * 20 + fly.t * 6), y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6), w = [0, 1, 2, 1][Math.floor(fly.t * 18) % 4]; c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6); P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w - 1, 2, 2, '#ff8ad0'); P.r(x + 1, y + w - 1, 2, 2, '#ffd23a'); c.globalAlpha = 1; }
-  function drawFrog(c, P) { const k = ak('frog'); if (k < 0) return; const up = Math.min(1, Math.min(k, 1 - k) * 6), x = 161, cr = k > 0.22 && k < 0.30 ? 1 : 0, y = Math.round(268 - up * 6 + cr); if (up <= 0) return; P.r(x - 4, y, 9, 5 - cr, '#5aae46'); P.r(x - 4, y - 2, 3, 3, '#6cc24a'); P.r(x + 2, y - 2, 3, 3, '#6cc24a'); P.p(x - 3, y - 1, '#1a1a1a'); P.p(x + 3, y - 1, '#1a1a1a'); P.r(x - 2, y + 2 - cr, 5, 1, '#2e6a2a'); if (k > 0.3 && k < 0.6 && Math.floor(k * 20) % 2) P.ell(x, y + 4, 2.2, 1.6, '#f4f0a0'); }
+  function drawMoth(c, P) {
+    if (!moth) return;
+    const a = moth.t * 3.1, pause = Math.sin(moth.t * 1.9) > 0.72 ? 0.35 : 1, out = Math.max(0, moth.t - 5) * 60;
+    const x = Math.round(90 + Math.cos(a) * 15 * pause + Math.sin(a * 0.6) * 5 + out);
+    const y = Math.round(40 + Math.sin(a * 1.7) * 6 + Math.cos(a * 2.3) * 2 - out * 0.6);
+    const w = Math.round(1 + Math.sin(moth.t * 28));
+    P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); P.r(x + 1 + (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c');
+  }
+  function drawFly(c, P) {
+    if (!fly) return;
+    const a = fly.t * 2.4, x = Math.round(93 + Math.sin(a) * 20 + Math.cos(a * 1.5) * 5 + fly.t * 6);
+    const y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6);
+    const w = Math.round(1 + Math.sin(fly.t * 24));
+    c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6);
+    P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w - 1, 2, 2, '#ff8ad0'); P.r(x + 1, y + w - 1, 2, 2, '#ffd23a');
+    if (Math.sin(fly.t * 15) > 0.65) { c.globalAlpha *= 0.6; P.p(x - 3, y + 2, '#ffe89a'); }
+    c.globalAlpha = 1;
+  }
+  function drawFrog(c, P) {
+    const k = ak('frog'); if (k < 0) return;
+    const x = 161, cr = k < 0.16 ? 1 : k > 0.24 && k < 0.36 ? 1 : 0;
+    const up = k < 0.16 ? 0 : Math.min(1, Math.sin(Math.min(1, (k - 0.16) / 0.84) * Math.PI) * 1.15);
+    const y = Math.round(268 - up * 7 + cr); if (up <= 0 && k >= 0.16) return;
+    if (k > 0.16 && k < 0.35) { const rr = Math.round((k - 0.16) * 42); ctx.globalAlpha = 0.45 * (1 - (k - 0.16) / 0.19); P.ell(x, 271, 4 + rr, 1.5, '#a8d8f0'); ctx.globalAlpha = 1; }
+    P.r(x - 4, y, 9, 5 - cr, '#5aae46'); P.r(x - 4, y - 2, 3, 3, '#6cc24a'); P.r(x + 2, y - 2, 3, 3, '#6cc24a');
+    P.p(x - 3, y - 1, '#1a1a1a'); P.p(x + 3, y - 1, '#1a1a1a'); P.r(x - 2, y + 2 - cr, 5, 1, '#2e6a2a');
+    if (k > 0.32 && k < 0.68) {
+      const th = 1.4 + Math.sin((k - 0.32) * Math.PI * 5) * 0.7;
+      P.ell(x, y + 4, 2.4, th, '#f4f0a0');
+      if (k > 0.44 && k < 0.56) P.r(x - 1, y + 2, 3, 1, '#ff7a8a');
+    }
+  }
   function drawAid(c, P) {
     const k = V.aid;
     if (k > 0) {
@@ -623,12 +661,12 @@ const GAGS = (() => {
       }
     }
     if (V.bandaid && HOME.mk && HOME.mk.sp) {
-      const b = V.bandaid, u = Math.min(1, b.t / b.dur), mk = HOME.mk, sp = mk.sp, s = ag();
+      const b = V.bandaid, u = Math.min(1, b.t / b.dur), eu = 1 - Math.pow(1 - u, 2), mk = HOME.mk, sp = mk.sp, s = ag();
       const tx = Math.round(mk.x - 10 * s), ty = Math.round(mk.y + mk.jy + sp.head.y - 2 * s);
-      const bx = Math.round(b.x0 + (tx - b.x0) * u), by = Math.round(b.y0 + (ty - b.y0) * u - Math.sin(u * Math.PI) * 24);
-      const rot = Math.floor(u * 4) & 1;
-      P.r(bx - (rot ? 1 : 3), by - (rot ? 3 : 1), rot ? 2 : 6, rot ? 6 : 2, '#f0c8a0');
-      P.p(bx, by, '#d8a07a');
+      const bx = Math.round(b.x0 + (tx - b.x0) * eu), by = Math.round(b.y0 + (ty - b.y0) * eu - Math.sin(u * Math.PI) * 26);
+      c.save(); c.translate(bx, by); c.rotate(u * Math.PI * 3);
+      P.r(-3, -1, 6, 2, '#f0c8a0'); P.p(0, 0, '#d8a07a');
+      c.restore();
     }
   }
   function drawPlaster(c, P) { if (plaster <= 0 || HOME.room === undefined) return; const mk = HOME.mk, sp = mk.sp; if (!sp || S().sleeping) return; const s = ag(), x = Math.round(mk.x - 10 * s), y = Math.round(mk.y + mk.jy + sp.head.y - 2 * s); c.globalAlpha = Math.min(1, plaster / 0.5); for (let i = -3; i <= 3; i++) { P.p(x + i, y + i, '#f0c8a0'); P.p(x + i + 1, y + i, '#e8b890'); P.p(x + i, y - i, '#f0c8a0'); P.p(x + i + 1, y - i, '#e8b890'); } P.p(x, y, '#d8a07a'); c.globalAlpha = 1; }
@@ -636,7 +674,20 @@ const GAGS = (() => {
     const a = anim.stars; if (!a) return; const e = Math.max(0, Math.min(1, a.t / 0.25, (a.dur - a.t) / 0.8)), cx = 96, cy = 120, ph = ROOMS.phase(), dark = !S().light || ph === 'night';
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (dark ? 0.24 : 0.14) * e; for (const r of [24, 16, 10]) P.circ(cx, cy, r, '#ffd27a'); c.restore();
     c.globalAlpha = (dark ? 0.95 : 0.6) * e;
-    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + t * 0.35, rr = 34 + (i % 3) * 22, x = Math.round(cx + Math.cos(a) * rr * 1.3), y = Math.round(cy - 10 + Math.sin(a) * rr * 0.75); if (y < 4 || y > 226) continue; const tw = (Math.floor(t * 3) + i) % 4 ? 1 : 0; P.p(x, y, '#fff2b0'); if (tw) { P.p(x - 1, y, '#ffd27a'); P.p(x + 1, y, '#ffd27a'); P.p(x, y - 1, '#ffd27a'); P.p(x, y + 1, '#ffd27a'); } }
+    for (let i = 0; i < 18; i++) {
+      const layer = (i % 2) ? 0.35 : 0.22;
+      const a0 = i / 18 * Math.PI * 2 + t * layer, rr = 32 + (i % 3) * 22, x = Math.round(cx + Math.cos(a0) * rr * 1.3), y = Math.round(cy - 10 + Math.sin(a0) * rr * 0.75);
+      if (y < 4 || y > 226) continue;
+      const tw = 0.5 + 0.5 * Math.sin(t * 4.2 + i * 1.3);
+      c.globalAlpha = (dark ? 0.95 : 0.6) * e * (0.45 + 0.55 * tw);
+      P.p(x, y, '#fff2b0');
+      if (tw > 0.65) { P.p(x - 1, y, '#ffd27a'); P.p(x + 1, y, '#ffd27a'); P.p(x, y - 1, '#ffd27a'); P.p(x, y + 1, '#ffd27a'); }
+    }
+    if ((a.t % 2.4) < 0.45) {
+      const su = (a.t % 2.4) / 0.45, sx = Math.round(36 + su * 108), sy = Math.round(44 + su * 28);
+      c.globalAlpha = (1 - su) * 0.8 * e;
+      P.line(sx - 5, sy - 1, sx, sy, '#fff6c8'); P.p(sx, sy, '#ffffff');
+    }
     c.globalAlpha = 1;
   }
 
@@ -823,6 +874,7 @@ const GAGS = (() => {
         for (let i = 0; i < 8; i++) fxs('spark', 18 + rnd(-14, 16), 206 + rnd(-12, 16), { life: 0.8 });
         UI.toast('Вещи высохли и снова чистые! ✨', UI.I('clean'), 'gold', 4200);
         if (HOME.react) HOME.react(18, 210, 'happy');
+        if (HOME.act) HOME.act('freshLaundry');
         line('g_clean', 'happy');
       };
       if (!zzz() && HOME.tripStart) HOME.tripStart('rackCollect', done, true);

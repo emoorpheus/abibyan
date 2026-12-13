@@ -334,9 +334,12 @@ const BATH = (() => {
         P.ell(cx, cy, 4, 2.2, c[0]); P.p(cx - 1, cy - 1, c[1]);
       }
       for (let i = 0; i < 7; i++) {
-        const bx = 142 + i * 5 + Math.round(Math.sin(t * 4.5 + i) * 1), by = 167 - (i & 1) - (isWash ? (Math.floor(t * 3.5 + i) & 1) : 0);
-        P.ell(bx, by, 2.1, 1.4, i % 3 ? '#ffffff' : '#d8f0ff');
+        const rise = isWash ? ((t * 1.8 + i * 0.27) % 1) : 0;
+        const bx = 142 + i * 5 + Math.sin(t * 4.5 + i) * 1.2, by = 167 - (i & 1) - rise * 3.5;
+        ctx.globalAlpha = isWash ? (1 - rise * 0.45) : 1;
+        P.ell(bx, by, 2.1 + rise * 0.5, 1.4 + rise * 0.4, i % 3 ? '#ffffff' : '#d8f0ff');
       }
+      ctx.globalAlpha = 1;
       if (sinkSoak && ln.st === 'washReady' && Math.sin(t * 5) > 0.1) {
         P.p(146, 162, '#ffffff'); P.p(160, 161, '#c8f8ff'); P.p(154, 159, '#fff6a8');
       }

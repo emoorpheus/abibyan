@@ -247,7 +247,7 @@ function startServer() {
       // Balcony: lantern OFF at 13:00 (bright) vs 18:30 (sunset) vs 00:30 (dark)
       await page.evaluate(() => {
         const { HOME, ROOMS, GAME, APP } = window.__game;
-        GAME.S.home.balLight = false;
+        HOME.setRoomLight('balcony', false);
         HOME.goTo('balcony', true);
         ROOMS.setClock(13.0); APP.advance(100);
       });

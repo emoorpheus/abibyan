@@ -503,8 +503,8 @@ const MINI = (() => {
       else if (it.type === 'heart') ctx.drawImage(ART.icon('heart'), x - 6, y - 6);
       else if (it.type === 'bee') {
         ctx.drawImage(ARTG.bee(), x - 8, y - 6);
-        const w = Math.floor(gT * 28) % 2;
-        ctx.globalAlpha = 0.85; P.r(x - 2, y - 8 - w, 3, 2, '#e8f6ff'); P.r(x + 1, y - 8 - w, 3, 2, '#ffffff');
+        const w = Math.sin(gT * 34 + it.ph);
+        ctx.globalAlpha = 0.85; P.r(x - 2, y - 8 - (w > 0 ? 1 : 0), 3, 2, '#e8f6ff'); P.r(x + 1, y - 8 - (w > 0 ? 1 : 0), 3, 2, '#ffffff');
         ctx.globalAlpha = 0.45; P.p(x - Math.round(Math.cos(gT * 3 + it.ph) * 7), y - 2, '#ffd86a'); ctx.globalAlpha = 1;
       }
     }
@@ -952,7 +952,7 @@ const MINI = (() => {
         if (over) { pose = d.win ? 'idle' : 'happy'; if (d.win) o.eyes = 'closed'; }
         if (p.hop > 0 && pose !== 'dizzy') pose = 'catch';
         if (pn && pose !== 'dizzy') o.look = [Math.abs(pn.x - p.x) < 8 ? 0 : Math.sign(pn.x - p.x), -1];
-        const e = FART.sprite('pusya', Object.assign({ pose, f: Math.floor(gT * 2) % 2, tail: Math.floor(gT * 6) % 6, ear: p.face > 0 ? 1 : 0 }, o)), bob = Math.abs(p.vx) > 25 && Math.floor(p.step * 9) % 2 ? -1 : 0;
+        const e = FART.sprite('pusya', Object.assign({ pose, f: Math.sin(gT * 4) > 0 ? 1 : 0, tail: Math.floor(gT * 6) % 6, ear: p.face > 0 ? 1 : 0 }, o)), bob = Math.abs(p.vx) > 25 ? -Math.abs(Math.sin(p.step * 18)) * 1.4 : 0;
         const hopP = p.hop > 0 ? Math.round(Math.sin(p.hop / 0.3 * Math.PI) * p.hopH) : 0; // Round 13b: she hops for the high ones
         ctx.save(); ctx.translate(Math.round(p.x), Math.round(Y + (hopP ? -hopP : bob))); ctx.rotate(spP.rot); ctx.scale(spP.sx, spP.sy); ctx.imageSmoothingEnabled = false;
         ctx.drawImage(e.cv, Math.round(-e.ox), Math.round(-e.oy)); ctx.restore();
@@ -1225,7 +1225,7 @@ const MINI = (() => {
         drawGlow(ctx, 90, 128 + dy, 66, '#fff2c4', 0.18);
         const over = api.over_, d = api.duel || {};
         for (let i = 0; i < B.length; i++) drawTag(ctx, P, i);
-        if (curOn && turn === 'me' && phase === 'pick' && !over) { const c = cell(cur), bl = Math.floor(gT * 4) % 2; ctx.globalAlpha = bl ? 1 : 0.6; P.r(c[0] - 2, c[1] - 2, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] + c[3] + 1, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] - 2, 1, c[3] + 4, '#ffe066'); P.r(c[0] + c[2] + 1, c[1] - 2, 1, c[3] + 4, '#ffe066'); ctx.globalAlpha = 1; }
+        if (curOn && turn === 'me' && phase === 'pick' && !over) { const c = cell(cur); ctx.globalAlpha = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(gT * 8)); P.r(c[0] - 2, c[1] - 2, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] + c[3] + 1, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] - 2, 1, c[3] + 4, '#ffe066'); P.r(c[0] + c[2] + 1, c[1] - 2, 1, c[3] + 4, '#ffe066'); ctx.globalAlpha = 1; }
         // turn marker: a bouncing arrow over whoever plays now
         if (!over && (turn === 'me' || ai.y > matB)) { const me = turn === 'me', ax = me ? 46 : Math.round(ai.x), ay = me ? 214 + dy : Math.round(ai.y) - 30; /* on the board his walk shows the turn — no arrow over the tags */ const by = ay + Math.round(Math.sin(gT * 5) * 1.4); P.r(ax - 3, by, 7, 2, '#3b2433'); P.r(ax - 2, by + 2, 5, 2, '#3b2433'); P.r(ax - 1, by + 4, 3, 2, '#3b2433'); P.r(ax - 2, by, 5, 1, '#ffd23a'); P.r(ax - 1, by + 2, 3, 1, '#ffd23a'); P.p(ax, by + 4, '#ffd23a'); }
         // Абибян at the table, watching the tags

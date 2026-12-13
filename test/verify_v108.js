@@ -447,9 +447,9 @@ out.save(sys.argv[1])
       assert.strictEqual(hRes.toastDelta, 0, 'Lights-ON block must NOT show UI toast');
       assert.strictEqual(hRes.bubVisible, true, 'Lights-ON block must show Zhuchok bubble');
       assert.strictEqual(hRes.hasPools, true);
-      assert.deepStrictEqual(hRes.tblPusya, [6, 8, 10, 12, 15, 18]);
-      assert.deepStrictEqual(hRes.tblMosq, [5, 7, 9, 11, 14, 17]);
-      assert.deepStrictEqual(hRes.tblMonty, [8, 11, 14, 17, 21, 25]);
+      assert.deepStrictEqual(hRes.tblPusya, [3, 4, 5, 6, 8, 9]);
+      assert.deepStrictEqual(hRes.tblMosq, [3, 4, 5, 6, 7, 9]);
+      assert.deepStrictEqual(hRes.tblMonty, [4, 6, 7, 9, 11, 13]);
 
       // Moskit right-side entry check
       const entryX = await page.evaluate(() => {
@@ -480,7 +480,7 @@ out.save(sys.argv[1])
         UI.closeModal();
         return txt;
       });
-      assert(outTxt.includes('6') && outTxt.includes('5') && outTxt.includes('8'), 'Outings modal must display live Lv1 stakes');
+      assert(outTxt.includes('±3 монет') && outTxt.includes('±4 монет') && outTxt.includes('1 еда'), 'Outings modal must display live Lv1 stakes');
 
       // 100% G1 voice lines check
       await page.waitForFunction(() => typeof SPEECH !== 'undefined' && SPEECH.ready === 3, null, { timeout: 15000 });

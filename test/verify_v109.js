@@ -357,37 +357,39 @@ out.save(sys.argv[1])
         const botCx = sp.lanternBot[0] + sp.lanternBot[2] / 2;
         const feedOverlapsTop = sp.feeder[0] < sp.lantern[0] + sp.lantern[2] && sp.feeder[0] + sp.feeder[2] > sp.lantern[0] && sp.feeder[1] < sp.lantern[1] + sp.lantern[3] && sp.feeder[1] + sp.feeder[3] > sp.lantern[1];
 
-        // Tap bottom lantern
+        // Tap bottom lantern (toggles balLightBot independently)
         const ty = Math.min(Math.max(0, document.getElementById('cv').height - 320), 70);
         const bx = sp.lanternBot[0] + sp.lanternBot[2] / 2, by = sp.lanternBot[1] + sp.lanternBot[3] / 2 + ty;
         HOME.down(bx, by); HOME.up(bx, by);
         APP.advance(100);
-        const afterBotTap = GAME.S.home.balLight;
+        const afterBotTap = HOME.balBotOn();
 
-        // Tap top lantern
+        // Tap top lantern (toggles balLight independently)
         const tx = sp.lantern[0] + sp.lantern[2] / 2, ty0 = sp.lantern[1] + sp.lantern[3] / 2 + ty;
         HOME.down(tx, ty0); HOME.up(tx, ty0);
         APP.advance(100);
-        const afterTopTap = GAME.S.home.balLight;
+        const afterTopTap = HOME.balTopOn();
 
+        // Turn both back ON for night check
+        HOME.setRoomLight('balcony', true);
         ROOMS.setClock(0.5);
         APP.advance(120);
         return { topCx, botCx, feedOverlapsTop, afterBotTap, afterTopTap };
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v109_balcony_night_lanterns_on.png') });
       const topOn = await avgLuma(80, 62 + 6, 20, 26);
-      const botOn = await avgLuma(80, 62 + 182, 20, 26);
+      const botOn = await avgLuma(80, 62 + 143, 20, 26);
 
-      await page.evaluate(() => { __game.GAME.S.home.balLight = false; __game.APP.advance(120); });
+      await page.evaluate(() => { __game.HOME.setRoomLight('balcony', false); __game.APP.advance(120); });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v109_balcony_night_lanterns_off.png') });
       const topOff = await avgLuma(80, 62 + 6, 20, 26);
-      const botOff = await avgLuma(80, 62 + 182, 20, 26);
+      const botOff = await avgLuma(80, 62 + 143, 20, 26);
 
       assert.strictEqual(geo.topCx, 90);
       assert.strictEqual(geo.botCx, 90);
       assert.strictEqual(geo.feedOverlapsTop, false, 'Feeder must not overlap top lantern');
-      assert.strictEqual(geo.afterBotTap, false, 'Tapping bottom lantern must toggle balLight OFF');
-      assert.strictEqual(geo.afterTopTap, true, 'Tapping top lantern must toggle balLight ON');
+      assert.strictEqual(geo.afterBotTap, false, 'Tapping bottom lantern must toggle balBotOn OFF');
+      assert.strictEqual(geo.afterTopTap, false, 'Tapping top lantern must toggle balTopOn OFF');
       assert(topOff < topOn - 35, `Top lantern must darken when OFF (${topOff} vs ${topOn})`);
       assert(botOff < botOn - 35, `Bottom lantern must darken when OFF (${botOff} vs ${botOn})`);
       return { topOn, topOff, botOn, botOff };

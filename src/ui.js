@@ -220,7 +220,7 @@ const UI = (() => {
     body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
       c.onclick = (e) => { const s = S(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id]) HOME.goTo(D.room, true); return; }
         if (D.need && !GAME.hasUp(D.need)) { AUDIO.play('nope'); toast('Сначала купи телевизор', I('lock')); return; }
-        if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); HOME.goTo(D.room, true); HOME.celebrate(); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); }; });
+        if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); }; });
   }
   function bindUps(body) {
     body.querySelectorAll('[data-up]').forEach((c) => c.onclick = (e) => { const k = c.dataset.up, U = DATA.UPGRADES[k]; HOME.goTo(U.room, true); if (!e.target.closest('[data-buy]')) { click(); return; }
@@ -262,7 +262,7 @@ const UI = (() => {
         body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
           c.onclick = (e) => { const b = e.target.closest('[data-buy]'); if (!b) { click(); if (D.room) HOME.goTo(D.room, true); return; }
             if (s.owned[id]) { if (GAME.placed(id) && (D.fixed || D.kind !== 'item')) return; GAME.place(id); AUDIO.play('pop'); }
-            else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room) HOME.goTo(D.room, true); HOME.celebrate(); } else { AUDIO.play('nope'); return; }
+            else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); } else { AUDIO.play('nope'); return; }
             rerender(); justPop(`.card[data-id="${id}"]`); refresh(); }; });
       }
     });
@@ -532,7 +532,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 109 · Фикс Жучка, крутилка, мягкий свет, фонари балкона и анимации</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 110 · Раздельный свет на балконе, баланс вылазок и новые анимации</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');

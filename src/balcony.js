@@ -14,7 +14,7 @@ const BALCONY = (() => {
     const cy = TREE_Y[s];
     return [[20, cy + 6], [27, cy + 12], [14, cy + 10], [22, cy + 18], [31, cy + 20]];
   }
-  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [110, 36], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN_TOP = [80, 0], LANTERN_BOT = [80, 178]; // Round 7 #5: the sill basket + table lamp are gone; v109: dual centered lanterns above & below window
+  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [110, 36], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN_TOP = [80, 0], LANTERN_BOT = [80, 139]; // Round 7 #5: the sill basket + table lamp are gone; v110: bottom lantern raised right below windowsill
   const PCS = { old: { at: [124, 132], scr: [132, 137, 26, 19] }, laptop: { at: [128, 148], scr: [134, 150, 26, 16] }, tower: { at: [116, 130], scr: [137, 132, 38, 22] } };
   const pcLvl = (it) => (PCS[it.pc] ? it.pc : null); // Round 6 E: null = no computer yet (an empty desk)
   // ---------- sprites ----------
@@ -408,23 +408,24 @@ const BALCONY = (() => {
     } else if (it.whitebox && Math.sin(t * 1.6) > 0.93) {
       P.p(WHITEBOX[0] + 7, WHITEBOX[1] + 5, '#ffffff');
     }
-    // Vintage balcony lantern sconce + smooth v105 warm light (strict zero ghost glow when OFF)
-    const lanOn = st.balLantern !== false;
-    const lanDy = st.balLanternPop > 0 ? Math.round(Math.sin((st.balLanternPop / 0.35) * Math.PI)) : 0;
+    // Vintage balcony lanterns: independent top & bottom split lighting (like Zal)
+    const topOn = st.balTop !== undefined ? !!st.balTop : st.balLantern !== false;
+    const botOn = st.balBot !== undefined ? !!st.balBot : topOn;
+    const topDy = (st.balTopPop || st.balLanternPop || 0) > 0 ? Math.round(Math.sin(((st.balTopPop || st.balLanternPop) / 0.35) * Math.PI)) : 0;
+    const botDy = (st.balBotPop || st.balLanternPop || 0) > 0 ? Math.round(Math.sin(((st.balBotPop || st.balLanternPop) / 0.35) * Math.PI)) : 0;
     const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
-    const lanSpr = spr('lantern', lanOn ? 1 : 0);
-    R.sprAt(ctx, lanSpr, LANTERN_TOP[0], LANTERN_TOP[1] + lanDy);
-    R.sprAt(ctx, lanSpr, LANTERN_BOT[0], LANTERN_BOT[1] + lanDy);
-    if (lanOn) {
-      const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
-      if (ss.dark > 0.15) {
+    R.sprAt(ctx, spr('lantern', topOn ? 1 : 0), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
+    R.sprAt(ctx, spr('lantern', botOn ? 1 : 0), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
+    const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
+    if (ss.dark > 0.15) {
+      if (topOn && botOn) {
         const k = Math.min(1, ss.dark);
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + lanDy, 44, 34, '#ffe49c', (0.14 + 0.22 * k) * flk, { core: 0.45, coreCol: '#fff4c8' });
-        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + lanDy, 48, 36, '#ffe49c', (0.14 + 0.24 * k) * flk, { core: 0.45, coreCol: '#fff4c8', bounce: [90, 246, 86, 28, (0.07 + 0.15 * k) * flk, '#ffd278'] });
-      } else {
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + lanDy, 16, 12, '#ffe49c', 0.07 * flk);
-        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + lanDy, 16, 12, '#ffe49c', 0.07 * flk);
+        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 44, 34, '#ffe49c', (0.14 + 0.22 * k) * flk, { core: 0.45, coreCol: '#fff4c8' });
+        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 48, 36, '#ffe49c', (0.14 + 0.24 * k) * flk, { core: 0.45, coreCol: '#fff4c8', bounce: [90, 246, 88, 28, (0.07 + 0.15 * k) * flk, '#ffd278'] });
       }
+    } else {
+      if (topOn) R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 16, 12, '#ffe49c', 0.07 * flk);
+      if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 16, 12, '#ffe49c', 0.07 * flk);
     }
     const sub = R.subPhase ? R.subPhase() : ph;
     if (sub === 'sunset' || sub === 'morning') {
@@ -434,11 +435,19 @@ const BALCONY = (() => {
     }
   }
   function night(ctx, P, H, t, st, curH = RH) {
-    // Called ONLY when balcony lantern is OFF in evening ('dim') or night ('dark').
-    // Req #4: OFF lantern stays darkened under multiply pass (do NOT re-draw over darkness).
-    // Req #5: Rich cool/ambient glow from PC monitor / laptop / tower onto desk, wall, and floor.
-    // Req #9: Subtle silvery-blue moonlight ONLY at night when balcony middle sash is open.
+    // Called when either or both balcony lanterns are OFF in evening ('dim') or night ('dark').
+    // Split dual lighting (like Zal): active single lantern glows localized area; OFF lantern stays dark with 0 ghost glow.
     const it = H.items || {}, lvl = pcLvl(it), g = (st && st.g) || {}, wb = (g.win && g.win.balcony) || 0, ph = R.phase();
+    const topOn = st && st.balTop !== undefined ? !!st.balTop : !!(st && st.balLantern);
+    const botOn = st && st.balBot !== undefined ? !!st.balBot : !!(st && st.balLantern);
+    const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
+    if (topOn && !botOn) {
+      R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 56, 44, '#ffe49c', 0.36 * flk, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 68, 66, 44, 0.16 * flk, '#ffd88a'] });
+    } else if (botOn && !topOn) {
+      R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 60, 48, '#ffe49c', 0.36 * flk, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 246, 84, 28, 0.22 * flk, '#ffd278'] });
+    }
     if (ph === 'night' && !st.dim && wb > 0.05) {
       R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
       R.pool(ctx, 90, FLOOR + 14, 52, 16, '#9ec2f8', 0.10 * wb);
@@ -540,7 +549,7 @@ const BALCONY = (() => {
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
     return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
-      lantern: [74, 0, 32, 38], lanternBot: [74, 174, 32, 40],
+      lantern: [74, 0, 32, 38], lanternBot: [74, 137, 32, 38],
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0] - 2, FEED[1] - 2, 22, 30], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }

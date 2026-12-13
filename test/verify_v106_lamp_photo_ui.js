@@ -95,7 +95,7 @@ function startServer() {
         };
         const warmBulb = () => {
           let warm = 0;
-          for (const d of [oc.getImageData(84, 13 + ty, 12, 12).data, oc.getImageData(84, 191 + ty, 12, 12).data]) {
+          for (const d of [oc.getImageData(84, 13 + ty, 12, 12).data, oc.getImageData(84, 152 + ty, 12, 12).data]) {
             for (let i = 0; i < d.length; i += 4) {
               if (d[i] > 210 && d[i + 1] > 180 && d[i] - d[i + 2] > 24) warm++;
             }

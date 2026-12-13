@@ -659,28 +659,30 @@ const ZAL = (() => {
       R.pool(ctx, cx + 6, cy + 1, 15, 12, '#ffcf6a', 0.18 + Math.sin(t * 8) * 0.025);
     }
     if (it.commode_clock) {
-      const d = new Date(), cp = commodePos(lvl), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
+      const cp = commodePos(lvl), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
       P.r(lx, ly, 5, 3, '#0a0c10');
       if (g.commodeClock > 0) {
-        for (let k = 0; k < 3; k++) { const h = 1 + ((Math.floor(t * 10 + k * 2) % 3)); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
+        for (let k = 0; k < 3; k++) { const h = Math.max(1, Math.min(3, Math.round(2 + Math.sin(t * 9 + k * 1.6)))); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
       } else {
-        for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+        for (let k = 0; k < 3; k++) { const a = k === 1 ? (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.1))) : 0.85; ctx.globalAlpha = a; P.p(lx + k * 2, ly + 1, c); }
+        ctx.globalAlpha = 1;
       }
-      // animated koi fish swimming arc inside the bowl/box
       const kx = Math.round(cp.clock[0] + 5 + Math.sin(t * 1.9) * 2.5), ky = Math.round(cp.clock[1] + 11 + Math.cos(t * 3.8) * 0.8);
       P.p(kx, ky, '#ff7a3a'); P.p(kx + (Math.cos(t * 1.9) > 0 ? -1 : 1), ky, '#ffd2a0');
     }
-    if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.86) {
-      const [jx, jy] = commodePos(lvl).jewel;
-      P.p(jx + 7 + (Math.floor(t * 1.5) % 3), jy + 12, '#ffffff');
+    if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.72) {
+      const [jx, jy] = commodePos(lvl).jewel, spk = Math.round(1 + Math.sin(t * 6));
+      ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4);
+      P.p(jx + 7 + spk, jy + 12, '#ffffff');
+      ctx.globalAlpha = 1;
     }
     if (it.commode_fan) {
       const [fx, fy] = commodePos(lvl).fan;
       if (g.commodeFan > 0) {
         const fw = Math.round(Math.sin(t * 18) * 1.5);
         ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
-      } else if (Math.sin(t * 2.3) > 0.88) {
-        P.p(fx + 3 + (Math.floor(t * 3) % 6), fy + 4, '#fff8e8');
+      } else if (Math.sin(t * 2.3) > 0.78) {
+        P.p(fx + 3 + Math.round(2.5 + Math.sin(t * 5) * 2.5), fy + 4, '#fff8e8');
       }
     }
     if (it.dreamcatcher) {
