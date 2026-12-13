@@ -730,7 +730,7 @@ const HOME = (() => {
       if (Math.hypot(tx - mk.x, ty - mk.y) < 3) { if (then) then(); return true; } mk.act = null;
       trip = { kind: 'walk', D: TRIPS.walk, ph: 'go', t: 0, i: 0, mx: mk.x, my: mk.y, path: pts, dir: Math.sign(pts[0][0] - mk.x) || 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: mk.y, fxT: 0.15, sndT: 0, left: false }; trip.then = then || null;
     }
-    if (!quiet) fx.spawn('ring', tx, ty + 1, { r0: 2, r1: 8, life: 0.35 }); return true;
+    if (!quiet) { mk.nextIdle = Math.max(mk.nextIdle, rnd(5.0, 8.5)); fx.spawn('ring', tx, ty + 1, { r0: 2, r1: 8, life: 0.35 }); } return true;
   }
   // Round 14 («Живёт сам»): he goes to another room by himself — walks out at the side towards it, the view slides after him (like a swipe),
   // he walks in from the other edge to (x, y), then(). A tap on the way (stopTravel) keeps him in the room he is in.

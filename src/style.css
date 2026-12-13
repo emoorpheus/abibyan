@@ -401,7 +401,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #ui.ingame #topcap{height:max(calc(env(safe-area-inset-top,0px) + 6px),68px);background:linear-gradient(180deg,rgba(24,42,76,.5) 0%,rgba(24,42,76,.22) 64%,rgba(24,42,76,0) 100%)}
 
 /* Compact 2-row iPhone 17 cozy cream/warm-brown pixel HUD (~76px total, zero black outlines!) */
-.mode-stretch #hud{top:max(calc(env(safe-area-inset-top,0px) + 2px),64px)!important;left:max(7px,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(7px,calc(env(safe-area-inset-right,0px) + 5px))!important;bottom:auto!important;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;align-items:center;gap:4px 4px}
+.mode-stretch #hud{top:max(calc(env(safe-area-inset-top,0px) + 18px),80px)!important;left:max(7px,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(7px,calc(env(safe-area-inset-right,0px) + 5px))!important;bottom:auto!important;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;align-items:center;gap:4px 4px}
 .mode-stretch #h-di{grid-row:1;grid-column:1 / 3;justify-self:start;position:static;transform:none;height:36px;padding:0;background:none;border:none;box-shadow:none;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .mode-stretch #h-di .lvl{width:32px;height:32px;padding:0;font-size:13px;color:var(--ink)!important}
 .mode-stretch #h-di .lvl img{width:32px;height:32px}
@@ -434,8 +434,8 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #bar .carousel .arr{width:12u;height:17u;border-width:1px}
 .mode-stretch #ui #bar .flabel{bottom:22.5u;font-size:5.8u}
 
-/* Sleek cozy mini-game HUD (clears Dynamic Island >= 64px) */
-.mode-stretch #ghud{top:max(calc(env(safe-area-inset-top,0px) + 2px),64px)!important;left:max(2u,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(2u,calc(env(safe-area-inset-right,0px) + 5px))!important;gap:5px}
+/* Sleek cozy mini-game HUD (clears Dynamic Island blur >= 80px) */
+.mode-stretch #ghud{top:max(calc(env(safe-area-inset-top,0px) + 18px),80px)!important;left:max(2u,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(2u,calc(env(safe-area-inset-right,0px) + 5px))!important;gap:5px}
 .mode-stretch #ghud .ibtn{width:38px;height:34px;border-width:1px;background:var(--yel);border-color:var(--yelB);box-shadow:inset 0 1px 0 var(--yelH),inset 0 -2px 0 var(--yelD),0 1px 0 rgba(74,49,58,.22)}
 .mode-stretch #ghud .ibtn img{width:20px;height:20px}
 .mode-stretch #ghud .pill{height:30px;font-size:13px;line-height:1;padding:0 8px;border-width:1px;background:rgba(255,247,234,.92);color:var(--ink);border-color:var(--bdr)}
@@ -443,9 +443,9 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #ghud .prog{height:12px;border-width:1px;padding:2px}
 .mode-stretch .gbtns{bottom:max(calc(env(safe-area-inset-bottom,0px) + 4px),38px)!important}
 .mode-stretch #sheet{padding-bottom:max(env(safe-area-inset-bottom,0px),14px)!important}
-.mode-stretch #toasts,.mode-stretch #roomt{top:max(64u,calc(env(safe-area-inset-top,0px) + 84px),144px)!important}
-.mode-stretch #tut{top:max(64u,calc(env(safe-area-inset-top,0px) + 84px),144px)!important}
-.mode-stretch #ui.tutting #toasts,.mode-stretch #ui.tutting #roomt{top:calc(max(64u,calc(env(safe-area-inset-top,0px) + 84px),144px) + 3u + var(--tuth,0px))!important}
+.mode-stretch #toasts,.mode-stretch #roomt{top:max(71u,calc(env(safe-area-inset-top,0px) + 100px),160px)!important}
+.mode-stretch #tut{top:max(71u,calc(env(safe-area-inset-top,0px) + 100px),160px)!important}
+.mode-stretch #ui.tutting #toasts,.mode-stretch #ui.tutting #roomt{top:calc(max(71u,calc(env(safe-area-inset-top,0px) + 100px),160px) + 3u + var(--tuth,0px))!important}
 .mode-stretch #blow{top:max(calc(4px + env(safe-area-inset-top,0px)),66px)}
 .is-desktop #topcap{display:none!important}
 .mode-stretch .mbox{max-height:min(330u,calc(var(--vh,100vh) - 10u - max(env(safe-area-inset-top,0px),62px) - max(env(safe-area-inset-bottom,0px),34px)))}

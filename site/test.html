@@ -371,7 +371,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #topcap{display:block;position:fixed;top:0;left:0;right:0;height:max(calc(env(safe-area-inset-top,0px) + 6px),68px);background:var(--hud-scrim,linear-gradient(180deg,rgba(56,36,24,.45) 0%,rgba(56,36,24,.22) 55%,rgba(56,36,24,0) 100%));border-bottom:none;box-shadow:none;pointer-events:none!important}
 .mode-stretch #ui.sheeting #topcap,.mode-stretch #ui.gifting #topcap,.mode-stretch #ui.bday #topcap{height:max(calc(env(safe-area-inset-top,0px) + 6px),68px);background:var(--hud-scrim-tight,linear-gradient(180deg,rgba(42,28,36,.68) 0%,rgba(42,28,36,.32) 66%,rgba(42,28,36,0) 100%))}
 .mode-stretch #ui.ingame #topcap{height:max(calc(env(safe-area-inset-top,0px) + 6px),68px);background:linear-gradient(180deg,rgba(24,42,76,.5) 0%,rgba(24,42,76,.22) 64%,rgba(24,42,76,0) 100%)}
-.mode-stretch #hud{top:max(calc(env(safe-area-inset-top,0px) + 2px),64px)!important;left:max(7px,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(7px,calc(env(safe-area-inset-right,0px) + 5px))!important;bottom:auto!important;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;align-items:center;gap:4px 4px}
+.mode-stretch #hud{top:max(calc(env(safe-area-inset-top,0px) + 18px),80px)!important;left:max(7px,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(7px,calc(env(safe-area-inset-right,0px) + 5px))!important;bottom:auto!important;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;align-items:center;gap:4px 4px}
 .mode-stretch #h-di{grid-row:1;grid-column:1 / 3;justify-self:start;position:static;transform:none;height:36px;padding:0;background:none;border:none;box-shadow:none;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .mode-stretch #h-di .lvl{width:32px;height:32px;padding:0;font-size:13px;color:var(--ink)!important}
 .mode-stretch #h-di .lvl img{width:32px;height:32px}
@@ -401,7 +401,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #bar .carousel .slot img{width:calc(var(--u)*18);height:calc(var(--u)*18)}
 .mode-stretch #bar .carousel .arr{width:calc(var(--u)*12);height:calc(var(--u)*17);border-width:1px}
 .mode-stretch #ui #bar .flabel{bottom:calc(var(--u)*22.5);font-size:calc(var(--u)*5.8)}
-.mode-stretch #ghud{top:max(calc(env(safe-area-inset-top,0px) + 2px),64px)!important;left:max(calc(var(--u)*2),calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(calc(var(--u)*2),calc(env(safe-area-inset-right,0px) + 5px))!important;gap:5px}
+.mode-stretch #ghud{top:max(calc(env(safe-area-inset-top,0px) + 18px),80px)!important;left:max(calc(var(--u)*2),calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(calc(var(--u)*2),calc(env(safe-area-inset-right,0px) + 5px))!important;gap:5px}
 .mode-stretch #ghud .ibtn{width:38px;height:34px;border-width:1px;background:var(--yel);border-color:var(--yelB);box-shadow:inset 0 1px 0 var(--yelH),inset 0 -2px 0 var(--yelD),0 1px 0 rgba(74,49,58,.22)}
 .mode-stretch #ghud .ibtn img{width:20px;height:20px}
 .mode-stretch #ghud .pill{height:30px;font-size:13px;line-height:1;padding:0 8px;border-width:1px;background:rgba(255,247,234,.92);color:var(--ink);border-color:var(--bdr)}
@@ -409,9 +409,9 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #ghud .prog{height:12px;border-width:1px;padding:2px}
 .mode-stretch .gbtns{bottom:max(calc(env(safe-area-inset-bottom,0px) + 4px),38px)!important}
 .mode-stretch #sheet{padding-bottom:max(env(safe-area-inset-bottom,0px),14px)!important}
-.mode-stretch #toasts,.mode-stretch #roomt{top:max(calc(var(--u)*64),calc(env(safe-area-inset-top,0px) + 84px),144px)!important}
-.mode-stretch #tut{top:max(calc(var(--u)*64),calc(env(safe-area-inset-top,0px) + 84px),144px)!important}
-.mode-stretch #ui.tutting #toasts,.mode-stretch #ui.tutting #roomt{top:calc(max(calc(var(--u)*64),calc(env(safe-area-inset-top,0px) + 84px),144px) + calc(var(--u)*3) + var(--tuth,0px))!important}
+.mode-stretch #toasts,.mode-stretch #roomt{top:max(calc(var(--u)*71),calc(env(safe-area-inset-top,0px) + 100px),160px)!important}
+.mode-stretch #tut{top:max(calc(var(--u)*71),calc(env(safe-area-inset-top,0px) + 100px),160px)!important}
+.mode-stretch #ui.tutting #toasts,.mode-stretch #ui.tutting #roomt{top:calc(max(calc(var(--u)*71),calc(env(safe-area-inset-top,0px) + 100px),160px) + calc(var(--u)*3) + var(--tuth,0px))!important}
 .mode-stretch #blow{top:max(calc(4px + env(safe-area-inset-top,0px)),66px)}
 .is-desktop #topcap{display:none!important}
 .mode-stretch .mbox{max-height:min(calc(var(--u)*330),calc(var(--vh,100vh) - calc(var(--u)*10) - max(env(safe-area-inset-top,0px),62px) - max(env(safe-area-inset-bottom,0px),34px)))}
@@ -509,7 +509,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_38a0a15399';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_ddc7b2bcdc';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_fresh1", "coins": 100000, "top": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -4489,9 +4489,9 @@ chat: [
 [['f', 'Жу-жу! Пойдём на вылазку?'], ['a', 'Ешть шекретное дело!'], ['f', 'Жу! Пуся уснула на кухне!', 'happy'], ['a', 'Пушя шпит, а в холодильнике вкушняшки!'], ['f', 'Жу-хи-хи! Я на стрёме!', 'happy'], ['a', 'Я в деле, ты на шухере!']],
 [['f', 'Жу-жу! А если Пуся проснётся?'], ['a', 'Ешли что!'], ['f', 'Жу! Скажем, искали салфетки!', 'happy'], ['a', 'Мы прошто мимо проходили!'], ['f', 'Жу-хи-хи! Отличный план!', 'happy'], ['a', 'Тшш, это наш шекрет!']],
 [['f', 'Жу-жу! А ты меня не выдашь?'], ['a', 'Тшш, это шекрет!'], ['f', 'Жу! И я тебя не выдам!', 'happy'], ['a', 'Ты лучший помощник!'], ['f', 'Жу-хи-хи! Друзья навек!', 'happy'], ['a', 'Ты мой друг!']],
-[['f', 'Жучок на крючке скучает…'], ['a', 'Пойдем поиграем!'], ['f', 'Жу! Во что поиграем?', 'happy'], ['a', 'Во что поиграем?'], ['f', 'В прятки! Я спрячусь в замочную скважину!', 'happy'], ['a', 'Нечештно!']],
+[['f', 'Жучок на крючке скучает…'], ['a', 'Пойдём поиграем!'], ['f', 'Жу! Во что поиграем?', 'happy'], ['a', 'Во что поиграем?'], ['f', 'В прятки! Я спрячусь в замочную скважину!', 'happy'], ['a', 'Нечештно!']],
 [['f', 'Жу! Ты меня уважаешь?'], ['a', 'Ты крашавчик, Жучок!'], ['f', 'Жу-жу! А ты?'], ['a', 'Крашавчик!'], ['f', 'Жу-хи-хи! Два красавчика!', 'happy'], ['a', 'Ха-ха-ха!']],
-[['f', 'Жу-жу! Смотри, как блестят ключики!'], ['a', 'Крашота!'], ['f', 'Жу! А мы с тобой ещё красивее!', 'happy'], ['a', 'Причешка огонь!']],
+[['f', 'Жу-жу! Смотри, как блестят ключики!'], ['a', 'Крашота!'], ['f', 'Жу! А мы с тобой ещё красивее!', 'happy'], ['a', 'Причёшка огонь!']],
 [['f', 'Жу-жу! Я заглянул в холодильник, а там мышка!'], ['a', 'Тшш, это Пушина мышка, не пугай её!'], ['f', 'Жу-хи-хи! Она даже не пискнула!', 'happy']],
 [['a', 'Жучок, шмотри — клюк-клюк, я птичка!'], ['f', 'Жу-у-у! Полетели вместе, у меня крылышки есть!'], ['a', 'А я без крыльев умею! Клюк-клюк!', 'happy']],
 [['f', 'Жу-жу! Новый пылесос такой тихий — подкрадывается!'], ['a', 'Зато полы блештят!'], ['f', 'Жу! Я всё равно держусь повыше на крючке!', 'happy']],
@@ -8435,7 +8435,7 @@ const w = modal(`<h2>Настройки</h2>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 97 · Классическая графика и озвучка G1</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 98 · Классическая графика и озвучка G1</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -12594,7 +12594,7 @@ else {
 if (Math.hypot(tx - mk.x, ty - mk.y) < 3) { if (then) then(); return true; } mk.act = null;
 trip = { kind: 'walk', D: TRIPS.walk, ph: 'go', t: 0, i: 0, mx: mk.x, my: mk.y, path: pts, dir: Math.sign(pts[0][0] - mk.x) || 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: mk.y, fxT: 0.15, sndT: 0, left: false }; trip.then = then || null;
 }
-if (!quiet) fx.spawn('ring', tx, ty + 1, { r0: 2, r1: 8, life: 0.35 }); return true;
+if (!quiet) { mk.nextIdle = Math.max(mk.nextIdle, rnd(5.0, 8.5)); fx.spawn('ring', tx, ty + 1, { r0: 2, r1: 8, life: 0.35 }); } return true;
 }
 const clampW = (x, y) => [Math.max(WALK.x0, Math.min(WALK.x1, x)), Math.max(WALK.y0, Math.min(maxWalkY(), y))];
 function walkTrip(x0, y0, path, then) { trip = { kind: 'walk', D: TRIPS.walk, ph: 'go', t: 0, i: 0, mx: x0, my: y0, path, dir: Math.sign(path[0][0] - x0) || 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: y0, fxT: 0.15, sndT: 0, left: false, travel: true }; trip.then = then || null; }

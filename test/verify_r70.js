@@ -136,7 +136,7 @@ function startServer() {
         set: box('#h-set'),
       };
     });
-    assert(r.hud.t >= 62 && r.hud.t <= 68, 'HUD must sit near DI at 62..68px, got ' + r.hud.t);
+    assert(r.hud.t >= 76 && r.hud.t <= 84, 'HUD must sit below DI blur at 76..84px, got ' + r.hud.t);
     assert(r.phone.w >= 36 && r.grow.w >= 36 && r.set.w >= 36, 'Compact HUD buttons must stay comfortable (>=36px), got ' + r.phone.w);
     assert(r.phoneImg.w >= 22 && r.statImg.w >= 18, 'Icons inside compact HUD buttons/stats must stay crisp (>=22px / >=18px)');
     assert(r.stat.w >= 32 && r.lvl.w >= 30 && r.xp.w >= 40 && r.coins.h >= 28, 'Compact stats/lvl/xp/coins must stay readable');
@@ -234,7 +234,7 @@ function startServer() {
       pauseW: Math.round(document.getElementById('g-pause').getBoundingClientRect().width),
     }));
     assert.strictEqual(gm.hudDisp, 'none');
-    assert(gm.ghTop >= 62 && gm.ghTop <= 68 && gm.pauseW >= 38);
+    assert(gm.ghTop >= 76 && gm.ghTop <= 84 && gm.pauseW >= 38);
     await page.screenshot({ path: path.join(SHOTS_DIR, 'r70_live_catch.png') });
     await page.evaluate(() => window.__game.MINI.home());
 
