@@ -18,7 +18,7 @@ const FRIENDS = (() => {
   let timers = []; const later = (d, fn, keep) => timers.push({ at: t + d, fn, room: HOME.room, keep: !!keep });
   let t = 0, scene = null, checkT = 5, lastRoom = null, greetT = 15, drawn = [], bub = null, kitC = null;
   const F = {};
-  for (const id of IDS) { const h = HOMES[id]; F[id] = { id, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, pose: null, poseUntil: 0, talkUntil: 0, blinkT: rnd(2, 5), idleT: rnd(5, 10), until: 0, lastChat: -1, jy: 0, vy: 0, bob: 0, look: null, lookUntil: 0, headY: h.y - 40, since: 0 }; }
+  for (const id of IDS) { const h = HOMES[id]; F[id] = { id, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, pose: null, poseUntil: 0, talkUntil: 0, blinkT: rnd(2, 5), idleT: rnd(5, 10), until: 0, lastChat: -1, jy: 0, vy: 0, bob: 0, look: null, lookUntil: 0, headY: h.y - 40, since: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0 }; }
   // pillows LIE on the bed (user: «положить на кровать и сделать меньше»): carrot on the blanket, pepper on top of her,
   // both with their heads toward the headboard; native art size (k 1 ≈ the baby's height). x/y = sprite anchor (bottom).
   const PK = 1, PIL = {
@@ -75,7 +75,30 @@ const FRIENDS = (() => {
   const behindTable = () => IDS.some((id) => { const f = F[id]; return f.room === 'kitchen' && !f.onFur && f.y < 252 && f.x >= 106 && f.x <= 178; });
   function anchor(f) { if (f.mode === 'party') { const v = pslot(f, f.room); return [v[0], v[1]]; } if (f.mode === 'visit' || f.mode === 'leave') { const v = vspot(f, f.room); return [v[0], v[1]]; } const h = HOMES[f.id]; return [h.x, h.y]; }
   function goHome(f) { const h = HOMES[f.id]; Object.assign(f, { onFur: false, plate: false, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, jy: 0, vy: 0 }); }
-  function hop(f, v) { if (f.jy >= 0 && !FLY[f.id]) f.vy = -v; }
+  function stepFriendSpring(f, tx, ty, tr, dt) {
+    let rem = Math.min(0.1, dt);
+    const kS = 240, cS = 18, kR = 200, cR = 16;
+    while (rem > 1e-5) {
+      const h = Math.min(1 / 60, rem);
+      rem -= h;
+      f.vsx += ((tx - f.sx) * kS - f.vsx * cS) * h;
+      f.vsy += ((ty - f.sy) * kS - f.vsy * cS) * h;
+      f.vrot += ((tr - f.rot) * kR - f.vrot * cR) * h;
+      f.sx = Math.max(0.82, Math.min(1.22, f.sx + f.vsx * h));
+      f.sy = Math.max(0.80, Math.min(1.22, f.sy + f.vsy * h));
+      f.rot = Math.max(-0.16, Math.min(0.16, f.rot + f.vrot * h));
+    }
+    if (Math.abs(tx - f.sx) < 0.002 && Math.abs(f.vsx) < 0.01) { f.sx = tx; f.vsx = 0; }
+    if (Math.abs(ty - f.sy) < 0.002 && Math.abs(f.vsy) < 0.01) { f.sy = ty; f.vsy = 0; }
+    if (Math.abs(tr - f.rot) < 0.002 && Math.abs(f.vrot) < 0.01) { f.rot = tr; f.vrot = 0; }
+  }
+  function squishF(f, sx, sy, rot = 0) {
+    if (!f) return;
+    f.sx = Math.max(0.82, Math.min(1.22, sx));
+    f.sy = Math.max(0.80, Math.min(1.22, sy));
+    if (rot) f.rot = Math.max(-0.16, Math.min(0.16, rot));
+  }
+  function hop(f, v) { if (f.jy >= 0 && !FLY[f.id]) { f.vy = -v; squishF(f, 0.89, 1.13); } }
   const visitorId = () => IDS.find((id) => F[id].mode === 'visit' || F[id].mode === 'leave') || null;
 
   // ---------- speech ----------
@@ -90,7 +113,7 @@ const FRIENDS = (() => {
     const p = speakerPos(who);
     if (!p) return 0;
     const cd = AUDIO.chat(kind || (F[who] ? FD[who].voice : who), text) || 0, dur = Math.max(cd, Math.max(2.4, 0.9 + text.length * 0.05));
-    if (F[who]) F[who].talkUntil = t + Math.max(0.35, cd);
+    if (F[who]) { F[who].talkUntil = t + Math.max(0.35, cd); squishF(F[who], 1.06, 0.95); }
     UI.hideBubble(); bub = { who }; UI.fbubble(text, p.x, p.y, (dur + 1.2) * 1000);
     return dur;
   }
@@ -808,8 +831,32 @@ const FRIENDS = (() => {
     if (f.ride) { const q = ridePos(); f.x = q[0]; f.y = q[1]; f.room = HOME.room; f.jy = 0; f.vy = 0; } // Round 15b #3: Жучок on Абибян's shoulder
     if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
     if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; } // Round 12 #2: a little clink when he clips back on
-    if (f.path) { const p = f.path; p.t += dt; const k = Math.min(1, p.t / p.dur); f.x = p.x0 + (p.x1 - p.x0) * k; f.y = p.y0 + (p.y1 - p.y0) * k - p.arc * 4 * k * (1 - k); f.bob = (!FLY[f.id] && !p.arc && Math.floor(p.t * 8) % 2) ? -1 : 0; if (k >= 1) { f.path = null; f.bob = 0; if (p.then) p.then(); } }
-    if (f.jy < 0 || f.vy) { f.vy += 700 * dt; f.jy += f.vy * dt; if (f.jy >= 0) { f.jy = 0; f.vy = 0; } }
+    if (f.path) {
+      const p = f.path; p.t += dt;
+      const k = Math.min(1, p.t / p.dur), ke = k * k * (3 - 2 * k);
+      f.x = p.x0 + (p.x1 - p.x0) * ke;
+      f.y = p.y0 + (p.y1 - p.y0) * ke - p.arc * 4 * k * (1 - k);
+      f.bob = (!FLY[f.id] && !p.arc) ? -Math.abs(Math.sin(p.t * 11)) * 2.0 : 0;
+      if (k >= 1) { f.path = null; f.bob = 0; squishF(f, 1.05, 0.96); if (p.then) p.then(); }
+    }
+    if (f.jy < 0 || f.vy) {
+      const wasAir = f.jy < 0, prevVy = f.vy;
+      f.vy += 700 * dt; f.jy += f.vy * dt;
+      if (f.jy >= 0) { f.jy = 0; f.vy = 0; if (wasAir && prevVy > 60) squishF(f, 1.15, 0.86); }
+    }
+    let tx = 1, ty = 1, tr = 0;
+    if (f.path && !FLY[f.id]) {
+      tr = Math.sin(f.path.t * 11) * 0.05;
+    } else if (hanging(f)) {
+      tr = Math.sin(t * 1.6 + 0.6) * 0.065;
+    } else if (FLY[f.id]) {
+      tr = Math.cos(t * 1.9) * 0.055;
+    } else if (f.id === 'pusya' || f.id === 'monty') {
+      const br = Math.sin(t * (f.nap ? 1.5 : 2.0) + (f.id === 'monty' ? 1.1 : 0));
+      const amp = f.nap ? 0.036 : 0.025;
+      tx = 1 + br * amp; ty = 1 - br * amp;
+    }
+    stepFriendSpring(f, tx, ty, tr, dt);
     f.blinkT -= dt; if (f.blinkT < -0.13) f.blinkT = rnd(2.5, 5.5);
     if (!scene || scene.id !== f.id) { f.idleT -= dt; if (f.idleT <= 0 && !f.path && t > f.poseUntil) { f.idleT = rnd(6, 12); const P = { pusya: ['wash', 'happy', 'idle'], monty: ['think', 'happy', 'idle'], mosq: ['happy', 'idle'], zhuk: ['happy', 'idle', 'idle'] }[f.id] || ['idle']; f.pose = pick(P); f.poseUntil = t + rnd(1.4, 2.4); if (f.id !== 'monty' && Math.random() < 0.5) { f.look = [pick([-1, 0, 1]), pick([-1, 0, 0])]; f.lookUntil = t + 2; } } }
     if (f.mode === 'home' && !f.path && (!scene || scene.id !== f.id) && !party && !f.onFur && !f.ride && f.room === HOMES[f.id].room) {
@@ -885,11 +932,37 @@ const FRIENDS = (() => {
     return o;
   }
   function drawFriend(c, P, f) {
-    const e = FART.sprite(f.id, opts(f)); let y = f.y + f.jy + f.bob;
-    if (hanging(f)) { const hk = HOOK[f.id], sw = Math.round(Math.sin(t * 1.3 + 0.6) * 0.9), x0 = Math.round(f.x - e.ox + sw), y0 = Math.round(y - e.oy); chainTo(P, hk.x, hk.y, x0 + e.head[0], y0 + e.head[1]); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1]; return; }
-    if (FLY[f.id]) { y += Math.round(Math.sin(t * 3 + 1) * 2 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0)); P.shadow(f.x, f.gy + 1, 7, 2, 0.12); }
-    else { const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(f.x, f.y + 1, e.w * 0.36 * ks, 3 * ks, 0.2); }
-    const x0 = Math.round(f.x - e.ox), y0 = Math.round(y - e.oy); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1];
+    const e = FART.sprite(f.id, opts(f)); let x = f.x, y = f.y + f.jy + f.bob;
+    if (hanging(f)) {
+      const hk = HOOK[f.id], x0 = Math.round(x - e.ox), y0 = Math.round(y - e.oy);
+      const px = x0 + e.head[0], py = y0 + e.head[1] - 4;
+      chainTo(P, hk.x, hk.y, px, py);
+      if (Math.abs(f.rot) <= 0.003 && Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
+        c.drawImage(e.cv, x0, y0);
+      } else {
+        c.save(); c.imageSmoothingEnabled = false; c.translate(px, py); c.rotate(f.rot); c.scale(f.sx, f.sy); c.drawImage(e.cv, x0 - px, y0 - py); c.restore();
+      }
+      drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1]; return;
+    }
+    if (FLY[f.id]) {
+      x += Math.sin(t * 1.9) * 2.2;
+      y += Math.sin(t * 3.8) * 1.8 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
+      P.shadow(x, f.gy + 1, 7, 2, 0.12);
+    } else {
+      const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(x, f.y + 1, e.w * 0.36 * ks, 3 * ks, 0.2);
+    }
+    const x0 = Math.round(x - e.ox), y0 = Math.round(y - e.oy);
+    if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003 && Math.abs(f.rot) <= 0.003) {
+      c.drawImage(e.cv, x0, y0);
+    } else {
+      const ax = Math.round(x), ay = Math.round(y);
+      c.save(); c.imageSmoothingEnabled = false; c.translate(ax, ay);
+      if (Math.abs(f.rot) > 0.003) c.rotate(f.rot);
+      c.scale(f.sx, f.sy);
+      c.drawImage(e.cv, -e.ox, -e.oy);
+      c.restore();
+    }
+    drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1];
     if (f.plate) {
       const plOff = { monty: 20, pusya: 16, zhuk: 10, mosq: 14 };
       const dy = plOff[f.id] || 16;
@@ -950,7 +1023,7 @@ const FRIENDS = (() => {
   function tap(h) {
     if (!h) return; if (h.kind === 'pillow') return tapPillow(h.id);
     const f = F[h.id]; if (!f || f.mode === 'leave') return;
-    AUDIO.play(SND[h.id]); f.pose = 'happy'; f.poseUntil = t + 0.9; hop(f, 90); HOME.lookAt(f.x, f.headY, 2);
+    AUDIO.play(SND[h.id]); f.pose = 'happy'; f.poseUntil = t + 0.9; hop(f, 90); squishF(f, 1.11, 0.90); HOME.lookAt(f.x, f.headY, 2);
     if (guest && !party && !S().sleeping && guest.ph === 'there' && guest.room === HOME.room && (h.id === guest.id || h.id === guest.host) && joinChat(h.id)) return; // Round 15
     if (h.id === 'zhuk' && t < offerUntil && !scene && startHeist('offer')) return; // Round 15b #3: a tap on his whispered offer = «yes»
     if (scene || party || S().sleeping) return; extend(f); setTimeout(() => { if (!scene && !party && !S().sleeping) card(h.id); }, 40);

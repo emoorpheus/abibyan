@@ -357,16 +357,17 @@ const MONKEY = (() => {
     };
     if (!back) tail();
     // legs
+    const wd = p.wdir || 0;
     let lankY = -6, lhip = -24, rankY = -6;
     let lAnk = [-ankX, -6], rAnk = [ankX, -6];
     if (legs === 'tuck') { lAnk = [-ankX - 2, -13]; rAnk = [ankX + 2, -13]; }
     else if (legs === 'spread') { lAnk = [-ankX - 5, -7]; rAnk = [ankX + 5, -7]; }
     else if (legs === 'kick') { lAnk = [-ankX - 1, -6]; rAnk = [ankX + 3, -12]; }
-    else if (legs === 'walkL') { lAnk = [-ankX - 2.5, -14.5]; rAnk = [ankX + 2.0, -4.5]; }
-    else if (legs === 'walkR') { lAnk = [-ankX - 2.0, -4.5]; rAnk = [ankX + 2.5, -14.5]; }
-    else if (legs === 'walkPass') { lAnk = [-ankX * 0.65, -7.5]; rAnk = [ankX * 0.65, -7.5]; }
-    else if (legs === 'sneakL') { lAnk = [-ankX - 2.0, -16.0]; rAnk = [ankX + 1.5, -9.5]; }
-    else if (legs === 'sneakR') { lAnk = [-ankX - 1.5, -9.5]; rAnk = [ankX + 2.0, -16.0]; }
+    else if (legs === 'walkL') { lAnk = [-ankX + wd * 4.5 - (wd ? 0 : 2.5), -15]; rAnk = [ankX - wd * 3.5 + (wd ? 0 : 2.0), -4.5]; }
+    else if (legs === 'walkR') { lAnk = [-ankX - wd * 3.5 - (wd ? 0 : 2.0), -4.5]; rAnk = [ankX + wd * 4.5 + (wd ? 0 : 2.5), -15]; }
+    else if (legs === 'walkPass') { lAnk = [-ankX * 0.55 + wd * 1.2, -7.5]; rAnk = [ankX * 0.55 + wd * 1.2, -7.5]; }
+    else if (legs === 'sneakL') { lAnk = [-ankX + wd * 4.0, -16.5]; rAnk = [ankX - wd * 3.0, -9.5]; }
+    else if (legs === 'sneakR') { lAnk = [-ankX - wd * 3.0, -9.5]; rAnk = [ankX + wd * 4.0, -16.5]; }
     else if (legs === 'hidden') { lAnk = null; }
     if (lAnk) {
       tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
