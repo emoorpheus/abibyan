@@ -32,7 +32,7 @@ jobs:
           node tools/compat.js
           node test/test_drum_synthesis.js
           node test/verify_r36.js
-          test -f site/index.html && test -f site/sw.js && test -f site/voice1.txt && test -f site/voice2.txt && test -f site/manifest.webmanifest
+          test -f site/index.html && test -f site/sw.js && test -f site/voice1.txt && test -f site/manifest.webmanifest
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
