@@ -89,7 +89,7 @@ function startServer(onReq) {
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForTimeout(1500);
 
-    await check('1.1 No pre-gesture AudioContext on boot, single voice1/voice2 download & zero console autoplay warnings', async () => {
+    await check('1.1 No pre-gesture AudioContext on boot, single voice1 download (no voice2) & zero console autoplay warnings', async () => {
       const boot = await page.evaluate(() => ({
         hasCtx: !!__game.AUDIO.ctx,
         unlockedN: __game.AUDIO.unlockedN,
@@ -102,9 +102,9 @@ function startServer(onReq) {
       const v2Reqs = reqLog.filter((u) => u.includes('voice2.txt'));
       assert.strictEqual(boot.hasCtx, false, 'AudioContext must NOT be created before first user gesture');
       assert.strictEqual(boot.vs.ready, 3, 'All voice groups must load');
-      assert(boot.nLines >= 500 && boot.nWords >= 1700, 'Full voice bank must load cleanly');
+      assert(boot.nLines >= 580 && boot.nWords === 0, 'Full G1 line bank must load with 0 legacy words');
       assert.strictEqual(v1Reqs.length, 1, 'voice1.txt must be fetched ONCE (not duplicated): ' + JSON.stringify(v1Reqs));
-      assert.strictEqual(v2Reqs.length, 1, 'voice2.txt must be fetched ONCE (not duplicated): ' + JSON.stringify(v2Reqs));
+      assert.strictEqual(v2Reqs.length, 0, 'voice2.txt must NOT be fetched: ' + JSON.stringify(v2Reqs));
       assert.strictEqual(warnings.length, 0, 'Zero WebAudio autoplay console warnings expected, got: ' + JSON.stringify(warnings));
       return { boot, v1Count: v1Reqs.length, v2Count: v2Reqs.length };
     });
@@ -248,10 +248,6 @@ function startServer(onReq) {
       p3.on('pageerror', (e) => errors.push('slow: ' + e.message));
       await p3.route('**/voice1.txt*', async (rt) => {
         await new Promise((r) => setTimeout(r, 900));
-        await rt.continue();
-      });
-      await p3.route('**/voice2.txt*', async (rt) => {
-        await new Promise((r) => setTimeout(r, 1100));
         await rt.continue();
       });
       await p3.goto(url, { waitUntil: 'domcontentloaded' });

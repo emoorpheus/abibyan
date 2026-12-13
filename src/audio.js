@@ -134,28 +134,15 @@ const AUDIO = (() => {
     master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
     sfxG = ac.createGain(); sfxG.gain.value = st.sfx ? 0.55 : 0; sfxG.connect(comp);
-    voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.85 : 0; voxG.connect(comp);
+    voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.92 : 0; voxG.connect(master);
     voxIn = ac.createGain(); voxIn.gain.value = 1;
+    // G1 FT+Clean: voice is already transparently mastered offline (-1.8 dBFS ceiling, 135 Hz HPF, mood contrast).
+    // Bypass SFX compressor & old heavy rescue EQ so in-game playback matches the audition stand 1:1.
     let vn = voxIn;
-    const vEq = (type, f, q, gain) => {
-      try {
-        const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f;
-        if (q) b.Q.value = q; if (gain) b.gain.value = gain;
-        vn.connect(b); vn = b;
-      } catch (e) {}
-    };
-    vEq('highpass', 220, 0.707);
-    vEq('peaking', 380, 1.4, -3.5);
-    vEq('peaking', 4500, 1.15, -5.5);
-    vEq('lowpass', 7200, 0.7);
     try {
-      const vComp = ac.createDynamicsCompressor();
-      vComp.threshold.value = -14; vComp.knee.value = 12; vComp.ratio.value = 3;
-      vComp.attack.value = 0.005; vComp.release.value = 0.14;
-      vn.connect(vComp); vn = vComp;
       const vLim = ac.createDynamicsCompressor();
-      vLim.threshold.value = -5; vLim.knee.value = 2; vLim.ratio.value = 12;
-      vLim.attack.value = 0.001; vLim.release.value = 0.06;
+      vLim.threshold.value = -2; vLim.knee.value = 6; vLim.ratio.value = 4;
+      vLim.attack.value = 0.003; vLim.release.value = 0.08;
       vn.connect(vLim); vn = vLim;
     } catch (e) {}
     vn.connect(voxG);
@@ -515,11 +502,11 @@ const AUDIO = (() => {
     }
   }
   function voiceInline(g) { for (const b of document.querySelectorAll('script.vb[data-g="' + g + '"]')) { voiceText(b.textContent); b.remove(); } voiceDone(g); }
-  function voiceFetch(n = 0) { // the website: voice1.txt (lines, reactions), then voice2.txt (words, syllables)
+  function voiceFetch(n = 0) { // the website: voice1.txt holds the complete G1 voice bank (no voice2.txt)
     const rev = (typeof window !== 'undefined' && window.ABI_REV) || ('v36_' + Date.now());
     const get = (f) => fetch(f + '?v=' + rev, { mode: 'cors', credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); });
-    const step = v1Done ? Promise.resolve() : get('voice1.txt').then((t) => { voiceText(t); v1Done = true; voiceDone(1); });
-    step.then(() => { if (!(SPEECH.ready & 2)) return get('voice2.txt').then((t) => { voiceText(t); voiceDone(2); }); }).catch(() => { if (n < 4) setTimeout(() => voiceFetch(n + 1), 1500 * (n + 1)); else { SP.failed = 1; SP.pend = null; } }); // no voice files at all → the synth babble
+    const step = v1Done ? Promise.resolve() : get('voice1.txt').then((t) => { voiceText(t); v1Done = true; voiceDone(1); voiceDone(2); });
+    step.catch(() => { if (n < 4) setTimeout(() => voiceFetch(n + 1), 1500 * (n + 1)); else { SP.failed = 1; SP.pend = null; } }); // no voice files at all → the synth babble
   }
   if (typeof window !== 'undefined' && window.ABI_VOICE === 'files' && SP.ok) voiceFetch();
   function warm() {
@@ -535,8 +522,8 @@ const AUDIO = (() => {
       if (SPEECH.lines && SPEECH.lines[k]) clip('L' + k, SPEECH.lines[k][0]).catch(() => { });
     }
   }
-  // Pure neural monkey voice (Silero TTS -> WORLD -> EQ matched to assets/voice_src)
-  const TTS_UP = 1.12, WHINE = 'э-э-э-э-э';
+  // Studio G1 neural monkey voice (edge-tts SvetlanaNeural -> Seed-VC v2_step300 44.1kHz -> transparent offline master)
+  const TTS_UP = 1.0, WHINE = 'э-э-э-э-э';
   const normT = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\- ]+/g, ' ').replace(/(^|\s)-+|-+(\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   function b2u(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   // decoded clip (LRU cache): {buf, off = first audible sample (skips the mp3 decoder delay), env = 25 ms loudness 0..1}
@@ -556,187 +543,35 @@ const AUDIO = (() => {
     return p;
   }
   function prep(buf) {
+    // G1 FT+Clean: clips are already transparently mastered offline (-1.8 dBFS ceiling, 135 Hz HPF, light glue).
+    // Keep runtime prep minimal & transparent: DC removal, safety peak clamp (>0.95), onset trim, 4ms anti-click fades, lip-sync env.
     const d = buf.getChannelData(0), sr = buf.sampleRate, len = d.length;
     if (len < 64) return { buf, off: 0, env: new Float32Array([0]), gain: 1 };
-    // 0. DC offset removal + zero-phase 260 Hz HPF (removes plosive air-thumps / MP3 rumble below 570 Hz voice F0)
     let mean = 0;
     for (let i = 0; i < len; i++) mean += d[i];
     mean /= len;
-    for (let i = 0; i < len; i++) d[i] -= mean;
-    const zLp = (arr, fc) => {
-      const a = Math.exp(-2 * Math.PI * fc / sr), out = new Float32Array(len);
-      let y = arr[0];
-      for (let i = 0; i < len; i++) { y = a * y + (1 - a) * arr[i]; out[i] = y; }
-      y = out[len - 1];
-      for (let i = len - 1; i >= 0; i--) { y = a * y + (1 - a) * out[i]; out[i] = y; }
-      return out;
-    };
-    const sub = zLp(d, 260);
-    for (let i = 0; i < len; i++) d[i] -= sub[i];
-
-    // 1. Zero-phase 2400 Hz split dynamic de-plosive / de-harsh (tames sharp п/т/к/ч/ш bursts without dulling vowels)
-    const hop = Math.max(16, Math.round(sr * 0.002)), win = hop * 2;
-    const nf = Math.max(1, Math.floor((len - win) / hop) + 1);
-    const minWin5 = (arr) => {
-      const out = new Float32Array(arr.length);
-      for (let k = 0; k < arr.length; k++) {
-        let m = arr[k];
-        for (let j = Math.max(0, k - 2); j <= Math.min(arr.length - 1, k + 2); j++) if (arr[j] < m) m = arr[j];
-        out[k] = m;
-      }
-      return out;
-    };
-    const applyGain = (arr, gr, step) => {
-      const m = gr.length;
-      for (let k = 0; k < m; k++) {
-        const g0 = gr[k], g1 = gr[Math.min(m - 1, k + 1)], a = k * step, b = Math.min(len, a + step), L = b - a;
-        for (let i = 0; i < L; i++) arr[a + i] *= g0 + (g1 - g0) * (i / L);
-      }
-      const gLast = gr[m - 1];
-      for (let i = m * step; i < len; i++) arr[i] *= gLast;
-    };
-    if (nf >= 4) {
-      const lo = zLp(d, 2400), csLo = new Float64Array(len + 1), csHi = new Float64Array(len + 1);
-      for (let i = 0; i < len; i++) {
-        const l = lo[i], h = d[i] - l;
-        csLo[i + 1] = csLo[i] + l * l;
-        csHi[i + 1] = csHi[i] + h * h;
-      }
-      let gHi = new Float32Array(nf);
-      for (let k = 0; k < nf; k++) {
-        const a = k * hop, b = a + win;
-        const rLo = Math.sqrt(Math.max(0, csLo[b] - csLo[a]) / win);
-        const rHi = Math.sqrt(Math.max(0, csHi[b] - csHi[a]) / win);
-        const ceil = rLo * 0.52 + 0.032;
-        gHi[k] = rHi > ceil ? Math.pow(ceil / (rHi + 1e-12), 0.85) : 1;
-      }
-      gHi = minWin5(gHi);
-      const aHa = Math.exp(-1 / 2), aHr = Math.exp(-1 / 5);
-      for (let k = nf - 2; k >= 0; k--) if (gHi[k] > gHi[k + 1]) gHi[k] = Math.min(gHi[k], gHi[k + 1] * aHa + gHi[k] * (1 - aHa));
-      for (let k = 1; k < nf; k++) if (gHi[k] > gHi[k - 1]) gHi[k] = gHi[k - 1] * aHr + gHi[k] * (1 - aHr);
-      for (let k = 0; k < nf; k++) {
-        const g0 = gHi[k], g1 = gHi[Math.min(nf - 1, k + 1)], a = k * hop, b = Math.min(len, a + hop), L = b - a;
-        for (let i = 0; i < L; i++) {
-          const idx = a + i, l = lo[idx], gs = g0 + (g1 - g0) * (i / L);
-          d[idx] = l + (d[idx] - l) * gs;
-        }
-      }
-      const gHLast = gHi[nf - 1];
-      for (let i = nf * hop; i < len; i++) { const l = lo[i]; d[i] = l + (d[i] - l) * gHLast; }
-    }
-
-    // 2. 4ms sliding-RMS syllabic leveller (2ms hop, lookahead min-hold)
-    const cs = new Float64Array(len + 1);
-    const calcR4 = () => {
-      cs[0] = 0;
-      for (let i = 0; i < len; i++) cs[i + 1] = cs[i] + d[i] * d[i];
-      const r4 = new Float32Array(nf); let maxR = 0;
-      for (let k = 0; k < nf; k++) {
-        const a = k * hop, v = Math.sqrt(Math.max(0, cs[a + win] - cs[a]) / win);
-        r4[k] = v; if (v > maxR) maxR = v;
-      }
-      return { r4, maxR };
-    };
-    if (nf >= 4) {
-      const { r4, maxR } = calcR4();
-      if (maxR > 1e-4) {
-        const act = [];
-        for (let k = 0; k < nf; k++) if (r4[k] > maxR * 0.18) act.push(r4[k]);
-        act.sort((a, b) => a - b);
-        const anch = act.length ? act[Math.floor(act.length * 0.6)] : maxR * 0.5;
-        if (anch > 1e-4) {
-          const thrHi = anch * 1.26, thrLo = anch * 0.72, floorLo = anch * 0.22;
-          const gr = new Float32Array(nf);
-          for (let k = 0; k < nf; k++) {
-            const v = r4[k];
-            if (v > thrHi) gr[k] = Math.pow(thrHi / (v + 1e-12), 0.92);
-            else if (v > floorLo && v < thrLo) gr[k] = Math.min(1.38, Math.pow(thrLo / (v + 1e-12), 0.35));
-            else gr[k] = 1;
-          }
-          const grMin = minWin5(gr);
-          for (let k = 0; k < nf; k++) if (grMin[k] < 1) gr[k] = grMin[k];
-          const aAtt = Math.exp(-1 / 2.2), aRel = Math.exp(-1 / 8);
-          for (let k = nf - 2; k >= 0; k--) if (gr[k] > gr[k + 1]) gr[k] = gr[k + 1] * aAtt + gr[k] * (1 - aAtt);
-          for (let k = 1; k < nf; k++) if (gr[k] > gr[k - 1]) gr[k] = gr[k - 1] * aRel + gr[k] * (1 - aRel);
-          applyGain(d, gr, hop);
-        }
-      }
-    }
-
-    // 3. Body loudness normalization across all clips
-    let anch2 = 0.13;
-    if (nf >= 4) {
-      const { r4: r4_2, maxR: maxR2 } = calcR4();
-      if (maxR2 > 1e-4) {
-        const act2 = [];
-        for (let k = 0; k < nf; k++) if (r4_2[k] > maxR2 * 0.18) act2.push(r4_2[k]);
-        act2.sort((a, b) => a - b);
-        if (act2.length) anch2 = act2[Math.floor(act2.length * 0.6)];
-      }
-    }
-    const normG = Math.min(2.4, Math.max(0.50, 0.130 / Math.max(0.030, anch2)));
-    for (let i = 0; i < len; i++) d[i] *= normG;
-
-    // 4. 1ms lookahead true-peak limiter + 5ms onset-jump guard (eliminates 1ms pops & sudden syllable blasts)
-    const h1 = Math.max(8, Math.round(sr * 0.001)), nf1 = Math.ceil(len / h1);
-    const p1 = new Float32Array(nf1);
-    for (let k = 0; k < nf1; k++) {
-      const a = k * h1, b = Math.min(len, a + h1); let pm = 0;
-      for (let i = a; i < b; i++) { const v = Math.abs(d[i]); if (v > pm) pm = v; }
-      p1[k] = pm;
-    }
-    const CEIL = 0.36, gp = new Float32Array(nf1);
-    for (let k = 0; k < nf1; k++) {
-      let pkLa = 0;
-      for (let j = Math.max(0, k - 3); j <= Math.min(nf1 - 1, k + 3); j++) if (p1[j] > pkLa) pkLa = p1[j];
-      gp[k] = pkLa > CEIL ? CEIL / (pkLa + 1e-12) : 1;
-    }
-    const w5 = Math.max(16, Math.round(sr * 0.005)), nf5 = Math.floor(len / w5);
-    if (nf5 >= 2) {
-      let prevR5 = 0;
-      for (let k = 0; k < nf5; k++) {
-        let q = 0; const a = k * w5, b = a + w5;
-        for (let i = a; i < b; i++) q += d[i] * d[i];
-        const r5 = Math.sqrt(q / w5);
-        if (k > 0 && r5 - prevR5 > 0.105 && r5 > 1e-4) {
-          const gSlope = (prevR5 + 0.105) / r5;
-          const k0 = Math.floor(a / h1), k1 = Math.min(nf1 - 1, Math.ceil(b / h1));
-          for (let j = k0; j <= k1; j++) if (gSlope < gp[j]) gp[j] = gSlope;
-        }
-        prevR5 = r5 * (gp[Math.min(nf1 - 1, Math.floor(a / h1))] || 1);
-      }
-    }
-    const aPa = Math.exp(-1 / 2.5), aPr = Math.exp(-1 / 12);
-    for (let k = nf1 - 2; k >= 0; k--) if (gp[k] > gp[k + 1]) gp[k] = Math.min(gp[k], gp[k + 1] * aPa + gp[k] * (1 - aPa));
-    for (let k = 1; k < nf1; k++) if (gp[k] > gp[k - 1]) gp[k] = gp[k - 1] * aPr + gp[k] * (1 - aPr);
-    applyGain(d, gp, h1);
-
-    // 5. Transparent tanh safety soft-clip above 0.355 (hard max < 0.39)
-    const lim = 0.355, head = 0.035;
-    for (let i = 0; i < len; i++) {
-      const av = Math.abs(d[i]);
-      if (av > lim) {
-        const th = Math.tanh((av - lim) / head);
-        d[i] = (d[i] < 0 ? -1 : 1) * (lim + head * th);
-      }
-    }
-
-    // 6. Clean cosine edge fades + onset & 25ms lip-sync envelope
     let mx = 0;
-    for (let i = 0; i < len; i++) { const a = Math.abs(d[i]); if (a > mx) mx = a; }
+    for (let i = 0; i < len; i++) {
+      let v = d[i] - mean;
+      if (v > 0.95) v = 0.95;
+      else if (v < -0.95) v = -0.95;
+      d[i] = v;
+      const a = Math.abs(v);
+      if (a > mx) mx = a;
+    }
     let i0 = 0; const th = Math.max(0.0025, mx * 0.02);
     while (i0 < len && Math.abs(d[i0]) < th) i0++;
-    const fIn = Math.min(Math.floor(len / 4), Math.round(sr * 0.006));
+    const fIn = Math.min(Math.floor(len / 4), Math.round(sr * 0.004));
     const fIn0 = Math.max(0, i0 - Math.round(sr * 0.004));
     for (let i = 0; i < fIn0; i++) d[i] = 0;
     for (let i = 0; i < fIn && fIn0 + i < len; i++) d[fIn0 + i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / Math.max(1, fIn));
-    const fOut = Math.min(Math.floor(len / 4), Math.round(sr * 0.008));
+    const fOut = Math.min(Math.floor(len / 4), Math.round(sr * 0.004));
     for (let i = 0; i < fOut; i++) d[len - 1 - i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / Math.max(1, fOut));
 
     const W = Math.round(sr * 0.025), n = Math.max(1, Math.ceil((len - i0) / W)), env = new Float32Array(n); let em = 1e-4;
     for (let j = 0; j < n; j++) { let q = 0; const a = i0 + j * W, b = Math.min(len, a + W); for (let x = a; x < b; x++) q += d[x] * d[x]; env[j] = Math.sqrt(q / Math.max(1, b - a)); if (env[j] > em) em = env[j]; }
     for (let j = 0; j < n; j++) env[j] = Math.min(1, env[j] / em * 1.3);
-    const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.006));
+    const safeOff = Math.max(0, Math.min(Math.max(0, buf.duration - 0.02), i0 / sr - 0.004));
     return { buf, off: safeOff, env, gain: 1.0 };
   }
   // play a decoded clip at a pitch/speed rate (optional glide to rate*glide); returns wall-clock seconds
@@ -858,8 +693,7 @@ const AUDIO = (() => {
     SP.pendWake = null;
     if (!SP.ok) { const d = voice(text, SP.rate * (o.rate || 1)); return d ? { dur: d } : null; }
     hush();
-    const mood = o.mood || '';
-    const base = SP.rate * (o.rate || 1) * (mood === 'sad' ? 0.95 : mood === 'happy' ? 1.03 : mood === 'tired' ? 0.91 : 1), lp = mood === 'tired' ? 3200 : mood === 'sad' ? 5500 : 0;
+    const base = SP.rate * (o.rate || 1), lp = 0;
     const segs = plan(text), items = []; let t = 0;
     segs.forEach((s, i) => {
       if (s.gap) { t += s.gap / base; return; }

@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 90
+APP_VER = 91
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -189,11 +189,10 @@ def voice_chunks(S, secs, cap=262144, skip=None):
                 cur.append(ln); n += len(ln) + 1
     if len(cur) > 1: out.append('\n'.join(cur))
     return out
-# Round 76: exclude prio_lines and prio_fx from V1 so voice1.txt and dist/index.html do not duplicate ~969 KB already embedded in PRIO_LINES/PRIO_FX
-V1 = voice_chunks(BANK, ['lines', 'fx', 'rec'], skip={'lines': prio_lines, 'fx': prio_fx}); V2 = voice_chunks(BANK, ['words', 'syl'])
-vblocks = ''.join('<script type="text/plain" class="vb" data-g="1">%s</script>' % c for c in V1) + '<script>AUDIO.voiceInline(1)</script>\n' + \
-          ''.join('<script type="text/plain" class="vb" data-g="2">%s</script>' % c for c in V2) + '<script>AUDIO.voiceInline(2)</script>\n'
-assert '</script' not in ''.join(V1 + V2)
+# Round 76 & 91: exclude prio_lines and prio_fx from V1; drop legacy voice2.txt (words/syl bank removed for clean G1 bundle)
+V1 = voice_chunks(BANK, ['lines', 'fx', 'rec'], skip={'lines': prio_lines, 'fx': prio_fx})
+vblocks = ''.join('<script type="text/plain" class="vb" data-g="1">%s</script>' % c for c in V1) + '<script>AUDIO.voiceInline(1);AUDIO.voiceInline(2)</script>\n'
+assert '</script' not in ''.join(V1)
 css = strip_css((src / 'style.css').read_text())
 css = re.sub(r'(?<![\w.#-])(-?\d+(?:\.\d+)?)u(?![a-zA-Z])', lambda m: f'calc(var(--u)*{m.group(1)})', css)
 css += '\na.btn{text-decoration:none}\n'
@@ -374,7 +373,7 @@ site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkd
 (site / 'index.html').write_text(html_site)
 (site / 'test.html').write_text(testify(html_site)) # Round 23: …/abibyan/test.html — the rehearsal on the phone (https → the microphone works)
 (site / 'fresh.html').write_text(testify(html_site, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)'))
-(site / 'voice1.txt').write_text('\n'.join(V1)); (site / 'voice2.txt').write_text('\n'.join(V2))
+(site / 'voice1.txt').write_text('\n'.join(V1))
 icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 for n in icons: shutil.copy(root / 'assets' / 'icons' / n, site / n)
 manifest = {
@@ -384,7 +383,7 @@ manifest = {
   'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
             {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-voice_ver = hashlib.sha1(('\n'.join(V1) + '\n' + '\n'.join(V2)).encode()).hexdigest()[:10]
+voice_ver = hashlib.sha1('\n'.join(V1).encode()).hexdigest()[:10]
 sw = '''const CACHE = 'abibyan-v%d-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
 const CORE = ['./index.html', './manifest.webmanifest', %s];
@@ -397,7 +396,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.endsWith('/test.html') || u.pathname.endsWith('/fresh.html')) return;
-  if (u.pathname.endsWith('/voice1.txt') || u.pathname.endsWith('/voice2.txt')) {
+  if (u.pathname.endsWith('/voice1.txt')) {
     e.respondWith(
       caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;

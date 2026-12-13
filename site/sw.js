@@ -1,5 +1,5 @@
-const CACHE = 'abibyan-v90-09504453cc';
-const VOICE_CACHE = 'abibyan-voice-8f8aeb9ad0';
+const CACHE = 'abibyan-v91-1e45a06909';
+const VOICE_CACHE = 'abibyan-voice-22aa01619f';
 const CORE = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const cleanHtml = (res) => (res && res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
 const offlinePage = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#1d1622;color:#fff4e2;font-family:sans-serif;text-align:center;padding:40px"><h3>Нет связи</h3><p>Проверь интернет и нажми «Обновить».</p><button onclick="location.reload()" style="padding:10px 18px;font-weight:700">Обновить</button></body>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.endsWith('/test.html') || u.pathname.endsWith('/fresh.html')) return;
-  if (u.pathname.endsWith('/voice1.txt') || u.pathname.endsWith('/voice2.txt')) {
+  if (u.pathname.endsWith('/voice1.txt')) {
     e.respondWith(
       caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
