@@ -422,7 +422,7 @@ const MINI = (() => {
   function Catch() {
     let m, items, spawnT, caught, need, stun, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null, sp = mkSpring(), combo = 0, prevJy = 0;
     const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.24) : 292;
+    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.14) : 292;
     const g = {
       snapY: 180,
       init(L) { m = { x: 90, vx: 0, step: 0 }; items = []; spawnT = 0.8; stun = 0; combo = 0; prevJy = 0; sp = mkSpring(); K = GK(0.7); J = jumper(m, () => !api.over_ && stun <= 0, Y); setup(L); },
@@ -903,7 +903,7 @@ const MINI = (() => {
   function DuelCatch() {
     // Round 13b & Round 54: balanced vs Pusya — slightly weakened to be fun and beatable, without being impossible or sluggish
     const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.24) : 292;
+    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.14) : 292;
     const AIS = [0.95, 0.98, 1.02, 1.06, 1.10], REP = [0.34, 0.31, 0.28, 0.25, 0.22], DIS = [0.15, 0.13, 0.11, 0.09, 0.07], NZ = [10, 8, 6, 4, 2];
     const VY = 1.4, SW = 18, SWW = 2.5; // fall speed ×, sway amplitude px, sway rad/s
     const ZM = [Y - 76, Y - 34], ZP = [Y - 76, Y - 22]; let MK = 1; // catch heights: monkey (arms up) / Пуся (paws up + a hop). Round 10 #7: a small one keeps the grown-up's reach (fair vs Пуся) — he jumps for it

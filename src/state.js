@@ -106,6 +106,8 @@ const GAME = (() => {
     if (!S.ownedC || typeof S.ownedC !== 'object') S.ownedC = {};
     if (!S.gags || typeof S.gags !== 'object') S.gags = { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} };
     if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+    if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
+    if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
     migrateOutfits();
     flat();
   }
@@ -564,7 +566,19 @@ const GAME = (() => {
     const f = FCD(id), md = fmood(id); if (n > 0) n = Math.max(1, Math.round(n * (md >= 80 ? 1.5 : md < 30 ? 0.5 : 1)));
     f.fp = Math.max(0, (f.fp || 0) + n); const FS = DATA.FSHIP;
     while (f.lv < FS.at.length - 1 && f.fp >= FS.at[f.lv + 1]) { f.lv++; addCoins(FS.coins[f.lv], 'friend'); emit('friendLv', { id, lv: f.lv }); }
+    while (f.lv > 0 && f.fp < FS.at[f.lv]) f.lv--;
     checkAch(); save(); return n;
+  }
+  function friendPenalty(id, pts) {
+    const f = FCD(id);
+    const drop = Math.max(0, Math.round(Number(pts) || 0));
+    const before = Math.max(0, f.fp || 0);
+    f.fp = Math.max(0, before - drop);
+    const FS = DATA.FSHIP;
+    while (f.lv > 0 && f.fp < FS.at[f.lv]) f.lv--;
+    moodAdd(id, -Math.max(2, Math.round(drop * 0.6)));
+    emit('state'); save(true);
+    return before - f.fp;
   }
   function friendship(id) {
     const f = FCD(id), FS = DATA.FSHIP, g = DATA.FRIENDS[id] && DATA.FRIENDS[id].she ? 'f' : 'm', md = fmood(id), lv = f.lv || 0, mood = moodOf(md), nx = FS.at[lv + 1];
@@ -739,6 +753,82 @@ const GAME = (() => {
     addXP(4); care(3, 'cook'); checkAch(); emit('inv'); emit('oven'); save(true);
     return id;
   }
+  // ---- v107: real-time laundry cycle (10m washer / 30m sink soaking / 15m drying rack) ----
+  const WASH_MS = 10 * 60e3, SINK_WASH_MS = 30 * 60e3, DRY_MS = 15 * 60e3;
+  function laundryInfo() {
+    const ln = S.laundry;
+    if (!ln || typeof ln !== 'object') return { st: 'idle' };
+    const now = Date.now(), cols = ln.cols || [], shapes = ln.shapes || [], hadDirty = !!ln.hadDirty, mode = ln.mode === 'sink' ? 'sink' : 'washer';
+    if (ln.st === 'wet') return { st: 'wet', mode, cols, shapes, hadDirty, progress: 1, leftMs: 0, leftMin: 0 };
+    if (ln.st === 'wash' || ln.st === 'sink') {
+      const dur = Math.max(1, (ln.readyAt || now) - (ln.startAt || now));
+      const leftMs = (ln.readyAt || 0) - now;
+      if (leftMs <= 0) return { st: 'washReady', mode, cols, shapes, hadDirty, progress: 1, leftMs: 0, leftMin: 0 };
+      return { st: ln.st, mode, cols, shapes, hadDirty, progress: clamp((now - (ln.startAt || now)) / dur, 0, 1), leftMs, leftMin: Math.max(1, Math.ceil(leftMs / 60e3)), startAt: ln.startAt, readyAt: ln.readyAt };
+    }
+    if (ln.st === 'drying') {
+      const dur = Math.max(1, (ln.readyAt || now) - (ln.startAt || now));
+      const leftMs = (ln.readyAt || 0) - now;
+      if (leftMs <= 0) return { st: 'dryReady', mode, cols, shapes, hadDirty, progress: 1, leftMs: 0, leftMin: 0 };
+      return { st: 'drying', mode, cols, shapes, hadDirty, progress: clamp((now - (ln.startAt || now)) / dur, 0, 1), leftMs, leftMin: Math.max(1, Math.ceil(leftMs / 60e3)), startAt: ln.startAt, readyAt: ln.readyAt };
+    }
+    return { st: 'idle' };
+  }
+  function startLaundry(mode, cols, shapes, hadDirty) {
+    if (S.laundry) return false;
+    const now = Date.now(), isSink = mode === 'sink', dur = isSink ? SINK_WASH_MS : WASH_MS;
+    S.laundry = {
+      st: isSink ? 'sink' : 'wash',
+      mode: isSink ? 'sink' : 'washer',
+      startAt: now,
+      readyAt: now + dur,
+      cols: Array.isArray(cols) ? cols.slice(0, 4) : [],
+      shapes: Array.isArray(shapes) ? shapes.slice(0, 4) : [],
+      hadDirty: !!hadDirty,
+      notified: 0,
+    };
+    save(true); emit('laundry'); return true;
+  }
+  function collectWetLaundry() {
+    if (laundryInfo().st !== 'washReady') return false;
+    S.laundry.st = 'wet';
+    S.laundry.notified = 0;
+    save(true); emit('laundry'); return true;
+  }
+  function hangLaundry() {
+    if (!S.laundry || S.laundry.st !== 'wet') return false;
+    const now = Date.now();
+    S.laundry.st = 'drying';
+    S.laundry.startAt = now;
+    S.laundry.readyAt = now + DRY_MS;
+    S.laundry.notified = 0;
+    save(true); emit('laundry'); return true;
+  }
+  function collectDryLaundry() {
+    const inf = laundryInfo();
+    if (inf.st !== 'dryReady') return null;
+    const hadDirty = !!inf.hadDirty;
+    if (hadDirty && typeof washClothes === 'function') washClothes();
+    S.stats.washes = (S.stats.washes || 0) + 1;
+    stat('clean', hadDirty ? 6 : 3);
+    stat('fun', hadDirty ? 4 : 3);
+    care(hadDirty ? 3 : 2, 'wash');
+    addXP(hadDirty ? 3 : 2);
+    S.laundry = null;
+    checkAch(); emit('laundry'); save(true);
+    return { hadDirty };
+  }
+  function checkLaundry() {
+    const ln = S.laundry;
+    if (!ln || ln.notified || !Number.isFinite(ln.readyAt)) return false;
+    if ((ln.st === 'wash' || ln.st === 'sink') && Date.now() >= ln.readyAt) {
+      ln.notified = 1; save(true); emit('laundryReady', { stage: 'wash', mode: ln.mode }); return true;
+    }
+    if (ln.st === 'drying' && Date.now() >= ln.readyAt) {
+      ln.notified = 1; save(true); emit('laundryReady', { stage: 'dry', mode: ln.mode }); return true;
+    }
+    return false;
+  }
   function heistLevel(id) {
     const k = id === 'pusya' || id === 'mosq' || id === 'monty' ? id : 'pusya';
     if (!S.friends || typeof S.friends !== 'object') S.friends = {};
@@ -778,7 +868,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

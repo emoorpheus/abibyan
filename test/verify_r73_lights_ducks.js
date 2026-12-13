@@ -546,9 +546,11 @@ function startServer() {
   assert(sawGradualLoad, 'Drum clothes inside porthole must build up as thrown items land (0 -> >=2)');
   assert(sawClothesFlight, 'Flying clothes must spawn with recognizable garment shapes');
   await page.evaluate(() => {
-    for (let i = 0; i < 160 && window.__game.GAGS.info().wash; i++) window.advanceTime(100);
+    const G = window.__game.GAME;
+    for (let i = 0; i < 60 && window.__game.GAGS.info().wash; i++) window.advanceTime(100);
+    if (G.S.laundry) { G.S.laundry.readyAt = Date.now() - 1000; G.collectWetLaundry(); G.hangLaundry(); G.S.laundry.readyAt = Date.now() - 1000; G.collectDryLaundry(); }
   });
-  assert.strictEqual(await page.evaluate(() => window.__game.GAME.dirtyClothes().length), 0, 'Washer must clean clothes');
+  assert.strictEqual(await page.evaluate(() => window.__game.GAME.dirtyClothes().length), 0, 'Washer + drying rack must clean clothes');
 
   console.log('--- 3B. Testing Bath stool for washing paws AND sink laundry when no washer ---');
   // Put clean clothes -> tap faucet -> climbs bath stool & washes paws
@@ -618,6 +620,7 @@ function startServer() {
     const { HOME, GAME, GAGS } = window.__game;
     const mid = { mkY: Math.round(HOME.mk.y), trip: HOME.trip && HOME.trip.kind, ph: HOME.trip && HOME.trip.ph, stool: HOME.things().bathStool, sinkWash: GAGS.info().sinkWash };
     for (let i = 0; i < 105 && (GAGS.info().sinkWash || HOME.trip); i++) window.advanceTime(100);
+    if (GAME.S.laundry) { GAME.S.laundry.readyAt = Date.now() - 1000; GAME.collectWetLaundry(); GAME.hangLaundry(); GAME.S.laundry.readyAt = Date.now() - 1000; GAME.collectDryLaundry(); }
     return { mid, dirtyAfter: GAME.dirtyClothes().length, stoolEnd: HOME.things().bathStool };
   });
   console.log('Bath sink wash on stool:', JSON.stringify(sinkWashRes));

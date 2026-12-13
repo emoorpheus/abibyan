@@ -544,14 +544,16 @@ const KITCHEN = (() => {
     if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
     stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st.ovenAnim); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
     if (st.fridge > 0) {
+      const fk = Math.min(1, st.fridge);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 26, 10, '#d4f2ff', 0.20 * Math.min(1, st.fridge));
-      R.pool(ctx, FRIDGE[0] + 16, FRIDGE[1] + 44, 34, 48, '#e6f6ff', 0.14 * Math.min(1, st.fridge));
+      R.cone(ctx, FRIDGE[0] + 10, FRIDGE[1] + 22, 18, FRIDGE[0] - 28, FLOOR + 26, 82, '#dff6ff', 0.24 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 34, 42, 46, '#eefaff', 0.26 * fk);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 14, 54, 16, '#cceeff', 0.22 * fk);
       // spilling cold mist curls down onto the floor
-      for (let m0 = 0; m0 < 3; m0++) {
-        const phM = (t * 0.55 + m0 * 0.33) % 1;
-        ctx.globalAlpha = 0.26 * (1 - phM) * Math.min(1, st.fridge);
-        P.circ(FRIDGE[0] + 8 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 62 + phM * 36, 3 + phM * 4, '#e6f6ff');
+      for (let m0 = 0; m0 < 4; m0++) {
+        const phM = (t * 0.55 + m0 * 0.25) % 1;
+        ctx.globalAlpha = 0.28 * (1 - phM) * fk;
+        P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM * 40, 3 + phM * 4, '#e6f6ff');
       }
       ctx.globalAlpha = 1;
     }
@@ -572,7 +574,10 @@ const KITCHEN = (() => {
       }
       R.pool(ctx, 90, FLOOR + 12, 54, 14, '#fff0c8', 0.06);
     }
-    if (it.lamp && st.lamp !== false) R.pool(ctx, 62, FLOOR - 78, 26, 22, '#ffe9a0', 0.16);
+    if (it.lamp && st.kitchenFloorLamp) {
+      R.pool(ctx, 62, FLOOR - 78, 30, 24, '#ffe9a0', 0.20);
+      R.cone(ctx, 62, FLOOR - 72, 16, 62, FLOOR + 16, 56, '#ffe498', 0.10);
+    }
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
       for (let k = 0; k < 14; k++) { const ph = (t * 0.6 + k * 0.37) % 1, cyc = Math.floor(t * 0.6 + k * 0.37); const x = (hash(k, 1, cyc) * RW) | 0, y = 50 + ((hash(k, 2, cyc) * 170) | 0); ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.6; P.r(x, y, 2, 2, ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'][k % 5]); } ctx.globalAlpha = 1; }
   }
@@ -589,8 +594,21 @@ const KITCHEN = (() => {
     if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
     ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
     if (st && st.fridge > 0) {
-      R.pool(ctx, FRIDGE[0] + 19, FRIDGE[1] + 26, 38, 36, '#dff4ff', 0.24 * Math.min(1, st.fridge));
-      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 12, 34, 12, '#d4f2ff', 0.2 * Math.min(1, st.fridge));
+      const fk = Math.min(1, st.fridge);
+      R.cone(ctx, FRIDGE[0] + 10, FRIDGE[1] + 22, 18, FRIDGE[0] - 28, FLOOR + 26, 82, '#dff6ff', 0.48 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 34, 46, 48, '#eefaff', 0.55 * fk);
+      R.pool(ctx, FRIDGE[0] - 8, FLOOR + 14, 62, 20, '#cceeff', 0.40 * fk);
+      for (let m0 = 0; m0 < 4; m0++) {
+        const phM = (t * 0.55 + m0 * 0.25) % 1;
+        ctx.globalAlpha = 0.22 * (1 - phM) * fk;
+        P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM * 40, 3 + phM * 4, '#e6f6ff');
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (it.lamp && st && st.kitchenFloorLamp) {
+      R.pool(ctx, 62, FLOOR - 78, 34, 28, '#ffe9a0', 0.34);
+      R.cone(ctx, 62, FLOOR - 72, 18, 62, FLOOR + 18, 62, '#ffe498', 0.20);
+      R.pool(ctx, 62, FLOOR + 14, 34, 12, '#ffe290', 0.16);
     }
     if (it.candles && g.candles) {
       candles(P); candlesLive(ctx, P, t, true);

@@ -381,11 +381,45 @@ const HALL = (() => {
     const qx = hk[2], qy = y + h + 2; P.r(qx - 1, qy, 3, 2, '#b4b8bc'); P.p(qx - 1, qy, '#e4e6e8'); P.r(qx, qy + 2, 1, 6, '#a0a4a8'); P.r(qx + 1, qy + 6, 1, 2, '#8a8e92');
     P.r(qx + 2, qy + 1, 3, 4, '#d8302a'); P.p(qx + 2, qy + 1, '#f06050'); P.r(qx + 2, qy + 4, 3, 1, '#a82420');
   }
-  function rack(ctx, P, r) { // Round 5 D: the drying rack wobbles on a tap and falls flat on the floor (it pivots on its right foot)
+  function rack(ctx, P, r, t, ln) { // drying rack: wobbles/falls/lifts + shows real-time drying laundry draped over bars
     const a = (r && r.a) || 0, f = (r && r.fall) || 0;
     P.shadow(RACK[0] + RACK[2] / 2 + f * 26, RACK[1] + RACK[3], RACK[2] / 2 + f * 16, 2 + f * 2, 0.22);
-    if (!a && !f) { R.sprAt(ctx, spr('rack'), RACK[0], RACK[1]); return; }
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(RACK[0] + RACK[2], RACK[1] + RACK[3]); ctx.scale(1, 1 - 0.55 * f * f); ctx.rotate(a); ctx.drawImage(spr('rack'), -RACK[2], -RACK[3]); ctx.restore();
+    if (!a && !f) { R.sprAt(ctx, spr('rack'), RACK[0], RACK[1]); }
+    else { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(RACK[0] + RACK[2], RACK[1] + RACK[3]); ctx.scale(1, 1 - 0.55 * f * f); ctx.rotate(a); ctx.drawImage(spr('rack'), -RACK[2], -RACK[3]); ctx.restore(); }
+    if (!ln || f > 0.35) return;
+    if (ln.st === 'wet') {
+      const bob = Math.round(Math.sin((t || 0) * 4.5) * 2);
+      P.circ(RACK[0] + 13, RACK[1] - 6 + bob, 2.5, '#59c1ff');
+      P.p(RACK[0] + 12, RACK[1] - 7 + bob, '#e8f8ff');
+      return;
+    }
+    if (ln.st === 'drying' || ln.st === 'dryReady') {
+      const cols = (ln.cols && ln.cols.length) ? ln.cols : [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12']];
+      const damp = ln.st === 'drying';
+      const sw = Math.round(Math.sin((t || 0) * (damp ? 1.8 : 2.6)) * 0.6);
+      const bars = [[RACK[0] + 4, RACK[1] + 12, 6, 11], [RACK[0] + 11, RACK[1] + 14, 7, 13], [RACK[0] + 19, RACK[1] + 12, 6, 10]];
+      for (let i = 0; i < bars.length; i++) {
+        const [bx, by, bw, bh] = bars[i], c = cols[i % cols.length];
+        P.r(bx + sw, by, bw, bh, damp ? c[1] : c[0]);
+        P.r(bx + sw, by, bw, 2, c[0]);
+        P.r(bx + sw + 1, by + 2, 1, bh - 3, damp ? c[0] : '#fff8ec');
+      }
+      if (damp) {
+        const prog = ln.progress || 0;
+        const dropRate = Math.max(0.6, 1.8 - prog * 1.1);
+        for (let k = 0; k < 2; k++) {
+          const u = ((t || 0) * dropRate * 0.6 + k * 0.52) % 1;
+          const dx = RACK[0] + 7 + k * 12 + sw, dy = RACK[1] + 25 + Math.round(u * 22);
+          ctx.globalAlpha = 0.8 * (1 - u);
+          P.p(dx, dy, '#9fd8ff');
+        }
+        ctx.globalAlpha = 1;
+      } else if (Math.sin((t || 0) * 4.2) > 0.05) {
+        P.p(RACK[0] + 6, RACK[1] + 9, '#ffffff');
+        P.p(RACK[0] + 18, RACK[1] + 14, '#fff6a8');
+        P.p(RACK[0] + 13, RACK[1] + 20, '#ffffff');
+      }
+    }
   }
 
   // Round 6 D: the mirror shows him — a smaller, flipped copy behind the glass (the same pose, a little bluish), only the moving glint (me.shine) stays on top;
@@ -417,7 +451,17 @@ const HALL = (() => {
   }
   function dyn(ctx, P, H, t, st) {
     const g = st.g || {}, scOn = st.sconces !== false, plOn = st.plafond !== false;
-    reflect(ctx, P, st.me); frontDoor(ctx, st); rack(ctx, P, g.rack); figs(ctx, P, g, t, H.items);
+    const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
+    reflect(ctx, P, st.me);
+    // Hall mirror frame depth, warm sconce rim reflections & periodic glass sheen
+    {
+      const [gx, gy, gw, gh] = GLASS;
+      P.r(gx, gy, gw, 1, '#eef8ff'); P.r(gx, gy, 1, gh, '#d6e6f2');
+      if (scOn) { ctx.globalAlpha = 0.22; P.r(gx, gy + 8, 2, 22, '#ffd898'); P.r(gx + gw - 2, gy + 8, 2, 22, '#eedcff'); ctx.globalAlpha = 1; }
+      const sh = ((t * 14) % (gh + 50)) - 20;
+      if (sh > 0 && sh < gh) { ctx.globalAlpha = 0.14; P.line(gx + 1, gy + sh, gx + Math.min(gw - 2, 16), gy + Math.max(1, sh - 10), '#ffffff'); ctx.globalAlpha = 1; }
+    }
+    frontDoor(ctx, st); rack(ctx, P, g.rack, t, ln); figs(ctx, P, g, t, H.items);
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
     const ph = R.phase(), ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
     if (plOn) {

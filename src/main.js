@@ -199,6 +199,7 @@ const APP = (() => {
         GAME.tasksRoll();
         SEASONS.check();
         GAME.checkOven();
+        GAME.checkLaundry();
         AUDIO.resume();
         const gotDaily = checkDaily();
         if (!gotDaily && dt > 600 && scene === 'home') setTimeout(() => { if (!UI.hasModal()) greet(); }, 400);
@@ -254,6 +255,13 @@ const APP = (() => {
     else if (ev === 'friendLv') FRIENDS.levelUp(a);
     else if (ev === 'friendMenu') { setTimeout(() => { AUDIO.play('star'); UI.toast('Собрано меню всех друзей! На кухне появилась доска «Меню друзей»!', UI.I('star'), 'gold', 4500); if (scene === 'home') HOME.celebrate(); }, 600); }
     else if (ev === 'ovenReady') { setTimeout(() => { AUDIO.play('ding'); UI.toast('Жаркое в духовке готово! Забери на кухне', UI.F('roast'), 'gold', 4500); }, 200); }
+    else if (ev === 'laundryReady') {
+      setTimeout(() => {
+        AUDIO.play('ding');
+        const msg = a && a.stage === 'dry' ? 'Бельё на сушилке высохло! Забери в Прихожей' : 'Стирка готова! Забери мокрые вещи в ванной';
+        UI.toast(msg, UI.I('clean'), 'gold', 4500);
+      }, 250);
+    }
     else if (ev === 'careDay') { setTimeout(() => { AUDIO.play('star'); UI.toast(`День заботы засчитан! Всего: ${a}`, UI.I('sprout'), 'gold'); }, 600); setTimeout(() => SEASONS.check(), 2600); } // Round 10 #8: a new week of care → maybe a new event
     else if (ev === 'careCap') { UI.toast(`${s.name} получил всю заботу на сегодня — расти дальше завтра!`, UI.I('sprout')); }
     if (ev === 'coins' || ev === 'xp' || ev === 'levelup' || ev === 'wear' || ev === 'home' || ev === 'ach') UI.refresh();
@@ -289,7 +297,7 @@ const APP = (() => {
   }
   function step(dt) {
     renders++; sess += dt; SPR.frame();
-    simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); if (scene === 'home') GAME.tickWant(); }
+    simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); GAME.checkLaundry(); if (scene === 'home') GAME.tickWant(); }
     try {
       if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
     } catch (e) { console.error(e); }
@@ -322,7 +330,7 @@ const APP = (() => {
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
       try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
       UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
-      try { SEASONS.check(); GAME.checkOven(); } catch (e) { console.error(e); }
+      try { SEASONS.check(); GAME.checkOven(); GAME.checkLaundry(); } catch (e) { console.error(e); }
       lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
       try { step(1 / 60); } catch (e) { console.error(e); }
       startLoop();

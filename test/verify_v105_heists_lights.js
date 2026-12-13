@@ -98,6 +98,7 @@ function startServer() {
         const { FRIENDS, GAME, HOME, APP } = window.__game;
         FRIENDS._reset();
         HOME.goTo('hall', true);
+        if (HOME.setRoomLight) HOME.setRoomLight(t === 'pusya' ? 'kitchen' : t === 'mosq' ? 'bath' : 'balcony', false);
         GAME.S.friends.heistAt = 0;
         GAME.S.friends.mosqOutAt = 0;
         GAME.S.friends.montyOutAt = 0;
@@ -292,7 +293,7 @@ function startServer() {
       await page.evaluate(() => { __game.HOME.goTo('kitchen', true); __game.GAGS.view().candles = true; __game.APP.advance(200); });
       const lit = await readKitchen();
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_ceiling_on.png') });
-      await tapRoomSpot('kitchen', (sp) => sp.lamp);
+      await tapRoomSpot('kitchen', (sp) => sp.ceilingLight);
       const cOnly = await readKitchen();
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_candles_only.png') });
       await page.evaluate(() => { __game.GAGS.view().candles = false; __game.APP.advance(200); });

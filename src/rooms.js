@@ -40,17 +40,68 @@ const ROOMS = (() => {
     for (let j = 0; j < 14; j++) { ctx.globalAlpha = 0.22 * (1 - j / 14); P.r(0, y0 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
     for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
   }
-  // ---------- sky ----------
+  // ---------- sky & continuous 24h day/night cycle (v107 Req #10) ----------
   const SKY = { day: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], morning: ['#7d9fdc', '#c3b6dc', '#f4c4c0', '#ffe0b4'], evening: ['#3e4a8f', '#8a6aa8', '#e8848a', '#ffbe7a'], night: ['#0e1430', '#172250', '#223066', '#33437c'] };
+  let clockOverride = null;
+  function setClock(h) { clockOverride = (h === null || h === undefined || !Number.isFinite(Number(h))) ? null : (((Number(h) % 24) + 24) % 24); }
+  function dayTime(d = new Date()) {
+    if (clockOverride !== null) return clockOverride;
+    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  }
   function calSeason(d = new Date()) { const m = d.getMonth(); return (m === 11 || m <= 1) ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
   const DAYLIGHT = { winter: [7.5, 9.5, 15.5, 18.0], spring: [6.0, 8.5, 18.5, 21.0], summer: [4.5, 7.5, 20.5, 22.5], autumn: [6.5, 9.0, 17.0, 19.5] };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const parseHex = (h) => { const n = parseInt(String(h || '#ffffff').replace('#', ''), 16) || 0xffffff; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const toHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const lerpHex = (a, b, t) => { const A = parseHex(a), B = parseHex(b); return toHex(lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)); };
+  const SKY_KEYS = [
+    { h: 0.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.03, patchA: 0.05, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
+    { h: 5.0, sky: ['#182048', '#2c3468', '#544a7e', '#88688c'], beamCol: '#a6a4dc', beamA: 0.05, patchA: 0.09, slant: 0.34, amb: '#ddd4ee', ambA: 0.10, dark: 0.78, starA: 0.65, sunVis: 0.05, moonVis: 0.65 },
+    { h: 6.5, sky: ['#7d9fdc', '#c3b6dc', '#f4c4c0', '#ffe0b4'], beamCol: '#ffd8b8', beamA: 0.11, patchA: 0.24, slant: 0.32, amb: '#fff0dc', ambA: 0.07, dark: 0.24, starA: 0.0, sunVis: 0.85, moonVis: 0 },
+    { h: 8.5, sky: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], beamCol: '#fff0ca', beamA: 0.10, patchA: 0.22, slant: 0.22, amb: '#fff8ec', ambA: 0.03, dark: 0.04, starA: 0.0, sunVis: 1.0, moonVis: 0 },
+    { h: 12.5, sky: ['#5eb2eb', '#88caf2', '#bce4f8', '#e8f6fc'], beamCol: '#fff4d2', beamA: 0.08, patchA: 0.20, slant: 0.08, amb: '#ffffff', ambA: 0.0, dark: 0.0, starA: 0.0, sunVis: 1.0, moonVis: 0 },
+    { h: 16.0, sky: ['#6cb4e8', '#a0c8ee', '#dcdcf0', '#ffeac6'], beamCol: '#ffdfaa', beamA: 0.10, patchA: 0.23, slant: -0.18, amb: '#fff2dc', ambA: 0.04, dark: 0.06, starA: 0.0, sunVis: 1.0, moonVis: 0 },
+    { h: 18.5, sky: ['#4a5296', '#9c6fa6', '#ec8886', '#ffbe7a'], beamCol: '#ffaa62', beamA: 0.13, patchA: 0.28, slant: -0.34, amb: '#ffe2c2', ambA: 0.09, dark: 0.34, starA: 0.18, sunVis: 0.8, moonVis: 0.1 },
+    { h: 20.5, sky: ['#262e66', '#464284', '#6c528e', '#926a8e'], beamCol: '#98a6e8', beamA: 0.06, patchA: 0.10, slant: -0.30, amb: '#d4d0ec', ambA: 0.14, dark: 0.72, starA: 0.72, sunVis: 0.0, moonVis: 0.75 },
+    { h: 22.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.03, patchA: 0.05, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
+    { h: 24.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.03, patchA: 0.05, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
+  ];
+  function skyState(h) {
+    const hr = h !== undefined ? (((Number(h) % 24) + 24) % 24) : dayTime();
+    let a = SKY_KEYS[0], b = SKY_KEYS[SKY_KEYS.length - 1];
+    for (let i = 0; i < SKY_KEYS.length - 1; i++) {
+      if (hr >= SKY_KEYS[i].h && hr <= SKY_KEYS[i + 1].h) { a = SKY_KEYS[i]; b = SKY_KEYS[i + 1]; break; }
+    }
+    const span = Math.max(0.001, b.h - a.h);
+    const u = (hr - a.h) / span, k = u * u * (3 - 2 * u);
+    const sunProg = Math.max(0, Math.min(1, (hr - 5.5) / 14.0));
+    const moonProg = hr >= 19.5 ? (hr - 19.5) / 10.5 : (hr + 4.5) / 10.5;
+    const sky = [0, 1, 2, 3].map((i) => lerpHex(a.sky[i], b.sky[i], k));
+    return {
+      h: hr, sky,
+      beamCol: lerpHex(a.beamCol, b.beamCol, k),
+      beamA: lerp(a.beamA, b.beamA, k),
+      patchA: lerp(a.patchA, b.patchA, k),
+      slant: lerp(a.slant, b.slant, k),
+      amb: lerpHex(a.amb, b.amb, k),
+      ambA: lerp(a.ambA, b.ambA, k),
+      dark: lerp(a.dark, b.dark, k),
+      starA: lerp(a.starA, b.starA, k),
+      sunVis: lerp(a.sunVis, b.sunVis, k),
+      moonVis: lerp(a.moonVis, b.moonVis, k),
+      sunX: 0.16 + 0.68 * sunProg,
+      sunY: 0.68 - Math.sin(sunProg * Math.PI) * 0.50,
+      moonX: 0.18 + 0.64 * Math.max(0, Math.min(1, moonProg)),
+      moonY: 0.54 - Math.sin(Math.max(0, Math.min(1, moonProg)) * Math.PI) * 0.34,
+    };
+  }
   function phase(d = new Date()) {
-    const h = d.getHours() + d.getMinutes() / 60;
+    const h = dayTime(d);
     const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
     return h >= m0 && h < d0 ? 'morning' : h >= d0 && h < e0 ? 'day' : h >= e0 && h < n0 ? 'evening' : 'night';
   }
   function subPhase(d = new Date()) {
-    const h = d.getHours() + d.getMinutes() / 60;
+    const h = dayTime(d);
     const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
     if (h >= m0 && h < d0) return 'morning';
     if (h >= d0 && h < e0 - 1.2) return 'day';
@@ -120,13 +171,34 @@ const ROOMS = (() => {
     ctx.restore();
   }
   function drawSky(ctx, P, x, y, w, h, ph, big) {
-    vgrad(P, x, y, w, h, SKY[ph]);
-    if (ph === 'night') { for (let k = 0; k < (big ? 60 : 14); k++) { const sx = x + Math.floor(hash(k, 3, 1) * w), sy = y + Math.floor(hash(k, 4, 1) * h * 0.8); P.p(sx, sy, k % 5 ? '#c8d2ff' : '#ffffff'); } }
+    const ss = skyState();
+    vgrad(P, x, y, w, h, ss.sky);
+    if (ss.starA > 0.04) {
+      ctx.globalAlpha = ss.starA;
+      for (let k = 0; k < (big ? 60 : 14); k++) { const sx = x + Math.floor(hash(k, 3, 1) * w), sy = y + Math.floor(hash(k, 4, 1) * h * 0.8); P.p(sx, sy, k % 5 ? '#c8d2ff' : '#ffffff'); }
+      ctx.globalAlpha = 1;
+    }
     if (big) {
-      if (ph === 'night') { P.circ(x + w * 0.78, y + 26, 9, '#fff2b0'); P.circ(x + w * 0.78 + 4, y + 23, 8, SKY.night[0]); }
-      else { const sx = x + w * (ph === 'morning' ? 0.2 : ph === 'evening' ? 0.82 : 0.75), sy = y + (ph === 'day' ? 22 : 64); ctx.globalAlpha = 0.25; P.circ(sx, sy, 16, '#fff6c8'); ctx.globalAlpha = 1; P.circ(sx, sy, 10, ph === 'evening' ? '#ffd27a' : '#fff1a0'); P.circ(sx - 2, sy - 2, 6, '#fffbe0'); }
-    } else if (ph !== 'night') { ctx.globalAlpha = 0.9; cloud(P, x + w * 0.25, y + h * 0.35, 0.6); cloud(P, x + w * 0.8, y + h * 0.6, 0.45); ctx.globalAlpha = 1; }
-    else { P.circ(x + w * 0.72, y + h * 0.3, 4, '#fff2b0'); P.circ(x + w * 0.72 + 2, y + h * 0.3 - 1, 3.5, SKY.night[1]); }
+      if (ss.moonVis > 0.05) {
+        const mx = x + w * ss.moonX, my = y + h * ss.moonY;
+        ctx.globalAlpha = ss.moonVis;
+        P.circ(mx, my, 9, '#fff2b0'); P.circ(mx + 4, my - 3, 8, ss.sky[0]);
+        ctx.globalAlpha = 1;
+      }
+      if (ss.sunVis > 0.05) {
+        const sx = x + w * ss.sunX, sy = y + h * ss.sunY;
+        ctx.globalAlpha = 0.25 * ss.sunVis; P.circ(sx, sy, 16, '#fff6c8');
+        ctx.globalAlpha = ss.sunVis; P.circ(sx, sy, 10, ss.dark > 0.16 ? '#ffd27a' : '#fff1a0'); P.circ(sx - 2, sy - 2, 6, '#fffbe0');
+        ctx.globalAlpha = 1;
+      }
+    } else if (ss.moonVis > 0.2) {
+      ctx.globalAlpha = ss.moonVis;
+      const mx = x + w * ss.moonX, my = y + h * ss.moonY;
+      P.circ(mx, my, 4, '#fff2b0'); P.circ(mx + 2, my - 1, 3.5, ss.sky[1]);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.globalAlpha = Math.max(0.25, 0.9 * (1 - ss.dark)); cloud(P, x + w * 0.25, y + h * 0.35, 0.6); cloud(P, x + w * 0.8, y + h * 0.6, 0.45); ctx.globalAlpha = 1;
+    }
   }
   function cloud(P, x, y, s = 1) { const c = '#ffffff', sh = '#dbeaf4'; P.ell(x, y + 2 * s, 14 * s, 5 * s, sh); P.ell(x - 6 * s, y, 7 * s, 6 * s, c); P.ell(x + 3 * s, y - 3 * s, 8 * s, 7 * s, c); P.ell(x + 10 * s, y + 1 * s, 6 * s, 5 * s, c); P.r(x - 13 * s, y + 2 * s, 28 * s, 4 * s, c); }
 
@@ -273,25 +345,25 @@ const ROOMS = (() => {
   const WIN = {}; // window glass x, y, w, h per room (rooms register their own)
   const BEAM = { morning: ['#ffd8b8', 0.3], day: ['#fff4d2', 0.12], evening: ['#ffb46e', -0.36] };   // colour, slant (sun moves east -> west)
   function beamGeo(room, ph) {
-    const w = WIN[room], b = BEAM[ph]; if (!w || !b) return null; const [x, y, ww, wh] = w, dir = Math.sign(b[1]);
-    const fy = FLOOR + 24, fh = 13, dx = (fy - y - wh) * b[1];
-    return { x, y, ww, wh, dir, fy, fh, dx, col: b[0] };
+    const w = WIN[room]; if (!w) return null; const ss = skyState(); if (ss.beamA <= 0.01) return null;
+    const [x, y, ww, wh] = w, sl = ss.slant, dir = Math.sign(sl) || 1;
+    const fy = FLOOR + 24, fh = 13, dx = (fy - y - wh) * sl;
+    return { x, y, ww, wh, dir, fy, fh, dx, col: ss.beamCol, beamA: ss.beamA, patchA: ss.patchA };
   }
   function sunbeam(ctx, P, room, ph) {
-    const g = beamGeo(room, ph); if (!g) return; const { x, y, ww, wh, dir, fy, fh, dx, col } = g;
-    const sp = LIGHT_PRESETS[subPhase()] || LIGHT_PRESETS.day;
-    const cUse = sp.beamCol || col;
+    const g = beamGeo(room, ph); if (!g) return; const { x, y, ww, wh, dir, fy, fh, dx, col, beamA, patchA } = g;
+    const cUse = col;
     const A = [[x, y], [x + ww, y], [x + ww, y + wh], [x, y + wh]], B = [[x + dx, fy], [x + ww + dx, fy], [x + ww + dx + dir * 4, fy + fh], [x + dx + dir * 4, fy + fh]];
     const hull = dir < 0 ? [A[0], A[1], A[2], B[2], B[3], B[0]] : [A[0], A[1], B[1], B[2], B[3], A[3]];
-    ctx.globalAlpha = sp.beamA * 0.85; polyFill(P, hull, cUse);
+    ctx.globalAlpha = beamA * 0.85; polyFill(P, hull, cUse);
     // inner bright shaft core
     const cx0 = x + ww * 0.18, cw0 = ww * 0.64;
     const C0 = [[cx0, y], [cx0 + cw0, y], [cx0 + cw0, y + wh], [cx0, y + wh]], D0 = [[cx0 + dx, fy], [cx0 + cw0 + dx, fy], [cx0 + cw0 + dx + dir * 4, fy + fh], [cx0 + dx + dir * 4, fy + fh]];
     const inner = dir < 0 ? [C0[0], C0[1], C0[2], D0[2], D0[3], D0[0]] : [C0[0], C0[1], D0[1], D0[2], D0[3], C0[3]];
-    ctx.globalAlpha = sp.beamA * 0.55; polyFill(P, inner, '#fffcf0');
+    ctx.globalAlpha = beamA * 0.55; polyFill(P, inner, '#fffcf0');
     // floor patch: the four panes, sheared like the beam
     const pw = (ww - 11) / 2, ph2 = (fh - 3) / 2;
-    ctx.globalAlpha = sp.patchA;
+    ctx.globalAlpha = patchA;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const y0 = fy + 1 + j * (ph2 + 1), y1 = y0 + ph2, sh = (yy) => dx + dir * 4 * (yy - fy) / fh, x0 = x + 4 + i * (pw + 3);
       polyFill(P, [[x0 + sh(y0), y0], [x0 + pw + sh(y0), y0], [x0 + pw + sh(y1), y1], [x0 + sh(y1), y1]], cUse);
@@ -313,7 +385,8 @@ const ROOMS = (() => {
   function build(room, H, curH) {
     const H_total = curH || (typeof cv !== 'undefined' && cv && cv.height) || RH;
     const ph = phase();
-    const key = room + '|' + JSON.stringify(H.items) + '|' + ph + '|' + calSeason() + (EXT[room].key ? '|' + EXT[room].key(H) : '') + '|' + H_total;
+    const bucket = Math.floor(dayTime() * 6);
+    const key = room + '|' + JSON.stringify(H.items) + '|' + ph + '|' + bucket + '|' + calSeason() + (EXT[room].key ? '|' + EXT[room].key(H) : '') + '|' + H_total;
     if (cache.bgKey && cache.bgKey[room] === key) return cache.bg[room];
     cache.bgKey = cache.bgKey || {}; cache.bg = cache.bg || {};
     const c = PX.canvas(RW, H_total), ctx = c.getContext('2d'), P = Painter(ctx);
@@ -381,12 +454,22 @@ const ROOMS = (() => {
   // time-of-day ambience over the whole scene (room + monkey): 5-phase color grading (warm-key / cool-fill)
   function ambient(ctx, room, lightOn, H = RH, y0 = 0) {
     if (!lightOn) return;
-    const pr = LIGHT_PRESETS[subPhase()];
-    if (!pr || !pr.ambMul) return;
-    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = pr.ambMul; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
+    const ss = skyState();
+    if (ss.ambA <= 0.005) return;
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = Math.min(1, ss.ambA * 1.4); ctx.fillStyle = ss.amb; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
   }
-  function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off or dim
-    const P = Painter(ctx); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = st && st.dim ? '#8488ad' : '#3b4078'; ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
+  function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off or dim (supports smooth darkness factor st.dark)
+    const P = Painter(ctx);
+    const dk = st && typeof st.dark === 'number' ? Math.max(0, Math.min(1, st.dark)) : (st && st.dim ? 0.5 : 1.0);
+    if (dk > 0.01) {
+      ctx.save(); ctx.globalCompositeOperation = 'multiply';
+      if (st && st.dim) {
+        ctx.fillStyle = '#8488ad';
+      } else {
+        ctx.fillStyle = lerpHex('#ffffff', '#3b4078', dk);
+      }
+      ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
+    }
     const ext = EXT[room];
     if (ext && ext.night) ext.night(ctx, P, H_state, t, st, H);
   }
@@ -407,5 +490,5 @@ const ROOMS = (() => {
     return (cache.fx[k] = { cv, rows, mean });
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, LIGHT_PRESETS, pool, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, LIGHT_PRESETS, pool, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
 })();

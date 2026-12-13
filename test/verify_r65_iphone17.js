@@ -118,7 +118,7 @@ const SHOTS_DIR = pw.shotsDir();
       const px = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data);
       const diPx = px(90, 12);
       const hdrBotPx = px(90, 22);
-      const ceilPx = px(30, ty + 6);
+      const ceilPx = px(58, ty + 6);
       return {
         ty,
         capTopCss: Math.round(capRect.top),

@@ -245,7 +245,16 @@ function startServer() {
       const mid = GAGS.info();
       const midView = Object.assign({}, GAGS.view());
       const midMkY = Math.round(HOME.mk.y);
-      for (let i = 0; i < 130 && (GAGS.info().sinkWash || HOME.trip); i++) window.advanceTime(100);
+      // Wait for intro scrub to commit real-time sink soak (30m)
+      for (let i = 0; i < 100 && GAGS.info().sinkWash; i++) window.advanceTime(100);
+      const soakInfo = GAME.laundryInfo();
+      // Fast-forward soaking -> collect wet -> hang on Hall drying rack -> dry -> collect dry
+      if (GAME.S.laundry) GAME.S.laundry.readyAt = Date.now() - 1000;
+      const wetOK = GAME.collectWetLaundry();
+      const hangOK = GAME.hangLaundry();
+      if (GAME.S.laundry) GAME.S.laundry.readyAt = Date.now() - 1000;
+      const dryRes = GAME.collectDryLaundry();
+      for (let i = 0; i < 60 && HOME.trip; i++) window.advanceTime(100);
       return {
         earlyTap: earlyView.tap || 0,
         earlyPh: early.sinkWash && early.sinkWash.ph,
@@ -254,6 +263,12 @@ function startServer() {
         midMkY,
         tapWater: midView.tap,
         sinkWashView: midView.sinkWash,
+        soakSt: soakInfo.st,
+        soakMode: soakInfo.mode,
+        soakMin: soakInfo.leftMin,
+        wetOK,
+        hangOK,
+        dryDone: !!dryRes,
         afterDirtTshirt: GAME.clothDirt('tshirt'),
         afterDirtShorts: GAME.clothDirt('shorts'),
         dirtyLeft: GAME.dirtyClothes(),
@@ -267,10 +282,16 @@ function startServer() {
     assert(res.started && res.sinkWashView.ph === 'wash', 'Sink wash must become active once on stool at tap');
     assert(res.midMkY <= 207, 'Monkey must stand on taller bathroom stool (mkY <= 207), got ' + res.midMkY);
     assert(res.tapWater > 0 && res.sinkWashView, 'Running tap water and soapy basin state must be active during sinkWash');
-    assert.strictEqual(res.afterDirtTshirt, 0, 'Sink wash must clean tshirt');
-    assert.strictEqual(res.afterDirtShorts, 0, 'Sink wash must clean shorts');
-    assert.strictEqual(res.dirtyLeft.length, 0, 'No dirty clothes should remain after sink wash');
-    assert.strictEqual(res.washes, 1, 'Sink wash must increment stats.washes');
+    assert.strictEqual(res.soakSt, 'sink', 'Sink wash must commit real-time soaking state');
+    assert.strictEqual(res.soakMode, 'sink');
+    assert(res.soakMin >= 29 && res.soakMin <= 30, 'Sink soaking must take 30m (3x washer), got ' + res.soakMin);
+    assert.strictEqual(res.wetOK, true);
+    assert.strictEqual(res.hangOK, true);
+    assert.strictEqual(res.dryDone, true);
+    assert.strictEqual(res.afterDirtTshirt, 0, 'Sink wash + dry must clean tshirt');
+    assert.strictEqual(res.afterDirtShorts, 0, 'Sink wash + dry must clean shorts');
+    assert.strictEqual(res.dirtyLeft.length, 0, 'No dirty clothes should remain after sink wash + dry');
+    assert.strictEqual(res.washes, 1, 'Completed laundry cycle must increment stats.washes');
     return res;
   });
 
@@ -323,12 +344,19 @@ function startServer() {
       const startInfo = GAGS.info();
       const startView = Object.assign({}, GAGS.view().wash);
       const phases = [];
-      for (let i = 0; i < 160; i++) {
+      for (let i = 0; i < 60; i++) {
         window.advanceTime(100);
         const w = GAGS.info().wash;
         if (w && phases[phases.length - 1] !== w.ph) phases.push(w.ph);
-        if (!w && i > 20) break;
+        if (!w && i > 10) break;
       }
+      const lnWash = GAME.laundryInfo();
+      if (GAME.S.laundry) GAME.S.laundry.readyAt = Date.now() - 1000;
+      const wetOK = GAME.collectWetLaundry();
+      const hangOK = GAME.hangLaundry();
+      if (GAME.S.laundry) GAME.S.laundry.readyAt = Date.now() - 1000;
+      const dryRes = GAME.collectDryLaundry();
+      for (let i = 0; i < 60 && HOME.trip; i++) window.advanceTime(100);
       // Also check sponge still triggers soapTap!
       const sx = sp.sponge[0] + sp.sponge[2] / 2, sy = sp.sponge[1] + sp.sponge[3] / 2 + HOME.topY() - HOME.camY;
       HOME.down(sx, sy); HOME.up(sx, sy);
@@ -339,6 +367,10 @@ function startServer() {
         startedPh: startInfo.wash && startInfo.wash.ph,
         colsCount: startView && startView.cols ? startView.cols.length : 0,
         phases,
+        lnWashSt: lnWash.st,
+        lnWashMode: lnWash.mode,
+        lnWashMin: lnWash.leftMin,
+        wetOK, hangOK, dryDone: !!dryRes,
         dirtAfter: GAME.dirtyClothes().length,
         washes: s.stats.washes,
         spongeFoam: HOME.foam.length
@@ -346,9 +378,15 @@ function startServer() {
     });
     assert.strictEqual(res.startedLast, 'washer', 'Tapping washer must reach GAGS washer (not be swallowed by sink/soapTap)');
     assert.strictEqual(res.startedPh, 'load');
-    assert.deepStrictEqual(res.phases, ['load', 'fill', 'wash', 'spin', 'done']);
-    assert.strictEqual(res.dirtAfter, 0, 'Washer must clean all dirty clothes');
-    assert.strictEqual(res.washes, 1, 'Washer must increment stats.washes');
+    assert.deepStrictEqual(res.phases, ['load']);
+    assert.strictEqual(res.lnWashSt, 'wash');
+    assert.strictEqual(res.lnWashMode, 'washer');
+    assert(res.lnWashMin >= 9 && res.lnWashMin <= 10, 'Washer must take 10m real time, got ' + res.lnWashMin);
+    assert.strictEqual(res.wetOK, true);
+    assert.strictEqual(res.hangOK, true);
+    assert.strictEqual(res.dryDone, true);
+    assert.strictEqual(res.dirtAfter, 0, 'Washer + drying rack must clean all dirty clothes');
+    assert.strictEqual(res.washes, 1, 'Completed washer + drying rack cycle must increment stats.washes');
     assert(res.spongeFoam > res.foamBefore, 'Tapping sponge must still trigger soapTap foam');
     return res;
   });

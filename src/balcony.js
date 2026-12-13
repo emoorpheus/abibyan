@@ -392,13 +392,15 @@ const BALCONY = (() => {
     // Vintage balcony lantern sconce + smooth v105 warm light (strict zero ghost glow when OFF)
     const lanOn = st.balLantern !== false;
     const lanDy = st.balLanternPop > 0 ? Math.round(Math.sin((st.balLanternPop / 0.35) * Math.PI)) : 0;
+    const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
     R.sprAt(ctx, spr('lantern', lanOn ? 1 : 0), LANTERN[0], LANTERN[1] + lanDy);
     if (lanOn) {
       const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
-      if (ph === 'night' || ph === 'evening') {
-        R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 28, 22, '#ffe49c', (ph === 'night' ? 0.36 : 0.28) * flk);
-        R.cone(ctx, LANTERN[0] + 10, LANTERN[1] + 24 + lanDy, 10, LANTERN[0] + 10, 176, 255, '#ffd482', (ph === 'night' ? 0.24 : 0.18) * flk);
-        R.pool(ctx, 114, 246, 74, 26, '#ffd278', (ph === 'night' ? 0.18 : 0.13) * flk);
+      if (ss.dark > 0.15) {
+        const k = Math.min(1, ss.dark);
+        R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 28, 22, '#ffe49c', (0.14 + 0.24 * k) * flk);
+        R.cone(ctx, LANTERN[0] + 10, LANTERN[1] + 24 + lanDy, 10, LANTERN[0] + 10, 176, 255, '#ffd482', (0.08 + 0.18 * k) * flk);
+        R.pool(ctx, 114, 246, 74, 26, '#ffd278', (0.06 + 0.14 * k) * flk);
       } else {
         R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 14, 11, '#ffe49c', 0.07 * flk);
       }
@@ -494,7 +496,7 @@ const BALCONY = (() => {
     const curSlots = treeSlotsPos(stg);
     return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
       lantern: [104, 4, 32, 40],
-      gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0], FEED[1], 18, 26], flowers: [FLO[0], SILL - 20, 30, 22],
+      gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0] - 2, FEED[1] - 2, 22, 30], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }
   R.register('balcony', { bg, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });

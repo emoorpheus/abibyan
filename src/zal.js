@@ -526,12 +526,26 @@ const ZAL = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  function glow(ctx, P, t, a) { // layered warm hearth glow + broad cork-floor bounce spill
+  const SPOTS_X = [28, 90, 152];
+  function drawZalSpots(ctx, P, on) {
+    for (const x of SPOTS_X) {
+      P.r(x - 4, 6, 9, 3, on ? '#b8b0a4' : '#6c6870');
+      P.r(x - 3, 8, 7, 2, on ? '#fff8d8' : '#3a3842');
+      if (on) {
+        R.pool(ctx, x, 10, 18, 12, '#fff4cc', 0.16);
+        R.cone(ctx, x, 12, 10, x, FLOOR + 14, 60, '#fff2c4', 0.085);
+      }
+    }
+    if (on) R.pool(ctx, 90, GROUND + 10, 56, 14, '#ffeec2', 0.06);
+  }
+  function glow(ctx, P, t, a) { // v107 Req #6: multi-layered organic flickering hearth glow (3 incommensurate waves)
     const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
-    const flick = 0.88 + Math.sin(t * 7.3) * 0.07 + Math.sin(t * 3.1) * 0.05;
-    R.pool(ctx, cx, cy, 56, 38, '#ff8a3a', a * flick * 1.25);
-    R.pool(ctx, cx, cy, 24, 18, '#ffd27a', a * flick * 1.05);
-    R.pool(ctx, cx, FLOOR + 14, 52, 16, '#ff9848', a * flick * 1.0);
+    const flick = 0.86 + Math.sin(t * 7.4) * 0.08 + Math.sin(t * 13.1 + 1.4) * 0.05 + Math.sin(t * 21.3) * 0.025;
+    R.pool(ctx, cx, cy, 64, 44, '#ff6824', a * flick * 1.15);
+    R.pool(ctx, cx, cy, 38, 28, '#ff9c38', a * flick * 1.35);
+    R.pool(ctx, cx, cy + 1, 18, 14, '#fff0b0', a * flick * 1.25);
+    R.cone(ctx, cx, cy - 2, 18, cx, FBOX[1] - 18, 42, '#ff8e3a', a * flick * 0.55);
+    R.pool(ctx, cx, FLOOR + 16, 62, 18, '#ff8e3c', a * flick * 1.2);
   }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
@@ -572,7 +586,8 @@ const ZAL = (() => {
     else { P.r(KNOB.R[0] + 1, KNOB.R[1] + 4, 3, 3, '#7e848e'); P.r(KNOB.R[0] + 2, KNOB.R[1] + 4, 1, 2, '#33363d'); } // the bare spindle
   }
   function dyn(ctx, P, H, t, st) {
-    const it = H.items, on = st.light !== false, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
+    const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
+    drawZalSpots(ctx, P, spOn);
     if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
     if (on) {
@@ -676,8 +691,14 @@ const ZAL = (() => {
       ctx.globalAlpha = 1;
     }
   }
-  function night(ctx, P, H, t) { // light off: the fire keeps burning and glows warm; the star night-light glows on the sill
-    fire(ctx, P, t, true); glow(ctx, P, t, 0.085);
+  function night(ctx, P, H, t, st) { // light off or dim: active chandelier / 3 ceiling spots, organic fire glow, candles, star night-light
+    if (st && st.light !== false) {
+      R.sprAt(ctx, spr('chand', 1), CH[0], CH[1]);
+      for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 13, 11, '#fff1c0', 0.18);
+      R.cone(ctx, CH[0] + 22, CH[1] + 22, 32, 90, GROUND + 16, 118, '#fff1b0', 0.15);
+    }
+    if (st && st.zalSpots) drawZalSpots(ctx, P, true);
+    fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
     if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
       const [cx, cy] = commodePos(tvLvl(H.items)).cand;
       for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
@@ -706,7 +727,7 @@ const ZAL = (() => {
   function spots(it) {
     const kn = (() => { try { return GAGS.view().knob || { st: 'on' }; } catch (e) { return { st: 'on' }; } })(), open = curtainK() < 0.5; // (GAGS may still be in its TDZ at boot)
     const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos(lvl);
-    return { light: [CH[0] - 8, CH[1], ch.width + 16, ch.height + 14], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 3, Math.round(kn.y) - 5, 13, 10] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] + 2, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
+    return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 12], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 3, Math.round(kn.y) - 5, 13, 10] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] + 2, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
       dreamcatcher: it.dreamcatcher ? [DREAM[0], DREAM[1], 28, 64] : null,
       commode_fan: it.commode_fan ? [cp.fan[0], cp.fan[1], 14, 17] : null,
       commode_cand: it.commode_cand ? [cp.cand[0], cp.cand[1], 13, 21] : null,

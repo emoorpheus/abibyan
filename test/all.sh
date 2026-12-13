@@ -58,5 +58,6 @@ step r36 node test/verify_r36.js
 step r92 node test/verify_r92_update.js
 step v105 node test/verify_v105_heists_lights.js
 step v106 node test/verify_v106_lamp_photo_ui.js
+step v107 node test/verify_v107.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

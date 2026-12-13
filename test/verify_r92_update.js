@@ -358,6 +358,7 @@ function startServer() {
 
       // Run Mosq sneaky heist with Жучок -> advance to bath medicine cabinet raid
       const mosqRes = await page.evaluate(() => {
+        if (window.__game.HOME.setRoomLight) window.__game.HOME.setRoomLight('bath', false);
         const { FRIENDS, GAME, HOME, APP } = window.__game;
         const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
         FRIENDS._reset(); GAME.S.friends.mosqOutAt = 0;
@@ -380,6 +381,7 @@ function startServer() {
         const { FRIENDS, GAME, HOME, APP } = window.__game;
         const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
         FRIENDS._reset(); HOME.goTo('hall', true); GAME.S.friends.montyOutAt = 0;
+        if (HOME.setRoomLight) HOME.setRoomLight('balcony', false);
         const ok = FRIENDS.outingMonty();
         let sawRaid = false;
         for (let i = 0; i < 160; i++) {

@@ -195,33 +195,51 @@ const BATH = (() => {
   }
   // ---------- live parts (Round 5 D: GAGS.view() → st.g) ----------
   const WCOL = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
-  function washer(ctx, P, w, t) { // the drum through the porthole: sloshing water, tumbling clothes, suds; a blur on the spin; the door swings open to load/unload
-    const spinWob = (w && w.ph === 'spin' && w.k > 0.25) ? Math.round(Math.sin(t * 42) * 1.1) : 0;
-    const dx = (w ? w.dx : 0) + spinWob, cx = PORT[0] + dx, cy = PORT[1], run = w && w.ph !== 'done', WC = (w && w.cols && w.cols.length) ? w.cols : WCOL;
+  function washer(ctx, P, w, t, ln) { // the drum through the porthole: sloshing water, tumbling clothes, suds; real-time wash/ready states; the door swings open to load/unload
+    const lnActive = ln && ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady');
+    const eff = w || (lnActive ? {
+      ph: ln.st === 'washReady' ? 'ready' : 'wash',
+      k: ln.progress || 0,
+      a: t * 2.4,
+      dx: ln.st === 'wash' ? Math.sin(t * 20) * 0.35 : 0,
+      water: ln.st === 'wash' ? 0.55 : 0,
+      door: 0,
+      cols: ln.cols && ln.cols.length ? ln.cols : WCOL,
+    } : null);
+    const spinWob = (eff && eff.ph === 'spin' && eff.k > 0.25) ? Math.round(Math.sin(t * 42) * 1.1) : 0;
+    const dx = (eff ? eff.dx : 0) + spinWob, cx = PORT[0] + dx, cy = PORT[1], run = eff && eff.ph !== 'done', WC = (eff && eff.cols && eff.cols.length) ? eff.cols : WCOL;
     R.sprAt(ctx, spr('washer'), WASH[0] + dx, WASH[1]);
-    if (run) { const n = w.ph === 'load' ? 1 : w.ph === 'fill' ? 2 : w.ph === 'wash' ? 3 : 4; for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, '#7af09a'); if (Math.floor(t * 2) % 2) P.p(cx - 8, 181, '#ffb040'); }
-    if (!w) return;
-    const door = w.door || 0;
+    if (run) {
+      const n = eff.ph === 'load' ? 1 : eff.ph === 'fill' ? 2 : eff.ph === 'wash' ? 3 : 4;
+      const ledCol = eff.ph === 'ready' ? (Math.floor(t * 3) % 2 ? '#8effa4' : '#3fdc7a') : '#7af09a';
+      for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledCol);
+      if (eff.ph === 'ready' || Math.floor(t * 2) % 2) P.p(cx - 8, 181, eff.ph === 'ready' ? '#6aff88' : '#ffb040');
+    }
+    if (!eff) return;
+    const door = eff.door || 0;
     if (door > 0.05) { // open: the dark drum + gasket, the door seen edge-on to the left
       P.circ(cx, cy, 11, '#9aa0a8'); P.circ(cx, cy, 10, '#343a44'); P.circ(cx, cy, 8, '#3e4652');
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; P.p(Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6), '#59616e'); }
-      const lie = w.ph === 'load' ? Math.min(4, w.inCount || 0) : 4; for (let i = 0; i < lie; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 6 - (i % 2), 2.4, 1.6, c[0]); P.p(cx - 5 + i * 3, cy + 5 - (i % 2), c[1]); }
+      const lie = eff.ph === 'load' ? Math.min(4, eff.inCount || 0) : 4; for (let i = 0; i < lie; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 6 - (i % 2), 2.4, 1.6, c[0]); P.p(cx - 5 + i * 3, cy + 5 - (i % 2), c[1]); }
       const rx = Math.max(2, 13 * (1 - 0.8 * door)), ox = Math.round(cx - 13 - door * 4 + (13 - rx));
       P.ell(ox, cy, rx, 13, '#c2c8d0'); P.ell(ox, cy, Math.max(1, rx - 2.5), 10, '#8fb4d8'); P.r(Math.round(ox - rx), cy - 1, 1, 3, '#8a929c');
       return;
     }
-    const wlBase = cy + 9 - Math.round(18 * (w.water || 0)), spin = w.ph === 'spin' && w.k > 0.25;
+    const wlBase = cy + 9 - Math.round(18 * (eff.water || 0)), spin = eff.ph === 'spin' && eff.k > 0.25;
     for (let x = -9; x <= 9; x++) {
-      const wave = w.ph === 'wash' || w.ph === 'fill' ? Math.round(Math.sin(t * 7 + x * 0.48) * 1.4) : 0;
+      const wave = eff.ph === 'wash' || eff.ph === 'fill' ? Math.round(Math.sin(t * 7 + x * 0.48) * 1.4) : 0;
       const wl = wlBase + wave;
-      for (let y = -9; y <= 9; y++) { if (x * x + y * y > 92) continue; const Y = cy + y; P.p(cx + x, Y, Y === wl ? '#d6f0ff' : Y > wl ? ((x + y + Math.floor(t * 8)) % 7 ? '#3f78b0' : '#4f88c0') : '#56769c'); }
+      for (let y = -9; y <= 9; y++) { if (x * x + y * y > 92) continue; const Y = cy + y; P.p(cx + x, Y, eff.ph === 'ready' ? '#4a6484' : Y === wl ? '#d6f0ff' : Y > wl ? ((x + y + Math.floor(t * 8)) % 7 ? '#3f78b0' : '#4f88c0') : '#56769c'); }
     }
     if (spin) { // a colourful blur ring
-      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + w.a, r = 4 + (i % 3) * 1.5; P.p(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), WC[i % WC.length][i % 2]); }
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + eff.a, r = 4 + (i % 3) * 1.5; P.p(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), WC[i % WC.length][i % 2]); }
       ctx.globalAlpha = 0.35; P.circ(cx, cy, 3, '#e8eef6'); ctx.globalAlpha = 1;
-    } else if (w.ph !== 'load') {
-      for (let i = 0; i < 4; i++) { const a = w.a + i * Math.PI / 2, r = 4.5 + (i % 2) * 1.5, c = WC[i % WC.length], x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.9 + (w.ph === 'fill' ? 3 : 0)); P.ell(x, y, 2.4, 1.7, c[0]); P.p(x - 1, y - 1, c[1]); }
-      if (w.ph === 'wash') for (let i = 0; i < 6; i++) { const x = cx - 7 + i * 3 + Math.round(Math.sin(t * 5 + i) * 1), y = wlBase - 1 - (i % 2) + Math.round(Math.sin(t * 7 + (x - cx) * 0.48)); if ((x - cx) ** 2 + (y - cy) ** 2 < 80) { P.p(x, y, '#ffffff'); P.p(x + 1, y, '#e8f4ff'); } }
+    } else if (eff.ph === 'ready') {
+      for (let i = 0; i < 4; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 5 - (i % 2), 2.4, 1.7, c[0]); P.p(cx - 5 + i * 3, cy + 4 - (i % 2), c[1]); }
+      if (Math.sin(t * 4.5) > 0.2) { P.p(cx + 4, cy - 5, '#ffffff'); P.p(cx - 2, cy - 3, '#c8f6ff'); }
+    } else if (eff.ph !== 'load') {
+      for (let i = 0; i < 4; i++) { const a = eff.a + i * Math.PI / 2, r = 4.5 + (i % 2) * 1.5, c = WC[i % WC.length], x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.9 + (eff.ph === 'fill' ? 3 : 0)); P.ell(x, y, 2.4, 1.7, c[0]); P.p(x - 1, y - 1, c[1]); }
+      if (eff.ph === 'wash') for (let i = 0; i < 6; i++) { const x = cx - 7 + i * 3 + Math.round(Math.sin(t * 5 + i) * 1), y = wlBase - 1 - (i % 2) + Math.round(Math.sin(t * 7 + (x - cx) * 0.48)); if ((x - cx) ** 2 + (y - cy) ** 2 < 80) { P.p(x, y, '#ffffff'); P.p(x + 1, y, '#e8f4ff'); } }
     }
     P.p(cx - 6, cy - 5, '#e6f2ff'); P.p(cx - 5, cy - 6, '#e6f2ff'); P.p(cx - 4, cy - 7, '#ffffff'); // glass shine
   }
@@ -238,16 +256,39 @@ const BATH = (() => {
   }
   function dyn(ctx, P, H, t, st) {
     const g = (st && st.g) || {};
+    const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
     const blOn = !st || st.bathLight !== false;
     if (blOn) { for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14); }
     else for (const x of TOP_SCX) drawSconceOff(P, x, TOP_SCY);
+    // Bath mirror depth: subtle bevel highlight, sconce rim reflections, reflection hint & shower steam fog
+    const gx = MIR[0] + 3, gy = MIR[1] + 3, gw = MIR[2] - 6, gh = MIR[3] - 6;
+    P.r(gx, gy, gw, 1, '#e8f4fc'); P.r(gx, gy, 1, gh, '#d8e8f4');
     if (g.bsc !== false) {
       for (const x of SCX) R.pool(ctx, x + 4, MIR[1] + 16, 12, 11, '#fff1c0', 0.14);
-      // subtle mirror glass highlight shimmer when mirror lights are on
-      ctx.globalAlpha = 0.14 + Math.sin(t * 1.8) * 0.04;
+      ctx.globalAlpha = 0.28; P.r(gx, gy + 4, 2, 14, '#ffe8b4'); P.r(gx + gw - 2, gy + 4, 2, 14, '#ffe8b4');
+      ctx.globalAlpha = 0.16 + Math.sin(t * 1.8) * 0.05;
       P.line(MIR[0] + 4, MIR[1] + 8, MIR[0] + 11, MIR[1] + 3, '#ffffff');
+      const shOff = Math.floor((t * 9) % (gh + 14)) - 7;
+      if (shOff > 1 && shOff < gh - 3) { ctx.globalAlpha = 0.14; P.line(gx + 2, gy + shOff, gx + Math.min(gw - 2, 12), gy + Math.max(1, shOff - 6), '#ffffff'); }
       ctx.globalAlpha = 1;
     } else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
+    if (st && st.mkX && st.mkX > 112 && st.mkX < 176 && st.mkY && st.mkY < 260) {
+      ctx.globalAlpha = 0.18;
+      P.ell(gx + gw / 2 + Math.round((st.mkX - 150) * 0.25), gy + gh - 12, 6, 8, '#6a5244');
+      ctx.globalAlpha = 1;
+    }
+    const steam = (st && st.bathSteam) || 0;
+    if (steam > 0.04) {
+      ctx.globalAlpha = Math.min(0.68, steam * 0.68);
+      P.r(gx, gy, gw, gh, '#edf6fc');
+      ctx.globalAlpha = Math.min(0.55, steam * 0.55);
+      for (let i = 0; i < 6; i++) {
+        const dx = gx + 3 + ((i * 7) % Math.max(4, gw - 6));
+        const dy = gy + 4 + Math.floor(((i * 9 + t * (1.2 + i * 0.3)) % Math.max(6, gh - 8)));
+        P.p(dx, dy, '#ffffff'); P.p(dx, dy + 1, '#c8e4f6');
+      }
+      ctx.globalAlpha = 1;
+    }
     if (st && st.showerOn) {
       const ph = Math.floor(t * 28);
       ctx.globalAlpha = 0.88;
@@ -269,17 +310,24 @@ const BATH = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    if (H.items.washer) washer(ctx, P, g.wash, t);
-    if (g.sinkWash && g.sinkWash.ph !== 'wait') {
-      const sw = g.sinkWash, cols = (sw.cols && sw.cols.length) ? sw.cols : WCOL;
-      const wob = sw.ph === 'wash' ? Math.round(Math.sin(t * 11) * 1.5) : 0;
+    if (H.items.washer) washer(ctx, P, g.wash, t, ln);
+    const sinkSoak = !H.items.washer && ln && ln.mode === 'sink' && (ln.st === 'sink' || ln.st === 'washReady');
+    if (sinkSoak || (g.sinkWash && g.sinkWash.ph !== 'wait')) {
+      const activeSw = g.sinkWash && g.sinkWash.ph !== 'wait' ? g.sinkWash : null;
+      const cols = (activeSw && activeSw.cols && activeSw.cols.length) ? activeSw.cols : (ln.cols && ln.cols.length ? ln.cols : WCOL);
+      const isWash = (activeSw && activeSw.ph === 'wash') || (sinkSoak && ln.st === 'sink');
+      const wob = isWash ? Math.round(Math.sin(t * (activeSw ? 11 : 2.8)) * (activeSw ? 1.5 : 0.8)) : 0;
+      P.r(139, 168, 35, 3, '#bfe8ff'); P.r(140, 167, 33, 1, '#e6f8ff');
       for (let i = 0; i < Math.min(3, cols.length); i++) {
-        const c = cols[i], cx = 148 + i * 8 + wob, cy = 169 - (i % 2);
+        const c = cols[i], cx = 147 + i * 8 + wob, cy = 169 - (i % 2);
         P.ell(cx, cy, 4, 2.2, c[0]); P.p(cx - 1, cy - 1, c[1]);
       }
       for (let i = 0; i < 7; i++) {
-        const bx = 143 + i * 5 + Math.round(Math.sin(t * 6 + i) * 1), by = 167 - (i & 1) - (sw.ph === 'wash' ? (Math.floor(t * 5 + i) & 1) : 0);
-        P.ell(bx, by, 2.2, 1.5, i % 3 ? '#ffffff' : '#d8f0ff');
+        const bx = 142 + i * 5 + Math.round(Math.sin(t * 4.5 + i) * 1), by = 167 - (i & 1) - (isWash ? (Math.floor(t * 3.5 + i) & 1) : 0);
+        P.ell(bx, by, 2.1, 1.4, i % 3 ? '#ffffff' : '#d8f0ff');
+      }
+      if (sinkSoak && ln.st === 'washReady' && Math.sin(t * 5) > 0.1) {
+        P.p(146, 162, '#ffffff'); P.p(160, 161, '#c8f8ff'); P.p(154, 159, '#fff6a8');
       }
     }
     if (g.tap > 0) { // the faucet runs
@@ -307,10 +355,17 @@ const BATH = (() => {
       R.pool(ctx, 148, FLOOR + 14, 34, 12, '#ffe4a8', st && st.dim ? 0.11 : 0.14);
     }
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
-    if (H.items.washer && g.wash && g.wash.ph !== 'done') {
-      const cx = PORT[0] + (g.wash.dx || 0), n = g.wash.ph === 'load' ? 1 : g.wash.ph === 'fill' ? 2 : g.wash.ph === 'wash' ? 3 : 4;
-      for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, '#7af09a');
-      if (Math.floor(t * 2) % 2) P.p(cx - 8, 181, '#ffb040');
+    if (H.items.washer) {
+      const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
+      const active = (g.wash && g.wash.ph !== 'done') || (ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady'));
+      if (active) {
+        const cx = PORT[0] + ((g.wash && g.wash.dx) || 0);
+        const phName = g.wash ? g.wash.ph : (ln.st === 'washReady' ? 'ready' : 'wash');
+        const n = phName === 'load' ? 1 : phName === 'fill' ? 2 : phName === 'wash' ? 3 : 4;
+        const ledC = phName === 'ready' ? (Math.floor(t * 3) % 2 ? '#8effa4' : '#3fdc7a') : '#7af09a';
+        for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledC);
+        if (phName === 'ready' || Math.floor(t * 2) % 2) P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
+      }
     }
   }
   function spots(it) {
