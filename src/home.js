@@ -16,8 +16,9 @@ const SPR = (() => {
   }
   function mask(e) { if (!e.mask) { const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data, m = new Uint8Array(e.w * e.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 0 ? 1 : 0; e.mask = m; } return e.mask; }
   function hit(e, lx, ly) { const x = Math.floor(lx), y = Math.floor(ly); if (!e || x < 0 || y < 0 || x >= e.w || y >= e.h) return false; return mask(e)[y * e.w + x] === 1; }
-  return { get, mask, hit, frame() { budget = 1; }, clear() { cache.clear(); } };
+  return { get, mask, hit, frame() { budget = 1; }, clear() { cache.clear(); for (const k in lastBy) delete lastBy[k]; } };
 })();
+if (typeof CSPR !== 'undefined' && CSPR.onReady) CSPR.onReady(() => { SPR.clear(); });
 
 // ===== Particles & tiny glyphs (shared) =====
 const FX = (() => {
@@ -1821,12 +1822,22 @@ const HOME = (() => {
   let lastPhoto = null;
   function portrait(stage) {
     const s = S(); const cur = stage === undefined || stage === s.grow.stage, A = DATA.AGES[cur ? s.grow.stage : stage] || DATA.AGES[0];
-    const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), k = JSON.stringify(s.wear) + '|' + f.toFixed(2) + '|' + A.id;
+    const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), w = s.wear || {};
+    const anyCloth = !!(w.top || w.bottom || w.feet || w.hat || w.glasses || w.neck);
+    const pImg = (!anyCloth && f < 0.35 && typeof CSPR !== 'undefined') ? CSPR.portraitImg('abibyan') : null;
+    const k = JSON.stringify(w) + '|' + f.toFixed(2) + '|' + A.id + '|' + (pImg ? 'pb' : 'pr');
     if (portraitC.has(k)) return portraitC.get(k);
-    const sp = MONKEY.compose({ s: 0.6 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: s.wear, pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1, noStubble: A.age < 1 ? 1 : 0 });
     const c = PX.canvas(64, 64), x = c.getContext('2d'), Pp = Painter(x);
-    Pp.circ(32, 32, 31, '#3b2433'); Pp.circ(32, 32, 30, '#ffd98a'); Pp.circ(32, 30, 25, '#ffe6a8'); Pp.circ(32, 28, 19, '#fff0c8');
-    const m = PX.canvas(64, 64), mx = m.getContext('2d'); mx.drawImage(sp.cv, Math.round(32 - sp.ox), Math.round(61 - sp.oy)); const mk2 = PX.canvas(64, 64); Painter(mk2.getContext('2d')).circ(32, 32, 30, '#000'); mx.globalCompositeOperation = 'destination-in'; mx.drawImage(mk2, 0, 0);
+    Pp.circ(32, 32, 31, '#5c3820'); Pp.circ(32, 32, 30, '#f4d38a'); Pp.circ(32, 30, 25, '#fae2a8'); Pp.circ(32, 28, 19, '#fff0c8');
+    const m = PX.canvas(64, 64), mx = m.getContext('2d'); mx.imageSmoothingEnabled = false;
+    if (pImg) {
+      const dh = Math.round(62 * (0.86 + 0.14 * A.age)), dw = Math.round(dh * pImg.width / pImg.height);
+      mx.drawImage(pImg, Math.round(32 - dw / 2), Math.round(68 - dh), dw, dh);
+    } else {
+      const sp = MONKEY.compose({ s: 0.6 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: w, pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1, noStubble: A.age < 1 ? 1 : 0 });
+      mx.drawImage(sp.cv, Math.round(32 - sp.ox), Math.round(61 - sp.oy));
+    }
+    const mk2 = PX.canvas(64, 64); Painter(mk2.getContext('2d')).circ(32, 32, 30, '#000'); mx.globalCompositeOperation = 'destination-in'; mx.drawImage(mk2, 0, 0);
     x.drawImage(m, 0, 0); const url = c.toDataURL();
     if (portraitC.size >= 24) portraitC.delete(portraitC.keys().next().value);
     portraitC.set(k, url);

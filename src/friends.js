@@ -427,7 +427,7 @@ const FRIENDS = (() => {
   let heist = null, offerUntil = 0, offerT = 0;
   const heistLeft = () => Math.max(0, (S().friends.heistAt || 0) + HEIST_CD - Date.now());
   function heistOK() { const z = F.zhuk, p = F.pusya, s = S(); return !heist && !scene && !party && !guest && !visitorId() && !s.sleeping && APP.scene === 'home' && z.mode === 'home' && z.room === HOMES.zhuk.room && !z.onFur && !z.path && p.mode === 'home' && p.room === HOMES.pusya.room && !p.path && heistLeft() <= 0; }
-  function ridePos() { const mk = HOME.mk, ht = HOME.headTop(); return [mk.x + 2, ht + 6 + (mk.jy || 0)]; } // on top of his head, in the fur
+  function ridePos() { const mk = HOME.mk, ht = HOME.headTop(); return [mk.x + 1, ht + 5 + (mk.jy || 0)]; } // perched cleanly on top of his fluffy head
   const hline = (l) => l[0] === 'p' ? ['f', l[1], l[2] || null, 'pusya'] : l[0] === 'f' ? ['f', l[1], l[2] || null, 'zhuk'] : l;
   function offer() { if (HOME.room !== HOMES.zhuk.room || !heistOK() || UI.hasModal() || HOME.trip) return; const z = F.zhuk; z.pose = 'happy'; z.poseUntil = t + 1.5; hop(z, 60); fsay('zhuk', pick(HL.offer)); offerUntil = t + 10; UI.toast('Жучок зовёт на вылазку — нажми на него!', UI.F('icecream')); }
   function startHeist(src) {
@@ -874,13 +874,13 @@ const FRIENDS = (() => {
     if (talking && pose !== 'knead' && pose !== 'bite') { pose = 'talk'; fr = Math.floor(t * 8) % 2; }
     if (pose === 'knead') fr = Math.floor(t * 5) % 2;
     if (f.path && !FLY[f.id]) fr = Math.floor(f.path.t * 8) % 2;
-    if (FLY[f.id]) fr = Math.floor(t * 14) % 2;
+    if (FLY[f.id]) fr = Math.floor(t * 14) % 4;
     if (f.id === 'zhuk' && f.path && pose === 'idle') pose = 'walk';
     const o = { pose, f: fr, fat: (S().friends[f.id] || {}).fat || 0 };
     if (pose === 'knead') { o.look = [Math.sign(HOME.mk.x - f.x) || (f.x <= HOME.mk.x ? 1 : -1), 0]; }
     else if (f.id !== 'monty') { o.look = (f.look && t < f.lookUntil) ? f.look : (Math.abs(HOME.mk.x - f.x) > 24 ? [Math.sign(HOME.mk.x - f.x), 0] : null); }
     if (f.id === 'pusya' && (pose === 'idle' || pose === 'talk') && f.blinkT < 0) o.eyes = 'closed';
-    if (f.nap && !talking) { o.pose = 'idle'; o.eyes = 'closed'; o.look = null; } // Round 15b #3: Пуся napping on her sofa
+    if (f.nap && !talking) { o.pose = 'sleep'; o.eyes = 'closed'; o.look = null; } // Round 15b #3 + v93: Pusya, Monty & Moskit sleeping sprites during heists!
     if (f.id === 'monty' && pose === 'talk' && fr) o.arm = 'wave';
     return o;
   }
@@ -934,8 +934,8 @@ const FRIENDS = (() => {
   // two sleepy paws wrapped over the carrot, so the hug reads at a glance
   function hugPaws(P) {
     const cx = HOME.mk.x, br = Math.sin(t * 1.6) > 0.6 ? 1 : 0;
-    // rounded fluffy paw (10×7) with toe creases, curled over the top of the carrot
-    const PAW = ['..oooooo..', '.ollhhllo.', 'olhhllllmo', 'ollllllmmo', 'olmllmllmo', '.ommdmmdo.', '..oooooo..'], PC = { o: '#2a2228', l: '#a49a9b', h: '#c2b8b6', m: '#867d80', d: '#5e5559' };
+    // rounded fluffy paw (10×7) with toe creases, curled over the top of the carrot (v93 warm oatmeal plush palette)
+    const PAW = ['..oooooo..', '.ollhhllo.', 'olhhllllmo', 'ollllllmmo', 'olmllmllmo', '.ommdmmdo.', '..oooooo..'], PC = { o: '#423127', l: '#ccb8a2', h: '#dfd0bc', m: '#b49d86', d: '#735c4b' };
     for (const [px, py] of [[cx - 16, 191 + br], [cx + 3, 193 + br]]) P.map(px, py, PAW, PC);
   }
 

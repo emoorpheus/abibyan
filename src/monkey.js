@@ -8,10 +8,11 @@ const MONKEY = (() => {
   function defMat(name, cols, fur = 0) { if (M[name] !== undefined) return M[name]; M[name] = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur, tex: fur }); return M[name]; }
   const cmat = (name, base, fur = 0) => defMat(name, PX.ramp(base), fur);
   defMat('none', Array(6).fill('#ff00ff'));
-  defMat('fur', ['#2a2228', '#4f464c', '#6a6166', '#867d80', '#a49a9b', '#c2b8b6'], 1);
-  defMat('furL', ['#2a2228', '#5a5157', '#756c70', '#91888a', '#aea4a4', '#cbc1be'], 1);
-  defMat('skin', ['#4a362f', '#8a7163', '#a68b7b', '#c1a794', '#d8c1ad', '#ecdccb']);
-  defMat('skinD', ['#45332d', '#7b6458', '#957e6e', '#ae9683', '#c6ae9a', '#dac7b5']);
+  // v93 Pipeline B warm sunlit oatmeal-taupe plush & cream-terry muzzle (matched 1:1 to real plush Abibyan photos!)
+  defMat('fur', ['#423127', '#735c4b', '#967e6a', '#b49d86', '#ccb8a2', '#dfd0bc'], 1);
+  defMat('furL', ['#423127', '#7e6654', '#a28a74', '#bfa890', '#d6c2ac', '#e8dac6'], 1);
+  defMat('skin', ['#5a4232', '#9a7c64', '#bc9e84', '#d8be9f', '#ead5ba', '#f6e7d0']);
+  defMat('skinD', ['#523b2c', '#8b6f59', '#ad9077', '#c8ae90', '#ddc6aa', '#eddac0']);
   // cloth
   cmat('red', '#d8453f'); cmat('white', '#e9e6e0'); cmat('green', '#4f9a4a'); cmat('navy', '#2f4a8a'); cmat('teal', '#2aa5a0');
   cmat('black', '#3a3540'); cmat('navy2', '#2d3550'); cmat('denim', '#4d78b5'); cmat('maroon', '#8f3446'); cmat('yellow', '#f0c43a');
@@ -189,7 +190,13 @@ const MONKEY = (() => {
       const i = y * W + x; if (gk[i]) continue; let bz = 0, bm = 0;
       const chk = (j) => { if (gk[j] && gz[j] > bz) { bz = gz[j]; bm = gm[j]; } };
       if (x > 0) chk(i - 1); if (x < W - 1) chk(i + 1); if (y > 0) chk(i - W); if (y < H - 1) chk(i + W);
-      if (bz) { mark[i] = 1; oc[i] = mats[bm].ramp[0]; }
+      if (bz) {
+        mark[i] = 1;
+        // v93 selective colored outline (selout) on sunlit top-left fur/skin edges for soft 32-bit plush warmth
+        const soft = (bm === M.fur || bm === M.furL || bm === M.skin || bm === M.skinD) &&
+          ((x + 1 < W && gk[i + 1]) || (y + 1 < H && gk[i + W])) && !(x > 0 && gk[i - 1]) && !(y > 0 && gk[i - W]);
+        oc[i] = mats[bm].ramp[soft ? 1 : 0];
+      }
     }
     for (let i = 0; i < W * H; i++) if (mark[i]) { gcol[i] = oc[i]; gk[i] = 31; gz[i] = 0; }
   }
@@ -197,7 +204,7 @@ const MONKEY = (() => {
   const toPX = (mx) => Math.floor(OX + mx * S), toPY = (my) => Math.floor(OY + my * S);
   function dpx(x, y, col, allow) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (allow && !(allow & (1 << gk[i]))) return; gcol[i] = col; if (curSlot) gslot[i] = curSlot; }
   const hx = PX.hex;
-  const C = { eyeP: hx('#140b0a'), eyeI: hx('#3a2318'), eyeL: hx('#6e4630'), eyeH: hx('#ffffff'), eyeH2: hx('#d6c1b3'), line: hx('#2a1d20'), mouthIn: hx('#3d1a20'), tongue: hx('#c65a6b'), tongueL: hx('#e07f8c'), blush: hx('#e39a96'), blushL: hx('#f0b7ae'), dirt: hx('#5d4838'), dirtD: hx('#47362a'), clothDirt: hx('#634b39'), clothDirtD: hx('#473427'), clothDirtL: hx('#8c7763'), clothDirtLD: hx('#6f5b4a'), white: hx('#ffffff'), sweat: hx('#8fd3ff'), sweatD: hx('#4a9fd8'), tear: hx('#7cc6ff') };
+  const C = { eyeP: hx('#1a100c'), eyeI: hx('#301d14'), eyeL: hx('#66412b'), eyeH: hx('#ffffff'), eyeH2: hx('#e2cbb6'), line: hx('#3e2a1f'), mouthIn: hx('#441c1f'), tongue: hx('#c95e6e'), tongueL: hx('#e48592'), blush: hx('#e69a94'), blushL: hx('#f3b8ae'), dirt: hx('#5d4838'), dirtD: hx('#47362a'), clothDirt: hx('#634b39'), clothDirtD: hx('#473427'), clothDirtL: hx('#8c7763'), clothDirtLD: hx('#6f5b4a'), white: hx('#ffffff'), sweat: hx('#8fd3ff'), sweatD: hx('#4a9fd8'), tear: hx('#7cc6ff') };
   const FACE_OK = bit(K.FACE, K.HEAD, K.NOSE, K.TUFT, 31), FACE_ONLY = bit(K.FACE);
 
   function drawEye(cx, cy, r, side, e) {
@@ -553,7 +560,21 @@ const MONKEY = (() => {
     if (p.cDirt) drawClothDirt(p.cDirt, br, hem, waist, bob, hc, hr, lAnk, rAnk, hOn, hOff);
 
     // output
-    const cv = PX.canvas(W, H); const id = new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H); cv.getContext('2d').putImageData(id, 0, 0);
+    const cv = PX.canvas(W, H), cctx = cv.getContext('2d');
+    const anyCloth = !!(cl.top || cl.bottom || cl.feet || cl.hat || cl.glasses || cl.neck);
+    const eyeMode = (p.eyes && p.eyes.mode) || 'open';
+    const useSheet = !anyCloth && !back && legs === 'stand' && (!p.pose || p.pose === 'idle') && f < 0.25 && (!p.mouth || p.mouth === 'smile') &&
+      !p.dirt && !p.cDirt && !p.tear && !p.sweat && !(p.hx) && (eyeMode === 'open' || eyeMode === 'closed' || eyeMode === 'happy') &&
+      typeof CSPR !== 'undefined' && CSPR.frame('abibyan', 0);
+    if (useSheet) {
+      const fi = eyeMode === 'closed' ? 2 : (eyeMode === 'happy' || p.blush) ? 3 : ((p.bob || 0) > 0 ? 1 : 0);
+      const fr = CSPR.frame('abibyan', fi);
+      const th = Math.max(24, Math.round(100 * s)), tw = Math.max(18, Math.round(th * fr.w / fr.h));
+      cctx.imageSmoothingEnabled = false;
+      cctx.drawImage(fr.cv, Math.round(OX - tw / 2), Math.round(OY - th + 1), tw, th);
+    } else {
+      const id = new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H); cctx.putImageData(id, 0, 0);
+    }
     return { cv, w: W, h: H, ox: OX, oy: OY, s,
       mouth: { x: 0, y: hmy(ym) * s }, head: { x: 0, y: hmy(hc[1]) * s, rx: hr[0] * kh * s, ry: hr[1] * kh * s }, nose: { x: 0, y: hmy(-63.4 + bob) * s, r: 4.6 * kh * s }, age, body: { x: 0, y: bc[1] * s, rx: br[0] * s, ry: br[1] * s },
       belly: { x: 0, y: ec[1] * s, rx: er[0] * s, ry: er[1] * s }, handR: armsInfo.r ? { x: armsInfo.r.hand[0] * s, y: armsInfo.r.hand[1] * s } : null, handL: armsInfo.l ? { x: armsInfo.l.hand[0] * s, y: armsInfo.l.hand[1] * s } : null,

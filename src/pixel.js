@@ -73,3 +73,79 @@ function Painter(ctx) {
   };
   return P;
 }
+
+// ===== Character PNG Sprite Sheet & HD Portrait Loader (v93 Pipeline B) =====
+const CSPR = (() => {
+  const RAW = /*CHAR_SPRITES*/{};
+  const sheets = {}, portraits = {}, imgs = {}, cbs = [];
+  let pending = 0, settled = false, resReady = null;
+  const ready = new Promise((r) => { resReady = r; });
+  function doneAll() {
+    if (settled) return;
+    settled = true;
+    for (let i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e) { } }
+    if (resReady) resReady(true);
+  }
+  function buildSheet(key, img, meta) {
+    const n = Math.max(1, meta.n || 1);
+    const fw = Math.floor((img.naturalWidth || meta.w) / n);
+    const fh = img.naturalHeight || meta.h;
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      const c = PX.canvas(fw, fh), x = c.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      x.drawImage(img, i * fw, 0, fw, fh, 0, 0, fw, fh);
+      frames.push(c);
+    }
+    sheets[key] = { frames, w: fw, h: fh, n };
+  }
+  function buildPortrait(key, img, meta) {
+    const id = key.slice(2);
+    const w = img.naturalWidth || meta.w, h = img.naturalHeight || meta.h;
+    const sc = h <= 56 ? 3 : 2, pad = 4;
+    const c = PX.canvas((w + pad * 2) * sc, (h + pad * 2) * sc), x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(img, pad * sc, pad * sc, w * sc, h * sc);
+    portraits[id] = { cv: c, img, w, h, url: c.toDataURL() };
+  }
+  if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
+    const keys = Object.keys(RAW);
+    pending = keys.length;
+    if (!pending) doneAll();
+    else {
+      for (const k of keys) {
+        const meta = RAW[k], img = new Image();
+        imgs[k] = img;
+        const fin = () => {
+          pending--;
+          if (pending <= 0) doneAll();
+        };
+        img.onload = () => {
+          try {
+            if (k.indexOf('p_') === 0) buildPortrait(k, img, meta);
+            else buildSheet(k, img, meta);
+          } catch (e) { console.error('CSPR decode:', k, e); }
+          fin();
+        };
+        img.onerror = fin;
+        img.src = meta.src;
+      }
+      setTimeout(doneAll, 450);
+    }
+  } else {
+    doneAll();
+  }
+  return {
+    frame(id, idx) {
+      const sh = sheets[id]; if (!sh || !sh.frames.length) return null;
+      const i = Math.max(0, Math.min(sh.frames.length - 1, idx | 0));
+      return { cv: sh.frames[i], w: sh.w, h: sh.h, n: sh.n };
+    },
+    portrait(id) { return portraits[id] ? portraits[id].url : null; },
+    portraitImg(id) { return portraits[id] ? portraits[id].img : null; },
+    info(id) { return sheets[id] ? { w: sheets[id].w, h: sheets[id].h, n: sheets[id].n } : null; },
+    isReady() { return settled; },
+    onReady(fn) { if (typeof fn !== 'function') return; if (settled) { try { fn(); } catch (e) { } } else cbs.push(fn); },
+    ready,
+  };
+})();

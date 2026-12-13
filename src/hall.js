@@ -13,7 +13,7 @@ const HALL = (() => {
   // two lanterns flank the front door: warm one over the mirror, soft-white one on the other side (user); folded drying rack leans on the wardrobe
   const SCONCES = [[59, 66, 0], [111, 66, 1]], RACK = [4, 184, 26, 52];
   // Round 7 #2: a small wooden key rack between the front door and the etagere; Жучок hangs on its middle hook by his gold chain
-  const KEYS = [112, 95, 19, 4], ZHOOK = [121, 101], ZHUK = [121, 128];
+  const KEYS = [112, 95, 19, 4], ZHOOK = [121, 101], ZHUK = [121, 134];
   const DOOR = '#6e3b1f', DOOR_D = '#4e2812', DOOR_L = '#8c5330', CAS = '#5a2f17';
   // ---- the etagere: 4 dark-grey dimpled plastic trays on round poles (Round 8: the drum lamp is gone) ----
   // LIPS = the top of each tray's front rim; things stand on the tray surface just above it (back row 3 px higher)
@@ -473,7 +473,7 @@ const HALL = (() => {
     const on = it || {}, wa = null; // Round 10 #3: no wall art
     return { wardrobe: WARD.slice(), mirror: MIRROR.slice(), rack: RACK.slice(), sconces: SCONCES.map(([x, y]) => [x, y, 10, 18]), plafond: [68, 20, 44, 45], wallart: wa, front: FRONT.slice(),
       etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [ETAG[0] + 1, LIPS[0] - 15, ETAG[2] - 2, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [ETAG[0] + 1, TIERS[1][1], ETAG[2] - 2, LIPS[1] - TIERS[1][1]] : null,
-      linux: on.linux && on.linux !== 'none' ? [149, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [ETAG[0] + 1, LIPS[3] - 15, ETAG[2] - 2, 15] : null, hall_painting: on.hall_painting ? PAINTING.slice() : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 6, DOCK[2] + 12, 27] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
+      linux: on.linux && on.linux !== 'none' ? [149, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [ETAG[0] + 1, LIPS[3] - 15, ETAG[2] - 2, 15] : null, hall_painting: on.hall_painting ? PAINTING.slice() : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 6, DOCK[2] + 12, 27] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [138, 278], mosq: [118, 276, 82] } };
   }
   // «Дом» thumbnails: the thing drawn where it stands, cut out of an empty room-sized canvas
   const cut = (r, fn) => { const c = PX.canvas(r[2], r[3]), x = c.getContext('2d'); x.translate(-r[0], -r[1]); fn(x, Painter(x)); return c; };

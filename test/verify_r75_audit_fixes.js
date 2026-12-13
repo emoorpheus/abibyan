@@ -42,7 +42,7 @@ function startServer() {
     assert(!freshH.includes('serviceWorker.register'), 'fresh.html must not register SW');
     assert(!testH.includes('rel="preload" href="voice1.txt'), 'test.html must not preload stale voice1.txt');
     assert(!freshH.includes('rel="preload" href="voice2.txt'), 'fresh.html must not preload stale voice2.txt');
-    assert(sw.includes("CACHE = 'abibyan-v92-"), 'sw.js CACHE must be v92');
+    assert(sw.includes("CACHE = 'abibyan-v93-"), 'sw.js CACHE must be v93');
     assert(sw.includes('res.status === 200'), 'sw.js must check status === 200');
     assert(!sw.includes('catch(() => fetch(r.url))'), 'sw.js must not re-fetch on offline catch');
     assert(sw.includes("new Response('', { status: 503 })"), 'sw.js must return fallback 503 Response');
@@ -127,7 +127,7 @@ function startServer() {
           planVarIds: planVar.map((s) => s.id),
           planNumIds: planNum.map((s) => s.id),
           fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
-          hasV92: setHtml.includes('Версия 92'),
+          hasV93: setHtml.includes('Версия 93'),
           tsypaName: DATA.GAMES.find((g) => g.id === 'balloon').name,
           tsypaLines: DATA.LINES.g_tsypa,
           hasTsypaVoice: !!(SPEECH.lines['клюк-клюк'] && SPEECH.lines['клюк-клюк я птичка'] && SPEECH.lines['я не обезьянка я цыпа']),
@@ -151,7 +151,7 @@ function startServer() {
       assert.strictEqual(r.hasShkuchal, true);
       assert.strictEqual(r.hasShem, true);
       assert.strictEqual(r.deadTut, 0, 'DATA.TUT must not reference removed #nav-L/#nav-R/#a-soap/#a-light');
-      assert.strictEqual(r.hasV92, true, 'Settings must display Версия 92');
+      assert.strictEqual(r.hasV93, true, 'Settings must display Версия 93');
       assert.strictEqual(r.tsypaName, 'Обезьянка-цыпа', 'Game must be renamed to Обезьянка-цыпа');
       assert.strictEqual(r.hasTsypaVoice, true, 'Both tsypa voice lines must be pre-synthesized in SPEECH.lines');
       assert.strictEqual(r.roofsPay, 1, 'Roofs phone game must pay 1');

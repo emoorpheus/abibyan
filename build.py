@@ -1,7 +1,7 @@
-import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 92
+import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess, struct
+APP_VER = 93
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
-_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
+_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/', '/*CHAR_SPRITES*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
                          'return', 'case', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'new', 'else', 'do'))
 def strip_js(code):
@@ -153,6 +153,18 @@ assert '/*PRIO_FX*/{}' in js
 js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
 js = js.replace('/*PRIO_FX*/{}', json.dumps(prio_fx, ensure_ascii=False), 1)
 print('priority voice: %d lines, %d fx embedded (zero-latency)' % (len(prio_lines), len(prio_fx)))
+# Round 93: Pipeline B studio pixel-art character sprite sheets + HD portraits (inlined base64 PNGs -> 0 CORS taint on file://, 0 SW race)
+_spr_dir = root / 'assets' / 'sprites'
+_spr_frames = {'monty': 6, 'pusya': 6, 'abibyan': 4, 'mosq': 5, 'zhuk': 4}
+_cspr = {}
+if _spr_dir.is_dir():
+    for f in sorted(_spr_dir.glob('*.png')):
+        raw = f.read_bytes()
+        w, h = struct.unpack('>II', raw[16:24])
+        _cspr[f.stem] = {'src': 'data:image/png;base64,' + base64.b64encode(raw).decode(), 'w': w, 'h': h, 'n': _spr_frames.get(f.stem, 1)}
+assert '/*CHAR_SPRITES*/{}' in js
+js = js.replace('/*CHAR_SPRITES*/{}', json.dumps(_cspr, ensure_ascii=False), 1)
+print('character sprites: %d optimized PNGs embedded (%.1f KB raw)' % (len(_cspr), sum((root / 'assets' / 'sprites' / (k + '.png')).stat().st_size for k in _cspr) / 1024))
 # Round 22: pictures for «24 секрета» — assets/secrets/<n>.jpg|png|webp go into the game as data: URLs (keep each under ~200 KB)
 _sec = root / 'assets' / 'secrets'; _img = {}
 if _sec.is_dir():

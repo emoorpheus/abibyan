@@ -323,6 +323,7 @@ const APP = (() => {
       try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
       UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
       try { SEASONS.check(); GAME.checkOven(); } catch (e) { console.error(e); }
+      if (typeof CSPR !== 'undefined' && CSPR.onReady) CSPR.onReady(() => { try { SPR.clear(); if (typeof FART !== 'undefined' && FART.clear) FART.clear(); UI.refresh(); } catch (e) { } });
       lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
       try { step(1 / 60); } catch (e) { console.error(e); }
       startLoop();
@@ -352,6 +353,6 @@ const APP = (() => {
   }
   return { fps: () => ({ target: fpsT, renders }), boot, fit, safeArea, resetRect: () => { cvRect = null; }, setScreenMode: () => {}, get screenMode() { return 'stretch'; }, setScene, afterIntro, toLogical, advance, textState, greet, get lay() { return lay; }, get scene() { return scene; }, get away() { return away; } };
 })();
-window.__game = { GAME, HOME, MINI, UI, AUDIO, APP, SPR, DATA, ROOMS, FILL, SPEECH: typeof SPEECH !== 'undefined' ? SPEECH : null, FART: typeof FART !== 'undefined' ? FART : null, FRIENDS: typeof FRIENDS !== 'undefined' ? FRIENDS : null, GAGS: typeof GAGS !== 'undefined' ? GAGS : null, ALBUM: typeof ALBUM !== 'undefined' ? ALBUM : null, TUT: typeof TUT !== 'undefined' ? TUT : null, ZAL: typeof ZAL !== 'undefined' ? ZAL : null, HALL: typeof HALL !== 'undefined' ? HALL : null, DUCKS: typeof DUCKS !== 'undefined' ? DUCKS : null, ROUTINE: typeof ROUTINE !== 'undefined' ? ROUTINE : null, ART, TOUR: typeof TOUR !== 'undefined' ? TOUR : null, DASHA };
+window.__game = { GAME, HOME, MINI, UI, AUDIO, APP, SPR, DATA, ROOMS, FILL, CSPR: typeof CSPR !== 'undefined' ? CSPR : null, SPEECH: typeof SPEECH !== 'undefined' ? SPEECH : null, FART: typeof FART !== 'undefined' ? FART : null, FRIENDS: typeof FRIENDS !== 'undefined' ? FRIENDS : null, GAGS: typeof GAGS !== 'undefined' ? GAGS : null, ALBUM: typeof ALBUM !== 'undefined' ? ALBUM : null, TUT: typeof TUT !== 'undefined' ? TUT : null, ZAL: typeof ZAL !== 'undefined' ? ZAL : null, HALL: typeof HALL !== 'undefined' ? HALL : null, DUCKS: typeof DUCKS !== 'undefined' ? DUCKS : null, ROUTINE: typeof ROUTINE !== 'undefined' ? ROUTINE : null, ART, TOUR: typeof TOUR !== 'undefined' ? TOUR : null, DASHA };
 window.advanceTime = (ms) => APP.advance(ms); window.render_game_to_text = () => APP.textState();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', APP.boot); else APP.boot();
