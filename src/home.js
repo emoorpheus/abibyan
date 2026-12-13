@@ -405,9 +405,9 @@ const HOME = (() => {
   }
   function go(d) {
     if (trans || APP.scene !== 'home' || DASHA.busy()) return; const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
-    snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; AUDIO.play('whoosh'); setRoom(r);
+    snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; AUDIO.play('whoosh'); setRoom(r); squish(1.06, 0.94, d * 0.035);
   }
-  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; setRoom(r); } }
+  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; setRoom(r); squish(1.06, 0.94, d * 0.035); } }
 
   // ---------- compose params ----------
   function clothes() {
@@ -427,7 +427,7 @@ const HOME = (() => {
     if (GAME.clothDirtTier) { const cd = {}; let anyD = 0; for (const sl in cl) { const id = cl[sl], qt = id && s.ownedC[id] ? GAME.clothDirtTier(id) : 0; if (qt) { cd[sl] = qt; anyD = 1; } } if (anyD) p.cDirt = cd; }
     p.tail = (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
     p.tailMood = sneaking ? 'sneak' : (dashing || (mk.act && (mk.act.name === 'wow' || mk.act.name === 'hop' || mk.act.name === 'dance'))) ? 'alert' : (GAME.mood() > 75 || mk.petTail > 0) ? 'happy' : 'idle';
-    p.bob = s.sleeping ? (Math.sin(t * 1.4) > 0 ? 1 : 0) : (Math.sin(t * 2.3) > 0.45 ? 1 : 0);
+    p.bob = s.sleeping ? (Math.sin(t * 1.45) > 0.3 ? 1 : 0) : (Math.sin(t * 2.4) > 0.45 ? 1 : 0);
     p.hy = Math.round(mk.hy || 0);
     p.ear = mk.ear || 0;
     p.hatLag = Math.round(Math.max(-2, Math.min(3, mk.hatLag || 0)));
@@ -1198,7 +1198,10 @@ const HOME = (() => {
     AUDIO.play('switch');
     const ss = (typeof ROOMS !== 'undefined' && ROOMS.skyState) ? ROOMS.skyState() : { dark: 0 };
     if (next && ss.dark > 0.25) {
-      for (let i = 0; i < 3; i++) fx.spawn('spark', 120 + rnd(-5, 5), 26 + rnd(-4, 4), { vy: -10, life: 0.55 });
+      for (let i = 0; i < 3; i++) {
+        fx.spawn('spark', 90 + rnd(-5, 5), 20 + rnd(-4, 4), { vy: -10, life: 0.55 });
+        fx.spawn('spark', 90 + rnd(-5, 5), 196 + rnd(-4, 4), { vy: -10, life: 0.55 });
+      }
     }
     updateCeilColor('balcony');
     GAME.save();
@@ -1425,7 +1428,7 @@ const HOME = (() => {
     if (typeof con === 'function') trip.con = con;
     if (kind === 'console') trip.con = conOf(con);
     if (kind === 'knob') { const k = GAGS.view().knob; // Round 15b #4: picks it up, then climbs onto the corner of the bed (rail → footboard post) and reaches the radiator from there
-      trip.path = [[Math.round(Math.max(20, Math.min(160, k.x + 1))), 248], [KNOB_BED.foot[0], KNOB_BED.foot[1]]]; trip.climb = true; trip.hops = KNOB_BED.hops.map((q) => q.slice()); trip.cy = KNOB_BED.hops[KNOB_BED.hops.length - 1][1];
+      trip.path = [[Math.round(Math.max(20, Math.min(160, k.x + 1))), Math.round(Math.max(248, k.y + 4))], [KNOB_BED.foot[0], KNOB_BED.foot[1]]]; trip.climb = true; trip.hops = KNOB_BED.hops.map((q) => q.slice()); trip.cy = KNOB_BED.hops[KNOB_BED.hops.length - 1][1];
       trip.D = Object.assign({}, D, { lead: KNOB_BED.hops.length * HOP_T }); }
     if (kind === 'guitar') trip.baby = !!GAME.ageDef().babble; // Round 9 #1: Кроха, Малыш, Карапуз can't open the bag yet
     if (kind === 'guitar') trip.path = [[Math.round(116 - (24 + 8 * GAME.fat()) * GAME.ageDef().s), 250]]; // just left of the bag, so it stays in sight
@@ -2188,7 +2191,11 @@ const HOME = (() => {
   function inR(x, y, rx, ry, w, h) { return x >= rx && y >= ry && x < rx + w && y < ry + h; }
   function furR(key, fn, x, y) { const c = ROOMS.fur(key, fn); return [x, y, c.width, c.height]; }
   // every thing in the flat: GAGS first takes a few taps before the old handlers (pigeon, bed, parcel, doorbell, stove, gnome), then the rest after them
-  function hotspot(x, y) { return (room === 'zal' && GAME.placed('guitar') && ZAL.guitarHit(x, y) ? { fn: () => tripStart('guitar') } : null) || GAGS.hit(room, x, y, true) || hotspot0(x, y) || GAGS.hit(room, x, y, false); } // the guitar bag stands in front of the drape / radiator
+  function hotspot(x, y) {
+    const spZ = room === 'zal' ? ROOMS.spots('zal', S().home.items) : null;
+    if (spZ && spZ.knobFloor && inR(x, y, ...spZ.knobFloor)) return { fn: () => tripStart('knob') };
+    return (room === 'zal' && GAME.placed('guitar') && ZAL.guitarHit(x, y) ? { fn: () => tripStart('guitar') } : null) || GAGS.hit(room, x, y, true) || hotspot0(x, y) || GAGS.hit(room, x, y, false);
+  } // the guitar bag stands in front of the drape / radiator; fallen radiator knob has top priority
   function soapTap() {
     if (room !== 'bath' || S().sleeping || trip) return;
     AUDIO.play('pop');
@@ -2250,7 +2257,7 @@ const HOME = (() => {
     }
     if (room === 'balcony') {
       const bi = treeAt(x, y); if (bi >= 0) return { fn: () => harvestAt(bi) };
-      return H(sp.lantern, () => toggleBalLight())
+      return H(sp.lantern, () => toggleBalLight()) || H(sp.lanternBot, () => toggleBalLight())
       || H(sp.palm, () => {
         if (S().inv.fertilizer > 0 && S().tree.n < GAME.treeMax()) fertilize();
         else waterTree();

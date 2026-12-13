@@ -14,7 +14,7 @@ const BALCONY = (() => {
     const cy = TREE_Y[s];
     return [[20, cy + 6], [27, cy + 12], [14, cy + 10], [22, cy + 18], [31, cy + 20]];
   }
-  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [82, 34], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN = [110, 6]; // Round 7 #5: the sill basket + table lamp are gone; bought things go there
+  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [110, 36], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN_TOP = [80, 0], LANTERN_BOT = [80, 178]; // Round 7 #5: the sill basket + table lamp are gone; v109: dual centered lanterns above & below window
   const PCS = { old: { at: [124, 132], scr: [132, 137, 26, 19] }, laptop: { at: [128, 148], scr: [134, 150, 26, 16] }, tower: { at: [116, 130], scr: [137, 132, 38, 22] } };
   const pcLvl = (it) => (PCS[it.pc] ? it.pc : null); // Round 6 E: null = no computer yet (an empty desk)
   // ---------- sprites ----------
@@ -412,16 +412,18 @@ const BALCONY = (() => {
     const lanOn = st.balLantern !== false;
     const lanDy = st.balLanternPop > 0 ? Math.round(Math.sin((st.balLanternPop / 0.35) * Math.PI)) : 0;
     const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
-    R.sprAt(ctx, spr('lantern', lanOn ? 1 : 0), LANTERN[0], LANTERN[1] + lanDy);
+    const lanSpr = spr('lantern', lanOn ? 1 : 0);
+    R.sprAt(ctx, lanSpr, LANTERN_TOP[0], LANTERN_TOP[1] + lanDy);
+    R.sprAt(ctx, lanSpr, LANTERN_BOT[0], LANTERN_BOT[1] + lanDy);
     if (lanOn) {
       const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
       if (ss.dark > 0.15) {
         const k = Math.min(1, ss.dark);
-        R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 28, 22, '#ffe49c', (0.14 + 0.24 * k) * flk);
-        R.cone(ctx, LANTERN[0] + 10, LANTERN[1] + 24 + lanDy, 10, LANTERN[0] + 10, 176, 255, '#ffd482', (0.08 + 0.18 * k) * flk);
-        R.pool(ctx, 114, 246, 74, 26, '#ffd278', (0.06 + 0.14 * k) * flk);
+        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + lanDy, 44, 34, '#ffe49c', (0.14 + 0.22 * k) * flk, { core: 0.45, coreCol: '#fff4c8' });
+        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + lanDy, 48, 36, '#ffe49c', (0.14 + 0.24 * k) * flk, { core: 0.45, coreCol: '#fff4c8', bounce: [90, 246, 86, 28, (0.07 + 0.15 * k) * flk, '#ffd278'] });
       } else {
-        R.pool(ctx, LANTERN[0] + 10, LANTERN[1] + 20 + lanDy, 14, 11, '#ffe49c', 0.07 * flk);
+        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + lanDy, 16, 12, '#ffe49c', 0.07 * flk);
+        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + lanDy, 16, 12, '#ffe49c', 0.07 * flk);
       }
     }
     const sub = R.subPhase ? R.subPhase() : ph;
@@ -507,7 +509,7 @@ const BALCONY = (() => {
   }
   function pcScreen(ctx, P, lvl, t) { // the screen is always on: DOS text (old), a desktop (laptop), a running game (tower)
     const [x, y, w, h] = PCS[lvl].scr;
-    if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.floor(t * 2) % 2) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
+    if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.sin(t * 6) > 0) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
     else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
     else {
       ctx.drawImage(pcBg(lvl, w, h, ['#5aa8e8', '#b8e2fa']), x, y);
@@ -538,7 +540,7 @@ const BALCONY = (() => {
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
     return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
-      lantern: [104, 4, 32, 40],
+      lantern: [74, 0, 32, 38], lanternBot: [74, 174, 32, 40],
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0] - 2, FEED[1] - 2, 22, 30], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }

@@ -300,9 +300,9 @@ out.save(sys.argv[1])
         ROOMS.setClock(0.5);
         APP.advance(120);
       });
-      const balLanternOn = await avgLuma(52, 62 + 52, 20, 26); // lantern region (with topY ~62)
+      const balLanternOn = await avgLuma(80, 62 + 6, 20, 26); // centered top lantern region (with topY ~62)
       await page.evaluate(() => { __game.GAME.S.home.balLight = false; __game.APP.advance(120); });
-      const balLanternOff = await avgLuma(52, 62 + 52, 20, 26);
+      const balLanternOff = await avgLuma(80, 62 + 6, 20, 26);
       const balPcGlow = await avgLuma(90, 190, 70, 80);
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v108_balcony_dark_pc_lantern_off.png') });
 

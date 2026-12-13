@@ -141,6 +141,28 @@ const ROOMS = (() => {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
+  function diffuse(ctx, x, y, rx, ry, col, a, opts) {
+    if (a <= 0.004 || rx <= 0 || ry <= 0) return;
+    const o = opts || {}, cx = Math.round(x), cy = Math.round(y), r = Math.max(2, rx), sy = Math.max(0.1, ry / r);
+    ctx.save();
+    ctx.globalCompositeOperation = o.blend || 'lighter';
+    ctx.translate(cx, cy);
+    ctx.scale(1, sy);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, rgba(col, a * 0.92));
+    g.addColorStop(0.22, rgba(col, a * 0.62));
+    g.addColorStop(0.5, rgba(col, a * 0.28));
+    g.addColorStop(0.78, rgba(col, a * 0.08));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (o.core) pool(ctx, cx, cy, Math.max(3, rx * 0.34), Math.max(3, ry * 0.34), o.coreCol || col, a * o.core);
+    if (o.bounce) {
+      const b = o.bounce;
+      pool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : a * 0.45);
+    }
+  }
   function cone(ctx, x0, y0, w0, x1, y1, w1, col, a) {
     if (a <= 0.004 || y1 <= y0) return;
     ctx.save();
@@ -419,7 +441,7 @@ const ROOMS = (() => {
       P.r(x, y + h - 5, w, 5, '#46963a'); P.r(x, y + h - 5, w, 1, '#8ce068');
       const bx = x + w / 2 + Math.sin(t * 2.8) * (w * 0.24), by = y + h * 0.58 + Math.abs(Math.sin(t * 5.6)) * -5;
       P.ell(bx, by, 4, 2.4, '#f4cc3a'); P.r(Math.round(bx - 2), Math.round(by - 1), 3, 1, '#fff4a8'); P.p(bx - 3, by - 1, '#7a5218');
-      if (Math.floor(t * 6) % 2) P.p(bx + 4, by - 3, '#ffffff');
+      if (Math.sin(t * 7) > 0.3) P.p(bx + 4, by - 3, '#ffffff');
     }
     else if (ch === 1) {
       // animated cozy pixel aquarium: deep water gradient, swaying seaweed, rising bubbles, 2 swimming fish
@@ -430,10 +452,10 @@ const ROOMS = (() => {
       }
       for (let b = 0; b < 3; b++) {
         const by = y + h - 4 - Math.floor(((t * 10 + b * 9) % Math.max(6, h - 6)));
-        P.p(x + 6 + Math.floor(b * (w - 12) / 2) + (Math.floor(t * 4 + b) % 2), by, '#c8f0ff');
+        P.p(x + 6 + Math.floor(b * (w - 12) / 2) + Math.round(Math.sin(t * 5 + b * 1.9) * 0.7), by, '#c8f0ff');
       }
       const f1x = x + ((Math.floor(t * 7)) % (w - 6)) + 2, f1y = y + Math.floor(h * 0.36 + Math.sin(t * 2.6) * 2);
-      P.r(f1x, f1y, 4, 2, '#ff8e3a'); P.p(f1x - 1, f1y + (Math.floor(t * 8) % 2), '#ffc24a'); P.p(f1x + 3, f1y, '#16161c');
+      P.r(f1x, f1y, 4, 2, '#ff8e3a'); P.p(f1x - 1, f1y + (Math.sin(t * 10) > 0 ? 1 : 0), '#ffc24a'); P.p(f1x + 3, f1y, '#16161c');
       const f2x = x + w - 5 - ((Math.floor(t * 5 + 9)) % (w - 6)), f2y = y + Math.floor(h * 0.62 + Math.cos(t * 2.1) * 1.6);
       P.r(f2x, f2y, 3, 2, '#ff6ea8'); P.p(f2x + 3, f2y, '#ffd0e6'); P.p(f2x, f2y, '#16161c');
     }
@@ -490,5 +512,5 @@ const ROOMS = (() => {
     return (cache.fx[k] = { cv, rows, mean });
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, LIGHT_PRESETS, pool, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
 })();

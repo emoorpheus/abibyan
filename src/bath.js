@@ -379,23 +379,20 @@ const BATH = (() => {
   function litSconce(ctx, P, x, y, rList, alpha) {
     P.r(x + 1, y + 2, 6, 11, '#f4e3b8');
     for (let yy = y + 4; yy < y + 12; yy += 2) P.r(x + 1, yy, 6, 1, '#dfc896');
-    R.pool(ctx, x + 4, y + 8, rList[0] || 14, (rList[0] || 14) * 0.9, '#ffe9a8', alpha * 1.85);
+    R.diffuse(ctx, x + 4, y + 8, (rList[0] || 14) * 1.15, (rList[0] || 14) * 1.05, '#ffe9a8', alpha * 1.85, { core: 0.45, coreCol: '#fff8d8' });
   }
   function night(ctx, P, H, t, st) { // dim/dark: whichever lamp group stays on glows through dimness; completely dark keeps cat eyes & washer LED
     const g = (st && st.g) || {};
     if (st && st.bathLight !== false) {
       for (const x of TOP_SCX) {
         litSconce(ctx, P, x, TOP_SCY, [24, 15, 8], 0.14);
-        R.pool(ctx, x + 4, TOP_SCY + 28, 56, 60, '#ffe9b8', 0.18);
+        R.diffuse(ctx, x + 4, TOP_SCY + 30, 60, 64, '#ffe9b8', 0.18);
       }
-      R.pool(ctx, 90, 124, 82, 74, '#ffebb8', 0.13);
-      R.pool(ctx, 90, FLOOR + 18, 72, 22, '#ffe4a8', 0.11);
+      R.diffuse(ctx, 90, 124, 86, 76, '#ffebb8', 0.13, { bounce: [90, FLOOR + 18, 76, 22, 0.12, '#ffe4a8'] });
     }
     if (g.bsc !== false) {
       for (const x of SCX) litSconce(ctx, P, x, MIR[1] + 8, [22, 14, 7], st && st.dim ? 0.13 : 0.16);
-      R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 28, 66, 68, '#ffe9b8', st && st.dim ? 0.24 : 0.28);
-      R.pool(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 18, 36, 36, '#fff4cc', st && st.dim ? 0.20 : 0.24);
-      R.pool(ctx, 146, FLOOR + 16, 54, 18, '#ffe4a8', st && st.dim ? 0.17 : 0.20);
+      R.diffuse(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 28, 70, 72, '#ffe9b8', st && st.dim ? 0.24 : 0.28, { core: 0.55, coreCol: '#fff4cc', bounce: [146, FLOOR + 16, 58, 18, st && st.dim ? 0.17 : 0.20, '#ffe4a8'] });
     }
     if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
     if (H.items.washer) {

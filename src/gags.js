@@ -43,7 +43,7 @@ const GAGS = (() => {
   function knobTap() {
     const k = V.knob; if (k.st !== 'on' && k.st !== 'wobble') return;
     k.n++; k.nT = 4; k.w = 0.45; k.st = 'wobble'; V.rad.v += 18;
-    if (k.n >= 7) { Object.assign(k, { st: 'fall', x: 112, y: 163, vx: 26, vy: -82, rot: 0, vrot: 15, bounces: 0, n: 0, w: 0, puff: 0.6 }); sfx('clatter'); later(0.55, () => { if (!zzz()) { HOME.face('wide', 'o', 1.3); line('g_knob'); } }); }
+    if (k.n >= 7) { Object.assign(k, { st: 'fall', x: 112, y: 163, vx: 3, vy: -76, rot: 0, vrot: 15, bounces: 0, n: 0, w: 0, puff: 0.6 }); sfx('clatter'); later(0.55, () => { if (!zzz()) { HOME.face('wide', 'o', 1.3); line('g_knob'); } }); }
   }
   function knobTick(dt) {
     let rem = dt;
@@ -57,10 +57,10 @@ const GAGS = (() => {
     if (k.nT > 0) { k.nT -= dt; if (k.nT <= 0) k.n = 0; }
     if (k.st === 'fall') {
       k.vy += 480 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.rot += k.vrot * dt;
-      if (k.y >= 236) {
-        k.y = 236;
+      if (k.y >= 256) {
+        k.y = 256;
         if (Math.abs(k.vy) > 48 || k.bounces < 2) {
-          for (let i = 0; i < 3; i++) fxs('puff', k.x + 2 + rnd(-2, 2), 237, { vx: rnd(-16, 16), vy: rnd(-14, -4), r0: 1, r1: 2.5, c: '#e8e0d4', life: 0.45, alpha: 0.5 });
+          for (let i = 0; i < 3; i++) fxs('puff', k.x + 2 + rnd(-2, 2), 257, { vx: rnd(-16, 16), vy: rnd(-14, -4), r0: 1, r1: 2.5, c: '#e8e0d4', life: 0.45, alpha: 0.5 });
           k.vy = -Math.max(26, Math.abs(k.vy) * 0.44); k.vx *= 0.62; k.vrot *= 0.58; k.bounces++;
           if (Math.abs(k.vy) > 22) sfx('tink');
         } else { k.st = 'floor'; k.vx = 0; k.vy = 0; k.vrot = 0; k.rot = 0; }
@@ -687,8 +687,8 @@ const GAGS = (() => {
     const vMode = S().home.items.vacuum;
     if (HOME.room !== 'hall' || !vMode || vMode === 'none' || layer !== 'mid') return;
     const o = V.vac;
-    const bob = o.on ? (Math.floor(o.t * 14) % 2 ? -1 : 0) : 0;
-    vacBody(P, Math.round(o.x), Math.round(o.y) + bob, o.on, Math.floor(o.t * 16) % 2, vMode === 'mijia');
+    const bob = o.on ? Math.round(Math.sin(o.t * 18) * 0.7) : 0;
+    vacBody(P, Math.round(o.x), Math.round(o.y) + bob, o.on, o.on ? (Math.sin(o.t * 9) > 0 ? 1 : 0) : 0, vMode === 'mijia');
   }
   function vacBody(P, x, y, on, f, isMijia) {
     if (isMijia) {
@@ -730,7 +730,7 @@ const GAGS = (() => {
       ['bed', (sp) => sp.bed, (sp) => { sfx('pop'); for (let i = 0; i < 7; i++) fxs('crumb', sp.bed[0] + 30 + rnd(-14, 14), sp.bed[1] + 40, { c: '#ffffff', sz: 2, vx: rnd(-25, 25), vy: rnd(-50, -20), g: 30, wob: 6, life: 2 }); if (!zzz()) { if (HOME.react) HOME.react(sp.bed[0] + 36, sp.bed[1] + 34, 'cozy'); UI.toast('Выключи весь свет — и ' + S().name + ' уснёт', UI.I('moon')); } }, 1],
       ['curtains', (sp) => sp.curtainL, () => curtainTap()], ['curtains', (sp) => sp.curtainR, () => curtainTap()],
       ['window', (sp) => (V.curtain > 0 ? null : sp.window), () => winTap('zal')],
-      ['knob', (sp) => (V.knob.st === 'floor' ? sp.knobFloor : null), () => { HOME.tripStart('knob'); }],
+      ['knob', (sp) => (V.knob.st === 'floor' ? sp.knobFloor : null), () => { HOME.tripStart('knob'); }, 1],
       ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), () => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); HOME.face('open', 'o', 0.6); } }],
       ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), () => { sfx('valve'); if (HOME.react) HOME.react(88, 160, 'wow'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }],
       ['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); V.rad.v += 42; HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });

@@ -473,12 +473,11 @@ const HALL = (() => {
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
     const ph = R.phase(), ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
     if (plOn) {
-      R.pool(ctx, 90, 38, 28, 18, '#fff1c0', ga * 2.1);
-      R.cone(ctx, 90, 40, 26, 90, FLOOR + 40, 152, '#fff1c0', ga * 1.15);
-      R.pool(ctx, 90, FLOOR + 22, 58, 18, '#ffeec2', ga * 0.9);
+      R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', ga * 2.1, { core: 0.45, coreCol: '#fffbe6' });
+      R.diffuse(ctx, 90, 124, 88, 96, '#fff1c0', ga * 1.15, { bounce: [90, FLOOR + 22, 68, 20, ga * 0.95, '#ffeec2'] });
     }
     if (scOn) {
-      for (const [x, y, soft] of SCONCES) R.pool(ctx, x + 5, y + 8, 18, 16, soft ? '#f8ecff' : '#ffcf7a', ga * 1.85);
+      for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
@@ -496,9 +495,8 @@ const HALL = (() => {
     if (st && st.plafond !== false) {
       R.sprAt(ctx, spr('plafond', 0), 72, 25);
       const a = st.dim ? 0.16 : 0.22;
-      R.pool(ctx, 90, 38, 28, 18, '#fff1c0', a);
-      R.cone(ctx, 90, 40, 26, 90, FLOOR + 40, 152, '#fff1c0', a * 0.58);
-      R.pool(ctx, 90, FLOOR + 22, 58, 18, '#ffeec2', a * 0.45);
+      R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', a, { core: 0.45, coreCol: '#fffbe6' });
+      R.diffuse(ctx, 90, 124, 92, 98, '#fff1c0', a * 0.58, { bounce: [90, FLOOR + 22, 68, 20, a * 0.48, '#ffeec2'] });
     }
     if (st && st.sconces !== false) {
       for (const [x, y, soft] of SCONCES) {
@@ -506,13 +504,11 @@ const HALL = (() => {
         P.r(x + 2, y + 9, 6, 1, '#5a3a20');
         P.p(x + 5, y + 6, soft ? '#ffffff' : '#fff4cc'); P.p(x + 4, y + 7, soft ? '#ffffff' : '#fff4cc');
         if (soft) {
-          R.pool(ctx, x + 5, 128, 64, 96, '#f2dcff', 0.23);
-          R.pool(ctx, x + 5, y + 8, 28, 30, '#fbf0ff', 0.26);
-          R.pool(ctx, 120, FLOOR + 20, 44, 16, '#eedcff', 0.14);
+          R.diffuse(ctx, x + 5, 128, 68, 98, '#f2dcff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#eedcff'] });
+          R.diffuse(ctx, x + 5, y + 8, 30, 32, '#fbf0ff', 0.26, { core: 0.45 });
         } else {
-          R.pool(ctx, x + 5, 128, 64, 96, '#ffcf7a', 0.25);
-          R.pool(ctx, x + 5, y + 8, 28, 30, '#ffe0a0', 0.28);
-          R.pool(ctx, 60, FLOOR + 20, 44, 16, '#ffd284', 0.15);
+          R.diffuse(ctx, x + 5, 128, 68, 98, '#ffcf7a', 0.25, { bounce: [60, FLOOR + 20, 48, 18, 0.16, '#ffd284'] });
+          R.diffuse(ctx, x + 5, y + 8, 30, 32, '#ffe0a0', 0.28, { core: 0.45 });
         }
       }
       R.pool(ctx, 90, 212, 64, 52, '#ffe8d2', 0.12);

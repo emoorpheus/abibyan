@@ -74,7 +74,7 @@ const FRIENDS = (() => {
   }
   const behindTable = () => IDS.some((id) => { const f = F[id]; return f.room === 'kitchen' && !f.onFur && f.y < 252 && f.x >= 106 && f.x <= 178; });
   function anchor(f) { if (f.mode === 'party') { const v = pslot(f, f.room); return [v[0], v[1]]; } if (f.mode === 'visit' || f.mode === 'leave') { const v = vspot(f, f.room); return [v[0], v[1]]; } const h = HOMES[f.id]; return [h.x, h.y]; }
-  function goHome(f) { const h = HOMES[f.id]; Object.assign(f, { onFur: false, plate: false, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, jy: 0, vy: 0 }); }
+  function goHome(f) { const h = HOMES[f.id]; Object.assign(f, { onFur: false, plate: false, ride: false, nap: false, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, jy: 0, vy: 0, pose: null, poseUntil: 0, look: null, lookUntil: 0, sx: 1, sy: 1, vsx: 0, vsy: 0 }); if (f.id === 'zhuk' && Math.abs(f.vang) < 0.05) f.vang = 0.14; }
   function stepFriendSpring(f, tx, ty, tr, dt) {
     let rem = Math.min(0.1, dt);
     const kS = 240, cS = 18, kR = 200, cR = 16;
@@ -790,7 +790,7 @@ const FRIENDS = (() => {
         }
         return 0.2;
       },
-      () => { heist.ph = 'run'; HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => heist && heist.home, 45),
+      () => { heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { z.ride = true; z.onFur = true; z.path = null; } HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => heist && heist.home, 45),
       () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       () => {
         if (heist && heist.won && HOME.room === 'hall') {
@@ -810,8 +810,12 @@ const FRIENDS = (() => {
     const z = F.zhuk; heist = null; hGame = null;
     if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null);
     HOME.sneak(false); if (HOME.dash) HOME.dash(false);
-    F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false;
-    if (z.ride || z.onFur) { z.ride = false; goHome(z); }
+    for (const id of ['pusya', 'mosq', 'monty']) {
+      const tf = F[id]; if (!tf) continue;
+      tf.nap = false;
+      if (tf.room !== HOMES[id].room || tf.mode !== 'home' || tf.path) goHome(tf);
+    }
+    if (z.ride || z.onFur || z.room !== HOMES.zhuk.room || z.mode !== 'home' || z.path || z.x !== HOMES.zhuk.x || z.y !== HOMES.zhuk.y) goHome(z);
   }
 
   // ================= v92 / v105: Sneaky Interactive Heist Outings with Жучок =================
@@ -898,7 +902,7 @@ const FRIENDS = (() => {
         }
         return 0.2;
       },
-      () => { heist.ph = 'run'; HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => heist && heist.home, 45),
+      () => { heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { z.ride = true; z.onFur = true; z.path = null; } HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => heist && heist.home, 45),
       () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       () => {
         if (heist && heist.won && HOME.room === 'hall') {
@@ -1218,7 +1222,7 @@ const FRIENDS = (() => {
     for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r * 3 + c] === '1') { P.r(cx + c * 2 - 1, cy + r * 2 - 1, 4, 4, INK); }
     for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r * 3 + c] === '1') { P.r(cx + c * 2, cy + r * 2, 2, 2, (r + c) % 2 ? '#ffd23a' : '#ffe98a'); }
     P.vl(x, cy - 3, 2, '#3b2433');
-    if (k.lit) { const q = Math.floor(t * 10) % 2; P.r(x - 1, cy - 7 - q, 3, 4 + q, '#ffd23a'); P.p(x + q - 1, cy - 8 - q, '#ff8a2a'); P.p(x, cy - 5, '#ffffff'); }
+    if (k.lit) { const wv = Math.sin(t * 11) + 0.5 * Math.sin(t * 17.3), q = wv > 0.35 ? 1 : 0, lean = wv > 0.75 ? 1 : wv < -0.75 ? -1 : 0; P.r(x - 1, cy - 7 - q, 3, 4 + q, '#ffd23a'); P.p(x + lean, cy - 8 - q, '#ff8a2a'); P.p(x, cy - 5, '#ffffff'); }
   }
   function drawCake(P, k) {
     if (k.grow && !(party.bites || 0)) { drawGrowCake(P, k); return; }
@@ -1232,7 +1236,7 @@ const FRIENDS = (() => {
     if (n < 4) P.vl(x0 + w - 1, top + 4, h - 5, '#e0a860');
     for (let i = 0; i < n; i++) { const cx = x0 + 3 + i * 8; if (cx + 3 > x0 + w) break; P.r(cx, top - 3, 3, 3, '#d81e3a'); P.p(cx, top - 3, '#ff8a9a'); }
     for (let i = 0; i < 3; i++) { const cx = x0 + 7 + i * 9; if (cx + 2 > x0 + w) break; P.r(cx, top - 9, 2, 7, '#7ad0ff'); P.p(cx, top - 7, '#ffffff'); P.p(cx + 1, top - 4, '#ffffff');
-      if (k.lit) { const q = Math.floor(t * 10 + i) % 2; P.r(cx, top - 12 - q, 2, 3 + q, '#ffd23a'); P.p(cx + q, top - 13 - q, '#ff8a2a'); } }
+      if (k.lit) { const wv = Math.sin(t * 11 + i * 2.1) + 0.5 * Math.sin(t * 17 + i), q = wv > 0.35 ? 1 : 0, lean = wv > 0.7 ? 1 : wv < -0.7 ? 0 : 0; P.r(cx, top - 12 - q, 2, 3 + q, '#ffd23a'); P.p(cx + lean, top - 13 - q, '#ff8a2a'); } }
   }
 
   // ---------- per-frame ----------
@@ -1362,11 +1366,11 @@ const FRIENDS = (() => {
   // ---------- render ----------
   function opts(f) {
     const talking = t < f.talkUntil, posed = f.pose && t < f.poseUntil;
-    let pose = posed ? f.pose : 'idle', fr = Math.floor(t * 2) % 2;
-    if (talking && pose !== 'knead' && pose !== 'bite') { pose = 'talk'; fr = Math.floor(t * 8) % 2; }
-    if (pose === 'knead') fr = Math.floor(t * 5) % 2;
-    if (f.path && !FLY[f.id]) fr = Math.floor(f.path.t * 8) % 2;
-    if (FLY[f.id]) fr = Math.floor(t * 14) % 2;
+    let pose = posed ? f.pose : 'idle', fr = Math.sin(t * 2.2 + f.x * 0.1) > 0.3 ? 1 : 0;
+    if (talking && pose !== 'knead' && pose !== 'bite') { pose = 'talk'; fr = Math.sin(t * 16 + f.x * 0.1) > 0 ? 1 : 0; }
+    if (pose === 'knead') fr = Math.sin(t * 10) > 0 ? 1 : 0;
+    if (f.path && !FLY[f.id]) fr = Math.sin(f.path.t * 16) > 0 ? 1 : 0;
+    if (FLY[f.id]) fr = Math.sin(t * 28 + f.x * 0.1) > 0 ? 1 : 0;
     if (f.id === 'zhuk' && f.path && pose === 'idle') pose = 'walk';
     const o = { pose, f: fr, fat: (S().friends[f.id] || {}).fat || 0 };
     if (pose === 'knead') { o.look = [Math.sign(HOME.mk.x - f.x) || (f.x <= HOME.mk.x ? 1 : -1), 0]; }
@@ -1446,7 +1450,7 @@ const FRIENDS = (() => {
     const mood = t < p.moodUntil ? p.mood : 'idle'; return { sq, mood, f: mood === 'shy' ? Math.floor(t * 6) % 2 : 0, k: PK, lie };
   }
   function drawPillow(c, P, p, asleep) {
-    const e = FART.sprite(p.id, pillowOpts(p, asleep)), [x, y] = asleep ? NIGHT[p.id] : [p.x, p.y]; const jx = p.jig > 0 ? (Math.floor(p.jig * 30) % 2 ? 1 : -1) : 0;
+    const e = FART.sprite(p.id, pillowOpts(p, asleep)), [x, y] = asleep ? NIGHT[p.id] : [p.x, p.y]; const jx = p.jig > 0 ? Math.round(Math.sin(p.jig * 42) * Math.min(1, p.jig / 0.3) * 1.5) : 0;
     if (!asleep && p.sh) P.shadow(x + 10, y - p.sh, e.w * 0.36, 2, 0.14); // contact shadow on the blanket under the bottom pillow
     const x0 = Math.round(x - e.ox + jx), y0 = Math.round(y - e.oy); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'pillow', id: p.id, e, x0, y0 }); p.top = y0; p.dx = x;
   }

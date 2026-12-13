@@ -570,14 +570,13 @@ const KITCHEN = (() => {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
     } else {
       for (const x of [30, 90, 150]) {
-        R.pool(ctx, x, 10, 18, 12, '#fff4cc', 0.16);
-        R.cone(ctx, x, 12, 10, x, FLOOR + 14, 64, '#fff2c4', 0.085);
+        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.16, { core: 0.4, coreCol: '#fffbe6' });
+        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.08);
       }
-      R.pool(ctx, 90, FLOOR + 12, 54, 14, '#fff0c8', 0.06);
+      R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.065);
     }
     if (it.lamp && st.kitchenFloorLamp) {
-      R.pool(ctx, 62, FLOOR - 78, 30, 24, '#ffe9a0', 0.20);
-      R.cone(ctx, 62, FLOOR - 72, 16, 62, FLOOR + 16, 56, '#ffe498', 0.10);
+      R.diffuse(ctx, 62, FLOOR - 76, 36, 30, '#ffe9a0', 0.22, { core: 0.45, coreCol: '#fff8d4', bounce: [62, FLOOR + 12, 38, 14, 0.11, '#ffe498'] });
     }
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
       for (let k = 0; k < 14; k++) { const ph = (t * 0.6 + k * 0.37) % 1, cyc = Math.floor(t * 0.6 + k * 0.37); const x = (hash(k, 1, cyc) * RW) | 0, y = 50 + ((hash(k, 2, cyc) * 170) | 0); ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.6; P.r(x, y, 2, 2, ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'][k % 5]); } ctx.globalAlpha = 1; }
@@ -607,17 +606,14 @@ const KITCHEN = (() => {
       ctx.globalAlpha = 1;
     }
     if (it.lamp && st && st.kitchenFloorLamp) {
-      R.pool(ctx, 62, FLOOR - 78, 34, 28, '#ffe9a0', 0.34);
-      R.cone(ctx, 62, FLOOR - 72, 18, 62, FLOOR + 18, 62, '#ffe498', 0.20);
-      R.pool(ctx, 62, FLOOR + 14, 34, 12, '#ffe290', 0.16);
+      R.diffuse(ctx, 62, FLOOR - 74, 42, 36, '#ffe9a0', 0.34, { core: 0.45, coreCol: '#fff8d6', bounce: [62, FLOOR + 14, 42, 14, 0.18, '#ffe290'] });
+      R.diffuse(ctx, 62, FLOOR - 26, 48, 56, '#ffe498', 0.16);
     }
     if (it.candles && g.candles) {
       candles(P); candlesLive(ctx, P, t, true);
       const fl = Math.sin(t * 7.2) * 0.025 + Math.sin(t * 11.7) * 0.015;
-      R.pool(ctx, 126, 204, 62, 52, '#ffbc54', 0.30 + fl);
-      R.pool(ctx, 126, 206, 36, 30, '#ffd478', 0.36 + fl);
-      R.pool(ctx, 126, 202, 16, 14, '#ffeca8', 0.38 + fl);
-      R.pool(ctx, 124, 238, 44, 18, '#ffb850', 0.24 + fl);
+      R.diffuse(ctx, 126, 204, 68, 56, '#ffbc54', 0.30 + fl, { core: 0.65, coreCol: '#ffeca8', bounce: [124, 238, 48, 18, 0.24 + fl, '#ffb850'] });
+      R.diffuse(ctx, 126, 206, 36, 30, '#ffd478', 0.30 + fl);
     }
   }
   function spots(it) {
