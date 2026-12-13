@@ -578,4 +578,29 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .cal-sec{font-size:7u;font-weight:700;margin:2.4u 0 1.4u;color:var(--ink)}
 .cal-cd{display:inline-block;margin-left:1.8u;padding:0.4u 1.8u;font-size:5.4u;background:var(--cream2);border:1px solid var(--cream3);border-radius:2px;vertical-align:middle}
 .li.done .cal-cd{background:#d4f0c4;border-color:#8ec472}
+#h-coins.loss{animation:coinLoss .38s ease-out;background:#ffd8d8;border-color:var(--redB);color:#8a2020}
+@keyframes coinLoss{0%,100%{transform:translateX(0)}18%{transform:translateX(-3u) scale(1.06)}36%{transform:translateX(3u)}54%{transform:translateX(-2u)}72%{transform:translateX(2u)}}
+/* interactive heist overlay */
+#heist-ui{position:fixed;left:50%;bottom:max(10u,calc(env(safe-area-inset-bottom,0px) + 18px));transform:translateX(-50%);width:min(calc(100% - 16px),172u);padding:3u 3.5u;background:rgba(255,247,234,.96);border:2px solid var(--bdr);border-radius:5px;box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 var(--cream3),0 4px 12px rgba(46,28,38,.32);display:flex;flex-direction:column;gap:2u;z-index:65;pointer-events:auto!important;animation:heistIn .18s cubic-bezier(.22,1.18,.36,1)}
+#heist-ui.danger{animation:heistShake .2s ease-in-out infinite}
+@keyframes heistIn{from{opacity:0;transform:translate(-50%,6u) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes heistShake{0%,100%{transform:translate(-50%,0)}25%{transform:translate(calc(-50% - 1.2u),0)}75%{transform:translate(calc(-50% + 1.2u),0)}}
+.hi-head{display:flex;align-items:center;gap:2u;font-size:7u;line-height:1.1}
+.hi-title{flex:1;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #fff}
+.hi-lvl{font-size:5.8u;padding:0.5u 1.8u;background:var(--cream2);border:1px solid var(--bdrS);border-radius:2px;color:var(--ink);flex:none}
+.hi-time{font-size:6.4u;font-weight:700;color:var(--ink);min-width:16u;text-align:right;flex:none}
+.hi-time.low{color:#bc3e3e}
+.hi-status{font-size:6.4u;font-weight:700;text-align:center;line-height:1.18;padding:1u 2u;border-radius:3px;background:var(--cream2);color:var(--ink)}
+.hi-status.ok{background:#e2f4d8;color:#2f6824}
+.hi-status.warn{background:#fff0be;color:#7a5610}
+.hi-status.bad{background:#ffd8d8;color:#8e2020}
+.hi-bar-lbl{display:flex;justify-content:space-between;font-size:5.6u;color:var(--ink2);line-height:1.1;margin-bottom:0.6u}
+.hi-bar{position:relative;height:6u;background:rgba(92,62,68,.22);border:1px solid var(--bdr);border-radius:2px;overflow:hidden}
+.hi-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--grn);width:0;transition:width .06s linear}
+.hi-bar.risk i{background:linear-gradient(90deg,#ffd23a,#ea6464)}
+.hi-bar.aim{background:rgba(92,62,68,.35);height:8.5u}
+.hi-zone{position:absolute;top:0;bottom:0;background:rgba(108,196,82,.85);border-left:1px solid #2e6822;border-right:1px solid #2e6822}
+.hi-cur{position:absolute;top:-1px;bottom:-1px;width:3u;margin-left:-1.5u;background:#fff;border:1px solid var(--ink);border-radius:1px}
+.hi-btn{width:100%;min-height:46px;font-size:8.4u;font-weight:700;letter-spacing:.02em;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+@media (prefers-reduced-motion:reduce){#heist-ui,#heist-ui.danger,#h-coins.loss{animation:none!important}}
 .li.cal-past{opacity:.68}

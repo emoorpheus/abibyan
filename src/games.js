@@ -493,12 +493,20 @@ const MINI = (() => {
     function drawItem(ctx, P, it) {
       const x = Math.round(it.x), y = Math.round(it.y);
       if (it.type === 'banana' || it.type === 'gold' || it.type === 'bunch') drawGlow(ctx, x, y, it.type === 'gold' ? 13 : 8, '#ffd84a', it.type === 'gold' ? 0.52 : 0.24);
-      if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8);
-      else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); }
+      if (it.type === 'banana' || it.type === 'gold' || it.type === 'coconut') {
+        const ang = (it.type === 'coconut' ? gT * 3.8 : Math.sin(gT * 4.5 + it.ph) * 0.28) + it.ph;
+        const img = it.type === 'banana' ? ART.food('banana') : it.type === 'gold' ? ARTG.gold() : ARTG.coconut();
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2)); ctx.restore();
+        if (it.type === 'gold' && Math.floor(gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9);
+      }
       else if (it.type === 'bunch') ctx.drawImage(ARTG.bunch(), x - 12, y - 11);
-      else if (it.type === 'coconut') { ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
       else if (it.type === 'heart') ctx.drawImage(ART.icon('heart'), x - 6, y - 6);
-      else if (it.type === 'bee') { ctx.drawImage(ARTG.bee(), x - 8, y - 6); const w = Math.floor(gT * 24) % 2; ctx.globalAlpha = 0.8; P.r(x - 2, y - 8 - w, 3, 2, '#e8f6ff'); P.r(x + 1, y - 8 - w, 3, 2, '#ffffff'); ctx.globalAlpha = 1; }
+      else if (it.type === 'bee') {
+        ctx.drawImage(ARTG.bee(), x - 8, y - 6);
+        const w = Math.floor(gT * 28) % 2;
+        ctx.globalAlpha = 0.85; P.r(x - 2, y - 8 - w, 3, 2, '#e8f6ff'); P.r(x + 1, y - 8 - w, 3, 2, '#ffffff');
+        ctx.globalAlpha = 0.45; P.p(x - Math.round(Math.cos(gT * 3 + it.ph) * 7), y - 2, '#ffd86a'); ctx.globalAlpha = 1;
+      }
     }
     return g;
   }
@@ -539,13 +547,13 @@ const MINI = (() => {
         if (!dead && m.vy > 0) for (const p of plats) {
           if (p.broken) continue; if (py <= p.y + 1 && m.y >= p.y && Math.abs(m.x - p.x) < p.w / 2 + 7) {
             if (p.type === 'b') { p.broken = 1; p.vy = 0; snd('crack'); for (let k = 0; k < 4; k++) fx.spawn('crumb', p.x + rnd(-10, 10), p.y, { c: '#8a7a66', sz: 2, vx: rnd(-30, 30), vy: rnd(-20, 20), g: 400, life: 0.8 }); continue; }
-            m.y = p.y; m.vy = -v0(); m.sq = 0.12;
+            m.y = p.y; m.vy = -v0(); m.sq = 0.12; p.dip = 4.2; p.dipT = 0.34;
             if (p.spring) { m.vy = -v0() * 1.6; snd('spring'); m.happy = 0.9; p.sprT = 0.3; gSquish(sp, 0.76, 1.30); api.ring(p.x, p.y - camTop - 4, 3, 18, '#ff7868', 0.34, 0.6); api.stars(p.x, p.y - camTop - 6, '#ffe066', 5); }
             else { snd('jump'); gSquish(sp, 0.84, 1.20); api.dust(m.x, p.y - camTop, '#a4d49e', 4); }
             break;
           }
         }
-        for (const p of plats) { if (p.type === 'm') { p.x += p.vx * dt; if (p.x < p.w / 2 + 2 || p.x > RW - p.w / 2 - 2) p.vx *= -1; } if (p.broken) { p.vy += GR * dt; p.y += p.vy * dt; } if (p.sprT > 0) p.sprT -= dt; }
+        for (const p of plats) { if (p.type === 'm') { p.x += p.vx * dt; if (p.x < p.w / 2 + 2 || p.x > RW - p.w / 2 - 2) p.vx *= -1; } if (p.broken) { p.vy += GR * dt; p.y += p.vy * dt; } if (p.sprT > 0) p.sprT -= dt; if (p.dipT > 0) p.dipT = Math.max(0, p.dipT - dt); }
         const sy = m.y - camTop; if (sy < 140) camTop = m.y - 140;
         const h = 292 - m.y; if (h > maxH) maxH = h;
         if (!api.over_) { const pr = (maxH - base) / LH; if (pr >= 1) { base += LH; api.levelUp(); } api.prog((maxH - base) / LH); }
@@ -593,7 +601,8 @@ const MINI = (() => {
     }
     function drawPlat(ctx, P, p) {
       const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
-      const x = Math.round(p.x - p.w / 2), y = Math.round(p.y - camTop), w = Math.round(p.w);
+      const dipOff = p.dipT > 0 ? Math.round(Math.sin((p.dipT / 0.34) * Math.PI * 2.5) * (p.dip || 3.5) * (p.dipT / 0.34)) : 0;
+      const x = Math.round(p.x - p.w / 2), y = Math.round(p.y - camTop) + dipOff, w = Math.round(p.w);
       if (y < -20 || y > ch + 20) return;
       if (p.type === 'm') { P.rbox(x, y, w, 7, ['#2a3a1a', '#6a8a22', '#9cc23a', '#d0ec78']); for (let k = 6; k < w - 3; k += 8) P.vl(x + k, y + 1, 5, '#5a7a1a'); return; }
       if (p.type === 'b') { if (p.broken) { ctx.save(); ctx.globalAlpha = 0.9; P.rbox(x, y, Math.floor(w / 2) - 1, 6, ['#3b2433', '#5a4a3a', '#8a7a66', '#a89880']); P.rbox(x + Math.ceil(w / 2) + 1, y + 2, Math.floor(w / 2) - 1, 6, ['#3b2433', '#5a4a3a', '#8a7a66', '#a89880']); ctx.restore(); return; }
@@ -705,6 +714,12 @@ const MINI = (() => {
         // Обезьянка-цыпа (fluffy grey monkey-bird without wings or balloon, tilts with vertical velocity)
         const spr = ARTG.tsypa(dead ? 'dead' : (m.flap > 0 || talkT > 0) ? 'flap' : 'glide');
         const rot = dead ? clamp(m.vy / 180, -0.35, 1.1) : (!started ? Math.sin(gT * 3) * 0.08 : clamp(m.vy / 360, -0.32, 0.44));
+        if (!dead && m.flap > 0) {
+          ctx.globalAlpha = 0.55;
+          P.r(Math.round(m.x - 16), Math.round(m.y + 4), 5, 1, '#ffffff');
+          P.r(Math.round(m.x - 20), Math.round(m.y + 7), 4, 1, '#e8f6ff');
+          ctx.globalAlpha = 1;
+        }
         ctx.save();
         ctx.translate(Math.round(m.x), Math.round(m.y));
         ctx.rotate(rot);

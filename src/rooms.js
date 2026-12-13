@@ -65,38 +65,57 @@ const ROOMS = (() => {
     evening: { beamCol: '#ffb46e', beamA: 0.09, patchA: 0.18, ambMul: '#ffead4' },
     night: { beamCol: '#8da4f0', beamA: 0.03, patchA: 0.05, ambMul: '#d4d4ee' },
   };
+  const rgbCache = {};
+  function hexRgb(hex) {
+    if (rgbCache[hex]) return rgbCache[hex];
+    let h = String(hex || '#ffffff').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    const n = parseInt(h, 16) || 0xffffff;
+    return (rgbCache[hex] = ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255));
+  }
+  const rgba = (hex, a) => 'rgba(' + hexRgb(hex) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
   function pool(ctx, x, y, rx, ry, col, a) {
-    if (a <= 0.005) return;
-    const cx = Math.round(x), cy = Math.round(y);
+    if (a <= 0.004 || rx <= 0 || ry <= 0) return;
+    const cx = Math.round(x), cy = Math.round(y), r = Math.max(2, rx), sy = Math.max(0.1, ry / r);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = col;
-    ctx.globalAlpha = a * 0.30;
-    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, Math.round(rx)), Math.max(2, Math.round(ry)), 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = a * 0.45;
-    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, Math.round(rx * 0.62)), Math.max(2, Math.round(ry * 0.62)), 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = a * 0.60;
-    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, Math.round(rx * 0.28)), Math.max(1, Math.round(ry * 0.28)), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(cx, cy);
+    ctx.scale(1, sy);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, rgba(col, a * 0.88));
+    g.addColorStop(0.35, rgba(col, a * 0.5));
+    g.addColorStop(0.7, rgba(col, a * 0.16));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   function cone(ctx, x0, y0, w0, x1, y1, w1, col, a) {
-    if (a <= 0.005) return;
+    if (a <= 0.004 || y1 <= y0) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = col;
-    ctx.globalAlpha = a * 0.48;
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, rgba(col, a * 0.68));
+    g.addColorStop(0.45, rgba(col, a * 0.36));
+    g.addColorStop(0.8, rgba(col, a * 0.12));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(Math.round(x0 - w0 / 2), Math.round(y0));
-    ctx.lineTo(Math.round(x0 + w0 / 2), Math.round(y0));
-    ctx.lineTo(Math.round(x1 + w1 / 2), Math.round(y1));
-    ctx.lineTo(Math.round(x1 - w1 / 2), Math.round(y1));
+    ctx.moveTo(x0 - w0 / 2, y0);
+    ctx.lineTo(x0 + w0 / 2, y0);
+    ctx.lineTo(x1 + w1 / 2, y1);
+    ctx.lineTo(x1 - w1 / 2, y1);
     ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = a * 0.42;
+    const g2 = ctx.createLinearGradient(0, y0, 0, y1);
+    g2.addColorStop(0, rgba(col, a * 0.45));
+    g2.addColorStop(0.55, rgba(col, a * 0.18));
+    g2.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g2;
     ctx.beginPath();
-    ctx.moveTo(Math.round(x0 - w0 * 0.28), Math.round(y0));
-    ctx.lineTo(Math.round(x0 + w0 * 0.28), Math.round(y0));
-    ctx.lineTo(Math.round(x1 + w1 * 0.28), Math.round(y1));
-    ctx.lineTo(Math.round(x1 - w1 * 0.28), Math.round(y1));
+    ctx.moveTo(x0 - w0 * 0.28, y0);
+    ctx.lineTo(x0 + w0 * 0.28, y0);
+    ctx.lineTo(x1 + w1 * 0.28, y1);
+    ctx.lineTo(x1 - w1 * 0.28, y1);
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
@@ -329,7 +348,22 @@ const ROOMS = (() => {
       P.ell(bx, by, 4, 2.4, '#f4cc3a'); P.r(Math.round(bx - 2), Math.round(by - 1), 3, 1, '#fff4a8'); P.p(bx - 3, by - 1, '#7a5218');
       if (Math.floor(t * 6) % 2) P.p(bx + 4, by - 3, '#ffffff');
     }
-    else if (ch === 1) { for (let i = 0; i < 5; i++) P.r(x + Math.floor(i * w / 5), y, Math.ceil(w / 5), h - 6, TV_COLS[i]); P.r(x, y + h - 6, w, 6, '#2a2e36'); P.r(x + 4, y + h - 4, w - 8, 2, '#ffffff'); }
+    else if (ch === 1) {
+      // animated cozy pixel aquarium: deep water gradient, swaying seaweed, rising bubbles, 2 swimming fish
+      P.r(x, y, w, h, '#1b4f7a'); P.r(x, y, w, Math.ceil(h * 0.45), '#256b9e'); P.r(x, y + h - 3, w, 3, '#c8b07a');
+      for (let s = 0; s < 3; s++) {
+        const sx = x + 4 + Math.floor(s * (w - 8) / 2), sw = Math.round(Math.sin(t * 2.4 + s * 1.7));
+        for (let k = 0; k < 6; k++) P.p(sx + (k > 2 ? sw : 0), y + h - 4 - k, k % 2 ? '#3fa656' : '#58c868');
+      }
+      for (let b = 0; b < 3; b++) {
+        const by = y + h - 4 - Math.floor(((t * 10 + b * 9) % Math.max(6, h - 6)));
+        P.p(x + 6 + Math.floor(b * (w - 12) / 2) + (Math.floor(t * 4 + b) % 2), by, '#c8f0ff');
+      }
+      const f1x = x + ((Math.floor(t * 7)) % (w - 6)) + 2, f1y = y + Math.floor(h * 0.36 + Math.sin(t * 2.6) * 2);
+      P.r(f1x, f1y, 4, 2, '#ff8e3a'); P.p(f1x - 1, f1y + (Math.floor(t * 8) % 2), '#ffc24a'); P.p(f1x + 3, f1y, '#16161c');
+      const f2x = x + w - 5 - ((Math.floor(t * 5 + 9)) % (w - 6)), f2y = y + Math.floor(h * 0.62 + Math.cos(t * 2.1) * 1.6);
+      P.r(f2x, f2y, 3, 2, '#ff6ea8'); P.p(f2x + 3, f2y, '#ffd0e6'); P.p(f2x, f2y, '#16161c');
+    }
     else { for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) { const v = hash(i, j, Math.floor(t * 20)); P.r(x + i, y + j, 2, 2, v > 0.5 ? '#c8d0dc' : '#5a606c'); } }
     ctx.globalAlpha = 0.18; for (let j = 0; j < h; j += 2) P.r(x, y + j, w, 1, '#000000'); ctx.globalAlpha = 0.25; P.r(x + 1, y + 1, Math.floor(w * 0.4), 1, '#ffffff'); P.r(x + 1, y + 1, 1, Math.floor(h * 0.4), '#ffffff'); ctx.globalAlpha = 1;
   }

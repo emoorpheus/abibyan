@@ -305,11 +305,12 @@ const KITCHEN = (() => {
       for (let y = 10; y < 18; y++) { const l = Math.ceil(glassL(y)) + 1, r = Math.floor(glassR(y)) - 1; ctx.globalAlpha = (0.62 + 0.12 * hot) * e; P.r(x0 + l, y0 + y, r - l, 1, y < 13 ? '#5ab4ff' : y < 16 ? '#3d8bff' : '#2a6cff'); }
       ctx.globalAlpha = e; P.r(x0 + 8, y0 + 18, 6, 1, '#7fd0ff'); P.r(x0 + 10, y0 + 24, 2, 1, '#8fe0ff');
       const n = 2 + Math.floor(hot * 9);
-      for (let i = 0; i < n; i++) { const ph = (t * (1.3 + hot) + i * 0.37) % 1, bx = x0 + 6 + Math.floor(hash(i, 3, 7) * 10); ctx.globalAlpha = 0.9 * e; P.p(bx + (ph > 0.5 ? 1 : 0), Math.round(y0 + 17 - ph * 7), '#e6f6ff'); }
+      for (let i = 0; i < n; i++) { const ph = (t * (1.3 + hot) + i * 0.37) % 1, bx = x0 + 6 + Math.floor(hash(i, 3, 7) * 10); ctx.globalAlpha = 0.9 * e; P.p(bx + (ph > 0.5 ? 1 : 0), Math.round(y0 + 17 - ph * 7), '#e6f6ff'); if (hot > 0.4 && i % 3 === 0) P.p(bx + 1, Math.round(y0 + 16 - ph * 7), '#ffffff'); }
+      if (hot > 0.55) { const jg = Math.floor(t * (12 + hot * 14)) % 2; P.r(x0 + 6, y0 + 2 - jg, 9, 2, '#2d2d34'); P.r(x0 + 7, y0 + 1 - jg, 7, 1, '#5a5a64'); }
       if (hot > 0.75) { ctx.globalAlpha = 0.8; for (let i = 0; i < 4; i++) P.p(x0 + 6 + ((t * 9 + i * 3) | 0) % 10, y0 + 10, '#f4fbff'); }
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 * e; for (const r of [13, 9, 6]) P.circ(x0 + 11, y0 + 14, r, '#3a8cff'); ctx.restore();
+      R.pool(ctx, x0 + 11, y0 + 14, 15, 13, '#3a8cff', 0.14 * e);
       ctx.globalAlpha = 1;
-      if (k.t > 3.2) R.steam(ctx, P, x0 + 1, y0 + 2, t * 1.4, '#ffffff');
+      if (k.t > 2.6) R.steam(ctx, P, x0 + 1, y0 + 2, t * 1.4, '#ffffff');
     } else if (k && k.ph === 'steam') {
       const f = Math.max(0, 1 - k.t / 4.5); ctx.globalAlpha = 0.5 * f; P.r(x0 + 5, y0 + 7, 11, 3, '#ffffff'); ctx.globalAlpha = 1;
       for (let j = 0; j < 2; j++) { const ph = (t * 0.7 + j * 0.5) % 1; ctx.globalAlpha = 0.6 * f * (1 - ph); P.circ(x0 + 1 + Math.sin(ph * 6 + j) * 3, y0 + 2 - ph * 24, 1.6 + ph * 3, '#ffffff'); }
@@ -367,7 +368,15 @@ const KITCHEN = (() => {
       P.p(mx - 1, my + 1, '#0e0e12'); P.p(mx + 2, my + 1, '#0e0e12'); // bead eyes
       P.p(mx - 3, my + 2, '#e8e4dc'); P.p(mx + 3, my + 2, '#e8e4dc'); // white whiskers
     }
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06 * e; for (const r of [26, 16]) P.circ(x0 + 19, y0 + 22, r, '#dff4ff'); ctx.restore();
+    if (e > 0.3) {
+      ctx.globalAlpha = 0.22 * e;
+      for (let m = 0; m < 4; m++) {
+        const ph = (t * 0.55 + m * 0.25) % 1, mx = Math.round(ix + 5 + m * 8 + Math.sin(ph * 5 + m) * 2), my = Math.round(y0 + 30 + ph * 56);
+        P.ell(mx, my, 4 + ph * 2.5, 2 + ph, '#e6f6ff');
+      }
+      ctx.globalAlpha = 1;
+    }
+    R.pool(ctx, x0 + 19, y0 + 22, 26, 20, '#dff4ff', 0.1 * e);
     const xe = Math.round(x0 + W - (W + 12) * e); // the free edge of the door
     if (xe > x0 + 1) { // still turning: its white outside with the handle covers part of the inside
       P.r(x0, y0, xe - x0, DH, '#f2f2ee'); P.r(xe - 1, y0, 1, DH, '#c8c8c4'); P.r(x0, y0, xe - x0, 1, '#ffffff'); if (xe - x0 > 8) P.r(xe - 6, y0 + 22, 2, 38, '#c2c8d0');
@@ -508,8 +517,8 @@ const KITCHEN = (() => {
     }
     ctx.globalAlpha = 1;
     // soft warm glow cast onto the kitchen floor
-    R.pool(ctx, x + w / 2, dy + 16, ready ? 20 : 17, ready ? 16 : 13, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.22 : 0.14) * pulse);
-    R.pool(ctx, x + w / 2, FLOOR + 14, 18, 6, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.16 : 0.10) * pulse);
+    R.pool(ctx, x + w / 2, dy + 16, ready ? 36 : 28, ready ? 28 : 22, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.26 : 0.18) * pulse);
+    R.pool(ctx, x + w / 2, FLOOR + 14, ready ? 34 : 26, 12, ready ? '#ffd26a' : '#ff8a2a', (ready ? 0.20 : 0.14) * pulse);
     // gentle rising steam / aroma wisps + breathing heat shimmer
     for (let i = 0; i < (ready ? 4 : 2); i++) {
       const ph = (t * (ready ? 0.85 : 0.55) + i * 0.31) % 1;
@@ -538,9 +547,10 @@ const KITCHEN = (() => {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
     } else {
       for (const x of [30, 90, 150]) {
-        R.pool(ctx, x, 10, 16, 12, '#fff4cc', 0.15);
-        R.cone(ctx, x, 12, 10, x, 136, 46, '#fff2c4', 0.07);
+        R.pool(ctx, x, 10, 18, 12, '#fff4cc', 0.16);
+        R.cone(ctx, x, 12, 10, x, FLOOR + 14, 64, '#fff2c4', 0.085);
       }
+      R.pool(ctx, 90, FLOOR + 12, 54, 14, '#fff0c8', 0.06);
     }
     if (it.lamp && st.lamp !== false) R.pool(ctx, 62, FLOOR - 78, 26, 22, '#ffe9a0', 0.16);
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
@@ -550,18 +560,25 @@ const KITCHEN = (() => {
     const it = H.items, g = (st && st.g) || {};
     if (it.kettle && st.th && st.th.kettle && st.th.kettle.ph === 'boil') {
       kettleLive(ctx, P, t, st.th.kettle);
-      R.pool(ctx, KET[0] + 11, KET[1] + 14, 18, 16, '#4ca0ff', 0.17);
+      R.pool(ctx, KET[0] + 11, KET[1] + 14, 28, 22, '#4ca0ff', 0.24);
     }
-    if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') microLive(ctx, P, t, st.th.micro);
+    if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') {
+      microLive(ctx, P, t, st.th.micro);
+      R.pool(ctx, MW[0] + 10, MW[1] + 8, 26, 20, '#ffcf6a', 0.2);
+    }
     if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
     ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
     if (st && st.fridge > 0) {
-      R.pool(ctx, FRIDGE[0] + 19, FRIDGE[1] + 22, 24, 22, '#dff4ff', 0.16 * Math.min(1, st.fridge));
-      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 10, 22, 8, '#d4f2ff', 0.14 * Math.min(1, st.fridge));
+      R.pool(ctx, FRIDGE[0] + 19, FRIDGE[1] + 26, 38, 36, '#dff4ff', 0.24 * Math.min(1, st.fridge));
+      R.pool(ctx, FRIDGE[0] + 19, FLOOR + 12, 34, 12, '#d4f2ff', 0.2 * Math.min(1, st.fridge));
     }
     if (it.candles && g.candles) {
       candles(P); candlesLive(ctx, P, t, true);
-      R.pool(ctx, 126, 202, 18, 16, '#ffcf6a', 0.18 + Math.sin(t * 7) * 0.025);
+      const fl = Math.sin(t * 7.2) * 0.025 + Math.sin(t * 11.7) * 0.015;
+      R.pool(ctx, 126, 204, 62, 52, '#ffbc54', 0.30 + fl);
+      R.pool(ctx, 126, 206, 36, 30, '#ffd478', 0.36 + fl);
+      R.pool(ctx, 126, 202, 16, 14, '#ffeca8', 0.38 + fl);
+      R.pool(ctx, 124, 238, 44, 18, '#ffb850', 0.24 + fl);
     }
   }
   function spots(it) {

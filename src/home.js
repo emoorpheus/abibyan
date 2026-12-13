@@ -842,6 +842,7 @@ const HOME = (() => {
   function ignoreTapUntil(ts) { ignoreUntil = Math.max(ignoreUntil, ts); }
   function down(x, y, e) {
     if (performance.now() < ignoreUntil) { press = null; return; }
+    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) { press = null; return; }
     if (!(typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn()) && y < curHeaderY()) { press = null; return; }
     if (typeof FRIENDS !== 'undefined' && FRIENDS.sceneActive && FRIENDS.sceneActive()) {
       if (FRIENDS.tapScene && FRIENDS.tapScene()) { press = null; return; }
@@ -943,7 +944,7 @@ const HOME = (() => {
   function tvSpot() { const sp = ROOMS.spots('zal', S().home.items) || {}, tv = sp.tv; return tv ? clampW(Math.round(tv[0] + tv[2] / 2 - 26), 262) : [90, 262]; }
   function stopTravel() { dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
   // Round 14: hungry, he opens the fridge himself: pick() at the open fridge says what he takes (or null — empty), after(id) once he is back
-  function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; trip.auto = { pick, after }; return true; }
+  function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; trip.auto = { pick, after, interactive: !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive) }; trip.heistHold = !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistFor && FRIENDS.heistFor('pusya')); return true; }
   function heistRaid(target, pickLoot, after) {
     if (trip || S().sleeping) return false;
     const kind = target === 'mosq' ? 'heistAid' : target === 'monty' ? 'heistBurrow' : null;
@@ -951,7 +952,41 @@ const HOME = (() => {
     tripStart(kind, null, true);
     if (!trip || trip.kind !== kind) return false;
     trip.auto = { pick: pickLoot, after };
+    trip.heistHold = true;
     trip.aidDoor = 0; trip.aidPh = 'aim'; trip.aidCast = 0; trip.aidReel = 0; trip.aidTaken = false;
+    return true;
+  }
+  function setRaidVisual(o) {
+    if (!trip || !o) return;
+    if (o.door !== undefined && trip.kind === 'fridge') trip.door = Math.max(0, Math.min(1, o.door));
+    if (trip.kind === 'heistAid') {
+      if (o.aidPh !== undefined) trip.aidPh = o.aidPh;
+      if (o.aidCast !== undefined) trip.aidCast = o.aidCast;
+      if (o.aidReel !== undefined) trip.aidReel = o.aidReel;
+      if (o.aidDoor !== undefined) trip.aidDoor = Math.max(0, Math.min(1, o.aidDoor));
+      if (o.aidTaken !== undefined) trip.aidTaken = !!o.aidTaken;
+    }
+    if (o.digPulse && trip.kind === 'heistBurrow') {
+      AUDIO.play('dig');
+      squish(1.07, 0.93);
+      for (let i = 0; i < 4; i++) fx.spawn('crumb', 68 + rnd(-10, 10), 252, { c: i % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-28, 28), vy: rnd(-52, -18), g: 220, life: 0.72, floor: 260 });
+    }
+  }
+  function finishRaid(won, lootFood) {
+    const tr = trip;
+    if (!tr || !tr.heistHold) return false;
+    tr.heistHold = false;
+    tr.opened = true;
+    tr.food = won ? lootFood : null;
+    if (won && lootFood) {
+      const im = ART.food(lootFood);
+      if (im) fx.spawn('img', mk.x, headTop() + 30, { img: im, vx: 0, vy: -42, g: 0, life: 0.65 });
+      if (tr.kind === 'heistAid') { tr.aidPh = 'catch'; tr.aidTaken = true; tr.aidDoor = 1; tr.aidReel = 1; }
+    } else if (tr.kind === 'heistAid') {
+      tr.aidPh = 'aim'; tr.aidTaken = false;
+    }
+    tr.ph = 'back'; tr.t = 0;
+    tripLeave(tr);
     return true;
   }
   function ovenCook() {
@@ -1463,14 +1498,14 @@ const HOME = (() => {
       tr.seat = k > 0.5 ? 1 : 0; tr.shY = tr.climb || D.floor ? tr.y0 : GY;
       if (k >= 1) { tr.ph = 'do'; tr.t = 0; tr.mx = targetX; tr.my = tr.seatY; tr.shY = tr.climb ? tr.seatY : D.floor ? tr.y0 : null; squish(1.10, 0.91); if (D.floor) conOn(tr); else AUDIO.play('creak'); if (tr.climb && tr.kind === 'fridge') AUDIO.play('fridge'); }
     } else if (tr.ph === 'do' || tr.ph === 'wait') {
-      if (tr.kind === 'fridge') {
+      if (tr.kind === 'fridge' && !tr.heistHold) {
         const prevD = tr.door;
         tr.door = Math.min(1, tr.door + dt / 0.3);
         if (prevD < 0.4 && tr.door >= 0.4) {
           for (let i = 0; i < 3; i++) fx.spawn('puff', 148 + rnd(-4, 6), 210 + rnd(-12, 10), { c: '#dff4ff', r0: 1.5, r1: 4.5, vx: rnd(-10, 4), vy: rnd(8, 18), life: 0.75, alpha: 0.5 });
         }
       }
-      if (tr.kind === 'heistAid') {
+      if (tr.kind === 'heistAid' && !tr.heistHold) {
         if (tr.t < 0.45) {
           tr.aidPh = 'aim'; tr.aidCast = 0; tr.aidReel = 0; tr.aidDoor = 0;
         } else if (tr.t < 1.00) {
@@ -1487,6 +1522,7 @@ const HOME = (() => {
         }
       }
       tripBusy(tr, dt);
+      if (tr.heistHold) return;
       if (tr.ph === 'do' && tr.t >= D.dur) { if (!tr.opened) tripOpen(); tr.t = 0; tr.ph = D.wait && held() ? 'wait' : 'back'; if (tr.ph === 'back') tripLeave(tr); }
       else if (tr.ph === 'wait' && !held()) { tr.ph = 'back'; tr.t = 0; tripLeave(tr); }
     } else if (tr.ph === 'back') {
@@ -1638,12 +1674,12 @@ const HOME = (() => {
     if (tr.sndT <= 0) { tr.sndT = rnd(0.15, 0.28); AUDIO.play('rustle'); }
     if (tr.fxT > 0) return;
     if (tr.kind === 'fridge' && tr.door >= 1 && GAME.little() && mk.jy >= 0 && Math.random() < 0.5) hop(75); // the little one jumps to reach the shelves
-    if (tr.kind === 'fridge' && tr.door >= 1) { tr.fxT = rnd(0.28, 0.42); const ids = TRIP_FOOD.filter((id) => DATA.FOODS[id]); fx.spawn('img', mk.x + rnd(-9, 9), hy - rnd(2, 12), { img: ART.food(pick(ids)), vx: rnd(-55, 55), vy: rnd(-120, -75), g: 380, life: 0.75 }); }
+    if (tr.kind === 'fridge' && tr.door >= 1 && !tr.heistHold) { tr.fxT = rnd(0.28, 0.42); const ids = TRIP_FOOD.filter((id) => DATA.FOODS[id]); fx.spawn('img', mk.x + rnd(-9, 9), hy - rnd(2, 12), { img: ART.food(pick(ids)), vx: rnd(-55, 55), vy: rnd(-120, -75), g: 380, life: 0.75 }); }
     if (tr.kind === 'heistAid') {
       if (tr.aidPh === 'reel' && (tr.aidDoor || 0) >= 0.7) { tr.fxT = 0.22; fx.spawn('spark', 18 + rnd(-6, 6), 54 + rnd(-4, 6), { life: 0.5, vy: -12 }); }
       return;
     }
-    if (tr.kind === 'heistBurrow') { tr.fxT = 0.22; AUDIO.play('dig'); for (let i = 0; i < 3; i++) fx.spawn('crumb', 68 + rnd(-10, 10), 252, { c: i % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-24, 24), vy: rnd(-48, -18), g: 220, life: 0.7, floor: 260 }); }
+    if (tr.kind === 'heistBurrow') { if (!tr.heistHold) { tr.fxT = 0.22; AUDIO.play('dig'); for (let i = 0; i < 3; i++) fx.spawn('crumb', 68 + rnd(-10, 10), 252, { c: i % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-24, 24), vy: rnd(-48, -18), g: 220, life: 0.7, floor: 260 }); } return; }
     if (tr.kind === 'wardrobe') { tr.fxT = rnd(0.12, 0.2); const [c, d] = pick(CLOTH_C), s = GAME.ageDef().s; fx.spawn('cloth', mk.x - 14 * s + rnd(-5, 5), mk.y - 62 * s + rnd(-8, 8), { c, d, vx: rnd(25, 95), vy: rnd(-125, -65), g: 340, life: 1.4, floor: rnd(242, 264) }); }
   }
   function tripPose(p) {
@@ -2170,7 +2206,7 @@ const HOME = (() => {
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; mirrorPose(trip, id); } },
-    get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, ovenCook, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
+    get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, setRaidVisual, finishRaid, ovenCook, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
     idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, -0.45); },
   };
 })();

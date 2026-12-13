@@ -506,11 +506,13 @@ const ZAL = (() => {
   // electric "fire": flame columns over two logs, embers; bright=true when the room is dark (drawn over the night tint)
   function fire(ctx, P, t, bright) {
     const [x, y, w, h] = FBOX, base = y + h - 7;
-    ctx.globalAlpha = bright ? 0.5 : 0.35; P.r(x, y + 4, w, h - 8, '#5a1e0c'); ctx.globalAlpha = 1;
+    ctx.globalAlpha = bright ? 0.55 : 0.4; P.r(x, y + 4, w, h - 8, '#5a1e0c'); ctx.globalAlpha = 1;
     for (let i = 0; i < w; i++) {
-      const env = Math.max(0, 1 - Math.abs(i - w / 2 + 0.5) / (w / 2 + 1)), fl = 0.65 + 0.35 * Math.sin(t * 6.1 + i * 0.73) * Math.sin(t * 3.7 + i * 1.9 + 1) + 0.15 * Math.sin(t * 13 + i * 2.3);
-      const hh = Math.round(env * (h - 12) * fl);
-      for (let j = 0; j < hh; j++) { const u = j / Math.max(1, hh); P.p(x + i, base - j, u < 0.3 && env > 0.45 ? '#fff1a8' : u < 0.6 ? '#ffc23a' : u < 0.86 ? '#ff8a2a' : '#d8481e'); }
+      const env = Math.max(0, 1 - Math.abs(i - w / 2 + 0.5) / (w / 2 + 1));
+      const tongue = Math.sin(t * 6.4 + i * 0.72) * Math.sin(t * 3.9 + i * 1.85 + 1) + 0.25 * Math.sin(t * 14 + i * 2.4);
+      const fl = 0.62 + 0.38 * tongue;
+      const hh = Math.round(env * (h - 10) * Math.max(0.18, fl));
+      for (let j = 0; j < hh; j++) { const u = j / Math.max(1, hh); P.p(x + i, base - j, u < 0.24 && env > 0.42 ? '#fff8cc' : u < 0.52 ? '#ffc83a' : u < 0.82 ? '#ff8624' : '#c83c18'); }
     }
     P.r(x + 3, base + 1, w - 6, 3, '#5a3a22'); P.r(x + 3, base + 1, w - 6, 1, '#8a6040'); P.r(x + 5, base + 3, w - 10, 2, '#4a2e1a');
     for (let k = 0; k < 6; k++) { const on = Math.sin(t * (3 + k) + k * 2) > -0.2; if (on) P.p(x + 4 + k * 4, base + 4 + (k % 2), k % 2 ? '#ff6a2a' : '#ffb43a'); }
@@ -524,11 +526,12 @@ const ZAL = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  function glow(ctx, P, t, a) { // layered warm hearth glow + floor bounce spill
+  function glow(ctx, P, t, a) { // layered warm hearth glow + broad cork-floor bounce spill
     const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
     const flick = 0.88 + Math.sin(t * 7.3) * 0.07 + Math.sin(t * 3.1) * 0.05;
-    R.pool(ctx, cx, cy, 34, 24, '#ff8a3a', a * flick * 1.15);
-    R.pool(ctx, cx, FLOOR + 12, 34, 8, '#ff9848', a * flick * 0.95);
+    R.pool(ctx, cx, cy, 56, 38, '#ff8a3a', a * flick * 1.25);
+    R.pool(ctx, cx, cy, 24, 18, '#ffd27a', a * flick * 1.05);
+    R.pool(ctx, cx, FLOOR + 14, 52, 16, '#ff9848', a * flick * 1.0);
   }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
@@ -573,13 +576,19 @@ const ZAL = (() => {
     if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
     if (on) {
-      for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 9, 8, '#fff1c0', 0.14);
-      R.cone(ctx, CH[0] + 22, CH[1] + 22, 32, 90, GROUND + 8, 86, '#fff1b0', 0.12);
+      for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 12, 10, '#fff1c0', 0.14);
+      R.cone(ctx, CH[0] + 22, CH[1] + 22, 32, 90, GROUND + 16, 118, '#fff1b0', 0.13);
+      R.pool(ctx, 90, GROUND + 10, 62, 16, '#ffeec2', 0.08);
     }
     const g = st.g || {}, ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
     if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS); // Round 10 #8: the event's weather behind the glass
     const kn = g.knob || { st: 'on' }; if (!(g.curtain >= 0.5)) knobs(P, kn, t);
     if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t);
+    else if (!(g.curtain >= 1)) {
+      ctx.globalAlpha = 0.16;
+      for (let y = GLASS[1]; y < GLASS[1] + GLASS[3]; y += 4) { const sw = Math.round(Math.sin(y / 14 + t * 1.4) * 0.9); P.r(GLASS[0] + sw, y, 2, 2, '#ffffff'); P.r(GLASS[0] + GLASS[2] - 2 - sw, y, 2, 2, '#ffffff'); }
+      ctx.globalAlpha = 1;
+    }
     if (ssn) SEASONS.draw(ctx, P, 'zal'); // … and its thing on the windowsill
     if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
     if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
@@ -641,13 +650,20 @@ const ZAL = (() => {
         dreamAng = Math.max(-0.4, Math.min(0.4, dreamAng + dreamV * hD));
       }
       if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.2);
-      const sw1 = Math.round(dreamAng * 5 + Math.sin(t * 2.4) * 0.7);
-      const sw2 = Math.round(dreamAng * 4.2 + Math.sin(t * 2.1 - 0.9) * 0.8);
-      const sw3 = Math.round(dreamAng * 4.5 + Math.sin(t * 2.6 - 1.7) * 0.8);
-      ctx.globalAlpha = dreamSwayT > 0 ? 0.72 : 0.42;
-      P.r(DREAM[0] + 13 + sw1, DREAM[1] + 59, 2, 4, '#e8dcc8'); P.p(DREAM[0] + 14 + sw1, DREAM[1] + 58, '#c8644a');
-      P.r(DREAM[0] + 6 + sw2, DREAM[1] + 54, 2, 4, '#f5eee0'); P.p(DREAM[0] + 7 + sw2, DREAM[1] + 53, '#7aa88a');
-      P.r(DREAM[0] + 20 + sw3, DREAM[1] + 53, 2, 4, '#f5eee0'); P.p(DREAM[0] + 21 + sw3, DREAM[1] + 52, '#7aa88a');
+      const sw1 = Math.round(dreamAng * 6 + Math.sin(t * 2.4) * 0.9);
+      const sw2 = Math.round(dreamAng * 5 + Math.sin(t * 2.1 - 0.9) * 1.1);
+      const sw3 = Math.round(dreamAng * 5.2 + Math.sin(t * 2.6 - 1.7) * 1.1);
+      const drawFeather = (fx, fy, sw, beadC, tipC) => {
+        P.line(fx, fy - 12, fx + sw, fy - 2, '#b8a890');
+        P.p(fx + Math.round(sw * 0.5), fy - 7, beadC);
+        P.r(fx + sw - 1, fy - 2, 3, 6, '#f5eee0');
+        P.r(fx + sw - 1, fy + 2, 3, 2, tipC);
+        P.p(fx + sw, fy + 4, '#fff8ec');
+      };
+      ctx.globalAlpha = dreamSwayT > 0 ? 0.92 : 0.72;
+      drawFeather(DREAM[0] + 14, DREAM[1] + 60, sw1, '#c8644a', '#d88a68');
+      drawFeather(DREAM[0] + 7, DREAM[1] + 55, sw2, '#7aa88a', '#98c4a6');
+      drawFeather(DREAM[0] + 21, DREAM[1] + 54, sw3, '#7aa88a', '#a8c8d8');
       ctx.globalAlpha = 1;
     }
     if (on && !(g.curtain >= 0.5) && (ph === 'day' || ph === 'morning')) {
@@ -670,14 +686,14 @@ const ZAL = (() => {
         P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
         if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
       }
-      R.pool(ctx, cx + 6, cy + 1, 19, 15, '#ffcf6a', 0.24 + Math.sin(t * 7) * 0.03);
+      R.pool(ctx, cx + 6, cy + 1, 32, 26, '#ffcf6a', 0.28 + Math.sin(t * 7) * 0.03);
     }
     if (H.items.commode_clock) {
       const d = new Date(), [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff';
       P.r(lx, ly, 5, 3, '#0a0c10');
       for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
     }
-    if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; R.pool(ctx, x + 8, y + 8, 22, 22, '#ffd27a', 0.16 + Math.sin(t * 2) * 0.03); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
+    if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; R.pool(ctx, x + 8, y + 8, 28, 26, '#ffd27a', 0.2 + Math.sin(t * 2) * 0.03); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
   }
   // blanket pulled up to the chest when he sleeps (drawn over the monkey), then the footboard / rail stay in front
   function bedFront(ctx, H, cx) {

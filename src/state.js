@@ -25,7 +25,7 @@ const GAME = (() => {
     want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
     outfits: [],
     // friends: chats, duel wins/losses, special cooldown (ms timestamp); visitAt = last visit start
-    friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' },
+    friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } },
     // Round 5 D: once-a-day gags (day strings): the coin in the sofa, the parcel at the door, the first (burnt) pancake, the desk stash
     gags: { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} },
     oven: null, // v92: real-time oven cooking { id: 'roast', startAt, readyAt, notified }
@@ -97,7 +97,9 @@ const GAME = (() => {
     for (const k of ['food', 'fun', 'energy', 'clean']) S.st[k] = clamp(Number.isFinite(S.st[k]) ? S.st[k] : 75);
     if (!S.daily || typeof S.daily !== 'object') S.daily = { last: '', streak: 0, best: 0 };
     if (!S.tree || typeof S.tree !== 'object') S.tree = { n: 2, t: Date.now(), water: 0 };
-    if (!S.friends || typeof S.friends !== 'object') S.friends = { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' };
+    if (!S.friends || typeof S.friends !== 'object') S.friends = { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } };
+    if (!S.friends.heistLvl || typeof S.friends.heistLvl !== 'object') S.friends.heistLvl = { pusya: 1, mosq: 1, monty: 1 };
+    for (const hk of ['pusya', 'mosq', 'monty']) { const hv = Math.round(Number(S.friends.heistLvl[hk])); S.friends.heistLvl[hk] = Number.isFinite(hv) ? Math.max(1, Math.min(6, hv)) : 1; }
     if (!S.wear || typeof S.wear !== 'object') S.wear = { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null };
     if (!S.inv || typeof S.inv !== 'object') S.inv = { milk: 3, puree: 1, banana: 2 };
     if (!S.owned || typeof S.owned !== 'object') S.owned = {};
@@ -737,9 +739,46 @@ const GAME = (() => {
     addXP(4); care(3, 'cook'); checkAch(); emit('inv'); emit('oven'); save(true);
     return id;
   }
+  function heistLevel(id) {
+    const k = id === 'pusya' || id === 'mosq' || id === 'monty' ? id : 'pusya';
+    if (!S.friends || typeof S.friends !== 'object') S.friends = {};
+    if (!S.friends.heistLvl || typeof S.friends.heistLvl !== 'object') S.friends.heistLvl = { pusya: 1, mosq: 1, monty: 1 };
+    const v = Math.round(Number(S.friends.heistLvl[k]));
+    return Number.isFinite(v) ? Math.max(1, Math.min(6, v)) : 1;
+  }
+  function setHeistLevel(id, lvl) {
+    const k = id === 'pusya' || id === 'mosq' || id === 'monty' ? id : 'pusya';
+    if (!S.friends || typeof S.friends !== 'object') S.friends = {};
+    if (!S.friends.heistLvl || typeof S.friends.heistLvl !== 'object') S.friends.heistLvl = { pusya: 1, mosq: 1, monty: 1 };
+    const nv = Math.max(1, Math.min(6, Math.round(Number(lvl) || 1)));
+    S.friends.heistLvl[k] = nv; save(true); emit('state'); return nv;
+  }
+  function applyHeistPenalty(coins, preferFood) {
+    const want = Math.max(0, Math.round(Number(coins) || 0));
+    const have = Math.max(0, Math.round(Number(S.coins) || 0));
+    const lostCoins = Math.min(have, want);
+    S.coins = Math.max(0, have - lostCoins);
+    let lostFood = null;
+    if (S.inv && typeof S.inv === 'object') {
+      if (preferFood && S.inv[preferFood] > 0) lostFood = preferFood;
+      else {
+        const order = (DATA && DATA.FOOD_ORDER) || Object.keys(S.inv);
+        for (const k of order) {
+          const Fo = DATA && DATA.FOODS && DATA.FOODS[k];
+          if (S.inv[k] > 0 && Fo && !Fo.nonfood) { lostFood = k; break; }
+        }
+      }
+      if (lostFood) {
+        S.inv[lostFood] = Math.max(0, (S.inv[lostFood] | 0) - 1);
+        if (!S.inv[lostFood]) delete S.inv[lostFood];
+      }
+    }
+    emit('inv'); emit('state'); save(true);
+    return { lostCoins, lostFood };
+  }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

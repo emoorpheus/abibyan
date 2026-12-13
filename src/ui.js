@@ -79,6 +79,7 @@ const UI = (() => {
       <div id="roomt" class="notch"></div>
       <div id="view"><div id="fx" class="np"></div></div>
       <div id="bar"></div>
+      <div id="heist-ui" class="hidden"></div>
       <div id="ghud" class="hidden"></div>
       <div id="toasts" class="np"></div>
       <div id="sheet"></div>
@@ -533,7 +534,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 104 · Живые комнаты, мини-игры, монеты за уровни и удочка у Москита</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 105 · Интерактивные вылазки, новое освещение и глубокие анимации</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -692,6 +693,71 @@ const UI = (() => {
   function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) { const lv = $('#g-lvl'), nt = 'Ур. ' + o.level; if (lv && lv.textContent !== nt) { lv.textContent = nt; lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); } } if (o.prog !== undefined) { const p = $('#g-prog'), w = Math.min(100, o.prog * 100).toFixed(1) + '%'; if (p && p._w !== w) { p._w = w; p.style.width = w; } } if (o.coins !== undefined) { const cs = $('#g-coins span'), ct = '+' + o.coins; if (cs && cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); } } if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
+  function coinLoss() { const e = $('#h-coins'); if (e) { e.classList.remove('loss'); void e.offsetWidth; e.classList.add('loss'); setTimeout(() => e.classList.remove('loss'), 420); } }
+  let heistEl = null, heistActKey = '';
+  function setHeistHud(st, handlers) {
+    if (!heistEl) heistEl = $('#heist-ui');
+    if (!heistEl) return;
+    if (!st) {
+      heistActKey = '';
+      if (!heistEl.classList.contains('hidden')) { heistEl.classList.add('hidden'); heistEl.innerHTML = ''; }
+      if (bar && typeof APP !== 'undefined' && APP.scene === 'home' && !sheetKind) bar.classList.remove('hidden');
+      return;
+    }
+    if (bar && !bar.classList.contains('hidden')) bar.classList.add('hidden');
+    heistEl.classList.remove('hidden');
+    heistEl.classList.toggle('danger', !!st.danger);
+    const key = st.target + '|' + (st.mode || '') + '|' + (st.btnMode || '');
+    if (heistActKey !== key) {
+      heistActKey = key;
+      const isAim = st.mode === 'aim';
+      heistEl.innerHTML = `
+        <div class="hi-head"><span class="hi-title"></span><span class="hi-lvl"></span><span class="hi-time"></span></div>
+        <div class="hi-status"></div>
+        <div class="hi-pwrap"><div class="hi-bar-lbl"><span class="hi-plbl"></span><span class="hi-pval"></span></div><div class="hi-bar"><i class="hi-pfill"></i></div></div>
+        <div class="hi-rwrap">
+          <div class="hi-bar-lbl"><span class="hi-rlbl"></span><span class="hi-rval"></span></div>
+          <div class="hi-bar ${isAim ? 'aim' : 'risk'}">${isAim ? '<div class="hi-zone"></div><div class="hi-cur"></div>' : '<i class="hi-rfill"></i>'}</div>
+        </div>
+        <button class="btn g hi-btn" id="hi-btn" type="button"></button>`;
+      const btn = heistEl.querySelector('#hi-btn');
+      if (btn && handlers) {
+        const down = (e) => { e.preventDefault(); e.stopPropagation(); if (handlers.down) handlers.down(); };
+        const up = (e) => { e.preventDefault(); e.stopPropagation(); if (handlers.up) handlers.up(); };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+      }
+    }
+    const q = (s) => heistEl.querySelector(s);
+    const tEl = q('.hi-title'); if (tEl && tEl.textContent !== st.title) tEl.textContent = st.title;
+    const lvEl = q('.hi-lvl'); const lvT = 'Ур. ' + st.lvl; if (lvEl && lvEl.textContent !== lvT) lvEl.textContent = lvT;
+    const tmEl = q('.hi-time'); const tmT = Math.max(0, st.timeLeft || 0).toFixed(1) + 'с'; if (tmEl && tmEl.textContent !== tmT) { tmEl.textContent = tmT; tmEl.classList.toggle('low', (st.timeLeft || 0) < 3.5); }
+    const stEl = q('.hi-status'); if (stEl) { if (stEl.textContent !== st.status) stEl.textContent = st.status; stEl.className = 'hi-status ' + (st.statusCls || 'ok'); }
+    const pFill = q('.hi-pfill'), pLbl = q('.hi-plbl'), pVal = q('.hi-pval');
+    if (pLbl && pLbl.textContent !== (st.progLabel || 'Добыча')) pLbl.textContent = st.progLabel || 'Добыча';
+    if (pVal) { const pv = Math.round((st.prog || 0) * 100) + '%'; if (pVal.textContent !== pv) pVal.textContent = pv; }
+    if (pFill) pFill.style.width = Math.max(0, Math.min(100, (st.prog || 0) * 100)).toFixed(1) + '%';
+    const rLbl = q('.hi-rlbl'), rVal = q('.hi-rval');
+    if (rLbl && rLbl.textContent !== (st.riskLabel || '')) rLbl.textContent = st.riskLabel || '';
+    if (st.mode === 'aim') {
+      const z = q('.hi-zone'), c = q('.hi-cur');
+      if (z && st.zone) { z.style.left = (st.zone[0] * 100).toFixed(1) + '%'; z.style.width = ((st.zone[1] - st.zone[0]) * 100).toFixed(1) + '%'; }
+      if (c) c.style.left = Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1) + '%';
+      if (rVal) rVal.textContent = (st.triesLeft || 0) + ' поп.';
+    } else {
+      const rFill = q('.hi-rfill');
+      if (rFill) rFill.style.width = Math.max(0, Math.min(100, (st.risk || 0) * 100)).toFixed(1) + '%';
+      if (rVal) rVal.textContent = Math.round((st.risk || 0) * 100) + '%';
+    }
+    const btn = q('#hi-btn');
+    if (btn) {
+      if (btn.textContent !== st.btnText) btn.textContent = st.btnText;
+      btn.className = 'btn hi-btn ' + (st.btnCls || 'g');
+    }
+  }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();
