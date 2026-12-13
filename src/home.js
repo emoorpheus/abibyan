@@ -1,11 +1,11 @@
 'use strict';
 // ===== Shared monkey sprite cache: LRU + compose budget per frame =====
 const SPR = (() => {
-  const cache = new Map(), MAX = 240, lastBy = {}; let budget = 2;
+  const cache = new Map(), MAX = 420, lastBy = {}; let budget = 3;
   const J = (a) => (a ? a.join(',') : '');
   function key(p) {
     const e = p.eyes || {}, c = p.cloth || {}, cd = p.cDirt;
-    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${e.mode || ''}|${J(e.look)}|${J(e.lid)}|${e.noSkuf ? 1 : 0}|${p.mouth || ''}|${p.open || 0}|${c.hat || ''}.${c.glasses || ''}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}|${p.t || 0}|${p.noStubble ? 1 : 0}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.back ? 1 : 0}|${p.wdir || 0}`;
+    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${p.tailMood || ''}|${e.mode || ''}|${J(e.look)}|${J(e.lid)}|${e.brow || ''}|${e.noSkuf ? 1 : 0}|${p.mouth || ''}|${p.open || 0}|${p.vis || 0}|${c.hat || ''}.${c.glasses || ''}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}|${p.t || 0}|${p.noStubble ? 1 : 0}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.hy || 0}|${p.ear || 0}|${p.hatLag || 0}|${p.hatDx || 0}|${p.back ? 1 : 0}|${p.wdir || 0}`;
   }
   function get(p, ch = 'main', force) {
     const k = key(p); let e = cache.get(k);
@@ -144,22 +144,22 @@ const HOME = (() => {
   let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map(), balCeilC = null;
   const mic = { on: false, rec: false, pb: null, pbT: 0, quiet: 0 };
   const tree = [false, false, false, false, false];
-  const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0, walkY: 0, walkRot: 0, petTail: 0 };
+  const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0, walkY: 0, walkRot: 0, petTail: 0, hatLag: 0, hatV: 0, hatDx: 0, ear: 0, earT: 2.6, hy: 0 };
   const later = (d, fn) => timers.push({ at: t + d, fn });
   const FOODC = { milk: '#ffffff', puree: '#ffb04a', banana: '#f4d03a', apple: '#e8453c', salad: '#6cc24a', porridge: '#efe0b8', roast: '#c86832', watermelon: '#ef5a6a', coffee: '#8a5a32', icecream: '#fff4e2', kvass: '#c08a3a', doshirak: '#f2c14e', pelmeni: '#f4ead0', shawarma: '#d8a060', burger: '#c8803a', cake: '#ff9ab8', energy: '#59c1ff', tea: '#a8d868', potion: '#c77dff' };
   const kgStr = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 
   // ---------- actions ----------
   const ACTS = {
-    wave: { dur: 1.5, pose: (k, p) => { p.pose = 'wave'; p.armR = (Math.floor(k * 8) % 2) ? [27, -80] : [22, -86]; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
-    scratch: { dur: 1.6, pose: (k, p) => { p.pose = 'scratch'; p.armR = (Math.floor(k * 10) % 2) ? [9, -84, 1] : [12, -81, 1]; p.eyes.look = [-1, -1]; p.mouth = 'flat'; } },
-    think: { dur: 1.9, pose: (k, p) => { p.pose = 'think'; p.eyes.look = [1, -1]; p.mouth = 'flat'; } },
-    shrug: { dur: 1.1, pose: (k, p) => { p.pose = k > 0.12 && k < 0.88 ? 'shrug' : 'idle'; p.mouth = 'flat'; } },
-    look: { dur: 2.4, pose: (k, p) => { p.eyes.look = k < 0.35 ? [-1, 0] : k < 0.7 ? [1, 0] : [0, 0]; } },
-    yawn: { dur: 1.8, start: () => AUDIO.play('yawn'), pose: (k, p) => { p.pose = k > 0.12 && k < 0.88 ? 'up' : 'idle'; p.mouth = 'open'; p.open = q3(Math.sin(k * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
+    wave: { dur: 1.6, pose: (k, p) => { if (k < 0.14) { p.pose = 'idle'; p.hy = 1; p.armR = [20, -24]; return; } p.pose = 'wave'; const w = Math.sin((k - 0.14) * Math.PI * 7); p.armR = [Math.round(24 + w * 3), Math.round(-83 + w * 4)]; p.ear = 1; p.eyes.mode = 'happy'; p.eyes.brow = 'up'; p.mouth = 'smile'; } },
+    scratch: { dur: 1.6, pose: (k, p) => { p.pose = 'scratch'; const ph = k * Math.PI * 8; p.armR = [Math.round(10 + Math.cos(ph) * 2), Math.round(-83 + Math.sin(ph) * 2), 1]; p.ear = 2; p.hy = 1; p.eyes.look = [-1, -1]; p.mouth = 'flat'; } },
+    think: { dur: 1.9, pose: (k, p) => { p.pose = 'think'; p.eyes.look = [1, -1]; p.eyes.brow = 'brow'; p.hy = k > 0.5 && k < 0.72 ? 1 : 0; p.mouth = 'flat'; } },
+    shrug: { dur: 1.2, pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.88 ? 'shrug' : 'idle'; p.hy = k < 0.88 ? -1 : 0; p.eyes.brow = 'up'; p.mouth = 'flat'; } },
+    look: { dur: 2.4, pose: (k, p) => { p.eyes.look = k < 0.35 ? [-1, 0] : k < 0.7 ? [1, 0] : [0, 0]; p.hx = k < 0.35 ? -1 : k < 0.7 ? 1 : 0; p.ear = k < 0.35 ? 2 : k < 0.7 ? -2 : 0; } },
+    yawn: { dur: 1.9, start: () => AUDIO.play('yawn'), pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.86 ? 'up' : 'idle'; p.hy = k < 0.86 ? -1 : 1; p.mouth = 'open'; p.open = q3(Math.sin(Math.max(0, (k - 0.1) / 0.8) * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
     belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const b = Math.floor(k * 8) % 2; p.armL = b ? [-8, -30, 1] : [-10, -26, 1]; p.armR = b ? [10, -26, 1] : [8, -30, 1]; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
     rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const b = Math.floor(k * 6) % 2; p.armL = b ? [-9, -31, 1] : [-6, -27, 1]; p.armR = b ? [6, -27, 1] : [9, -31, 1]; p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
-    hop: { dur: 0.9, start: () => { hop(150); if (Math.random() < 0.6) AUDIO.play('happy'); }, pose: (k, p) => { if (mk.jy < -2) { p.pose = 'up'; p.legs = 'tuck'; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
+    hop: { dur: 0.9, start: () => { hop(150); if (Math.random() < 0.6) AUDIO.play('happy'); }, pose: (k, p) => { if (mk.jy < -2) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
     // Round 9 #3: on the rug — his own jig: a giggle and a little tune, hops from foot to foot, brown fluff off the rug on every landing,
     // notes popping just over HIS head (by his height), «та-да» with both arms up at the end
     jig: { dur: 3.3, fast: 1, start: (a) => { a.beat = -1; a.air = false; AUDIO.play('giggle'); AUDIO.play('jig'); },
@@ -171,8 +171,8 @@ const HOME = (() => {
       end: () => AUDIO.play('tada'),
       pose: (k, p, a) => { if (a.t >= 2.9) { p.pose = 'up'; p.legs = 'stand'; } else { const b = Math.max(0, a.beat) % 4; p.pose = b % 2 ? 'hips' : 'shrug'; p.legs = b % 2 ? 'spread' : 'stand'; p.hx = b === 1 ? 2 : b === 3 ? -2 : 0; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
     dance: { dur: 3.4, fast: 1, start: (a) => { a.beat = -1; if (!a.noMoment && (!FRIENDS.partyKind || FRIENDS.partyKind() !== 'dasha')) ALBUM.moment('dance', { title: 'Первый танец', delay: 1.3, room }); }, tick: (a) => { const b = Math.floor(a.t * 3.5); if (b !== a.beat) { a.beat = b; if (b % 2 === 0) hop(95); fx.spawn('note', mk.x + rnd(-26, 26), mk.y - rnd(70, 100), { vy: -16, life: 1.3, wob: 4, c: b % 3 }); } }, pose: (k, p, a) => { const b = Math.max(0, a.beat) % 4; p.pose = ['up', 'hips', 'shrug', 'hips'][b]; p.legs = b % 2 ? 'spread' : 'stand'; p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
-    stretch: { dur: 1.9, start: () => AUDIO.play('yawn'), pose: (k, p) => { p.pose = k < 0.8 ? 'up' : 'idle'; p.mouth = 'open'; p.open = q3(Math.sin(k * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
-    shy: { dur: 1.2, pose: (k, p) => { p.pose = 'cover'; p.eyes.mode = 'closed'; p.mouth = 'smile'; p.blush = 1; } },
+    stretch: { dur: 2.0, start: () => AUDIO.play('yawn'), pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.82 ? 'up' : 'idle'; p.hy = k < 0.82 ? -2 : 1; p.ear = k < 0.82 ? 1 : 0; p.mouth = 'open'; p.open = q3(Math.sin(Math.max(0, (k - 0.1) / 0.78) * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
+    shy: { dur: 1.3, pose: (k, p) => { p.pose = 'cover'; p.ear = -1; p.eyes.mode = k > 0.72 ? 'half' : 'closed'; p.mouth = 'smile'; p.blush = 1; } },
     massage: {
       dur: 4.5,
       keep: true,
@@ -186,7 +186,7 @@ const HOME = (() => {
         p.hx = Math.sin(k * Math.PI * 6) * 1.5;
       }
     },
-    sad: { dur: 1.9, pose: (k, p) => { p.mouth = 'frown'; p.eyes.look = [0, 1]; p.tear = 1; } },
+    sad: { dur: 1.9, pose: (k, p) => { p.mouth = 'frown'; p.eyes.look = [0, 1]; p.eyes.brow = 'sad'; p.ear = -1; p.hy = 1; p.tear = 1; } },
     shake: { dur: 0.9, wig: 2, start: () => { AUDIO.play('splash'); for (let i = 0; i < 26; i++) { const a = rnd(0, Math.PI * 2); fx.spawn('drop', mk.x + Math.cos(a) * 16, mk.y - 50 + Math.sin(a) * 26, { vx: Math.cos(a) * rnd(50, 110), vy: Math.sin(a) * 60 - 50, g: 380, life: 1, floor: GY + rnd(-6, 4) }); } }, pose: (k, p) => { p.eyes.mode = 'closed'; p.mouth = 'wavy'; p.pose = (Math.floor(k * 12) % 2) ? 'shrug' : 'idle'; } },
     tickle: { dur: 0.9, wig: 1, pose: (k, p) => { p.pose = 'belly'; p.eyes.mode = 'happy'; p.mouth = 'laugh'; p.blush = 1; } },
     pose: { dur: 1.4, start: (a) => { a.v = pick(['wave', 'hips', 'up', 'shrug', 'belly']); }, pose: (k, p, a) => { p.pose = a.v; p.eyes.mode = a.v === 'belly' ? 'happy' : 'open'; p.mouth = 'laugh'; } },
@@ -194,8 +194,8 @@ const HOME = (() => {
     mirror: { dur: 1.6, pose: (k, p) => { p.pose = 'hips'; p.eyes.look = [1, -1]; p.mouth = 'smile'; p.blush = 1; } },
     wow: { dur: 1.2, pose: (k, p) => { p.pose = 'up'; p.eyes.mode = 'wide'; p.mouth = 'laugh'; } },
     sway: { dur: 2.5, fast: 1, pose: (k, p) => { const b = Math.floor(k * 8) % 4; p.hx = b === 0 ? -2 : b === 2 ? 2 : 0; p.legs = b === 0 ? 'walkL' : b === 2 ? 'walkR' : 'stand'; p.armL = b === 0 ? [-22, -26] : b === 2 ? [-18, -13] : [-19, -18]; p.armR = b === 0 ? [18, -13] : b === 2 ? [22, -26] : [19, -18]; p.bob = b % 2 ? 0 : -1; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
-    peek: { dur: 2.2, pose: (k, p) => { const side = k < 0.5 ? -1 : 1; p.hx = side * 2; p.eyes.look = [side, 0]; p.armL = side < 0 ? [-22, -44] : [-17, -15]; p.armR = side > 0 ? [22, -44] : [17, -15]; p.mouth = 'o'; p.open = 0.2; } },
-    whine: { dur: 1.5, pose: (k, p) => { p.hx = k < 0.84 ? (Math.floor(k * 5.2) % 2 ? 3 : -3) : 0; p.eyes.mode = 'closed'; p.mouth = 'open'; p.open = 1; p.tear = 1; p.blush = 1; p.pose = k < 0.84 ? 'shrug' : 'idle'; } },
+    peek: { dur: 2.2, pose: (k, p) => { const side = k < 0.5 ? -1 : 1; p.hx = side * 2; p.ear = side > 0 ? -2 : 2; p.eyes.look = [side, 0]; p.eyes.brow = 'brow'; p.armL = side < 0 ? [-22, -44] : [-17, -15]; p.armR = side > 0 ? [22, -44] : [17, -15]; p.mouth = 'o'; p.open = 0.2; } },
+    whine: { dur: 1.5, pose: (k, p) => { p.hx = k < 0.84 ? (Math.floor(k * 5.2) % 2 ? 3 : -3) : 0; p.hy = k < 0.84 ? 1 : 0; p.ear = -1; p.eyes.mode = 'closed'; p.eyes.brow = 'angry'; p.mouth = 'open'; p.open = 1; p.tear = 1; p.blush = 1; p.pose = k < 0.84 ? 'shrug' : 'idle'; } },
     // Round 14: morning exercise on the balcony — jumping jacks (arms up, legs apart, a little hop on every other beat), then side bends; he counts
     exercise: { dur: 6.4, fast: 1, start: (a) => { a.b = -1; if (L.rt_ex) say(pick(L.rt_ex), 'happy'); }, tick: (a) => { const b = Math.floor(a.t / 0.4); if (b !== a.b) { a.b = b; if (a.t < 3.2 && b % 2 === 0) { hop(85); AUDIO.play('step'); } } },
       pose: (k, p) => { const tt = k * 6.4, b = Math.floor(tt / 0.4) % 2; p.eyes.mode = b ? 'open' : 'happy'; if (!mk.talk) p.mouth = 'smile';
@@ -366,24 +366,42 @@ const HOME = (() => {
     const ag = GAME.ageDef(), cl = clothes(); const p = { s: ag.s, age: ag.age, f, cloth: cl, pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
     if (GAME.clothDirtTier) { const cd = {}; let anyD = 0; for (const sl in cl) { const id = cl[sl], qt = id && s.ownedC[id] ? GAME.clothDirtTier(id) : 0; if (qt) { cd[sl] = qt; anyD = 1; } } if (anyD) p.cDirt = cd; }
     p.tail = (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
+    p.tailMood = sneaking ? 'sneak' : (dashing || (mk.act && (mk.act.name === 'wow' || mk.act.name === 'hop' || mk.act.name === 'dance'))) ? 'alert' : (GAME.mood() > 75 || mk.petTail > 0) ? 'happy' : 'idle';
     p.bob = s.sleeping ? (Math.sin(t * 1.4) > 0 ? 1 : 0) : (Math.sin(t * 2.3) > 0.45 ? 1 : 0);
+    p.hy = Math.round(mk.hy || 0);
+    p.ear = mk.ear || 0;
+    p.hatLag = Math.round(Math.max(-2, Math.min(3, mk.hatLag || 0)));
+    p.hatDx = Math.round(Math.max(-2, Math.min(2, mk.hatDx || 0)));
     p.dirt = st.clean < 65 ? Math.min(1, Math.ceil((65 - st.clean) / 65 * 4) / 4) : 0;
     const low = Math.min(st.food, st.fun, st.energy, st.clean);
-    if (low < 30) p.mouth = 'flat'; if (low < 14) { p.mouth = 'frown'; if (st.fun < 14 || st.food < 14) p.tear = 1; }
+    if (low < 30) p.mouth = 'flat'; if (low < 14) { p.mouth = 'frown'; p.eyes.brow = 'sad'; if (st.fun < 14 || st.food < 14) p.tear = 1; }
     if (st.energy < 25) p.eyes.lid = [-0.05, 0];
     if (GAME.mood() > 82 && low > 50) p.blush = 1;
     const look = (mk.look && t < mk.lookUntil) ? mk.look : mk.glance; if (look) p.eyes.look = look;
     if (mk.act && mk.act.def.pose) mk.act.def.pose(Math.min(1, mk.act.t / mk.act.dur), p, mk.act);
-    if (mk.talk) { if (mk.talk.env) { const e = mk.talk.env(mk.talk.t); p.mouth = e > 0.18 ? 'talk' : 'smile'; p.open = e > 0.18 ? Math.max(1 / 3, q3(e)) : 0; } else { p.mouth = 'talk'; p.open = [0.34, 0.67, 1, 0.67, 0.34, 0][Math.floor(mk.talk.t * 13) % 6]; if (p.open === 0) p.mouth = 'smile'; } }
+    if (mk.talk) {
+      if (mk.talk.env) {
+        const e = mk.talk.env(mk.talk.t);
+        p.mouth = e > 0.14 ? 'talk' : 'smile';
+        p.vis = e > 0.65 ? 3 : e > 0.38 ? 2 : e > 0.14 ? 1 : 0;
+        p.open = e > 0.14 ? Math.max(1 / 3, q3(e)) : 0;
+      } else {
+        const seq = [1, 3, 2, 0, 2, 1];
+        p.vis = seq[Math.floor(mk.talk.t * 12) % 6];
+        p.mouth = p.vis === 0 ? 'smile' : 'talk';
+        p.open = p.vis / 3;
+      }
+    }
     if (mk.face) { if (mk.face.eyes) p.eyes.mode = mk.face.eyes; if (mk.face.mouth) { p.mouth = mk.face.mouth; p.open = mk.face.open || 0; } if (mk.face.blush) p.blush = 1; if (mk.face.pose) p.pose = mk.face.pose; if (mk.face.lid) p.eyes.lid = mk.face.lid; }
     if (tool && tool.kind === 'food' && !tool.back) { if (tool.near > 0.05) { p.mouth = 'open'; p.open = q3(tool.near * 1.15); p.eyes.mode = tool.near > 0.6 ? 'wide' : 'open'; p.eyes.lid = null; } }
     if (mk.scrub > t) { p.eyes.mode = 'happy'; p.mouth = 'laugh'; p.blush = 1; }
     if (showerSt) { p.eyes.mode = 'closed'; p.mouth = (showerSt.t % 1.4) < 0.8 ? 'smile' : 'o'; p.pose = (showerSt.t % 1.4) < 0.7 ? 'scratch' : 'idle'; }
-    if (mk.eat) { const k = mk.eat.t; p.mouth = (Math.floor(k * 8) % 2) ? 'chew' : 'open'; p.open = 0.34; p.eyes.mode = mk.eat.yuck ? 'closed' : 'happy'; if (k < 0.35) p.pose = 'eat'; }
-    if (mic.on) { if (mic.pb) { const e = mic.pb.env(mic.pbT); p.mouth = e > 0.12 ? 'talk' : 'smile'; p.open = q3(e); p.eyes.mode = 'open'; p.pose = 'idle'; } else if (mic.rec) { p.pose = 'ear'; p.eyes.look = [1, 0]; p.eyes.mode = 'open'; p.mouth = 'o'; } else { p.eyes.look = [0, 0]; } }
+    if (mk.eat) { const k = mk.eat.t; p.vis = Math.floor(k * 9) % 4; p.mouth = 'chew'; p.hy = p.vis === 3 ? 1 : 0; p.eyes.mode = mk.eat.yuck ? 'closed' : 'happy'; if (k < 0.32) p.pose = 'eat'; }
+    if (mic.on) { if (mic.pb) { const e = mic.pb.env(mic.pbT); p.mouth = e > 0.12 ? 'talk' : 'smile'; p.vis = e > 0.6 ? 3 : e > 0.35 ? 2 : e > 0.12 ? 1 : 0; p.open = q3(e); p.eyes.mode = 'open'; p.pose = 'idle'; } else if (mic.rec) { p.pose = 'ear'; p.eyes.look = [1, 0]; p.eyes.mode = 'open'; p.mouth = 'o'; } else { p.eyes.look = [0, 0]; } }
     if (mk.dizzy > 0) { p.eyes.mode = 'dizzy'; p.mouth = 'wavy'; p.pose = 'idle'; }
     if (s.sleeping) { p.eyes = { mode: 'sleep' }; p.mouth = (mk.snoreT > 2.4) ? 'o' : 'flat'; p.pose = 'idle'; p.legs = room === 'zal' ? 'hidden' : 'stand'; if (room === 'zal') p.tail = -1; p.blush = 0; p.tear = 0; if (mk.face && t < mk.face.until && mk.face.poke) { p.eyes = { mode: 'open', lid: [0.15, 0] }; p.mouth = 'wavy'; } }
-    if (mk.blink > 0 && (p.eyes.mode === 'open' || p.eyes.mode === 'wide')) p.eyes.mode = 'closed';
+    if (mk.blink > 0 && (p.eyes.mode === 'open' || p.eyes.mode === 'wide')) p.eyes.mode = (mk.blink > 0.10 || mk.blink < 0.05) ? 'half' : 'closed';
+    if (p.eyes.mode === 'wide' && !p.eyes.brow) p.eyes.brow = 'up';
     if (trip) tripPose(p);
     else if (phoneOn()) { p.pose = 'hold'; p.armL = null; p.armR = null; p.eyes.look = [0, 1]; if (!mk.talk) p.mouth = 'smile'; }
     if (!trip && !s.sleeping && !phoneOn() && p.pose === 'idle' && !p.armL && !p.armR) {
@@ -461,7 +479,21 @@ const HOME = (() => {
       str += Math.sin(trip.stepPh * Math.PI) * 0.045;
     }
     stepSpring(mk, stx, sty, str, dt);
-    mk.blinkT -= dt; if (mk.blinkT <= 0) { mk.blink = 0.12; mk.blinkT = rnd(2.2, 5.5); if (Math.random() < 0.22) later(0.14, () => { mk.blink = 0.09; }); } if (mk.blink > 0) mk.blink -= dt;
+    {
+      const ht = Math.max(-2, Math.min(3, mk.vy * 0.008 + (mk.sy - 1) * 16));
+      const hdx = isWalking ? -(trip.dir || 1) * (dashing ? 1.5 : 0.7) : 0;
+      const kh = Math.min(1, dt * 16);
+      let rem = Math.min(0.1, dt);
+      while (rem > 1e-5) {
+        const h = Math.min(1 / 60, rem); rem -= h;
+        mk.hatV += ((ht - mk.hatLag) * 180 - mk.hatV * 14) * h;
+        mk.hatLag = Math.max(-2.5, Math.min(3.5, mk.hatLag + mk.hatV * h));
+      }
+      mk.hatDx += (hdx - mk.hatDx) * kh;
+      mk.earT -= dt;
+      if (mk.earT <= 0) { mk.ear = mk.ear ? 0 : pick([-2, 1, 2]); mk.earT = mk.ear ? 0.25 : rnd(2.2, 5.0); }
+    }
+    mk.blinkT -= dt; if (mk.blinkT <= 0) { mk.blink = 0.15; mk.blinkT = rnd(2.2, 5.5); if (Math.random() < 0.22) later(0.18, () => { mk.blink = 0.11; }); } if (mk.blink > 0) mk.blink -= dt;
     mk.glanceT -= dt; if (mk.glanceT <= 0) { mk.glance = Math.random() < 0.5 ? null : [pick([-1, 0, 1]), pick([-1, 0, 0, 1])]; mk.glanceT = rnd(1.4, 4); }
     if (hoverPt && t - hoverPt.t < 1.2) lookAt(hoverPt.x, hoverPt.y, 0.3);
     if (mk.act) { const a = mk.act; a.t += dt; if (a.def.tick) a.def.tick(a, dt); if (a.t >= a.dur) { mk.act = null; if (a.def.end) a.def.end(a); if (a.then) a.then(); } }
@@ -869,7 +901,7 @@ const HOME = (() => {
   // Round 14b: his own TV time in the zal — he switches it on and watches (two rounds of the 'tv' face); stands left of the screen, looking right at it
   function watchTv() { if (room !== 'zal' || !GAME.hasUp('tv') || S().sleeping) return false; if (!tvOn) { tvOn = true; AUDIO.play('click'); } act('tv', { keep: true, then: () => act('tv', { keep: true }) }); return true; }
   function tvSpot() { const sp = ROOMS.spots('zal', S().home.items) || {}, tv = sp.tv; return tv ? clampW(Math.round(tv[0] + tv[2] / 2 - 26), 262) : [90, 262]; }
-  function stopTravel() { if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
+  function stopTravel() { dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
   // Round 14: hungry, he opens the fridge himself: pick() at the open fridge says what he takes (or null — empty), after(id) once he is back
   function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; trip.auto = { pick, after }; return true; }
   function heistRaid(target, pickLoot, after) {
@@ -989,7 +1021,7 @@ const HOME = (() => {
   // Round 15b #4: the zal radiator knob is high up — he climbs onto the bed's corner: floor in front of the footboard → bed rail → the footboard post; knob = where his paw goes
   const HOP_T = 0.42, KNOB_BED = { foot: [86, 246], hops: [[82, 213], [93, 176]], knob: [112, 161] };
   let stool = 'home', bathStool = 'home'; const STOOL_TOP = 24, BATH_STOOL_TOP = 27;
-  let sneaking = false; const sneak = (on) => { sneaking = !!on; }; // Round 15b #3: the heist with Жучок — on tiptoe, paws up, looking around
+  let sneaking = false, dashing = false; const sneak = (on) => { sneaking = !!on; }; const dash = (on) => { dashing = !!on; }; // Round 15b #3: the heist with Жучок — on tiptoe, paws up, looking around
   let chairDx = 0, chairMv = false; const CHAIR_DX = 9; // the kitchen chair by the fridge: pulled aside while he squeezes past the table
   const TRIPS = {
     fridge: { path: [[104, 240], [150, 236]], dur: 1.05, wait: true, lead: 0.25, open: () => UI.openShop('food') },
@@ -1300,8 +1332,8 @@ const HOME = (() => {
     if (!UI.sheetOpen && !UI.hasModal() && APP.scene === 'home') tr.D.open(); }
   function seatY() { const sp = ROOMS.spots('balcony', S().home.items) || {}; return (sp.seat ? sp.seat[1] : 231) + (18.5 - 5.2 * GAME.fat()) * GAME.ageDef().s; }
   function walkTick(tr, dt) { // follow the path with acceleration, deceleration & footplant squash
-    const ag = GAME.ageDef(), v = (62 + 30 * ag.s) * (1 - 0.2 * GAME.fat()) * (sneaking ? 0.55 : 1);
-    tr.spd = Math.min(1, (tr.spd || 0.72) + dt * 7.0);
+    const ag = GAME.ageDef(), v = (62 + 30 * ag.s) * (1 - 0.2 * GAME.fat()) * (dashing ? 1.55 : sneaking ? 0.55 : 1);
+    tr.spd = Math.min(1, (tr.spd || 0.72) + dt * (dashing ? 10 : 7.0));
     const lastPt = tr.path[tr.path.length - 1];
     const remD = tr.i === tr.path.length - 1 && lastPt ? Math.hypot(lastPt[0] - tr.mx, lastPt[1] - tr.my) : 99;
     const decel = remD < 5 ? Math.max(0.7, remD / 5) : 1;
@@ -1310,13 +1342,13 @@ const HOME = (() => {
       const q = tr.path[tr.i], dx = q[0] - tr.mx, dy = q[1] - tr.my, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.5) tr.dir = Math.sign(dx);
       if (d <= left) { tr.mx = q[0]; tr.my = q[1]; tr.i++; left -= d; } else { tr.mx += dx / d * left; tr.my += dy / d * left; left = 0; }
     }
-    tr.stepPh += dt * Math.min(12, v * tr.spd / Math.max(5, 11 * ag.s)); const st = Math.floor(tr.stepPh);
+    tr.stepPh += dt * Math.min(16, v * tr.spd / Math.max(5, 11 * ag.s)); const st = Math.floor(tr.stepPh);
     if (st !== tr.step) {
       tr.step = st;
-      if (st % 2 === 0) {
+      if (st % 2 === 0 || dashing) {
         AUDIO.play('step');
-        squish(sneaking ? 1.03 : 1.05, sneaking ? 0.97 : 0.96);
-        if (!sneaking) fx.spawn('puff', tr.mx - tr.dir * (6 * ag.s), tr.my + 1, { vx: -tr.dir * rnd(10, 22), vy: rnd(-8, -2), r0: 1, r1: 2.5, life: 0.3, c: '#dfd3c0', alpha: 0.5 });
+        squish(dashing ? 1.08 : sneaking ? 1.03 : 1.05, dashing ? 0.92 : sneaking ? 0.97 : 0.96);
+        if (!sneaking) fx.spawn('puff', tr.mx - tr.dir * (6 * ag.s), tr.my + 1, { vx: -tr.dir * rnd(10, dashing ? 32 : 22), vy: rnd(-8, -2), r0: 1, r1: dashing ? 3.2 : 2.5, life: 0.3, c: '#dfd3c0', alpha: 0.5 });
       }
     }
     const done = tr.i >= tr.path.length;
@@ -1561,26 +1593,29 @@ const HOME = (() => {
     const back = () => { p.back = 1; p.eyes = { mode: 'open' }; p.mouth = 'smile'; p.open = 0; p.blush = 0; p.tear = 0; p.sweat = 0; p.pose = 'idle'; p.hx = 0; };
     if (tr.kind === 'oven') {
       if (tr.ph === 'prep') { back(); const b = Math.floor(tr.t * 9) % 2; p.bob = b; p.armL = [-10, b ? -74 : -66]; p.armR = [12, b ? -66 : -74]; return; }
-      if (tr.ph === 'carry') { const f = ((tr.step % 4) + 4) % 4; p.legs = f === 0 ? 'walkR' : f === 2 ? 'walkL' : 'walkPass'; p.wdir = tr.dir || 1; p.bob = 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
+      if (tr.ph === 'carry') { const f6 = Math.floor((tr.stepPh || 0) * 1.5) % 6; p.legs = 'w' + f6; p.wdir = tr.dir || 1; p.hy = (f6 === 1 || f6 === 4) ? 1 : 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
       if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
       if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
     }
     if (tr.kind === 'heistAid' && (ph === 'do' || ph === 'wait')) { back(); p.legs = 'stand'; p.armL = [-14, -30]; p.armR = [2, -96]; p.bob = Math.floor(tr.t * 6) % 2; return; }
     if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const b = Math.floor(tr.t * 8) % 2; p.armL = [-16, b ? -30 : -22]; p.armR = [-6, b ? -22 : -30]; return; }
     if (walking) {
-      const f = ((tr.step % 4) + 4) % 4;
-      p.legs = sneaking ? (f === 0 ? 'sneakR' : f === 2 ? 'sneakL' : 'walkPass') : (f === 0 ? 'walkR' : f === 2 ? 'walkL' : 'walkPass');
+      const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;
+      p.legs = dashing ? 'rn' + f6 : sneaking ? 'sn' + f6 : 'w' + f6;
       p.wdir = tr.dir;
       p.bob = 0;
-      p.hx = f % 2 === 0 ? tr.dir : 0;
+      p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
+      p.hx = dashing ? tr.dir * 2 : (f6 === 0 || f6 === 3) ? tr.dir : 0;
       p.eyes.look = [tr.dir, 0];
+      if (dashing) p.sweat = 1;
       if (p.pose === 'idle') {
-        p.armL = f === 0 ? [-25, -34] : f === 2 ? [-21, -10] : [-17, -16];
-        p.armR = f === 0 ? [21, -10] : f === 2 ? [25, -34] : [17, -16];
+        const sw = Math.sin((tr.stepPh || 0) * Math.PI * 0.5) * (dashing ? 1.35 : 1);
+        p.armL = [Math.round(-19 - sw * 6), Math.round(-20 - sw * 13)];
+        p.armR = [Math.round(19 + sw * 6), Math.round(-20 + sw * 13)];
       }
       if (sneaking) {
-        p.armL = f === 0 ? [-15, -50] : f === 2 ? [-12, -44] : [-13, -46];
-        p.armR = f === 0 ? [12, -44] : f === 2 ? [15, -50] : [13, -46];
+        p.armL = (f6 === 0 || f6 === 1) ? [-15, -50] : (f6 === 3 || f6 === 4) ? [-12, -44] : [-13, -46];
+        p.armR = (f6 === 0 || f6 === 1) ? [12, -44] : (f6 === 3 || f6 === 4) ? [15, -50] : [13, -46];
         p.eyes.look = [Math.floor(t * 1.5) % 2 ? tr.dir : -tr.dir, 0];
         p.mouth = 'flat';
       }
@@ -1602,7 +1637,11 @@ const HOME = (() => {
     if (tr.kind === 'sink') {
       if (bathStool === 'held') { p.armL = [-15, -36]; p.armR = [15, -36]; p.eyes.look = [tr.dir || 0, 1]; if (tr.sk < 1) { p.legs = 'stand'; p.bob = 0; } return; }
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
-      if (ph === 'back' && tr.t < tr.D.lead) { back(); p.legs = tr.t >= tr.D.lead * 0.4 ? 'tuck' : 'stand'; return; }
+      if (ph === 'back' && tr.t < tr.D.lead) {
+        back(); p.legs = tr.t >= tr.D.lead * 0.4 ? 'tuck' : 'stand';
+        if (tr.t < 0.25 && tr.mode === 'paws') { const sh = Math.sin(tr.t * 42) * 8; p.armL = [-16 + sh, -42]; p.armR = [16 - sh, -42]; }
+        return;
+      }
       back(); p.legs = 'stand'; if (ph === 'back') return;
       const sc = p.s || 1;
       if (!tr.tapOn) {
@@ -1676,7 +1715,7 @@ const HOME = (() => {
     if (tr.kind === 'console') { // sitting on the floor with his back to us, the controller in both paws, thumbs going
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) { back(); p.legs = 'hidden'; } return; }
       if (ph === 'back') { p.legs = 'tuck'; return; } // getting up
-      back(); p.legs = 'hidden'; p.bob = 0; const b = Math.floor(tr.t * (ph === 'do' ? 6 : 2.2)) % 2; p.armL = b ? [-16, -41] : [-15, -39]; p.armR = b ? [15, -39] : [16, -41]; return;
+      back(); p.legs = 'hidden'; p.bob = 0; const phc = tr.t * (ph === 'do' ? 9 : 3), dy = Math.round(Math.sin(phc) * 2.5); p.hx = Math.round(Math.sin(tr.t * 2.3) * 1.5); p.armL = [-16, -40 + dy]; p.armR = [16, -40 - dy]; return;
     }
     if (tr.kind === 'pc') {
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
@@ -2062,7 +2101,7 @@ const HOME = (() => {
     say, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
     micToggle, micActive: () => mic.on, toggleLight, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
-    sneak, get sneaking() { return sneaking; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
+    sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; mirrorPose(trip, id); } },
     get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, ovenCook, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),

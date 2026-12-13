@@ -3,7 +3,7 @@
 // Same shaded rasterizer as the monkey (MONKEY.sprite): light from top-left, colour outline = darkest ramp step.
 const FART = (() => {
   const K = MONKEY.K, cache = new Map();
-  const MAXC = 220;
+  const MAXC = 360;
   // pad: extra columns on both sides (a well-fed friend grows wider than the base canvas); shapes shift via the sprite origin, decals via a shifted API
   // sc (Round 8): the friend's own size — shapes are re-rasterized at that scale (crisp), decal pixels are mapped: shrinking keeps every
   // stroke (one pixel each, the last one wins), growing fills each pixel's whole block (no holes)
@@ -54,31 +54,26 @@ const FART = (() => {
     d.pxk(Math.round(cx - r * 0.35 + lx) + 1, Math.round(cy - r * 0.05 + ly), '#fff6d0', FM);
   }
   function pusya(o = {}) {
-    const p = o.pose || 'idle', f = o.f ? 1 : 0, b = (p === 'idle' || p === 'talk') && f ? 0.5 : 0;
-    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + f + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
+    const p = o.pose || 'idle', f = o.f ? 1 : 0, tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') && f ? 2 : 0), ear = o.ear || 0, kn = o.knead !== undefined ? o.knead : f, st = o.stretch || 0, b = ((p === 'idle' || p === 'talk') && f ? 0.5 : 0) - st * 0.8;
+    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + f + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + (o.lid || 0) + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
     const lx = 3.5 * fz, tx = 4 * fz;
     return get(key, 42, 44, 21, 43, (a) => {
       const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
-      // tail curls up the right side (subtle swish on odd idle/happy frame)
-      const sw = (p === 'idle' || p === 'happy') && f ? 1.5 : 0;
-      a.tube([[30 + tx, 39, 2.6], [36 + tx + sw * 0.5, 35, 2.6], [38.5 + tx + sw, 28, 2.4], [37 + tx + sw, 21, 2.2], [34.5 + tx + sw * 0.8, 18, 2]], K.TAIL, fur);
+      // tail curls up the right side (6-phase traveling wave)
+      const tPh = tail * Math.PI / 3, sw1 = Math.sin(tPh) * 1.4, sw2 = Math.sin(tPh - 1.1) * 1.9;
+      a.tube([[30 + tx, 39, 2.6], [36 + tx + sw1 * 0.5, 35, 2.6], [38.5 + tx + sw1, 28, 2.4], [37 + tx + sw2, 21, 2.2], [34.5 + tx + sw2 * 1.1, 18 - st * 1.2, 2]], K.TAIL, fur);
       a.ell(12 - lx, 36, 7, 6.5, K.LEG, fur); a.ell(30 + lx, 36, 7, 6.5, K.LEG, fur);
-      a.ellU([[21, 32 - 0.4 * fz, 11 + 6 * fz, 10 + 1.4 * fz], [21, 26, 8.5 + 2.8 * fz, 7 + 0.5 * fz]], K.BODY, fur, { vb: 0.05 });
-      a.tube([[13.5 - 2 * fz, 24.6, 1.7], [21, 26.6, 1.8], [28.5 + 2 * fz, 24.6, 1.7]], K.ACC, red);
-      a.ell(21, 28.6, 1.7, 1.7, K.ACC, tag);
+      a.ellU([[21, 32 - 0.4 * fz - st * 0.7, 11 + 6 * fz, 10 + 1.4 * fz], [21, 26 - st * 0.9, 8.5 + 2.8 * fz, 7 + 0.5 * fz]], K.BODY, fur, { vb: 0.05 });
+      a.tube([[13.5 - 2 * fz, 24.6 - st * 0.5, 1.7], [21, 26.6 - st * 0.5, 1.8], [28.5 + 2 * fz, 24.6 - st * 0.5, 1.7]], K.ACC, red);
+      a.ell(21, 28.6 - st * 0.5, 1.7, 1.7, K.ACC, tag);
       // front legs / paws by pose
       const dir = (o.look && o.look[0]) || 0;
       let L = [[16.5 - 1.5 * fz, 28], [16 - 1.5 * fz, 39.5]], R = [[25.5 + 1.5 * fz, 28], [26 + 1.5 * fz, 39.5]];
       if (p === 'knead') {
-        if (dir > 0) {
-          L = [[17, 27], [29, f ? 30 : 35]];
-          R = [[23, 27], [35, f ? 35 : 30]];
-        } else if (dir < 0) {
-          L = [[19, 27], [7, f ? 35 : 30]];
-          R = [[25, 27], [13, f ? 30 : 35]];
-        } else {
-          if (f) L[1] = [16.5, 34]; else R[1] = [25.5, 34];
-        }
+        const lLift = [0, -5, -2, 0][kn % 4], rLift = [-2, 0, 0, -5][kn % 4];
+        if (dir > 0) { L = [[17, 27], [29, 35 + lLift]]; R = [[23, 27], [35, 35 + rLift]]; }
+        else if (dir < 0) { L = [[19, 27], [7, 35 + lLift]]; R = [[25, 27], [13, 35 + rLift]]; }
+        else { L[1] = [16.5, 39.5 + lLift]; R[1] = [25.5, 39.5 + rLift]; }
       }
       if (p === 'wash') R[1] = [24, 22.5];
       if (p === 'catch') { L[1] = [12, 18]; R[1] = [30, 18]; }
@@ -86,12 +81,13 @@ const FART = (() => {
       a.tube([[L[0][0], L[0][1], 2.7], [L[1][0], L[1][1] - 1, 2.6]], K.ARM, fur); a.ell(L[1][0], L[1][1], 3.3, 2.5, K.HAND, fur);
       a.tube([[R[0][0], R[0][1], 2.7], [R[1][0], R[1][1] - 1, 2.6]], K.ARM, fur); a.ell(R[1][0], R[1][1], 3.3, 2.5, K.HAND, fur);
       // round folded ears, fluffy head
-      a.ell(10, 7.5 + b, 3.8, 3.3, K.EAR, fur); a.ell(32, 7.5 + b, 3.8, 3.3, K.EAR, fur);
+      const ey = 7.5 + b + (ear < 0 ? 1.4 : ear > 0 ? -1.1 : 0);
+      a.ell(10, ey, 3.8, 3.3, K.EAR, fur); a.ell(32, ey, 3.8, 3.3, K.EAR, fur);
       a.ell(21, 14.5 + b, 13.2 + 1.2 * fz, 10.6 + 0.3 * fz, K.HEAD, fur, { sp: { n: 24, a: 0.85, seed: 5 } });
     }, (d) => {
       const y = 14.5 + b, FM = bit(K.HEAD);
       const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' ? 'happy' : p === 'wash' ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
-      catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look });
+      catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid: o.lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid: o.lid });
       // pink nose + tiny mouth
       const ny = Math.round(y + 4.5); d.pxk(20, ny, '#f095a8', FM); d.pxk(21, ny, '#f7b3c0', FM); d.pxk(22, ny, '#f095a8', FM); d.pxk(21, ny + 1, '#c96b80', FM);
       const m = o.mouth || (p === 'talk' && f ? 'open' : p === 'happy' || p === 'knead' || p === 'eat' ? 'smile' : '');
@@ -105,29 +101,33 @@ const FART = (() => {
 
   // ================= Крот Монти: round orange mole, white muzzle + belly, glossy black nose, buck teeth, whiskers =================
   function monty(o = {}) {
-    const p = o.pose || 'idle', f = o.f ? 1 : 0, b = (p === 'idle' || p === 'talk') && f ? 0.6 : 0;
-    const fz = fatQ(o), key = 'monty|' + p + '|' + f + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
+    const p = o.pose || 'idle', f = o.f ? 1 : 0, br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') && f ? 2 : 0), b = [0, 0.35, 0.7, 0.35][br % 4];
+    const nose = o.nose || 0, eyes = o.eyes || (p === 'sad' || p === 'sleep' ? 'sleep' : p === 'happy' ? 'happy' : 'squint');
+    const fz = fatQ(o), key = 'monty|' + p + '|' + f + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
     return get(key, 50, 40, 25, 39, (a) => {
       const or = a.mat('montyFur', '#e08d2c', 4), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
       a.ell(16 - fx2, 35.5, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5, 6.8, 3.6, K.FOOT, or);
       a.ell(16 - fx2, 37.2, 5.2, 1.6, K.FOOT, so, { edge: 0 }); a.ell(34 + fx2, 37.2, 5.2, 1.6, K.FOOT, so, { edge: 0 });
       a.ell(25, 21 + b + 0.8 * fz, 16 + 6 * fz, 15.3 + 1.2 * fz, K.BODY, or);
       a.ell(25, 26.6 + b + 0.6 * fz, 13.6 + 4.5 * fz, 9.6 + 1.6 * fz, K.BELLY, wh, { flat: 0.82 }); // Round 8: a big round tummy
-      // stubby arms with black claw tips; 'up' poses for the bongo duel; 'eat' holds cake
-      const arm = o.arm || (p === 'talk' && f ? 'wave' : ''), aL = arm === 'L' || arm === 'both' ? -6 : 0, aR = arm === 'R' || arm === 'both' || arm === 'wave' ? -6 : 0;
-      if (p === 'eat') {
-        a.ell(17, 23 + b, 4.4, 3.5, K.ARM, or); a.ell(20, 21.6 + b, 2.4, 2.1, K.HAND, bk);
-        a.ell(33, 23 + b, 4.4, 3.5, K.ARM, or); a.ell(30, 21.6 + b, 2.4, 2.1, K.HAND, bk);
+      // stubby arms with black claw tips; 'up' poses for the bongo duel; 'eat' holds cake; 'clap'/'dig'
+      const arm = o.arm || (p === 'talk' && f ? 'wave' : ''), aL = arm === 'L' || arm === 'both' || (arm === 'dig' && !f) ? -6 : 0, aR = arm === 'R' || arm === 'both' || arm === 'wave' || (arm === 'dig' && f) ? -6 : 0;
+      if (p === 'eat' || arm === 'clap') {
+        const cx = arm === 'clap' ? (f ? 15 : 19) : 17, cxR = 50 - cx;
+        a.ell(cx, 23 + b, 4.4, 3.5, K.ARM, or); a.ell(cx + 3, 21.6 + b, 2.4, 2.1, K.HAND, bk);
+        a.ell(cxR, 23 + b, 4.4, 3.5, K.ARM, or); a.ell(cxR - 3, 21.6 + b, 2.4, 2.1, K.HAND, bk);
       } else {
         a.ell(8 - ax, 23 + aL + b, 4.4, 3.5, K.ARM, or); a.ell(4.4 - ax, 23.6 + aL + b, 2.1, 2, K.HAND, bk);
         a.ell(42 + ax, 23 + aR + b, 4.4, 3.5, K.ARM, or); a.ell(45.6 + ax, 23.6 + aR + b, 2.1, 2, K.HAND, bk);
       }
       a.ellU([[18.6, 18 + b, 7.6, 4.7], [31.4, 18 + b, 7.6, 4.7]], K.FACE, wh);
-      a.ell(25, 13.2 + b, 4.6, 3.8, K.NOSE, bk);
+      a.ell(25, 13.2 + b - (nose === 1 ? 0.8 : nose === 2 ? 0.4 : 0), 4.6 + (nose === 3 ? 0.4 : 0), 3.8, K.NOSE, bk);
     }, (d) => {
       const y = b, FM = bit(K.FACE, K.BODY, K.NOSE, K.BELLY), LN = '#2b1608';
-      // closed, kindly eyes (old-man squint)
-      if (p === 'sad') { arc(d, 17.5, 10.6 + y, 2.8, -1, LN, FM); arc(d, 32.5, 10.6 + y, 2.8, -1, LN, FM); }
+      // eyes: squint | peek | happy | sleep
+      if (eyes === 'sleep' || p === 'sad') { arc(d, 17.5, 10.6 + y, 2.8, -1, LN, FM); arc(d, 32.5, 10.6 + y, 2.8, -1, LN, FM); }
+      else if (eyes === 'happy') { arc(d, 17.5, 9.6 + y, 3, 1, LN, FM); arc(d, 32.5, 9.6 + y, 3, 1, LN, FM); }
+      else if (eyes === 'peek') { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); d.pxk(32, Math.round(9 + y), '#141216', FM); d.pxk(33, Math.round(9 + y), '#141216', FM); d.pxk(32, Math.round(10 + y), '#141216', FM); d.pxk(33, Math.round(10 + y), '#ffffff', FM); }
       else { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); arc(d, 32.5, 9.6 + y, 3, -1, LN, FM); d.pxk(14, Math.round(10 + y), LN, FM); d.pxk(35, Math.round(10 + y), LN, FM); }
       if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
       // nose shine
@@ -159,20 +159,28 @@ const FART = (() => {
   const QBODY = { 9: 'h', 10: 'c', 11: 'C', 12: 'b', 13: 'b', 14: 'r', 15: 'b', 16: 'b', 17: 'r', 18: 'b', 19: 'b', 20: 'r', 21: 'o', 22: '.', 23: '.', 24: '.', 25: '.' }; // under the proboscis
   const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'N' : 'n'; }; // Round 9 #8: the long nose, from his mouth down past the tip of his tummy
   function mosqPx(o, p, f, fz) {
-    const key = 'mosqpx|' + p + '|' + f + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
+    const wg = o.wing !== undefined ? o.wing % 4 : (f ? 2 : 0), tr = o.trail || 0, ant = o.ant || 0;
+    const key = 'mosqpx|' + p + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
     const hit = cache.get(key); if (hit) return hit;
     const g = QM.map((r) => [...r]); QNOSE(g); const at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 24 - x, both = (x, y, c) => { at(x, y, c); at(MX(x), y, c); };
-    // eyes: the 2×2 pupils follow the look; happy = ^ ^
+    // eyes: the 2×2 pupils follow the look; happy = ^ ^; startled = tiny wide-eyed pupils
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
     for (const e0 of [8, 13]) {
       for (let y = 4; y <= 7; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
       if (p === 'happy') { at(e0, 6, 'k'); at(e0 + 1, 5, 'k'); at(e0 + 2, 5, 'k'); at(e0 + 3, 6, 'k'); }
+      else if (p === 'startled') { at(e0 + 1, 5, 'k'); }
       else for (let y = 5 + ly; y <= 6 + ly; y++) for (let x = e0 + 1 + lx; x <= e0 + 2 + lx; x++) at(x, y, 'k');
     }
+    if (ant) { at(5, 0, '.'); at(19, 0, '.'); at(5 + (ant === 2 ? 1 : -1), 0, 'k'); at(19 - (ant === 2 ? 1 : -1), 0, 'k'); }
     if (p === 'talk' && f) { at(11, 9, 'M'); at(13, 9, 'M'); }
-    // wings: flapped out level on the odd frame
-    if (f && p !== 'lift') for (let y = 4; y <= 11; y++) for (let x = 0; x <= 7; x++) if (g[y][x] === 'W' || g[y][x] === 'V') both(x, y, '.');
-    if (f && p !== 'lift') { for (let x = 1; x <= 6; x++) both(x, 8, x === 6 ? 'V' : 'W'); for (let x = 0; x <= 7; x++) both(x, 9, x === 0 || x >= 6 ? 'V' : 'W'); for (let x = 1; x <= 6; x++) both(x, 10, 'V'); }
+    // 4-phase wing flutter
+    if (wg > 0 && p !== 'lift') {
+      for (let y = 4; y <= 11; y++) for (let x = 0; x <= 7; x++) if (g[y][x] === 'W' || g[y][x] === 'V') both(x, y, '.');
+      if (wg === 1) { for (let x = 1; x <= 6; x++) both(x, 7, 'V'); for (let x = 0; x <= 7; x++) both(x, 8, x === 0 || x >= 6 ? 'V' : 'W'); for (let x = 2; x <= 6; x++) both(x, 9, 'V'); }
+      else if (wg === 2) { for (let x = 1; x <= 6; x++) both(x, 8, x === 6 ? 'V' : 'W'); for (let x = 0; x <= 7; x++) both(x, 9, x === 0 || x >= 6 ? 'V' : 'W'); for (let x = 1; x <= 6; x++) both(x, 10, 'V'); }
+      else { for (let x = 2; x <= 6; x++) both(x, 10, 'V'); for (let x = 1; x <= 6; x++) both(x, 11, x === 1 ? 'V' : 'W'); }
+    }
+    if (tr && p !== 'bite') { at(12, 24, '.'); at(12, 25, '.'); at(12 - tr, 24, 'n'); at(12 - tr, 25, 'N'); }
     // pumping the dumbbell: the front legs go up
     if (p === 'lift') { for (const [x, y] of [[6, 12], [7, 12], [5, 13], [4, 14], [3, 15], [2, 16], [2, 17], [1, 18], [0, 19], [1, 19]]) both(x, y, '.'); for (const [x, y] of [[7, 11], [6, 10], [5, 9], [5, 8], [4, 7], [4, 6]]) both(x, y, 'l'); both(4, 5, 'k'); both(3, 5, 'k'); }
     // the bite: the proboscis swings out to the shoulder
@@ -228,23 +236,25 @@ const FART = (() => {
     '..offfffffo..', 'kkofffffffokk', 'kBodddddddoBk', '.BBofffffoBB.', '..BBodddoBB..', '..Bb.odo.bB..', '....k...k....', '...kkk.kkk...'];
   const ZC = { o: '#7a5430', F: '#e4be86', f: '#d8ae74', d: '#b48450', w: '#f8f6f0', k: '#18161a', g: '#d8b040', G: '#a88028', B: '#9a6430', b: '#6e4420', m: '#6a3a20', h: '#f0d4a4', M: '#3a1810' };
   function zhukPx(o, p, f, fz) {
-    const key = 'zhukpx|' + p + '|' + f + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.eyes || '') + '|' + fz;
+    const wg = o.wing !== undefined ? o.wing % 4 : (p === 'fly' && f ? 2 : 0), arm = o.arm || '';
+    const key = 'zhukpx|' + p + '|' + f + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.eyes || '') + '|' + fz;
     const hit = cache.get(key); if (hit) return hit;
     const g = ZM.map((r) => [...r]), at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 12 - x;
-    // eyes: the pupil follows the look; happy = ^ ^; blink = a closed line
+    // eyes: the pupil follows the look; happy = ^ ^; half/closed blink
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
     for (const e0 of [2, 8]) {
       for (let y = 2; y <= 4; y++) for (let x = e0; x < e0 + 3; x++) at(x, y, 'w');
-      if (p === 'happy' || p === 'eat') { at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 2, 3, 'k'); }
+      if (p === 'happy' || p === 'eat' || o.eyes === 'happy') { at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 2, 3, 'k'); }
       else if (o.eyes === 'closed') { for (let x = e0; x < e0 + 3; x++) at(x, 3, 'k'); }
+      else if (o.eyes === 'half') { for (let x = e0; x < e0 + 3; x++) at(x, 2, 'k'); at(e0 + 1 + lx, 3, 'k'); }
       else at(e0 + 1 + lx, 3 + ly, 'k');
     }
     // mouth: stitched; open while talking; a smile when happy/eating
     if (p === 'talk' && f) { for (let x = 5; x <= 7; x++) at(x, 7, 'M'); at(6, 8, 'M'); }
     else if (p === 'happy' || p === 'eat') { at(4, 6, 'm'); at(8, 6, 'm'); at(4, 7, 'F'); at(8, 7, 'F'); for (let x = 5; x <= 7; x++) at(x, 7, 'm'); }
-    // arms: out (idle) / up (happy, brushing in turns, fluttering) / holding cake (eat)
-    const armUp = (sd) => p === 'happy' || (p === 'brush' && (sd < 0) === !f) || (p === 'fly' && f);
-    if (p === 'eat') {
+    // arms: out (idle) / up (happy, brushing in turns, fluttering, waveL/waveR/both/cling) / holding cake (eat)
+    const armUp = (sd) => arm === 'both' || (arm === 'waveL' && sd < 0) || (arm === 'waveR' && sd > 0) || p === 'happy' || (p === 'brush' && (sd < 0) === !f) || (p === 'fly' && f);
+    if (p === 'eat' || arm === 'cling') {
       for (const sd of [-1, 1]) {
         const X = (x) => (sd < 0 ? x : MX(x)); at(X(0), 9, '.'); at(X(0), 10, '.');
         for (const [x, y] of [[2, 10], [3, 10], [4, 9]]) at(X(x), y, 'k');
@@ -255,8 +265,14 @@ const FART = (() => {
         for (const [x, y] of [[1, 9], [0, 8], [0, 7], [0, 6], [0, 5]]) at(X(x), y, 'k');
       }
     }
-    // wings flutter: raised a little on the odd frame
-    if (p === 'fly' && f) for (const sd of [-1, 1]) { const X = (x) => (sd < 0 ? x : MX(x)); for (const [x, y] of [[1, 11], [2, 12], [3, 12], [2, 13]]) at(X(x), y, '.'); for (const [x, y] of [[0, 8], [1, 8], [0, 7]]) at(X(x), y, 'B'); }
+    // 4-phase wing flutter
+    if (wg > 0) for (const sd of [-1, 1]) {
+      const X = (x) => (sd < 0 ? x : MX(x));
+      for (const [x, y] of [[1, 11], [2, 12], [3, 12], [2, 13]]) at(X(x), y, '.');
+      if (wg === 1) { for (const [x, y] of [[0, 9], [1, 9], [1, 10]]) at(X(x), y, 'B'); }
+      else if (wg === 2) { for (const [x, y] of [[0, 8], [1, 8], [0, 7]]) at(X(x), y, 'B'); }
+      else { for (const [x, y] of [[0, 10], [1, 10], [1, 11]]) at(X(x), y, 'B'); }
+    }
     // walking: one foot up
     if (p === 'walk') { const sd = f ? 1 : -1, X = (x) => (sd < 0 ? x : MX(x)); for (const x of [3, 4, 5]) { at(X(x), 15, '.'); at(X(x), 14, 'k'); } }
     // well fed: more fluff in the middle (the centre column doubled; the antennae and the feet move apart)

@@ -228,10 +228,10 @@ const GAGS = (() => {
     else if ((c.ph === 'fry' || c.ph === 'fry2') && Math.random() < dt * 3) fxs('puff', panXY()[0] + rnd(-4, 4), panXY()[1] - 3, { c: '#ffffff', r0: 1, r1: 4, vy: -14, life: 0.9, alpha: 0.35 });
     if (c.ph === 'heat' && k >= 1) { cookPh(c, 'pour'); sfx('fry'); HOME.squish(1.05, 0.96); }
     else if (c.ph === 'pour') { c.spread = k * k * (3 - 2 * k); if (k >= 1) cookPh(c, 'fry'); }
-    else if (c.ph === 'fry') { c.done = (c.burnt ? 1 : 0.5) * k; if (k >= 1) { cookPh(c, 'flip'); sfx('flip'); HOME.squish(0.91, 1.11); c.head = !c.burnt && (force.head || (!c.first && Math.random() < 0.18)); force.head = false; c.first = false; } }
+    else if (c.ph === 'fry') { c.done = (c.burnt ? 1 : 0.5) * k; if (k >= 1) { cookPh(c, 'flip'); sfx('flip'); HOME.squish(0.91, 1.11); HOME.lookAt(panXY()[0], panXY()[1] - 18, 0.7); c.head = !c.burnt && (force.head || (!c.first && Math.random() < 0.18)); force.head = false; c.first = false; } }
     else if (c.ph === 'flip') { if (k >= 1) {
       if (c.burnt) { c.lump = true; sfx('fail'); line('g_burnt'); HOME.face('closed', 'wavy', 1.2); HOME.squish(1.09, 0.92); cookPh(c, 'toss'); }
-      else if (c.head) { sfx('splat'); line('g_head'); HOME.squish(1.13, 0.88); if (GAME.soilCloth && S().wear && S().wear.hat) GAME.soilCloth(S().wear.hat, 18); cookPh(c, 'head'); }
+      else if (c.head) { sfx('splat'); line('g_head'); HOME.squish(1.13, 0.88); HOME.act('wow'); if (GAME.soilCloth && S().wear && S().wear.hat) GAME.soilCloth(S().wear.hat, 18); cookPh(c, 'head'); }
       else { sfx('pop'); HOME.squish(1.05, 0.96); cookPh(c, 'fry2'); sfx('fry'); }
     } }
     else if (c.ph === 'head') { if (k >= 1) pancakeDone(c); }
@@ -449,10 +449,11 @@ const GAGS = (() => {
   }
   function drawParcel(c, P) {
     const p = parcel; if (!p) return; const x = Math.round(p.x), y = Math.round(p.y);
-    const bounce = p.st === 'wait' && p.t < 0.28 ? Math.round(Math.sin(p.t / 0.28 * Math.PI) * 2) : (p.st === 'open' && p.t < 0.25 ? Math.round(Math.sin(p.t / 0.25 * Math.PI) * 2) : 0);
+    let bounce = p.st === 'wait' && p.t < 0.28 ? Math.round(Math.sin(p.t / 0.28 * Math.PI) * 2) : (p.st === 'open' && p.t < 0.25 ? Math.round(Math.sin(p.t / 0.25 * Math.PI) * 2) : 0);
+    if (p.st === 'wait' && p.t > 1.2 && Math.floor(p.t * 4) % 10 === 0) bounce = 1;
     if (p.st === 'open') c.globalAlpha = Math.max(0, 1 - p.t / 1.3);
     P.shadow(x, y + 1, 10, 2, 0.25); P.r(x - 9, y - 10 - bounce, 18, 11 + bounce, '#c8955a'); P.r(x - 9, y - 10 - bounce, 18, 1, '#e0b47a'); P.r(x - 1, y - 10 - bounce, 2, 11 + bounce, '#e8d8b0'); P.r(x - 9, y - 5 - bounce, 18, 1, '#a87a48');
-    if (p.st === 'open') { P.r(x - 12, y - 14 - bounce, 10, 3, '#d8a46a'); P.r(x + 2, y - 14 - bounce, 10, 3, '#d8a46a'); } else { P.r(x + 3, y - 8 - bounce, 4, 2, '#ffffff'); P.p(x + 4, y - 7 - bounce, '#e8453c'); }
+    if (p.st === 'open') { const fl = Math.min(1, p.t / 0.28), fy = Math.round(4 * (1 - fl)); P.r(x - 12, y - 14 - bounce + fy, 10, 3, '#d8a46a'); P.r(x + 2, y - 14 - bounce + fy, 10, 3, '#d8a46a'); } else { P.r(x + 3, y - 8 - bounce, 4, 2, '#ffffff'); P.p(x + 4, y - 7 - bounce, '#e8453c'); }
     c.globalAlpha = 1;
   }
 
@@ -509,7 +510,7 @@ const GAGS = (() => {
     const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; return; }
     const spd = S().home.items.vacuum === 'mijia' ? 64 : VAC_V;
     v.t += dt; let step = spd * dt; const x0 = v.x;
-    while (step > 0 && v.i < VAC_PATH.length - 1) { const [tx, ty] = VAC_PATH[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy); if (d <= step) { v.x = tx; v.y = ty; v.i++; step -= d; } else { v.x += dx / d * step; v.y += dy / d * step; step = 0; } }
+    while (step > 0 && v.i < VAC_PATH.length - 1) { const [tx, ty] = VAC_PATH[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy); if (d <= step) { v.x = tx; v.y = ty; v.i++; step -= d; if (here('hall')) fxs('puff', v.x, v.y + 2, { c: '#d8d2c4', r0: 1, r1: 2.5, vy: -8, vx: rnd(-8, 8), life: 0.35, alpha: 0.45 }); } else { v.x += dx / d * step; v.y += dy / d * step; step = 0; } }
     if (Math.abs(v.x - x0) > 1e-3) v.dx = Math.sign(v.x - x0);
     const mk = HOME.mk; // it drives right under his feet: he hops over it
     if (!v.hop && here('hall') && Math.abs(v.x - mk.x) < 18 && v.y > mk.y - 6 && !zzz()) { v.hop = true; HOME.hop(115); later(0.2, () => line('g_vacuumHop')); }

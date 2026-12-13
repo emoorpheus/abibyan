@@ -162,9 +162,16 @@ const DASHA = (() => {
     c.save(); c.globalAlpha = 1 - k; P.ell(cx, 273, 27 - k * 10, 4, 'rgba(30,14,30,0.35)');
     const B = A.body, H = Math.max(2, Math.round(B.height * (1 - 0.14 * sq) * (1 - k))), W = B.width, x0 = cx - (W >> 1), y0 = by - H;
     for (let r = 0; r < H; r++) { const sr = Math.min(B.height - 1, Math.floor(r * B.height / H)), off = Math.round(shear * (1 - r / H)); c.drawImage(B, 0, sr, W, 1, x0 + off, y0 + r, W, 1); }
-    if (!g.open) { const lx = cx - 26 + Math.round(shear), ly = y0 - 11 - Math.round(g.lid); c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 13 + Math.round(rib));
+    if (!g.open) {
+      const lx = cx - 26 + Math.round(shear), lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2, g.lid * 0.35)), ly = y0 - 11 - Math.round(g.lid) + lidTilt;
+      c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 13 + Math.round(rib));
       c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
-      if (g.lid > 3) { P.r(cx - 22, ly + 11, 44, 2, '#2a1424'); const ey = ly + 9; P.r(cx - 7, ey, 3, 2, '#fff'); P.r(cx + 4, ey, 3, 2, '#fff'); P.p(cx - 6, ey + 1, INK); P.p(cx + 5, ey + 1, INK); } // eyes peek out under the lifted lid
+      if (g.lid > 2.5) {
+        P.r(cx - 22, ly + 11, 44, 2, '#2a1424');
+        const ey = ly + 9, blink = (g.t % 2.3) > 2.15, gx = Math.round(Math.sin(g.t * 3.1) * 1.1);
+        if (blink) { P.r(cx - 7, ey + 1, 3, 1, INK); P.r(cx + 4, ey + 1, 3, 1, INK); }
+        else { P.r(cx - 7, ey, 3, 2, '#fff'); P.r(cx + 4, ey, 3, 2, '#fff'); P.p(cx - 6 + gx, ey + 1, INK); P.p(cx + 5 + gx, ey + 1, INK); }
+      }
     }
     c.restore();
   }

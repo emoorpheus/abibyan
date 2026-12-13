@@ -210,6 +210,16 @@ const MONKEY = (() => {
       if (!lidOn) dpx(x0, y0, C.eyeH, FACE_OK); else dpx(x0, y0 + 1, C.eyeI, FACE_OK);
       return;
     }
+    if (mode === 'half') {
+      const yy = Math.round(cy + 0.1 * r);
+      for (let x = Math.round(cx - r); x <= Math.round(cx + r) - 1; x++) {
+        const dx = (x + 0.5 - cx) / r;
+        const y = Math.round(yy + (1 - dx * dx) * 0.25 * r);
+        dpx(x, y, C.line, FACE_OK);
+      }
+      if (r >= 2.2) dpx(Math.round(cx + side * r * 0.9), yy, C.line, FACE_OK);
+      return;
+    }
     if (mode === 'closed' || mode === 'happy' || mode === 'sleep') {
       const sgn = mode === 'happy' ? -1 : 1; let py = null;
       for (let x = Math.round(cx - r); x <= Math.round(cx + r) - 1; x++) {
@@ -235,6 +245,18 @@ const MONKEY = (() => {
       const hx0 = Math.round(cx - rr * 0.42 + lx * 0.5 - 0.5), hy0 = Math.round(cy - rr * 0.45 + ly * 0.5 - 0.5);
       dpx(hx0, hy0, C.eyeH, FACE_OK); if (r >= 2.6) { dpx(hx0 + 1, hy0, C.eyeH, FACE_OK); dpx(hx0, hy0 + 1, C.eyeH, FACE_OK); }
       if (r >= 2.6) dpx(Math.round(cx + rr * 0.35), Math.round(cy + rr * 0.3), C.eyeH2, FACE_OK);
+    }
+    if (e.brow) {
+      const bw = Math.max(1.5, r * 0.85), by0 = cy - rr - 1.6;
+      for (let x = Math.round(cx - bw); x <= Math.round(cx + bw); x++) {
+        const dx = (x + 0.5 - cx) / bw;
+        let dy = 0;
+        if (e.brow === 'up') dy = -0.9 - (1 - dx * dx) * 0.9;
+        else if (e.brow === 'angry') dy = dx * side * 1.2 + 0.3;
+        else if (e.brow === 'sad') dy = -dx * side * 1.1 - 0.2;
+        else if (e.brow === 'brow') dy = side > 0 ? -1.1 - (1 - dx * dx) * 0.6 : 0.2;
+        dpx(x, Math.round(by0 + dy), C.line, FACE_OK);
+      }
     }
   }
   function lineCurve(xa, xb, fy, col, allow) { // pixel x range, fy(x)->y
@@ -332,7 +354,7 @@ const MONKEY = (() => {
     alloc(w, h); zc = 0; S = s; OX = Math.floor(w / 2); OY = h - Math.ceil(5 * s) - 2;
     const bob = (p.bob || 0) / s;   // pixel bob -> model
     // p.hx: the head shifts sideways (head shake) — in screen pixels, scaled a little with the size so even a tiny baby shows it
-    const OY0 = OY, OX0 = OX, HX = Math.round((p.hx || 0) * Math.max(0.6, s)), PIV = -49 + bob; const hOn = () => { S = s * kh; OY = OY0 + PIV * s * (1 - kh); OX = OX0 + HX; }, hOff = () => { S = s; OY = OY0; OX = OX0; };
+    const OY0 = OY, OX0 = OX, HX = Math.round((p.hx || 0) * Math.max(0.6, s)), HY = Math.round((p.hy || 0) * Math.max(0.6, s)), PIV = -49 + bob; const hOn = () => { S = s * kh; OY = OY0 + PIV * s * (1 - kh) + HY; OX = OX0 + HX; }, hOff = () => { S = s; OY = OY0; OX = OX0; };
     const hmy = (my) => PIV + (my - PIV) * kh; // head model y -> body model y
     const cl = p.cloth || {}; const top = CLOTHES[cl.top], bot = CLOTHES[cl.bottom], feet = CLOTHES[cl.feet];
     const pose = POSES[p.pose || 'idle'] || POSES.idle; const armL = p.armL || pose.l, armR = p.armR || pose.r;
@@ -348,11 +370,14 @@ const MONKEY = (() => {
     // p.back: seen from behind (walking off to the fridge / the PC chair / the wardrobe): no face or belly, the arms go behind the body, the tail over it
     const back = !!p.back;
     // tail
-    const tp = p.tail || 0; const sw = Math.sin(tp) * 3, sw2 = Math.sin(tp - 0.9) * 4;
+    const tp = p.tail || 0, tm = p.tailMood || 'idle';
+    const tAmp = tm === 'happy' ? 1.45 : tm === 'sneak' ? 0.4 : tm === 'alert' ? 0.55 : 1;
+    const tLift = tm === 'happy' ? -2.5 : tm === 'sneak' ? 3.5 : tm === 'alert' ? -5.5 : 0;
+    const sw = Math.sin(tp) * 3 * tAmp, sw2 = Math.sin(tp - 0.95) * 4 * tAmp;
     const tail = () => {
       if (p.tail === -1) return; const m = back ? -1 : 1;
       // short shaggy tail with a little hook (the plush's tail is short and thin)
-      const pts = [[4, -22, 2.2], [14, -17, 2.1], [22 + fatX, -16.5 + sw * 0.2, 1.9], [26.5 + fatX + sw2 * 0.3, -20 + sw * 0.5, 1.7], [27.5 + fatX + sw2 * 0.6, -25 + sw * 0.7, 1.5], [25.5 + fatX + sw2 * 0.8, -28.5 + sw * 0.8, 1.3]];
+      const pts = [[4, -22, 2.2], [14, -17 + tLift * 0.25, 2.1], [22 + fatX, -16.5 + sw * 0.2 + tLift * 0.5, 1.9], [26.5 + fatX + sw2 * 0.3, -20 + sw * 0.5 + tLift * 0.75, 1.7], [27.5 + fatX + sw2 * 0.6, -25 + sw * 0.7 + tLift, 1.5], [25.5 + fatX + sw2 * 0.8, -28.5 + sw * 0.8 + tLift * 1.1, 1.3]];
       tube(pts.map(([x, y, r]) => [x * m, y, r]), K.TAIL, M.fur, { jit: 1.0, seed: 11 });
     };
     if (!back) tail();
@@ -368,6 +393,30 @@ const MONKEY = (() => {
     else if (legs === 'walkPass') { lAnk = [-ankX * 0.55 + wd * 1.2, -7.5]; rAnk = [ankX * 0.55 + wd * 1.2, -7.5]; }
     else if (legs === 'sneakL') { lAnk = [-ankX + wd * 4.0, -16.5]; rAnk = [ankX - wd * 3.0, -9.5]; }
     else if (legs === 'sneakR') { lAnk = [-ankX - wd * 3.0, -9.5]; rAnk = [ankX + wd * 4.0, -16.5]; }
+    else if (legs[0] === 'w' && legs.length === 2) {
+      const ph = +legs[1], d = wd || 1;
+      const lx = [-5.2, -2.8, 0.4, 4.6, 2.2, -1.8][ph] * d - ankX * 0.72;
+      const rx = [4.6, 2.2, -1.8, -5.2, -2.8, 0.4][ph] * d + ankX * 0.72;
+      const ly = [-5.2, -5.5, -15.5, -9.5, -5.0, -6.5][ph];
+      const ry = [-9.5, -5.0, -6.5, -5.2, -5.5, -15.5][ph];
+      lAnk = [lx, ly]; rAnk = [rx, ry];
+    }
+    else if (legs.slice(0, 2) === 'sn' && legs.length === 3) {
+      const ph = +legs[2], d = wd || 1;
+      const lx = [-4.2, -2.0, 0.8, 4.2, 2.0, -1.5][ph] * d - ankX * 0.7;
+      const rx = [4.2, 2.0, -1.5, -4.2, -2.0, 0.8][ph] * d + ankX * 0.7;
+      const ly = [-9.0, -9.5, -18.0, -12.0, -8.8, -10.5][ph];
+      const ry = [-12.0, -8.8, -10.5, -9.0, -9.5, -18.0][ph];
+      lAnk = [lx, ly]; rAnk = [rx, ry];
+    }
+    else if (legs.slice(0, 2) === 'rn' && legs.length === 3) {
+      const ph = +legs[2], d = wd || 1;
+      const lx = [-7.8, -3.5, 2.5, 7.6, 3.0, -3.2][ph] * d - ankX * 0.65;
+      const rx = [7.6, 3.0, -3.2, -7.8, -3.5, 2.5][ph] * d + ankX * 0.65;
+      const ly = [-5.5, -8.0, -19.0, -13.5, -5.5, -9.0][ph];
+      const ry = [-13.5, -5.5, -9.0, -5.5, -8.0, -19.0][ph];
+      lAnk = [lx, ly]; rAnk = [rx, ry];
+    }
     else if (legs === 'hidden') { lAnk = null; }
     if (lAnk) {
       tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
@@ -401,8 +450,12 @@ const MONKEY = (() => {
     if (back) { hood(); tail(); capeCloth(); }
     else { if (!armL[2]) armsInfo.l = arm(aL, -1); if (!armR[2]) armsInfo.r = arm(aR, 1); }
     // ears + head (head space)
+    const ear = p.ear || 0;
+    const earLY = ear === 1 ? -1.4 : ear === -1 ? 1.6 : ear === 2 ? -1.2 : ear === -2 ? 0.8 : 0;
+    const earRY = ear === 1 ? -1.4 : ear === -1 ? 1.6 : ear === 2 ? 0.8 : ear === -2 ? -1.2 : 0;
+    const hcHat = [hc[0] + (p.hatDx || 0), hc[1] + (p.hatLag || 0)];
     hOn();
-    ell(-hr[0] - 0.5, hc[1] + 1.5, 5.4, 5.6, K.EAR, M.skin, { side: -1 }); ell(hr[0] + 0.5, hc[1] + 1.5, 5.4, 5.6, K.EAR, M.skin, { side: 1 });
+    ell(-hr[0] - 0.5, hc[1] + 1.5 + earLY, 5.4, 5.6, K.EAR, M.skin, { side: -1 }); ell(hr[0] + 0.5, hc[1] + 1.5 + earRY, 5.4, 5.6, K.EAR, M.skin, { side: 1 });
     ell(hc[0], hc[1], hr[0], hr[1], K.HEAD, M.fur, { sp: { n: 24, a: 2.1, seed: 9, rot: 0.5, mask: (t) => (t > 0.5 && t < 2.6) ? 0.25 : 1 } });
     const hatOn = !!(cl.hat && cl.hat !== 'headband' && cl.hat !== 'headphones'); // Round 17: headphones keep his hair
     // shaggy yarn mop like the plush: many loopy strands around the crown + wisps over the ears
@@ -420,7 +473,7 @@ const MONKEY = (() => {
     }
     if (!hatOn && age < 0.5) { const tt = hc[1] - hr[1]; tube([[0.4, tt + 1.2, 1.5], [1.2, tt - 2.6, 1.2], [3.2, tt - 4.4, 0.95], [4.9, tt - 3.4, 0.7]], K.TUFT, M.fur, { edge: 0, seed: 79 }); } // baby curl
     // hats & neck accessories (parts)
-    drawHatParts(cl.hat, hc, hr, p.t || 0, back);
+    drawHatParts(cl.hat, hcHat, hr, p.t || 0, back);
     hOff();
     if (cl.neck === 'bib' && !back) { // Round 17: a baby bib on the chest (a blue rim, white cloth)
       ell(0, -43.2 + bob, 10.4 + 3 * f, 8.8, K.ACC, M.babyblue, { edge: 1, clip: (mx, my) => my >= -50.5 + bob }); ell(0, -43.6 + bob, 9 + 2.8 * f, 7.4, K.ACC, M.white, { edge: 0, clip: (mx, my) => my >= -49.6 + bob });
@@ -461,7 +514,7 @@ const MONKEY = (() => {
     // ----- decals -----
     const R = mats[M.skin].ramp, RD = mats[M.skinD].ramp;
     // ear inner
-    if (!back) { hOn(); for (const sd of [-1, 1]) { const ex = toPX(sd * (hr[0] + 0.9)) + 0.5, ey = OY + (hc[1] + 1.8) * S; const rr = 3.1 * S; for (let y = Math.floor(ey - rr); y <= Math.ceil(ey + rr); y++) for (let x = Math.floor(ex - rr); x <= Math.ceil(ex + rr); x++) { const d = Math.hypot((x + 0.5 - ex) / rr, (y + 0.5 - ey) / (rr * 1.1)); if (d <= 1) dpx(x, y, d > 0.55 || (x + 0.5 - ex) * sd < 0 ? R[2] : R[1], bit(K.EAR)); } } hOff(); }
+    if (!back) { hOn(); for (const sd of [-1, 1]) { const ex = toPX(sd * (hr[0] + 0.9)) + 0.5, ey = OY + (hc[1] + 1.8 + (sd < 0 ? earLY : earRY)) * S; const rr = 3.1 * S; for (let y = Math.floor(ey - rr); y <= Math.ceil(ey + rr); y++) for (let x = Math.floor(ex - rr); x <= Math.ceil(ex + rr); x++) { const d = Math.hypot((x + 0.5 - ex) / rr, (y + 0.5 - ey) / (rr * 1.1)); if (d <= 1) dpx(x, y, d > 0.55 || (x + 0.5 - ex) * sd < 0 ? R[2] : R[1], bit(K.EAR)); } } hOff(); }
     // toe & thumb seams (front only)
     if (!back) {
     if (lAnk && !feet) for (const [a, sd] of [[lAnk, -1], [rAnk, 1]]) { const fx = toPX(a[0] + sd * 1 - sd * 1.4), fy = toPY(a[1] + 2.6); for (let yy = 0; yy < Math.max(2, Math.round(3.4 * S)); yy++) dpx(fx, fy + yy, RD[1], bit(K.FOOT)); }
@@ -529,20 +582,31 @@ const MONKEY = (() => {
     const ee = p.eyes || {}; const mode = ee.mode || 'open';
     let lid = ee.lid || null;
     if (!lid && mode === 'open' && f >= 0.72 && age >= 1 && !ee.noSkuf) lid = [-0.25, 0];
-    for (const sd of [-1, 1]) drawEye(OX + sd * ex * S + (sd > 0 ? 0 : 0), OY + eyY * S, eR, sd, { mode, look: ee.look, lid });
-    const mw = (11.6 + 1.6 * f) * (SM ? 0.84 : 1), mouth = p.mouth || 'smile', open = p.open || 0;
+    for (const sd of [-1, 1]) drawEye(OX + sd * ex * S + (sd > 0 ? 0 : 0), OY + eyY * S, eR, sd, { mode, look: ee.look, lid, brow: ee.brow });
+    const mw = (11.6 + 1.6 * f) * (SM ? 0.84 : 1), mouth = p.mouth || 'smile', open = p.open || 0, vis = p.vis || 0;
     const MY = (mx) => OY + (ym + (mouth === 'frown' ? 1.6 - 2.6 * (1 - (mx / mw) ** 2) : -1.3 + 2.5 * (1 - (mx / (mw)) ** 2))) * S;
     if (f >= 0.72 && age >= 1 && !p.noStubble) { for (let y = toPY(ym - 2.5); y <= toPY(ym + 5); y++) for (let x = toPX(-mw - 1); x <= toPX(mw + 1); x++) if (PX.hash(x - OX, y - OY, 3) < 0.2) dpx(x, y, R[2], FACE_ONLY); }
-    if (mouth === 'open' || mouth === 'talk' || mouth === 'laugh') {
+    if (mouth === 'talk' && p.vis !== undefined) {
+      if (vis === 0) lineCurve(OX - 4.5 * S, OX + 4.5 * S - 1, () => OY + (ym + 0.5) * S, C.line, FACE_ONLY);
+      else if (vis === 1) { const cx = OX, cy = OY + (ym + 1.2) * S, r1 = Math.max(1.2, 2.0 * S); for (let y = Math.floor(cy - r1 - 1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1 - 1); x <= cx + r1; x++) { const d = Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 0.9); if (d <= r1) dpx(x, y, d > r1 - 1 ? C.line : C.mouthIn, FACE_ONLY); } }
+      else {
+        const a = vis === 3 ? 1.0 : 0.55; const cx = OX, cy = OY + (ym + 1.3 + 1.6 * a) * S, rx = (3.4 + 2.2 * a) * S, ry = (1.1 + 2.4 * a) * S;
+        for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx); x++) { const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry); if (d > 1) continue; let col = C.mouthIn; if ((y + 0.5 - cy) / ry > 0.25) col = (y + 0.5 - cy) / ry > 0.62 || Math.abs(x + 0.5 - cx) > rx * 0.55 ? C.tongue : C.tongueL; dpx(x, y, col, FACE_ONLY); }
+      }
+    } else if (mouth === 'open' || mouth === 'talk' || mouth === 'laugh') {
       const a = mouth === 'laugh' ? 1 : open; const cx = OX, cy = OY + (ym + 1.4 + 1.8 * a) * S, rx = (3.2 + 2.6 * a) * S, ry = (0.9 + 2.9 * a) * S;
       for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx); x++) { const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry); if (d > 1) continue; let col = C.mouthIn; if ((y + 0.5 - cy) / ry > 0.25) col = (y + 0.5 - cy) / ry > 0.62 || Math.abs(x + 0.5 - cx) > rx * 0.55 ? C.tongue : C.tongueL; dpx(x, y, col, FACE_ONLY); }
     }
     if (mouth === 'o') { const cx = OX, cy = OY + (ym + 1.2) * S, r1 = Math.max(1.2, 2.1 * S); for (let y = Math.floor(cy - r1 - 1); y <= cy + r1; y++) for (let x = Math.floor(cx - r1 - 1); x <= cx + r1; x++) { const d = Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 0.9); if (d <= r1) dpx(x, y, d > r1 - 1 ? C.line : C.mouthIn, FACE_ONLY); } }
     else if (mouth === 'flat') lineCurve(OX - 5 * S, OX + 5 * S - 1, () => OY + (ym + 0.6) * S, C.line, FACE_ONLY);
     else if (mouth === 'wavy') lineCurve(OX - 6 * S, OX + 6 * S - 1, (x) => OY + (ym + 0.6 + Math.sin((x - OX) / S * 1.1) * 0.9) * S, C.line, FACE_ONLY);
-    else if (mouth === 'chew') lineCurve(OX - 6.5 * S, OX + 6.5 * S - 1, (x) => OY + (ym + 0.4 + 1.2 * (1 - ((x - OX) / S / 6.5) ** 2)) * S, C.line, FACE_ONLY);
+    else if (mouth === 'chew') {
+      const ch = vis % 4, cxOff = ch === 1 ? -1.4 : ch === 2 ? 1.4 : 0, cyDrop = ch === 0 ? 0.2 : ch === 3 ? 1.2 : 0.7;
+      lineCurve(OX - 6.5 * S + cxOff * S, OX + 6.5 * S - 1 + cxOff * S, (x) => OY + (ym + cyDrop + 1.2 * (1 - ((x - OX - cxOff * S) / S / 6.5) ** 2)) * S, C.line, FACE_ONLY);
+      if (ch === 1 || ch === 2) dpx(toPX(cxOff * 4.5), toPY(ym + 0.5), R[2], FACE_ONLY);
+    }
     if (mouth === 'smile') stitchSmile(mw, ym, f);
-    else if (mouth !== 'o' && mouth !== 'flat' && mouth !== 'wavy' && mouth !== 'chew') {
+    else if (mouth !== 'o' && mouth !== 'flat' && mouth !== 'wavy' && mouth !== 'chew' && !(mouth === 'talk' && p.vis !== undefined)) {
       const xa = OX - mw * S, xb = OX + mw * S - 1;
       lineCurve(xa, xb, (x) => { const mx = (x - OX) / S; let yy = MY(mx); if (Math.abs(mx) < 0.8 / S && mouth === 'smile') yy -= 1; return yy; }, C.line, FACE_ONLY);
     }
@@ -552,7 +616,7 @@ const MONKEY = (() => {
     if (p.sweat) { const tx = toPX(hr[0] - 2), ty = toPY(hc[1] - 6); dpx(tx, ty, C.white, 0); dpx(tx, ty + 1, C.sweat, 0); dpx(tx - 1, ty + 2, C.sweat, 0); dpx(tx, ty + 2, C.sweat, 0); dpx(tx, ty + 3, C.sweatD, 0); }
     curSlot = SL.glasses; drawGlasses(cl.glasses, eyY, hr, bob); curSlot = 0;
     }
-    curSlot = SL.hat; drawHatDecals(cl.hat, hc, hr, p.t || 0, back); curSlot = 0;
+    curSlot = SL.hat; drawHatDecals(cl.hat, hcHat, hr, p.t || 0, back); curSlot = 0;
     hOff();
     if (p.cDirt) drawClothDirt(p.cDirt, br, hem, waist, bob, hc, hr, lAnk, rAnk, hOn, hOff);
 

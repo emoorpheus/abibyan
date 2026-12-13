@@ -33,12 +33,21 @@ const DUCKS = (() => {
     const o = g.map((r) => r.slice()); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => (g[y + dy] || [])[x + dx] && g[y + dy][x + dx] !== '.')) o[y][x] = 'o';
     return o;
   }
-  // frame 1 = the waddle: the top half leans forward a pixel
+  // 4-phase waddle: f=0..3 (lean + alternating foot pixels + wing flap on f===2)
   function sprite(kind, f, dir, dark) {
-    const useDark = !!(dark && kind === 'mama');
-    const key = kind + f + dir + (useDark ? 'd' : ''); let c = cache.get(key); if (c) return c;
+    const useDark = !!(dark && kind === 'mama'), ph = f % 4;
+    const key = kind + ph + dir + (useDark ? 'd' : ''); let c = cache.get(key); if (c) return c;
     const g = grid(kind, useDark), H = g.length, W = g[0].length, pal = useDark ? BLACK_PAL : PAL; c = PX.canvas(W + 1, H); const x = c.getContext('2d');
-    g.forEach((r, y) => r.forEach((ch, i) => { if (!pal[ch]) return; const sx = i + (f && y < H * 0.45 ? 1 : 0); x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - sx : sx, y, 1, 1); }));
+    const lean = ph === 1 || ph === 2 ? 1 : 0;
+    g.forEach((r, y) => r.forEach((ch, i) => {
+      if (!pal[ch]) return;
+      let sx = i + (lean && y < H * 0.48 ? 1 : 0), sy = y;
+      if (ph === 2 && (ch === 's' || ch === 'w') && y >= Math.floor(H * 0.45) && y <= Math.floor(H * 0.72)) sy -= 1;
+      x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - sx : sx, sy, 1, 1);
+    }));
+    const fx = Math.floor(W * 0.45) + (ph === 1 ? 1 : ph === 3 ? -1 : 0);
+    x.fillStyle = pal.b || '#e87824';
+    x.fillRect(dir < 0 ? W - fx : fx, H - 1, 1, 1);
     cache.set(key, c); return c;
   }
   const S = () => GAME.S;
@@ -113,7 +122,7 @@ const DUCKS = (() => {
       if (drawnDucks.has(d.id)) return;
       drawnDucks.add(d.id);
       if (isDark && i === 0) return; // leader duck + halo are rendered once on top in renderGlow()
-      const step = Math.floor(t * 2.6 + i * 0.5) % 2, hopping = hop && hop.id === d.id, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, isDark);
+      const step = Math.floor(t * 4.8 + i * 0.7) % 4, hopping = hop && hop.id === d.id, peck = !hopping && Math.sin(t * 1.3 + i * 2.1) > 0.95 ? 1 : 0, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : ((step === 1 || step === 3) ? 1 : 0) - peck, cv = sprite(d.kind, step, p.dir, isDark);
       if (d.x < -d.w || d.x > RW + d.w) return;
       const wadd = hopping ? (hop.k < 0.2 || hop.k > 0.8 ? 1.12 : 0.90) : (1 + Math.sin(t * 5.2 + i * 0.8) * 0.045);
       const bobRot = hopping ? 0 : Math.sin(t * 3.1 + i * 1.2) * 0.035;
@@ -135,7 +144,7 @@ const DUCKS = (() => {
     const p = st(); if (HOME.room !== p.room) return;
     const d = pos()[0];
     if (!d || d.x < -d.w || d.x > RW + d.w) return;
-    const step = Math.floor(t * 2.6) % 2, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : step, cv = sprite(d.kind, step, p.dir, true);
+    const step = Math.floor(t * 4.8) % 4, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : ((step === 1 || step === 3) ? 1 : 0), cv = sprite(d.kind, step, p.dir, true);
     const cx = Math.round(d.x), cy = d.y - Math.round(cv.height / 2) + 1 - up, pulse = 0.85 + 0.15 * Math.sin(t * 2.4);
     c.save(); c.globalCompositeOperation = 'lighter';
     c.globalAlpha = 0.075 * pulse; P.circ(cx, cy, 14, '#cce0ff');
