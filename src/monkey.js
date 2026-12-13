@@ -362,8 +362,11 @@ const MONKEY = (() => {
     if (legs === 'tuck') { lAnk = [-ankX - 2, -13]; rAnk = [ankX + 2, -13]; }
     else if (legs === 'spread') { lAnk = [-ankX - 5, -7]; rAnk = [ankX + 5, -7]; }
     else if (legs === 'kick') { lAnk = [-ankX - 1, -6]; rAnk = [ankX + 3, -12]; }
-    else if (legs === 'walkL') { lAnk = [-ankX + 1, -10]; } // walking: one foot lifted a little under the body
-    else if (legs === 'walkR') { rAnk = [ankX - 1, -10]; }
+    else if (legs === 'walkL') { lAnk = [-ankX - 2.5, -14.5]; rAnk = [ankX + 2.0, -4.5]; }
+    else if (legs === 'walkR') { lAnk = [-ankX - 2.0, -4.5]; rAnk = [ankX + 2.5, -14.5]; }
+    else if (legs === 'walkPass') { lAnk = [-ankX * 0.65, -7.5]; rAnk = [ankX * 0.65, -7.5]; }
+    else if (legs === 'sneakL') { lAnk = [-ankX - 2.0, -16.0]; rAnk = [ankX + 1.5, -9.5]; }
+    else if (legs === 'sneakR') { lAnk = [-ankX - 1.5, -9.5]; rAnk = [ankX + 2.0, -16.0]; }
     else if (legs === 'hidden') { lAnk = null; }
     if (lAnk) {
       tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
@@ -450,7 +453,7 @@ const MONKEY = (() => {
         const legOk = k === K.LEG ? (bot.full || gt[i] < 0.6) : true;
         if (legOk) { gm[i] = M[bot.mat]; gslot[i] = SL.bottom; if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) gm[i] = M.white; }
       }
-      if (feet && k === K.FOOT) { gm[i] = (feet.sole && my > -2.2) ? M[feet.sole] : M[feet.mat]; gslot[i] = SL.feet; }
+      if (feet && k === K.FOOT) { const ay = lAnk ? (gside[i] < 0 ? lAnk[1] : rAnk[1]) : -6; gm[i] = (feet.sole && my > ay + 3.8) ? M[feet.sole] : M[feet.mat]; gslot[i] = SL.feet; }
     }
     shadePass(); edgePass(); outlinePass();
 

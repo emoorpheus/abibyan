@@ -483,7 +483,7 @@ const FRIENDS = (() => {
     const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
     const go = (r, x, y, flag) => () => { HOME.sneak(true); if (!HOME.travel(r, x, y, () => { if (heist) heist[flag] = true; })) return stop(); return 0.3; };
     const tgtRoom = isMosq ? 'bath' : 'balcony';
-    const tgtAt = isMosq ? [54, 252] : [102, 256];
+    const tgtAt = isMosq ? [54, 252] : [96, 286];
     const pickLoot = () => {
       if (!heist) return null;
       if (isMosq) {

@@ -397,15 +397,18 @@ const HALL = (() => {
     if (!rc) rc = document.createElement('canvas'); if (rc.width !== W || rc.height !== Hh) { rc.width = W; rc.height = Hh; rGrad = null; }
     const r = rc.getContext('2d'); r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.globalAlpha = 1; r.clearRect(0, 0, W, Hh); r.imageSmoothingEnabled = false;
     r.setTransform(-1, 0, 0, 1, W, 0); r.drawImage(e.cv, 0, 0); r.setTransform(1, 0, 0, 1, 0, 0);
-    // a soft glass tint (top-down gradient, fading out) instead of a flat grey wash — he stays clean, just a touch cooler
-    { if (!rGrad || rGradH !== Hh) { rGrad = r.createLinearGradient(0, 0, 0, Hh); rGrad.addColorStop(0, 'rgba(214,232,240,0.22)'); rGrad.addColorStop(0.55, 'rgba(214,232,240,0.08)'); rGrad.addColorStop(1, 'rgba(214,232,240,0)'); rGradH = Hh; }
+    // a soft cool-glass tint (top-down gradient) so the reflection sits naturally inside the glass
+    { if (!rGrad || rGradH !== Hh) { rGrad = r.createLinearGradient(0, 0, 0, Hh); rGrad.addColorStop(0, 'rgba(205,224,236,0.28)'); rGrad.addColorStop(0.55, 'rgba(195,216,230,0.12)'); rGrad.addColorStop(1, 'rgba(195,216,230,0.04)'); rGradH = Hh; }
       r.globalCompositeOperation = 'source-atop'; r.fillStyle = rGrad; r.fillRect(0, 0, W, Hh); r.globalCompositeOperation = 'source-over'; }
-    const cx = Math.round(gx + gw / 2 - 1 + Math.min(0, (me.x - 80) * 0.25)), fy = gy + gh - 3 + Math.round((me.jy || 0) * 0.6);
+    const cx = me.posing ? gx + Math.floor(gw / 2) : Math.round(gx + gw / 2 + (me.x - 51) * 0.92);
+    const fy = gy + gh - 3 + Math.round(((me.y || 246) - 246) * 0.32) + Math.round((me.jy || 0) * 0.78);
     ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip(); ctx.imageSmoothingEnabled = false;
-    const mx = MIRROR[0], my = MIRROR[1]; // the static glare streaks of the glass go UNDER him now, so they no longer cross his face
-    ctx.globalAlpha = 0.9 * me.k;
-    for (let k = 0; k < 12; k++) { P.p(mx + 5 + k, my + GL1 + k * 2, '#eef4f6'); P.p(mx + 6 + k, my + GL1 + k * 2, '#eef4f6'); P.p(mx + 11 + k, my + GL2 + k * 2, '#e4eef2'); }
-    ctx.globalAlpha = 0.95 * me.k; ctx.drawImage(rc, cx - (W - e.ox), fy - e.oy);
+    const mx = MIRROR[0], my = MIRROR[1];
+    ctx.globalAlpha = (me.posing ? 0.78 : 0.62) * me.k;
+    ctx.drawImage(rc, cx - (W - e.ox), fy - e.oy);
+    // soft translucent diagonal glass sheen OVER the reflection so he appears behind glass
+    ctx.globalAlpha = 0.24 * me.k;
+    for (let k = 0; k < 12; k++) { P.p(mx + 5 + k, my + GL1 + k * 2, '#f4faff'); P.p(mx + 6 + k, my + GL1 + k * 2, '#f4faff'); P.p(mx + 11 + k, my + GL2 + k * 2, '#f4faff'); }
     if (me.shine > 0 && me.shine < 1) { // a glint runs down the glass as he strikes a pose
       ctx.globalAlpha = 0.55 * Math.sin(Math.PI * me.shine); const y0 = gy + me.shine * (gh + 40) - 30;
       for (let y = 0; y < 22; y++) P.r(gx + Math.round(y * 0.9), Math.round(y0 + y), 3, 1, '#ffffff');

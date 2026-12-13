@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 96
+APP_VER = 97
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -196,11 +196,11 @@ assert '</script' not in ''.join(V1)
 css = strip_css((src / 'style.css').read_text())
 css = re.sub(r'(?<![\w.#-])(-?\d+(?:\.\d+)?)u(?![a-zA-Z])', lambda m: f'calc(var(--u)*{m.group(1)})', css)
 css += '\na.btn{text-decoration:none}\n'
-def ff(file, w):
+def ff(file, w, fam='Pixelify Sans', fmt='woff'):
     b = base64.b64encode((root / 'assets' / file).read_bytes()).decode()
-    return f"@font-face{{font-family:'Pixelify Sans';font-style:normal;font-weight:{w};font-display:block;src:url(data:font/woff2;base64,{b}) format('woff2')}}"
-# fixed static subsets built by tools/fixfont.py (Cyrillic glyph fixes)
-fonts = ff('pix400.woff2', 400) + ff('pix700.woff2', 700)
+    return f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:block;src:url(data:font/{fmt};base64,{b}) format('{fmt}')}}"
+# offline Cyrillic-fixed Pixelify Sans (400 + 700, fixed Е/Ё/е/Б/б/7/8 + clean digits)
+fonts = ff('pix400.woff', 400) + ff('pix700.woff', 700)
 html = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">

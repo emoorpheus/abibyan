@@ -137,9 +137,9 @@ function startServer() {
       };
     });
     assert(r.hud.t >= 62 && r.hud.t <= 68, 'HUD must sit near DI at 62..68px, got ' + r.hud.t);
-    assert(r.phone.w >= 43 && r.grow.w >= 43 && r.set.w >= 43, 'Buttons must be enlarged (>=43px), got ' + r.phone.w);
-    assert(r.phoneImg.w >= 30 && r.statImg.w >= 24, 'Icons inside buttons/stats must be enlarged (>=30px / >=24px)');
-    assert(r.stat.w >= 38 && r.lvl.w >= 36 && r.xp.w >= 44 && r.coins.h >= 32, 'Stats/lvl/xp/coins must be enlarged');
+    assert(r.phone.w >= 36 && r.grow.w >= 36 && r.set.w >= 36, 'Compact HUD buttons must stay comfortable (>=36px), got ' + r.phone.w);
+    assert(r.phoneImg.w >= 22 && r.statImg.w >= 18, 'Icons inside compact HUD buttons/stats must stay crisp (>=22px / >=18px)');
+    assert(r.stat.w >= 32 && r.lvl.w >= 30 && r.xp.w >= 40 && r.coins.h >= 28, 'Compact stats/lvl/xp/coins must stay readable');
     assert(r.di.r <= r.phone.l && r.phone.r <= r.shop.l && r.shop.r <= 398, 'Row 1 collision: ' + JSON.stringify(r));
     assert(r.wl.r <= r.wr.l && r.wr.r <= 398, 'Row 2 collision: ' + JSON.stringify(r));
     assert(r.topcap.borderB === '0px', '#topcap must NOT have harsh border-bottom');
