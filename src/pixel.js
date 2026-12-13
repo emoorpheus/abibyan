@@ -74,12 +74,24 @@ function Painter(ctx) {
   return P;
 }
 
-// ===== Character PNG Sprite Sheet & HD Portrait Loader (v93 Pipeline B) =====
+// ===== Full-HD Character PNG Sprite Sheet & Anatomy Mask Loader (v94 3x Hi-DPI) =====
 const CSPR = (() => {
   const RAW = /*CHAR_SPRITES*/{};
   const sheets = {}, portraits = {}, imgs = {}, cbs = [];
-  let pending = 0, settled = false, resReady = null;
+  let pending = 0, settled = false, resReady = null, abiMeta = null;
   const ready = new Promise((r) => { resReady = r; });
+  if (RAW._abiMeta) {
+    const m = RAW._abiMeta, zones = new Uint8Array(m.w * m.h);
+    const parts = (m.rle || '').split(',');
+    let off = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i]; if (!p) continue;
+      const c = p.indexOf(':');
+      const v = parseInt(p.slice(0, c), 10) | 0, cnt = parseInt(p.slice(c + 1), 10) | 0;
+      for (let k = 0; k < cnt && off < zones.length; k++) zones[off++] = v;
+    }
+    abiMeta = Object.assign({}, m, { zones });
+  }
   function doneAll() {
     if (settled) return;
     settled = true;
@@ -98,33 +110,24 @@ const CSPR = (() => {
       frames.push(c);
     }
     sheets[key] = { frames, w: fw, h: fh, n };
-  }
-  function buildPortrait(key, img, meta) {
-    const id = key.slice(2);
-    const w = img.naturalWidth || meta.w, h = img.naturalHeight || meta.h;
-    const sc = h <= 56 ? 3 : 2, pad = 4;
-    const c = PX.canvas((w + pad * 2) * sc, (h + pad * 2) * sc), x = c.getContext('2d');
-    x.imageSmoothingEnabled = false;
-    x.drawImage(img, pad * sc, pad * sc, w * sc, h * sc);
-    portraits[id] = { cv: c, img, w, h, url: c.toDataURL() };
+    // Build crisp HD portrait directly from frame 0 (1:1 identical art between room & Friend Card!)
+    const sc = fh <= 58 ? 3 : 2, pad = 4;
+    const pc = PX.canvas((fw + pad * 2) * sc, (fh + pad * 2) * sc), px = pc.getContext('2d');
+    px.imageSmoothingEnabled = false;
+    px.drawImage(frames[0], pad * sc, pad * sc, fw * sc, fh * sc);
+    portraits[key] = { cv: pc, img: frames[0], w: fw, h: fh, url: pc.toDataURL() };
   }
   if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
-    const keys = Object.keys(RAW);
+    const keys = Object.keys(RAW).filter((k) => k.charAt(0) !== '_');
     pending = keys.length;
     if (!pending) doneAll();
     else {
       for (const k of keys) {
         const meta = RAW[k], img = new Image();
         imgs[k] = img;
-        const fin = () => {
-          pending--;
-          if (pending <= 0) doneAll();
-        };
+        const fin = () => { pending--; if (pending <= 0) doneAll(); };
         img.onload = () => {
-          try {
-            if (k.indexOf('p_') === 0) buildPortrait(k, img, meta);
-            else buildSheet(k, img, meta);
-          } catch (e) { console.error('CSPR decode:', k, e); }
+          try { buildSheet(k, img, meta); } catch (e) { console.error('CSPR decode:', k, e); }
           fin();
         };
         img.onerror = fin;
@@ -143,6 +146,7 @@ const CSPR = (() => {
     },
     portrait(id) { return portraits[id] ? portraits[id].url : null; },
     portraitImg(id) { return portraits[id] ? portraits[id].img : null; },
+    abiMeta() { return abiMeta; },
     info(id) { return sheets[id] ? { w: sheets[id].w, h: sheets[id].h, n: sheets[id].n } : null; },
     isReady() { return settled; },
     onReady(fn) { if (typeof fn !== 'function') return; if (settled) { try { fn(); } catch (e) { } } else cbs.push(fn); },

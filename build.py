@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess, struct
-APP_VER = 93
+APP_VER = 94
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/', '/*CHAR_SPRITES*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -153,7 +153,7 @@ assert '/*PRIO_FX*/{}' in js
 js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
 js = js.replace('/*PRIO_FX*/{}', json.dumps(prio_fx, ensure_ascii=False), 1)
 print('priority voice: %d lines, %d fx embedded (zero-latency)' % (len(prio_lines), len(prio_fx)))
-# Round 93: Pipeline B studio pixel-art character sprite sheets + HD portraits (inlined base64 PNGs -> 0 CORS taint on file://, 0 SW race)
+# Round 94: Full-HD Pipeline B studio pixel-art sprite sheets (rendered at 3x Hi-DPI on #hd) + Abibyan anatomy zone mask
 _spr_dir = root / 'assets' / 'sprites'
 _spr_frames = {'monty': 6, 'pusya': 6, 'abibyan': 4, 'mosq': 5, 'zhuk': 4}
 _cspr = {}
@@ -162,9 +162,12 @@ if _spr_dir.is_dir():
         raw = f.read_bytes()
         w, h = struct.unpack('>II', raw[16:24])
         _cspr[f.stem] = {'src': 'data:image/png;base64,' + base64.b64encode(raw).decode(), 'w': w, 'h': h, 'n': _spr_frames.get(f.stem, 1)}
+    _ameta = _spr_dir / 'abibyan_meta.json'
+    if _ameta.is_file():
+        _cspr['_abiMeta'] = json.loads(_ameta.read_text())
 assert '/*CHAR_SPRITES*/{}' in js
 js = js.replace('/*CHAR_SPRITES*/{}', json.dumps(_cspr, ensure_ascii=False), 1)
-print('character sprites: %d optimized PNGs embedded (%.1f KB raw)' % (len(_cspr), sum((root / 'assets' / 'sprites' / (k + '.png')).stat().st_size for k in _cspr) / 1024))
+print('character sprites (HD): %d PNG sheets embedded (%.1f KB raw)' % (sum(1 for k in _cspr if not k.startswith('_')), sum((_spr_dir / (k + '.png')).stat().st_size for k in _cspr if not k.startswith('_')) / 1024))
 # Round 22: pictures for «24 секрета» — assets/secrets/<n>.jpg|png|webp go into the game as data: URLs (keep each under ~200 KB)
 _sec = root / 'assets' / 'secrets'; _img = {}
 if _sec.is_dir():
@@ -223,7 +226,7 @@ html = f'''<!doctype html>
 <title>Мой Абибян — плюшевый тамагочи</title>
 <style>{fonts}
 {css}</style></head>
-<body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
+<body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><canvas id="hd" width="540" height="960"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
   <div style="max-width:340px;background:#2d1f35;border:2px solid #e8cba5;border-radius:12px;padding:18px 16px">
     <div style="font-size:18px;font-weight:700;margin-bottom:8px">Не удалось запустить игру</div>

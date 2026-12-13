@@ -264,8 +264,17 @@ const UI = (() => {
   function outfitThumb(wear) {
     const cl = {};
     for (const sl in DATA.SLOTS) if (wear && wear[sl] && S().ownedC && S().ownedC[wear[sl]]) cl[sl] = wear[sl];
-    const key = 'of_' + Object.entries(cl).sort().map(([k, v]) => k + '=' + v).join('|');
+    const key = 'of94_' + Object.entries(cl).sort().map(([k, v]) => k + '=' + v).join('|');
     const hit = thumbGet(key); if (hit) return hit;
+    const hs = MONKEY.hdSprite ? MONKEY.hdSprite({ cloth: cl, eyes: { mode: 'open' }, mouth: 'smile' }) : null;
+    if (hs) {
+      const c = PX.canvas(96, 112), x = c.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      const sc = Math.min(86 / hs.w, 102 / hs.h);
+      const dw = Math.round(hs.w * sc), dh = Math.round(hs.h * sc);
+      x.drawImage(hs.cv, 0, 0, hs.w, hs.h, Math.round((96 - dw) / 2), Math.round(108 - dh), dw, dh);
+      return thumbSet(key, c.toDataURL());
+    }
     const sp = MONKEY.compose({ s: 0.72, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 });
     const c = PX.canvas(48, 56);
     c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 24), Math.round(sp.oy - 48), 48, 56, 0, 0, 48, 56);
@@ -527,7 +536,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.55;margin:${U(2)} 0 ${U(1)}">Версия 93 · Новые персонажи и интерфейс</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.55;margin:${U(2)} 0 ${U(1)}">Версия 94 · Hi-DPI графика, персонажи и новый интерфейс</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');

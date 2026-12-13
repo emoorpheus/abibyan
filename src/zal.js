@@ -9,7 +9,7 @@ const ZAL = (() => {
   const FLOOR = R.FLOOR, GROUND = R.GROUND, RW = R.RW, hash = PX.hash, bay = PX.bayer, fur = R.fur, curve = (p, n, rf) => ART.curve(p, n, rf);
   // ---- layout (canvas px) — art, hotspots and tests all read these ----
   const CEIL = 27, PANEL = 126, GLASS = [86, 62, 28, 62], FIRE = [128, 176], FBOX = [141, 197, 26, 25], CH = [78, 25];
-  const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236], DREAM = [15, 44];
+  const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 216], DREAM = [15, 44];
   const TV = {
     // all 5 real models hang on the wall on a dark-steel bracket above the fireplace mantel (commode stays 100% free)
     hiper: { at: [136, 113], w: 36, sh: 19, wall: 1, label: [['HIPER', '#eceef2']] },

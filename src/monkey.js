@@ -895,5 +895,393 @@ const MONKEY = (() => {
     const cv = PX.canvas(W, H); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H), 0, 0);
     return cv;
   }
-  return { compose, sprite, POSES, CLOTHES, K, M };
+  // ========== v94 FULL-HD PIPELINE B ABIBYAN + ALL ~55 CLOTHES AT 72x104 HD RESOLUTION ==========
+  // Zero fallback to ugly low-res sprites when clothed: garments recolor & detail the real 72x104 Pipeline B anatomy mask!
+  const hdCache = new Map(), HD_MAX = 96;
+  const hdCompCache = new Map(), HDC_MAX = 48;
+  const HD_PX = 14, HD_PY = 26, HD_W = 100, HD_H = 132;
+  const rgbOf = (u32) => [u32 & 255, (u32 >> 8) & 255, (u32 >> 16) & 255];
+
+  function drawHDNeckBack(P, cl, cx, ny, wy) {
+    if (cl.neck !== 'cape') return;
+    const cIn = '#7e1a2c', cOut = '#3d0b14', cEd = '#c8283a';
+    for (let y = ny; y <= wy + 18; y++) {
+      const k = (y - ny) / Math.max(1, wy + 18 - ny);
+      const hw = Math.round(16 + k * 9);
+      P.r(cx - hw - 1, y, (hw + 1) * 2, 1, cOut);
+      P.r(cx - hw, y, hw * 2, 1, cIn);
+      P.r(cx - hw, y, 2, 1, cEd); P.r(cx + hw - 2, y, 2, 1, cEd);
+    }
+    P.r(cx - 25, wy + 18, 50, 2, cOut);
+  }
+
+  function drawHDNeckFront(P, cl, top, cx, ny, wy) {
+    const n = cl.neck;
+    if (n === 'cape') {
+      P.r(cx - 17, ny - 2, 34, 6, '#461018'); P.r(cx - 16, ny - 1, 32, 4, '#c8283a');
+      P.r(cx - 14, ny - 1, 28, 1, '#ea5466');
+      P.r(cx - 3, ny - 1, 6, 6, '#6e4a0c'); P.r(cx - 2, ny, 4, 4, '#f4c842'); P.p(cx - 1, ny, '#fff6be');
+    }
+    if (n === 'scarf') {
+      P.r(cx - 16, ny - 3, 32, 8, '#5a1618'); P.r(cx - 15, ny - 2, 30, 6, '#d8453f');
+      P.r(cx - 14, ny - 2, 28, 2, '#f06e66'); P.r(cx - 14, ny + 2, 28, 1, '#a62a28');
+      P.r(cx + 6, ny + 4, 8, 15, '#5a1618'); P.r(cx + 7, ny + 4, 6, 14, '#d8453f');
+      P.r(cx + 8, ny + 5, 2, 12, '#f06e66');
+      for (let x = cx + 7; x <= cx + 12; x += 2) P.r(x, ny + 18, 1, 2, '#d8453f');
+    }
+    if (n === 'bib') {
+      P.ell(cx, ny + 9, 13, 10, '#3a5d8a'); P.ell(cx, ny + 9, 12, 9, '#a6cdf2');
+      P.ell(cx, ny + 8, 9.5, 7, '#f8f6f0');
+      P.r(cx - 13, ny - 3, 26, 4, '#a6cdf2');
+    }
+    if (n === 'tie') {
+      P.r(cx - 4, ny - 1, 8, 5, '#5a1618'); P.r(cx - 3, ny, 6, 3, '#d8453f');
+      for (let y = 0; y < 18; y++) {
+        const hw = y < 14 ? Math.round(2 + (y / 14) * 2.4) : Math.max(1, 18 - y);
+        P.r(cx - hw - 1, ny + 4 + y, (hw + 1) * 2, 1, '#5a1618');
+        for (let x = cx - hw; x < cx + hw; x++) P.p(x, ny + 4 + y, ((x + y) % 5 === 0) ? '#2f4a8a' : '#d8453f');
+      }
+    }
+    if (n === 'bowtie' || (top && top.tux && !n)) {
+      const col = n === 'bowtie' ? '#d8453f' : '#26222c', hi = n === 'bowtie' ? '#f27870' : '#464050', dk = '#1c1214';
+      for (let a = -8; a <= 8; a++) {
+        const hh = Math.max(1, Math.round(Math.abs(a) * 0.45) + 1);
+        P.r(cx + a, ny + 1 - hh - 1, 1, hh * 2 + 2, dk);
+        P.r(cx + a, ny + 1 - hh, 1, hh * 2, Math.abs(a) < 2 ? dk : (a < 0 ? hi : col));
+      }
+      P.r(cx - 1, ny, 3, 3, hi);
+    }
+    if (n === 'chain' || n === 'diamond_chain') {
+      const isD = n === 'diamond_chain';
+      for (let x = -12; x <= 12; x++) {
+        const yy = Math.round(ny + 1 + 0.04 * x * x);
+        P.r(cx + x, yy, 2, 2, isD ? ((x & 1) ? '#ffffff' : '#9ec2e6') : ((x & 1) ? '#ffe27a' : '#c98f12'));
+        P.p(cx + x, yy + 2, isD ? '#4a6480' : '#7a4e08');
+      }
+      if (isD) {
+        P.r(cx - 4, ny + 6, 8, 6, '#3b5878'); P.r(cx - 3, ny + 7, 6, 4, '#00e6ff'); P.r(cx - 1, ny + 7, 3, 2, '#ffffff');
+      } else {
+        P.r(cx - 3, ny + 6, 6, 6, '#6e4406'); P.r(cx - 2, ny + 7, 4, 4, '#ffe27a'); P.p(cx - 1, ny + 7, '#ffffff');
+      }
+    }
+    if (n === 'medal') {
+      P.r(cx - 5, ny, 5, 7, '#3b6fd8'); P.r(cx, ny, 5, 7, '#d8453f');
+      P.circ(cx, ny + 10, 5, '#6e480a'); P.circ(cx, ny + 10, 4, '#f0c43a'); P.r(cx - 2, ny + 8, 2, 2, '#fff5b8');
+    }
+  }
+
+  function drawHDGlasses(P, g, lx, rx, ey, cx) {
+    if (!g) return;
+    if (g === 'round') {
+      for (const gx of [lx, rx]) {
+        P.circ(gx, ey, 6, '#6e4a12'); P.circ(gx, ey, 5.2, '#e2b03a'); P.circ(gx, ey, 4, 'rgba(255,255,255,0)');
+        // crisp circular rim (clear center so shiny eyes shine right through!)
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d >= 4.2 && d <= 5.8) P.p(gx + dx, ey + dy, d > 5.1 ? '#5e3c0e' : '#e8ba42');
+        }
+        P.r(gx - 3, ey - 3, 2, 1, '#ffffff');
+      }
+      P.r(lx + 5, ey - 1, rx - lx - 10, 2, '#c89626');
+    } else if (g === 'sun' || g === 'pixel') {
+      const lh = g === 'pixel' ? 3 : 4;
+      for (const gx of [lx, rx]) {
+        P.r(gx - 6, ey - lh - 1, 13, lh * 2 + 2, '#141018');
+        P.r(gx - 5, ey - lh, 11, lh * 2, '#241e2e');
+        P.r(gx - 4, ey - lh + 1, 4, 2, g === 'pixel' ? '#ffffff' : '#585068');
+        if (g === 'sun') P.r(gx - 3, ey - 1, 2, 1, '#ffffff');
+      }
+      P.r(lx + 6, ey - lh, rx - lx - 12, 2, '#141018');
+      P.r(lx - 10, ey - lh, 5, 2, '#141018'); P.r(rx + 6, ey - lh, 5, 2, '#141018');
+    } else if (g === 'aviator') {
+      for (const gx of [lx, rx]) {
+        P.ell(gx, ey + 1, 6.5, 5.5, '#d8a62a'); P.ell(gx, ey + 1, 5.4, 4.4, '#1c2b3a');
+        P.r(gx - 3, ey - 2, 3, 2, '#4a6a82'); P.p(gx - 3, ey - 2, '#ffffff');
+      }
+      P.r(lx + 5, ey - 3, rx - lx - 10, 1, '#e8b830'); P.r(lx + 5, ey - 1, rx - lx - 10, 1, '#e8b830');
+    } else if (g === 'monocle') {
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d >= 4.2 && d <= 5.8) P.p(rx + dx, ey + dy, d > 5.1 ? '#6e480a' : '#f0c43a');
+      }
+      P.p(rx - 3, ey - 3, '#ffffff');
+      for (let i = 0; i < 12; i++) P.p(rx + 5 + Math.round(Math.sin(i * 0.4)), ey + 3 + i, '#d8a62a');
+    } else if (g === 'cyber_visor') {
+      P.r(lx - 8, ey - 5, rx - lx + 17, 10, '#14101c');
+      P.r(lx - 7, ey - 4, rx - lx + 15, 8, '#00c8e8');
+      P.r(lx - 6, ey - 3, rx - lx + 13, 2, '#b8ffff');
+      P.r(lx - 6, ey + 2, rx - lx + 13, 2, '#007898');
+    }
+  }
+
+  function drawHDHat(P, hat, cx, topY, hL, hR) {
+    if (!hat) return;
+    const hw = Math.round((hR - hL) / 2); // ~27 HD px
+    const y0 = topY + 7; // snugly seated on top of fluffy crown!
+    if (hat === 'cap') {
+      P.ell(cx, y0 + 2, 19, 10, '#5a1618'); P.ell(cx, y0 + 2, 18, 9, '#d8453f'); P.ell(cx - 2, y0 - 1, 12, 4, '#f06e66');
+      P.r(cx - 22, y0 + 5, 44, 5, '#5a1618'); P.r(cx - 21, y0 + 6, 42, 3, '#b82e2a'); P.r(cx - 19, y0 + 6, 38, 1, '#e85a54');
+      P.r(cx - 3, y0 - 8, 6, 3, '#ffe26a');
+    } else if (hat === 'headband') {
+      P.r(cx - 20, y0 + 5, 40, 5, '#5a1618'); P.r(cx - 19, y0 + 6, 38, 3, '#d8453f'); P.r(cx - 18, y0 + 6, 36, 1, '#f47a72');
+      P.r(cx + 19, y0 + 7, 5, 8, '#d8453f'); P.r(cx + 22, y0 + 9, 4, 7, '#a82c28');
+    } else if (hat === 'ushanka') {
+      P.ell(cx, y0 + 2, 21, 11, '#3a2214'); P.ell(cx, y0 + 2, 20, 10, '#7a5236');
+      P.r(cx - 21, y0 + 4, 42, 8, '#5a4430'); P.r(cx - 20, y0 + 5, 40, 6, '#e2d2b4');
+      P.r(cx - 25, y0 + 7, 8, 17, '#5a4430'); P.r(cx - 24, y0 + 8, 6, 15, '#e2d2b4');
+      P.r(cx + 17, y0 + 7, 8, 17, '#5a4430'); P.r(cx + 18, y0 + 8, 6, 15, '#e2d2b4');
+      P.r(cx - 3, y0 + 6, 6, 4, '#d8453f');
+    } else if (hat === 'crown') {
+      const gy = y0 + 5;
+      P.r(cx - 14, gy - 4, 28, 8, '#6e4608'); P.r(cx - 13, gy - 3, 26, 6, '#f0c43a');
+      for (const [px, ph] of [[-12, 11], [-4, 14], [4, 14], [12, 11]]) {
+        P.r(cx + px - 2, gy - ph - 1, 5, ph, '#6e4608'); P.r(cx + px - 1, gy - ph, 3, ph - 1, '#ffe26a');
+      }
+      P.r(cx - 2, gy - 1, 4, 3, '#e24040'); P.r(cx - 10, gy, 3, 2, '#40a8f0'); P.r(cx + 7, gy, 3, 2, '#58c850');
+    } else if (hat === 'panama') {
+      P.ell(cx, y0 + 1, 18, 9, '#6e5c36'); P.ell(cx, y0 + 1, 17, 8, '#e2d09c');
+      P.r(cx - 17, y0 + 3, 34, 3, '#2f4a8a');
+      P.ell(cx, y0 + 7, 26, 4.5, '#6e5c36'); P.ell(cx, y0 + 7, 25, 3.5, '#ebd9a8');
+    } else if (hat === 'bonnet') {
+      P.ell(cx, y0 + 4, 22, 13, '#3c628c'); P.ell(cx, y0 + 4, 21, 12, '#a6cdf2');
+      P.r(cx - 20, y0 + 7, 40, 4, '#ffffff');
+    } else if (hat === 'headphones') {
+      for (let a = -90; a <= 90; a += 6) {
+        const rad = a * Math.PI / 180;
+        const hx = Math.round(cx + Math.sin(rad) * 23), hy = Math.round(y0 + 16 - Math.cos(rad) * 22);
+        P.r(hx - 2, hy - 2, 4, 4, '#24202a'); P.p(hx - 1, hy - 1, '#585266');
+      }
+      P.r(cx - 27, y0 + 12, 7, 13, '#24202a'); P.r(cx - 26, y0 + 13, 5, 11, '#d8453f');
+      P.r(cx + 20, y0 + 12, 7, 13, '#24202a'); P.r(cx + 21, y0 + 13, 5, 11, '#d8453f');
+    } else if (hat === 'fedora' || hat === 'cowboy') {
+      const col = hat === 'cowboy' ? '#b87a42' : '#6b5847', dk = '#36261a', brW = hat === 'cowboy' ? 29 : 25;
+      P.r(cx - 15, y0 - 8, 30, 14, dk); P.r(cx - 14, y0 - 7, 28, 12, col);
+      P.r(cx - 14, y0 + 1, 28, 3, hat === 'cowboy' ? '#5a2e14' : '#1e1a24');
+      P.ell(cx, y0 + 6, brW, 4.5, dk); P.ell(cx, y0 + 6, brW - 1, 3.5, col);
+    } else if (hat === 'tophat') {
+      P.r(cx - 13, y0 - 17, 26, 23, '#141018'); P.r(cx - 12, y0 - 16, 24, 21, '#2f2b38');
+      P.r(cx - 9, y0 - 15, 4, 17, '#4c4658'); P.r(cx - 12, y0 + 1, 24, 3, '#c83430');
+      P.ell(cx, y0 + 6, 22, 4, '#141018'); P.ell(cx, y0 + 6, 21, 3, '#2f2b38');
+    } else if (hat === 'propeller') {
+      P.ell(cx, y0 + 2, 19, 10, '#5a3c12'); P.ell(cx, y0 + 2, 18, 9, '#f0c43a');
+      P.r(cx - 14, y0 - 4, 14, 9, '#4f9be0'); P.r(cx, y0 - 4, 14, 9, '#e25850');
+      P.r(cx - 1, y0 - 11, 3, 5, '#484852'); P.r(cx - 11, y0 - 12, 23, 3, '#d8453f'); P.r(cx - 2, y0 - 12, 5, 3, '#ffe26a');
+    } else if (hat === 'party_hat' || hat === 'bday_hat') {
+      const col = hat === 'bday_hat' ? '#e87aa4' : '#4f9be0';
+      for (let i = 0; i < 20; i++) {
+        const w2 = Math.max(1, Math.round(1 + i * 0.72));
+        P.r(cx - w2 - 1, y0 - 13 + i, (w2 + 1) * 2, 1, '#3a2234');
+        P.r(cx - w2, y0 - 13 + i, w2 * 2, 1, (i % 5 === 0) ? '#ffe26a' : col);
+      }
+      P.circ(cx, y0 - 15, 3.5, '#fff6e2');
+    } else if (hat === 'beret') {
+      P.ell(cx + 2, y0 + 1, 22, 8, '#4a1828'); P.ell(cx + 2, y0 + 1, 21, 7, '#a83452'); P.ell(cx - 2, y0 - 1, 14, 3.5, '#ce5272');
+      P.r(cx + 1, y0 - 9, 3, 4, '#4a1828');
+    } else if (hat === 'sombrero') {
+      P.ell(cx, y0 - 3, 14, 11, '#6e5224'); P.ell(cx, y0 - 3, 13, 10, '#e6cb82');
+      P.ell(cx, y0 + 6, 30, 5, '#6e5224'); P.ell(cx, y0 + 6, 29, 4, '#e6cb82');
+      P.r(cx - 26, y0 + 6, 52, 2, '#d8453f');
+    } else if (hat === 'viking') {
+      P.ell(cx, y0 + 2, 20, 10, '#2a303c'); P.ell(cx, y0 + 2, 19, 9, '#7c8696');
+      P.r(cx - 19, y0 + 5, 38, 3, '#e8b830');
+      for (const sd of [-1, 1]) {
+        P.r(cx + sd * 18 - 3, y0 - 3, 6, 7, '#5a4e3c'); P.r(cx + sd * 18 - 2, y0 - 2, 4, 5, '#f6f0e2');
+        P.r(cx + sd * 21 - 2, y0 - 10, 5, 8, '#5a4e3c'); P.r(cx + sd * 21 - 1, y0 - 9, 3, 6, '#ffffff');
+      }
+    } else if (hat === 'halo') {
+      P.ell(cx, y0 - 13, 16, 4.5, '#a87612'); P.ell(cx, y0 - 13, 15, 3.5, '#ffe878'); P.ell(cx, y0 - 13, 11, 2, 'rgba(0,0,0,0)');
+      for (let a = 0; a < 36; a++) { const r = a * Math.PI / 18; P.r(Math.round(cx + Math.cos(r) * 14), Math.round(y0 - 13 + Math.sin(r) * 3.5), 2, 2, a % 4 === 0 ? '#ffffff' : '#ffe25a'); }
+    } else if (hat === 'nightcap') {
+      P.ell(cx, y0 + 2, 20, 10, '#1c284a'); P.ell(cx, y0 + 2, 19, 9, '#324d8e');
+      P.r(cx + 6, y0 - 8, 16, 9, '#324d8e'); P.r(cx + 18, y0 - 4, 9, 8, '#324d8e');
+      P.circ(cx + 26, y0 + 3, 4.5, '#f4efe4');
+      P.r(cx - 20, y0 + 5, 40, 4, '#f4efe4');
+    }
+  }
+
+  function hdSprite(p) {
+    if (typeof CSPR === 'undefined') return null;
+    const meta = CSPR.abiMeta();
+    if (!meta || !meta.zones) return null;
+    const cl = p.cloth || {}, eMode = (p.eyes && p.eyes.mode) || 'open', mouth = p.mouth || 'smile';
+    const fi = eMode === 'closed' || eMode === 'sleep' ? 2 : (eMode === 'happy' || p.blush) ? 3 : ((p.bob || 0) > 0 ? 1 : 0);
+    const fr = CSPR.frame('abibyan', fi);
+    if (!fr) return null;
+    const legs = p.legs || 'stand', noTail = p.tail === -1 ? 1 : 0, dirtQ = p.dirt > 0.05 ? Math.min(3, Math.ceil(p.dirt * 3)) : 0;
+    const k = `${fi}|${cl.hat||''}.${cl.glasses||''}.${cl.top||''}.${cl.bottom||''}.${cl.neck||''}.${cl.feet||''}|${mouth}|${p.open?1:0}|${eMode}|${legs}|${noTail}|${dirtQ}|${p.tear?1:0}|${p.sweat?1:0}`;
+    let hit = hdCache.get(k);
+    if (hit) { hdCache.delete(k); hdCache.set(k, hit); return hit; }
+
+    const c = PX.canvas(HD_W, HD_H), ctx = c.getContext('2d'), P = Painter(ctx);
+    const cx = HD_PX + meta.cx, ny = HD_PY + meta.neckY, wy = HD_PY + meta.waistY;
+    // 1. Back layer (cape)
+    if (legs !== 'hidden') drawHDNeckBack(P, cl, cx, ny, wy);
+    // 2. Copy base 72x104 HD Pipeline B frame and pixel-recolor clothed body zones cleanly!
+    const top = CLOTHES[cl.top], bot = CLOTHES[cl.bottom], feet = CLOTHES[cl.feet];
+    const tmp = PX.canvas(meta.w, meta.h), tx = tmp.getContext('2d');
+    tx.drawImage(fr.cv, 0, 0);
+    const imgD = tx.getImageData(0, 0, meta.w, meta.h), d = imgD.data, Z = meta.zones;
+    const slY = top ? Math.round(meta.armY0 + (meta.armY1 - meta.armY0) * (top.sl || 0)) : 0;
+    const applyMat = (idx, matId, forceCol) => {
+      if (forceCol) { d[idx] = forceCol[0]; d[idx + 1] = forceCol[1]; d[idx + 2] = forceCol[2]; return; }
+      const lum = (d[idx] * 0.3 + d[idx + 1] * 0.59 + d[idx + 2] * 0.11) / 255;
+      const ramp = mats[matId].ramp;
+      const q = lum < 0.30 ? 0 : Math.max(1, Math.min(5, Math.round((lum - 0.36) / 0.11)));
+      const rgb = rgbOf(ramp[q]);
+      d[idx] = rgb[0]; d[idx + 1] = rgb[1]; d[idx + 2] = rgb[2];
+    };
+    if (top || bot || feet || legs === 'hidden' || noTail) {
+      for (let y = 0; y < meta.h; y++) {
+        for (let x = 0; x < meta.w; x++) {
+          const pi = y * meta.w + x, idx = pi * 4;
+          if (d[idx + 3] === 0) continue;
+          const z = Z[pi];
+          if ((legs === 'hidden' && (z === 5 || z === 6 || z === 7)) || (noTail && z === 8)) {
+            d[idx + 3] = 0; continue;
+          }
+          if (top && (z === 2 || ((z === 3 || z === 4) && top.sl > 0 && y <= slY))) {
+            let ok = true;
+            if (top.tank && z === 2 && y < meta.neckY + 9 && Math.abs(x - meta.cx) < 7) ok = false;
+            if (ok) {
+              let mm = M[top.mat];
+              if (top.stripes && (Math.floor((y - meta.neckY) / 3) & 1)) mm = M[top.stripes];
+              if (top.tux && z === 2 && Math.abs(x - meta.cx) < Math.max(2, Math.round((meta.waistY - y) * 0.28)) && y < meta.neckY + 21) mm = M.white;
+              if (top.open && z === 2 && Math.abs(x - meta.cx) < 4) mm = M.white;
+              const isHem = (z === 2 && y === meta.waistY - 1) || ((z === 3 || z === 4) && y === slY) || (y === meta.neckY);
+              if (isHem) applyMat(idx, mm, rgbOf(mats[mm].ramp[0]));
+              else applyMat(idx, mm);
+            }
+          }
+          if (bot && (z === 5 || (bot.full && z === 6))) {
+            let mm = M[bot.mat];
+            if (bot.lampas && ((x > 0 && Z[pi - 1] === 0) || (x + 1 < meta.w && Z[pi + 1] === 0) || (x > 1 && Z[pi - 2] === 0) || (x + 2 < meta.w && Z[pi + 2] === 0))) mm = M.white;
+            const isHem = (!bot.full && y === 85) || (bot.full && y === meta.footY - 1);
+            if (isHem) applyMat(idx, mm, rgbOf(mats[mm].ramp[0]));
+            else applyMat(idx, mm);
+          }
+          if (feet && z === 7) {
+            let mm = (feet.sole && y >= meta.h - 4) ? M[feet.sole] : M[feet.mat];
+            if (feet.toe && y >= meta.h - 6 && y < meta.h - 3 && Math.abs(x - meta.cx) > 8 && Math.abs(x - meta.cx) < 17) mm = M.white;
+            applyMat(idx, mm);
+          }
+        }
+      }
+      tx.putImageData(imgD, 0, 0);
+    }
+    // Walk leg bounce: lift left or right lower leg+foot by 3 HD px smoothly!
+    if (legs === 'walkL' || legs === 'walkR') {
+      const liftL = legs === 'walkL';
+      ctx.drawImage(tmp, 0, 0, meta.w, meta.waistY + 6, HD_PX, HD_PY, meta.w, meta.waistY + 6);
+      const ySplit = meta.waistY + 6, remH = meta.h - ySplit;
+      ctx.drawImage(tmp, 0, ySplit, meta.cx, remH, HD_PX, HD_PY + ySplit - (liftL ? 3 : 0), meta.cx, remH);
+      ctx.drawImage(tmp, meta.cx, ySplit, meta.w - meta.cx, remH, HD_PX + meta.cx, HD_PY + ySplit - (liftL ? 0 : 3), meta.w - meta.cx, remH);
+    } else {
+      ctx.drawImage(tmp, HD_PX, HD_PY);
+    }
+
+    // 3. HD Garment Details (hoodie pocket/strings, banana print, hawaii flowers, tux buttons, kimono obi, royal ermine, leather zip, cyber stripes)
+    if (top) {
+      if (top.print === 'banana') {
+        const bx = cx - 5, by = ny + 10;
+        [[0,1],[1,2],[2,2],[3,2],[4,2],[5,1],[6,0],[1,1],[4,1]].forEach(([a,b]) => P.r(bx + a*2, by + b*2, 2, 2, a === 6 ? '#6b4a1f' : b === 2 ? '#e0a91a' : '#ffe14d'));
+      }
+      if (top.pocket) {
+        P.r(cx - 10, wy - 10, 20, 8, '#264d24'); P.r(cx - 9, wy - 9, 18, 6, mats[M[top.mat]].hx[2]);
+        P.r(cx - 4, ny + 2, 2, 8, '#f4f0e4'); P.r(cx + 3, ny + 2, 2, 8, '#f4f0e4');
+      }
+      if (top.foncor) { P.r(cx - 5, ny + 11, 10, 3, '#ffffff'); P.r(cx - 4, ny + 14, 8, 2, '#3fb6ff'); }
+      if (top.flowers) {
+        for (const [fx, fy, col] of [[-8,8,'#ff8fb1'],[7,11,'#ffe14d'],[-5,20,'#ffe14d'],[6,22,'#ff8fb1'],[0,14,'#ff8fb1']]) {
+          P.r(cx+fx-1, ny+fy, 3, 1, col); P.r(cx+fx, ny+fy-1, 1, 3, col); P.p(cx+fx, ny+fy, '#ffffff');
+        }
+      }
+      if (top.tux) { P.r(cx - 1, ny + 11, 2, 2, '#18141c'); P.r(cx - 1, ny + 17, 2, 2, '#18141c'); }
+      if (top.open) { for (let y = ny + 2; y < wy - 1; y += 2) { P.p(cx - 4, y, '#d8dce4'); P.p(cx + 4, y, '#d8dce4'); } }
+      if (top.cyber) { for (let y = ny + 2; y < wy - 1; y += 3) { P.r(cx - 7, y, 2, 2, '#00f0ff'); P.r(cx + 6, y, 2, 2, '#00f0ff'); } }
+      if (top.kimono) {
+        for (let i = 0; i < 24; i++) P.r(cx - 6 + Math.round(i * 0.35), ny + i, 2, 2, '#f0c43a');
+        P.r(cx - 14, wy - 7, 28, 6, '#1a1620'); P.r(cx - 13, wy - 5, 26, 2, '#342c3c');
+      }
+      if (top.robe) {
+        P.r(cx - 15, ny - 1, 30, 8, '#f6f4ee');
+        for (let x = cx - 12; x <= cx + 12; x += 6) P.r(x, ny + 2, 2, 2, '#1c1822');
+        P.r(cx - 2, ny + 3, 4, 3, '#ffd23a');
+      }
+    }
+    // 4. Dynamic Face Expressions (open/talk/laugh/o mouth, dizzy X eyes, tear, sweat, dirt spots)
+    if (eMode === 'dizzy') {
+      for (const gx of [HD_PX + meta.eyeLX, HD_PX + meta.eyeRX]) {
+        P.r(gx - 3, HD_PY + meta.eyeY - 3, 7, 7, '#ead5ba');
+        for (let i = -2; i <= 2; i++) { P.r(gx + i, HD_PY + meta.eyeY + i, 2, 2, '#3c2314'); P.r(gx + i, HD_PY + meta.eyeY - i, 2, 2, '#3c2314'); }
+      }
+    }
+    if (mouth === 'open' || mouth === 'talk' || mouth === 'laugh' || mouth === 'o') {
+      const my = HD_PY + 37, mh = mouth === 'laugh' || p.open > 0.5 ? 6 : 4, mw = mouth === 'o' ? 4 : 6;
+      P.ell(cx, my, mw, mh * 0.6, '#441c1f');
+      if (mh >= 5) P.ell(cx, my + 1.5, mw * 0.65, 2, '#e07a8a');
+    }
+    if (p.tear) { P.r(HD_PX + meta.eyeLX - 2, HD_PY + meta.eyeY + 5, 2, 4, '#7cc6ff'); P.p(HD_PX + meta.eyeLX - 2, HD_PY + meta.eyeY + 5, '#ffffff'); }
+    if (p.sweat) { P.r(HD_PX + meta.headR - 6, HD_PY + 14, 3, 5, '#8fd3ff'); P.p(HD_PX + meta.headR - 6, HD_PY + 15, '#ffffff'); }
+    if (dirtQ > 0) {
+      for (const [dx, dy] of [[-12, 16], [10, 22], [-7, 56], [8, 62], [-9, 80]].slice(0, dirtQ + 2)) {
+        P.ell(cx + dx, HD_PY + dy, 3, 2, '#6d523c'); P.p(cx + dx - 1, HD_PY + dy, '#4a3626');
+      }
+    }
+    // 5. Neck Accessories, Glasses & Hats anchored pixel-perfect to HD Abibyan!
+    drawHDNeckFront(P, cl, top, cx, ny, wy);
+    drawHDGlasses(P, cl.glasses, HD_PX + meta.eyeLX, HD_PX + meta.eyeRX, HD_PY + meta.eyeY, cx);
+    drawHDHat(P, cl.hat, cx, HD_PY + meta.headTop, HD_PX + meta.headL, HD_PX + meta.headR);
+
+    hit = { cv: c, w: HD_W, h: HD_H, ox: cx, oy: HD_PY + meta.h - 1, bodyH: meta.h };
+    hdCache.set(k, hit);
+    while (hdCache.size > HD_MAX) hdCache.delete(hdCache.keys().next().value);
+    return hit;
+  }
+
+  // Draw crisp Hi-DPI Abibyan directly onto #hd (sc = 3 on 540x1173)! NEVER falls back to tiny low-res sprite!
+  function drawHD(hdCtx, xPx, yPx, p, sp, sc, opt) {
+    const o = opt || {};
+    const pose = p.pose || 'idle', f = p.f || 0;
+    const specialPose = p.back || f >= 0.48 || pose === 'guitar' || pose === 'liftHigh' || pose === 'liftLow';
+    let sx = o.sx || 1, sy = o.sy || 1, rot = o.rot || 0;
+    // Expressive micro-juice for active poses on Pipeline B HD Abibyan
+    if (!specialPose && sx === 1 && sy === 1 && !rot) {
+      if (pose === 'up' || pose === 'catch' || pose === 'balloon') { sx = 0.96; sy = 1.05; }
+      else if (pose === 'fall') { sx = 1.04; sy = 0.95; }
+      else if (pose === 'drumL') { sx = 1.05; sy = 0.95; rot = -0.06; }
+      else if (pose === 'drumR') { sx = 1.05; sy = 0.95; rot = 0.06; }
+      else if (pose === 'drumBoth') { sx = 1.07; sy = 0.93; }
+    }
+    hdCtx.save();
+    hdCtx.imageSmoothingEnabled = false;
+    hdCtx.translate(Math.round(xPx), Math.round(yPx));
+    if (rot) hdCtx.rotate(rot);
+    if (sx !== 1 || sy !== 1) hdCtx.scale(sx, sy);
+    if (!specialPose) {
+      const hs = hdSprite(p);
+      if (hs) {
+        const targetBodyH = Math.round(((sp ? sp.s : p.s) * 100) * sc);
+        const k = targetBodyH / hs.bodyH;
+        const dw = Math.round(hs.w * k), dh = Math.round(hs.h * k);
+        hdCtx.drawImage(hs.cv, Math.round(-hs.ox * k), Math.round(-hs.oy * k), dw, dh);
+        hdCtx.restore();
+        return true;
+      }
+    }
+    // Special poses (back view, skuf belly, guitar, barbell lift): compose at 2.2x Hi-DPI instead of tiny 180px!
+    const s2 = (p.s || 0.41) * 2.2;
+    const ck = JSON.stringify([s2.toFixed(2), p.age, f.toFixed(2), pose, p.legs, p.back ? 1 : 0, p.cloth, p.eyes && p.eyes.mode, p.mouth, p.open, p.bob, p.blush ? 1 : 0]);
+    let hc2 = hdCompCache.get(ck);
+    if (!hc2) {
+      hc2 = compose(Object.assign({}, p, { s: s2 }));
+      hdCompCache.set(ck, hc2);
+      while (hdCompCache.size > HDC_MAX) hdCompCache.delete(hdCompCache.keys().next().value);
+    }
+    const k2 = (sc / 2.2);
+    hdCtx.drawImage(hc2.cv, Math.round(-hc2.ox * k2), Math.round(-hc2.oy * k2), Math.round(hc2.w * k2), Math.round(hc2.h * k2));
+    hdCtx.restore();
+    return true;
+  }
+
+  return { compose, sprite, hdSprite, drawHD, clearHD() { hdCache.clear(); hdCompCache.clear(); }, POSES, CLOTHES, K, M };
 })();

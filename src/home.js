@@ -98,15 +98,23 @@ const HOME = (() => {
   const WALK = { x0: 12, x1: 168, y0: 236, y1: 304 };
   const S = () => GAME.S, L = DATA.LINES, IDS = DATA.ROOMS.map((r) => r.id);
   const pick = (a) => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), q3 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 3) / 3;
+  const HDS = 3; // v94: 3x Hi-DPI composite layer (#hd 540x1173 on iPhone 17)
   const off = PX.canvas(RW, RH), oc = off.getContext('2d'), P = Painter(oc);
   const snapC = PX.canvas(RW, RH), snapX = snapC.getContext('2d');
+  const hdOff = PX.canvas(RW * HDS, RH * HDS), hdC = hdOff.getContext('2d');
+  const hdSnapC = PX.canvas(RW * HDS, RH * HDS), hdSnapX = hdSnapC.getContext('2d');
+  const layC = PX.canvas(RW, RH), layX = layC.getContext('2d'), layP = Painter(layX);
   function ensureOffH(h) {
     if (off.height !== h) {
-      off.height = h;
-      snapC.height = h;
-      oc.imageSmoothingEnabled = false;
-      snapX.imageSmoothingEnabled = false;
+      off.height = h; snapC.height = h; layC.height = h;
+      hdOff.height = h * HDS; hdSnapC.height = h * HDS;
+      oc.imageSmoothingEnabled = false; snapX.imageSmoothingEnabled = false; layX.imageSmoothingEnabled = false;
+      hdC.imageSmoothingEnabled = false; hdSnapX.imageSmoothingEnabled = false;
     }
+  }
+  function snapBoth() {
+    snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0);
+    hdSnapX.clearRect(0, 0, RW * HDS, hdOff.height); hdSnapX.drawImage(hdOff, 0, 0);
   }
   const safeTop = () => {
     const curCv = typeof cv !== 'undefined' ? cv : (typeof document !== 'undefined' ? document.getElementById('cv') : null);
@@ -312,9 +320,9 @@ const HOME = (() => {
   }
   function go(d) {
     if (trans || APP.scene !== 'home' || DASHA.busy()) return; const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
-    snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; AUDIO.play('whoosh'); setRoom(r);
+    snapBoth(); trans = { dir: d, t: 0, dur: 0.3 }; AUDIO.play('whoosh'); setRoom(r);
   }
-  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; setRoom(r); } }
+  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; snapBoth(); trans = { dir: d, t: 0, dur: 0.3 }; setRoom(r); } }
 
   // ---------- compose params ----------
   function clothes() {
@@ -482,8 +490,8 @@ const HOME = (() => {
   }
 
   // ---------- render ----------
-  function render(ctx) {
-    renderScene();
+  function render(ctx, hdCtx) {
+    renderScene(!!hdCtx);
     ctx.imageSmoothingEnabled = false;
     const curCv = typeof cv !== 'undefined' ? cv : (typeof document !== 'undefined' ? document.getElementById('cv') : null);
     const curH = (curCv && curCv.height) || RH;
@@ -493,6 +501,13 @@ const HOME = (() => {
       ctx.fillRect(0, 0, RW, curH);
       ctx.drawImage(snapC, Math.round(-d * e * RW), 0);
       ctx.drawImage(off, Math.round(d * (1 - e) * RW), 0);
+      if (hdCtx) {
+        hdCtx.imageSmoothingEnabled = false;
+        hdCtx.fillStyle = '#000';
+        hdCtx.fillRect(0, 0, RW * HDS, curH * HDS);
+        hdCtx.drawImage(hdSnapC, Math.round(-d * e * RW * HDS), 0);
+        hdCtx.drawImage(hdOff, Math.round(d * (1 - e) * RW * HDS), 0);
+      }
     } else {
       const cy = Math.round(camY);
       if (cy) {
@@ -500,15 +515,32 @@ const HOME = (() => {
         ctx.fillRect(0, curH - cy, RW, cy);
       }
       ctx.drawImage(off, 0, -cy);
+      if (hdCtx) {
+        hdCtx.imageSmoothingEnabled = false;
+        if (cy) {
+          hdCtx.fillStyle = curRoomTheme().hdr;
+          hdCtx.fillRect(0, (curH - cy) * HDS, RW * HDS, cy * HDS);
+        }
+        hdCtx.drawImage(hdOff, 0, -cy * HDS);
+      }
     }
     const hdrH = curHeaderY();
     const gift = typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn();
-    if (hdrH > 0 && (camY > 0 || gift)) drawTopPanel(ctx, hdrH);
+    if (hdrH > 0 && (camY > 0 || gift)) {
+      drawTopPanel(ctx, hdrH);
+      if (hdCtx) { hdCtx.save(); hdCtx.scale(HDS, HDS); drawTopPanel(hdCtx, hdrH); hdCtx.restore(); }
+    }
     if (flash > 0) {
       ctx.globalAlpha = Math.min(1, flash);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, RW, curH);
       ctx.globalAlpha = 1;
+      if (hdCtx) {
+        hdCtx.globalAlpha = Math.min(1, flash);
+        hdCtx.fillStyle = '#ffffff';
+        hdCtx.fillRect(0, 0, RW * HDS, curH * HDS);
+        hdCtx.globalAlpha = 1;
+      }
     }
   }
   // Round 6 D: what the hall mirror catches of him — his pose composed at 0.6 size; he shows up once he is left of the middle
@@ -517,7 +549,7 @@ const HOME = (() => {
     const e = SPR.get(Object.assign({}, pp, { s: Math.round(pp.s * 0.6 * 100) / 100 }), 'mirror');
     return { e, x: mk.x, jy: mk.jy, k, shine: trip && trip.kind === 'mirror' && trip.ph === 'do' ? Math.min(1, (trip.pt || 0) / 0.8) : 0 };
   }
-  function renderScene() {
+  function renderScene(withHD) {
     if (typeof DUCKS !== 'undefined' && DUCKS.startFrame) DUCKS.startFrame();
     const curCv = typeof cv !== 'undefined' ? cv : (typeof document !== 'undefined' ? document.getElementById('cv') : null);
     const curH = (curCv && curCv.height) || RH;
@@ -542,7 +574,8 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx });
+    const dynSt = { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx };
+    ROOMS.dyn(c, room, H, t, dynSt);
     if (pad > 0 && room === 'balcony') {
       if (!balCeilC || balCeilC.height !== pad) {
         balCeilC = PX.canvas(RW, pad);
@@ -554,22 +587,102 @@ const HOME = (() => {
     }
     if (room === 'balcony') drawYardBack(c);
     DASHA.draw(c, P, 'back'); // Round 22: her birthday decor in the zal, the hidden hearts
+    // v94: snapshot clean room background (BEFORE low-res characters!) to #hd at crisp 3x!
+    const inBed = s.sleeping && room === 'zal';
+    const sk = Math.max(0.45, 1 + mk.jy / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY;
+    const hid = DASHA.hideMk();
+    let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
+    if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console') dx = Math.round(Math.sin(t * 22));
+    const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
+    const frontSt = { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, chairDx, g: GAGS.view() };
+    const lMode = roomLightMode(room);
+    if (withHD) {
+      hdC.save();
+      hdC.imageSmoothingEnabled = false;
+      hdC.clearRect(0, 0, RW * HDS, curH * HDS);
+      hdC.drawImage(off, 0, 0, RW, curH, 0, 0, RW * HDS, curH * HDS);
+      if (ty > 0) hdC.translate(0, ty * HDS);
+      // Hi-DPI room surface polish, grounded furniture shadows & volumetric lighting
+      if (ROOMS.renderHDBack) ROOMS.renderHDBack(hdC, room, H, t, HDS, roomH, dynSt);
+      // Mid layers behind Abibyan (ducks behind, gags mid, guitar back, stool back)
+      layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
+      if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(layX, layP, (d) => d.y <= mk.y);
+      GAGS.draw(layX, layP, 'mid');
+      if (trip && trip.kind === 'guitar') drawGuitar(layX, null, 0, 0, false);
+      drawStool(layX, false);
+      if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) layX.drawImage(pi, 72, 148); }
+      layX.restore();
+      hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
+      // Full-HD Pipeline B friends behind Abibyan
+      if (FRIENDS.renderHD) FRIENDS.renderHD(hdC, 'back', HDS);
+      // Soft Hi-DPI grounded shadow under Abibyan
+      if (!inBed && shY !== null && !hid) {
+        const ks = sp.s / 1.0, rx = (18 + 11 * f) * sk * ks * HDS, ry = 4.2 * sk * Math.sqrt(ks) * HDS;
+        hdC.save(); hdC.translate((mk.x + dx) * HDS, (shY + 1.5) * HDS); hdC.scale(1, ry / Math.max(1, rx));
+        const sg = hdC.createRadialGradient(0, 0, Math.max(1, rx * 0.15), 0, 0, Math.max(2, rx));
+        sg.addColorStop(0, 'rgba(24,12,6,0.34)'); sg.addColorStop(0.65, 'rgba(24,12,6,0.16)'); sg.addColorStop(1, 'rgba(24,12,6,0)');
+        hdC.fillStyle = sg; hdC.beginPath(); hdC.arc(0, 0, rx, 0, Math.PI * 2); hdC.fill(); hdC.restore();
+      }
+      // FULL-HD PIPELINE B ABIBYAN (BOTH NAKED AND CLOTHED — ZERO FALLBACK TO UGLY LOW-RES SPRITE!)
+      if (!hid && MONKEY.drawHD) {
+        const hopSq = mk.jy < -2 ? 1.04 : 1, hopSx = mk.jy < -2 ? 0.96 : 1;
+        MONKEY.drawHD(hdC, (mk.x + dx) * HDS, (mk.y + mk.jy) * HDS, pp, sp, HDS, { sx: hopSx, sy: hopSq });
+      }
+      // Held props, stool front, phone, pad, guitar front, foam & shower stream at 3x!
+      layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
+      if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) layX.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
+      drawStool(layX, true);
+      if (room === 'zal' && GAGS.view().knob && GAGS.view().knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(layP, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); }
+      if (phoneOn()) drawPhone(layX, sp);
+      if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(layX, sp);
+      if (trip && trip.kind === 'guitar') drawGuitar(layX, sp, x0, y0, true);
+      if (foam.length) { for (const b of foam) { const r = b.r * b.k, x = mk.x + dx + b.x, y = mk.y + mk.jy + b.y; layP.circ(x, y, r + 1, '#9cc6e4'); layP.circ(x, y, r, '#eef8ff'); if (r > 2) layP.circ(x - 0.6, y - 0.6, r - 1.2, '#ffffff'); } }
+      if (showerSt) drawStream(layX);
+      if (s.st.clean < 20 && !showerSt) { layX.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const bx = mk.x - 16 + i * 16, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < 10; j++) { const y = mk.y - 70 - ph * 30 - j; layP.p(bx + Math.sin((y + t * 20) / 3) * 1.5, y, j < 5 ? '#9ac05a' : '#b8d878'); } } layX.globalAlpha = 1; }
+      layX.restore();
+      hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
+      // Full-HD friends in front / riding on Abibyan's head
+      if (FRIENDS.renderHD) FRIENDS.renderHD(hdC, 'fur', HDS);
+      // Bed blanket front + HD warm plush paws hugging Carrot
+      if (inBed) {
+        layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
+        ROOMS.bedFront(layX, H, mk.x); layX.restore();
+        hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
+        if (FRIENDS.renderHD) FRIENDS.renderHD(hdC, 'hug', HDS);
+      }
+      // Foreground furniture occlusion (Monty planter box front, kitchen table, fridge door, ducks front)
+      layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
+      ROOMS.front(layX, room, H, t, frontSt);
+      if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(layX, layP);
+      layX.restore();
+      hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
+      // Golden-hour / Deep OLED Night + glowing light pools!
+      if (ROOMS.renderHDPost) ROOMS.renderHDPost(hdC, room, H, t, HDS, roomH, pad, lMode, dynSt);
+      // Top FX, party disco, gift box, flies, stars, watering can, brush/soap tool
+      layX.clearRect(0, 0, RW, curH); layX.save(); if (ty > 0) layX.translate(0, ty);
+      if (lMode === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(layX, layP);
+      FRIENDS.render(layX, layP, 'top'); GAGS.draw(layX, layP, 'top'); DASHA.draw(layX, layP, 'top');
+      if (mk.dizzy > 0) { const hy = headTop() + 2; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; layX.drawImage(FX.G.star, Math.round(mk.x + Math.cos(a) * 18 - 3), Math.round(hy + Math.sin(a) * 4 - 3)); } }
+      fx.draw(layX, layP, 0);
+      if (watering) drawCan(layX);
+      if (tool) drawTool(layX);
+      layX.restore();
+      hdC.drawImage(layC, 0, 0, RW, curH, 0, -ty * HDS, RW * HDS, curH * HDS);
+      hdC.restore();
+    }
+    // Logical 180x391 #cv render (keeps 100% of existing automated pixel tests & hitboxes green!)
+    if (typeof DUCKS !== 'undefined' && DUCKS.startFrame) DUCKS.startFrame();
     FRIENDS.render(c, P, 'back');
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P, (d) => d.y <= mk.y);
     GAGS.draw(c, P, 'mid');
     if (trip && trip.kind === 'guitar') drawGuitar(c, null, 0, 0, false);
     drawStool(c, false);
-    let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
-    if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console') dx = Math.round(Math.sin(t * 22)); // rummaging
-    const inBed = s.sleeping && room === 'zal'; const sk = Math.max(0.45, 1 + mk.jy / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY; // Round 11 #1: standing anywhere on the floor (walkTo) the shadow is under his feet, not at the middle line GY
-    const hid = DASHA.hideMk(); // Round 22: still inside the gift box
-    if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks, ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2); /* two-tone contact shadow: grounded, still soft */ }
-    const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
+    if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks, ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2); }
     if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, 72, 148); }
     if (!hid) c.drawImage(sp.cv, x0, y0);
     if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
     drawStool(c, true);
-    if (room === 'zal' && GAGS.view().knob && GAGS.view().knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(P, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); } // Round 10 #5: the knob in his hand (Round 11 #2: brown)
+    if (room === 'zal' && GAGS.view().knob && GAGS.view().knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(P, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); }
     if (phoneOn()) drawPhone(c, sp);
     if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(c, sp);
     if (trip && trip.kind === 'guitar') drawGuitar(c, sp, x0, y0, true);
@@ -578,14 +691,13 @@ const HOME = (() => {
     FRIENDS.render(c, P, 'fur');
     if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
     if (s.st.clean < 20 && !showerSt) drawStink(c);
-    ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, chairDx, g: GAGS.view() });
+    ROOMS.front(c, room, H, t, frontSt);
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
-    const lMode = roomLightMode(room);
     ROOMS.ambient(c, room, lMode === 'lit', roomH, -pad);
     if (lMode !== 'lit') ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lMode === 'dim' });
     if (lMode === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
-    DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
+    DASHA.draw(c, P, 'top');
     if (s.st.clean < 30 && !showerSt) drawFlies(c);
     if (mk.dizzy > 0) { const hy = headTop() + 2; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; c.drawImage(FX.G.star, Math.round(mk.x + Math.cos(a) * 18 - 3), Math.round(hy + Math.sin(a) * 4 - 3)); } }
     fx.draw(c, P, 0);
@@ -713,7 +825,7 @@ const HOME = (() => {
     const d = IDS.indexOf(r) > IDS.indexOf(room) ? 1 : -1, y0 = clampW(mk.x, mk.y)[1];
     if (trip) trip = null;
     walkTrip(mk.x, mk.y, [[d > 0 ? RW + 30 : -30, y0]], () => {
-      snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.4 }; AUDIO.play('whoosh'); setRoom(r);
+      snapBoth(); trans = { dir: d, t: 0, dur: 0.4 }; AUDIO.play('whoosh'); setRoom(r);
       const sx = d > 0 ? -30 : RW + 30; rest.x = sx; rest.y = y0; mk.x = sx; mk.y = y0; walkTrip(sx, y0, [[x, y]], then);
     });
     return true;
@@ -1796,10 +1908,10 @@ const HOME = (() => {
       sy = Math.max(ty, Math.min(off.height - sh, Math.round(headTop() + ty - 30)));
       if (sy + sh < targetBottom) sy = Math.max(ty, Math.min(off.height - sh, targetBottom - sh));
     }
-    const cw = 150, ch = 150;
+    const cw = 300, ch = 300;
     const c = PX.canvas(cw, ch); const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(off, sx, sy, sw, sh, 0, 0, cw, ch);
+    ctx.drawImage(hdOff, sx * HDS, sy * HDS, sw * HDS, sh * HDS, 0, 0, cw, ch);
     return c;
   }
   function photo(o = {}) {
@@ -1823,21 +1935,20 @@ const HOME = (() => {
   function portrait(stage) {
     const s = S(); const cur = stage === undefined || stage === s.grow.stage, A = DATA.AGES[cur ? s.grow.stage : stage] || DATA.AGES[0];
     const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), w = s.wear || {};
-    const anyCloth = !!(w.top || w.bottom || w.feet || w.hat || w.glasses || w.neck);
-    const pImg = (!anyCloth && f < 0.35 && typeof CSPR !== 'undefined') ? CSPR.portraitImg('abibyan') : null;
-    const k = JSON.stringify(w) + '|' + f.toFixed(2) + '|' + A.id + '|' + (pImg ? 'pb' : 'pr');
+    const hs = (f < 0.48 && MONKEY.hdSprite) ? MONKEY.hdSprite({ cloth: w, eyes: { mode: 'happy' }, mouth: 'smile', blush: 1 }) : null;
+    const k = JSON.stringify(w) + '|' + f.toFixed(2) + '|' + A.id + '|' + (hs ? 'hd' : 'pr');
     if (portraitC.has(k)) return portraitC.get(k);
-    const c = PX.canvas(64, 64), x = c.getContext('2d'), Pp = Painter(x);
-    Pp.circ(32, 32, 31, '#5c3820'); Pp.circ(32, 32, 30, '#f4d38a'); Pp.circ(32, 30, 25, '#fae2a8'); Pp.circ(32, 28, 19, '#fff0c8');
-    const m = PX.canvas(64, 64), mx = m.getContext('2d'); mx.imageSmoothingEnabled = false;
-    if (pImg) {
-      const dh = Math.round(62 * (0.86 + 0.14 * A.age)), dw = Math.round(dh * pImg.width / pImg.height);
-      mx.drawImage(pImg, Math.round(32 - dw / 2), Math.round(68 - dh), dw, dh);
+    const c = PX.canvas(128, 128), x = c.getContext('2d'), Pp = Painter(x);
+    Pp.circ(64, 64, 62, '#5c3820'); Pp.circ(64, 64, 59, '#f4d38a'); Pp.circ(64, 60, 50, '#fae2a8'); Pp.circ(64, 56, 38, '#fff0c8');
+    const m = PX.canvas(128, 128), mx = m.getContext('2d'); mx.imageSmoothingEnabled = false;
+    if (hs) {
+      const kScale = (122 * (0.86 + 0.14 * A.age)) / hs.bodyH;
+      mx.drawImage(hs.cv, Math.round(64 - hs.ox * kScale), Math.round(138 - hs.oy * kScale), Math.round(hs.w * kScale), Math.round(hs.h * kScale));
     } else {
-      const sp = MONKEY.compose({ s: 0.6 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: w, pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1, noStubble: A.age < 1 ? 1 : 0 });
-      mx.drawImage(sp.cv, Math.round(32 - sp.ox), Math.round(61 - sp.oy));
+      const sp = MONKEY.compose({ s: 1.2 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: w, pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1, noStubble: A.age < 1 ? 1 : 0 });
+      mx.drawImage(sp.cv, Math.round(64 - sp.ox), Math.round(122 - sp.oy));
     }
-    const mk2 = PX.canvas(64, 64); Painter(mk2.getContext('2d')).circ(32, 32, 30, '#000'); mx.globalCompositeOperation = 'destination-in'; mx.drawImage(mk2, 0, 0);
+    const mk2 = PX.canvas(128, 128); Painter(mk2.getContext('2d')).circ(64, 64, 59, '#000'); mx.globalCompositeOperation = 'destination-in'; mx.drawImage(mk2, 0, 0);
     x.drawImage(m, 0, 0); const url = c.toDataURL();
     if (portraitC.size >= 24) portraitC.delete(portraitC.keys().next().value);
     portraitC.set(k, url);

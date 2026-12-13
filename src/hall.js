@@ -13,7 +13,7 @@ const HALL = (() => {
   // two lanterns flank the front door: warm one over the mirror, soft-white one on the other side (user); folded drying rack leans on the wardrobe
   const SCONCES = [[59, 66, 0], [111, 66, 1]], RACK = [4, 184, 26, 52];
   // Round 7 #2: a small wooden key rack between the front door and the etagere; Жучок hangs on its middle hook by his gold chain
-  const KEYS = [112, 95, 19, 4], ZHOOK = [121, 101], ZHUK = [121, 134];
+  const KEYS = [112, 95, 19, 4], ZHOOK = [121, 101], ZHUK = [121, 130];
   const DOOR = '#6e3b1f', DOOR_D = '#4e2812', DOOR_L = '#8c5330', CAS = '#5a2f17';
   // ---- the etagere: 4 dark-grey dimpled plastic trays on round poles (Round 8: the drum lamp is gone) ----
   // LIPS = the top of each tray's front rim; things stand on the tray surface just above it (back row 3 px higher)

@@ -912,6 +912,81 @@ const FRIENDS = (() => {
     const x0 = Math.round(x - e.ox + jx), y0 = Math.round(y - e.oy); c.drawImage(e.cv, x0, y0); drawn.push({ kind: 'pillow', id: p.id, e, x0, y0 }); p.top = y0; p.dx = x;
   }
   function kit() { return kitC || (kitC = MONKEY.sprite(20, 18, (a) => { a.rbox(1, 1, 19, 17, 2, MONKEY.K.IT, a.mat('kitW', '#f4f4f0')); a.box(1, 1, 19, 4, MONKEY.K.IT, a.mat('kitT', '#e8453c')); }, (d) => { for (let y = 7; y <= 14; y++) { d.px(9, y, '#e8453c'); d.px(10, y, '#e8453c'); } for (let x = 6; x <= 13; x++) { d.px(x, 10, '#e8453c'); d.px(x, 11, '#e8453c'); } d.px(16, 10, '#b8b8b0'); d.px(16, 11, '#b8b8b0'); })); }
+  // ---------- v94 3x Hi-DPI Friend & Pillow Renderer (#hd 540x1173 — full native HD art, ZERO 180px crushing!) ----------
+  function hdShadow(c, cx, cy, rx, ry, a) {
+    c.save();
+    const g = c.createRadialGradient(cx, cy, Math.max(1, rx * 0.15), cx, cy, Math.max(2, rx));
+    g.addColorStop(0, 'rgba(26,14,8,' + (a * 1.15).toFixed(2) + ')');
+    g.addColorStop(0.65, 'rgba(26,14,8,' + (a * 0.55).toFixed(2) + ')');
+    g.addColorStop(1, 'rgba(26,14,8,0)');
+    c.translate(cx, cy); c.scale(1, ry / Math.max(1, rx));
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function chainToHD(c, x0, y0, x1, y1, S) {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      c.fillStyle = i % 2 ? '#a88420' : '#f4d262';
+      c.fillRect(Math.round((x0 + (x1 - x0) * k) * S), Math.round((y0 + (y1 - y0) * k) * S), S, S);
+    }
+  }
+  function drawFriendHD(c, f, S) {
+    const e = FART.sprite(f.id, opts(f));
+    const src = e.hdCv || e.cv;
+    let y = f.y + f.jy + f.bob;
+    c.imageSmoothingEnabled = false;
+    if (hanging(f)) {
+      const hk = HOOK[f.id], sw = Math.sin(t * 1.3 + 0.6) * 0.9;
+      const x0 = f.x - e.ox + sw, y0 = y - e.oy;
+      chainToHD(c, hk.x, hk.y, x0 + e.head[0], y0 + e.head[1], S);
+      c.drawImage(src, Math.round(x0 * S), Math.round(y0 * S), Math.round(e.w * S), Math.round(e.h * S));
+      return;
+    }
+    if (FLY[f.id]) {
+      y += Math.sin(t * 3 + 1) * 2 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
+      hdShadow(c, f.x * S, (f.gy + 1) * S, 10 * S, 3 * S, 0.22);
+    } else if (!f.ride) {
+      const ks = Math.max(0.5, 1 + f.jy / 60);
+      hdShadow(c, f.x * S, (f.y + 1.5) * S, e.w * 0.42 * ks * S, 3.8 * ks * S, 0.32);
+    }
+    const x0 = f.x - e.ox, y0 = y - e.oy;
+    c.drawImage(src, Math.round(x0 * S), Math.round(y0 * S), Math.round(e.w * S), Math.round(e.h * S));
+    if (f.plate) {
+      const plOff = { monty: 20, pusya: 14, zhuk: 9, mosq: 13 };
+      const px = Math.round(f.x * S), py = Math.round((y - (plOff[f.id] || 14)) * S);
+      c.fillStyle = '#3c2314'; c.beginPath(); c.ellipse(px, py + S, 7 * S, 2.5 * S, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(px, py, 6 * S, 2 * S, 0, 0, Math.PI * 2); c.fill();
+      const ckImg = ART.food('cake'); if (ckImg) c.drawImage(ckImg, px - 6 * S, py - 10 * S, 12 * S, 10 * S);
+    }
+  }
+  function drawPillowHD(c, p, asleep, S) {
+    const e = FART.sprite(p.id, pillowOpts(p, asleep)), [x, y] = asleep ? NIGHT[p.id] : [p.x, p.y];
+    const jx = p.jig > 0 ? (Math.floor(p.jig * 30) % 2 ? 1 : -1) : 0;
+    if (!asleep && p.sh) hdShadow(c, (x + 10) * S, (y - p.sh) * S, e.w * 0.38 * S, 2.4 * S, 0.22);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(e.cv, Math.round((x - e.ox + jx) * S), Math.round((y - e.oy) * S), Math.round(e.w * S), Math.round(e.h * S));
+  }
+  function renderHD(c, layer, sc) {
+    const room = HOME.room, asleep = S().sleeping && room === 'zal';
+    const mky = (typeof HOME !== 'undefined' && HOME.mk) ? HOME.mk.y : 252;
+    const K = sc || 3;
+    if (layer === 'back') {
+      const kp = room === 'bath' && (ROOMS.spots('bath') || {}).kit;
+      if (kp) { const ksp = kit(); c.imageSmoothingEnabled = false; c.drawImage(ksp, Math.round(kp[0] * K), Math.round(kp[1] * K), ksp.width * K, ksp.height * K); }
+      if (room === 'zal') { if (asleep) drawPillowHD(c, PIL.pepper, true, K); else { drawPillowHD(c, PIL.carrot, false, K); drawPillowHD(c, PIL.pepper, false, K); } }
+      const list = IDS.map((id) => F[id]).filter((f) => f.room === room && !f.onFur && f.y <= mky).sort((a, b) => a.y - b.y);
+      const zk = F.zhuk, hk = HOOK.zhuk;
+      if (zk && hk && room === hk.room && !hanging(zk)) { const sw = Math.sin(t * 2.2) * 1.2; chainToHD(c, hk.x, hk.y, hk.x + sw, hk.y + 7, K); }
+      for (const f of list) drawFriendHD(c, f, K);
+    } else if (layer === 'fur') {
+      const front = IDS.map((id) => F[id]).filter((f) => f.room === room && (f.onFur || f.y > mky)).sort((a, b) => a.y - b.y);
+      for (const f of front) drawFriendHD(c, f, K);
+    } else if (layer === 'hug' && asleep) {
+      drawPillowHD(c, PIL.carrot, true, K);
+      c.save(); c.scale(K, K); hugPaws(Painter(c)); c.restore();
+    }
+  }
   function render(c, P, layer) {
     const room = HOME.room, asleep = S().sleeping && room === 'zal';
     const mky = (typeof HOME !== 'undefined' && HOME.mk) ? HOME.mk.y : 252;
@@ -986,15 +1061,15 @@ const FRIENDS = (() => {
       <p>${Fd.tag}</p>${Fd.trait ? `<p class="fsc">Характер: ${Fd.trait}</p>` : ''}
       <div class="finfo"><div>Настроение: <b class="md-${fs.mood}">${fs.moodName}</b></div><div>Любит: ${kn[Fd.taste.fav] === 'fav' ? foodTxt(Fd.taste.fav) : '<b>?</b>'}</div><div>Сегодня хочет: ${foodTxt(cr.id)}${cr.done ? ' ✓' : ''}</div></div>
       <div class="fbt"><button class="btn g" id="fr-chat">${UI.im(UI.I('chat'))}Болтать</button>
-      <button class="btn b" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}${Fd.sp.name}<small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
-      <button class="btn" id="fr-feed">${UI.im(UI.F('banana'))}Угостить<small>· из холодильника</small></button>
+      <button class="btn" id="fr-feed">${UI.im(UI.F('banana'))}Угостить</button>
+      <button class="btn b span2" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}<span>${Fd.sp.name}</span><small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
       <button class="btn" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
       ${D ? `<button class="btn" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
-      ${id === 'zhuk' ? `<button class="btn" id="fr-heist" style="${hl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.F('icecream'))}Вылазка<small>· ${hl > 0 ? 'через ' + spLeftTxt(hl) : 'тайком к Пусе'}</small></button>` : ''}
-      ${id === 'mosq' ? `<button class="btn" id="fr-out-mosq" style="${mosqOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('energy'))}Вылазка с Жучком<small>· ${mosqOutLeft() > 0 ? 'через ' + spLeftTxt(mosqOutLeft()) : 'тайком в аптечку'}</small></button>` : ''}
-      ${id === 'monty' ? `<button class="btn" id="fr-out-monty" style="${montyOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('coin'))}Вылазка с Жучком<small>· ${montyOutLeft() > 0 ? 'через ' + spLeftTxt(montyOutLeft()) : 'тайком в норку'}</small></button>` : ''}
-      <button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком</button>
-      <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!<small>· ${pl > 0 ? 'через ' + spLeftTxt(pl) : 'позвать всех друзей'}</small></button></div>
+      ${id === 'zhuk' ? `<button class="btn span2" id="fr-heist" style="${hl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.F('icecream'))}<span>Вылазка</span><small>· ${hl > 0 ? 'через ' + spLeftTxt(hl) : 'тайком к Пусе'}</small></button>` : ''}
+      ${id === 'mosq' ? `<button class="btn span2" id="fr-out-mosq" style="${mosqOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('energy'))}<span>Вылазка с Жучком</span><small>· ${mosqOutLeft() > 0 ? 'через ' + spLeftTxt(mosqOutLeft()) : 'тайком в аптечку'}</small></button>` : ''}
+      ${id === 'monty' ? `<button class="btn span2" id="fr-out-monty" style="${montyOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('coin'))}<span>Вылазка с Жучком</span><small>· ${montyOutLeft() > 0 ? 'через ' + spLeftTxt(montyOutLeft()) : 'тайком в норку'}</small></button>` : ''}
+      <button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Все вылазки</button>
+      <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}<span>Все вместе!</span>${pl > 0 ? `<small>· ${spLeftTxt(pl)}</small>` : ''}</button></div>
       <p class="fsc">Дуэли: побед ${st.w || 0} · поражений ${st.l || 0} · Пухлость: ${Math.round((st.fat || 0) * 100)}%</p>${fs.lv ? `<p class="fsc">Бонус: ${fs.perk}</p>` : ''}<button class="btn w sm" data-close>Пока!</button>`, { dismiss: true });
     const openT = performance.now();
     let down = false;
@@ -1070,6 +1145,6 @@ const FRIENDS = (() => {
     return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
   }
-  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
+  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, renderHD, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
     _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

@@ -1,7 +1,7 @@
 'use strict';
 // ===== App bootstrap: scaling, main loop, input routing, game events =====
 const APP = (() => {
-  let scene = 'boot', cv = null, ctx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, lastWantK = '', away = 0;
+  let scene = 'boot', cv = null, ctx = null, hd = null, hdCtx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, lastWantK = '', away = 0;
   let lastIn = -1e9, downAt = 0, renders = 0, fpsT = 60, sess = 0; // Round 20: battery — the last touch / key, frames drawn, the target fps, seconds played
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // Layout: the room view is 180x320 logical px. On tall screens the HUD (top) and the action bar (bottom)
@@ -55,6 +55,7 @@ const APP = (() => {
       const ct = extra >= HUD_H * 0.7 ? Math.min(HUD_H, extra) : 0;
       const cb = Math.max(0, Math.min(BAR_H, extra - ct));
       if (cv) { if (cv.width !== 180) cv.width = 180; if (cv.height !== 320) cv.height = 320; }
+      if (hd) { if (hd.width !== 540) hd.width = 540; if (hd.height !== 960) hd.height = 960; if (hdCtx) hdCtx.imageSmoothingEnabled = false; }
       st.setProperty('--u', u + 'px'); st.setProperty('--ux', u + 'px'); st.setProperty('--uy', u + 'px');
       st.setProperty('--ct', (ct * u) + 'px'); st.setProperty('--sh', ((320 + ct + cb) * u) + 'px');
       st.setProperty('--vh', vh + 'px'); st.setProperty('--vw', vw + 'px');
@@ -72,6 +73,11 @@ const APP = (() => {
     if (cv) {
       if (cv.width !== 180) cv.width = 180;
       if (cv.height !== canvasH) cv.height = canvasH;
+    }
+    if (hd) {
+      if (hd.width !== 540) hd.width = 540;
+      if (hd.height !== canvasH * 3) hd.height = canvasH * 3;
+      if (hdCtx) hdCtx.imageSmoothingEnabled = false;
     }
     st.setProperty('--u', u + 'px'); st.setProperty('--ux', u + 'px'); st.setProperty('--uy', u + 'px');
     st.setProperty('--ct', '0px'); st.setProperty('--sh', '100%');
@@ -291,7 +297,7 @@ const APP = (() => {
     renders++; sess += dt; SPR.frame();
     simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); if (scene === 'home') GAME.tickWant(); }
     try {
-      if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
+      if (scene === 'game') { MINI.update(dt); MINI.render(ctx, hdCtx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx, hdCtx); }
     } catch (e) { console.error(e); }
     try { FILL.draw(dt, scene, cv); } catch (e) { console.error(e); } // Round 25
     if (typeof window !== 'undefined') window.__appFirstFrame = true;
@@ -317,13 +323,14 @@ const APP = (() => {
     try {
       fit(); window.addEventListener('resize', fit); if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
       cv = document.getElementById('cv'); cv.width = 180; cv.height = 320; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+      hd = document.getElementById('hd'); if (hd) { hd.width = 540; hd.height = 960; hdCtx = hd.getContext('2d'); hdCtx.imageSmoothingEnabled = false; }
       GAME.load(); away = GAME.catchUp(); const s = GAME.S; fit();
       setTimeout(() => { try { if (typeof ALBUM !== 'undefined' && ALBUM.init) ALBUM.init(); } catch (e) { } }, 250);
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
       try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
       UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
       try { SEASONS.check(); GAME.checkOven(); } catch (e) { console.error(e); }
-      if (typeof CSPR !== 'undefined' && CSPR.onReady) CSPR.onReady(() => { try { SPR.clear(); if (typeof FART !== 'undefined' && FART.clear) FART.clear(); UI.refresh(); } catch (e) { } });
+      if (typeof CSPR !== 'undefined' && CSPR.onReady) CSPR.onReady(() => { try { SPR.clear(); if (MONKEY.clearHD) MONKEY.clearHD(); if (typeof FART !== 'undefined' && FART.clear) FART.clear(); UI.refresh(); } catch (e) { } });
       lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
       try { step(1 / 60); } catch (e) { console.error(e); }
       startLoop();

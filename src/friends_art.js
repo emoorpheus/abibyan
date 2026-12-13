@@ -381,12 +381,14 @@ const FART = (() => {
       at(7.6, 34.5, E); at(7.4, 35.8, E); at(19.6, 33.8, E); at(19.8, 35.2, E);
     }, { head: [14, 2] });
   }
-  // ================= v93 Pipeline B studio pixel-art sprite sheets (Monty > Pusya > Abibyan > Moskit > Zhuchok) =================
+  // ================= v94 Full-HD Pipeline B sprite sheets (strict hierarchy + Pusya -20% & Zhuchok -10%) =================
+  // Logical in-room dimensions on 180-wide space (rendered at 3x Hi-DPI on #hd using native HD frames!):
+  // 1. Monty: 73x57 -> 219x171 HD px | 2. Pusya (-20%): 31x43 -> 93x129 HD px | 3. Abibyan: 31..41 -> 93..123 HD px | 4. Moskit: 31x36 -> 93x108 HD px | 5. Zhuchok (-10%): 15x25 -> 45x75 HD px
   const PB_META = {
-    monty: { ox: 38, oy: 58, head: [38, 4], mouth: [38, 27] },
-    pusya: { ox: 20, oy: 54, head: [20, 4], mouth: [19, 25] },
-    mosq:  { ox: 18, oy: 40, head: [18, 4], mouth: [18, 24] },
-    zhuk:  { ox: 9,  oy: 29, head: [9, 3],  mouth: [9, 15], small: 1 },
+    monty: { lw: 73, lh: 57, ox: 36, oy: 56, head: [36, 4], mouth: [36, 26] },
+    pusya: { lw: 31, lh: 43, ox: 16, oy: 42, head: [16, 3], mouth: [15, 20] },
+    mosq:  { lw: 31, lh: 36, ox: 16, oy: 35, head: [16, 3], mouth: [16, 21] },
+    zhuk:  { lw: 15, lh: 25, ox: 8,  oy: 24, head: [8, 2],  mouth: [8, 12], small: 1 },
   };
   function pbFrame(id, o) {
     const p = o.pose || 'idle', f = o.f | 0;
@@ -418,20 +420,16 @@ const FART = (() => {
     if (typeof CSPR === 'undefined') return null;
     const fi = pbFrame(id, o), fr = CSPR.frame(id, fi);
     if (!fr) return null;
-    const fz = fatQ(o), k = 'pb|' + id + '|' + fi + '|' + fz;
+    const fz = fatQ(o), k = 'pb94|' + id + '|' + fi + '|' + fz;
     let e = cache.get(k);
     if (e) { cache.delete(k); cache.set(k, e); return e; }
     const M0 = PB_META[id];
-    let cv = fr.cv, w = fr.w, h = fr.h, ox = M0.ox, oy = M0.oy, head = M0.head, mouth = M0.mouth;
-    if (fz > 0) {
-      const nw = Math.round(w * (1 + 0.14 * fz));
-      cv = PX.canvas(nw, h);
-      const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
-      x.drawImage(fr.cv, 0, 0, w, h, 0, 0, nw, h);
-      const sx = nw / w;
-      w = nw; ox = Math.round(ox * sx); head = [Math.round(head[0] * sx), head[1]]; mouth = [Math.round(mouth[0] * sx), mouth[1]];
-    }
-    e = { cv, w, h, ox, oy, head, mouth, key: k, sc: 1 };
+    const w = Math.round(M0.lw * (1 + 0.14 * fz)), h = M0.lh, sx = w / M0.lw;
+    // Logical 1x canvas for hit-testing & fallback #cv, plus direct reference hdCv to full-res HD frame!
+    const cv = PX.canvas(w, h), x = cv.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(fr.cv, 0, 0, fr.w, fr.h, 0, 0, w, h);
+    e = { cv, hdCv: fr.cv, hdW: fr.w, hdH: fr.h, w, h, ox: Math.round(M0.ox * sx), oy: M0.oy, head: [Math.round(M0.head[0] * sx), M0.head[1]], mouth: [Math.round(M0.mouth[0] * sx), M0.mouth[1]], key: k, sc: 1 };
     if (M0.small) e.small = 1;
     cache.set(k, e);
     while (cache.size > MAXC) cache.delete(cache.keys().next().value);
