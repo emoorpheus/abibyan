@@ -29,7 +29,7 @@ const GAGS = (() => {
   const later = (d, fn) => timers.push({ at: t + d, fn });
 
   // ---------- what the rooms draw ----------
-  const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, clock: -1, gondola: -1, chair: 0,
+  const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, commodeCand: false, commodeClock: 0, whitebox: 0, clock: -1, gondola: -1, chair: 0,
     wash: null, sinkWash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
     curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, fmouse: -1, vac: { x: 126, y: 234, on: false, t: 0 },
     knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, w: 0, n: 0, nT: 0, puff: 0 } }; // Round 10 #5: the radiator's right valve knob
@@ -146,10 +146,13 @@ const GAGS = (() => {
               mosq: ['З-з-з… крылышки мерзнут!', 'З-з… сквозняк!']
             };
             const fLine = pick(frLines[friendInRoom.id] || ['Брр! Холодно…']);
-            const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
-            UI.fbubble(fLine, friendInRoom.x, (friendInRoom.headY || (friendInRoom.y - 30)) + ty - 3 - ((typeof HOME !== 'undefined' && HOME.camY) || 0), 2200);
-            const fSnd = { monty: 'mumble', pusya: 'mew', zhuk: 'chirr', mosq: 'buzz' };
-            sfx(fSnd[friendInRoom.id] || 'pop');
+            if (typeof FRIENDS !== 'undefined' && FRIENDS.say) FRIENDS.say(friendInRoom.id, fLine);
+            else {
+              const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+              UI.fbubble(fLine, friendInRoom.x, (friendInRoom.headY || (friendInRoom.y - 30)) + ty - 3 - ((typeof HOME !== 'undefined' && HOME.camY) || 0), 2200);
+              const fSnd = { monty: 'mumble', pusya: 'mew', zhuk: 'chirr', mosq: 'buzz' };
+              sfx(fSnd[friendInRoom.id] || 'pop');
+            }
           }
 
           // Monkey always closes the window herself!
@@ -557,6 +560,11 @@ const GAGS = (() => {
       ['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });
         if (a) later(0.5, () => { sfx('knockAngry'); line('g_angry'); }); else later(0.9, () => { sfx('knockBack'); line('g_neigh'); }); play('knock', 6); }],
       ['rug', (sp) => sp.rug, () => { if (zzz() || (HOME.mk.act && HOME.mk.act.name === 'jig') ) return; const R = ZAL.RUG, cx = R[0] + R[2] / 2, cy = Math.min(272, R[1] + R[3] / 2); HOME.walkTo(cx, cy, () => { if (zzz() || HOME.room !== 'zal') return; sfx('spring'); HOME.act('jig'); }); }], // Round 11 #6: he walks to the middle of the rug first, then dances there // Round 8 #2: the mandala is always there; Round 9 #3: his own jig on it (a second tap doesn't restart it)
+      ['dreamcatcher', (sp, it) => (it.dreamcatcher ? sp.dreamcatcher : null), (sp) => { sfx('star'); if (ZAL.dreamTap) ZAL.dreamTap(); for (let i = 0; i < 4; i++) fxs('spark', sp.dreamcatcher[0] + 14 + rnd(-7, 7), sp.dreamcatcher[1] + 44 + rnd(-5, 8), { life: 0.7, vy: 8 }); HOME.face('happy', 'smile', 1.4); line('g_dreamcatcher', 'happy'); }],
+      ['commode_fan', (sp, it) => (it.commode_fan ? sp.commode_fan : null), (sp) => { sfx('whoosh'); sfx('rustle'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_fan[0] + 2, sp.commode_fan[1] + 4 + i * 3, { vx: rnd(-18, -8), vy: rnd(-3, 2), r0: 1, r1: 3, c: '#f4f0e8', life: 0.7, alpha: 0.65 }); line('g_commode_fan', 'happy'); }],
+      ['commode_cand', (sp, it) => (it.commode_cand ? sp.commode_cand : null), (sp) => { V.commodeCand = !V.commodeCand; if (V.commodeCand) { sfx('match'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_cand[0] + 6 + rnd(-5, 5), sp.commode_cand[1] + 1, { life: 0.6, vy: -10 }); line('g_commode_cand', 'happy'); } else { sfx('blow'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_cand[0] + 3 + i * 3, sp.commode_cand[1] + 1, { c: '#c8c4cc', r0: 1, r1: 3.5, vy: -12, life: 1.0, alpha: 0.6 }); line('g_wish', 'happy'); } }],
+      ['commode_clock', (sp, it) => (it.commode_clock ? sp.commode_clock : null), (sp) => { play('commodeClock', 3.0); sfx('boop'); fxs('note', sp.commode_clock[0] + 6, sp.commode_clock[1] + 1, { vy: -14, life: 1.0, c: 1 }); fxs('note', sp.commode_clock[0] + 9, sp.commode_clock[1] + 3, { vy: -16, life: 1.1, c: 2 }); line('g_commode_clock', 'happy'); }],
+      ['commode_jewel', (sp, it) => (it.commode_jewel ? sp.commode_jewel : null), (sp) => { sfx('clink'); sfx('star'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_jewel[0] + 6 + rnd(-4, 4), sp.commode_jewel[1] + 6 + rnd(-3, 4), { life: 0.65, vy: -8 }); line('g_commode_jewel', 'happy'); }],
     ],
     hall: [
       ['parcel', () => (parcel && parcel.st === 'wait' ? [parcel.x - 11, parcel.y - 13, 22, 16] : null), () => parcelOpen(), 1],
@@ -569,10 +577,14 @@ const GAGS = (() => {
       ['toys', (sp) => sp.toys, (sp, it, x) => figTap(2, x)],
       ['figs', (sp) => sp.figs, (sp, it, x) => figTap(4, x)],
       ['vacuum', (sp) => (vac ? [V.vac.x - 15, V.vac.y - 9, 30, 14] : sp.vacuum), () => vacTap()],
+      ['hall_painting', (sp, it) => (it.hall_painting ? sp.hall_painting : null), (sp) => { sfx('star'); HOME.lookAt(sp.hall_painting[0] + 23, sp.hall_painting[1] + 32, 1.8); HOME.face('happy', 'smile', 1.4); for (let i = 0; i < 6; i++) fxs('leaf', sp.hall_painting[0] + rnd(4, 40), sp.hall_painting[1] + rnd(8, 28), { vx: rnd(-10, 10), vy: rnd(8, 18), g: 12, wob: 5, life: 1.8, c: i % 2 ? '#ffffff' : '#f4dce0' }); line('g_hall_painting', 'happy'); }],
     ],
     kitchen: [
       ['fridgeMouse', (sp) => (HOME.fridgeOpen ? [sp.fridge[0], sp.fridge[1], 22, 26] : null), () => fmouseTap(), 1],
+      ['oven', (sp) => sp.oven, () => ovenTap(), 1],
       ['stove', (sp) => sp.stove, () => stoveTap(), 1],
+      ['magnets', (sp, it) => (it.magnets && !HOME.fridgeOpen ? sp.magnets : null), (sp) => { sfx('clink'); for (let i = 0; i < 4; i++) fxs('spark', sp.magnets[0] + rnd(2, 18), sp.magnets[1] + rnd(4, 34), { life: 0.6, vy: -8 }); line('g_magnets', 'happy'); }, 1],
+      ['wall_clock', (sp, it) => (it.wall_clock ? sp.wall_clock : null), (sp) => { sfx('click'); later(0.12, () => sfx('star')); if (typeof KITCHEN !== 'undefined' && KITCHEN.clockTap) KITCHEN.clockTap(); for (let i = 0; i < 3; i++) fxs('spark', sp.wall_clock[0] + 14 + rnd(-6, 6), sp.wall_clock[1] + 14 + rnd(-6, 6), { life: 0.6, vy: -8 }); const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'); UI.toast(`Сейчас ${hh}:${mm}`, UI.I('star')); if (!zzz()) { const ph = ROOMS.phase(), k = 'clock_' + ph; line(L[k] ? k : 'clock_tap', ph === 'night' ? 'tired' : 'happy'); } }],
       ['cabinet', (sp) => sp.cabs && sp.cabs.find((r) => r), (sp, it, x, y) => cabTap(sp.cabs.findIndex((r) => inR(x, y, r)))],
       ['drawer', (sp) => sp.drawers && sp.drawers[0], (sp, it, x, y) => drawerTap(sp.drawers.findIndex((r) => inR(x, y, r)))],
       ['candles', (sp) => sp.candles, () => { V.candles = !V.candles; if (V.candles) { sfx('match'); } else { sfx('blow'); for (let i = 0; i < 2; i++) fxs('puff', 124 + i * 5, 199 + i * 3, { c: '#c8c4cc', r0: 1, r1: 4, vy: -12, life: 1.2, alpha: 0.6 }); line('g_wish', 'happy'); } }],
@@ -582,6 +594,7 @@ const GAGS = (() => {
     ],
     bath: [
       ['washer', (sp) => sp.washer, () => washTap()],
+      ['duck', (sp, it) => (it.duck ? sp.duck : null), (sp) => { sfx('squeak'); const [dx, dy] = sp.duck; fxs('ring', dx + 9, dy + 9, { r0: 2, r1: 9, life: 0.35 }); fxs('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); for (let i = 0; i < 3; i++) fxs('drop', dx + 9 + rnd(-4, 4), dy + 6, { vx: rnd(-18, 18), vy: rnd(-26, -12), g: 180, life: 0.4, c: '#c8ecff' }); line('g_duck', 'happy'); }],
       ['sconce', (sp) => sp.sconceL, () => bscTap()], ['sconce', (sp) => sp.sconceR, () => bscTap()],
       ['sink', (sp, it) => (it && it.washer ? [135, 158, 46, 18] : [135, 158, 46, 70]), (sp, it) => sinkTap(sp, it || {})],
       ['rail', (sp) => sp.rail, () => { play('rail', 5); sfx('switch'); sfx('hum'); later(1.2, () => line('g_warm', 'happy')); }],
@@ -595,7 +608,9 @@ const GAGS = (() => {
       ['flowers', (sp, it) => (it.flowers ? sp.flowers : null), (sp) => { sfx('rustle'); const [x, y] = C(sp.flowers); for (let i = 0; i < 8; i++) fxs('crumb', x + rnd(-12, 12), y - 6, { c: '#ffe066', vx: rnd(-20, 20), vy: rnd(-20, 0), g: 10, wob: 4, life: 1.6 }); later(0.7, () => { sfx('sneeze'); line('g_sneeze'); }); if (!fly && Math.random() < 0.5) { fly = { t: 0 }; later(0.3, () => sfx('flap')); } }], // Round 7: the butterfly lives in the flower box now (the basket is gone)
       ['window', (sp) => sp.window, () => winTap('balcony')],
       ['flamingo', (sp, it) => (it.flamingo ? sp.flamingo : null), (sp) => { sfx('honk'); for (let i = 0; i < 4; i++) fxs('crumb', sp.flamingo[0] + 11 + rnd(-6, 6), sp.flamingo[1] + 18, { c: '#f47aa8', sz: 2, vx: rnd(-20, 20), vy: rnd(-30, -10), g: 40, wob: 5, life: 1.6 }); later(0.6, () => line('g_flamingo')); }],
-      ['hammock', (sp, it) => (it.hammock ? sp.hammock : null), () => { play('ham', 4); sfx('creak'); }],
+      ['hammock', (sp, it) => (it.hammock ? sp.hammock : null), (sp) => { play('ham', 4); sfx('creak'); for (let i = 0; i < 3; i++) fxs('leaf', sp.hammock[0] + rnd(6, 30), sp.hammock[1] + 6, { vx: rnd(-8, 8), vy: rnd(4, 12), g: 14, wob: 4, life: 1.2 }); line('g_hammock', 'happy'); }],
+      ['whitebox', (sp, it) => (it.whitebox ? sp.whitebox : null), (sp) => { play('whitebox', 2.4); sfx('star'); fxs('note', sp.whitebox[0] + 9, sp.whitebox[1], { vy: -15, life: 1.1, c: 0 }); for (let i = 0; i < 4; i++) fxs('spark', sp.whitebox[0] + 9 + rnd(-6, 6), sp.whitebox[1] + 4 + rnd(-4, 4), { life: 0.7, vy: -9 }); line('g_whitebox', 'happy'); }],
+      ['feeder', (sp, it) => (it.feeder ? sp.feeder : null), (sp) => { sfx('flap'); for (let i = 0; i < 5; i++) fxs('crumb', sp.feeder[0] + 8 + rnd(-5, 5), sp.feeder[1] + 18, { c: i % 2 ? '#e8c070' : '#b88440', vx: rnd(-18, 18), vy: rnd(-24, -6), g: 180, life: 0.7 }); fxs('spark', sp.feeder[0] + 8, sp.feeder[1] + 10, { life: 0.6, vy: -10 }); line('g_feeder', 'happy'); }],
       // Round 11 #3: ['desk'] (the drawer «stash») went away with the drawer block
       ['dig', (sp) => sp.soil, (sp) => { sfx('dig'); const [x, y] = C(sp.soil); for (let i = 0; i < 6; i++) fxs('crumb', x + rnd(-4, 4), y, { c: i % 2 ? '#5a3c28' : '#3a2416', sz: 2, vx: rnd(-30, 30), vy: rnd(-70, -30), g: 260, life: 0.9, floor: y + 4 }); later(0.6, () => line('g_dig')); }],
     ],
@@ -648,6 +663,43 @@ const GAGS = (() => {
     return null;
   }
 
+  function ovenTap() {
+    if (zzz()) return;
+    const ov = GAME.ovenInfo ? GAME.ovenInfo() : { st: 'idle' };
+    if (ov.st === 'ready') {
+      const id = GAME.takeOven();
+      if (!id) return;
+      sfx('ding'); later(0.14, () => sfx('star'));
+      const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
+      const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+      fxs('img', r[0] + 10, r[1] + 6, { img: ART.food(id), vx: 0, vy: -65, g: 100, life: 1.1 });
+      UI.float(r[0] + 10, r[1] + ty - 14 - HOME.camY, '+1', UI.F(id));
+      UI.toast('Жаркое готово! Положили в холодильник', UI.F(id), 'gold', 3800);
+      if (UI.carUpdate) UI.carUpdate();
+      line('g_ovenReady', 'happy');
+      return;
+    }
+    if (ov.st === 'baking') {
+      sfx('sizzle');
+      const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
+      for (let i = 0; i < 3; i++) fxs('puff', r[0] + 6 + i * 4, r[1] + 8, { c: '#fff4dc', r0: 1, r1: 4, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.65 });
+      UI.toast(`Жаркое в духовке · осталось ${ov.leftMin} мин`, UI.F('roast'));
+      line('g_ovenWait', 'happy');
+      return;
+    }
+    const w = UI.modal(`<h2>Духовка</h2><img class="px" style="width:56px;height:56px;display:block;margin:8px auto" src="${UI.F('roast')}" alt=""><p>Поставить <b>Жаркое</b> в духовку?<br><span style="opacity:.78">Запекается 25 минут в реальном времени — даже когда телефон заблокирован. Никогда не подгорит!</span></p><div class="bt"><button class="btn g" id="ov-go">Поставить</button><button class="btn w" data-close>Позже</button></div>`, { dismiss: true });
+    const go = w.querySelector('#ov-go');
+    if (go) go.onclick = () => {
+      UI.closeModal(w);
+      if (GAME.startOven && GAME.startOven('roast')) {
+        sfx('switch'); sfx('hob');
+        const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
+        for (let i = 0; i < 5; i++) fxs('spark', r[0] + 10 + rnd(-7, 7), r[1] + 14 + rnd(-4, 8), { life: 0.7, vy: -12 });
+        UI.toast('Жаркое в духовке! Готово через 25 мин', UI.F('roast'), 'gold');
+        line('g_ovenStart', 'happy');
+      }
+    };
+  }
   function fmouseTap() {
     if (ak('fmouse') >= 0) return;
     play('fmouse', 1.5); sfx('squeak');
@@ -678,11 +730,13 @@ const GAGS = (() => {
     V.aid = anim.aid ? Math.min(1, anim.aid.t / 0.2, (anim.aid.dur - anim.aid.t) / 0.2) : 0;
     V.cat = anim.cat ? 1 : 0; V.wink = anim.wink ? 1 : 0;
     V.ham = anim.ham ? Math.sin(anim.ham.t * 3.4) * (1 - anim.ham.t / anim.ham.dur) : 0;
+    V.commodeClock = anim.commodeClock ? 1 : 0;
+    V.whitebox = anim.whitebox ? Math.sin(ak('whitebox') * Math.PI) : 0;
     V.gnome = anim.gnome ? Math.abs(Math.sin(anim.gnome.t * 14)) * (1 - anim.gnome.t / anim.gnome.dur) : 0;
     V.cook = cookView(); V.wash = washView(); V.sinkWash = sinkWashView(); V.washThrow = wash ? wash.throwAt : -9;
   }
   function leave(from) { // he left the room: the pancakes stop (hob off), little flyers go
-    timers = [];
+    timers = []; UI.fhideBubble();
     if (WIN[from] && WIN[from].want === 1) WIN[from].said = false;
     if (from === 'kitchen' && cook) cookEnd(false);
     if (from === 'zal' && pig) pig = null; if (from === 'hall') { moth = null; if (parcel && parcel.st !== 'wait') parcel = null; frontWant = 0; if (vac) { vac = null; AUDIO.stop('vacuum'); } } if (from === 'balcony') fly = null;
@@ -707,9 +761,9 @@ const GAGS = (() => {
   function cookPose() { return cook ? cook.ph : null; }
   function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
-  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
+  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
-    _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
+    _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.whitebox = 0; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
       curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },
     _force: (o) => Object.assign(force, o), get t() { return t; } };
 })();

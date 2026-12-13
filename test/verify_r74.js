@@ -223,7 +223,7 @@ function startServer() {
           c0
         };
       });
-      assert.strictEqual(res.pay, 1, 'Super must have pay: 1 (was 3)');
+      assert.strictEqual(res.pay, 1.35, 'Super must have pay: 1.35 (boosted +35% in v92 from 1)');
       assert.strictEqual(res.hearts, 2, 'Super must have 2 hearts (was 3)');
       assert(res.speed >= 78, 'Super level 1 speed must be >= 78 px/s, got ' + res.speed);
       assert(res.len >= 1550, 'Super level 1 length must be longer (>= 1550 px), got ' + res.len);

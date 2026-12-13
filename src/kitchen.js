@@ -451,10 +451,42 @@ const KITCHEN = (() => {
     P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
     P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
   }
+  function ovenLive(ctx, P, t, ov) {
+    if (!ov || ov.st === 'idle') return;
+    const [x, y, w, h] = OVEN, dy = y + 12, dh = y + h - dy;
+    const ready = ov.st === 'ready';
+    // warm glowing oven glass window
+    const pulse = ready ? (0.85 + Math.sin(t * 5) * 0.15) : (0.65 + Math.sin(t * 2.4) * 0.15);
+    ctx.globalAlpha = Math.min(1, pulse);
+    P.r(x + 3, dy + 7, w - 6, dh - 12, ready ? '#ffcf5c' : '#d86a22');
+    P.r(x + 3, dy + 7, w - 6, 3, ready ? '#fff0a8' : '#ffa23a');
+    // clay roasting pot silhouette inside
+    P.ell(x + w / 2, dy + dh - 13, 5, 3, ready ? '#7a3818' : '#4a1e0c');
+    P.r(x + w / 2 - 4, dy + dh - 16, 8, 2, ready ? '#9c4e2e' : '#642c14');
+    // indicator LED on control strip
+    if (ready) {
+      P.r(101, y + 4, 4, 2, '#102412');
+      P.p(101, y + 4, '#6aff7a'); P.p(102, y + 4, '#6aff7a'); P.p(103, y + 5, '#ffd23a'); P.p(104, y + 4, '#6aff7a');
+    } else if (Math.floor(t * 2) % 2) {
+      P.r(101, y + 4, 4, 2, '#2a0e04'); P.p(102, y + 4, '#ff7a2a'); P.p(103, y + 5, '#ffb43a');
+    }
+    ctx.globalAlpha = 1;
+    // soft warm glow cast onto the kitchen floor
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (ready ? 0.13 : 0.08) * pulse;
+    for (const r of [18, 11]) P.circ(x + w / 2, dy + 16, r, ready ? '#ffd26a' : '#ff8a2a');
+    ctx.restore();
+    // gentle rising steam / aroma wisps
+    for (let i = 0; i < (ready ? 3 : 2); i++) {
+      const ph = (t * (ready ? 0.8 : 0.55) + i * 0.43) % 1;
+      ctx.globalAlpha = (ready ? 0.65 : 0.4) * (1 - ph);
+      P.circ(x + 6 + i * 4 + Math.sin(ph * 6 + i) * 1.5, y + 10 - ph * 10, 1 + ph * 1.5, ready ? '#fff6d8' : '#ffffff');
+    }
+    ctx.globalAlpha = 1;
+  }
   function dyn(ctx, P, H, t, st) {
     const it = H.items, g = st.g || {};
     if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
-    stoveLive(ctx, P, t, g.cook); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
+    stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
     if (st.fridge > 0) fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
     gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
@@ -480,6 +512,7 @@ const KITCHEN = (() => {
     }
     if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') microLive(ctx, P, t, st.th.micro);
     if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
+    ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null);
     if (st && st.fridge > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08 * Math.min(1, st.fridge); for (const r of [24, 15]) P.circ(FRIDGE[0] + 19, FRIDGE[1] + 22, r, '#dff4ff'); ctx.restore(); }
     if (it.candles && g.candles) {
       candles(P); candlesLive(ctx, P, t, true);
@@ -489,7 +522,7 @@ const KITCHEN = (() => {
   function spots(it) {
     return { fridge: FRIDGE.slice(), sofa: SOFA.slice(), table: [TABLE[0], TABLE[1], 46, 44], chair: [CHAIR[0], CHAIR[1], 22, 52], kettle: it && it.kettle ? KET.slice() : null, micro: it && it.micro ? MW.slice() : null,
       counter: [CAB[0], CTR, CAB[1] - CAB[0], FLOOR - CTR], stool: STOOL.slice(), stoolAt: [PAN[0] - 14, FLOOR + 8], // Round 14b #8: the step stool (its home on the floor; where it stands at the counter)
-      stove: [PAN[0], PAN[1] - 2, PAN[2], OVEN[1] + OVEN[3] - PAN[1] + 2], pan: PAN.slice(), oven: OVEN.slice(), cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
+      stove: [PAN[0] - 2, PAN[1] - 2, PAN[2] + 4, 18], pan: PAN.slice(), oven: OVEN.slice(), magnets: it && it.magnets ? [142, 105, 21, 39] : null, cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
       drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], wall_clock: it && it.wall_clock ? WALL_CLOCK.slice() : null, friendMenu: it && it.friendMenu ? FRIEND_MENU.slice() : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
   }
   // when he walks behind the table to the fridge, the table and chairs are drawn again over him

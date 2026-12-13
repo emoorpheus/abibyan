@@ -375,7 +375,7 @@ const UI = (() => {
         const btn = !dv || !open ? `<button class="btn sm" disabled>${im(I('lock'))}</button>` : al ? `<button class="btn sm" disabled>${im(I('sprout'))}</button>` : far ? (t === 'tv' ? '<button class="btn sm" data-totv="1">К ТВ</button>' : '<button class="btn sm" data-topc="1">К ПК</button>') : '<button class="btn g sm" data-play="1">Играть</button>';
         return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-g="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`; }).join('')}</div>
         <div class="bt"><button class="btn sm" id="g-shop">${im(I('shop'))}Магазин техники</button></div>
-        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. На PS5 Pro — двойная награда монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
+        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. На Switch 2 и PS5 Pro — повышенная награда монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
       $('#g-shop').onclick = () => { click(); closeSheet(); openShop('tech'); };
       body.querySelectorAll('.li').forEach((r) => r.onclick = (e) => { const gid = r.dataset.g, g = DATA.GAMES.find((x) => x.id === gid);
         if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
@@ -527,7 +527,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 91 · Новая студийная озвучка G1</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 92 · Новая студийная озвучка G1</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');

@@ -49,6 +49,20 @@ const ART = (() => {
       a.rbox(2.9, 5.2, 13.1, 7.8, 1.3, IT, a.mat('pcake3', '#f0b854'));
       a.box(6.3, 3.8, 9.5, 5.4, IT, a.mat('butter', '#ffe07a'));
     }, (d) => { for (const [x, y] of [[11, 7], [11, 8], [12, 9], [12, 10], [3, 9]]) d.px(x, y, '#c8781c'); d.px(12, 11, '#b8680e'); d.hline(4, 11, 7, '#c88a3a'); d.hline(3, 12, 9, '#c88a3a'); d.px(7, 4, '#fff4b8'); }),
+    // v92: hearty oven-baked roast in a terracotta pot with golden potatoes, meat, carrots, herbs & steam
+    roast: () => SP(16, 16, (a) => {
+      a.ell(8, 11.2, 6.9, 4.4, IT, a.mat('rPot', '#9c4e2e', 2), { clip: (x, y) => y >= 7.8 });
+      a.box(0.8, 8.1, 2.8, 9.6, IT, a.mat('rPotH', '#7a3a20')); a.box(13.2, 8.1, 15.2, 9.6, IT, a.mat('rPotH', '#7a3a20'));
+      a.ell(8, 8.1, 6.2, 2.4, IT, a.mat('rStew', '#6e3818'), { flat: 0.72 });
+      a.ell(5.5, 7.5, 2.1, 1.5, IT, a.mat('rPotat', '#e8c066'));
+      a.ell(10.2, 7.3, 2.2, 1.6, IT, a.mat('rMeat', '#b8542c'));
+      a.ell(8, 6.6, 1.7, 1.2, IT, a.mat('rPotat2', '#f2d07a'));
+    }, (d) => {
+      steam(d, 5, 4, 2);
+      d.px(7, 8, '#f0822a'); d.px(8, 8, '#f0822a'); d.px(11, 8, '#f0822a');
+      d.px(6, 7, '#5fb043'); d.px(9, 6, '#76d058'); d.px(4, 11, '#c87046'); d.px(5, 11, '#c87046');
+      d.hline(3, 12, 9, '#be6a42');
+    }),
     porridge: () => SP(16, 16, (a) => {
       a.tube([[10.5, 7.4, 0.7], [14.2, 2.4, 0.9]], IT, a.mat('spoon', '#b9c2cc'));
       a.ell(8, 8.8, 6.8, 2.6, IT, a.mat('porr', '#ecd29b'), { flat: 0.8 });

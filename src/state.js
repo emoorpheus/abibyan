@@ -28,6 +28,7 @@ const GAME = (() => {
     friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' },
     // Round 5 D: once-a-day gags (day strings): the coin in the sofa, the parcel at the door, the first (burnt) pancake, the desk stash
     gags: { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} },
+    oven: null, // v92: real-time oven cooking { id: 'roast', startAt, readyAt, notified }
     // Round 16: the album moments already photographed (the photos themselves live under KEY + '_album', album.js)
     moments: {},
     tour: null, // Round 18: the weekly tournament (tour.js)
@@ -231,6 +232,7 @@ const GAME = (() => {
     if (o.home && o.home.items !== undefined && !isPlainObj(o.home.items)) return false;
     if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
     if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
+    if (o.oven !== undefined && o.oven !== null && !isPlainObj(o.oven)) return false;
     if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
     if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
     if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
@@ -356,6 +358,9 @@ const GAME = (() => {
     if (S.friends) {
       if (S.friends.visitAt > n) S.friends.visitAt = n;
       if (S.friends.partyAt > n) S.friends.partyAt = n;
+      if (S.friends.heistAt > n) S.friends.heistAt = n;
+      if (S.friends.mosqOutAt > n) S.friends.mosqOutAt = n;
+      if (S.friends.montyOutAt > n) S.friends.montyOutAt = n;
       for (const id of DATA.FIDS) {
         const f = S.friends[id];
         if (!f || typeof f !== 'object') continue;
@@ -699,9 +704,42 @@ const GAME = (() => {
     checkTreeGrow();
     save(); return true;
   }
+  // ---- v92: real-time oven cooking («Жаркое в духовке», 25 min real time, never burns) ----
+  const OVEN_MS = 25 * 60e3;
+  function ovenInfo() {
+    const ov = S.oven;
+    if (!ov || !Number.isFinite(ov.readyAt)) return { st: 'idle' };
+    const leftMs = ov.readyAt - Date.now();
+    if (leftMs <= 0) return { st: 'ready', id: ov.id || 'roast', leftMs: 0, leftMin: 0 };
+    return { st: 'baking', id: ov.id || 'roast', leftMs, leftMin: Math.max(1, Math.ceil(leftMs / 60e3)), startAt: ov.startAt, readyAt: ov.readyAt };
+  }
+  function startOven(id = 'roast') {
+    if (S.oven) return false;
+    const now = Date.now();
+    S.oven = { id, startAt: now, readyAt: now + OVEN_MS, notified: 0 };
+    save(true); emit('oven'); return true;
+  }
+  function checkOven() {
+    const ov = S.oven;
+    if (!ov || !Number.isFinite(ov.readyAt)) return false;
+    if (Date.now() >= ov.readyAt && !ov.notified) {
+      ov.notified = 1; save(true); emit('ovenReady', ov.id || 'roast'); return true;
+    }
+    return false;
+  }
+  function takeOven() {
+    const inf = ovenInfo();
+    if (inf.st !== 'ready') return null;
+    const id = inf.id || 'roast';
+    S.oven = null;
+    S.inv[id] = (S.inv[id] || 0) + 1;
+    S.stats.roasts = (S.stats.roasts || 0) + 1;
+    addXP(4); care(3, 'cook'); checkAch(); emit('inv'); emit('oven'); save(true);
+    return id;
+  }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

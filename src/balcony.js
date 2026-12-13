@@ -291,6 +291,11 @@ const BALCONY = (() => {
     if (lvl) pcScreen(ctx, P, lvl, t);
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
     if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } } // dial lit, the needle wiggles, the grille thumps
+    if (it.whitebox && g.whitebox > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 * g.whitebox;
+      P.circ(WHITEBOX[0] + 9, WHITEBOX[1] + 8, 12, '#fff4c8');
+      ctx.restore();
+    }
   }
   // the lava lamp: three wax blobs rise and sink in the capsule (only while it is on — off they rest at the bottom, the glass is dark)
   function lava(ctx, P, t, on, ph) {

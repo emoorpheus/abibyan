@@ -15,7 +15,7 @@ const FRIENDS = (() => {
   // Round 12 #2: only while he is really at his place under the hook — on Абибян's fur (or anywhere else) he is unhooked, no chain stretched across the hall
   const hanging = (f) => !!HOOK[f.id] && f.mode === 'home' && f.room === HOOK[f.id].room && !f.path && !f.onFur && Math.hypot(f.x - HOMES[f.id].x, f.y - HOMES[f.id].y) < 2;
   const VISIT_GAP = 240e3, VISIT_LEN = 60, VISIT_EXT = 30, VISIT_MAX = 150, FIRST_VISIT = 60;
-  let timers = []; const later = (d, fn) => timers.push({ at: t + d, fn });
+  let timers = []; const later = (d, fn, keep) => timers.push({ at: t + d, fn, room: HOME.room, keep: !!keep });
   let t = 0, scene = null, checkT = 5, lastRoom = null, greetT = 15, drawn = [], bub = null, kitC = null;
   const F = {};
   for (const id of IDS) { const h = HOMES[id]; F[id] = { id, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, pose: null, poseUntil: 0, talkUntil: 0, blinkT: rnd(2, 5), idleT: rnd(5, 10), until: 0, lastChat: -1, jy: 0, vy: 0, bob: 0, look: null, lookUntil: 0, headY: h.y - 40, since: 0 }; }
@@ -86,10 +86,26 @@ const FRIENDS = (() => {
     const p = PIL[who]; if (!p || HOME.room !== 'zal') return null; return { x: p.x, y: p.top + ty - 3 - camY };
   }
   function fsay(who, text, kind) {
+    if (APP.scene !== 'home' && APP.scene !== 'boot') return 0;
+    const p = speakerPos(who);
+    if (!p) return 0;
     const cd = AUDIO.chat(kind || (F[who] ? FD[who].voice : who), text) || 0, dur = Math.max(cd, Math.max(2.4, 0.9 + text.length * 0.05));
     if (F[who]) F[who].talkUntil = t + Math.max(0.35, cd);
-    UI.hideBubble(); const p = speakerPos(who); if (p) { bub = { who }; UI.fbubble(text, p.x, p.y, (dur + 1.2) * 1000); }
+    UI.hideBubble(); bub = { who }; UI.fbubble(text, p.x, p.y, (dur + 1.2) * 1000);
     return dur;
+  }
+  function leaveRoom(fromRoom) {
+    UI.fhideBubble(); bub = null; offerUntil = 0;
+    timers = timers.filter((q) => q.keep || q.room !== fromRoom);
+    if (!heist && !outing) {
+      const v = visitorId();
+      if (scene && scene.id !== v) cancelScene();
+    }
+  }
+  function onLeaveHome() {
+    UI.fhideBubble(); bub = null; offerUntil = 0; timers = [];
+    if (party) endParty();
+    cancelScene();
   }
   function monkeySay(text, mood) { if (S().sleeping || (APP.scene !== 'home' && APP.scene !== 'boot')) return 0; UI.fhideBubble(); bub = null; const d = HOME.say(text, mood) || 1.8; return Math.max(2.2, d); }
 
@@ -108,7 +124,7 @@ const FRIENDS = (() => {
         }
       }
     }
-    scene = null; UI.fhideBubble(); bub = null; if (heist) endHeist();
+    scene = null; UI.fhideBubble(); bub = null; if (heist) endHeist(); if (outing) endOuting();
   }
   function sceneActive() { return !!scene && !UI.hasModal(); }
   function tapScene() {
@@ -378,7 +394,9 @@ const FRIENDS = (() => {
     return [look, ...dl.map(([who, text, pose]) => fl(who, text, pose || 'happy'))];
   }
   function onRoom(r, prev) {
+    UI.fhideBubble(); bub = null;
     if (heist) { if (F.zhuk.ride) F.zhuk.room = r; return; } // Round 15b #3: on a heist nobody greets (Жучок rides along)
+    if (outing) { const fo = F[outing.id]; if (fo && fo.escort) fo.room = r; return; }
     if (party) { endParty(); UI.toast('Вечеринка закончилась — друзья разошлись по домам', UI.I('balloon')); }
     for (const id of IDS) if (F[id].mode === 'leave') goHome(F[id]);
     const v = visitorId();
@@ -437,6 +455,119 @@ const FRIENDS = (() => {
   }
   function endHeist() { // always: Жучок back on his hook, Пуся awake, normal walking
     const z = F.zhuk; heist = null; HOME.sneak(false); F.pusya.nap = false; if (z.ride || z.onFur) { z.ride = false; goHome(z); }
+  }
+
+  // ================= v92: Outings with Доктор Москит & Крот Монти =================
+  const OUT_CD = 40 * 60e3, OL = DATA.OUTINGS || {};
+  let outing = null;
+  const mosqOutLeft = () => Math.max(0, (S().friends.mosqOutAt || 0) + OUT_CD - Date.now());
+  const montyOutLeft = () => Math.max(0, (S().friends.montyOutAt || 0) + OUT_CD - Date.now());
+  const mosqOutOK = () => { const m = F.mosq, s = S(); return !outing && !heist && !scene && !party && !guest && !visitorId() && !s.sleeping && APP.scene === 'home' && m.mode === 'home' && !m.path && mosqOutLeft() <= 0; };
+  const montyOutOK = () => { const m = F.monty, s = S(); return !outing && !heist && !scene && !party && !guest && !visitorId() && !s.sleeping && APP.scene === 'home' && m.mode === 'home' && !m.path && montyOutLeft() <= 0; };
+  const oline = (id) => (l) => l[0] === 'f' ? ['f', l[1], l[2] || null, id] : l;
+  function escortPos(f) {
+    const mk = HOME.mk;
+    if (f.id === 'mosq') return [Math.min(166, mk.x + 22), Math.max(44, mk.y - 54 + (mk.jy || 0))];
+    return [Math.max(14, mk.x - 26), Math.min(290, mk.y + 2)];
+  }
+  function endOuting() {
+    if (!outing) return;
+    const f = F[outing.id]; outing = null;
+    if (f) { f.escort = false; f.onFur = false; goHome(f); }
+  }
+  function startMosqOuting() {
+    if (!mosqOutOK() || HOME.trip || UI.hasModal()) return false;
+    const m = F.mosq, s = S();
+    if (HOME.room !== HOMES.mosq.room) HOME.goTo(HOMES.mosq.room, true);
+    outing = { id: 'mosq', ph: 'plan' }; s.friends.mosqOutAt = Date.now(); GAME.save(true);
+    const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
+    const go = (r, x, y, flag) => () => { if (!HOME.travel(r, x, y, () => { if (outing) outing[flag] = true; })) return stop(); return 0.3; };
+    run('mosq', [
+      ...((OL.mosq && OL.mosq.plan) || []).map(oline('mosq')),
+      () => { AUDIO.play('buzz'); hop(HOME.mk, 65); m.onFur = true; m.escort = true; m.room = HOME.room; return 0.35; },
+      () => { outing.ph = 'travel'; return go('balcony', 86, 258, 'atBal')(); }, waitFor(() => outing && outing.atBal, 45),
+      () => (HOME.room === 'balcony' && outing && outing.atBal ? 0.1 : stop()),
+      ...((OL.mosq && OL.mosq.bal) || []).map(oline('mosq')),
+      () => {
+        outing.ph = 'stretch'; HOME.act('hop'); AUDIO.play('happy');
+        for (let k = 0; k < 8; k++) HOME.fx.spawn('spark', HOME.mk.x + rnd(-22, 22), HOME.mk.y - rnd(20, 75), { life: 0.8 });
+        for (let k = 0; k < 5; k++) HOME.fx.spawn('leaf', HOME.mk.x + rnd(-24, 24), HOME.mk.y - rnd(40, 80), { vx: rnd(-14, 14), vy: rnd(-10, 10), g: 18, wob: 5, life: 1.2 });
+        return 1.2;
+      },
+      ...((OL.mosq && OL.mosq.end) || []).map(oline('mosq')),
+      () => {
+        const treat = GAME.ageOK(DATA.FOODS.watermelon) ? 'watermelon' : 'apple';
+        s.inv[treat] = (s.inv[treat] || 0) + 1; GAME.emit('inv');
+        GAME.stat('energy', 15); GAME.stat('fun', 10); GAME.addCoins(8, 'outing_mosq'); GAME.friendChat('mosq');
+        s.stats.outings = (s.stats.outings || 0) + 1;
+        gain('+15', 'energy');
+        UI.toast(`Вылазка с Москитом: +8 монет и ${DATA.FOODS[treat].name}!`, UI.F(treat), 'gold', 3800);
+        ALBUM.moment('outing_mosq', { title: 'Вылазка с Москитом', cap: s.name + ' и доктор Москит', delay: 0.3, room: 'balcony' });
+        GAME.save(true);
+        return 0.4;
+      },
+    ], endOuting);
+    return true;
+  }
+  function startMontyOuting() {
+    if (!montyOutOK() || HOME.trip || UI.hasModal()) return false;
+    const mo = F.monty, s = S();
+    if (HOME.room !== HOMES.monty.room) HOME.goTo(HOMES.monty.room, true);
+    outing = { id: 'monty', ph: 'plan' }; s.friends.montyOutAt = Date.now(); GAME.save(true);
+    const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
+    const go = (r, x, y, flag) => () => { if (!HOME.travel(r, x, y, () => { if (outing) outing[flag] = true; })) return stop(); return 0.3; };
+    run('monty', [
+      ...((OL.monty && OL.monty.plan) || []).map(oline('monty')),
+      () => { AUDIO.play('dig'); hop(mo, 70); mo.onFur = true; mo.escort = true; mo.room = HOME.room; return 0.35; },
+      () => { outing.ph = 'travel'; return go('zal', 92, 266, 'atZal')(); }, waitFor(() => outing && outing.atZal, 45),
+      () => (HOME.room === 'zal' && outing && outing.atZal ? 0.1 : stop()),
+      ...((OL.monty && OL.monty.dig) || []).map(oline('monty')),
+      () => {
+        outing.ph = 'dig'; AUDIO.play('dig');
+        for (let k = 0; k < 10; k++) HOME.fx.spawn('crumb', mo.x + rnd(-10, 10), mo.y, { c: k % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-32, 32), vy: rnd(-65, -24), g: 240, life: 0.9, floor: mo.y + 4 });
+        later(0.45, () => { AUDIO.play('coin'); AUDIO.play('star'); });
+        return 1.1;
+      },
+      ...((OL.monty && OL.monty.end) || []).map(oline('monty')),
+      () => {
+        const treat = GAME.ageOK(DATA.FOODS.porridge) ? 'porridge' : 'banana';
+        s.inv[treat] = (s.inv[treat] || 0) + 1; GAME.emit('inv');
+        GAME.addCoins(15, 'outing_monty'); GAME.stat('fun', 15); GAME.friendChat('monty');
+        s.stats.outings = (s.stats.outings || 0) + 1;
+        gain('+15', 'coin');
+        for (let k = 0; k < 8; k++) HOME.fx.spawn('spark', HOME.mk.x + rnd(-20, 20), HOME.mk.y - rnd(20, 70), { life: 0.8 });
+        UI.toast(`Клад с Монти: +15 монет и ${DATA.FOODS[treat].name}!`, UI.I('coin'), 'gold', 3800);
+        ALBUM.moment('outing_monty', { title: 'Клад с Монти', cap: s.name + ' и крот Монти', delay: 0.3, room: 'zal' });
+        GAME.save(true);
+        return 0.4;
+      },
+    ], endOuting);
+    return true;
+  }
+  function openOutings() {
+    const hl = heistLeft(), ml = mosqOutLeft(), mol = montyOutLeft();
+    const row = (id, title, desc, icon, left, ok, btnId) => `
+      <div class="mb-row notch" style="align-items:center;gap:10px;padding:8px 10px">
+        <img class="mb-p" src="${FART.portrait(id)}" alt="">
+        <div class="mb-tx" style="flex:1;min-width:0">
+          <b>${title}</b>
+          <div style="opacity:.82;font-size:0.9em">${desc}</div>
+          <div style="opacity:.65;font-size:0.85em">${left > 0 ? 'Через ' + spLeftTxt(left) : 'Готовы идти!'}</div>
+        </div>
+        <button class="btn sm ${left > 0 || !ok ? 'w' : 'g'}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${UI.im(icon)}Пойти!</button>
+      </div>`;
+    const w = UI.modal(`<h2>Вылазки с друзьями</h2>
+      <div class="mbook" style="display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
+        ${row('zhuk', 'Жучок: тайком к Пусе', 'Прокрадываемся на кухню за вкусняшками!', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
+        ${row('mosq', 'Москит: обход доктора', 'Витаминная зарядка на балконе: +15 энергии и гостинец', UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
+        ${row('monty', 'Монти: поиск клада', 'Копаем сокровища в зале: +15 монет и кашка', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
+      </div>
+      <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
+    const bind = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = () => { AUDIO.play('click'); UI.closeModal(w); fn(); }; };
+    bind('#out-zhuk', () => { if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true); startHeist('card'); });
+    bind('#out-mosq', () => startMosqOuting());
+    bind('#out-monty', () => startMontyOuting());
+    return w;
   }
 
   // ---------- «Все вместе»: all three come over to his room and hang out (disco / cake / group photo / jokes), then go home ----------
@@ -677,6 +808,7 @@ const FRIENDS = (() => {
   // ---------- per-frame ----------
   function tickFriend(f, dt) {
     if (f.ride) { const q = ridePos(); f.x = q[0]; f.y = q[1]; f.room = HOME.room; f.jy = 0; f.vy = 0; } // Round 15b #3: Жучок on Абибян's shoulder
+    if (f.escort) { const q = escortPos(f); f.x += (q[0] - f.x) * Math.min(1, dt * 7); f.y += (q[1] - f.y) * Math.min(1, dt * 7); f.gy = f.y; f.room = HOME.room; f.jy = 0; f.vy = 0; }
     if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
     if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; } // Round 12 #2: a little clink when he clips back on
     if (f.path) { const p = f.path; p.t += dt; const k = Math.min(1, p.t / p.dur); f.x = p.x0 + (p.x1 - p.x0) * k; f.y = p.y0 + (p.y1 - p.y0) * k - p.arc * 4 * k * (1 - k); f.bob = (!FLY[f.id] && !p.arc && Math.floor(p.t * 8) % 2) ? -1 : 0; if (k >= 1) { f.path = null; f.bob = 0; if (p.then) p.then(); } }
@@ -862,6 +994,9 @@ const FRIENDS = (() => {
       <button class="btn" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
       ${D ? `<button class="btn" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
       ${id === 'zhuk' ? `<button class="btn" id="fr-heist" style="${hl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.F('icecream'))}Вылазка<small>· ${hl > 0 ? 'через ' + spLeftTxt(hl) : 'тайком к Пусе'}</small></button>` : ''}
+      ${id === 'mosq' ? `<button class="btn" id="fr-out-mosq" style="${mosqOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('energy'))}Вылазка<small>· ${mosqOutLeft() > 0 ? 'через ' + spLeftTxt(mosqOutLeft()) : 'обход доктора'}</small></button>` : ''}
+      ${id === 'monty' ? `<button class="btn" id="fr-out-monty" style="${montyOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('coin'))}Вылазка<small>· ${montyOutLeft() > 0 ? 'через ' + spLeftTxt(montyOutLeft()) : 'поиск клада'}</small></button>` : ''}
+      <button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Все вылазки</button>
       <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!<small>· ${pl > 0 ? 'через ' + spLeftTxt(pl) : 'позвать всех друзей'}</small></button></div>
       <p class="fsc">Дуэли: побед ${st.w || 0} · поражений ${st.l || 0} · Пухлость: ${Math.round((st.fat || 0) * 100)}%</p>${fs.lv ? `<p class="fsc">Бонус: ${fs.perk}</p>` : ''}<button class="btn w sm" data-close>Пока!</button>`, { dismiss: true });
     const openT = performance.now();
@@ -870,6 +1005,9 @@ const FRIENDS = (() => {
     const b = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (e && e.isTrusted && !down && performance.now() - openT < 350) return; AUDIO.play('click'); UI.closeModal(w); if (typeof HOME !== 'undefined' && HOME.ignoreTapUntil) HOME.ignoreTapUntil(performance.now() + 350); fn(); }; };
     b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
     b('#fr-heist', () => { if (!startHeist('card')) { AUDIO.play('nope'); const q = heistLeft(); UI.toast(q > 0 ? 'Вылазка — через ' + spLeftTxt(q) : F.pusya.mode !== 'home' ? 'Пуси нет дома — вылазка отменяется' : 'Сейчас не получится', UI.F('icecream')); } });
+    b('#fr-out-mosq', () => { if (!startMosqOuting()) { AUDIO.play('nope'); const q = mosqOutLeft(); UI.toast(q > 0 ? 'Вылазка с Москитом — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('energy')); } });
+    b('#fr-out-monty', () => { if (!startMontyOuting()) { AUDIO.play('nope'); const q = montyOutLeft(); UI.toast(q > 0 ? 'Вылазка с Монти — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('coin')); } });
+    b('#fr-outings', () => openOutings());
     b('#fr-party', () => { if (!startParty()) { AUDIO.play('nope'); const q = partyLeft(); UI.toast(q > 0 ? 'Все вместе — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('balloon')); } });
     return w;
   }
@@ -922,7 +1060,7 @@ const FRIENDS = (() => {
     const room = HOME.room, asleep = S().sleeping && room === 'zal';
     const fat = {}, fr = {}; for (const id of IDS) { const st = S().friends[id] || {}, fs = GAME.friendship(id), cr = GAME.crave(id); fat[id] = Math.round((st.fat || 0) * 100) / 100; fr[id] = { fp: fs.fp, lv: fs.lv, md: fs.md, mood: fs.mood, crave: cr.id + (cr.done ? '✓' : ''), known: Object.assign({}, st.known) }; }
     return { fat, f: fr, party: party ? { kind: party.kind, act: party.act, auto: party.auto, lights: Math.round(party.lights * 100) / 100, bites: party.bites } : null, here: IDS.filter((id) => F[id].room === room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y), mode: F[id].mode })), visitor: visitorId(), scene: scene ? scene.id : null, bubble: UI.fbubbleText || null, speaker: bub ? bub.who : null, guest: guest ? { id: guest.id, host: guest.host, room: F[guest.id].room, ph: guest.ph, mode: F[guest.id].mode } : null, heist: heist ? { ph: heist.ph, src: heist.src } : null, offer: t < offerUntil, nap: !!F.pusya.nap,
-      pillows: room === 'zal' ? { carrot: asleep ? 'hug' : pillowOpts(PIL.carrot).mood, pepper: asleep ? 'sleep' : pillowOpts(PIL.pepper).mood } : null };
+      pillows: room === 'zal' ? { carrot: asleep ? 'hug' : pillowOpts(PIL.carrot).mood, pepper: asleep ? 'sleep' : pillowOpts(PIL.pepper).mood } : null, outing: outing ? { id: outing.id, ph: outing.ph } : null };
   }
   function openMenuBook() {
     const mp = GAME.menuProgress ? GAME.menuProgress() : { favsFound: 0, favsTotal: IDS.length, allFavs: false, rewardUnlocked: false, list: [] };
@@ -935,6 +1073,6 @@ const FRIENDS = (() => {
     return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
   }
-  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS,
-    _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
+  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist || outing), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
+    _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; outing = null; offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.zhuk.ride = false; for (const id of IDS) F[id].escort = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

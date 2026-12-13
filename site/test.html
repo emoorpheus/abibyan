@@ -492,7 +492,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_1e45a06909';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_db09dec998';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_fresh1", "coins": 100000, "top": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -1457,6 +1457,19 @@ a.rbox(2.4, 7.3, 13.6, 9.9, 1.3, IT, a.mat('pcake2', '#ecb04e'));
 a.rbox(2.9, 5.2, 13.1, 7.8, 1.3, IT, a.mat('pcake3', '#f0b854'));
 a.box(6.3, 3.8, 9.5, 5.4, IT, a.mat('butter', '#ffe07a'));
 }, (d) => { for (const [x, y] of [[11, 7], [11, 8], [12, 9], [12, 10], [3, 9]]) d.px(x, y, '#c8781c'); d.px(12, 11, '#b8680e'); d.hline(4, 11, 7, '#c88a3a'); d.hline(3, 12, 9, '#c88a3a'); d.px(7, 4, '#fff4b8'); }),
+roast: () => SP(16, 16, (a) => {
+a.ell(8, 11.2, 6.9, 4.4, IT, a.mat('rPot', '#9c4e2e', 2), { clip: (x, y) => y >= 7.8 });
+a.box(0.8, 8.1, 2.8, 9.6, IT, a.mat('rPotH', '#7a3a20')); a.box(13.2, 8.1, 15.2, 9.6, IT, a.mat('rPotH', '#7a3a20'));
+a.ell(8, 8.1, 6.2, 2.4, IT, a.mat('rStew', '#6e3818'), { flat: 0.72 });
+a.ell(5.5, 7.5, 2.1, 1.5, IT, a.mat('rPotat', '#e8c066'));
+a.ell(10.2, 7.3, 2.2, 1.6, IT, a.mat('rMeat', '#b8542c'));
+a.ell(8, 6.6, 1.7, 1.2, IT, a.mat('rPotat2', '#f2d07a'));
+}, (d) => {
+steam(d, 5, 4, 2);
+d.px(7, 8, '#f0822a'); d.px(8, 8, '#f0822a'); d.px(11, 8, '#f0822a');
+d.px(6, 7, '#5fb043'); d.px(9, 6, '#76d058'); d.px(4, 11, '#c87046'); d.px(5, 11, '#c87046');
+d.hline(3, 12, 9, '#be6a42');
+}),
 porridge: () => SP(16, 16, (a) => {
 a.tube([[10.5, 7.4, 0.7], [14.2, 2.4, 0.9]], IT, a.mat('spoon', '#b9c2cc'));
 a.ell(8, 8.8, 6.8, 2.6, IT, a.mat('porr', '#ecd29b'), { flat: 0.8 });
@@ -1918,10 +1931,10 @@ const FLOOR = R.FLOOR, GROUND = R.GROUND, RW = R.RW, hash = PX.hash, bay = PX.ba
 const CEIL = 27, PANEL = 126, GLASS = [86, 62, 28, 62], FIRE = [128, 176], FBOX = [141, 197, 26, 25], CH = [78, 25];
 const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236], DREAM = [15, 44];
 const TV = {
-hiper: { at: [136, 147], w: 36, sh: 19, foot: 'feet', label: [['HIPER', '#eceef2']] },
-tcl: { at: [135, 146], w: 38, sh: 20, foot: 'feet', label: [['TCL', '#ec3c46']] },
-digma: { at: [132, 141], w: 44, sh: 23, foot: 'stand', label: [['DIGMA', '#eceef2']] },
-dexp: { at: [129, 112], w: 48, sh: 26, wall: 1, label: [['DEXP', '#eceef2']] },
+hiper: { at: [136, 113], w: 36, sh: 19, wall: 1, label: [['HIPER', '#eceef2']] },
+tcl: { at: [135, 112], w: 38, sh: 20, wall: 1, label: [['TCL', '#ec3c46']] },
+digma: { at: [132, 110], w: 44, sh: 23, wall: 1, label: [['DIGMA', '#eceef2']] },
+dexp: { at: [129, 108], w: 48, sh: 26, wall: 1, label: [['DEXP', '#eceef2']] },
 lg: { at: [126, 104], w: 54, sh: 29, wall: 1, label: [['LG', '#e0283c']] },
 };
 const CHIN = 7;
@@ -2304,10 +2317,17 @@ const curtainK = () => { try { return GAGS.view().curtain || 0; } catch (e) { re
 const closedK = () => (curtainK() >= 1 ? 1 : 0);
 let dreamSwayT = 0;
 function dreamTap() { dreamSwayT = 1.6; }
-function commodePos(lvl) {
+function tvBracket(P, tv, lvl) {
+if (!tv) return;
+const h = sprTV(lvl).height, cx = Math.round(tv.at[0] + tv.w / 2), ty = tv.at[1], by = ty + h;
+P.r(cx - 10, ty - 2, 20, 3, '#181a20'); P.r(cx - 9, ty - 2, 18, 1, '#4a4e58');
+P.r(cx - 6, by, 12, 2, '#181a20'); P.r(cx - 5, by, 10, 1, '#4a4e58');
+P.r(cx - 2, by + 2, 4, 3, '#1e2028'); P.p(cx - 2, by + 2, '#4a4e58');
+P.r(cx, by + 5, 1, 2, '#141418');
+}
+function commodePos() {
 const y = FIRE[1];
-if (isWall(lvl)) return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
-return { fan: [125, y - 17], cand: [134, y - 21], clock: [157, y - 14], jewel: [167, y - 17], led: [162, y - 4] };
+return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
 }
 function commodeDraw(ctx, it, lvl) {
 const pos = commodePos(lvl);
@@ -2327,7 +2347,7 @@ if (it.poster) R.wallAt(ctx, fur('poster', R.FUR.poster), 141, 48, 1);
 if (it.dreamcatcher) R.wallAt(ctx, spr('dreamcatcher'), DREAM[0], DREAM[1], 1);
 P.shadow(154, FLOOR + 3, 30, 3.5, 0.3);
 R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
-const tv = TV[lvl]; if (tv) R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], isWall(lvl) ? 2 : 1);
+const tv = TV[lvl]; if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
 commodeDraw(ctx, it, lvl);
 soundbar(ctx, it, lvl); consoles(ctx, P, it, lvl);
 if (it.nightlight && !shut) R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] + 2, GLASS[1] + GLASS[3] - 12);
@@ -2342,7 +2362,7 @@ const it = H.items, lvl = tvLvl(it), tv = TV[lvl];
 drapes(P, c);
 ctx.save(); ctx.beginPath(); ctx.rect(GLASS[0] - 22, GLASS[1] - 16, GLASS[2] + 44, FLOOR - GLASS[1] + 16); ctx.clip();
 R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
-if (tv) R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], isWall(lvl) ? 2 : 1);
+if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
 commodeDraw(ctx, it, lvl);
 soundbar(ctx, it, lvl);
 R.wallAt(ctx, spr('head'), HEAD[0], HEAD[1], 2); R.wallAt(ctx, spr('bed'), BED[0], BED[1], 3);
@@ -2425,10 +2445,26 @@ conLights(ctx, P, it, st);
 { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
 if (it.poster && g.poster > 0) posterPeel(P, g.poster);
 fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
+if (it.commode_cand && g.commodeCand) {
+const [cx, cy] = commodePos(lvl).cand;
+for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
+const fl = Math.sin(t * 12 + i * 1.9) > 0.15 ? 1 : 0;
+P.p(cx + ox, cy + oy, '#ff9a2a');
+P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
+if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
+}
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 + Math.sin(t * 8) * 0.015;
+for (const r of [14, 9, 5]) P.circ(cx + 6, cy + 1, r, '#ffcf6a');
+ctx.restore();
+}
 if (it.commode_clock) {
-const d = new Date(), [lx, ly] = commodePos(lvl).led, c = '#5ae4ff';
+const d = new Date(), [lx, ly] = commodePos(lvl).led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
 P.r(lx, ly, 5, 3, '#0a0c10');
+if (g.commodeClock > 0) {
+for (let k = 0; k < 3; k++) { const h = 1 + ((Math.floor(t * 10 + k * 2) % 3)); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
+} else {
 for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+}
 }
 if (it.dreamcatcher && dreamSwayT > 0) {
 dreamSwayT = Math.max(0, dreamSwayT - 0.03);
@@ -2438,6 +2474,18 @@ if (sw) { ctx.globalAlpha = 0.28; P.p(DREAM[0] + 14 + sw, DREAM[1] + 62, '#f5eee
 }
 function night(ctx, P, H, t) {
 fire(ctx, P, t, true); glow(ctx, P, t, 0.07);
+if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
+const [cx, cy] = commodePos(tvLvl(H.items)).cand;
+for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
+const fl = Math.sin(t * 12 + i * 1.9) > 0.15 ? 1 : 0;
+P.p(cx + ox, cy + oy, '#ff9a2a');
+P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
+if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
+}
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + Math.sin(t * 7) * 0.02;
+for (const r of [18, 11, 6]) P.circ(cx + 6, cy + 1, r, '#ffcf6a');
+ctx.restore();
+}
 if (H.items.commode_clock) {
 const d = new Date(), [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff';
 P.r(lx, ly, 5, 3, '#0a0c10');
@@ -3315,10 +3363,37 @@ P.line(cx, cy, cx + Math.sin(hA) * 4.2, cy - Math.cos(hA) * 4.2, '#1a1614');
 P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
 P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
 }
+function ovenLive(ctx, P, t, ov) {
+if (!ov || ov.st === 'idle') return;
+const [x, y, w, h] = OVEN, dy = y + 12, dh = y + h - dy;
+const ready = ov.st === 'ready';
+const pulse = ready ? (0.85 + Math.sin(t * 5) * 0.15) : (0.65 + Math.sin(t * 2.4) * 0.15);
+ctx.globalAlpha = Math.min(1, pulse);
+P.r(x + 3, dy + 7, w - 6, dh - 12, ready ? '#ffcf5c' : '#d86a22');
+P.r(x + 3, dy + 7, w - 6, 3, ready ? '#fff0a8' : '#ffa23a');
+P.ell(x + w / 2, dy + dh - 13, 5, 3, ready ? '#7a3818' : '#4a1e0c');
+P.r(x + w / 2 - 4, dy + dh - 16, 8, 2, ready ? '#9c4e2e' : '#642c14');
+if (ready) {
+P.r(101, y + 4, 4, 2, '#102412');
+P.p(101, y + 4, '#6aff7a'); P.p(102, y + 4, '#6aff7a'); P.p(103, y + 5, '#ffd23a'); P.p(104, y + 4, '#6aff7a');
+} else if (Math.floor(t * 2) % 2) {
+P.r(101, y + 4, 4, 2, '#2a0e04'); P.p(102, y + 4, '#ff7a2a'); P.p(103, y + 5, '#ffb43a');
+}
+ctx.globalAlpha = 1;
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (ready ? 0.13 : 0.08) * pulse;
+for (const r of [18, 11]) P.circ(x + w / 2, dy + 16, r, ready ? '#ffd26a' : '#ff8a2a');
+ctx.restore();
+for (let i = 0; i < (ready ? 3 : 2); i++) {
+const ph = (t * (ready ? 0.8 : 0.55) + i * 0.43) % 1;
+ctx.globalAlpha = (ready ? 0.65 : 0.4) * (1 - ph);
+P.circ(x + 6 + i * 4 + Math.sin(ph * 6 + i) * 1.5, y + 10 - ph * 10, 1 + ph * 1.5, ready ? '#fff6d8' : '#ffffff');
+}
+ctx.globalAlpha = 1;
+}
 function dyn(ctx, P, H, t, st) {
 const it = H.items, g = st.g || {};
 if (it.kettle) kettleLive(ctx, P, t, st.th && st.th.kettle); if (it.micro) microLive(ctx, P, t, st.th && st.th.micro);
-stoveLive(ctx, P, t, g.cook); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
+stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
 if (st.fridge > 0) fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
 gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
 R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
@@ -3344,6 +3419,7 @@ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; fo
 }
 if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') microLive(ctx, P, t, st.th.micro);
 if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
+ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null);
 if (st && st.fridge > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08 * Math.min(1, st.fridge); for (const r of [24, 15]) P.circ(FRIDGE[0] + 19, FRIDGE[1] + 22, r, '#dff4ff'); ctx.restore(); }
 if (it.candles && g.candles) {
 candles(P); candlesLive(ctx, P, t, true);
@@ -3353,7 +3429,7 @@ ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 + M
 function spots(it) {
 return { fridge: FRIDGE.slice(), sofa: SOFA.slice(), table: [TABLE[0], TABLE[1], 46, 44], chair: [CHAIR[0], CHAIR[1], 22, 52], kettle: it && it.kettle ? KET.slice() : null, micro: it && it.micro ? MW.slice() : null,
 counter: [CAB[0], CTR, CAB[1] - CAB[0], FLOOR - CTR], stool: STOOL.slice(), stoolAt: [PAN[0] - 14, FLOOR + 8],
-stove: [PAN[0], PAN[1] - 2, PAN[2], OVEN[1] + OVEN[3] - PAN[1] + 2], pan: PAN.slice(), oven: OVEN.slice(), cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
+stove: [PAN[0] - 2, PAN[1] - 2, PAN[2] + 4, 18], pan: PAN.slice(), oven: OVEN.slice(), magnets: it && it.magnets ? [142, 105, 21, 39] : null, cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
 drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], wall_clock: it && it.wall_clock ? WALL_CLOCK.slice() : null, friendMenu: it && it.friendMenu ? FRIEND_MENU.slice() : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
 }
 function front(ctx, P, H, t, st) { if (st.behind) { R.sprAt(ctx, spr('chair'), CHAIR2[0], CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (H.items.candles) { candles(P); candlesLive(ctx, P, t, !!(st.g && st.g.candles)); } R.sprAt(ctx, spr('chair'), CHAIR[0] + Math.round(st.chairDx || 0), CHAIR[1]); } }
@@ -3364,7 +3440,7 @@ return { spots, clockTap };
 'use strict';
 const BATH = (() => {
 const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
-const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 58], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
+const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 50], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
 const S = {
 cabin: () => SP(CAB[2], CAB[3], (a) => {
 const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#2f3742', 3), gi = a.mat('bGlassIn', '#3c4654', 3), wh = a.mat('bTray', '#eef0f2');
@@ -3567,6 +3643,16 @@ if (blOn) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlph
 else for (const x of TOP_SCX) drawSconceOff(P, x, TOP_SCY);
 if (g.bsc !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of SCX) for (const r of [10, 6]) P.circ(x + 4, MIR[1] + 16, r, '#fff1c0'); ctx.restore(); }
 else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8);
+if (st && st.showerOn) {
+const ph = Math.floor(t * 24);
+ctx.globalAlpha = 0.85;
+for (const sx of [83, 86, 90, 94, 97]) {
+for (let y = HEAD[1]; y < HEAD[1] + 9; y++) {
+P.p(sx, y, (y + sx + ph) % 3 === 0 ? '#e8f8ff' : (y + ph) % 2 ? '#c8ecff' : '#8cd0f8');
+}
+}
+ctx.globalAlpha = 1;
+}
 if (H.items.washer) washer(ctx, P, g.wash, t);
 if (g.sinkWash && g.sinkWash.ph !== 'wait') {
 const sw = g.sinkWash, cols = (sw.cols && sw.cols.length) ? sw.cols : WCOL;
@@ -3872,6 +3958,11 @@ for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = cur
 if (lvl) pcScreen(ctx, P, lvl, t);
 if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
 if (it.radio && st.radio) { const [x, y] = RADIO, k = Math.floor(t * 6) % 2; P.r(x + 17, y + 6, 6, 2, '#ffd23a'); P.p(x + 19 + k, y + 10, '#ff5a3a'); if (k) { P.r(x + 1, y + 6, 14, 1, '#ffffff'); } }
+if (it.whitebox && g.whitebox > 0) {
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 * g.whitebox;
+P.circ(WHITEBOX[0] + 9, WHITEBOX[1] + 8, 12, '#fff4c8');
+ctx.restore();
+}
 }
 function lava(ctx, P, t, on, ph) {
 const [x0, y0] = LAVA, half = (y) => 3 + (y - 6) * 0.17;
@@ -3950,6 +4041,7 @@ apple: { name: 'Яблоко', price: 3, food: 9, kg: 0.04, lvl: 1, desc: 'Хр�
 salad: { name: 'Салат', price: 6, food: 10, kg: -0.35, fun: -3, lvl: 1, desc: 'Худеем: −0,35 кг. Но скучно.' },
 porridge: { name: 'Каша', acc: 'кашу', price: 5, food: 22, kg: 0.2, energy: 5, lvl: 1, desc: 'Сытно и полезно.' },
 pancake: { name: 'Блинчик', acc: 'блинчик', price: 0, food: 16, fun: 4, kg: 0.12, lvl: 1, cook: 1, desc: 'Сам испёк на плите! Нужно молочко.' },
+roast: { name: 'Жаркое', acc: 'жаркое', price: 0, food: 42, fun: 16, energy: 10, kg: 0.35, lvl: 1, cook: 1, desc: 'Ароматное жаркое из духовки! Сытное и согревающее.' },
 watermelon: { name: 'Арбуз', price: 8, food: 18, kg: 0.15, fun: 4, lvl: 2, desc: 'Сочный летний арбуз.' },
 coffee: { name: 'Кофе', price: 6, food: 3, kg: 0.02, energy: 25, lvl: 2, age: 'teen', desc: '+25 энергии. Бодрит!' },
 icecream: { name: 'Мороженое', price: 7, food: 10, kg: 0.4, fun: 10, lvl: 2, desc: 'Пломбир с вишенкой.' },
@@ -3964,7 +4056,7 @@ tea: { name: 'Диет-чай', price: 22, food: 2, kg: -1, lvl: 1, special: 1, 
 potion: { name: 'Зелье радости', price: 20, food: 0, kg: 0, fun: 40, lvl: 5, special: 1, desc: '+40 веселья.' },
 fertilizer: { name: 'Удобрение', price: 8, lvl: 2, special: 1, nonfood: 1, desc: 'Пальма сразу созреет и ускорит рост на 2 ч. Используй на балконе.' },
 };
-const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'energy', 'fertilizer', 'potion', 'tea'];
+const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'roast', 'energy', 'fertilizer', 'potion', 'tea'];
 const SLOTS = { hat: 'Шапки', glasses: 'Очки', top: 'Верх', bottom: 'Низ', neck: 'Шея', feet: 'Обувь' };
 const CLOTHES = {
 headband: { slot: 'hat', name: 'Повязка', price: 35, lvl: 1 },
@@ -4091,9 +4183,9 @@ const GAMES = [
 { id: 'bongo', dev: 'phone', name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
 { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
 { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
-{ id: 'super', dev: 'switch2', pay: 1, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
+{ id: 'super', dev: 'switch2', pay: 1.35, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
 { id: 'roofs', dev: 'phone', age: 'kid', pay: 1, name: 'Крыши', icon: 'roofs', iconKind: 'i', desc: 'Беги по крышам города до флажка! Под бельём — прыгай низко, на козырёк — не прыгай: он подбросит сам. Упадёшь — шарик спасёт.' },
-{ id: 'race', dev: 'ps5', pay: 2, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
+{ id: 'race', dev: 'ps5', pay: 2.6, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
 ];
 const FIDS = ['pusya', 'monty', 'mosq', 'zhuk'];
 const ACH = [
@@ -4353,16 +4445,16 @@ visit: [['f', 'Жу-жу! Я пришёл тебя почистить!', 'happy'
 hi: ['Жу-жу!', 'Жу?', 'Жу-жу, привет!'], bye: 'Жу-жу! Мне пора на крючок. Пока!', win: 'Жу-жу! Я помню все ключики!', lose: 'Жу! Вот это память! Молодец!' },
 };
 const PILLOW_LINES = { carrot: ['…привет', 'ой…', '…', '…спасибо'], carrotHug: '…тепло…', pepper: ['Я самый острый!', 'Огонь!', 'Перец — это стиль!', 'Кто тут лучший? Я!', 'Остренько, да?'], pepperHug: 'Полегче, я же острый!' };
-Object.assign(FRIENDS.pusya, { taste: { fav: 'milk', like: ['puree', 'icecream', 'cake', 'pancake', 'porridge'], bad: ['salad', 'apple', 'coffee', 'energy', 'kvass'] },
+Object.assign(FRIENDS.pusya, { taste: { fav: 'milk', like: ['puree', 'icecream', 'cake', 'pancake', 'porridge', 'roast'], bad: ['salad', 'apple', 'coffee', 'energy', 'kvass'] },
 eat: { fav: 'Мур-р-р! Молочко! Обожаю!', like: ['Мур! Вкусно!', 'Мяу! Ещё кусочек?', 'Мур, спасибо!'], meh: ['Мур… Съедобно.', 'Ну… Спасибо, мур.'], bad: ['Фр-р! Не буду!', 'Мяу! Фу-фу-фу!'],
 badOf: { salad: 'Траву? Я же не корова! Фр-р!', apple: 'Яблоко? Я же кошка! Фр-р!' }, full: 'Мур… Я наелась. Потом!', crave: 'Мур-р! То, что я хотела!', gift: 'Мур! Я тебе гостинец принесла!', sulk: 'Фр-р… Не хочу. Я обиделась.' } });
-Object.assign(FRIENDS.monty, { taste: { fav: 'porridge', like: ['pelmeni', 'doshirak', 'kvass', 'apple', 'pancake', 'banana'], bad: ['icecream', 'coffee', 'energy'] },
+Object.assign(FRIENDS.monty, { taste: { fav: 'porridge', like: ['pelmeni', 'doshirak', 'kvass', 'apple', 'pancake', 'banana', 'roast'], bad: ['icecream', 'coffee', 'energy'] },
 eat: { fav: 'Бу-бу! Кашка! Как у бабушки!', like: ['Бу-бу… Хорошо пошло!', 'Ням… Бу-бу!', 'Сытый крот — добрый крот!'], meh: ['Бу… Сойдёт.', 'Бу-бу… Спасибо.'], bad: ['Бу-бу! Не по-нашему!', 'Бр-р! Не надо!'],
 badOf: { icecream: 'Бр-р! Зубик мёрзнет!', coffee: 'Бу-бу! Мне кофе нельзя, давление!' }, full: 'Бу-бу… Больше не лезет!', crave: 'Бу-бу-бу! Угадал!', gift: 'Бу-бу… Вот, гостинец принёс.', sulk: 'Бу-бу… Не буду. Обиделся я.' } });
 Object.assign(FRIENDS.mosq, { taste: { fav: 'watermelon', like: ['salad', 'apple', 'banana', 'tea', 'milk'], bad: ['burger', 'shawarma', 'doshirak', 'cake', 'energy'] },
 eat: { fav: 'З-з-з! Арбуз! Сочно!', like: ['З-з! Витамины!', 'Полезно! З-з-з!', 'Вот это по-докторски!'], meh: ['З-з… Допустимо.', 'Ну… Приемлемо, з-з.'], bad: ['Это вредно! Как доктор говорю!', 'З-з-з! Фу, жирное!'],
 badOf: { energy: 'З-з-з! Сердечко не казённое!' }, full: 'Доктор сыт! З-з-з.', crave: 'З-з-з! Как ты угадал?!', gift: 'З-з-з! Витаминчик для пациента!', sulk: 'З-з… Доктор не в духе.' } });
-Object.assign(FRIENDS.zhuk, { taste: { fav: 'pancake', like: ['apple', 'banana', 'tea', 'watermelon', 'icecream'], bad: ['coffee', 'shawarma', 'kvass', 'energy', 'doshirak'] },
+Object.assign(FRIENDS.zhuk, { taste: { fav: 'pancake', like: ['apple', 'banana', 'tea', 'watermelon', 'icecream', 'roast'], bad: ['coffee', 'shawarma', 'kvass', 'energy', 'doshirak'] },
 eat: { fav: 'Жу-у-у! Блинчик! Самый вкусный!', like: ['Жу! Вкусно!', 'Жу-жу! Ещё крошечку?', 'Жу, спасибо!'], meh: ['Жу… Съедобно.', 'Ну… Спасибо, жу.'], bad: ['Жу-жу! Не буду!', 'Жу! Фу-фу!'],
 badOf: { coffee: 'Жу! От кофе я зажужжу на всю ночь!', energy: 'Жу-у! Я и так шустрый!' }, full: 'Жу… Я крошечный, больше не влезет!', crave: 'Жу-жу! Как раз этого хотел!', gift: 'Жу! Нашёл тебе гостинец в кармане!', sulk: 'Жу… Не хочу. Я обиделся.' } });
 const FSHIP = { at: [0, 50, 150, 350, 750], coins: [0, 15, 30, 50, 100], m: ['Знакомый', 'Приятель', 'Друг', 'Лучший друг', 'Друг навек'], f: ['Знакомая', 'Приятельница', 'Подруга', 'Лучшая подруга', 'Подруга навек'],
@@ -4386,11 +4478,24 @@ gift: { pusya: 'Мур! А это тебе подарок!', monty: 'Бу-бу�
 thanks: ['Ух ты! Как раз по размеру!', 'Шпашибо, друзья! Мне так нравитшя!'], coins: ['Шпашибо, друзья! Куплю что-нибудь!'],
 photo: ['Праздничное фото! Вше в кадр!'], bye: ['Это лучший праздник!', 'Шпашибо, друзья! Приходите ещё!'],
 };
+const OUTINGS = {
+mosq: {
+plan: [['a', 'Доктор Мошкит, пойдём на обход!'], ['f', 'З-з-з! Отличная идея, пациент! Проверим витамины на балконе!', 'happy']],
+bal: [['f', 'З-з! Свежий воздух! Попрыгаем для бодрости!'], ['a', 'Ура, витаминная зарядка на балконе!', 'happy']],
+end: [['f', 'З-з-з! Держи витаминный гостинец!', 'happy'], ['a', 'Шпашибо, доктор! Я теперь бодрее вшех!', 'happy']],
+},
+monty: {
+plan: [['a', 'Дедушка Монти, пойдём ишкать клад!'], ['f', 'Бу-бу… Я карту начертил! Клад под ковром в зале!', 'happy']],
+dig: [['f', 'Бу-бу-бу… Тут земля мягкая, копаю!', 'happy'], ['a', 'Копай глубже, Монти! Там что-то блештит!', 'happy']],
+end: [['f', 'Бу-бу! Вот это добыча! Целый мешок монет!', 'happy'], ['a', 'Наштоящий клад! Мы лучшие ишкатели!', 'happy']],
+},
+};
 const GAG_NAMES = { pigeon: 'Голубь', bed: 'Кровать', curtains: 'Шторы', nightlight: 'Ночник', window: 'Окно', knob: 'Ручка батареи', valve: 'Вентиль', valveR: 'Правый вентиль', radiator: 'Батарея', poster: 'Постер', rug: 'Ковёр', garland: 'Гирлянда',
-parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Мини-ПК', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос',
-stove: 'Плита', cactus: 'Кактус', clock: 'Часы', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола', fridgeMouse: 'Мышка в холодильнике',
-washer: 'Стиралка', sconce: 'Бра', sink: 'Кран', rail: 'Змеевик', aid: 'Аптечка', frog: 'Лягушка', cat: 'Коврик-кот', bathmat: 'Коврик', fresco: 'Ангелы',
-gnome: 'Гномик', flowers: 'Цветы', flamingo: 'Фламинго', hammock: 'Гамак', dig: 'Грядка' };
+dreamcatcher: 'Ловец снов', commode_fan: 'Веер', commode_cand: 'Канделябр', commode_clock: 'Колонка', commode_jewel: 'Бокал и ракушка',
+parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Мини-ПК', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос', hall_painting: 'Картина',
+stove: 'Плита', oven: 'Духовка', cactus: 'Кактус', clock: 'Часы', wall_clock: 'Винтажные часы', magnets: 'Магнитики', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола', fridgeMouse: 'Мышка в холодильнике',
+washer: 'Стиралка', duck: 'Уточка', sconce: 'Бра', sink: 'Кран', rail: 'Змеевик', aid: 'Аптечка', frog: 'Лягушка', cat: 'Коврик-кот', bathmat: 'Коврик', fresco: 'Ангелы',
+gnome: 'Гномик', flowers: 'Цветы', flamingo: 'Фламинго', hammock: 'Гамак', dig: 'Грядка', whitebox: 'Белая шкатулка', feeder: 'Кормушка' };
 const GAG_HINTS = {
 pigeon: 'Открой окно в зале и немного подожди',
 bed: 'Похлопай по кровати',
@@ -4438,6 +4543,18 @@ flowers: 'Понюхай цветы на подоконнике',
 flamingo: 'Потрогай розового фламинго',
 hammock: 'Покачай гамак',
 dig: 'Покопайся в земле у пальмы',
+dreamcatcher: 'Потрогай ловец снов над кроватью',
+commode_fan: 'Нажми на веер на комоде',
+commode_cand: 'Зажги свечи на канделябре на комоде',
+commode_clock: 'Нажми на умную колонку на комоде',
+commode_jewel: 'Потрогай бокал и ракушку на комоде',
+hall_painting: 'Нажми на большую картину над этажеркой',
+magnets: 'Потрогай магнитики на дверце холодильника',
+wall_clock: 'Нажми на винтажные часы над холодильником',
+oven: 'Нажми на духовку — поставь запекаться жаркое',
+duck: 'Нажми на уточку в душевой',
+whitebox: 'Нажми на белую шкатулку на балконе',
+feeder: 'Потрогай кормушку за окном балкона',
 };
 const FCHAT = {
 "zhuk>pusya": [
@@ -6155,6 +6272,22 @@ m_flex: ['Качок!', 'Вот это бицепш!', 'Мушкулы что н
 m_kiss: ['Чмок!', 'Обожаю шебя!'], m_wave: ['Привет, крашавчик!', 'Кто это такой крашивый?'], m_cute: ['Какой я милашка!', 'Ути-пути, какой я!'], m_skuf: ['Шолидный мужчина.', 'Шразу видно — шолидный!'],
 g_lid: ['Ой! Крышка!'], g_china: ['Бабушкин шервиз!'], g_cookie: ['Печенька!'], g_spoons: ['Ложки, вилки...'], g_bags: ['Пакет ш пакетами!'], g_sofaCoin: ['Монетка в диване!'], g_sofa: ['Только крошки...'],
 g_stash: ['Заначка!'], g_empty: ['Пушто...'],
+g_dreamcatcher: ['Крашивый ловец шнов! Будут добрые шны!'],
+g_commode_fan: ['Ох, веерок! Какой швежий ветерок!'],
+g_commode_cand: ['Уютные швечи! Как в замке!'],
+g_commode_clock: ['Колонка играет! Включай музон!'],
+g_commode_jewel: ['Ух ты, жемчуг и ракушка блештят!'],
+g_hall_painting: ['Какая большущая картина! Цветочки как живые!'],
+g_magnets: ['Клашшные магнитики! Моя коллекция!'],
+g_duck: ['Кря-кря! Привет, уточка!'],
+g_whitebox: ['Карушелька крутитшя! Как в шкатулке!'],
+g_feeder: ['Кушайте, птички! Не штешняйтешь!'],
+g_hammock: ['Ох, как здорово качатьшя в гамаке!'],
+g_lava: ['Буль-буль, пузырики плывут!'],
+g_ovenStart: ['Штавлю жаркое в духовку! Пахнет вкушно!'],
+g_ovenWait: ['Ещё чуточку! Шкоро будет жаркое!'],
+g_ovenReady: ['Ура! Жаркое готово! Аромат на вешь дом!'],
+g_roastYum: ['М-м-м! Какое горячее, шочное жаркое!'],
 toilet: ['Фу-у-х!', 'Уединение...', 'Не подглядывай!', 'Кайф!', 'Жур-жур!'],
 toiletTap: ['Буль!', 'Тут занято!', 'Крышка деревянная!'],
 massage: ['М-м-м, кайф!', 'Как приятно!', 'Шпашибо, Пушя!', 'Вот это машшаж!'],
@@ -6206,7 +6339,7 @@ gift: { pusya: 'Мур! А наш подарок — этот большущий
 bye: { pusya: 'Мур! С праздником, Дашулик!', monty: 'Бу-бу… Расти большой! Ой, ты уже…', mosq: 'З-з-з! Самый лучший праздник!', zhuk: 'Жу-жу! Пока-пока, Дашулик!' },
 },
 };
-return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, FCHAT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
+return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
 })();
 'use strict';
 const SPEECH = {
@@ -7062,6 +7195,7 @@ want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, scr
 outfits: [],
 friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '' },
 gags: { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} },
+oven: null,
 moments: {},
 tour: null,
 dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
@@ -7244,6 +7378,7 @@ for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ow
 if (o.home && o.home.items !== undefined && !isPlainObj(o.home.items)) return false;
 if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
 if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
+if (o.oven !== undefined && o.oven !== null && !isPlainObj(o.oven)) return false;
 if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
 if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
 if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
@@ -7365,6 +7500,9 @@ if (S.want && S.want.until > n + 15 * 60e3) S.want.until = n + 10 * 60e3;
 if (S.friends) {
 if (S.friends.visitAt > n) S.friends.visitAt = n;
 if (S.friends.partyAt > n) S.friends.partyAt = n;
+if (S.friends.heistAt > n) S.friends.heistAt = n;
+if (S.friends.mosqOutAt > n) S.friends.mosqOutAt = n;
+if (S.friends.montyOutAt > n) S.friends.montyOutAt = n;
 for (const id of DATA.FIDS) {
 const f = S.friends[id];
 if (!f || typeof f !== 'object') continue;
@@ -7690,9 +7828,41 @@ S.tree.xp = (S.tree.xp || 0) + 2;
 checkTreeGrow();
 save(); return true;
 }
+const OVEN_MS = 25 * 60e3;
+function ovenInfo() {
+const ov = S.oven;
+if (!ov || !Number.isFinite(ov.readyAt)) return { st: 'idle' };
+const leftMs = ov.readyAt - Date.now();
+if (leftMs <= 0) return { st: 'ready', id: ov.id || 'roast', leftMs: 0, leftMin: 0 };
+return { st: 'baking', id: ov.id || 'roast', leftMs, leftMin: Math.max(1, Math.ceil(leftMs / 60e3)), startAt: ov.startAt, readyAt: ov.readyAt };
+}
+function startOven(id = 'roast') {
+if (S.oven) return false;
+const now = Date.now();
+S.oven = { id, startAt: now, readyAt: now + OVEN_MS, notified: 0 };
+save(true); emit('oven'); return true;
+}
+function checkOven() {
+const ov = S.oven;
+if (!ov || !Number.isFinite(ov.readyAt)) return false;
+if (Date.now() >= ov.readyAt && !ov.notified) {
+ov.notified = 1; save(true); emit('ovenReady', ov.id || 'roast'); return true;
+}
+return false;
+}
+function takeOven() {
+const inf = ovenInfo();
+if (inf.st !== 'ready') return null;
+const id = inf.id || 'roast';
+S.oven = null;
+S.inv[id] = (S.inv[id] || 0) + 1;
+S.stats.roasts = (S.stats.roasts || 0) + 1;
+addXP(4); care(3, 'cook'); checkAch(); emit('inv'); emit('oven'); save(true);
+return id;
+}
 function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
 return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
 treeStage, treeMax, treeNextMin, checkTreeGrow,
 clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
 _ownAll: () => { ownAll(); emit('home'); },
@@ -8058,7 +8228,7 @@ const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'О�
 const btn = !dv || !open ? `<button class="btn sm" disabled>${im(I('lock'))}</button>` : al ? `<button class="btn sm" disabled>${im(I('sprout'))}</button>` : far ? (t === 'tv' ? '<button class="btn sm" data-totv="1">К ТВ</button>' : '<button class="btn sm" data-topc="1">К ПК</button>') : '<button class="btn g sm" data-play="1">Играть</button>';
 return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-g="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`; }).join('')}</div>
         <div class="bt"><button class="btn sm" id="g-shop">${im(I('shop'))}Магазин техники</button></div>
-        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. На PS5 Pro — двойная награда монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
+        <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале. На Switch 2 и PS5 Pro — повышенная награда монет за уровень!' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} ${t === 'tv' ? '' : 'Монеты: 1–2 за уровень, дальше больше. '}Игры тратят энергию и пачкают шерсть.</div>`;
 $('#g-shop').onclick = () => { click(); closeSheet(); openShop('tech'); };
 body.querySelectorAll('.li').forEach((r) => r.onclick = (e) => { const gid = r.dataset.g, g = DATA.GAMES.find((x) => x.id === gid);
 if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
@@ -8203,7 +8373,7 @@ const w = modal(`<h2>Настройки</h2>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 91 · Новая студийная озвучка G1</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 92 · Новая студийная озвучка G1</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -8702,7 +8872,7 @@ const FLY = { mosq: 1 }, FLYUP = 62, SND = { pusya: 'mew', monty: 'mumble', mosq
 const HOOK = {}; for (const r of DATA.ROOMS) { const sp = ROOMS.spots(r.id, {}) || {}; if (sp.zhukHook) HOOK.zhuk = { room: r.id, x: sp.zhukHook[0], y: sp.zhukHook[1] }; }
 const hanging = (f) => !!HOOK[f.id] && f.mode === 'home' && f.room === HOOK[f.id].room && !f.path && !f.onFur && Math.hypot(f.x - HOMES[f.id].x, f.y - HOMES[f.id].y) < 2;
 const VISIT_GAP = 240e3, VISIT_LEN = 60, VISIT_EXT = 30, VISIT_MAX = 150, FIRST_VISIT = 60;
-let timers = []; const later = (d, fn) => timers.push({ at: t + d, fn });
+let timers = []; const later = (d, fn, keep) => timers.push({ at: t + d, fn, room: HOME.room, keep: !!keep });
 let t = 0, scene = null, checkT = 5, lastRoom = null, greetT = 15, drawn = [], bub = null, kitC = null;
 const F = {};
 for (const id of IDS) { const h = HOMES[id]; F[id] = { id, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, pose: null, poseUntil: 0, talkUntil: 0, blinkT: rnd(2, 5), idleT: rnd(5, 10), until: 0, lastChat: -1, jy: 0, vy: 0, bob: 0, look: null, lookUntil: 0, headY: h.y - 40, since: 0 }; }
@@ -8766,10 +8936,26 @@ if (F[who]) { const f = F[who]; if (f.room !== HOME.room) return null; return { 
 const p = PIL[who]; if (!p || HOME.room !== 'zal') return null; return { x: p.x, y: p.top + ty - 3 - camY };
 }
 function fsay(who, text, kind) {
+if (APP.scene !== 'home' && APP.scene !== 'boot') return 0;
+const p = speakerPos(who);
+if (!p) return 0;
 const cd = AUDIO.chat(kind || (F[who] ? FD[who].voice : who), text) || 0, dur = Math.max(cd, Math.max(2.4, 0.9 + text.length * 0.05));
 if (F[who]) F[who].talkUntil = t + Math.max(0.35, cd);
-UI.hideBubble(); const p = speakerPos(who); if (p) { bub = { who }; UI.fbubble(text, p.x, p.y, (dur + 1.2) * 1000); }
+UI.hideBubble(); bub = { who }; UI.fbubble(text, p.x, p.y, (dur + 1.2) * 1000);
 return dur;
+}
+function leaveRoom(fromRoom) {
+UI.fhideBubble(); bub = null; offerUntil = 0;
+timers = timers.filter((q) => q.keep || q.room !== fromRoom);
+if (!heist && !outing) {
+const v = visitorId();
+if (scene && scene.id !== v) cancelScene();
+}
+}
+function onLeaveHome() {
+UI.fhideBubble(); bub = null; offerUntil = 0; timers = [];
+if (party) endParty();
+cancelScene();
 }
 function monkeySay(text, mood) { if (S().sleeping || (APP.scene !== 'home' && APP.scene !== 'boot')) return 0; UI.fhideBubble(); bub = null; const d = HOME.say(text, mood) || 1.8; return Math.max(2.2, d); }
 function run(id, lines, onEnd) { scene = { id, q: lines.slice(), wait: 0.45, onEnd, lineT: t }; }
@@ -8786,7 +8972,7 @@ walkTo(F[sid], a[0], a[1], FLY[sid] ? 70 : 60, 0);
 }
 }
 }
-scene = null; UI.fhideBubble(); bub = null; if (heist) endHeist();
+scene = null; UI.fhideBubble(); bub = null; if (heist) endHeist(); if (outing) endOuting();
 }
 function sceneActive() { return !!scene && !UI.hasModal(); }
 function tapScene() {
@@ -9044,7 +9230,9 @@ const dl = pick(D), [a, b] = [dl[0][0], dl[1][0]], look = () => { const A = F[a]
 return [look, ...dl.map(([who, text, pose]) => fl(who, text, pose || 'happy'))];
 }
 function onRoom(r, prev) {
+UI.fhideBubble(); bub = null;
 if (heist) { if (F.zhuk.ride) F.zhuk.room = r; return; }
+if (outing) { const fo = F[outing.id]; if (fo && fo.escort) fo.room = r; return; }
 if (party) { endParty(); UI.toast('Вечеринка закончилась — друзья разошлись по домам', UI.I('balloon')); }
 for (const id of IDS) if (F[id].mode === 'leave') goHome(F[id]);
 const v = visitorId();
@@ -9097,6 +9285,117 @@ return true;
 }
 function endHeist() {
 const z = F.zhuk; heist = null; HOME.sneak(false); F.pusya.nap = false; if (z.ride || z.onFur) { z.ride = false; goHome(z); }
+}
+const OUT_CD = 40 * 60e3, OL = DATA.OUTINGS || {};
+let outing = null;
+const mosqOutLeft = () => Math.max(0, (S().friends.mosqOutAt || 0) + OUT_CD - Date.now());
+const montyOutLeft = () => Math.max(0, (S().friends.montyOutAt || 0) + OUT_CD - Date.now());
+const mosqOutOK = () => { const m = F.mosq, s = S(); return !outing && !heist && !scene && !party && !guest && !visitorId() && !s.sleeping && APP.scene === 'home' && m.mode === 'home' && !m.path && mosqOutLeft() <= 0; };
+const montyOutOK = () => { const m = F.monty, s = S(); return !outing && !heist && !scene && !party && !guest && !visitorId() && !s.sleeping && APP.scene === 'home' && m.mode === 'home' && !m.path && montyOutLeft() <= 0; };
+const oline = (id) => (l) => l[0] === 'f' ? ['f', l[1], l[2] || null, id] : l;
+function escortPos(f) {
+const mk = HOME.mk;
+if (f.id === 'mosq') return [Math.min(166, mk.x + 22), Math.max(44, mk.y - 54 + (mk.jy || 0))];
+return [Math.max(14, mk.x - 26), Math.min(290, mk.y + 2)];
+}
+function endOuting() {
+if (!outing) return;
+const f = F[outing.id]; outing = null;
+if (f) { f.escort = false; f.onFur = false; goHome(f); }
+}
+function startMosqOuting() {
+if (!mosqOutOK() || HOME.trip || UI.hasModal()) return false;
+const m = F.mosq, s = S();
+if (HOME.room !== HOMES.mosq.room) HOME.goTo(HOMES.mosq.room, true);
+outing = { id: 'mosq', ph: 'plan' }; s.friends.mosqOutAt = Date.now(); GAME.save(true);
+const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
+const go = (r, x, y, flag) => () => { if (!HOME.travel(r, x, y, () => { if (outing) outing[flag] = true; })) return stop(); return 0.3; };
+run('mosq', [
+...((OL.mosq && OL.mosq.plan) || []).map(oline('mosq')),
+() => { AUDIO.play('buzz'); hop(HOME.mk, 65); m.onFur = true; m.escort = true; m.room = HOME.room; return 0.35; },
+() => { outing.ph = 'travel'; return go('balcony', 86, 258, 'atBal')(); }, waitFor(() => outing && outing.atBal, 45),
+() => (HOME.room === 'balcony' && outing && outing.atBal ? 0.1 : stop()),
+...((OL.mosq && OL.mosq.bal) || []).map(oline('mosq')),
+() => {
+outing.ph = 'stretch'; HOME.act('hop'); AUDIO.play('happy');
+for (let k = 0; k < 8; k++) HOME.fx.spawn('spark', HOME.mk.x + rnd(-22, 22), HOME.mk.y - rnd(20, 75), { life: 0.8 });
+for (let k = 0; k < 5; k++) HOME.fx.spawn('leaf', HOME.mk.x + rnd(-24, 24), HOME.mk.y - rnd(40, 80), { vx: rnd(-14, 14), vy: rnd(-10, 10), g: 18, wob: 5, life: 1.2 });
+return 1.2;
+},
+...((OL.mosq && OL.mosq.end) || []).map(oline('mosq')),
+() => {
+const treat = GAME.ageOK(DATA.FOODS.watermelon) ? 'watermelon' : 'apple';
+s.inv[treat] = (s.inv[treat] || 0) + 1; GAME.emit('inv');
+GAME.stat('energy', 15); GAME.stat('fun', 10); GAME.addCoins(8, 'outing_mosq'); GAME.friendChat('mosq');
+s.stats.outings = (s.stats.outings || 0) + 1;
+gain('+15', 'energy');
+UI.toast(`Вылазка с Москитом: +8 монет и ${DATA.FOODS[treat].name}!`, UI.F(treat), 'gold', 3800);
+ALBUM.moment('outing_mosq', { title: 'Вылазка с Москитом', cap: s.name + ' и доктор Москит', delay: 0.3, room: 'balcony' });
+GAME.save(true);
+return 0.4;
+},
+], endOuting);
+return true;
+}
+function startMontyOuting() {
+if (!montyOutOK() || HOME.trip || UI.hasModal()) return false;
+const mo = F.monty, s = S();
+if (HOME.room !== HOMES.monty.room) HOME.goTo(HOMES.monty.room, true);
+outing = { id: 'monty', ph: 'plan' }; s.friends.montyOutAt = Date.now(); GAME.save(true);
+const stop = () => { if (scene) scene.q.length = 0; return 0.1; };
+const go = (r, x, y, flag) => () => { if (!HOME.travel(r, x, y, () => { if (outing) outing[flag] = true; })) return stop(); return 0.3; };
+run('monty', [
+...((OL.monty && OL.monty.plan) || []).map(oline('monty')),
+() => { AUDIO.play('dig'); hop(mo, 70); mo.onFur = true; mo.escort = true; mo.room = HOME.room; return 0.35; },
+() => { outing.ph = 'travel'; return go('zal', 92, 266, 'atZal')(); }, waitFor(() => outing && outing.atZal, 45),
+() => (HOME.room === 'zal' && outing && outing.atZal ? 0.1 : stop()),
+...((OL.monty && OL.monty.dig) || []).map(oline('monty')),
+() => {
+outing.ph = 'dig'; AUDIO.play('dig');
+for (let k = 0; k < 10; k++) HOME.fx.spawn('crumb', mo.x + rnd(-10, 10), mo.y, { c: k % 2 ? '#5a3c28' : '#ffd23a', sz: 2, vx: rnd(-32, 32), vy: rnd(-65, -24), g: 240, life: 0.9, floor: mo.y + 4 });
+later(0.45, () => { AUDIO.play('coin'); AUDIO.play('star'); });
+return 1.1;
+},
+...((OL.monty && OL.monty.end) || []).map(oline('monty')),
+() => {
+const treat = GAME.ageOK(DATA.FOODS.porridge) ? 'porridge' : 'banana';
+s.inv[treat] = (s.inv[treat] || 0) + 1; GAME.emit('inv');
+GAME.addCoins(15, 'outing_monty'); GAME.stat('fun', 15); GAME.friendChat('monty');
+s.stats.outings = (s.stats.outings || 0) + 1;
+gain('+15', 'coin');
+for (let k = 0; k < 8; k++) HOME.fx.spawn('spark', HOME.mk.x + rnd(-20, 20), HOME.mk.y - rnd(20, 70), { life: 0.8 });
+UI.toast(`Клад с Монти: +15 монет и ${DATA.FOODS[treat].name}!`, UI.I('coin'), 'gold', 3800);
+ALBUM.moment('outing_monty', { title: 'Клад с Монти', cap: s.name + ' и крот Монти', delay: 0.3, room: 'zal' });
+GAME.save(true);
+return 0.4;
+},
+], endOuting);
+return true;
+}
+function openOutings() {
+const hl = heistLeft(), ml = mosqOutLeft(), mol = montyOutLeft();
+const row = (id, title, desc, icon, left, ok, btnId) => `
+      <div class="mb-row notch" style="align-items:center;gap:10px;padding:8px 10px">
+        <img class="mb-p" src="${FART.portrait(id)}" alt="">
+        <div class="mb-tx" style="flex:1;min-width:0">
+          <b>${title}</b>
+          <div style="opacity:.82;font-size:0.9em">${desc}</div>
+          <div style="opacity:.65;font-size:0.85em">${left > 0 ? 'Через ' + spLeftTxt(left) : 'Готовы идти!'}</div>
+        </div>
+        <button class="btn sm ${left > 0 || !ok ? 'w' : 'g'}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${UI.im(icon)}Пойти!</button>
+      </div>`;
+const w = UI.modal(`<h2>Вылазки с друзьями</h2>
+      <div class="mbook" style="display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
+        ${row('zhuk', 'Жучок: тайком к Пусе', 'Прокрадываемся на кухню за вкусняшками!', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
+        ${row('mosq', 'Москит: обход доктора', 'Витаминная зарядка на балконе: +15 энергии и гостинец', UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
+        ${row('monty', 'Монти: поиск клада', 'Копаем сокровища в зале: +15 монет и кашка', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
+      </div>
+      <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
+const bind = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = () => { AUDIO.play('click'); UI.closeModal(w); fn(); }; };
+bind('#out-zhuk', () => { if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true); startHeist('card'); });
+bind('#out-mosq', () => startMosqOuting());
+bind('#out-monty', () => startMontyOuting());
+return w;
 }
 const PT = DATA.PARTY, PARTY_CD = 2 * 3600e3, PKINDS = ['disco', 'cake', 'photo', 'jokes'], PSPOT = {};
 for (const r of DATA.ROOMS) PSPOT[r.id] = (ROOMS.spots(r.id, {}) || {}).party || {};
@@ -9320,6 +9619,7 @@ if (k.lit) { const q = Math.floor(t * 10 + i) % 2; P.r(cx, top - 12 - q, 2, 3 + 
 }
 function tickFriend(f, dt) {
 if (f.ride) { const q = ridePos(); f.x = q[0]; f.y = q[1]; f.room = HOME.room; f.jy = 0; f.vy = 0; }
+if (f.escort) { const q = escortPos(f); f.x += (q[0] - f.x) * Math.min(1, dt * 7); f.y += (q[1] - f.y) * Math.min(1, dt * 7); f.gy = f.y; f.room = HOME.room; f.jy = 0; f.vy = 0; }
 if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
 if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; }
 if (f.path) { const p = f.path; p.t += dt; const k = Math.min(1, p.t / p.dur); f.x = p.x0 + (p.x1 - p.x0) * k; f.y = p.y0 + (p.y1 - p.y0) * k - p.arc * 4 * k * (1 - k); f.bob = (!FLY[f.id] && !p.arc && Math.floor(p.t * 8) % 2) ? -1 : 0; if (k >= 1) { f.path = null; f.bob = 0; if (p.then) p.then(); } }
@@ -9493,6 +9793,9 @@ const w = UI.modal(`<h2>${Fd.name}</h2>
       <button class="btn" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
       ${D ? `<button class="btn" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
       ${id === 'zhuk' ? `<button class="btn" id="fr-heist" style="${hl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.F('icecream'))}Вылазка<small>· ${hl > 0 ? 'через ' + spLeftTxt(hl) : 'тайком к Пусе'}</small></button>` : ''}
+      ${id === 'mosq' ? `<button class="btn" id="fr-out-mosq" style="${mosqOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('energy'))}Вылазка<small>· ${mosqOutLeft() > 0 ? 'через ' + spLeftTxt(mosqOutLeft()) : 'обход доктора'}</small></button>` : ''}
+      ${id === 'monty' ? `<button class="btn" id="fr-out-monty" style="${montyOutLeft() > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('coin'))}Вылазка<small>· ${montyOutLeft() > 0 ? 'через ' + spLeftTxt(montyOutLeft()) : 'поиск клада'}</small></button>` : ''}
+      <button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Все вылазки</button>
       <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!<small>· ${pl > 0 ? 'через ' + spLeftTxt(pl) : 'позвать всех друзей'}</small></button></div>
       <p class="fsc">Дуэли: побед ${st.w || 0} · поражений ${st.l || 0} · Пухлость: ${Math.round((st.fat || 0) * 100)}%</p>${fs.lv ? `<p class="fsc">Бонус: ${fs.perk}</p>` : ''}<button class="btn w sm" data-close>Пока!</button>`, { dismiss: true });
 const openT = performance.now();
@@ -9501,6 +9804,9 @@ w.addEventListener('pointerdown', () => { down = true; }, true);
 const b = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (e && e.isTrusted && !down && performance.now() - openT < 350) return; AUDIO.play('click'); UI.closeModal(w); if (typeof HOME !== 'undefined' && HOME.ignoreTapUntil) HOME.ignoreTapUntil(performance.now() + 350); fn(); }; };
 b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
 b('#fr-heist', () => { if (!startHeist('card')) { AUDIO.play('nope'); const q = heistLeft(); UI.toast(q > 0 ? 'Вылазка — через ' + spLeftTxt(q) : F.pusya.mode !== 'home' ? 'Пуси нет дома — вылазка отменяется' : 'Сейчас не получится', UI.F('icecream')); } });
+b('#fr-out-mosq', () => { if (!startMosqOuting()) { AUDIO.play('nope'); const q = mosqOutLeft(); UI.toast(q > 0 ? 'Вылазка с Москитом — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('energy')); } });
+b('#fr-out-monty', () => { if (!startMontyOuting()) { AUDIO.play('nope'); const q = montyOutLeft(); UI.toast(q > 0 ? 'Вылазка с Монти — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('coin')); } });
+b('#fr-outings', () => openOutings());
 b('#fr-party', () => { if (!startParty()) { AUDIO.play('nope'); const q = partyLeft(); UI.toast(q > 0 ? 'Все вместе — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('balloon')); } });
 return w;
 }
@@ -9550,7 +9856,7 @@ function info() {
 const room = HOME.room, asleep = S().sleeping && room === 'zal';
 const fat = {}, fr = {}; for (const id of IDS) { const st = S().friends[id] || {}, fs = GAME.friendship(id), cr = GAME.crave(id); fat[id] = Math.round((st.fat || 0) * 100) / 100; fr[id] = { fp: fs.fp, lv: fs.lv, md: fs.md, mood: fs.mood, crave: cr.id + (cr.done ? '✓' : ''), known: Object.assign({}, st.known) }; }
 return { fat, f: fr, party: party ? { kind: party.kind, act: party.act, auto: party.auto, lights: Math.round(party.lights * 100) / 100, bites: party.bites } : null, here: IDS.filter((id) => F[id].room === room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y), mode: F[id].mode })), visitor: visitorId(), scene: scene ? scene.id : null, bubble: UI.fbubbleText || null, speaker: bub ? bub.who : null, guest: guest ? { id: guest.id, host: guest.host, room: F[guest.id].room, ph: guest.ph, mode: F[guest.id].mode } : null, heist: heist ? { ph: heist.ph, src: heist.src } : null, offer: t < offerUntil, nap: !!F.pusya.nap,
-pillows: room === 'zal' ? { carrot: asleep ? 'hug' : pillowOpts(PIL.carrot).mood, pepper: asleep ? 'sleep' : pillowOpts(PIL.pepper).mood } : null };
+pillows: room === 'zal' ? { carrot: asleep ? 'hug' : pillowOpts(PIL.carrot).mood, pepper: asleep ? 'sleep' : pillowOpts(PIL.pepper).mood } : null, outing: outing ? { id: outing.id, ph: outing.ph } : null };
 }
 function openMenuBook() {
 const mp = GAME.menuProgress ? GAME.menuProgress() : { favsFound: 0, favsTotal: IDS.length, allFavs: false, rewardUnlocked: false, list: [] };
@@ -9563,8 +9869,8 @@ return `<div class="mb-row notch"><img class="mb-p" src="${FART.portrait(e.id)}"
 return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
 }
-return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS,
-_joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
+return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, busy: () => !!scene, sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist || outing), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
+_joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, CALL, _reset: () => { party = null; guest = null; heist = null; outing = null; offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.zhuk.ride = false; for (const id of IDS) F[id].escort = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();
 'use strict';
 const GAGS = (() => {
@@ -9582,7 +9888,7 @@ const fxs = (...a) => HOME.fx.spawn(...a);
 const ag = () => GAME.ageDef().s;
 let t = 0, last = null, nHit = 0, timers = [], force = {};
 const later = (d, fn) => timers.push({ at: t + d, fn });
-const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, clock: -1, gondola: -1, chair: 0,
+const V = { win: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, commodeCand: false, commodeClock: 0, whitebox: 0, clock: -1, gondola: -1, chair: 0,
 wash: null, sinkWash: null, tap: 0, rail: 0, aid: 0, cat: 0, bsc: true, poster: 0, stars: 0, garland: 0, front: 0, rack: { a: 0, fall: 0 }, wink: 0, ham: 0, desk: 0,
 curtain: 0, torsher: false, fig: null, router: -1, linux: -1, mask: -1, fmouse: -1, vac: { x: 126, y: 234, on: false, t: 0 },
 knob: { st: 'on', x: 0, y: 0, vx: 0, vy: 0, w: 0, n: 0, nT: 0, puff: 0 } };
@@ -9693,10 +9999,13 @@ zhuk: ['Ж-ж-холодно…', 'Брр! Мороз!'],
 mosq: ['З-з-з… крылышки мерзнут!', 'З-з… сквозняк!']
 };
 const fLine = pick(frLines[friendInRoom.id] || ['Брр! Холодно…']);
+if (typeof FRIENDS !== 'undefined' && FRIENDS.say) FRIENDS.say(friendInRoom.id, fLine);
+else {
 const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
 UI.fbubble(fLine, friendInRoom.x, (friendInRoom.headY || (friendInRoom.y - 30)) + ty - 3 - ((typeof HOME !== 'undefined' && HOME.camY) || 0), 2200);
 const fSnd = { monty: 'mumble', pusya: 'mew', zhuk: 'chirr', mosq: 'buzz' };
 sfx(fSnd[friendInRoom.id] || 'pop');
+}
 }
 line('g_cold');
 later(friendInRoom ? 1.0 : 0.6, () => {
@@ -10086,6 +10395,11 @@ zal: [
 ['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });
 if (a) later(0.5, () => { sfx('knockAngry'); line('g_angry'); }); else later(0.9, () => { sfx('knockBack'); line('g_neigh'); }); play('knock', 6); }],
 ['rug', (sp) => sp.rug, () => { if (zzz() || (HOME.mk.act && HOME.mk.act.name === 'jig') ) return; const R = ZAL.RUG, cx = R[0] + R[2] / 2, cy = Math.min(272, R[1] + R[3] / 2); HOME.walkTo(cx, cy, () => { if (zzz() || HOME.room !== 'zal') return; sfx('spring'); HOME.act('jig'); }); }],
+['dreamcatcher', (sp, it) => (it.dreamcatcher ? sp.dreamcatcher : null), (sp) => { sfx('star'); if (ZAL.dreamTap) ZAL.dreamTap(); for (let i = 0; i < 4; i++) fxs('spark', sp.dreamcatcher[0] + 14 + rnd(-7, 7), sp.dreamcatcher[1] + 44 + rnd(-5, 8), { life: 0.7, vy: 8 }); HOME.face('happy', 'smile', 1.4); line('g_dreamcatcher', 'happy'); }],
+['commode_fan', (sp, it) => (it.commode_fan ? sp.commode_fan : null), (sp) => { sfx('whoosh'); sfx('rustle'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_fan[0] + 2, sp.commode_fan[1] + 4 + i * 3, { vx: rnd(-18, -8), vy: rnd(-3, 2), r0: 1, r1: 3, c: '#f4f0e8', life: 0.7, alpha: 0.65 }); line('g_commode_fan', 'happy'); }],
+['commode_cand', (sp, it) => (it.commode_cand ? sp.commode_cand : null), (sp) => { V.commodeCand = !V.commodeCand; if (V.commodeCand) { sfx('match'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_cand[0] + 6 + rnd(-5, 5), sp.commode_cand[1] + 1, { life: 0.6, vy: -10 }); line('g_commode_cand', 'happy'); } else { sfx('blow'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_cand[0] + 3 + i * 3, sp.commode_cand[1] + 1, { c: '#c8c4cc', r0: 1, r1: 3.5, vy: -12, life: 1.0, alpha: 0.6 }); line('g_wish', 'happy'); } }],
+['commode_clock', (sp, it) => (it.commode_clock ? sp.commode_clock : null), (sp) => { play('commodeClock', 3.0); sfx('boop'); fxs('note', sp.commode_clock[0] + 6, sp.commode_clock[1] + 1, { vy: -14, life: 1.0, c: 1 }); fxs('note', sp.commode_clock[0] + 9, sp.commode_clock[1] + 3, { vy: -16, life: 1.1, c: 2 }); line('g_commode_clock', 'happy'); }],
+['commode_jewel', (sp, it) => (it.commode_jewel ? sp.commode_jewel : null), (sp) => { sfx('clink'); sfx('star'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_jewel[0] + 6 + rnd(-4, 4), sp.commode_jewel[1] + 6 + rnd(-3, 4), { life: 0.65, vy: -8 }); line('g_commode_jewel', 'happy'); }],
 ],
 hall: [
 ['parcel', () => (parcel && parcel.st === 'wait' ? [parcel.x - 11, parcel.y - 13, 22, 16] : null), () => parcelOpen(), 1],
@@ -10098,10 +10412,14 @@ hall: [
 ['toys', (sp) => sp.toys, (sp, it, x) => figTap(2, x)],
 ['figs', (sp) => sp.figs, (sp, it, x) => figTap(4, x)],
 ['vacuum', (sp) => (vac ? [V.vac.x - 15, V.vac.y - 9, 30, 14] : sp.vacuum), () => vacTap()],
+['hall_painting', (sp, it) => (it.hall_painting ? sp.hall_painting : null), (sp) => { sfx('star'); HOME.lookAt(sp.hall_painting[0] + 23, sp.hall_painting[1] + 32, 1.8); HOME.face('happy', 'smile', 1.4); for (let i = 0; i < 6; i++) fxs('leaf', sp.hall_painting[0] + rnd(4, 40), sp.hall_painting[1] + rnd(8, 28), { vx: rnd(-10, 10), vy: rnd(8, 18), g: 12, wob: 5, life: 1.8, c: i % 2 ? '#ffffff' : '#f4dce0' }); line('g_hall_painting', 'happy'); }],
 ],
 kitchen: [
 ['fridgeMouse', (sp) => (HOME.fridgeOpen ? [sp.fridge[0], sp.fridge[1], 22, 26] : null), () => fmouseTap(), 1],
+['oven', (sp) => sp.oven, () => ovenTap(), 1],
 ['stove', (sp) => sp.stove, () => stoveTap(), 1],
+['magnets', (sp, it) => (it.magnets && !HOME.fridgeOpen ? sp.magnets : null), (sp) => { sfx('clink'); for (let i = 0; i < 4; i++) fxs('spark', sp.magnets[0] + rnd(2, 18), sp.magnets[1] + rnd(4, 34), { life: 0.6, vy: -8 }); line('g_magnets', 'happy'); }, 1],
+['wall_clock', (sp, it) => (it.wall_clock ? sp.wall_clock : null), (sp) => { sfx('click'); later(0.12, () => sfx('star')); if (typeof KITCHEN !== 'undefined' && KITCHEN.clockTap) KITCHEN.clockTap(); for (let i = 0; i < 3; i++) fxs('spark', sp.wall_clock[0] + 14 + rnd(-6, 6), sp.wall_clock[1] + 14 + rnd(-6, 6), { life: 0.6, vy: -8 }); const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0'); UI.toast(`Сейчас ${hh}:${mm}`, UI.I('star')); if (!zzz()) { const ph = ROOMS.phase(), k = 'clock_' + ph; line(L[k] ? k : 'clock_tap', ph === 'night' ? 'tired' : 'happy'); } }],
 ['cabinet', (sp) => sp.cabs && sp.cabs.find((r) => r), (sp, it, x, y) => cabTap(sp.cabs.findIndex((r) => inR(x, y, r)))],
 ['drawer', (sp) => sp.drawers && sp.drawers[0], (sp, it, x, y) => drawerTap(sp.drawers.findIndex((r) => inR(x, y, r)))],
 ['candles', (sp) => sp.candles, () => { V.candles = !V.candles; if (V.candles) { sfx('match'); } else { sfx('blow'); for (let i = 0; i < 2; i++) fxs('puff', 124 + i * 5, 199 + i * 3, { c: '#c8c4cc', r0: 1, r1: 4, vy: -12, life: 1.2, alpha: 0.6 }); line('g_wish', 'happy'); } }],
@@ -10111,6 +10429,7 @@ kitchen: [
 ],
 bath: [
 ['washer', (sp) => sp.washer, () => washTap()],
+['duck', (sp, it) => (it.duck ? sp.duck : null), (sp) => { sfx('squeak'); const [dx, dy] = sp.duck; fxs('ring', dx + 9, dy + 9, { r0: 2, r1: 9, life: 0.35 }); fxs('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); for (let i = 0; i < 3; i++) fxs('drop', dx + 9 + rnd(-4, 4), dy + 6, { vx: rnd(-18, 18), vy: rnd(-26, -12), g: 180, life: 0.4, c: '#c8ecff' }); line('g_duck', 'happy'); }],
 ['sconce', (sp) => sp.sconceL, () => bscTap()], ['sconce', (sp) => sp.sconceR, () => bscTap()],
 ['sink', (sp, it) => (it && it.washer ? [135, 158, 46, 18] : [135, 158, 46, 70]), (sp, it) => sinkTap(sp, it || {})],
 ['rail', (sp) => sp.rail, () => { play('rail', 5); sfx('switch'); sfx('hum'); later(1.2, () => line('g_warm', 'happy')); }],
@@ -10124,7 +10443,9 @@ balcony: [
 ['flowers', (sp, it) => (it.flowers ? sp.flowers : null), (sp) => { sfx('rustle'); const [x, y] = C(sp.flowers); for (let i = 0; i < 8; i++) fxs('crumb', x + rnd(-12, 12), y - 6, { c: '#ffe066', vx: rnd(-20, 20), vy: rnd(-20, 0), g: 10, wob: 4, life: 1.6 }); later(0.7, () => { sfx('sneeze'); line('g_sneeze'); }); if (!fly && Math.random() < 0.5) { fly = { t: 0 }; later(0.3, () => sfx('flap')); } }],
 ['window', (sp) => sp.window, () => winTap('balcony')],
 ['flamingo', (sp, it) => (it.flamingo ? sp.flamingo : null), (sp) => { sfx('honk'); for (let i = 0; i < 4; i++) fxs('crumb', sp.flamingo[0] + 11 + rnd(-6, 6), sp.flamingo[1] + 18, { c: '#f47aa8', sz: 2, vx: rnd(-20, 20), vy: rnd(-30, -10), g: 40, wob: 5, life: 1.6 }); later(0.6, () => line('g_flamingo')); }],
-['hammock', (sp, it) => (it.hammock ? sp.hammock : null), () => { play('ham', 4); sfx('creak'); }],
+['hammock', (sp, it) => (it.hammock ? sp.hammock : null), (sp) => { play('ham', 4); sfx('creak'); for (let i = 0; i < 3; i++) fxs('leaf', sp.hammock[0] + rnd(6, 30), sp.hammock[1] + 6, { vx: rnd(-8, 8), vy: rnd(4, 12), g: 14, wob: 4, life: 1.2 }); line('g_hammock', 'happy'); }],
+['whitebox', (sp, it) => (it.whitebox ? sp.whitebox : null), (sp) => { play('whitebox', 2.4); sfx('star'); fxs('note', sp.whitebox[0] + 9, sp.whitebox[1], { vy: -15, life: 1.1, c: 0 }); for (let i = 0; i < 4; i++) fxs('spark', sp.whitebox[0] + 9 + rnd(-6, 6), sp.whitebox[1] + 4 + rnd(-4, 4), { life: 0.7, vy: -9 }); line('g_whitebox', 'happy'); }],
+['feeder', (sp, it) => (it.feeder ? sp.feeder : null), (sp) => { sfx('flap'); for (let i = 0; i < 5; i++) fxs('crumb', sp.feeder[0] + 8 + rnd(-5, 5), sp.feeder[1] + 18, { c: i % 2 ? '#e8c070' : '#b88440', vx: rnd(-18, 18), vy: rnd(-24, -6), g: 180, life: 0.7 }); fxs('spark', sp.feeder[0] + 8, sp.feeder[1] + 10, { life: 0.6, vy: -10 }); line('g_feeder', 'happy'); }],
 ['dig', (sp) => sp.soil, (sp) => { sfx('dig'); const [x, y] = C(sp.soil); for (let i = 0; i < 6; i++) fxs('crumb', x + rnd(-4, 4), y, { c: i % 2 ? '#5a3c28' : '#3a2416', sz: 2, vx: rnd(-30, 30), vy: rnd(-70, -30), g: 260, life: 0.9, floor: y + 4 }); later(0.6, () => line('g_dig')); }],
 ],
 };
@@ -10174,6 +10495,43 @@ return { fn: () => { mark(id, room); fn(sp, it, x, y); } };
 if (room === 'kitchen' && !pre) { for (const [id, key] of [['cabinet', 'cabs'], ['drawer', 'drawers']]) { const i = (sp[key] || []).findIndex((q) => inR(x, y, q)); if (i >= 0) return { fn: () => { mark(id, room); (id === 'cabinet' ? cabTap : drawerTap)(i); } }; } }
 return null;
 }
+function ovenTap() {
+if (zzz()) return;
+const ov = GAME.ovenInfo ? GAME.ovenInfo() : { st: 'idle' };
+if (ov.st === 'ready') {
+const id = GAME.takeOven();
+if (!id) return;
+sfx('ding'); later(0.14, () => sfx('star'));
+const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
+const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+fxs('img', r[0] + 10, r[1] + 6, { img: ART.food(id), vx: 0, vy: -65, g: 100, life: 1.1 });
+UI.float(r[0] + 10, r[1] + ty - 14 - HOME.camY, '+1', UI.F(id));
+UI.toast('Жаркое готово! Положили в холодильник', UI.F(id), 'gold', 3800);
+if (UI.carUpdate) UI.carUpdate();
+line('g_ovenReady', 'happy');
+return;
+}
+if (ov.st === 'baking') {
+sfx('sizzle');
+const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
+for (let i = 0; i < 3; i++) fxs('puff', r[0] + 6 + i * 4, r[1] + 8, { c: '#fff4dc', r0: 1, r1: 4, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.65 });
+UI.toast(`Жаркое в духовке · осталось ${ov.leftMin} мин`, UI.F('roast'));
+line('g_ovenWait', 'happy');
+return;
+}
+const w = UI.modal(`<h2>Духовка</h2><img class="px" style="width:56px;height:56px;display:block;margin:8px auto" src="${UI.F('roast')}" alt=""><p>Поставить <b>Жаркое</b> в духовку?<br><span style="opacity:.78">Запекается 25 минут в реальном времени — даже когда телефон заблокирован. Никогда не подгорит!</span></p><div class="bt"><button class="btn g" id="ov-go">Поставить</button><button class="btn w" data-close>Позже</button></div>`, { dismiss: true });
+const go = w.querySelector('#ov-go');
+if (go) go.onclick = () => {
+UI.closeModal(w);
+if (GAME.startOven && GAME.startOven('roast')) {
+sfx('switch'); sfx('hob');
+const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
+for (let i = 0; i < 5; i++) fxs('spark', r[0] + 10 + rnd(-7, 7), r[1] + 14 + rnd(-4, 8), { life: 0.7, vy: -12 });
+UI.toast('Жаркое в духовке! Готово через 25 мин', UI.F('roast'), 'gold');
+line('g_ovenStart', 'happy');
+}
+};
+}
 function fmouseTap() {
 if (ak('fmouse') >= 0) return;
 play('fmouse', 1.5); sfx('squeak');
@@ -10201,11 +10559,13 @@ V.rail = anim.rail ? Math.min(1, anim.rail.t / 0.6, (anim.rail.dur - anim.rail.t
 V.aid = anim.aid ? Math.min(1, anim.aid.t / 0.2, (anim.aid.dur - anim.aid.t) / 0.2) : 0;
 V.cat = anim.cat ? 1 : 0; V.wink = anim.wink ? 1 : 0;
 V.ham = anim.ham ? Math.sin(anim.ham.t * 3.4) * (1 - anim.ham.t / anim.ham.dur) : 0;
+V.commodeClock = anim.commodeClock ? 1 : 0;
+V.whitebox = anim.whitebox ? Math.sin(ak('whitebox') * Math.PI) : 0;
 V.gnome = anim.gnome ? Math.abs(Math.sin(anim.gnome.t * 14)) * (1 - anim.gnome.t / anim.gnome.dur) : 0;
 V.cook = cookView(); V.wash = washView(); V.sinkWash = sinkWashView(); V.washThrow = wash ? wash.throwAt : -9;
 }
 function leave(from) {
-timers = [];
+timers = []; UI.fhideBubble();
 if (WIN[from] && WIN[from].want === 1) WIN[from].said = false;
 if (from === 'kitchen' && cook) cookEnd(false);
 if (from === 'zal' && pig) pig = null; if (from === 'hall') { moth = null; if (parcel && parcel.st !== 'wait') parcel = null; frontWant = 0; if (vac) { vac = null; AUDIO.stop('vacuum'); } } if (from === 'balcony') fly = null;
@@ -10229,9 +10589,9 @@ function rackSet(f, settle) { const r = V.rack; delete anim.rack; r.held = !sett
 function cookPose() { return cook ? cook.ph : null; }
 function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }
 const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))];
-return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
+return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
 winClose, winOpen, winTap,
-_reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
+_reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0 }); for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) WIN[r].want = 0; V.win.zal = V.win.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.whitebox = 0; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0 }; V.bsc = true; last = null;
 curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },
 _force: (o) => Object.assign(force, o), get t() { return t; } };
 })();
@@ -11609,7 +11969,7 @@ const mic = { on: false, rec: false, pb: null, pbT: 0, quiet: 0 };
 const tree = [false, false, false, false, false];
 const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0 };
 const later = (d, fn) => timers.push({ at: t + d, fn });
-const FOODC = { milk: '#ffffff', puree: '#ffb04a', banana: '#f4d03a', apple: '#e8453c', salad: '#6cc24a', porridge: '#efe0b8', watermelon: '#ef5a6a', coffee: '#8a5a32', icecream: '#fff4e2', kvass: '#c08a3a', doshirak: '#f2c14e', pelmeni: '#f4ead0', shawarma: '#d8a060', burger: '#c8803a', cake: '#ff9ab8', energy: '#59c1ff', tea: '#a8d868', potion: '#c77dff' };
+const FOODC = { milk: '#ffffff', puree: '#ffb04a', banana: '#f4d03a', apple: '#e8453c', salad: '#6cc24a', porridge: '#efe0b8', roast: '#c86832', watermelon: '#ef5a6a', coffee: '#8a5a32', icecream: '#fff4e2', kvass: '#c08a3a', doshirak: '#f2c14e', pelmeni: '#f4ead0', shawarma: '#d8a060', burger: '#c8803a', cake: '#ff9ab8', energy: '#59c1ff', tea: '#a8d868', potion: '#c77dff' };
 const kgStr = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 const ACTS = {
 wave: { dur: 1.5, pose: (k, p) => { p.pose = 'wave'; p.armR = (Math.floor(k * 8) % 2) ? [27, -80] : [22, -86]; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
@@ -11745,7 +12105,11 @@ if (room === 'zal' && !s.light) s.sleeping = true;
 syncTree(true); UI.setBar(room); updateCeilColor(room);
 }
 function setRoom(r, instant) {
-if (r === room) return; const s = S(); GAGS.leave(room); rest.x = MX; rest.y = GY; if (trip && trip.kind === 'walk') trip = null;
+if (r === room) return; const s = S();
+UI.fhideBubble();
+if (typeof FRIENDS !== 'undefined' && FRIENDS.leaveRoom) FRIENDS.leaveRoom(room, r);
+if (typeof FRIENDS === 'undefined' || !FRIENDS.hosting || !FRIENDS.hosting()) { UI.hideBubble(); bubbleOn = false; }
+GAGS.leave(room); rest.x = MX; rest.y = GY; if (trip && trip.kind === 'walk') trip = null;
 if (th.radio) { th.radio = null; AUDIO.stop('radio'); }
 if (th.kettle) { th.kettle = null; AUDIO.stop('boil'); }
 if (th.micro) { th.micro = null; AUDIO.stop('micro'); }
@@ -11983,7 +12347,7 @@ c.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
 }
 }
 const pp = params(), sp = mk.sp = SPR.get(pp);
-ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
+ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
 if (pad > 0 && room === 'balcony') {
 if (!balCeilC || balCeilC.height !== pad) {
 balCeilC = PX.canvas(RW, pad);
@@ -12229,11 +12593,13 @@ function kettleTap(r) {
 AUDIO.play('switch'); lookAt(r[0] + r[2] / 2, r[1] + r[3] / 2, 1.6);
 if (th.kettle && th.kettle.ph === 'boil') { th.kettle = null; AUDIO.stop('boil'); return; }
 th.kettle = { ph: 'boil', t: 0 }; AUDIO.play('boil'); face('open', 'o', 0.7);
+fx.spawn('spark', r[0] + r[2] / 2, r[1] + 6, { life: 0.55, vy: -10 });
 }
 function microTap(r) {
 lookAt(r[0] + r[2] / 2, r[1] + r[3] / 2, 1.6);
 if (th.micro && th.micro.ph === 'run') { th.micro = null; AUDIO.stop('micro'); AUDIO.play('click'); return; }
 th.micro = { ph: 'run', t: 0 }; AUDIO.play('micro');
+fx.spawn('spark', r[0] + r[2] / 2, r[1] + 6, { life: 0.55, vy: -8 });
 }
 let trip = null;
 const HOP_T = 0.42, KNOB_BED = { foot: [86, 246], hops: [[82, 213], [93, 176]], knob: [112, 161] };
@@ -12842,35 +13208,18 @@ return H(sp.light, () => toggleLight())
 || H(sp.soundbar, () => sbTap(sp.soundbar))
 || H(sp.switch2, () => tripStart('console', 'switch2'))
 || H(sp.ps5, () => tripStart('console', 'ps5'))
-|| H(sp.dreamcatcher, () => { AUDIO.play('star'); if (ZAL.dreamTap) ZAL.dreamTap(); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.dreamcatcher[0] + 14 + rnd(-6, 6), sp.dreamcatcher[1] + 46 + rnd(-4, 6), { life: 0.65, vy: 8 }); })
-|| H(sp.commode_fan, () => { AUDIO.play('click'); for (let i = 0; i < 2; i++) fx.spawn('spark', sp.commode_fan[0] + 7 + rnd(-3, 3), sp.commode_fan[1] + 5, { life: 0.5, vy: -8 }); })
-|| H(sp.commode_cand, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.commode_cand[0] + 6 + rnd(-4, 4), sp.commode_cand[1] + 2, { life: 0.55, vy: -10 }); })
-|| H(sp.commode_clock, () => { AUDIO.play('boop'); fx.spawn('note', sp.commode_clock[0] + 7, sp.commode_clock[1] + 2, { vy: -12, life: 0.85, c: 1 }); })
-|| H(sp.commode_jewel, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.commode_jewel[0] + 6 + rnd(-3, 3), sp.commode_jewel[1] + 7, { life: 0.55, vy: -8 }); })
 || H(sp.fire, () => fireTap(sp.fire));
 }
 if (room === 'hall') {
 const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
 if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); } };
 return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; updateCeilColor(room); if (th.plafond && GAGS.mothTap) GAGS.mothTap(); })
-|| H(sp.hall_painting, () => { AUDIO.play('star'); lookAt(sp.hall_painting[0] + 23, sp.hall_painting[1] + 32, 1.8); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.hall_painting[0] + 18 + rnd(-10, 10), sp.hall_painting[1] + 22 + rnd(-8, 8), { life: 0.6, vy: -8 }); })
 || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') tripOpen(); else tripStart('wardrobe'); })
 || H(sp.mirror, () => tripStart('mirror'));
 }
 if (room === 'kitchen') {
 return H(sp.kettle, () => kettleTap(sp.kettle))
 || H(sp.micro, () => microTap(sp.micro))
-|| H(sp.wall_clock, () => {
-AUDIO.play('click'); setTimeout(() => AUDIO.play('star'), 120);
-if (typeof KITCHEN !== 'undefined' && KITCHEN.clockTap) KITCHEN.clockTap();
-for (let i = 0; i < 3; i++) fx.spawn('spark', sp.wall_clock[0] + 14 + rnd(-6, 6), sp.wall_clock[1] + 14 + rnd(-6, 6), { life: 0.6, vy: -8 });
-const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-UI.toast(`Сейчас ${hh}:${mm}`, UI.I('star'));
-if (!S().sleeping) {
-const ph = ROOMS.phase(), pool = DATA.LINES['clock_' + ph] || DATA.LINES.clock_tap;
-say(pick(pool), ph === 'night' ? 'tired' : 'happy');
-}
-})
 || H(sp.friendMenu, () => { AUDIO.play('click'); FRIENDS.openMenuBook(); })
 || H(sp.fridge, () => { if (trip && trip.kind === 'fridge') tripOpen(); else tripStart('fridge'); })
 || (it.disco ? H(sp.disco, () => { AUDIO.play('star'); act('dance'); }) : null)
@@ -12882,7 +13231,6 @@ if (room === 'bath') {
 const ts = (sp.topSconces || []).find((r) => inR(x, y, ...r));
 if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); } };
 return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
-|| (it.duck ? H(sp.duck, () => { AUDIO.play('boop'); const [dx, dy] = sp.duck; fx.spawn('ring', dx + 9, dy + 9, { r0: 2, r1: 8, life: 0.3 }); fx.spawn('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); }) : null)
 || H(sp.sponge, () => soapTap())
 || H(sp.mirror, () => { if (!trip) { act('mirror'); say(pick(['Крашавчик!', 'Ну я и пушиштик!', GAME.isSkuf() ? 'Шолидный мужчина.' : GAME.ageDef().age < 0.4 ? 'Какой я милашка!' : 'Какой штройный!'])); } })
 || H(sp.shower, () => shower())
@@ -12895,11 +13243,9 @@ return H(sp.palm, () => {
 if (S().inv.fertilizer > 0 && S().tree.n < GAME.treeMax()) fertilize();
 else waterTree();
 })
-|| H(sp.lava, () => { AUDIO.play('switch'); th.balLamp = !balLampOn(); }) || H(sp.radio, () => radioTap())
+|| H(sp.lava, () => { AUDIO.play('switch'); th.balLamp = !balLampOn(); if (th.balLamp) { for (let i = 0; i < 3; i++) fx.spawn('spark', sp.lava[0] + 7 + rnd(-4, 4), sp.lava[1] + 12, { life: 0.6, vy: -10 }); if (L.g_lava && !S().sleeping) say(pick(L.g_lava), 'happy'); } }) || H(sp.radio, () => radioTap())
 || H(sp.pc, () => tripStart('pc')) || H(sp.chair, () => tripStart('pc')) || (!sp.pc ? H(sp.desk, () => noPc()) : null)
-|| (it.telescope ? H(sp.telescope, () => { AUDIO.play('star'); act('wow'); say(pick(ROOMS.phase() === 'night' ? ['Звёзды!', 'Вижу Луну!'] : ['Вижу голубей!', 'Вон наш двор!'])); }) : null)
-|| (it.whitebox ? H(sp.whitebox, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.whitebox[0] + 9 + rnd(-5, 5), sp.whitebox[1] + 5, { life: 0.6, vy: -9 }); }) : null)
-|| (it.feeder ? H(sp.feeder, () => { AUDIO.play('flap'); for (let i = 0; i < 4; i++) fx.spawn('spark', sp.feeder[0] + 8 + rnd(-6, 6), sp.feeder[1] + 12, { life: 0.6, vy: -10 }); }) : null);
+|| (it.telescope ? H(sp.telescope, () => { AUDIO.play('star'); act('wow'); say(pick(ROOMS.phase() === 'night' ? ['Звёзды!', 'Вижу Луну!'] : ['Вижу голубей!', 'Вон наш двор!'])); }) : null);
 }
 return null;
 }
@@ -13044,6 +13390,7 @@ if (e.yuck) { face('closed', 'wavy', 1); later(0.3, () => say(pick(L.yuck), 'sad
 if (id === 'coffee' || id === 'energy') { act('wow'); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(40, 100), { life: 0.6 }); if (Math.random() < 0.6) later(0.2, () => say(id === 'coffee' ? 'Бодрячком!' : 'Вжух! Я заряжен!', 'happy')); return; }
 if (id === 'potion') { for (let i = 0; i < 8; i++) fx.spawn('heart', mk.x + rnd(-26, 26), mk.y - rnd(40, 100), { vy: -20, life: 1.2, wob: 5 }); act('dance'); return; }
 if (id === 'cake') { confetti(24); }
+if (id === 'roast') { for (let i = 0; i < 5; i++) fx.spawn('heart', mk.x + rnd(-20, 20), mk.y - rnd(30, 80), { vy: -20, life: 1.1, wob: 4 }); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-22, 22), mk.y - rnd(20, 70), { life: 0.7 }); face('happy', 'laugh', 1.4); later(0.25, () => say(pick(L.g_roastYum || L.yum), 'happy')); return; }
 if (id === 'tea') { for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-20, 20), mk.y - rnd(20, 60), { life: 0.8 }); later(0.2, () => say('Чувштвую лёгкошть!', 'happy')); return; }
 if (GAME.fat() > 0.45 && Math.random() < 0.6) act('belly'); else face('happy', 'smile', 1);
 if (Math.random() < 0.45) later(0.25, () => say(pick(L.yum), 'happy'));
@@ -13056,7 +13403,7 @@ showerSt = { t: 0, dur: 3.4, foam0: foam.length, snd: 0 }; UI.updateBar(); later
 }
 function showerTick(dt) {
 const sh = showerSt; sh.t += dt; sh.snd -= dt; if (sh.snd <= 0 && sh.t < sh.dur - 0.3) { AUDIO.play('shower'); sh.snd = 0.22; }
-if (sh.t < sh.dur - 0.35) { if (Math.random() < dt * 3) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(60, 110), { r0: rnd(2, 4), r1: rnd(7, 11), vy: -rnd(6, 14), vx: rnd(-5, 5), life: rnd(1, 1.6), c: '#ffffff', alpha: 0.3, fadeIn: 0.3 }); const n = Math.floor(dt * 170 + Math.random()); for (let i = 0; i < n; i++) { const x = 80 + Math.random() * 20; fx.spawn('drop', x, 122, { vx: (x - 90) * rnd(1.4, 2.6), vy: rnd(110, 150), g: 260, life: 1.4, long: 1, floor: GY - rnd(0, 6), hit: dropHit }); } }
+if (sh.t < sh.dur - 0.35) { if (Math.random() < dt * 3) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(60, 110), { r0: rnd(2, 4), r1: rnd(7, 11), vy: -rnd(6, 14), vx: rnd(-5, 5), life: rnd(1, 1.6), c: '#ffffff', alpha: 0.3, fadeIn: 0.3 }); const n = Math.floor(dt * 170 + Math.random()); for (let i = 0; i < n; i++) { const x = 83 + Math.random() * 14; fx.spawn('drop', x, 50, { vx: (x - 90) * rnd(0.55, 1.15), vy: rnd(125, 165), g: 260, life: 1.6, long: 1, floor: GY - rnd(0, 6), hit: dropHit }); } }
 const front = 140 + Math.min(1, sh.t / 1.7) * 140;
 for (let i = foam.length - 1; i >= 0; i--) { const b = foam[i]; if (mk.y + b.y < front && Math.random() < dt * 5) { fx.spawn('bubble', mk.x + b.x, mk.y + b.y, { r: 0, vy: rnd(10, 40), vx: rnd(-6, 6), life: 0.4 }); foam.splice(i, 1); } }
 GAME.stat('clean', dt * 4);
@@ -13296,7 +13643,7 @@ return w;
 function start(gid, L0) {
 const s = S(); if (!canGo(gid)) { if (G) home(); return; }
 if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
-HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
+HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
 const D = DUEL(gid);
 AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home');
 st = { gid, level: L0, start: L0, coins: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, kg0: s.kg };
@@ -13307,7 +13654,7 @@ if (D) msg(D.name, (DATA.FRIENDS[D.fid].she ? 'соперница: ' : 'сопе
 }
 function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
 const api = {
-levelUp() { if (!st || st.over) return; const c = coinsFor(st.level) * pay(st.gid);  st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
+levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level);  st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
 for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
 if (G.onLevel) G.onLevel(st.level); sync(); },
 hurt() { if (!st || st.over) return true; st.hearts--; st.shake = 0.25; snd('hit'); sync(); if (st.hearts <= 0) { api.over(); return true; } return false; },
@@ -13427,19 +13774,26 @@ const secondTap = (x, y) => { if (G && st && !st.over && !st.paused && G.secondT
 const move = (x, y) => { if (G && st && !st.over && !st.paused && G.move) G.move(x, y); };
 const up = (x, y) => { if (G && st && G.up) G.up(x, y); };
 const key = (k, d) => { if (k === 'Escape' && d) { pause(); return; } if (G && st && G.key && (!d || (!st.over && !st.paused))) G.key(k, d); };
-function bgCatch(ch = RH) { return once('bgCatch_' + ch, () => tile(RW, ch, (P, x) => {
-const dy = ch - RH;
-ROOMS.vgrad(P, 0, 0, RW, ch - 28, ['#54aee8', '#7ac4f2', '#a8dcf8', '#daf2fc']);
+function bgCatch(ch = RH, gy = ch - 28) { return once('bgCatch_' + ch + '_' + gy, () => tile(RW, ch, (P, x) => {
+const dy = gy - 292;
+ROOMS.vgrad(P, 0, 0, RW, gy - 4, ['#54aee8', '#7ac4f2', '#a8dcf8', '#daf2fc']);
 x.globalAlpha = 0.45; P.circ(142, 56, 22, '#fff8d4'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe066'); P.circ(139, 53, 6, '#fff8c4');
 ROOMS.cloud(P, 36, 60, 0.9); ROOMS.cloud(P, 100, 96, 0.7); ROOMS.cloud(P, 160, 128, 0.6);
-for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, ch - h, '#8ec994'); P.p(i, h, '#bce8b0'); P.p(i, h + 1, '#a4da9e'); }
-for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, ch - h, '#5cb454'); P.p(i, h, '#94df78'); P.p(i, h + 1, '#78cc64'); }
-for (let k = 0; k < 10; k++) { const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = ch - 32; P.ell(bx, by, br, 6 + (k % 2) * 2, '#3d8f38'); P.ell(bx - 2, by - 2, br - 3, 4, '#58b448'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86dc68'); }
+for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, gy - h, '#8ec994'); P.p(i, h, '#bce8b0'); P.p(i, h + 1, '#a4da9e'); }
+for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, gy - h, '#5cb454'); P.p(i, h, '#94df78'); P.p(i, h + 1, '#78cc64'); }
+for (let k = 0; k < 10; k++) { const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = gy - 4; P.ell(bx, by, br, 6 + (k % 2) * 2, '#3d8f38'); P.ell(bx - 2, by - 2, br - 3, 4, '#58b448'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86dc68'); }
 const tr = ROOMS.fur('tree', ROOMS.FUR.tree); x.drawImage(tr, -38, 104 + dy); x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -40, 118 + dy); x.restore();
-P.r(0, ch - 32, RW, 32, '#4ea03c'); P.hl(0, ch - 32, RW, '#82d660');
-for (let i = 0; i < RW; i += 3) { P.vl(i, ch - 35 + (i * 7 % 3), 3, i % 6 ? '#76cc58' : '#96e472'); if (i % 27 === 9) P.p(i, ch - 33, i % 54 === 9 ? '#ffe868' : '#ff8aa8'); }
-P.r(0, ch - 22, RW, 22, '#7d5034'); P.hl(0, ch - 22, RW, '#56341e'); P.hl(0, ch - 21, RW, '#946444');
-for (let k = 0; k < 30; k++) { const px = Math.floor(PX.hash(k, 1, 4) * RW), py = ch - 18 + Math.floor(PX.hash(k, 2, 4) * 16); P.p(px, py, k % 3 === 0 ? '#a87852' : k % 2 ? '#5e3a22' : '#906240'); }
+P.r(0, gy - 4, RW, 12, '#4ea03c'); P.hl(0, gy - 4, RW, '#82d660');
+for (let i = 0; i < RW; i += 3) { P.vl(i, gy - 7 + (i * 7 % 3), 3, i % 6 ? '#76cc58' : '#96e472'); if (i % 27 === 9) P.p(i, gy - 5, i % 54 === 9 ? '#ffe868' : '#ff8aa8'); }
+const soilY = gy + 6, soilH = ch - soilY;
+P.r(0, soilY, RW, soilH, '#7d5034'); P.hl(0, soilY, RW, '#56341e'); P.hl(0, soilY + 1, RW, '#946444');
+if (soilH > 26) { const midY = soilY + Math.round(soilH * 0.42); P.r(0, midY, RW, ch - midY, '#663f28'); P.hl(0, midY, RW, '#583520'); }
+if (soilH > 58) { const botY = soilY + Math.round(soilH * 0.74); P.r(0, botY, RW, ch - botY, '#52301d'); P.hl(0, botY, RW, '#462818'); }
+for (let k = 0; k < Math.max(30, Math.round(soilH * 1.4)); k++) {
+const px = Math.floor(PX.hash(k, 1, 4) * RW), py = soilY + 4 + Math.floor(PX.hash(k, 2, 4) * Math.max(12, soilH - 6));
+P.p(px, py, k % 5 === 0 ? '#a87852' : k % 3 === 0 ? '#402414' : k % 2 ? '#5e3a22' : '#906240');
+if (k % 11 === 0 && py + 2 < ch) { P.p(px + 1, py + 1, '#3d2213'); P.p(px + 2, py + 2, '#5a3620'); }
+}
 })); }
 const JMP = { T: 0.5, H: 20, CD: 0.6, AIR: 0.4 };
 function jumper(m, canJump, Y) {
@@ -13485,7 +13839,8 @@ return J;
 }
 function Catch() {
 let m, items, spawnT, caught, need, stun, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null;
-const Y = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 28 : 292;
+const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.24) : 292;
 const g = {
 snapY: 180,
 init(L) { m = { x: 90, vx: 0, step: 0 }; items = []; spawnT = 0.8; stun = 0; K = GK(0.7); J = jumper(m, () => !api.over_ && stun <= 0, Y); setup(L); },
@@ -13511,7 +13866,8 @@ if (it.y > Y + 6) { items.splice(i, 1); if (it.type === 'banana' || it.type === 
 },
 render(ctx, P) {
 const ch = (ctx.canvas && ctx.canvas.height) || RH;
-ctx.drawImage(bgCatch(ch), 0, 0);
+const gy = (!quiet && ch > RH) ? Y : ch - 28;
+ctx.drawImage(bgCatch(ch, gy), 0, 0);
 for (const it of items) drawItem(ctx, P, it);
 const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60), 3, 0.25 - jy / 200);
 let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }
@@ -13875,7 +14231,8 @@ return g;
 }
 const gauss = () => { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 function DuelCatch() {
-const Y = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 28 : 292;
+const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.24) : 292;
 const AIS = [0.95, 0.98, 1.02, 1.06, 1.10], REP = [0.34, 0.31, 0.28, 0.25, 0.22], DIS = [0.15, 0.13, 0.11, 0.09, 0.07], NZ = [10, 8, 6, 4, 2];
 const VY = 1.4, SW = 18, SWW = 2.5;
 const ZM = [Y - 76, Y - 34], ZP = [Y - 76, Y - 22]; let MK = 1;
@@ -13907,7 +14264,8 @@ if (it.y > Y + 6) { items.splice(i, 1); if (it.type !== 'coconut') for (let k = 
 },
 render(ctx, P) {
 const ch = (ctx.canvas && ctx.canvas.height) || RH;
-ctx.drawImage(bgCatch(ch), 0, 0);
+const gy = (!quiet && ch > RH) ? Y : ch - 28;
+ctx.drawImage(bgCatch(ch, gy), 0, 0);
 for (const it of items) { const x = Math.round(it.x), y = Math.round(it.y); if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8); else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); } else ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
 const over = api.over_, d = api.duel || {};
 P.shadow(p.x, Y + 1, 13, 3, 0.25);
@@ -14369,7 +14727,7 @@ P.r(x - 4, y + 6, 8, 3, '#f4d8a8'); P.p(x - 2, y + 6, '#ffffff'); P.p(x + 1, y +
 P.r(x - 5 + f, y + 9, 4, 2, '#1a0a04'); P.r(x + 1 - f, y + 9, 4, 2, '#1a0a04'); }
 function Super() {
 let lv, m, en, bees, used, cam, v, phase, pt, flagH, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop;
-const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 : SU.GY;
+const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 - Math.round(cv.height * 0.23) : SU.GY;
 const groundAt = (x) => !lv.obs.some((o) => o.type === 'pit' && x - SU.MW / 2 + 1 > o.x && x + SU.MW / 2 - 1 < o.x + o.w);
 const pipeAt = (x) => lv.obs.find((o) => o.type === 'pipe' && x + SU.MW / 2 > o.x && x - SU.MW / 2 < o.x + o.w);
 const blockAt = (x) => lv.blocks.find((b) => x + SU.MW / 2 > b.x && x - SU.MW / 2 < b.x + 12);
@@ -14411,7 +14769,8 @@ if (m.x >= lv.flag - 4) { phase = 'flag'; pt = 0; flagH = m.h; const n = m.h >= 
 render(ctx, P) {
 const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
 ctx.drawImage(bgSuper(), 0, 0, RW, ch);
-for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, 40 + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
+const clY = (!quiet && ch > RH) ? 68 : 40;
+for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, clY + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
 const hx = Math.round(-((cam * 0.3) % 240)); ctx.drawImage(hillsSuper(), hx, GY - 60); ctx.drawImage(hillsSuper(), hx + 240, GY - 60);
 const x0 = Math.floor(cam / 12) * 12;
 for (let x = x0; x < cam + RW + 12; x += 12) { if (!groundTile(x)) continue; const sx = Math.round(x - cam); for (let y = GY; y < ch; y += 12) suBrick(P, sx, y); P.r(sx, GY - 1, 12, 3, '#3f9f2a'); P.r(sx, GY - 1, 12, 1, '#7fdf5a'); for (let k = 0; k < 3; k++) P.p(sx + 2 + k * 4, GY - 2, '#5fbf3a'); if (!groundTile(x - 12)) P.r(sx, GY - 1, 1, ch - GY + 1, '#5a2a0a'); if (!groundTile(x + 12)) P.r(sx + 11, GY - 1, 1, ch - GY + 1, '#5a2a0a'); }
@@ -14673,7 +15032,7 @@ if (api.hurt()) { why = 'crash'; phase = 'wreck'; mood = 'sad'; moodT = 9; msg('
 function grab(b) { const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35; const sx = carSX(), sy = ry0 - 44; for (let k = 0; k < 6; k++) fx.spawn('spark', sx + rnd(-10, 10), ry0 - 30 + rnd(-6, 6), { life: 0.4 });
 if (b.gold) { api.bonus(1, sx, sy); mood = 'yay'; moodT = 0.6; } else { snd('pop'); flt(sx, sy, '+1 с'); } }
 function slip(p) { p.hit = 1; spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!'); }
-function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 2 : left >= 4 ? 1 : 0; snd('star'); mood = 'yay'; moodT = 3;
+function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 3 : left >= 4 ? 1 : 0; snd('star'); mood = 'yay'; moodT = 3;
 msg('Финиш!', 'осталось ' + Math.floor(left) + ' с' + (n ? ' · +' + n : '')); if (n) api.bonus(n, 90, raceRy0() - 73);
 for (let k = 0; k < 16; k++) fx.spawn('confetti', rnd(20, 160), rnd(60, 120), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#ffffff']), vx: rnd(-30, 30), vy: rnd(-20, 30), g: 70, drag: 0.8, life: rnd(1, 1.8), wob: 5 }); }
 function spr(ctx, P, e) { const { img, q, o } = e; const k = q.k * (o.sc || 1), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
@@ -15359,6 +15718,7 @@ const dt = GAME.catchUp();
 GAME.dayRoll();
 GAME.tasksRoll();
 SEASONS.check();
+GAME.checkOven();
 AUDIO.resume();
 const gotDaily = checkDaily();
 if (!gotDaily && dt > 600 && scene === 'home') setTimeout(() => { if (!UI.hasModal()) greet(); }, 400);
@@ -15410,6 +15770,7 @@ else if (ev === 'wantDone') { lastWantK = ''; HOME.onWantDone(a); }
 else if (ev === 'grow') { setTimeout(growCheck, 400); }
 else if (ev === 'friendLv') FRIENDS.levelUp(a);
 else if (ev === 'friendMenu') { setTimeout(() => { AUDIO.play('star'); UI.toast('Собрано меню всех друзей! На кухне появилась доска «Меню друзей»!', UI.I('star'), 'gold', 4500); if (scene === 'home') HOME.celebrate(); }, 600); }
+else if (ev === 'ovenReady') { setTimeout(() => { AUDIO.play('ding'); UI.toast('Жаркое в духовке готово! Забери на кухне', UI.F('roast'), 'gold', 4500); }, 200); }
 else if (ev === 'careDay') { setTimeout(() => { AUDIO.play('star'); UI.toast(`День заботы засчитан! Всего: ${a}`, UI.I('sprout'), 'gold'); }, 600); setTimeout(() => SEASONS.check(), 2600); }
 else if (ev === 'careCap') { UI.toast(`${s.name} получил всю заботу на сегодня — расти дальше завтра!`, UI.I('sprout')); }
 if (ev === 'coins' || ev === 'xp' || ev === 'levelup' || ev === 'wear' || ev === 'home' || ev === 'ach') UI.refresh();
@@ -15441,7 +15802,7 @@ s.hint.ios = 1; GAME.save(true); UI.toast('Совет: «Поделиться» 
 }
 function step(dt) {
 renders++; sess += dt; SPR.frame();
-simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; if (scene === 'home') GAME.tickWant(); }
+simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); if (scene === 'home') GAME.tickWant(); }
 try {
 if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
 } catch (e) { console.error(e); }
@@ -15474,7 +15835,7 @@ setTimeout(() => { try { if (typeof ALBUM !== 'undefined' && ALBUM.init) ALBUM.i
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
 try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
 UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
-try { SEASONS.check(); } catch (e) { console.error(e); }
+try { SEASONS.check(); GAME.checkOven(); } catch (e) { console.error(e); }
 lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
 try { step(1 / 60); } catch (e) { console.error(e); }
 startLoop();

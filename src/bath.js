@@ -5,7 +5,7 @@
 // machine under it (Round 5), mirror between two sconces (= зеркало); floor: big beige tiles, the cat rug.
 const BATH = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
-  const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 58], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
+  const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 50], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
   const S = {
     cabin: () => SP(CAB[2], CAB[3], (a) => { // shower cabin: chrome frame, dark smoky glass, inner panel with jets, white tray with a rounded apron
       const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#2f3742', 3), gi = a.mat('bGlassIn', '#3c4654', 3), wh = a.mat('bTray', '#eef0f2');
@@ -221,6 +221,16 @@ const BATH = (() => {
     else for (const x of TOP_SCX) drawSconceOff(P, x, TOP_SCY);
     if (g.bsc !== false) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.06; for (const x of SCX) for (const r of [10, 6]) P.circ(x + 4, MIR[1] + 16, r, '#fff1c0'); ctx.restore(); }
     else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
+    if (st && st.showerOn) {
+      const ph = Math.floor(t * 24);
+      ctx.globalAlpha = 0.85;
+      for (const sx of [83, 86, 90, 94, 97]) {
+        for (let y = HEAD[1]; y < HEAD[1] + 9; y++) {
+          P.p(sx, y, (y + sx + ph) % 3 === 0 ? '#e8f8ff' : (y + ph) % 2 ? '#c8ecff' : '#8cd0f8');
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
     if (H.items.washer) washer(ctx, P, g.wash, t);
     if (g.sinkWash && g.sinkWash.ph !== 'wait') {
       const sw = g.sinkWash, cols = (sw.cols && sw.cols.length) ? sw.cols : WCOL;

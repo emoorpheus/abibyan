@@ -146,7 +146,7 @@ const HOME = (() => {
   const tree = [false, false, false, false, false];
   const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0 };
   const later = (d, fn) => timers.push({ at: t + d, fn });
-  const FOODC = { milk: '#ffffff', puree: '#ffb04a', banana: '#f4d03a', apple: '#e8453c', salad: '#6cc24a', porridge: '#efe0b8', watermelon: '#ef5a6a', coffee: '#8a5a32', icecream: '#fff4e2', kvass: '#c08a3a', doshirak: '#f2c14e', pelmeni: '#f4ead0', shawarma: '#d8a060', burger: '#c8803a', cake: '#ff9ab8', energy: '#59c1ff', tea: '#a8d868', potion: '#c77dff' };
+  const FOODC = { milk: '#ffffff', puree: '#ffb04a', banana: '#f4d03a', apple: '#e8453c', salad: '#6cc24a', porridge: '#efe0b8', roast: '#c86832', watermelon: '#ef5a6a', coffee: '#8a5a32', icecream: '#fff4e2', kvass: '#c08a3a', doshirak: '#f2c14e', pelmeni: '#f4ead0', shawarma: '#d8a060', burger: '#c8803a', cake: '#ff9ab8', energy: '#59c1ff', tea: '#a8d868', potion: '#c77dff' };
   const kgStr = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
 
   // ---------- actions ----------
@@ -289,7 +289,11 @@ const HOME = (() => {
     syncTree(true); UI.setBar(room); updateCeilColor(room);
   }
   function setRoom(r, instant) {
-    if (r === room) return; const s = S(); GAGS.leave(room); rest.x = MX; rest.y = GY; if (trip && trip.kind === 'walk') trip = null;
+    if (r === room) return; const s = S();
+    UI.fhideBubble();
+    if (typeof FRIENDS !== 'undefined' && FRIENDS.leaveRoom) FRIENDS.leaveRoom(room, r);
+    if (typeof FRIENDS === 'undefined' || !FRIENDS.hosting || !FRIENDS.hosting()) { UI.hideBubble(); bubbleOn = false; }
+    GAGS.leave(room); rest.x = MX; rest.y = GY; if (trip && trip.kind === 'walk') trip = null;
     if (th.radio) { th.radio = null; AUDIO.stop('radio'); } // the radio is switched off when he leaves
     if (th.kettle) { th.kettle = null; AUDIO.stop('boil'); }
     if (th.micro) { th.micro = null; AUDIO.stop('micro'); }
@@ -537,7 +541,7 @@ const HOME = (() => {
       }
     }
     const pp = params(), sp = mk.sp = SPR.get(pp);
-    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
+    ROOMS.dyn(c, room, H, t, { me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, bathLight, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, chairDx });
     if (pad > 0 && room === 'balcony') {
       if (!balCeilC || balCeilC.height !== pad) {
         balCeilC = PX.canvas(RW, pad);
@@ -793,11 +797,13 @@ const HOME = (() => {
     AUDIO.play('switch'); lookAt(r[0] + r[2] / 2, r[1] + r[3] / 2, 1.6);
     if (th.kettle && th.kettle.ph === 'boil') { th.kettle = null; AUDIO.stop('boil'); return; }
     th.kettle = { ph: 'boil', t: 0 }; AUDIO.play('boil'); face('open', 'o', 0.7);
+    fx.spawn('spark', r[0] + r[2] / 2, r[1] + 6, { life: 0.55, vy: -10 });
   }
   function microTap(r) {
     lookAt(r[0] + r[2] / 2, r[1] + r[3] / 2, 1.6);
     if (th.micro && th.micro.ph === 'run') { th.micro = null; AUDIO.stop('micro'); AUDIO.play('click'); return; }
     th.micro = { ph: 'run', t: 0 }; AUDIO.play('micro');
+    fx.spawn('spark', r[0] + r[2] / 2, r[1] + 6, { life: 0.55, vy: -8 });
   }
   // ---------- walk-to trips: tapping the fridge / the computer (or its chair) / the wardrobe sends him there first ----------
   // he walks over (legs alternate, soft steps), turns his back to us and rummages in the fridge / hops onto the office chair and types /
@@ -1438,35 +1444,18 @@ const HOME = (() => {
         || H(sp.soundbar, () => sbTap(sp.soundbar))
         || H(sp.switch2, () => tripStart('console', 'switch2'))
         || H(sp.ps5, () => tripStart('console', 'ps5'))
-        || H(sp.dreamcatcher, () => { AUDIO.play('star'); if (ZAL.dreamTap) ZAL.dreamTap(); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.dreamcatcher[0] + 14 + rnd(-6, 6), sp.dreamcatcher[1] + 46 + rnd(-4, 6), { life: 0.65, vy: 8 }); })
-        || H(sp.commode_fan, () => { AUDIO.play('click'); for (let i = 0; i < 2; i++) fx.spawn('spark', sp.commode_fan[0] + 7 + rnd(-3, 3), sp.commode_fan[1] + 5, { life: 0.5, vy: -8 }); })
-        || H(sp.commode_cand, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.commode_cand[0] + 6 + rnd(-4, 4), sp.commode_cand[1] + 2, { life: 0.55, vy: -10 }); })
-        || H(sp.commode_clock, () => { AUDIO.play('boop'); fx.spawn('note', sp.commode_clock[0] + 7, sp.commode_clock[1] + 2, { vy: -12, life: 0.85, c: 1 }); })
-        || H(sp.commode_jewel, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.commode_jewel[0] + 6 + rnd(-3, 3), sp.commode_jewel[1] + 7, { life: 0.55, vy: -8 }); })
         || H(sp.fire, () => fireTap(sp.fire));
     }
     if (room === 'hall') {
       const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
       if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; updateCeilColor(room); } };
       return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; updateCeilColor(room); if (th.plafond && GAGS.mothTap) GAGS.mothTap(); })
-        || H(sp.hall_painting, () => { AUDIO.play('star'); lookAt(sp.hall_painting[0] + 23, sp.hall_painting[1] + 32, 1.8); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.hall_painting[0] + 18 + rnd(-10, 10), sp.hall_painting[1] + 22 + rnd(-8, 8), { life: 0.6, vy: -8 }); })
         || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') tripOpen(); else tripStart('wardrobe'); })
         || H(sp.mirror, () => tripStart('mirror'));
     }
     if (room === 'kitchen') {
       return H(sp.kettle, () => kettleTap(sp.kettle))
         || H(sp.micro, () => microTap(sp.micro))
-        || H(sp.wall_clock, () => {
-          AUDIO.play('click'); setTimeout(() => AUDIO.play('star'), 120);
-          if (typeof KITCHEN !== 'undefined' && KITCHEN.clockTap) KITCHEN.clockTap();
-          for (let i = 0; i < 3; i++) fx.spawn('spark', sp.wall_clock[0] + 14 + rnd(-6, 6), sp.wall_clock[1] + 14 + rnd(-6, 6), { life: 0.6, vy: -8 });
-          const d = new Date(), hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-          UI.toast(`Сейчас ${hh}:${mm}`, UI.I('star'));
-          if (!S().sleeping) {
-            const ph = ROOMS.phase(), pool = DATA.LINES['clock_' + ph] || DATA.LINES.clock_tap;
-            say(pick(pool), ph === 'night' ? 'tired' : 'happy');
-          }
-        })
         || H(sp.friendMenu, () => { AUDIO.play('click'); FRIENDS.openMenuBook(); })
         || H(sp.fridge, () => { if (trip && trip.kind === 'fridge') tripOpen(); else tripStart('fridge'); })
         || (it.disco ? H(sp.disco, () => { AUDIO.play('star'); act('dance'); }) : null)
@@ -1478,7 +1467,6 @@ const HOME = (() => {
       const ts = (sp.topSconces || []).find((r) => inR(x, y, ...r));
       if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); } };
       return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; updateCeilColor(room); })
-        || (it.duck ? H(sp.duck, () => { AUDIO.play('boop'); const [dx, dy] = sp.duck; fx.spawn('ring', dx + 9, dy + 9, { r0: 2, r1: 8, life: 0.3 }); fx.spawn('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); }) : null)
         || H(sp.sponge, () => soapTap())
         || H(sp.mirror, () => { if (!trip) { act('mirror'); say(pick(['Крашавчик!', 'Ну я и пушиштик!', GAME.isSkuf() ? 'Шолидный мужчина.' : GAME.ageDef().age < 0.4 ? 'Какой я милашка!' : 'Какой штройный!'])); } })
         || H(sp.shower, () => shower())
@@ -1491,11 +1479,9 @@ const HOME = (() => {
         if (S().inv.fertilizer > 0 && S().tree.n < GAME.treeMax()) fertilize();
         else waterTree();
       })
-      || H(sp.lava, () => { AUDIO.play('switch'); th.balLamp = !balLampOn(); }) || H(sp.radio, () => radioTap())
+      || H(sp.lava, () => { AUDIO.play('switch'); th.balLamp = !balLampOn(); if (th.balLamp) { for (let i = 0; i < 3; i++) fx.spawn('spark', sp.lava[0] + 7 + rnd(-4, 4), sp.lava[1] + 12, { life: 0.6, vy: -10 }); if (L.g_lava && !S().sleeping) say(pick(L.g_lava), 'happy'); } }) || H(sp.radio, () => radioTap())
       || H(sp.pc, () => tripStart('pc')) || H(sp.chair, () => tripStart('pc')) || (!sp.pc ? H(sp.desk, () => noPc()) : null)
-      || (it.telescope ? H(sp.telescope, () => { AUDIO.play('star'); act('wow'); say(pick(ROOMS.phase() === 'night' ? ['Звёзды!', 'Вижу Луну!'] : ['Вижу голубей!', 'Вон наш двор!'])); }) : null)
-      || (it.whitebox ? H(sp.whitebox, () => { AUDIO.play('star'); for (let i = 0; i < 3; i++) fx.spawn('spark', sp.whitebox[0] + 9 + rnd(-5, 5), sp.whitebox[1] + 5, { life: 0.6, vy: -9 }); }) : null)
-      || (it.feeder ? H(sp.feeder, () => { AUDIO.play('flap'); for (let i = 0; i < 4; i++) fx.spawn('spark', sp.feeder[0] + 8 + rnd(-6, 6), sp.feeder[1] + 12, { life: 0.6, vy: -10 }); }) : null);
+      || (it.telescope ? H(sp.telescope, () => { AUDIO.play('star'); act('wow'); say(pick(ROOMS.phase() === 'night' ? ['Звёзды!', 'Вижу Луну!'] : ['Вижу голубей!', 'Вон наш двор!'])); }) : null);
     }
     return null;
   }
@@ -1644,6 +1630,7 @@ const HOME = (() => {
       if (id === 'coffee' || id === 'energy') { act('wow'); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(40, 100), { life: 0.6 }); if (Math.random() < 0.6) later(0.2, () => say(id === 'coffee' ? 'Бодрячком!' : 'Вжух! Я заряжен!', 'happy')); return; }
       if (id === 'potion') { for (let i = 0; i < 8; i++) fx.spawn('heart', mk.x + rnd(-26, 26), mk.y - rnd(40, 100), { vy: -20, life: 1.2, wob: 5 }); act('dance'); return; }
       if (id === 'cake') { confetti(24); }
+      if (id === 'roast') { for (let i = 0; i < 5; i++) fx.spawn('heart', mk.x + rnd(-20, 20), mk.y - rnd(30, 80), { vy: -20, life: 1.1, wob: 4 }); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-22, 22), mk.y - rnd(20, 70), { life: 0.7 }); face('happy', 'laugh', 1.4); later(0.25, () => say(pick(L.g_roastYum || L.yum), 'happy')); return; }
       if (id === 'tea') { for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-20, 20), mk.y - rnd(20, 60), { life: 0.8 }); later(0.2, () => say('Чувштвую лёгкошть!', 'happy')); return; }
       if (GAME.fat() > 0.45 && Math.random() < 0.6) act('belly'); else face('happy', 'smile', 1);
       if (Math.random() < 0.45) later(0.25, () => say(pick(L.yum), 'happy'));
@@ -1658,7 +1645,7 @@ const HOME = (() => {
   }
   function showerTick(dt) {
     const sh = showerSt; sh.t += dt; sh.snd -= dt; if (sh.snd <= 0 && sh.t < sh.dur - 0.3) { AUDIO.play('shower'); sh.snd = 0.22; }
-    if (sh.t < sh.dur - 0.35) { if (Math.random() < dt * 3) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(60, 110), { r0: rnd(2, 4), r1: rnd(7, 11), vy: -rnd(6, 14), vx: rnd(-5, 5), life: rnd(1, 1.6), c: '#ffffff', alpha: 0.3, fadeIn: 0.3 }); const n = Math.floor(dt * 170 + Math.random()); for (let i = 0; i < n; i++) { const x = 80 + Math.random() * 20; fx.spawn('drop', x, 122, { vx: (x - 90) * rnd(1.4, 2.6), vy: rnd(110, 150), g: 260, life: 1.4, long: 1, floor: GY - rnd(0, 6), hit: dropHit }); } }
+    if (sh.t < sh.dur - 0.35) { if (Math.random() < dt * 3) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(60, 110), { r0: rnd(2, 4), r1: rnd(7, 11), vy: -rnd(6, 14), vx: rnd(-5, 5), life: rnd(1, 1.6), c: '#ffffff', alpha: 0.3, fadeIn: 0.3 }); const n = Math.floor(dt * 170 + Math.random()); for (let i = 0; i < n; i++) { const x = 83 + Math.random() * 14; fx.spawn('drop', x, 50, { vx: (x - 90) * rnd(0.55, 1.15), vy: rnd(125, 165), g: 260, life: 1.6, long: 1, floor: GY - rnd(0, 6), hit: dropHit }); } }
     const front = 140 + Math.min(1, sh.t / 1.7) * 140;
     for (let i = foam.length - 1; i >= 0; i--) { const b = foam[i]; if (mk.y + b.y < front && Math.random() < dt * 5) { fx.spawn('bubble', mk.x + b.x, mk.y + b.y, { r: 0, vy: rnd(10, 40), vx: rnd(-6, 6), life: 0.4 }); foam.splice(i, 1); } }
     GAME.stat('clean', dt * 4);

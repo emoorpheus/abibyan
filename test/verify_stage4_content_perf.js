@@ -46,8 +46,8 @@ function startServer() {
     const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     assert(idx.includes('rel="preload" href="voice1.txt'), 'voice1.txt must remain preloaded');
     assert(!idx.includes('rel="preload" href="voice2.txt'), 'voice2.txt must NOT compete via <link rel="preload">');
-    assert(idx.includes("sw.js?v=91"), 'index.html must register sw.js?v=91');
-    assert(sw.includes("CACHE = 'abibyan-v91-"), 'sw.js CACHE must be v91');
+    assert(idx.includes("sw.js?v=92"), 'index.html must register sw.js?v=92');
+    assert(sw.includes("CACHE = 'abibyan-v92-"), 'sw.js CACHE must be v92');
   });
 
   const { srv, url } = await startServer();
@@ -99,13 +99,13 @@ function startServer() {
         UI.openAlbum('gags');
         const txt = document.getElementById('sh-body').textContent;
         UI.closeSheet();
-        return { leftInDecor, leftInItems, totalGags, hasRemovedGag: gagIds.some((id) => ['cactus', 'clock', 'poster', 'nightlight', 'garland', 'frog'].includes(id)), shows41: txt.includes('из 41') };
+        return { leftInDecor, leftInItems, totalGags, hasRemovedGag: gagIds.some((id) => ['cactus', 'clock', 'poster', 'nightlight', 'garland', 'frog'].includes(id)), shows53: txt.includes('из 53') };
       });
       assert.deepStrictEqual(r.leftInDecor, [], 'Removed items must not exist in DATA.DECOR');
       assert.deepStrictEqual(r.leftInItems, [], 'flat() must strip stale removed keys from home.items');
       assert.strictEqual(r.hasRemovedGag, false, 'Removed item gags must not appear in GAGS.map()');
-      assert.strictEqual(r.totalGags, 41, 'Total achievable gags must be 41');
-      assert.strictEqual(r.shows41, true, 'Album Приколы must display "из 41"');
+      assert.strictEqual(r.totalGags, 53, 'Total achievable gags must be 53');
+      assert.strictEqual(r.shows53, true, 'Album Приколы must display "из 53"');
       return r;
     });
 

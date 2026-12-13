@@ -9,6 +9,7 @@ const DATA = (() => {
     salad: { name: 'Салат', price: 6, food: 10, kg: -0.35, fun: -3, lvl: 1, desc: 'Худеем: −0,35 кг. Но скучно.' },
     porridge: { name: 'Каша', acc: 'кашу', price: 5, food: 22, kg: 0.2, energy: 5, lvl: 1, desc: 'Сытно и полезно.' },
     pancake: { name: 'Блинчик', acc: 'блинчик', price: 0, food: 16, fun: 4, kg: 0.12, lvl: 1, cook: 1, desc: 'Сам испёк на плите! Нужно молочко.' },
+    roast: { name: 'Жаркое', acc: 'жаркое', price: 0, food: 42, fun: 16, energy: 10, kg: 0.35, lvl: 1, cook: 1, desc: 'Ароматное жаркое из духовки! Сытное и согревающее.' },
     watermelon: { name: 'Арбуз', price: 8, food: 18, kg: 0.15, fun: 4, lvl: 2, desc: 'Сочный летний арбуз.' },
     coffee: { name: 'Кофе', price: 6, food: 3, kg: 0.02, energy: 25, lvl: 2, age: 'teen', desc: '+25 энергии. Бодрит!' },
     icecream: { name: 'Мороженое', price: 7, food: 10, kg: 0.4, fun: 10, lvl: 2, desc: 'Пломбир с вишенкой.' },
@@ -23,7 +24,7 @@ const DATA = (() => {
     potion: { name: 'Зелье радости', price: 20, food: 0, kg: 0, fun: 40, lvl: 5, special: 1, desc: '+40 веселья.' },
     fertilizer: { name: 'Удобрение', price: 8, lvl: 2, special: 1, nonfood: 1, desc: 'Пальма сразу созреет и ускорит рост на 2 ч. Используй на балконе.' },
   };
-  const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'energy', 'fertilizer', 'potion', 'tea'];
+  const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'roast', 'energy', 'fertilizer', 'potion', 'tea'];
   const SLOTS = { hat: 'Шапки', glasses: 'Очки', top: 'Верх', bottom: 'Низ', neck: 'Шея', feet: 'Обувь' };
   const CLOTHES = {
     // hat (Шапки)
@@ -178,9 +179,9 @@ const DATA = (() => {
     { id: 'bongo', dev: 'phone', name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
     { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
-    { id: 'super', dev: 'switch2', pay: 1, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
+    { id: 'super', dev: 'switch2', pay: 1.35, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
     { id: 'roofs', dev: 'phone', age: 'kid', pay: 1, name: 'Крыши', icon: 'roofs', iconKind: 'i', desc: 'Беги по крышам города до флажка! Под бельём — прыгай низко, на козырёк — не прыгай: он подбросит сам. Упадёшь — шарик спасёт.' },
-    { id: 'race', dev: 'ps5', pay: 2, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
+    { id: 'race', dev: 'ps5', pay: 2.6, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
   ];
   // every friend, in one place (FRIENDS, the save, the party, achievements all read this); Round 7 #2: + Жучок
   const FIDS = ['pusya', 'monty', 'mosq', 'zhuk'];
@@ -482,16 +483,16 @@ const DATA = (() => {
   const PILLOW_LINES = { carrot: ['…привет', 'ой…', '…', '…спасибо'], carrotHug: '…тепло…', pepper: ['Я самый острый!', 'Огонь!', 'Перец — это стиль!', 'Кто тут лучший? Я!', 'Остренько, да?'], pepperHug: 'Полегче, я же острый!' };
   // friend duels: own rules on top of the solo games' art
   // ---- Round 5: tastes (★ fav, likes, hates), reactions (friends speak in creature sounds — not voiced), daily whims; friendship levels ----
-  Object.assign(FRIENDS.pusya, { taste: { fav: 'milk', like: ['puree', 'icecream', 'cake', 'pancake', 'porridge'], bad: ['salad', 'apple', 'coffee', 'energy', 'kvass'] },
+  Object.assign(FRIENDS.pusya, { taste: { fav: 'milk', like: ['puree', 'icecream', 'cake', 'pancake', 'porridge', 'roast'], bad: ['salad', 'apple', 'coffee', 'energy', 'kvass'] },
     eat: { fav: 'Мур-р-р! Молочко! Обожаю!', like: ['Мур! Вкусно!', 'Мяу! Ещё кусочек?', 'Мур, спасибо!'], meh: ['Мур… Съедобно.', 'Ну… Спасибо, мур.'], bad: ['Фр-р! Не буду!', 'Мяу! Фу-фу-фу!'],
       badOf: { salad: 'Траву? Я же не корова! Фр-р!', apple: 'Яблоко? Я же кошка! Фр-р!' }, full: 'Мур… Я наелась. Потом!', crave: 'Мур-р! То, что я хотела!', gift: 'Мур! Я тебе гостинец принесла!', sulk: 'Фр-р… Не хочу. Я обиделась.' } });
-  Object.assign(FRIENDS.monty, { taste: { fav: 'porridge', like: ['pelmeni', 'doshirak', 'kvass', 'apple', 'pancake', 'banana'], bad: ['icecream', 'coffee', 'energy'] },
+  Object.assign(FRIENDS.monty, { taste: { fav: 'porridge', like: ['pelmeni', 'doshirak', 'kvass', 'apple', 'pancake', 'banana', 'roast'], bad: ['icecream', 'coffee', 'energy'] },
     eat: { fav: 'Бу-бу! Кашка! Как у бабушки!', like: ['Бу-бу… Хорошо пошло!', 'Ням… Бу-бу!', 'Сытый крот — добрый крот!'], meh: ['Бу… Сойдёт.', 'Бу-бу… Спасибо.'], bad: ['Бу-бу! Не по-нашему!', 'Бр-р! Не надо!'],
       badOf: { icecream: 'Бр-р! Зубик мёрзнет!', coffee: 'Бу-бу! Мне кофе нельзя, давление!' }, full: 'Бу-бу… Больше не лезет!', crave: 'Бу-бу-бу! Угадал!', gift: 'Бу-бу… Вот, гостинец принёс.', sulk: 'Бу-бу… Не буду. Обиделся я.' } });
   Object.assign(FRIENDS.mosq, { taste: { fav: 'watermelon', like: ['salad', 'apple', 'banana', 'tea', 'milk'], bad: ['burger', 'shawarma', 'doshirak', 'cake', 'energy'] },
     eat: { fav: 'З-з-з! Арбуз! Сочно!', like: ['З-з! Витамины!', 'Полезно! З-з-з!', 'Вот это по-докторски!'], meh: ['З-з… Допустимо.', 'Ну… Приемлемо, з-з.'], bad: ['Это вредно! Как доктор говорю!', 'З-з-з! Фу, жирное!'],
       badOf: { energy: 'З-з-з! Сердечко не казённое!' }, full: 'Доктор сыт! З-з-з.', crave: 'З-з-з! Как ты угадал?!', gift: 'З-з-з! Витаминчик для пациента!', sulk: 'З-з… Доктор не в духе.' } });
-  Object.assign(FRIENDS.zhuk, { taste: { fav: 'pancake', like: ['apple', 'banana', 'tea', 'watermelon', 'icecream'], bad: ['coffee', 'shawarma', 'kvass', 'energy', 'doshirak'] },
+  Object.assign(FRIENDS.zhuk, { taste: { fav: 'pancake', like: ['apple', 'banana', 'tea', 'watermelon', 'icecream', 'roast'], bad: ['coffee', 'shawarma', 'kvass', 'energy', 'doshirak'] },
     eat: { fav: 'Жу-у-у! Блинчик! Самый вкусный!', like: ['Жу! Вкусно!', 'Жу-жу! Ещё крошечку?', 'Жу, спасибо!'], meh: ['Жу… Съедобно.', 'Ну… Спасибо, жу.'], bad: ['Жу-жу! Не буду!', 'Жу! Фу-фу!'],
       badOf: { coffee: 'Жу! От кофе я зажужжу на всю ночь!', energy: 'Жу-у! Я и так шустрый!' }, full: 'Жу… Я крошечный, больше не влезет!', crave: 'Жу-жу! Как раз этого хотел!', gift: 'Жу! Нашёл тебе гостинец в кармане!', sulk: 'Жу… Не хочу. Я обиделся.' } });
   // friendship: points to reach each level, coins for it, what it gives; names by gender
@@ -521,11 +522,24 @@ const DATA = (() => {
     photo: ['Праздничное фото! Вше в кадр!'], bye: ['Это лучший праздник!', 'Шпашибо, друзья! Приходите ещё!'],
   };
   // Round 16: the gag map names (the album page «Приколы»)
+  const OUTINGS = {
+    mosq: {
+      plan: [['a', 'Доктор Мошкит, пойдём на обход!'], ['f', 'З-з-з! Отличная идея, пациент! Проверим витамины на балконе!', 'happy']],
+      bal: [['f', 'З-з! Свежий воздух! Попрыгаем для бодрости!'], ['a', 'Ура, витаминная зарядка на балконе!', 'happy']],
+      end: [['f', 'З-з-з! Держи витаминный гостинец!', 'happy'], ['a', 'Шпашибо, доктор! Я теперь бодрее вшех!', 'happy']],
+    },
+    monty: {
+      plan: [['a', 'Дедушка Монти, пойдём ишкать клад!'], ['f', 'Бу-бу… Я карту начертил! Клад под ковром в зале!', 'happy']],
+      dig: [['f', 'Бу-бу-бу… Тут земля мягкая, копаю!', 'happy'], ['a', 'Копай глубже, Монти! Там что-то блештит!', 'happy']],
+      end: [['f', 'Бу-бу! Вот это добыча! Целый мешок монет!', 'happy'], ['a', 'Наштоящий клад! Мы лучшие ишкатели!', 'happy']],
+    },
+  };
   const GAG_NAMES = { pigeon: 'Голубь', bed: 'Кровать', curtains: 'Шторы', nightlight: 'Ночник', window: 'Окно', knob: 'Ручка батареи', valve: 'Вентиль', valveR: 'Правый вентиль', radiator: 'Батарея', poster: 'Постер', rug: 'Ковёр', garland: 'Гирлянда',
-    parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Мини-ПК', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос',
-    stove: 'Плита', cactus: 'Кактус', clock: 'Часы', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола', fridgeMouse: 'Мышка в холодильнике',
-    washer: 'Стиралка', sconce: 'Бра', sink: 'Кран', rail: 'Змеевик', aid: 'Аптечка', frog: 'Лягушка', cat: 'Коврик-кот', bathmat: 'Коврик', fresco: 'Ангелы',
-    gnome: 'Гномик', flowers: 'Цветы', flamingo: 'Фламинго', hammock: 'Гамак', dig: 'Грядка' };
+    dreamcatcher: 'Ловец снов', commode_fan: 'Веер', commode_cand: 'Канделябр', commode_clock: 'Колонка', commode_jewel: 'Бокал и ракушка',
+    parcel: 'Посылка', bell: 'Звонок', rack: 'Сушилка', plafond: 'Плафон', router: 'Роутер', linux: 'Мини-ПК', hornet: 'Хорнеты', toys: 'Игрушки', figs: 'Фигурки', vacuum: 'Пылесос', hall_painting: 'Картина',
+    stove: 'Плита', oven: 'Духовка', cactus: 'Кактус', clock: 'Часы', wall_clock: 'Винтажные часы', magnets: 'Магнитики', cabinet: 'Шкафчик', drawer: 'Ящик', candles: 'Свечи', chair: 'Стул', sofa: 'Диван', gondola: 'Гондола', fridgeMouse: 'Мышка в холодильнике',
+    washer: 'Стиралка', duck: 'Уточка', sconce: 'Бра', sink: 'Кран', rail: 'Змеевик', aid: 'Аптечка', frog: 'Лягушка', cat: 'Коврик-кот', bathmat: 'Коврик', fresco: 'Ангелы',
+    gnome: 'Гномик', flowers: 'Цветы', flamingo: 'Фламинго', hammock: 'Гамак', dig: 'Грядка', whitebox: 'Белая шкатулка', feeder: 'Кормушка' };
   const GAG_HINTS = {
     pigeon: 'Открой окно в зале и немного подожди',
     bed: 'Похлопай по кровати',
@@ -573,6 +587,18 @@ const DATA = (() => {
     flamingo: 'Потрогай розового фламинго',
     hammock: 'Покачай гамак',
     dig: 'Покопайся в земле у пальмы',
+    dreamcatcher: 'Потрогай ловец снов над кроватью',
+    commode_fan: 'Нажми на веер на комоде',
+    commode_cand: 'Зажги свечи на канделябре на комоде',
+    commode_clock: 'Нажми на умную колонку на комоде',
+    commode_jewel: 'Потрогай бокал и ракушку на комоде',
+    hall_painting: 'Нажми на большую картину над этажеркой',
+    magnets: 'Потрогай магнитики на дверце холодильника',
+    wall_clock: 'Нажми на винтажные часы над холодильником',
+    oven: 'Нажми на духовку — поставь запекаться жаркое',
+    duck: 'Нажми на уточку в душевой',
+    whitebox: 'Нажми на белую шкатулку на балконе',
+    feeder: 'Потрогай кормушку за окном балкона',
   };
   const FCHAT = {
   "zhuk>pusya": [
@@ -2297,6 +2323,22 @@ const DATA = (() => {
     m_kiss: ['Чмок!', 'Обожаю шебя!'], m_wave: ['Привет, крашавчик!', 'Кто это такой крашивый?'], m_cute: ['Какой я милашка!', 'Ути-пути, какой я!'], m_skuf: ['Шолидный мужчина.', 'Шразу видно — шолидный!'],
     g_lid: ['Ой! Крышка!'], g_china: ['Бабушкин шервиз!'], g_cookie: ['Печенька!'], g_spoons: ['Ложки, вилки...'], g_bags: ['Пакет ш пакетами!'], g_sofaCoin: ['Монетка в диване!'], g_sofa: ['Только крошки...'],
     g_stash: ['Заначка!'], g_empty: ['Пушто...'],
+    g_dreamcatcher: ['Крашивый ловец шнов! Будут добрые шны!'],
+    g_commode_fan: ['Ох, веерок! Какой швежий ветерок!'],
+    g_commode_cand: ['Уютные швечи! Как в замке!'],
+    g_commode_clock: ['Колонка играет! Включай музон!'],
+    g_commode_jewel: ['Ух ты, жемчуг и ракушка блештят!'],
+    g_hall_painting: ['Какая большущая картина! Цветочки как живые!'],
+    g_magnets: ['Клашшные магнитики! Моя коллекция!'],
+    g_duck: ['Кря-кря! Привет, уточка!'],
+    g_whitebox: ['Карушелька крутитшя! Как в шкатулке!'],
+    g_feeder: ['Кушайте, птички! Не штешняйтешь!'],
+    g_hammock: ['Ох, как здорово качатьшя в гамаке!'],
+    g_lava: ['Буль-буль, пузырики плывут!'],
+    g_ovenStart: ['Штавлю жаркое в духовку! Пахнет вкушно!'],
+    g_ovenWait: ['Ещё чуточку! Шкоро будет жаркое!'],
+    g_ovenReady: ['Ура! Жаркое готово! Аромат на вешь дом!'],
+    g_roastYum: ['М-м-м! Какое горячее, шочное жаркое!'],
     toilet: ['Фу-у-х!', 'Уединение...', 'Не подглядывай!', 'Кайф!', 'Жур-жур!'],
     toiletTap: ['Буль!', 'Тут занято!', 'Крышка деревянная!'],
     massage: ['М-м-м, кайф!', 'Как приятно!', 'Шпашибо, Пушя!', 'Вот это машшаж!'],
@@ -2362,5 +2404,5 @@ const DATA = (() => {
       bye: { pusya: 'Мур! С праздником, Дашулик!', monty: 'Бу-бу… Расти большой! Ой, ты уже…', mosq: 'З-з-з! Самый лучший праздник!', zhuk: 'Жу-жу! Пока-пока, Дашулик!' },
     },
   };
-  return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, FCHAT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
+  return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
 })();

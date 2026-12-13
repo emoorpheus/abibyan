@@ -122,7 +122,7 @@ const MINI = (() => {
   function start(gid, L0) {
     const s = S(); if (!canGo(gid)) { if (G) home(); return; }
     if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
-    HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
+    HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
     const D = DUEL(gid);
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
     st = { gid, level: L0, start: L0, coins: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, kg0: s.kg };
@@ -133,7 +133,7 @@ const MINI = (() => {
   }
   function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
   const api = {
-    levelUp() { if (!st || st.over) return; const c = coinsFor(st.level) * pay(st.gid); /* Round 7 #6: console games pay more */ st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
+    levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level); /* Round 7 #6 / v92: console games pay more */ st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
       for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
       if (G.onLevel) G.onLevel(st.level); sync(); },
     hurt() { if (!st || st.over) return true; st.hearts--; st.shake = 0.25; snd('hit'); sync(); if (st.hearts <= 0) { api.over(); return true; } return false; },
@@ -260,19 +260,26 @@ const MINI = (() => {
   // =====================================================================
   // 1) Банановый ливень — catch falling bananas
   // =====================================================================
-  function bgCatch(ch = RH) { return once('bgCatch_' + ch, () => tile(RW, ch, (P, x) => {
-    const dy = ch - RH;
-    ROOMS.vgrad(P, 0, 0, RW, ch - 28, ['#54aee8', '#7ac4f2', '#a8dcf8', '#daf2fc']);
+  function bgCatch(ch = RH, gy = ch - 28) { return once('bgCatch_' + ch + '_' + gy, () => tile(RW, ch, (P, x) => {
+    const dy = gy - 292;
+    ROOMS.vgrad(P, 0, 0, RW, gy - 4, ['#54aee8', '#7ac4f2', '#a8dcf8', '#daf2fc']);
     x.globalAlpha = 0.45; P.circ(142, 56, 22, '#fff8d4'); x.globalAlpha = 1; P.circ(142, 56, 13, '#ffe066'); P.circ(139, 53, 6, '#fff8c4');
     ROOMS.cloud(P, 36, 60, 0.9); ROOMS.cloud(P, 100, 96, 0.7); ROOMS.cloud(P, 160, 128, 0.6);
-    for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, ch - h, '#8ec994'); P.p(i, h, '#bce8b0'); P.p(i, h + 1, '#a4da9e'); }
-    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, ch - h, '#5cb454'); P.p(i, h, '#94df78'); P.p(i, h + 1, '#78cc64'); }
-    for (let k = 0; k < 10; k++) { const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = ch - 32; P.ell(bx, by, br, 6 + (k % 2) * 2, '#3d8f38'); P.ell(bx - 2, by - 2, br - 3, 4, '#58b448'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86dc68'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(196 + dy + Math.sin(i / 21) * 9 + Math.sin(i / 7.3) * 3); P.vl(i, h, gy - h, '#8ec994'); P.p(i, h, '#bce8b0'); P.p(i, h + 1, '#a4da9e'); }
+    for (let i = 0; i < RW; i++) { const h = Math.round(226 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2); P.vl(i, h, gy - h, '#5cb454'); P.p(i, h, '#94df78'); P.p(i, h + 1, '#78cc64'); }
+    for (let k = 0; k < 10; k++) { const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = gy - 4; P.ell(bx, by, br, 6 + (k % 2) * 2, '#3d8f38'); P.ell(bx - 2, by - 2, br - 3, 4, '#58b448'); P.ell(bx - 3, by - 4, Math.max(2, br - 6), 2, '#86dc68'); }
     const tr = ROOMS.fur('tree', ROOMS.FUR.tree); x.drawImage(tr, -38, 104 + dy); x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -40, 118 + dy); x.restore();
-    P.r(0, ch - 32, RW, 32, '#4ea03c'); P.hl(0, ch - 32, RW, '#82d660');
-    for (let i = 0; i < RW; i += 3) { P.vl(i, ch - 35 + (i * 7 % 3), 3, i % 6 ? '#76cc58' : '#96e472'); if (i % 27 === 9) P.p(i, ch - 33, i % 54 === 9 ? '#ffe868' : '#ff8aa8'); }
-    P.r(0, ch - 22, RW, 22, '#7d5034'); P.hl(0, ch - 22, RW, '#56341e'); P.hl(0, ch - 21, RW, '#946444');
-    for (let k = 0; k < 30; k++) { const px = Math.floor(PX.hash(k, 1, 4) * RW), py = ch - 18 + Math.floor(PX.hash(k, 2, 4) * 16); P.p(px, py, k % 3 === 0 ? '#a87852' : k % 2 ? '#5e3a22' : '#906240'); }
+    P.r(0, gy - 4, RW, 12, '#4ea03c'); P.hl(0, gy - 4, RW, '#82d660');
+    for (let i = 0; i < RW; i += 3) { P.vl(i, gy - 7 + (i * 7 % 3), 3, i % 6 ? '#76cc58' : '#96e472'); if (i % 27 === 9) P.p(i, gy - 5, i % 54 === 9 ? '#ffe868' : '#ff8aa8'); }
+    const soilY = gy + 6, soilH = ch - soilY;
+    P.r(0, soilY, RW, soilH, '#7d5034'); P.hl(0, soilY, RW, '#56341e'); P.hl(0, soilY + 1, RW, '#946444');
+    if (soilH > 26) { const midY = soilY + Math.round(soilH * 0.42); P.r(0, midY, RW, ch - midY, '#663f28'); P.hl(0, midY, RW, '#583520'); }
+    if (soilH > 58) { const botY = soilY + Math.round(soilH * 0.74); P.r(0, botY, RW, ch - botY, '#52301d'); P.hl(0, botY, RW, '#462818'); }
+    for (let k = 0; k < Math.max(30, Math.round(soilH * 1.4)); k++) {
+      const px = Math.floor(PX.hash(k, 1, 4) * RW), py = soilY + 4 + Math.floor(PX.hash(k, 2, 4) * Math.max(12, soilH - 6));
+      P.p(px, py, k % 5 === 0 ? '#a87852' : k % 3 === 0 ? '#402414' : k % 2 ? '#5e3a22' : '#906240');
+      if (k % 11 === 0 && py + 2 < ch) { P.p(px + 1, py + 1, '#3d2213'); P.p(px + 2, py + 2, '#5a3620'); }
+    }
   })); }
   // Round 13c: a jump for the banana games (solo and the duel): ↑ / W / пробел, a swipe up, or a quick tap on Абибян.
   // In the air his hands reach higher (the catch zone rises with him) — his answer to quick Пуся. After landing a short rest
@@ -321,7 +328,8 @@ const MINI = (() => {
   }
   function Catch() {
     let m, items, spawnT, caught, need, stun, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null;
-    const Y = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 28 : 292;
+    const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.24) : 292;
     const g = {
       snapY: 180,
       init(L) { m = { x: 90, vx: 0, step: 0 }; items = []; spawnT = 0.8; stun = 0; K = GK(0.7); J = jumper(m, () => !api.over_ && stun <= 0, Y); setup(L); },
@@ -347,7 +355,8 @@ const MINI = (() => {
       },
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
-        ctx.drawImage(bgCatch(ch), 0, 0);
+        const gy = (!quiet && ch > RH) ? Y : ch - 28;
+        ctx.drawImage(bgCatch(ch, gy), 0, 0);
         for (const it of items) drawItem(ctx, P, it);
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60), 3, 0.25 - jy / 200);
         let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }
@@ -740,7 +749,8 @@ const MINI = (() => {
   // ---- 1) Банановая дуэль vs Пуся: shared banana rain, first to 15 points ----
   function DuelCatch() {
     // Round 13b & Round 54: balanced vs Pusya — slightly weakened to be fun and beatable, without being impossible or sluggish
-    const Y = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 28 : 292;
+    const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.24) : 292;
     const AIS = [0.95, 0.98, 1.02, 1.06, 1.10], REP = [0.34, 0.31, 0.28, 0.25, 0.22], DIS = [0.15, 0.13, 0.11, 0.09, 0.07], NZ = [10, 8, 6, 4, 2];
     const VY = 1.4, SW = 18, SWW = 2.5; // fall speed ×, sway amplitude px, sway rad/s
     const ZM = [Y - 76, Y - 34], ZP = [Y - 76, Y - 22]; let MK = 1; // catch heights: monkey (arms up) / Пуся (paws up + a hop). Round 10 #7: a small one keeps the grown-up's reach (fair vs Пуся) — he jumps for it
@@ -772,7 +782,8 @@ const MINI = (() => {
       },
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
-        ctx.drawImage(bgCatch(ch), 0, 0);
+        const gy = (!quiet && ch > RH) ? Y : ch - 28;
+        ctx.drawImage(bgCatch(ch, gy), 0, 0);
         for (const it of items) { const x = Math.round(it.x), y = Math.round(it.y); if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8); else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); } else ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
         const over = api.over_, d = api.duel || {};
         // Пуся
@@ -1281,7 +1292,7 @@ const MINI = (() => {
     P.r(x - 5 + f, y + 9, 4, 2, '#1a0a04'); P.r(x + 1 - f, y + 9, 4, 2, '#1a0a04'); }
   function Super() {
     let lv, m, en, bees, used, cam, v, phase, pt, flagH, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop;
-    const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 : SU.GY;
+    const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 - Math.round(cv.height * 0.23) : SU.GY;
     const groundAt = (x) => !lv.obs.some((o) => o.type === 'pit' && x - SU.MW / 2 + 1 > o.x && x + SU.MW / 2 - 1 < o.x + o.w); // he stands while any part of him is over ground
     const pipeAt = (x) => lv.obs.find((o) => o.type === 'pipe' && x + SU.MW / 2 > o.x && x - SU.MW / 2 < o.x + o.w);
     const blockAt = (x) => lv.blocks.find((b) => x + SU.MW / 2 > b.x && x - SU.MW / 2 < b.x + 12);
@@ -1326,7 +1337,8 @@ const MINI = (() => {
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
         ctx.drawImage(bgSuper(), 0, 0, RW, ch);
-        for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, 40 + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
+        const clY = (!quiet && ch > RH) ? 68 : 40;
+        for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, clY + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
         const hx = Math.round(-((cam * 0.3) % 240)); ctx.drawImage(hillsSuper(), hx, GY - 60); ctx.drawImage(hillsSuper(), hx + 240, GY - 60);
         // ground (bricks with a grass lip), with the pits cut out
         const x0 = Math.floor(cam / 12) * 12;
@@ -1611,7 +1623,7 @@ const MINI = (() => {
     function grab(b) { const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35; const sx = carSX(), sy = ry0 - 44; for (let k = 0; k < 6; k++) fx.spawn('spark', sx + rnd(-10, 10), ry0 - 30 + rnd(-6, 6), { life: 0.4 });
       if (b.gold) { api.bonus(1, sx, sy); mood = 'yay'; moodT = 0.6; } else { snd('pop'); flt(sx, sy, '+1 с'); } }
     function slip(p) { p.hit = 1; spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!'); }
-    function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 2 : left >= 4 ? 1 : 0; snd('star'); mood = 'yay'; moodT = 3;
+    function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 3 : left >= 4 ? 1 : 0; snd('star'); mood = 'yay'; moodT = 3;
       msg('Финиш!', 'осталось ' + Math.floor(left) + ' с' + (n ? ' · +' + n : '')); if (n) api.bonus(n, 90, raceRy0() - 73);
       for (let k = 0; k < 16; k++) fx.spawn('confetti', rnd(20, 160), rnd(60, 120), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#ffffff']), vx: rnd(-30, 30), vy: rnd(-20, 30), g: 70, drag: 0.8, life: rnd(1, 1.8), wob: 5 }); }
     function spr(ctx, P, e) { const { img, q, o } = e; const k = q.k * (o.sc || 1), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));

@@ -11,11 +11,11 @@ const ZAL = (() => {
   const CEIL = 27, PANEL = 126, GLASS = [86, 62, 28, 62], FIRE = [128, 176], FBOX = [141, 197, 26, 25], CH = [78, 25];
   const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236], DREAM = [15, 44];
   const TV = {
-    // the 5 real models (user's list, cheap → expensive): width grows with the diagonal; brand name on the bottom bezel (user: no inches on the TVs, names only)
-    hiper: { at: [136, 147], w: 36, sh: 19, foot: 'feet', label: [['HIPER', '#eceef2']] },
-    tcl: { at: [135, 146], w: 38, sh: 20, foot: 'feet', label: [['TCL', '#ec3c46']] },
-    digma: { at: [132, 141], w: 44, sh: 23, foot: 'stand', label: [['DIGMA', '#eceef2']] },
-    dexp: { at: [129, 112], w: 48, sh: 26, wall: 1, label: [['DEXP', '#eceef2']] },
+    // all 5 real models hang on the wall on a dark-steel bracket above the fireplace mantel (commode stays 100% free)
+    hiper: { at: [136, 113], w: 36, sh: 19, wall: 1, label: [['HIPER', '#eceef2']] },
+    tcl: { at: [135, 112], w: 38, sh: 20, wall: 1, label: [['TCL', '#ec3c46']] },
+    digma: { at: [132, 110], w: 44, sh: 23, wall: 1, label: [['DIGMA', '#eceef2']] },
+    dexp: { at: [129, 108], w: 48, sh: 26, wall: 1, label: [['DEXP', '#eceef2']] },
     lg: { at: [126, 104], w: 54, sh: 29, wall: 1, label: [['LG', '#e0283c']] },
   };
   const CHIN = 7; // bottom bezel height (5-px letters + 1 px above/below)
@@ -446,10 +446,20 @@ const ZAL = (() => {
   const closedK = () => (curtainK() >= 1 ? 1 : 0); // the cached background: either tied back or fully shut
   let dreamSwayT = 0;
   function dreamTap() { dreamSwayT = 1.6; }
-  function commodePos(lvl) {
+  function tvBracket(P, tv, lvl) {
+    if (!tv) return;
+    const h = sprTV(lvl).height, cx = Math.round(tv.at[0] + tv.w / 2), ty = tv.at[1], by = ty + h;
+    // top bracket arms peeking behind upper bezel
+    P.r(cx - 10, ty - 2, 20, 3, '#181a20'); P.r(cx - 9, ty - 2, 18, 1, '#4a4e58');
+    // lower bracket mount lip + vertical stem down the wood panel
+    P.r(cx - 6, by, 12, 2, '#181a20'); P.r(cx - 5, by, 10, 1, '#4a4e58');
+    P.r(cx - 2, by + 2, 4, 3, '#1e2028'); P.p(cx - 2, by + 2, '#4a4e58');
+    // discreet vertical wall-plate / cable stem
+    P.r(cx, by + 5, 1, 2, '#141418');
+  }
+  function commodePos() {
     const y = FIRE[1];
-    if (isWall(lvl)) return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
-    return { fan: [125, y - 17], cand: [134, y - 21], clock: [157, y - 14], jewel: [167, y - 17], led: [162, y - 4] };
+    return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
   }
   function commodeDraw(ctx, it, lvl) {
     const pos = commodePos(lvl);
@@ -471,7 +481,7 @@ const ZAL = (() => {
     // fireplace + TV on the panel wall
     P.shadow(154, FLOOR + 3, 30, 3.5, 0.3);
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
-    const tv = TV[lvl]; if (tv) R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], isWall(lvl) ? 2 : 1);
+    const tv = TV[lvl]; if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
     commodeDraw(ctx, it, lvl);
     soundbar(ctx, it, lvl); consoles(ctx, P, it, lvl);
     if (it.nightlight && !shut) R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] + 2, GLASS[1] + GLASS[3] - 12);
@@ -487,7 +497,7 @@ const ZAL = (() => {
     drapes(P, c);
     ctx.save(); ctx.beginPath(); ctx.rect(GLASS[0] - 22, GLASS[1] - 16, GLASS[2] + 44, FLOOR - GLASS[1] + 16); ctx.clip();
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
-    if (tv) R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], isWall(lvl) ? 2 : 1);
+    if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
     commodeDraw(ctx, it, lvl);
     soundbar(ctx, it, lvl);
     R.wallAt(ctx, spr('head'), HEAD[0], HEAD[1], 2); R.wallAt(ctx, spr('bed'), BED[0], BED[1], 3);
@@ -573,10 +583,26 @@ const ZAL = (() => {
     { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
     fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
+    if (it.commode_cand && g.commodeCand) {
+      const [cx, cy] = commodePos(lvl).cand;
+      for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
+        const fl = Math.sin(t * 12 + i * 1.9) > 0.15 ? 1 : 0;
+        P.p(cx + ox, cy + oy, '#ff9a2a');
+        P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
+        if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09 + Math.sin(t * 8) * 0.015;
+      for (const r of [14, 9, 5]) P.circ(cx + 6, cy + 1, r, '#ffcf6a');
+      ctx.restore();
+    }
     if (it.commode_clock) {
-      const d = new Date(), [lx, ly] = commodePos(lvl).led, c = '#5ae4ff';
+      const d = new Date(), [lx, ly] = commodePos(lvl).led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
       P.r(lx, ly, 5, 3, '#0a0c10');
-      for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+      if (g.commodeClock > 0) {
+        for (let k = 0; k < 3; k++) { const h = 1 + ((Math.floor(t * 10 + k * 2) % 3)); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
+      } else {
+        for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+      }
     }
     if (it.dreamcatcher && dreamSwayT > 0) {
       dreamSwayT = Math.max(0, dreamSwayT - 0.03);
@@ -586,6 +612,18 @@ const ZAL = (() => {
   }
   function night(ctx, P, H, t) { // light off: the fire keeps burning and glows warm; the star night-light glows on the sill
     fire(ctx, P, t, true); glow(ctx, P, t, 0.07);
+    if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
+      const [cx, cy] = commodePos(tvLvl(H.items)).cand;
+      for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
+        const fl = Math.sin(t * 12 + i * 1.9) > 0.15 ? 1 : 0;
+        P.p(cx + ox, cy + oy, '#ff9a2a');
+        P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
+        if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + Math.sin(t * 7) * 0.02;
+      for (const r of [18, 11, 6]) P.circ(cx + 6, cy + 1, r, '#ffcf6a');
+      ctx.restore();
+    }
     if (H.items.commode_clock) {
       const d = new Date(), [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff';
       P.r(lx, ly, 5, 3, '#0a0c10');
