@@ -310,9 +310,9 @@ const ZAL = (() => {
       for (let i = 0; i < 2; i++) {
         const tx = x + 4 + i * 13, ty = y + 5, on = i === sel;
         if (on) P.r(tx - 1, ty - 1, 11, 11, '#2fc8e8');
-        P.r(tx, ty, 9, 9, i === 0 ? '#5aa8e8' : '#1b4024');
+        P.r(tx, ty, 9, 9, i === 0 ? '#5aa8e8' : '#14442c');
         if (i === 0) { P.r(tx + 2, ty + 2, 5, 3, '#e8403a'); P.r(tx + 3, ty + 5, 3, 2, '#f4e6c8'); }
-        else { P.r(tx + 2, ty + 2, 5, 5, '#2e7d32'); P.p(tx + 4, ty + 4, '#ffd23a'); }
+        else { P.p(tx + 3, ty + 2, '#ff5c6c'); P.p(tx + 6, ty + 3, '#ffd23a'); P.r(tx + 2, ty + 6, 2, 1, '#ffd23a'); P.r(tx + 5, ty + 6, 2, 1, '#ffd23a'); P.p(tx + 4, ty + 4, '#ffffff'); }
       }
       for (let i = 0; i < 4; i++) P.r(x + 4 + i * 6, y + h - 5, 3, 3, '#a8a8b4');
     }

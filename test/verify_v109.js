@@ -457,7 +457,7 @@ out.save(sys.argv[1])
       await page.evaluate(() => {
         const { MINI, APP } = window.__game;
         MINI.home();
-        MINI.start('brick', 1);
+        MINI.start('merge', 1);
         APP.advance(120);
       });
       const rfFrames = [];

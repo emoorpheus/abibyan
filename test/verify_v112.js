@@ -312,7 +312,7 @@ out.save(sys.argv[1])
       assert(dp.pusya.AIS[0] < 0.95 && dp.pusya.REP[0] > 0.34, 'Pusya must be slightly nerfed');
       assert(dp.monty.startLen === 3 && dp.monty.ivMin <= 0.24 && dp.monty.errFreeLen >= 8 && dp.monty.errCap <= 0.10, 'Monty must be noticeably buffed');
 
-      const ids = ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'brick', 'palmdef', 'maze', 'space', 'd_catch', 'd_bongo', 'd_gym', 'd_keys'];
+      const ids = ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'merge', 'tetris', 'pinball', 'space', 'd_catch', 'd_bongo', 'd_gym', 'd_keys'];
       const strip1 = [], strip2 = [], strip3 = [];
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i];

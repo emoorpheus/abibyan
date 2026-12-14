@@ -553,7 +553,7 @@ const BALCONY = (() => {
   function pcScreen(ctx, P, lvl, t) { // the screen is always on: DOS text (old), a desktop (laptop), a running game (tower)
     const [x, y, w, h] = PCS[lvl].scr;
     if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.sin(t * 6) > 0) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
-    else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
+    else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#141a2e'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); const ty = y + 5 + (Math.floor(t * 2) % 4); P.r(x + 13, ty, 4, 2, '#b48cff'); P.p(x + 14, ty - 1, '#b48cff'); P.r(x + 10, y + 10, 6, 2, '#59c1ff'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
     else {
       ctx.drawImage(pcBg(lvl, w, h, ['#5aa8e8', '#b8e2fa']), x, y);
       for (let ix = 0; ix < w; ix++) { const hh = 3 + Math.round(Math.sin((ix + t * 8) * 0.2) * 2); P.r(x + ix, y + h - 5 - hh, 1, hh, '#7ac66a'); }

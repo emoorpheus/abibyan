@@ -215,7 +215,7 @@ function startServer() {
         const origHush = AUDIO.hush;
         AUDIO.hush = function (...a) { hushed++; return origHush.apply(this, a); };
 
-        MINI.start('brick', 1);
+        MINI.start('merge', 1);
         const origUp = MINI.G.up;
         MINI.G.up = function (...a) { upCalled++; return origUp ? origUp.apply(this, a) : undefined; };
         MINI.G.down(90, 200);

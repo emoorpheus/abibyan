@@ -610,6 +610,7 @@ const HOME = (() => {
     { const x = trip && trip.mx !== undefined ? trip.mx : mk.x, y = trip && trip.my !== undefined ? trip.my : mk.y; if (x !== lastMX || y !== lastMY) { movedT = t; lastMX = x; lastMY = y; } } // Round 20: he walks → lively()
     AUDIO.setRate(ag.voice * (GAME.isSkuf() ? 0.92 : 1));
     if (ag.legend && !s.sleeping && room !== 'zal' && Math.random() < dt * 0.6) fx.spawn('spark', mk.x + rnd(-26, 26), mk.y - rnd(20, 110), { life: 0.7, vy: -6 });
+    if (s.sleeping && room === 'zal' && Math.random() < dt * 1.1) fx.spawn('puff', rnd(18, 72), rnd(145, 220), { c: '#ffe8a8', r0: 0.8, r1: 1.4, vx: rnd(-3, 3), vy: rnd(-7, -2), life: 1.6, alpha: 0.28 });
     for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     if (trans) { trans.t += dt; if (trans.t >= trans.dur) trans = null; }
     const shopHome = preview && UI.sheetKind === 'shop' && UI.sheetTab === 'home';
@@ -2660,6 +2661,7 @@ const HOME = (() => {
     react(100, 100, 'cozy');
     face('half', 'flat', 1.3);
     squish(1.05, 0.96);
+    say('Шлишком шветло! Закрой шторы — тогда ушну!', 'tired');
     UI.toast('Слишком светло! Закрой шторы на окне — тогда усну', UI.I('moon'));
   }
   function onCurtainSleep(closed) {

@@ -42,7 +42,7 @@ function startServer() {
     assert(!freshH.includes('serviceWorker.register'), 'fresh.html must not register SW');
     assert(!testH.includes('rel="preload" href="voice1.txt'), 'test.html must not preload stale voice1.txt');
     assert(!freshH.includes('rel="preload" href="voice2.txt'), 'fresh.html must not preload stale voice2.txt');
-    assert(sw.includes("CACHE = 'abibyan-v115-"), 'sw.js CACHE must be v115');
+    assert(sw.includes("CACHE = 'abibyan-v116-"), 'sw.js CACHE must be v116');
     assert(sw.includes('res.status === 200'), 'sw.js must check status === 200');
     assert(!sw.includes('catch(() => fetch(r.url))'), 'sw.js must not re-fetch on offline catch');
     assert(sw.includes("new Response('', { status: 503 })"), 'sw.js must return fallback 503 Response');
@@ -127,12 +127,12 @@ function startServer() {
           planVarIds: planVar.map((s) => s.id),
           planNumIds: planNum.map((s) => s.id),
           fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
-          hasV102: setHtml.includes('Версия 115'),
+          hasV102: setHtml.includes('Версия 116'),
           tsypaName: DATA.GAMES.find((g) => g.id === 'balloon').name,
           tsypaLines: DATA.LINES.g_tsypa,
           hasTsypaVoice: !!(SPEECH.lines['клюк-клюк'] && SPEECH.lines['клюк-клюк я птичка'] && SPEECH.lines['я не обезьянка я цыпа']),
           catchPay: DATA.GAMES.find((g) => g.id === 'catch').pay,
-          brickPay: DATA.GAMES.find((g) => g.id === 'brick').pay,
+          mergePay: DATA.GAMES.find((g) => g.id === 'merge').pay,
           superPay: DATA.GAMES.find((g) => g.id === 'super').pay,
           racePay: DATA.GAMES.find((g) => g.id === 'race').pay,
           hasRoofs: DATA.GAMES.some((g) => g.id === 'roofs'),
@@ -153,11 +153,11 @@ function startServer() {
       assert.strictEqual(r.hasShkuchal, true);
       assert.strictEqual(r.hasShem, true);
       assert.strictEqual(r.deadTut, 0, 'DATA.TUT must not reference removed #nav-L/#nav-R/#a-soap/#a-light');
-      assert.strictEqual(r.hasV102, true, 'Settings must display Версия 115');
+      assert.strictEqual(r.hasV102, true, 'Settings must display Версия 116');
       assert.strictEqual(r.tsypaName, 'Обезьянка-цыпа', 'Game must be renamed to Обезьянка-цыпа');
       assert.strictEqual(r.hasTsypaVoice, true, 'Both tsypa voice lines must be pre-synthesized in SPEECH.lines');
       assert.strictEqual(r.catchPay, 1.65, 'Catch game must pay 1.65');
-      assert.strictEqual(r.brickPay, 1.35, 'Brick phone game must pay 1.35');
+      assert.strictEqual(r.mergePay, 1.45, 'Merge phone game must pay 1.45');
       assert.strictEqual(r.superPay, 1.35, 'Super Switch 2 game must pay 1.35');
       assert.strictEqual(r.racePay, 3.6, 'Race PS5 game must pay 3.6');
       assert.strictEqual(r.hasRoofs, false, 'Roofs must be removed');
@@ -196,7 +196,7 @@ function startServer() {
           foamBath, foamZal,
           ducksInfoCalls: infoCalls,
           valveRName: DATA.GAG_NAMES.valveR,
-          hasBrickAch: DATA.ACH.some((a) => a.id === 'g_brick')
+          hasMergeAch: DATA.ACH.some((a) => a.id === 'g_merge')
         };
       });
       assert.strictEqual(r.clothDelta, 1, 'tryCloth must increment stats.cloth');
@@ -204,7 +204,7 @@ function startServer() {
       assert(r.foamBath > 0 && r.foamZal === 0, 'Bath foam must clear when leaving bath');
       assert.strictEqual(r.ducksInfoCalls, 0, 'DUCKS.pos must not call heavy FRIENDS.info()');
       assert(r.valveRName && r.valveRName !== 'valveR', 'valveR must have a Russian GAG_NAMES entry');
-      assert.strictEqual(r.hasBrickAch, true, 'DATA.ACH must include g_brick');
+      assert.strictEqual(r.hasMergeAch, true, 'DATA.ACH must include g_merge');
       return r;
     });
 

@@ -450,7 +450,7 @@ out.save(sys.argv[1])
         await page.evaluate(() => { __game.MINI.start('race', 1); __game.APP.advance(120); });
         const f0 = path.join(QA_DIR, '_race0.png');
         await page.screenshot({ path: f0 });
-        await page.evaluate(() => { __game.MINI.home(); __game.MINI.start('brick', 1); __game.APP.advance(120); });
+        await page.evaluate(() => { __game.MINI.home(); __game.MINI.start('merge', 1); __game.APP.advance(120); });
         const f1 = path.join(QA_DIR, '_roofs1.png');
         await page.screenshot({ path: f1 });
         makeContactStrip([f0, f1], 'v111_race_roofs_strip.png');

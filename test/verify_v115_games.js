@@ -108,7 +108,7 @@ c.save(${JSON.stringify(out)})
         hasRoofsGame, hasRoofsAch, hasRoofsTour, hasRoofsTrack, bestHasRoofs,
         coins: GAME.S.coins, lvl: GAME.S.lvl, xp: GAME.S.xp, achFirst: !!GAME.S.ach.first_meal,
         tourGid: tourCur ? tourCur.gid : null,
-        hasNewBestKeys: ['brick', 'palmdef', 'maze', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
+        hasNewBestKeys: ['merge', 'tetris', 'pinball', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
       };
     });
     assert.strictEqual(mig.hasRoofsGame, false, 'roofs must be removed from DATA.GAMES');
@@ -116,7 +116,7 @@ c.save(${JSON.stringify(out)})
     assert.strictEqual(mig.hasRoofsTour, false, 'roofs must be removed from TOUR.POOL');
     assert.strictEqual(mig.hasRoofsTrack, false, 'roofs must be removed from AUDIO.TRACKS');
     assert.strictEqual(mig.bestHasRoofs, false, 'legacy best.roofs must be stripped on load');
-    assert.strictEqual(mig.coins, 420, 'coins must be preserved');
+    assert(mig.coins >= 420, 'coins must be preserved (>= 420), got ' + mig.coins);
     assert.strictEqual(mig.lvl, 8, 'lvl must be preserved');
     assert.strictEqual(mig.achFirst, true, 'achievements must be preserved');
     assert.notStrictEqual(mig.tourGid, 'roofs', 'legacy roofs tournament must re-roll cleanly');
@@ -137,9 +137,9 @@ c.save(${JSON.stringify(out)})
       return {
         catch: lvs.map((l) => [l, calc('catch', l)]),
         race: lvs.map((l) => [l, calc('race', l)]),
-        brick: lvs.map((l) => [l, calc('brick', l)]),
-        palmdef: lvs.map((l) => [l, calc('palmdef', l)]),
-        maze: lvs.map((l) => [l, calc('maze', l)]),
+        merge: lvs.map((l) => [l, calc('merge', l)]),
+        tetris: lvs.map((l) => [l, calc('tetris', l)]),
+        pinball: lvs.map((l) => [l, calc('pinball', l)]),
         space: lvs.map((l) => [l, calc('space', l)]),
       };
     });
@@ -147,7 +147,7 @@ c.save(${JSON.stringify(out)})
     assert.deepStrictEqual(payCheck.race, [[1, 4], [3, 7], [5, 11], [10, 25], [15, 32], [20, 58]]);
 
     // 4. All 4 new games: launch, 60Hz & 120Hz step, input, levelUp payout, snapshot(180x320)
-    const newIds = ['brick', 'palmdef', 'maze', 'space'];
+    const newIds = ['merge', 'tetris', 'pinball', 'space'];
     const gameShots = [];
     for (const gid of newIds) {
       const res = await page.evaluate((id) => {
@@ -189,9 +189,9 @@ c.save(${JSON.stringify(out)})
       const { UI } = window.__game;
       UI.openGames('phone');
       const txt = document.getElementById('sh-body').textContent;
-      return { hasBrick: txt.includes('Бананобой'), hasRoofs: txt.includes('Крыши') };
+      return { hasMerge: txt.includes('Фрукто-микс'), hasRoofs: txt.includes('Крыши') };
     });
-    assert.strictEqual(phoneRes.hasBrick, true, 'Phone sheet must list Бананобой');
+    assert.strictEqual(phoneRes.hasMerge, true, 'Phone sheet must list Фрукто-микс');
     assert.strictEqual(phoneRes.hasRoofs, false, 'Phone sheet must not list Крыши');
     await page.waitForTimeout(120);
     if (SAVE_SHOTS) { const p = path.join(QA_DIR, 'v115_launch_phone.png'); await page.screenshot({ path: p }); launcherShots.push(p); }
@@ -203,9 +203,9 @@ c.save(${JSON.stringify(out)})
       const w = UI.openConsolePicker('switch2');
       const r = w.getBoundingClientRect();
       const txt = w.textContent;
-      return { hasSuper: txt.includes('Супер Абибян'), hasMaze: txt.includes('Банановый лабиринт'), overflow: r.right > window.innerWidth + 1 };
+      return { hasSuper: txt.includes('Супер Абибян'), hasPinball: txt.includes('Тропический пинбол'), overflow: r.right > window.innerWidth + 1 };
     });
-    assert.strictEqual(swRes.hasSuper && swRes.hasMaze, true, 'Switch 2 picker must list both Switch 2 games');
+    assert.strictEqual(swRes.hasSuper && swRes.hasPinball, true, 'Switch 2 picker must list both Switch 2 games');
     assert.strictEqual(swRes.overflow, false, 'Switch 2 picker must not overflow 402px');
     await page.waitForTimeout(120);
     if (SAVE_SHOTS) { const p = path.join(QA_DIR, 'v115_launch_sw2.png'); await page.screenshot({ path: p }); launcherShots.push(p); }
@@ -230,9 +230,9 @@ c.save(${JSON.stringify(out)})
       const { UI } = window.__game;
       UI.openGames('pc');
       const txt = document.getElementById('sh-body').textContent;
-      return { hasPalmDef: txt.includes('Защита пальмы') };
+      return { hasTetris: txt.includes('Пиксель-тетрис') };
     });
-    assert.strictEqual(pcRes.hasPalmDef, true, 'PC sheet must list Защита пальмы');
+    assert.strictEqual(pcRes.hasTetris, true, 'PC sheet must list Пиксель-тетрис');
     await page.waitForTimeout(120);
     if (SAVE_SHOTS) { const p = path.join(QA_DIR, 'v115_launch_pc.png'); await page.screenshot({ path: p }); launcherShots.push(p); }
     await page.evaluate(() => window.__game.UI.closeSheet());

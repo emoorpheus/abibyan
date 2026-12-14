@@ -6,6 +6,7 @@ const D = ctx.DATA, out = new Set();
 const lisp = (s) => String(s).replace(/с/g, 'ш').replace(/С/g, 'Ш');
 const add = (s) => { s = lisp(String(s).trim()); if (s) out.add(s); };
 for (const k in D.LINES) for (const s of D.LINES[k]) add(s);
+for (const s of D.SHOO_EXCUSES || []) add(s);
 for (const id of D.FOOD_ORDER) { const f = D.FOODS[id]; if (!f.nonfood) add('Хочу ' + (f.acc || f.name.toLowerCase()) + '!'); }
 ['Давай поиграем в игру!', 'Погладь меня по голове!', 'Хочу в душ ш мыльной пеной!', 'Шорви мне банан ш дерева!', 'Пощекочи мне пузико!', 'Хочу кое-что!'].forEach(add);
 const SKIP = new Set(['happy', 'sad', 'tired', 'Скуф']);

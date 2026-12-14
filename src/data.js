@@ -134,7 +134,7 @@ const DATA = (() => {
 
     // tech:
     soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1 },
-    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игры «Супер Абибян» и «Банановый лабиринт»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1 },
+    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игры «Супер Абибян» и «Тропический пинбол»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1 },
     ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1 },
   };
   // things that were replaced by newer ones in real life: bought step by step (step 1 is what the flat starts with)
@@ -179,10 +179,10 @@ const DATA = (() => {
     { id: 'bongo', dev: 'phone', name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
     { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
-    { id: 'brick', dev: 'phone', age: 'kid', pay: 1.35, name: 'Бананобой', icon: 'brick', iconKind: 'i', desc: 'Отбивай кокос доской и круши блоки в джунглях! Лови бонусы и взрывай ящики с бананами.' },
-    { id: 'palmdef', dev: 'old', age: 'kid', pay: 1.55, name: 'Защита пальмы', icon: 'palmdef', iconKind: 'i', desc: 'Защищай пальму на 4 дорожках! Тапай по дорожке — кидай кокос, используй волну воды и порыв ветра.' },
+    { id: 'merge', dev: 'phone', age: 'kid', pay: 1.45, name: 'Фрукто-микс', icon: 'merge', iconKind: 'i', desc: 'Бросай фрукты в ящик и соединяй одинаковые! Собери сочный арбуз и золотой супер-банан.' },
+    { id: 'tetris', dev: 'old', age: 'kid', pay: 1.75, name: 'Пиксель-тетрис', icon: 'tetris', iconKind: 'i', desc: 'Классический тетрис на компьютере! Собирай ряды, крути фигуры и выбивай комбо-тетрис.' },
     { id: 'super', dev: 'switch2', pay: 1.35, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
-    { id: 'maze', dev: 'switch2', pay: 1.85, name: 'Банановый лабиринт', icon: 'maze', iconKind: 'i', desc: 'Собери все бананы в лабиринте! Свайпай или жми стрелки. Супер-перчик пугает жуков — догоняй их за монетки!' },
+    { id: 'pinball', dev: 'switch2', pay: 1.95, name: 'Тропический пинбол', icon: 'pinball', iconKind: 'i', desc: 'Запусти кокос пружиной и отбивай лапками! Сбивай мишени, зажигай бамперы и лови мультибол!' },
     { id: 'race', dev: 'ps5', pay: 3.6, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
     { id: 'space', dev: 'ps5', pay: 3.4, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Космический звездолёт Абибяна! Веди пальцем, уворачивайся от выстрелов, лови апгрейды и побеждай боссов!' },
   ];
@@ -220,9 +220,9 @@ const DATA = (() => {
     { id: 'g_gym', name: 'Качок', desc: '10 уровень в «Качалке»', goal: 10, val: (s) => s.best.gym, coins: 40, tier: 'gold' },
     { id: 'g_stack', name: 'Прораб', desc: '10 уровень в «Банановой башне»', goal: 10, val: (s) => s.best.stack || 0, coins: 50, tier: 'gold' },
     { id: 'g_super', name: 'Супер-прыгун', desc: '10 уровень в «Супер Абибяне»', goal: 10, val: (s) => s.best.super || 0, coins: 60, tier: 'gold' },
-    { id: 'g_brick', name: 'Крушитель', desc: '10 уровень в «Бананобое»', goal: 10, val: (s) => s.best.brick || 0, coins: 50, tier: 'gold' },
-    { id: 'g_palmdef', name: 'Хранитель пальмы', desc: '10 уровень в «Защите пальмы»', goal: 10, val: (s) => s.best.palmdef || 0, coins: 50, tier: 'gold' },
-    { id: 'g_maze', name: 'Следопыт', desc: '10 уровень в «Банановом лабиринте»', goal: 10, val: (s) => s.best.maze || 0, coins: 60, tier: 'gold' },
+    { id: 'g_merge', name: 'Фруктовый алхимик', desc: '10 уровень в «Фрукто-миксе»', goal: 10, val: (s) => s.best.merge || 0, coins: 50, tier: 'gold' },
+    { id: 'g_tetris', name: 'Мастер блоков', desc: '10 уровень в «Пиксель-тетрисе»', goal: 10, val: (s) => s.best.tetris || 0, coins: 50, tier: 'gold' },
+    { id: 'g_pinball', name: 'Король пинбола', desc: '10 уровень в «Тропическом пинболе»', goal: 10, val: (s) => s.best.pinball || 0, coins: 60, tier: 'gold' },
     { id: 'g_race', name: 'Гонщик', desc: '10 уровень в «Банановых гонках»', goal: 10, val: (s) => s.best.race || 0, coins: 70, tier: 'gold' },
     { id: 'g_space', name: 'Космонавт', desc: '10 уровень в «Космо-Абибяне»', goal: 10, val: (s) => s.best.space || 0, coins: 70, tier: 'gold' },
 

@@ -325,7 +325,7 @@ const FRIENDS = (() => {
     return f.mode === 'visit' || (f.mode === 'guest' && guest && guest.id === id && guest.ph === 'there');
   }
   function pickShooExcuse() {
-    const pool = DATA.SHOO_EXCUSES || ['Ой, мне пора по делам!'];
+    const pool = DATA.SHOO_EXCUSES && DATA.SHOO_EXCUSES.length ? DATA.SHOO_EXCUSES : ['Ой, мне пора по делам!'];
     const fr = S().friends || (S().friends = {});
     if (!Array.isArray(fr.shooBag) || !fr.shooBag.length) {
       const idx = pool.map((_, i) => i);
@@ -350,7 +350,7 @@ const FRIENDS = (() => {
     f.mode = 'leave';
     if (HOME.lookAt) HOME.lookAt(f.x, f.headY || f.y - 24, 2.2);
     if (HOME.act) HOME.act('shrug');
-    if (HOME.sayBubble) HOME.sayBubble(excuse, 2600);
+    if (HOME.say) HOME.say(excuse);
     if (drop > 0) {
       const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
       UI.float(f.x, (f.headY || f.y - 28) + ty - (HOME.camY || 0), '−' + drop, UI.I('heart'));
