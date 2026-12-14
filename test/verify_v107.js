@@ -266,7 +266,7 @@ function startServer() {
     await check('4. Zal 3 kitchen-style ceiling bulbs + sleep requires BOTH lights OFF', async () => {
       const r = await page.evaluate(() => {
         const { HOME, GAME, ROOMS, GAGS, APP } = window.__game;
-        ROOMS.setClock(13.0); GAGS._reset();
+        ROOMS.setClock(23.0); GAGS._reset();
         GAME.S.sleeping = false; GAME.S.light = true; GAME.S.home.zalSpots = true;
         HOME.goTo('zal', true); APP.advance(100);
         HOME.toggleLight(); // turn chandelier OFF while zalSpots still ON -> must NOT sleep

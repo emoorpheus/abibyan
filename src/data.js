@@ -2541,5 +2541,26 @@ const DATA = (() => {
       bye: { pusya: 'Мур! С праздником, Дашулик!', monty: 'Бу-бу… Расти большой! Ой, ты уже…', mosq: 'З-з-з! Самый лучший праздник!', zhuk: 'Жу-жу! Пока-пока, Дашулик!' },
     },
   };
-  return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
+  // v112: "Send friend home" («Прогнать друга») excuses & friend reactions (kept outside DATA.LINES to preserve 100% G1 voice coverage)
+  const SHOO_EXCUSES = [
+    'Ой, у меня утюг включён… на балконе!',
+    'Тсс! Кажется, пора пересчитать все бананы в холодильнике…',
+    'Ой, мне срочно надо погладить коврик!',
+    'Шлышишь? Посылка вот-вот позвонит… наверное…',
+    'Мне как раз надо порепетировать взгляд в зеркало!',
+    'Ой, у меня тапочки скучают в прихожей!',
+    'Шрочное дело — проверить, крутится ли ещё пылесос!',
+    'А я тут как раз собирался подремать… на минуточку!',
+    'Ой, забыл полить кактуш на кухне! Или не кактуш…',
+    'Мне надо срочно пошептаться с подушками!',
+    'Ой, там на подоконнике голубь важный прилетел!',
+    'Хм… кажется, я оставил кран… ну, почти!',
+  ];
+  const SHOO_REACT = {
+    pusya: ['Мур-р… ну ладно, у меня и на кухне дел полно!', 'Фыр… поняла намёк, пошла на подушку.', 'Мяу… ладно, увидимся на кухне!'],
+    mosq: ['З-з-з… ой, у меня же приём пациентов в ванной!', 'З-з… понял-понял, лечу к себе в шкафчик!', 'З-з-з… ладно, не буду мешать!'],
+    monty: ['Бу-бу… ну я пошёл обратно к себе в норку…', 'Бу-бу… старик всё понял, пошёл к земле.', 'Бу-бу… ладно, заглядывай на балкон!'],
+    zhuk: ['Жу-жу… а я как раз к своим ключам собирался!', 'Ж-ж… ладно, полетел на крючок!', 'Жу-жу… ну всё, до встречи в прихожей!'],
+  };
+  return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
 })();

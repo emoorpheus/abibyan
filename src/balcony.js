@@ -452,10 +452,12 @@ const BALCONY = (() => {
     const glowK = Math.min(1, dkAmt * 1.6);
     if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 56, 44, '#ffe49c', 0.36 * flk * glowK, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 68, 66, 44, 0.16 * flk * glowK, '#ffd88a'] });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.46 * flk * glowK, { core: 0.56, coreCol: '#fff6d0' });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.30 * flk * glowK, { bounce: [90, FLOOR + 12, 82, 40, 0.42 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
-      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 60, 48, '#ffe49c', 0.36 * flk * glowK, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 246, 84, 28, 0.22 * flk * glowK, '#ffd278'] });
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 58, 50, '#ffe49c', 0.38 * flk * glowK, { core: 0.48, coreCol: '#fff6d0' });
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 53, 78, 60, '#ffd68c', 0.22 * flk * glowK, { bounce: [90, FLOOR + 26, 84, 24, 0.22 * flk * glowK, '#ffdfa0'] });
     }
     if (ph === 'night' && !st.dim && wb > 0.05) {
       R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);

@@ -391,12 +391,12 @@ const HOME = (() => {
   function init() {
     const s = S(); room = IDS.includes(s.room) ? s.room : 'zal';
     if (s.sleeping && room !== 'zal') { s.sleeping = false; s.light = true; }
-    if (room === 'zal' && !s.light && !zalSpotsOn()) s.sleeping = true;
-    else if (s.sleeping && (s.light || zalSpotsOn())) s.sleeping = false;
+    if (room === 'zal' && !s.light && !zalSpotsOn() && zalCanSleep()) s.sleeping = true;
+    else if (s.sleeping && (s.light || zalSpotsOn() || !zalCanSleep())) s.sleeping = false;
     syncTree(true); UI.setBar(room); updateCeilColor(room);
   }
   function finishPendingLaundryTrip(tr) {
-    if (tr && !tr.done && typeof tr.con === 'function' && (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect')) {
+    if (tr && !tr.done && typeof tr.con === 'function' && (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackUnfold' || tr.kind === 'rackHang' || tr.kind === 'rackCollect')) {
       tr.done = true;
       try { tr.con(); } catch (e) {}
     }
@@ -691,6 +691,19 @@ const HOME = (() => {
   }
   function wantLine(w) { if (w.type === 'food') { const f = DATA.FOODS[w.id]; return 'Хочу ' + (f.acc || f.name.toLowerCase()) + '!'; } return { play: 'Давай поиграем в игру!', pet: 'Погладь меня по голове!', wash: 'Хочу в душ ш мыльной пеной!', harvest: 'Шорви мне банан ш дерева!', tickle: 'Пощекочи мне пузико!' }[w.type] || 'Хочу кое-что!'; }
   const lisp = (s) => String(s).replace(/с/g, 'ш').replace(/С/g, 'Ш');
+  function sayBubble(text, dur = 2400) {
+    if (APP.scene !== 'home' && APP.scene !== 'boot') return 0;
+    if (S().sleeping) return 0;
+    lastSay = t;
+    text = lisp(text);
+    const sec = Math.max(0.8, dur / 1000);
+    AUDIO.play('boop');
+    mk.talk = { t: 0, dur: Math.min(1.4, sec) };
+    const ty = topY();
+    UI.bubble(text, mk.x, headTop() + ty - 12 - camY, dur);
+    bubbleOn = true;
+    return sec;
+  }
   function say(text, mood, opts) {
     if (APP.scene !== 'home' && APP.scene !== 'boot') return;
     if (S().sleeping && !(opts && opts.force)) return 0;
@@ -1052,6 +1065,7 @@ const HOME = (() => {
     const s = S(); if (s.sleeping || trans || tool || APP.scene !== 'home' || mk.eat) return false;
     if (trip && trip.kind !== 'walk') return false;
     x = Math.max(WALK.x0, Math.min(WALK.x1, x)); y = Math.max(WALK.y0, Math.min(maxWalkY(), y));
+    if (room === 'hall' && GAME.rackOpen && GAME.rackOpen() && x < 84 && y < 252) x = 84;
     const pts = room === 'balcony' ? balRoute(mk.x, mk.y, x, y) : [[x, y]];
     const tx = pts[pts.length - 1][0], ty = pts[pts.length - 1][1];
     if (trip) { trip.path = pts; trip.i = 0; trip.then = then || null; trip.filler = false; }
@@ -1205,7 +1219,8 @@ const HOME = (() => {
     s.home.zalSpots = next;
     if (next && s.sleeping) wakeUp(false, false, true);
     else if (!next && !s.light && !s.sleeping) {
-      enterZalSleep();
+      if (zalCanSleep()) enterZalSleep();
+      else tooBrightToSleep();
     } else if (!next && s.light && !s.sleeping && !GAME.ageDef().babble) {
       react(90, 12, 'switch');
     }
@@ -1278,7 +1293,7 @@ const HOME = (() => {
     if (r === 'balcony') {
       const topOn = balTopOn(), botOn = balBotOn();
       if (topOn && botOn) return 0;
-      if (topOn || botOn) return Math.min(ss.dark, 0.62);
+      if (topOn || botOn) return Math.min(ss.dark, 0.46);
       return ss.dark;
     }
     return 0;
@@ -1400,8 +1415,9 @@ const HOME = (() => {
     // v107: real-time laundry collect/hang & full parcel opening choreography
     washCollect: { path: [[118, 242]], dur: 0.55, wait: false, lead: 0, open: () => {} },
     sinkCollect: { path: [[126, 244]], dur: 0.55, wait: false, lead: 0, open: () => {} },
-    rackHang: { path: [[44, 248]], dur: 0.9, wait: false, lead: 0, open: () => {} },
-    rackCollect: { path: [[44, 248]], dur: 0.75, wait: false, lead: 0, open: () => {} },
+    rackUnfold: { path: [[44, 248]], dur: 0.55, wait: false, lead: 0, open: () => {} },
+    rackHang: { path: [[84, 248]], dur: 0.9, wait: false, lead: 0, open: () => {} },
+    rackCollect: { path: [[84, 248]], dur: 0.75, wait: false, lead: 0, open: () => {} },
     parcel: { path: [[64, 254]], dur: 2.27, wait: false, lead: 0, open: () => {} },
   };
   const VAC_TOP = 4; // his feet on the vacuum's lid
@@ -1752,7 +1768,7 @@ const HOME = (() => {
     if (tr.kind === 'vac') { vacTrip(tr, dt); return; }
     if (tr.kind === 'rack') { rackTrip(tr, dt); return; }
     if (tr.kind === 'parcel') { parcelTripTick(tr, dt); return; }
-    if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
+    if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackUnfold' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
       if (tr.ph === 'go') { tr.shY = tr.my; if (walkTick(tr, dt)) { tr.ph = 'do'; tr.t = 0; squish(0.92, 1.09); } return; }
       if (tr.ph === 'do') {
         if (!tr.done && tr.t >= (tr.D.dur || 0.6) * 0.55) {
@@ -2064,7 +2080,7 @@ const HOME = (() => {
       p.armR = [(159 - Math.cos(sph) * 3.2 - mk.x) / sc, Math.max(-68, (167 - Math.sin(sph * 2) * 2.2 - mk.y) / sc)];
       return;
     }
-    if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
+    if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackUnfold' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
       const k = Math.min(1, tr.t / (tr.D.dur || 0.6));
       p.back = 0; p.legs = 'stand'; p.mouth = tr.done ? 'smile' : 'o'; p.open = tr.done ? 0 : 0.2;
       if (tr.kind === 'washCollect') {
@@ -2519,7 +2535,39 @@ const HOME = (() => {
     for (let i = 0; i < 9; i++) fx.spawn('spark', x + w / 2 + rnd(-w / 2.5, w / 2.5), y + h - 10 - rnd(0, 10), { vx: rnd(-16, 16), vy: rnd(-55, -25), life: 0.6 + rnd(0, 0.4) });
     if (!S().sleeping && t > fireCD) { fireCD = t + 6; later(0.4, () => say(pick(['Тёпленько!', 'Трещит!', 'Люблю камин.', 'Уютно у наш.']))); }
   }
-  // ---------- bedroom: sleep (v107 Req #8: BOTH chandelier & 3 ceiling spots must be OFF to sleep) ----------
+  // ---------- bedroom: sleep (v107 Req #8: BOTH chandelier & 3 ceiling spots must be OFF to sleep; v112: daytime also requires closed curtains) ----------
+  function zalCanSleep() {
+    const ss = (typeof ROOMS !== 'undefined' && ROOMS.skyState) ? ROOMS.skyState() : { dark: 0 };
+    const curt = (typeof GAGS !== 'undefined' && GAGS.view) ? (GAGS.view().curtain || 0) : 0;
+    return ss.dark >= 0.45 || curt >= 0.55;
+  }
+  function tooBrightToSleep() {
+    AUDIO.play('boop');
+    react(100, 100, 'cozy');
+    face('half', 'flat', 1.3);
+    squish(1.05, 0.96);
+    UI.toast('Слишком светло! Закрой шторы на окне — тогда усну', UI.I('moon'));
+  }
+  function onCurtainSleep(closed) {
+    const s = S();
+    if (room !== 'zal') return false;
+    if (closed) {
+      if (!s.sleeping && !s.light && !zalSpotsOn() && zalCanSleep()) {
+        enterZalSleep();
+        updateCeilColor('zal');
+        UI.updateBar();
+        GAME.save();
+        return true;
+      }
+      return false;
+    }
+    if (s.sleeping && !zalCanSleep()) {
+      wakeUp(false, false, true);
+      UI.toast('Солнышко разбудило ' + s.name + 'а!', UI.I('star'));
+      return true;
+    }
+    return false;
+  }
   function enterZalSleep() {
     const s = S();
     finishPendingLaundryTrip(trip);
@@ -2538,8 +2586,11 @@ const HOME = (() => {
       if (zalSpotsOn()) {
         s.light = false;
         if (!s.sleeping) { react(90, 10, 'switch'); UI.toast('Выключи ещё потолочные лампочки — тогда усну!', UI.I('moon')); }
-      } else {
+      } else if (zalCanSleep()) {
         enterZalSleep();
+      } else {
+        s.light = false;
+        tooBrightToSleep();
       }
     } else if (s.sleeping) {
       s.light = true;
@@ -2725,8 +2776,8 @@ const HOME = (() => {
     // Round 20 (battery): something moves on its own → main.js draws at full 60 fps (a room slide, a walk, a jump, the camera, guests)
     lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || camY !== camT || flash > 0.05 || (typeof FRIENDS !== 'undefined' && FRIENDS.busy()),
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
-    say, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
-    micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
+    say, sayBubble, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+    micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, parcelTrip, stageHero, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,

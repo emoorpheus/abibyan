@@ -78,6 +78,14 @@ const MINI = (() => {
     ctx.beginPath(); ctx.arc(gx, gy, Math.max(1, Math.round(r * 0.24)), 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
+  function mgDiffuse(ctx, x, y, rx, ry, col, a, opts) {
+    if (a <= 0.01) return;
+    if (typeof ROOMS !== 'undefined' && ROOMS.diffuse) {
+      ROOMS.diffuse(ctx, x, y, rx, ry, col, a, opts);
+      return;
+    }
+    drawGlow(ctx, x, y, Math.max(rx, ry), col, a);
+  }
   function drawSunRays(ctx, h, t, col, a) {
     if (a <= 0.01) return;
     ctx.save();
@@ -455,8 +463,13 @@ const MINI = (() => {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         const gy = (!quiet && ch > RH) ? Y : ch - 28;
         ctx.drawImage(bgCatch(ch, gy), 0, 0);
-        drawSunRays(ctx, gy, gT, '#fff4cc', 0.11);
-        for (const it of items) drawItem(ctx, P, it);
+        mgDiffuse(ctx, 142, 56, 48, 38, '#fff4b8', 0.24, { core: 0.35, coreCol: '#fffce0' });
+        drawSunRays(ctx, gy, gT, '#fff4cc', 0.13);
+        for (const it of items) {
+          const hFrac = clamp(1 - (Y - it.y) / Math.max(120, Y), 0.15, 1);
+          if (it.y > 40 && it.y < Y) P.shadow(Math.round(it.x), Y + 1, Math.round(3 + 5 * hFrac), 2, 0.12 + 0.14 * hFrac);
+          drawItem(ctx, P, it);
+        }
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60) * sp.sx, 3, 0.25 - jy / 200);
         let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }
         const p = mp(0.7, { pose: 'catch', tailMood: 'happy' }); if (near) p.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
@@ -575,9 +588,12 @@ const MINI = (() => {
           if (zf > 0.7 && zi + 1 < VZ.length) { ctx.globalAlpha = (zf - 0.7) / 0.3; P.r(0, RH, RW, ch - RH, VZ[Math.min(VZ.length - 1, zi + 1)][2]); ctx.globalAlpha = 1; }
         }
         decor(ctx, P, zi);
-        if (zi <= 3) drawSunRays(ctx, ch, gT, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0 ? 0.08 : zi === 3 ? 0.14 : 0.10);
+        if (zi <= 3) {
+          mgDiffuse(ctx, 138, 42, 46, 36, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0 ? 0.14 : zi === 3 ? 0.24 : 0.18);
+          drawSunRays(ctx, ch, gT, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0 ? 0.08 : zi === 3 ? 0.14 : 0.10);
+        }
         for (const p of plats) drawPlat(ctx, P, p);
-        for (const gd of golds) { const gy0 = Math.round(gd.y - camTop + Math.sin(gT * 4 + gd.x) * 2); drawGlow(ctx, gd.x, gy0, 12, '#ffd84a', 0.52); ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8); }
+        for (const gd of golds) { const gy0 = Math.round(gd.y - camTop + Math.sin(gT * 4 + gd.x) * 2); mgDiffuse(ctx, gd.x, gy0, 14, 14, '#ffd84a', 0.48, { core: 0.4 }); ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8); }
         for (const b of birds) drawBird(P, b);
         const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread', ear: rising ? 1 : -1, hatLag: rising ? 1 : -1, tailMood: rising ? 'happy' : 'alert' });
         p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, rising ? -1 : 1]; if (m.vy > 380) { p.eyes = { mode: 'wide' }; p.mouth = 'o'; } if (m.happy > 0) { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
@@ -702,7 +718,16 @@ const MINI = (() => {
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         ctx.drawImage(bgBalloon(ch), 0, 0);
-        drawSunRays(ctx, ch, gT, '#fff6d4', 0.11);
+        const fl = 0.94 + 0.06 * Math.sin(gT * 2.4);
+        mgDiffuse(ctx, 136, 48, 46, 36, '#fff8d4', 0.22 * fl, { core: 0.35 });
+        drawSunRays(ctx, ch, gT, '#fff6d4', 0.12);
+        mgDiffuse(ctx, m.x, m.y, 18, 16, '#fff4c8', 0.18);
+        for (let bi = 0; bi < 3; bi++) {
+          const bx = ((bi * 68 - scroll * 0.22 + gT * 8) % 210 + 210) % 210 - 15;
+          const by = 42 + bi * 22 + Math.round(Math.sin(gT * 4 + bi) * 2);
+          const flp = Math.sin(gT * 10 + bi * 2) > 0 ? -1 : 1;
+          P.p(bx - 2, by + flp, '#5a7890'); P.p(bx, by, '#3b4e60'); P.p(bx + 2, by + flp, '#5a7890');
+        }
         ctx.globalAlpha = 0.9; for (let k = 0; k < 4; k++) { const x = ((k * 70 - scroll * 0.15) % 260 + 260) % 260 - 40; ROOMS.cloud(P, x, 50 + k * 30, 0.6 + (k % 2) * 0.3); } ctx.globalAlpha = 1;
         const hx = -((scroll * 0.3) % RW); ctx.drawImage(hillsBal(), Math.round(hx), ch - 110); ctx.drawImage(hillsBal(), Math.round(hx + RW), ch - 110);
         const jx = -((scroll) % RW);
@@ -784,6 +809,7 @@ const MINI = (() => {
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.65) : 0, DY = 268 + dy, my = 250 + dy;
         ctx.drawImage(bgBongo(ch), 0, 0);
+        mgDiffuse(ctx, 90, 32 + Math.round(dy * 0.6), 76, 26, '#ffe49c', 0.22, { bounce: [90, my + 4, 82, 20, 0.14, '#ffd480'] });
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const sw = Math.sin(gT * 1.1) * 14;
@@ -854,6 +880,7 @@ const MINI = (() => {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 56 : 44;
         const y0 = 64 + Math.round(dy * 0.45), y1 = 236 + dy, my = 268 + dy;
         ctx.drawImage(bgGym(ch), 0, 0);
+        mgDiffuse(ctx, 90, 44 + dy, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 62, 16, 0.12, '#cfe8ff'] });
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12; ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(48, 50 + dy); ctx.lineTo(136, 50 + dy); ctx.lineTo(160, my + 8); ctx.lineTo(30, my + 8); ctx.fill(); ctx.restore();
         P.shadow(84, my, 34 * GK(1) * sp.sx, 6, 0.32);
         let pose = 'liftLow', shake = 0; const p = mp(1.0, { pose }); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
@@ -876,7 +903,9 @@ const MINI = (() => {
         P.rbox(MX0 - 2, y0 - 6, 18, y1 - y0 + 12, ['#3b2433', '#2a2430', '#4a4252', '#5a5262']);
         ROOMS.vgrad(P, MX0 + 1, y0 - 3, 12, y1 - y0 + 6, ['#ef5a5a', '#ffd04a', '#ef5a5a']);
         P.r(MX0 + 1, Math.round(zoneY), 12, Math.round(zoneH), '#3b2433'); P.r(MX0 + 2, Math.round(zoneY) + 1, 10, Math.round(zoneH) - 2, '#6cc24a'); P.hl(MX0 + 2, Math.round(zoneY) + 1, 10, '#a8e888'); P.hl(MX0 + 2, Math.round(zoneY + zoneH / 2), 10, '#3f8f3a');
-        const cy = Math.round(cur); P.r(MX0 - 6, cy - 2, 6, 5, '#3b2433'); P.r(MX0 - 5, cy - 1, 5, 3, '#ffffff'); P.p(MX0 - 7, cy, '#3b2433'); P.r(MX0 + 15, cy - 1, 2, 3, '#3b2433');
+        const cy = Math.round(cur);
+        if (phase === 'aim' && cur >= zoneY - 1 && cur <= zoneY + zoneH + 1) mgDiffuse(ctx, MX0 + 7, cy, 14, 12, '#88ff88', 0.35);
+        P.r(MX0 - 6, cy - 2, 6, 5, '#3b2433'); P.r(MX0 - 5, cy - 1, 5, 3, '#ffffff'); P.p(MX0 - 7, cy, '#3b2433'); P.r(MX0 + 15, cy - 1, 2, 3, '#3b2433');
         // reps pips
         for (let i = 0; i < need; i++) { const x = 10 + (i % 10) * 8, y = py0 + Math.floor(i / 10) * 8; P.r(x, y, 6, 6, '#3b2433'); P.r(x + 1, y + 1, 4, 4, i < reps ? '#ffd04a' : '#5a5262'); }
       },
@@ -904,7 +933,7 @@ const MINI = (() => {
     // Round 13b & Round 54: balanced vs Pusya — slightly weakened to be fun and beatable, without being impossible or sluggish
     const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.14) : 292;
-    const AIS = [0.95, 0.98, 1.02, 1.06, 1.10], REP = [0.34, 0.31, 0.28, 0.25, 0.22], DIS = [0.15, 0.13, 0.11, 0.09, 0.07], NZ = [10, 8, 6, 4, 2];
+    const AIS = [0.89, 0.92, 0.96, 1.00, 1.04], REP = [0.39, 0.36, 0.33, 0.30, 0.26], DIS = [0.19, 0.17, 0.14, 0.12, 0.10], NZ = [12, 10, 8, 6, 4];
     const VY = 1.4, SW = 18, SWW = 2.5; // fall speed ×, sway amplitude px, sway rad/s
     const ZM = [Y - 76, Y - 34], ZP = [Y - 76, Y - 22]; let MK = 1; // catch heights: monkey (arms up) / Пуся (paws up + a hop). Round 10 #7: a small one keeps the grown-up's reach (fair vs Пуся) — he jumps for it
     let m, p, items, spawnT, keys = {}, target = null, sg, J = null, spM = mkSpring(), spP = mkSpring(), prevJy = 0;
@@ -942,8 +971,17 @@ const MINI = (() => {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         const gy = (!quiet && ch > RH) ? Y : ch - 28;
         ctx.drawImage(bgCatch(ch, gy), 0, 0);
-        drawSunRays(ctx, gy, gT, '#fff4cc', 0.11);
-        for (const it of items) { const x = Math.round(it.x), y = Math.round(it.y); if (it.type !== 'coconut') drawGlow(ctx, x, y, it.type === 'gold' ? 13 : 8, '#ffd84a', it.type === 'gold' ? 0.52 : 0.24); if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8); else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); } else ctx.drawImage(ARTG.coconut(), x - 7, y - 7); }
+        mgDiffuse(ctx, 142, 56, 48, 38, '#fff4b8', 0.24, { core: 0.35, coreCol: '#fffce0' });
+        drawSunRays(ctx, gy, gT, '#fff4cc', 0.13);
+        for (const it of items) {
+          const x = Math.round(it.x), y = Math.round(it.y);
+          const hFrac = clamp(1 - (Y - it.y) / Math.max(120, Y), 0.15, 1);
+          if (it.y > 40 && it.y < Y) P.shadow(x, Y + 1, Math.round(3 + 5 * hFrac), 2, 0.12 + 0.14 * hFrac);
+          if (it.type !== 'coconut') drawGlow(ctx, x, y, it.type === 'gold' ? 13 : 8, '#ffd84a', it.type === 'gold' ? 0.52 : 0.24);
+          if (it.type === 'banana') ctx.drawImage(ART.food('banana'), x - 8, y - 8);
+          else if (it.type === 'gold') { ctx.drawImage(ARTG.gold(), x - 8, y - 8); if (Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9); }
+          else ctx.drawImage(ARTG.coconut(), x - 7, y - 7);
+        }
         const over = api.over_, d = api.duel || {};
         // Пуся
         P.shadow(p.x, Y + 1, 13, 3, 0.25);
@@ -1013,12 +1051,12 @@ const MINI = (() => {
     let seq, phase, idx, timer, pTimer, lit, hitT, hitI, faceT, faceM, mT, mArm, mPose, mPoseT, mumbleT, sg, errs, spA = mkSpring(), spF = mkSpring(), drumSq = [];
     const g = {
       snapY: 160,
-      init() { sg = api.duel ? api.duel.stage : 0; seq = [Math.floor(rng() * 4), Math.floor(rng() * 4)]; lit = [0, 0, 0, 0]; drumSq = [mkSpring(), mkSpring(), mkSpring(), mkSpring()]; spA = mkSpring(); spF = mkSpring(); phase = 'pre'; timer = 1.2; pTimer = 3.8; idx = 0; hitT = 0; faceT = 0; mT = 0; mArm = ''; mPose = 'idle'; mPoseT = 0; mumbleT = 7; errs = 0; },
+      init() { sg = api.duel ? api.duel.stage : 0; seq = [Math.floor(rng() * 4), Math.floor(rng() * 4), Math.floor(rng() * 4)]; lit = [0, 0, 0, 0]; drumSq = [mkSpring(), mkSpring(), mkSpring(), mkSpring()]; spA = mkSpring(); spF = mkSpring(); phase = 'pre'; timer = 1.2; pTimer = 3.0; idx = 0; hitT = 0; faceT = 0; mT = 0; mArm = ''; mPose = 'idle'; mPoseT = 0; mumbleT = 7; errs = 0; },
       update(dt) {
         for (let i = 0; i < 4; i++) { lit[i] = Math.max(0, lit[i] - dt); gSpring(drumSq[i], 1, 1, 0, dt); }
         gSpring(spA, 1, 1, 0, dt); gSpring(spF, 1, 1, 0, dt);
         if (hitT > 0) hitT -= dt; if (faceT > 0) faceT -= dt; if (mT > 0) mT -= dt; if (mPoseT > 0) mPoseT -= dt;
-        const iv = Math.max(0.32, 0.54 - sg * 0.025 - Math.max(0, seq.length - 3) * 0.016);
+        const iv = Math.max(0.24, 0.44 - sg * 0.026 - Math.max(0, seq.length - 3) * 0.018);
         if (phase === 'pre') { timer -= dt; if (timer <= 0) { phase = 'fshow'; idx = 0; timer = 0.2; msg('Монти играет…'); } }
         else if (phase === 'fshow') { timer -= dt; if (timer <= 0) { if (idx < seq.length) { fhit(seq[idx]); idx++; timer = iv; } else toInput(); } }
         else if (phase === 'pin' || phase === 'padd') {
@@ -1040,6 +1078,7 @@ const MINI = (() => {
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.65) : 0, DY = 268 + dy, my = 250 + dy;
         ctx.drawImage(bgBongo(ch), 0, 0);
+        mgDiffuse(ctx, 90, 32 + Math.round(dy * 0.6), 76, 26, '#ffe49c', 0.22, { bounce: [90, my + 4, 82, 20, 0.14, '#ffd480'] });
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const sw = Math.sin(gT * 1.2) * 8;
         ctx.globalAlpha = 0.14; ctx.fillStyle = '#fff2c0';
@@ -1081,15 +1120,15 @@ const MINI = (() => {
       get phase() { return phase; }, get seq() { return seq; }, get idx() { return idx; }, errP: (i) => errP(i), get errs() { return errs; },
     };
     function errP(i) {
-      if (seq.length < 6) return 0; // Monty plays reliably up to 5 beats without early blunders
-      const lenFactor = (seq.length - 5) * 0.012;
-      return Math.min(0.18, lenFactor + (i === seq.length - 1 ? 0.035 : 0.005));
+      if (seq.length < 8) return 0; // buffed Monty plays cleanly up to 7 beats without early blunders
+      const lenFactor = (seq.length - 7) * 0.008;
+      return Math.min(0.10, lenFactor + (i === seq.length - 1 ? 0.022 : 0.004));
     }
-    function toInput() { phase = 'pin'; idx = 0; pTimer = 3.8; mumbleT = 7; msg('Повтори!'); }
+    function toInput() { phase = 'pin'; idx = 0; pTimer = 3.0; mumbleT = 7; msg('Повтори!'); }
     function lightUp(i, who) { const DY = 268 + dyOf(), cols = ['#ff8a80', '#ffe080', '#90f080', '#80c0ff']; lit[i] = 0.26; hitT = 0.18; hitI = { i, who }; snd('drum', i); gSquish(drumSq[i], 1.22, 0.80); gSquish(who === 'me' ? spA : spF, 0.94, 1.07); api.ring(DX[i], DY - 18, 4, 20, cols[i], 0.30, 0.55); api.stars(DX[i], DY - 24, cols[i], 2); fx.spawn('note', DX[i] + rnd(-6, 6), DY - 40, { vy: -24, vx: rnd(-8, 8), life: 0.9, wob: 4, c: i % 3 }); }
     function fhit(i) { lightUp(i, 'fr'); mT = 0.2; mArm = i < 2 ? 'L' : 'R'; }
     function tap(i) {
-      lightUp(i, 'me'); tip(null); mumbleT = 7; pTimer = 3.5;
+      lightUp(i, 'me'); tip(null); mumbleT = 7; pTimer = 2.75;
       if (phase === 'padd') { seq.push(i); api.duelPts('me', 1); faceT = 0.6; faceM = 'ok'; phase = 'fwait'; timer = 0.8; return; }
       if (seq[idx] === i) { idx++; if (idx >= seq.length) { phase = 'padd'; msg('Добавь свой удар!'); snd('happy'); } }
       else { phase = 'pbad'; timer = 1.3; faceT = 1.3; faceM = 'bad'; mPose = 'happy'; mPoseT = 9; snd('nope'); }
@@ -1123,6 +1162,7 @@ const MINI = (() => {
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH, dy0 = ch > RH ? Math.round((ch - RH) * 0.6) : 0, my = 268 + dy0;
         ctx.drawImage(bgGym(ch), 0, 0);
+        mgDiffuse(ctx, 90, 44 + dy0, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 68, 16, 0.12, '#cfe8ff'] });
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12; ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(48, 50 + dy0); ctx.lineTo(136, 50 + dy0); ctx.lineTo(160, my + 8); ctx.lineTo(30, my + 8); ctx.fill(); ctx.restore();
         const over = api.over_, d = api.duel || {};
         meter(P, A, dy0); meter(P, B, dy0);
@@ -1222,7 +1262,7 @@ const MINI = (() => {
       render(ctx, P) {
         const ch = keysH(), dy = keysDy(), matB = 200 + dy;
         ctx.drawImage(bgKeys(dy, ch), 0, 0);
-        drawGlow(ctx, 90, 128 + dy, 66, '#fff2c4', 0.18);
+        mgDiffuse(ctx, 90, 128 + dy, 76, 58, '#fff2c4', 0.24, { core: 0.22, bounce: [90, 224 + dy, 68, 22, 0.14, '#ffe8b0'] });
         const over = api.over_, d = api.duel || {};
         for (let i = 0; i < B.length; i++) drawTag(ctx, P, i);
         if (curOn && turn === 'me' && phase === 'pick' && !over) { const c = cell(cur); ctx.globalAlpha = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(gT * 8)); P.r(c[0] - 2, c[1] - 2, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] + c[3] + 1, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] - 2, 1, c[3] + 4, '#ffe066'); P.r(c[0] + c[2] + 1, c[1] - 2, 1, c[3] + 4, '#ffe066'); ctx.globalAlpha = 1; }
@@ -1383,7 +1423,8 @@ const MINI = (() => {
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
         ctx.drawImage(bgStack(), 0, 0, RW, ch);
-        drawSunRays(ctx, ch, gT, '#fff4cc', 0.10);
+        mgDiffuse(ctx, 140, 46, 46, 36, '#fff6d0', 0.22, { core: 0.35 });
+        drawSunRays(ctx, ch, gT, '#fff4cc', 0.12);
         const cy = Math.round(sgnd - 64 + cam * 0.35);
         ctx.drawImage(cityStack(), 0, cy);
         const gy = Math.round(sgnd + cam);
@@ -1553,7 +1594,8 @@ const MINI = (() => {
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
         ctx.drawImage(bgSuper(), 0, 0, RW, ch);
-        drawSunRays(ctx, GY, step, '#fff6d4', 0.11);
+        mgDiffuse(ctx, 138, 44, 48, 36, '#fff6d0', 0.22, { core: 0.32 });
+        drawSunRays(ctx, GY, step, '#fff6d4', 0.12);
         const clY = (!quiet && ch > RH) ? 68 : 40;
         for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, clY + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
         const hx = Math.round(-((cam * 0.3) % 240)); ctx.drawImage(hillsSuper(), hx, GY - 60); ctx.drawImage(hillsSuper(), hx + 240, GY - 60);
@@ -1578,7 +1620,8 @@ const MINI = (() => {
           else if ((moodT > 0 && mood === 'yay') || phase === 'flag' || phase === 'next') { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
           else if (air) { p.mouth = 'o'; p.open = 0.34; }
           if (phase === 'flag' && m.h > 0) { p.pose = 'up'; p.armL = [-6, -60]; p.armR = [6, -64]; }
-          if (m.ground && phase === 'run') P.shadow(m.x - cam, GY - m.h + 1, 9 * sp.sx, 2, 0.24);
+          const flSh = groundTile(m.x) ? 0 : null;
+          if (flSh !== null && phase === 'run') { const shK = clamp(1 - m.h / 75, 0.25, 1); P.shadow(m.x - cam, GY + 1, Math.round(9 * sp.sx * shK), 2, 0.24 * shK); }
           const runTilt = (!air && phase === 'run') ? 0.06 : (air ? (m.vy < 0 ? -0.05 : 0.07) : 0);
           drawM(ctx, p, m.x - cam, GY - m.h, { sx: sp.sx, sy: sp.sy, rot: sp.rot + runTilt });
         }
@@ -1778,7 +1821,7 @@ const MINI = (() => {
         for (let n = 0; n <= RA.DRAW; n++) { const d = Math.max(10, EZ[n] - zc), s = RA.D / d; ED[n] = d; SX[n] = 90 + s * (EX[n] - camX); SY[n] = hz + s * (camY - EY[n]); SW[n] = s * RA.RWID; }
         // the sky, the sun, clouds, far hills and the palm line (they slide with the curves)
         ctx.drawImage(raSky(hz + 2), 0, 0);
-        drawGlow(ctx, 142, 56 + skyDy, 26, '#fff4b0', 0.32);
+        mgDiffuse(ctx, 142, 56 + skyDy, 44, 34, '#fff4b0', 0.30, { core: 0.45, coreCol: '#fffce0' });
         P.circ(142, 56 + skyDy, 13, '#fff8d8'); P.circ(142, 56 + skyDy, 10, '#fff2a8'); P.circ(142, 56 + skyDy, 8, '#ffffff');
         for (let k = 0; k < 4; k++) { const cx = ((k * 64 + 20 - skyOff * 0.25 - step * 2) % 256 + 256) % 256 - 38; ROOMS.cloud(P, cx, 44 + skyDy + (k % 2) * 20 + k * 5, 0.5 + (k % 3) * 0.12); }
         const mo = ((skyOff * 0.5) % 360 + 360) % 360, to = (skyOff % 360 + 360) % 360;
@@ -2170,9 +2213,9 @@ const MINI = (() => {
     function draw(ctx, P) {
       const d = lv.d, C = RFP[d], cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
       ctx.drawImage(rfSky(d), 0, 0); if (ch > RH) P.r(0, RH, RW, ch - RH, C.sky[3]);
-      if (d <= 1) drawSunRays(ctx, ch, step, d === 1 ? '#ffe0a8' : '#fff6d4', d === 1 ? 0.11 : 0.08);
-      else if (d === 3) drawGlow(ctx, 126, 168, 36, '#ffb060', 0.30);
-      else if (d === 4) drawGlow(ctx, 38, 52, 22, '#f4f0d8', 0.22);
+      if (d <= 1) { mgDiffuse(ctx, 136, 46, 46, 36, d === 1 ? '#ffe0a8' : '#fff6d4', d === 1 ? 0.20 : 0.14); drawSunRays(ctx, ch, step, d === 1 ? '#ffe0a8' : '#fff6d4', d === 1 ? 0.11 : 0.08); }
+      else if (d === 3) mgDiffuse(ctx, 126, 168, 44, 38, '#ffb060', 0.32, { core: 0.35 });
+      else if (d === 4) mgDiffuse(ctx, 38, 52, 30, 26, '#f4f0d8', 0.26, { core: 0.35 });
       if (d <= 3) for (let k = 0; k < 3; k++) { const cx = ((k * 90 + 40 - cam * 0.05) % 270 + 270) % 270 - 45; ctx.globalAlpha = d === 3 ? 0.45 : d === 2 ? 0.7 : 0.95; ROOMS.cloud(P, cx, 30 + k * 18 + (k % 2) * 8, 0.5 + (k % 2) * 0.15); ctx.globalAlpha = 1; }
       rfTower(P, d, Math.round(150 - cam * 0.02), 196);
       const far = rfFar(d), fx0 = Math.round(-((cam * 0.08) % 240)); ctx.drawImage(far, fx0, RH - far.height); ctx.drawImage(far, fx0 + 240, RH - far.height);
@@ -2255,5 +2298,5 @@ const MINI = (() => {
     return g;
   }
   const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, roofs: Roofs, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-  return { intro, duelIntro, coinsFor, seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+  return { intro, duelIntro, coinsFor, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();

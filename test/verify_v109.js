@@ -116,6 +116,9 @@ out.save(sys.argv[1])
     await page.evaluate(() => {
       __game.AUDIO.init();
       if (__game.ROUTINE) __game.ROUTINE.off = true;
+      const now = Date.now();
+      __game.GAME.S.friends.partyAt = now;
+      __game.GAME.S.friends.visitAt = now;
       while (__game.UI.hasModal()) __game.UI.closeModal();
       __game.ROOMS.setClock(13.0);
       const ts = document.getElementById('toasts'); if (ts) ts.innerHTML = '';
@@ -213,8 +216,12 @@ out.save(sys.argv[1])
     // 2. Task 2: Fallen radiator knob vs consoles priority
     await check('2. Task 2: Fallen radiator knob lands cleanly and wins tap priority over consoles', async () => {
       await page.evaluate(() => {
-        const { HOME, GAGS, GAME, APP, ROOMS, FRIENDS } = window.__game;
+        const { HOME, GAGS, GAME, APP, ROOMS, FRIENDS, UI } = window.__game;
         FRIENDS._reset();
+        const now = Date.now();
+        GAME.S.friends.partyAt = now;
+        GAME.S.friends.visitAt = now;
+        while (UI.hasModal()) UI.closeModal();
         GAGS._reset();
         GAME.S.sleeping = false;
         GAME.S.light = true;

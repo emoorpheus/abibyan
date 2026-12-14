@@ -454,6 +454,7 @@ function startServer() {
   // --- 2D. ZAL ---
   console.log('--- 2D. Testing Zal 3-tier dual light + glowing leader duck ---');
   await page.evaluate(() => {
+    window.__game.ROOMS.setClock(23.0);
     window.__game.HOME.goTo('zal', true);
     window.__game.DUCKS._place('zal', 120, -1);
     window.advanceTime(32);
@@ -473,6 +474,7 @@ function startServer() {
   // --- 2E. BALCONY (excluded per user request) ---
   console.log('--- 2E. Testing Balcony remains non-switchable ---');
   await page.evaluate(() => {
+    window.__game.ROOMS.setClock(13.0);
     window.__game.HOME.goTo('balcony', true);
     window.advanceTime(32);
   });

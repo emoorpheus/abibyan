@@ -156,12 +156,19 @@ out.save(sys.argv[1])
         const ry = Math.round(hsp.rack[1] + hsp.rack[3] / 2 + HOME.topY() - HOME.camY);
         HOME.down(rx, ry); HOME.up(rx, ry);
         for (let i = 0; i < 80 && HOME.trip; i++) APP.advance(100);
+        const rackOpened = GAME.rackOpen();
+        const hsp2 = ROOMS.spots('hall', GAME.S.home.items);
+        const rx2 = Math.round(hsp2.rack[0] + hsp2.rack[2] / 2);
+        const ry2 = Math.round(hsp2.rack[1] + hsp2.rack[3] / 2 + HOME.topY() - HOME.camY);
+        HOME.down(rx2, ry2); HOME.up(rx2, ry2);
+        for (let i = 0; i < 80 && HOME.trip; i++) APP.advance(100);
         const stDry = GAME.laundryInfo().st;
 
         GAME.S.laundry.readyAt = Date.now() - 1000;
-        HOME.down(rx, ry); HOME.up(rx, ry);
+        HOME.down(rx2, ry2); HOME.up(rx2, ry2);
         for (let i = 0; i < 80 && HOME.trip; i++) APP.advance(100);
         const stIdle = GAME.laundryInfo().st;
+        const rackFoldedAfter = !GAME.rackOpen();
         const dirtEnd = GAME.dirtyClothes().length;
 
         // Mid-pickup room switch safety

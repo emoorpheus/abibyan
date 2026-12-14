@@ -807,6 +807,16 @@ const GAME = (() => {
     S.laundry.notified = 0;
     save(true); emit('laundry'); return true;
   }
+  function rackOpen() {
+    if (S.laundry && (S.laundry.st === 'drying' || S.laundry.st === 'dryReady')) return true;
+    return !!(S.home && S.home.rackOpen);
+  }
+  function setRackOpen(v) {
+    if (!S.home || typeof S.home !== 'object') S.home = {};
+    S.home.rackOpen = !!v;
+    save(true); emit('laundry');
+    return S.home.rackOpen;
+  }
   function hangLaundry() {
     if (!S.laundry || S.laundry.st !== 'wet') return false;
     const now = Date.now();
@@ -814,6 +824,8 @@ const GAME = (() => {
     S.laundry.startAt = now;
     S.laundry.readyAt = now + DRY_MS;
     S.laundry.notified = 0;
+    if (!S.home || typeof S.home !== 'object') S.home = {};
+    S.home.rackOpen = true;
     save(true); emit('laundry'); return true;
   }
   function collectDryLaundry() {
@@ -827,6 +839,7 @@ const GAME = (() => {
     care(hadDirty ? 3 : 2, 'wash');
     addXP(hadDirty ? 3 : 2);
     S.laundry = null;
+    if (S.home && typeof S.home === 'object') S.home.rackOpen = false;
     checkAch(); emit('laundry'); save(true);
     return { hadDirty };
   }
@@ -881,7 +894,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)
