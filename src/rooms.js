@@ -485,11 +485,7 @@ const ROOMS = (() => {
     const dk = st && typeof st.dark === 'number' ? Math.max(0, Math.min(1, st.dark)) : (st && st.dim ? 0.5 : 1.0);
     if (dk > 0.01) {
       ctx.save(); ctx.globalCompositeOperation = 'multiply';
-      if (st && st.dim) {
-        ctx.fillStyle = '#8488ad';
-      } else {
-        ctx.fillStyle = lerpHex('#ffffff', '#3b4078', dk);
-      }
+      ctx.fillStyle = lerpHex('#ffffff', '#3b4078', dk);
       ctx.fillRect(0, y0, RW, H - y0); ctx.restore();
     }
     const ext = EXT[room];

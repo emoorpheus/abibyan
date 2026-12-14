@@ -391,7 +391,8 @@ const HOME = (() => {
   function init() {
     const s = S(); room = IDS.includes(s.room) ? s.room : 'zal';
     if (s.sleeping && room !== 'zal') { s.sleeping = false; s.light = true; }
-    if (room === 'zal' && !s.light) s.sleeping = true;
+    if (room === 'zal' && !s.light && !zalSpotsOn()) s.sleeping = true;
+    else if (s.sleeping && (s.light || zalSpotsOn())) s.sleeping = false;
     syncTree(true); UI.setBar(room); updateCeilColor(room);
   }
   function finishPendingLaundryTrip(tr) {
@@ -423,7 +424,9 @@ const HOME = (() => {
     DUCKS.moved(); // Round 9 #12: the duck parade shuffles on while he changes rooms
   }
   function go(d) {
-    if (trans || APP.scene !== 'home' || DASHA.busy()) return; const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
+    if (trans || APP.scene !== 'home' || DASHA.busy()) return;
+    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+    const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
     snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; AUDIO.play('whoosh'); setRoom(r); squish(1.06, 0.94, d * 0.035);
   }
   function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; setRoom(r); squish(1.06, 0.94, d * 0.035); } }
@@ -612,6 +615,7 @@ const HOME = (() => {
     if (s.sleeping) sleepTick(dt);
     if (trip) tripTick(dt);
     if (stool !== 'home' && !(trip && trip.stool)) stool = 'home'; // a cancelled trip: it is back by the sofa
+    if (bathStool !== 'home' && !(trip && trip.bStool)) bathStool = 'home';
     chairTick(dt);
     if (trip) { mk.x = trip.mx; mk.y = trip.my; }
     else { const inBed = s.sleeping && room === 'zal', sl = inBed && (ROOMS.spots('zal', s.home.items) || {}).sleep; mk.x = inBed ? (sl ? sl[0] : 40) : rest.x; mk.y = inBed ? (sl ? sl[1] : 236) : rest.y; }
@@ -1250,30 +1254,31 @@ const HOME = (() => {
     const ss = (typeof ROOMS !== 'undefined' && ROOMS.skyState) ? ROOMS.skyState() : { dark: 0 };
     const curt = (typeof GAGS !== 'undefined' && GAGS.view) ? (GAGS.view().curtain || 0) : 0;
     if (r === 'zal') {
+      const extDark = Math.max(ss.dark, curt * 0.94);
       const chOn = S().light !== false, spOn = zalSpotsOn();
       if (chOn && spOn) return 0;
-      if (chOn || spOn) return 0.48;
+      if (chOn || spOn) return Math.min(extDark, 0.62);
       // Both interior lights OFF: sunlit during day if curtains OPEN, dark if curtains CLOSED or night!
-      return Math.max(ss.dark, curt * 0.94);
+      return extDark;
     }
     if (r === 'kitchen') return kitchenLamp === false ? 1 : 0;
     if (r === 'hall') {
       const scOn = th.sconces !== false, plOn = th.plafond !== false;
       if (scOn && plOn) return 0;
       if (!scOn && !plOn) return 1;
-      return 0.48;
+      return 0.62;
     }
     if (r === 'bath') {
       const topOn = bathLight !== false;
       const sinkOn = typeof GAGS !== 'undefined' && GAGS.view ? GAGS.view().bsc !== false : true;
       if (topOn && sinkOn) return 0;
       if (!topOn && !sinkOn) return 1;
-      return 0.48;
+      return 0.62;
     }
     if (r === 'balcony') {
       const topOn = balTopOn(), botOn = balBotOn();
       if (topOn && botOn) return 0;
-      if (topOn || botOn) return Math.min(ss.dark, 0.52);
+      if (topOn || botOn) return Math.min(ss.dark, 0.62);
       return ss.dark;
     }
     return 0;
@@ -1284,7 +1289,7 @@ const HOME = (() => {
       if (chOn && spOn) return 'lit';
       if (chOn || spOn) return 'dim';
       const d = roomDarkFactor('zal');
-      return d < 0.25 ? 'lit' : d < 0.62 ? 'dim' : 'dark';
+      return d < 0.25 ? 'lit' : d < 0.65 ? 'dim' : 'dark';
     }
     if (r === 'kitchen') return kitchenLamp === false ? 'dark' : 'lit';
     if (r === 'hall') {
@@ -1604,7 +1609,7 @@ const HOME = (() => {
     if (tr.baby) { // slaps: the right paw up, then flat on the bag; the whine: eyes shut, mouth open, a tear, the head shaking
       const s = GAME.ageDef().s, M = (x, y) => [Math.round((x - mk.x) / s), Math.round((y - mk.y - mk.jy) / s), 1];
       if (tr.gp === 'slap') { const d = tr.t - (tr.slapT == null ? -9 : tr.slapT), hy = ZAL.GTR[1] + ZAL.GH - 32; p.armR = d < 0.16 ? M(ZAL.GTR[0] + 5, hy) : M(ZAL.GTR[0] - 2, hy - 14); p.armL = [-17, -15]; p.eyes.look = [1, 0]; if (d < 0.16) { p.eyes.mode = 'closed'; p.mouth = 'o'; } p.bob = d < 0.1 ? 1 : 0; return; }
-      const k = tr.t - GB.whine; p.hx = k < 1.3 ? (Math.floor(k * 6) % 2 ? 3 : -3) : 0; p.eyes.mode = 'closed'; p.mouth = 'open'; p.open = 1; p.tear = 1; p.blush = 1; p.pose = k < 1.3 ? 'shrug' : 'idle'; return;
+      const k = tr.t - GB.whine; p.hx = k < 1.3 ? Math.round(Math.sin(k * Math.PI * 5) * (1 - (k / 1.3) * 0.4) * 3) : 0; p.eyes.mode = 'closed'; p.mouth = 'open'; p.open = 1; p.tear = 1; p.blush = 1; p.pose = k < 1.3 ? 'shrug' : 'idle'; return;
     }
     const s = GAME.ageDef().s, g = gPos(tr), d = gDir(g.a), gp = tr.gp, b = Math.floor(tr.t * 3) % 2;
     const M = (x, y) => [Math.round((x - mk.x) / s), Math.round((y - mk.y - mk.jy) / s), 1]; // a screen point → an arm target (in front of him)
@@ -1935,17 +1940,14 @@ const HOME = (() => {
         if (tr.D.open) tr.D.open();
         if (!GAME.ageDef().babble && Math.random() < 0.6) say('Фух! Теперь тепло.');
       }
+      if (!tr.winClosed && tr.t >= 0.30) { tr.winClosed = true; if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose(tr.winRoom); }
+      if (!tr.winLock && tr.t >= 0.88) { tr.winLock = true; AUDIO.play('click'); squish(1.06, 0.94); }
       return;
     }
     if (tr.kind === 'knob') {
       if (!tr.scr1 && tr.t >= 0.55) { tr.scr1 = true; AUDIO.play('screw'); }
       if (!tr.scr2 && tr.t >= 1.05) { tr.scr2 = true; AUDIO.play('screw'); }
       if (!tr.scr3 && tr.t >= 1.55) { tr.scr3 = true; squish(0.92, 1.08); fx.spawn('spark', KNOB_BED.knob[0], KNOB_BED.knob[1], { life: 0.5, vy: -12 }); }
-      return;
-    }
-    if (tr.kind === 'winClose') {
-      if (!tr.winClosed && tr.t >= 0.30) { tr.winClosed = true; if (typeof GAGS !== 'undefined' && GAGS.winClose) GAGS.winClose(tr.winRoom); }
-      if (!tr.winLock && tr.t >= 0.88) { tr.winLock = true; AUDIO.play('click'); squish(1.06, 0.94); }
       return;
     }
     if (tr.kind === 'guitar') { guitarTick(tr, dt); return; }
@@ -2021,7 +2023,8 @@ const HOME = (() => {
       if (sneaking) {
         p.armL = (f6 === 0 || f6 === 1) ? [-15, -50] : (f6 === 3 || f6 === 4) ? [-12, -44] : [-13, -46];
         p.armR = (f6 === 0 || f6 === 1) ? [12, -44] : (f6 === 3 || f6 === 4) ? [15, -50] : [13, -46];
-        p.eyes.look = [Math.floor(t * 1.5) % 2 ? tr.dir : -tr.dir, 0];
+        const scan = Math.sin(t * 1.4);
+        p.eyes.look = [scan > 0.35 ? tr.dir : scan < -0.35 ? -tr.dir : 0, 0];
         p.mouth = 'flat';
       }
       if (((tr.stool && stool === 'held') || (tr.bStool && bathStool === 'held'))) {

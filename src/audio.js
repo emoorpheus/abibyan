@@ -109,7 +109,7 @@ const AUDIO = (() => {
         flushWake();
       }
       if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
-      if (voxG) voxG.gain.value = st.sfx ? 0.85 : 0;
+      if (voxG) voxG.gain.value = st.sfx ? 0.92 : 0;
       if (musG) {
         const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
         try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
@@ -215,7 +215,7 @@ const AUDIO = (() => {
       flushWake();
     }
     if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
-    if (voxG) voxG.gain.value = st.sfx ? 0.85 : 0;
+    if (voxG) voxG.gain.value = st.sfx ? 0.92 : 0;
     if (musG) {
       const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
       try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
@@ -866,7 +866,7 @@ const AUDIO = (() => {
     return { start() { if (!ac) return; if (timer) clearInterval(timer); next = ac.currentTime + 0.05; timer = setInterval(sched, 50); }, stop() { if (timer) clearInterval(timer); timer = null; }, running: () => !!timer, track, get id() { return cur; }, log };
   })();
   function track(id) { if (!ac && st.music) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
-  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.85 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
+  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.92 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
   let duckF = false, quietF = false;
   function duck(on) { duckF = !!on; if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + (on ? 0.08 : 0.3)); } catch (e) { musG.gain.value = v; } } }
   function quiet(on) { quietF = !!on; if (on) stop('hbd'); if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + 0.08); } catch (e) { musG.gain.value = v; } } }

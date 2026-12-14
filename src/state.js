@@ -237,6 +237,7 @@ const GAME = (() => {
     if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
     if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
     if (o.oven !== undefined && o.oven !== null && !isPlainObj(o.oven)) return false;
+    if (o.laundry !== undefined && o.laundry !== null && (!isPlainObj(o.laundry) || typeof o.laundry.st !== 'string')) o.laundry = null;
     if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
     if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
     if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
@@ -373,10 +374,21 @@ const GAME = (() => {
         if (f.cd > n + maxCd) f.cd = n + maxCd;
       }
     }
+    if (S.oven && typeof S.oven === 'object') {
+      if (S.oven.startAt > n) S.oven.startAt = n;
+      if (S.oven.readyAt > n + OVEN_MS) S.oven.readyAt = n + OVEN_MS;
+    }
+    if (S.laundry && typeof S.laundry === 'object') {
+      const maxDur = S.laundry.st === 'drying' ? DRY_MS : S.laundry.st === 'sink' ? SINK_WASH_MS : S.laundry.st === 'wash' ? WASH_MS : 0;
+      if (S.laundry.startAt > n) S.laundry.startAt = n;
+      if (S.laundry.readyAt > n + maxDur) S.laundry.readyAt = n + maxDur;
+    }
   }
   function catchUp() {
     clampClock();
-    const dt = Math.min(7 * 86400, Math.max(0, (Date.now() - S.last) / 1000)); if (dt > 5) simulate(dt, true);
+    const now = Date.now(), dt = Math.min(7 * 86400, Math.max(0, (now - S.last) / 1000));
+    S.last = now;
+    if (dt > 5) simulate(dt, true);
     if (S.sleeping && dt > 30) { S.stats.slept += Math.min(dt, 12 * 3600); care(Math.min(15, dt / 60), 'sleep'); }
     return dt;
   }
@@ -863,6 +875,7 @@ const GAME = (() => {
         if (!S.inv[lostFood]) delete S.inv[lostFood];
       }
     }
+    if (lostCoins > 0) emit('coins', { n: -lostCoins, why: 'heist_penalty' });
     emit('inv'); emit('state'); save(true);
     return { lostCoins, lostFood };
   }

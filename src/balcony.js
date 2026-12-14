@@ -354,8 +354,15 @@ const BALCONY = (() => {
       ctx.globalAlpha = 1;
     }
     if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
-    if (it.feeder) { const hop = Math.floor(t / 1.7) % 3, pf = t % 1.7, bx = FEED[0] + 2 + hop * 5, by = FEED[1] + 21 - Math.round(pf < 0.2 ? Math.sin(pf / 0.2 * Math.PI) * 2.2 : 0); // a sparrow pecking seeds
-      P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2, '#6a4a30'); P.p(bx - 1, by - 2, '#e8a030'); P.p(bx + 1, by - 2, '#1a1010'); P.p(bx + 4, by - 1, '#5a3a24'); }
+    if (it.feeder) {
+      const cyc = 1.7, idx = Math.floor(t / cyc) % 3, nx = (idx + 1) % 3, pf = t % cyc, moveK = pf < 0.28 ? pf / 0.28 : 0;
+      const eMove = moveK > 0 ? (1 - Math.cos(moveK * Math.PI)) * 0.5 : 0;
+      const peck = pf > 0.65 && pf < 0.85 ? Math.sin(((pf - 0.65) / 0.2) * Math.PI) : 0;
+      const bx = Math.round(FEED[0] + 2 + (idx + (nx - idx) * eMove) * 5);
+      const by = Math.round(FEED[1] + 21 - Math.sin(moveK * Math.PI) * 3 + peck * 0.8);
+      const tailDip = Math.round(Math.sin(t * 7) * 0.5);
+      P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2, '#6a4a30'); P.p(bx - 1, by - 2 + (peck > 0.4 ? 1 : 0), '#e8a030'); P.p(bx + 1, by - 2, '#1a1010'); P.p(bx + 4, by - 1 + tailDip, '#5a3a24');
+    }
     const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
     if (wb > 0) sashOpen(ctx, P, wb, wh);
     ctx.drawImage(roomLayer(H, ph), 0, 0);
@@ -441,12 +448,14 @@ const BALCONY = (() => {
     const topOn = st && st.balTop !== undefined ? !!st.balTop : !!(st && st.balLantern);
     const botOn = st && st.balBot !== undefined ? !!st.balBot : !!(st && st.balLantern);
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
+    const dkAmt = (st && typeof st.dark === 'number') ? st.dark : 1;
+    const glowK = Math.min(1, dkAmt * 1.6);
     if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 56, 44, '#ffe49c', 0.36 * flk, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 68, 66, 44, 0.16 * flk, '#ffd88a'] });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 56, 44, '#ffe49c', 0.36 * flk * glowK, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 68, 66, 44, 0.16 * flk * glowK, '#ffd88a'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
-      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 60, 48, '#ffe49c', 0.36 * flk, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 246, 84, 28, 0.22 * flk, '#ffd278'] });
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 60, 48, '#ffe49c', 0.36 * flk * glowK, { core: 0.5, coreCol: '#fff6d0', bounce: [90, 246, 84, 28, 0.22 * flk * glowK, '#ffd278'] });
     }
     if (ph === 'night' && !st.dim && wb > 0.05) {
       R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
@@ -471,7 +480,7 @@ const BALCONY = (() => {
       const [px, py, pw, ph0] = PCS[lvl].scr;
       const cx = px + pw / 2, cy = py + ph0 / 2;
       const [cHi, cLo] = lvl === 'old' ? ['#68e898', '#42c474'] : lvl === 'laptop' ? ['#74c8ff', '#4da8f2'] : ['#7ad0ff', '#52b4ff'];
-      const dk = st && st.dim ? 0.78 : 1.0;
+      const dk = Math.min(1, dkAmt * 1.4);
       R.pool(ctx, cx, cy, pw * 1.45, ph0 * 1.45, cHi, 0.38 * dk);
       R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
       R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);

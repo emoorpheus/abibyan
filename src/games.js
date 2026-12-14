@@ -228,7 +228,7 @@ const MINI = (() => {
     get level() { return st ? st.level : 1; }, get hearts() { return st ? st.hearts : 0; }, get over_() { return st && st.over; },
     // duels: points for 'me' | 'fr'; first to d.first wins
     duelPts(who, n) { if (!st || st.over || !st.duel) return; st.duel[who] += n; sync(); if (st.duel.first && st.duel[who] >= st.duel.first) api.duelEnd(who === 'me'); },
-    duelEnd(win) { if (!st || st.over || !st.duel) return; st.over = true; st.overT = 1.7; st.duel.win = !!win; snd(win ? 'level' : 'fail'); const F = DATA.FRIENDS[st.duel.fid]; msg(win ? 'Победа!' : fname(st.duel.fid) + (F.she ? ' победила!' : ' победил!')); if (G.onOver) G.onOver(); },
+    duelEnd(win) { if (!st || st.over || !st.duel) return; st.over = true; st.overT = 1.7; st.duel.win = !!win; snd(win ? 'level' : 'fail'); const F = DATA.FRIENDS[st.duel.fid]; msg(win ? 'Победа!' : fname(st.duel.fid) + (F.she ? ' победила!' : ' победил!')); if (G && G.onOver) G.onOver(); },
     get duel() { return st && st.duel; }, rng: () => rng(), seed: () => (st && st.seed) || 1, get st0() { return st ? st.start : 1; },
   };
   function update(dt) {
@@ -1357,18 +1357,22 @@ const MINI = (() => {
         if (sawFlash > 0) sawFlash -= dt;
         for (const c of chips) { c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; } chips = chips.filter((c) => c.y + cam < 460);
         if (phase === 'aim') {
-          const curVx = dir * v;
-          hx += curVx * dt;
+          const prevDir = dir;
+          hx += dir * v * dt;
           const lo = Math.max(18, w / 2 + 4), hi = Math.min(RW - 18, RW - w / 2 - 4);
           if (hx < lo) { hx = lo; dir = 1; }
           if (hx > hi) { hx = hi; dir = -1; }
-          const acc = (dir * v - prevVx) / Math.max(0.008, dt);
+          if (dir !== prevDir) swingV -= (dir * v - prevVx) * 0.0018;
           prevVx = dir * v;
-          swingV += (-36 * swing - 3.6 * swingV - acc * 0.0018) * dt;
-          swing = Math.max(-0.26, Math.min(0.26, swing + swingV * dt));
-        } else {
-          swingV += (-42 * swing - 5 * swingV) * dt;
-          swing = Math.max(-0.2, Math.min(0.2, swing + swingV * dt));
+        }
+        let sRem = Math.min(dt, 0.05), sK = phase === 'aim' ? 36 : 42, sD = phase === 'aim' ? 3.6 : 5, sLim = phase === 'aim' ? 0.26 : 0.2;
+        while (sRem > 0) {
+          const h = Math.min(sRem, 1 / 60);
+          swingV += (-sK * swing - sD * swingV) * h;
+          swing = Math.max(-sLim, Math.min(sLim, swing + swingV * h));
+          sRem -= h;
+        }
+        if (phase !== 'aim') {
           if (phase === 'drop') {
             fall.vy += 900 * dt; fall.y += fall.vy * dt;
             if (!fall.miss && fall.y + SCH >= top.y) land();
@@ -1421,7 +1425,7 @@ const MINI = (() => {
       key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowDown')) g.down(); },
       // test hooks
       st: () => ({ phase, hx, w, top: Object.assign({}, top), placed, need, cam, chips: chips.length, streak, n: tower.length, v, perf }),
-      dropAt(x) { if (phase !== 'aim') return false; hx = clamp(x, Math.max(18, w / 2 + 4), Math.min(RW - 18, RW - w / 2 - 4)); g.down(); return true; },
+      dropAt(x) { if (phase !== 'aim') return false; swing = 0; swingV = 0; hx = clamp(x, Math.max(18, w / 2 + 4), Math.min(RW - 18, RW - w / 2 - 4)); g.down(); return true; },
     };
     function setup(L) { w = SBW; placed = 0; need = Math.min(12, 6 + Math.floor(L / 2)); v = Math.min(150, 45 + 8 * L); perf = Math.max(1, 3 - Math.floor(L / 4)); phase = 'aim'; dir = 1; hx = w / 2 + 4; pt = 0; fall = null; mood = null; moodT = 0; api.prog(0); }
     function land() {
@@ -1705,7 +1709,7 @@ const MINI = (() => {
   const RDG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
   function raNum(P, x, y, s, k, c, sh) { for (let j = 0; j < s.length; j++) { const g = RDG[+s[j]]; if (!g) continue; for (let q = 0; q < 15; q++) if (g[q] === '1') { const px = x + j * 4 * k + (q % 3) * k, py = y + Math.floor(q / 3) * k; if (sh) P.r(px, py + k, k, k, sh); P.r(px, py, k, k, c); } } }
   function Race() {
-    let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, lastSec, flash, mood, moodT, pal, carSq = mkSpring();
+    let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, dustT, exhT, skidT, lastSec, flash, mood, moodT, pal, carSq = mkSpring();
     const SEG = RA.SEG, segAt = (i) => (i >= 0 && i < tr.segs.length ? tr.segs[i] : ZSEG);
     const roadY = (zz) => { const i = Math.floor(zz / SEG), u = zz / SEG - i; return segAt(i).y + (segAt(i + 1).y - segAt(i).y) * u; };
     const nearLane = (v) => RA.LANES.reduce((b, l) => (Math.abs(l - v) < Math.abs(b - v) ? l : b), RA.LANES[0]);
@@ -1741,7 +1745,20 @@ const MINI = (() => {
         const top = (off ? RA.OFFV : 1) * vmax;
         if (spin > 0) speed = Math.max(0, speed - vmax * 0.3 * dt); else if (speed < top) speed = Math.min(top, speed + RA.ACC * vmax * dt); else speed = Math.max(top, speed - RA.BRAKE * vmax * dt);
         z += speed * dt; moveCars(dt);
-        if (off && speed > vmax * 0.2 && Math.floor(step * 30) % 2) fx.spawn('puff', carSX() + rnd(-16, 16), raceRy0() - 2, { c: '#d8c088', r0: 1.5, r1: 5, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.45 });
+        if (!quiet) {
+          if (off && speed > vmax * 0.2) {
+            dustT -= dt;
+            if (dustT <= 0) { dustT = 0.065; fx.spawn('puff', carSX() + rnd(-16, 16), raceRy0() - 2, { c: '#d8c088', r0: 1.5, r1: 5, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.45 }); }
+          } else dustT = 0;
+          if (speed > vmax * 0.75) {
+            exhT -= dt;
+            if (exhT <= 0) { exhT = 0.15; fx.spawn('puff', Math.round(carSX()) + (Math.random() < 0.5 ? -12 : 12), Math.round(raceRy0()) - 2, { c: '#d8dce4', r0: 1, r1: 3, vx: rnd(-6, 6), vy: -8, life: 0.28, alpha: 0.4 }); }
+          } else exhT = 0;
+          if (spin > 0) {
+            skidT -= dt;
+            if (skidT <= 0) { skidT = 0.065; fx.spawn('puff', Math.round(carSX()) + pick([-17, 17]), Math.round(raceRy0()) - 2, { c: '#e8e8f0', r0: 2, r1: 6, vx: rnd(-20, 20), vy: rnd(-25, -5), life: 0.5 }); }
+          } else skidT = 0;
+        }
         if (inv <= 0) for (const c of cars) { const d = c.z - z; if (d > RA.ZA && d < RA.ZB && Math.abs(c.x - x) < RA.CW) { crash(c); if (phase !== 'race') return; break; } }
         for (const b of bananas) if (!b.taken && b.z - z < 200 && b.z - z > -60 && Math.abs(b.x - x) < RA.GRAB) grab(b);
         for (const p of peels) if (!p.hit && p.z - z < 200 && p.z - z > -60 && Math.abs(p.x - x) < RA.PEEL) slip(p);
@@ -1828,7 +1845,7 @@ const MINI = (() => {
       tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = tr.time;
       cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0 }));
       bananas = tr.bananas.map((b) => Object.assign({ taken: 0 }, b)); peels = tr.peels.map((p) => Object.assign({ hit: 0 }, p));
-      z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; carSq = mkSpring();
+      z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; carSq = mkSpring();
       pal = raPal(); api.prog(0); snd('beepGo');
       if (L === api.st0) tip('Веди пальцем — машина поедет за ним!');
     }
@@ -1871,8 +1888,6 @@ const MINI = (() => {
       const car = raMyCar(); ctx.drawImage(car, -23, -26);
       if (spin > 0 || off || phase !== 'race') { P.r(-20, -14, 7, 2, '#ff4a5a'); P.r(13, -14, 7, 2, '#ff4a5a'); P.r(-19, -14, 3, 1, '#ffd0d4'); P.r(14, -14, 3, 1, '#ffd0d4'); }
       ctx.restore();
-      if (speed > vmax * 0.75 && Math.floor(step * 20) % 3 === 0) fx.spawn('puff', sx + (Math.floor(step * 10) % 2 ? -12 : 12), sy - 2, { c: '#d8dce4', r0: 1, r1: 3, vx: rnd(-6, 6), vy: -8, life: 0.28, alpha: 0.4 });
-      if (spin > 0 && Math.floor(step * 30) % 2) fx.spawn('puff', sx + pick([-17, 17]), sy - 2, { c: '#e8e8f0', r0: 2, r1: 6, vx: rnd(-20, 20), vy: rnd(-25, -5), life: 0.5 });
     }
     function raPal() { return once('raPal', () => { const hz = '#cfe4ee', mixc = (a, b, t) => { const rgb = (c) => [1, 3, 5].map((o) => parseInt(c.slice(o, o + 2), 16)), A = rgb(a), B = rgb(b); const h2 = (v) => Math.round(v).toString(16).padStart(2, '0'); return '#' + h2(A[0] + (B[0] - A[0]) * t) + h2(A[1] + (B[1] - A[1]) * t) + h2(A[2] + (B[2] - A[2]) * t); };
       const P0 = [{ g: '#5fb83e', r: '#e8453c', a: '#6c6c76', l: '#f4f4f4' }, { g: '#56ab36', r: '#f4f4f4', a: '#666670', l: '#f4f4f4' }];
@@ -1975,7 +1990,7 @@ const MINI = (() => {
     const py = top + Math.round(H * 0.3); P.ell(x + 0.5, py, 4 + d * 0.6, 2 + d * 0.3, c); P.r(x, top, 1, 12, c); P.r(x - 1, top + 4, 3, 1, c);
     if (d >= 3) { P.p(x, top - 1, '#ff4a4a'); P.p(x, py - 3, '#ff4a4a'); } }
   function rfText(t, col, px) { const k = 'rfT' + t + col + px, ok = !document.fonts || document.fonts.check(px + 'px "Pixelify Sans"'); const mk = () => { const c = PX.canvas(8 + t.length * px, px + 6), x = c.getContext('2d'); x.font = px + 'px "Pixelify Sans"'; x.textBaseline = 'top'; x.fillStyle = col; x.fillText(t, 1, 1);
-      c.tw = Math.ceil(x.measureText(t).width) + 2; const id = x.getImageData(0, 0, c.width, c.height), dd = id.data; for (let i = 3; i < dd.length; i += 4) dd[i] = dd[i] >= 110 ? 255 : 0; x.putImageData(id, 0, 0); return c; }; return ok ? once(k, mk) : mk(); }
+      c.tw = Math.ceil(x.measureText(t).width) + 2; const id = x.getImageData(0, 0, c.width, c.height), dd = id.data; for (let i = 3; i < dd.length; i += 4) dd[i] = dd[i] >= 110 ? 255 : 0; x.putImageData(id, 0, 0); return c; }; return once(ok ? k : k + '_fb', mk); }
   const rfBan = () => once('rfBan', () => { const s = ART.food('banana'), c = PX.canvas(8, 8), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, 8, 8); return c; });
   const rfGold = () => once('rfGold', () => { const s = ARTG.gold(), c = PX.canvas(12, 12), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, 12, 12); return c; });
   function rfFacade(q, d, ch = RH) { if (q.cv && q.cvH === ch) return q.cv; q.cvH = ch; const C = RFP[d], [b, dk, lt] = C.fac[q.k % C.fac.length], w = Math.max(2, Math.round(q.w)), H = q.top + (ch - RF.BASE) + 2, kk = q.k;
@@ -2184,13 +2199,19 @@ const MINI = (() => {
       { const f = lv.fin, fxs = Math.round(lv.flag - cam), fy = BASE - f.top; if (fxs > -60 && fxs < RW + 40) { const hx = fxs + 10;
         P.r(hx, fy - 20, 22, 20, C.fac[0][1]); P.r(hx + 1, fy - 19, 20, 19, C.fac[0][2]); P.r(hx - 1, fy - 22, 24, 3, C.cap); P.r(hx + 8, fy - 14, 7, 14, '#6a4428'); P.p(hx + 13, fy - 7, '#f2c21a');
         P.r(fxs, fy - 46, 1, 46, '#e8e8ec'); P.r(fxs + 1, fy - 46, 1, 46, '#a8a8b4'); P.circ(fxs + 1, fy - 47, 2, '#3fdc7a');
-        const wv = phase === 'flag' || phase === 'next' ? Math.floor(step * 8) % 2 : 0; P.r(fxs - 14, fy - 44 + wv, 14, 9, '#ffd23a'); P.r(fxs - 14, fy - 44 + wv, 14, 1, '#fff08a'); P.ell(fxs - 7, fy - 40 + wv, 3, 1.6, '#a86a28'); } }
+        const wv0 = phase === 'flag' || phase === 'next';
+        for (let j = 0; j < 3; j++) {
+          const dy = wv0 ? Math.round(Math.sin(step * 10 + j * 1.1)) : 0;
+          P.r(fxs - 14 + j * 4, fy - 44 + dy, 5, 9, '#ffd23a');
+          P.r(fxs - 14 + j * 4, fy - 44 + dy, 5, 1, '#fff08a');
+        }
+        P.ell(fxs - 7, fy - 40 + (wv0 ? Math.round(Math.sin(step * 10 + 1.1)) : 0), 3, 1.6, '#a86a28'); } }
       // chimneys (smoking) and TV antennas
       for (const o of lv.obs) { const sx = Math.round(o.x - cam); if (sx < -16 || sx > RW + 8) continue; const sy = BASE - o.base - o.h;
         if (o.type === 'chimney') { const br = d === 4 ? '#5a6478' : d === 2 ? '#8a8a8e' : d === 3 ? '#c07a6a' : '#a84a32', dk = PX.shade(br, 0.75);
           P.r(sx, sy + 2, 10, o.h - 2, br); for (let y = sy + 4; y < sy + o.h; y += 3) P.r(sx, y, 10, 1, dk); P.r(sx - 1, sy, 12, 3, '#3a3438'); P.r(sx - 1, sy, 12, 1, '#6a6068'); P.r(sx, sy + 2, 1, o.h - 2, dk); }
         else { P.r(sx + 1, sy, 2, o.h, '#7a7a86'); P.r(sx + 1, sy, 1, o.h, '#b8b8c4'); for (const [yy, ww] of [[2, 12], [8, 10], [14, 8]]) P.r(sx + 2 - ww / 2, sy + yy, ww, 1, '#8a8a96'); P.r(sx - 1, sy + o.h - 2, 6, 2, '#5a5a66');
-          if (Math.floor(step * 2) % 2) P.r(sx + 1, sy - 2, 2, 2, '#ff4a4a'); } }
+          ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(step * 4.5)); P.r(sx + 1, sy - 2, 2, 2, '#ff4a4a'); ctx.globalAlpha = 1; } }
       // laundry lines with clothes
       for (const l of lv.lines) { const sx0 = Math.round(l.x0 - cam), sx1 = Math.round(l.x1 - cam); if (sx1 < -4 || sx0 > RW + 4) continue; const ra = lv.roofs.find((q) => Math.abs(q.x + q.w - l.x0) < 1), rb = lv.roofs.find((q) => Math.abs(q.x - l.x1) < 1);
         const pt0 = BASE - l.y - l.sag, tg = m.tg > 0 && m.x > l.x0 - 4 && m.x < l.x1 + 4;

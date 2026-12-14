@@ -322,7 +322,7 @@ const BATH = (() => {
       R.wallAt(ctx, spr('sponge'), SPONGE[0] + wig, SPONGE[1], 2);
     }
     if (H.items.washer) washer(ctx, P, g.wash, t, ln, st && st.washCollect);
-    const sinkSoak = !H.items.washer && ln && ln.mode === 'sink' && (ln.st === 'sink' || ln.st === 'washReady');
+    const sinkSoak = ln && ln.mode === 'sink' && (ln.st === 'sink' || ln.st === 'washReady');
     if (sinkSoak || (g.sinkWash && g.sinkWash.ph !== 'wait')) {
       const activeSw = g.sinkWash && g.sinkWash.ph !== 'wait' ? g.sinkWash : null;
       const cols = (activeSw && activeSw.cols && activeSw.cols.length) ? activeSw.cols : (ln.cols && ln.cols.length ? ln.cols : WCOL);

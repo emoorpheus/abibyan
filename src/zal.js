@@ -756,7 +756,8 @@ const ZAL = (() => {
         ? (st.con === 'ps5' ? ['#6eb4ff', '#4c8eff'] : ['#9ce0ff', '#7ac8f8'])
         : ch === 0 ? ['#8ae0b8', '#78d0e8'] : ch === 1 ? ['#5ec8ff', '#3ea6f0'] : ['#b8c8e0', '#8fa4c4'];
       const tvFl = 0.88 + Math.sin(t * 9.3) * 0.06 + Math.sin(t * 17.7 + 1.1) * 0.04 + (ch === 2 ? Math.sin(t * 37) * 0.06 : 0);
-      const k = st.dim ? 0.62 : 1.0, scx = tv.scr[0] + tv.scr[2] / 2, scy = tv.scr[1] + tv.scr[3] / 2;
+      const dkAmt = (st && typeof st.dark === 'number') ? st.dark : (st.dim ? 0.62 : 1.0);
+      const k = Math.min(1, dkAmt * 1.25), scx = tv.scr[0] + tv.scr[2] / 2, scy = tv.scr[1] + tv.scr[3] / 2;
       R.pool(ctx, scx, scy, tv.scr[2] * 1.35, tv.scr[3] * 1.45, cHi, 0.34 * tvFl * k);
       R.pool(ctx, scx - 8, scy + 22, 64, 54, cLo, 0.24 * tvFl * k);
       R.pool(ctx, scx - 24, FLOOR + 16, 68, 24, cLo, 0.16 * tvFl * k);
@@ -773,9 +774,9 @@ const ZAL = (() => {
       R.pool(ctx, cx + 6, cy + 1, 32, 26, '#ffcf6a', 0.28 + Math.sin(t * 7) * 0.03);
     }
     if (H.items.commode_clock) {
-      const d = new Date(), [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff';
+      const [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff', dot = Math.sin(t * 3.1) > -0.25;
       P.r(lx, ly, 5, 3, '#0a0c10');
-      for (let k = 0; k < 3; k++) if (k !== 1 || d.getSeconds() % 2) P.p(lx + k * 2, ly + 1, c);
+      for (let k = 0; k < 3; k++) if (k !== 1 || dot) P.p(lx + k * 2, ly + 1, c);
     }
     if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; R.pool(ctx, x + 8, y + 8, 28, 26, '#ffd27a', 0.2 + Math.sin(t * 2) * 0.03); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
   }

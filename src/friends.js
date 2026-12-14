@@ -120,9 +120,12 @@ const FRIENDS = (() => {
   function leaveRoom(fromRoom) {
     UI.fhideBubble(); bub = null; offerUntil = 0;
     timers = timers.filter((q) => q.keep || q.room !== fromRoom);
-    if (!heist) {
-      const v = visitorId();
-      if (scene && scene.id !== v) cancelScene();
+    if (hGame || !heist) {
+      if (hGame) cancelScene();
+      else {
+        const v = visitorId();
+        if (scene && scene.id !== v) cancelScene();
+      }
     }
   }
   function onLeaveHome() {
@@ -1464,7 +1467,7 @@ const FRIENDS = (() => {
     if (asleep) return p.id === 'carrot' ? { lie: 1, mood: 'sleep', k: PK } : { mood: 'sleep', k: PK };
     const lie = 1;
     let sq = p.held ? 2 : 0; if (p.anim) sq = p.anim.seq[Math.min(p.anim.seq.length - 1, Math.floor(p.anim.t / 0.06))];
-    const mood = t < p.moodUntil ? p.mood : 'idle'; return { sq, mood, f: mood === 'shy' ? Math.floor(t * 6) % 2 : 0, k: PK, lie };
+    const mood = t < p.moodUntil ? p.mood : 'idle'; return { sq, mood, f: mood === 'shy' ? Math.sin(t * 9) * 0.7 : 0, k: PK, lie };
   }
   function drawPillow(c, P, p, asleep) {
     const e = FART.sprite(p.id, pillowOpts(p, asleep)), [x, y] = asleep ? NIGHT[p.id] : [p.x, p.y]; const jx = p.jig > 0 ? Math.round(Math.sin(p.jig * 42) * Math.min(1, p.jig / 0.3) * 1.5) : 0;

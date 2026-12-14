@@ -81,6 +81,7 @@ function startServer() {
     await check('1.1 Balcony lantern spot exists & toggles cleanly with zero ghost glow when OFF', async () => {
       const res = await page.evaluate(() => {
         ROOMS.phase = () => 'night';
+        if (ROOMS.setClock) ROOMS.setClock(0.5);
         HOME.goTo('balcony', true);
         if (!HOME.balLanternOn()) HOME.toggleBalLight();
         const sp = ROOMS.spots('balcony', GAME.S.home.items);

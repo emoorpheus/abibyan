@@ -183,7 +183,7 @@ const APP = (() => {
     const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea,.mbox .photo'))) e.preventDefault(); };
     document.addEventListener('contextmenu', noContext, { passive: false });
     window.addEventListener('contextmenu', noContext, { passive: false });
-    stage.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
+    stage.addEventListener('contextmenu', noContext, { passive: false });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         stopLoop();

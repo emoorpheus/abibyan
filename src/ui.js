@@ -532,7 +532,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 110 · Раздельный свет на балконе, баланс вылазок и новые анимации</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 111 · Глубокий аудит, фиксы багов, света и 120 Гц</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -724,32 +724,33 @@ const UI = (() => {
         btn.addEventListener('pointerleave', up);
         btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
       }
+      heistEl._r = {
+        ttl: heistEl.querySelector('.hi-title'), lvl: heistEl.querySelector('.hi-lvl'), tm: heistEl.querySelector('.hi-time'),
+        st: heistEl.querySelector('.hi-status'), pFill: heistEl.querySelector('.hi-pfill'), pLbl: heistEl.querySelector('.hi-plbl'),
+        pVal: heistEl.querySelector('.hi-pval'), rLbl: heistEl.querySelector('.hi-rlbl'), rVal: heistEl.querySelector('.hi-rval'),
+        zone: heistEl.querySelector('.hi-zone'), cur: heistEl.querySelector('.hi-cur'), rFill: heistEl.querySelector('.hi-rfill'), btn,
+      };
     }
-    const q = (s) => heistEl.querySelector(s);
-    const tEl = q('.hi-title'); if (tEl && tEl.textContent !== st.title) tEl.textContent = st.title;
-    const lvEl = q('.hi-lvl'); const lvT = 'Ур. ' + st.lvl; if (lvEl && lvEl.textContent !== lvT) lvEl.textContent = lvT;
-    const tmEl = q('.hi-time'); const tmT = Math.max(0, st.timeLeft || 0).toFixed(1) + 'с'; if (tmEl && tmEl.textContent !== tmT) { tmEl.textContent = tmT; tmEl.classList.toggle('low', (st.timeLeft || 0) < 3.5); }
-    const stEl = q('.hi-status'); if (stEl) { if (stEl.textContent !== st.status) stEl.textContent = st.status; stEl.className = 'hi-status ' + (st.statusCls || 'ok'); }
-    const pFill = q('.hi-pfill'), pLbl = q('.hi-plbl'), pVal = q('.hi-pval');
-    if (pLbl && pLbl.textContent !== (st.progLabel || 'Добыча')) pLbl.textContent = st.progLabel || 'Добыча';
-    if (pVal) { const pv = Math.round((st.prog || 0) * 100) + '%'; if (pVal.textContent !== pv) pVal.textContent = pv; }
-    if (pFill) pFill.style.width = Math.max(0, Math.min(100, (st.prog || 0) * 100)).toFixed(1) + '%';
-    const rLbl = q('.hi-rlbl'), rVal = q('.hi-rval');
-    if (rLbl && rLbl.textContent !== (st.riskLabel || '')) rLbl.textContent = st.riskLabel || '';
+    const r = heistEl._r || {};
+    if (r.ttl && r.ttl.textContent !== st.title) r.ttl.textContent = st.title;
+    const lvT = 'Ур. ' + st.lvl; if (r.lvl && r.lvl.textContent !== lvT) r.lvl.textContent = lvT;
+    const tmT = Math.max(0, st.timeLeft || 0).toFixed(1) + 'с'; if (r.tm && r.tm.textContent !== tmT) { r.tm.textContent = tmT; r.tm.classList.toggle('low', (st.timeLeft || 0) < 3.5); }
+    if (r.st) { if (r.st.textContent !== st.status) r.st.textContent = st.status; r.st.className = 'hi-status ' + (st.statusCls || 'ok'); }
+    if (r.pLbl && r.pLbl.textContent !== (st.progLabel || 'Добыча')) r.pLbl.textContent = st.progLabel || 'Добыча';
+    if (r.pVal) { const pv = Math.round((st.prog || 0) * 100) + '%'; if (r.pVal.textContent !== pv) r.pVal.textContent = pv; }
+    if (r.pFill) r.pFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, st.prog || 0)).toFixed(3) + ')';
+    if (r.rLbl && r.rLbl.textContent !== (st.riskLabel || '')) r.rLbl.textContent = st.riskLabel || '';
     if (st.mode === 'aim') {
-      const z = q('.hi-zone'), c = q('.hi-cur');
-      if (z && st.zone) { z.style.left = (st.zone[0] * 100).toFixed(1) + '%'; z.style.width = ((st.zone[1] - st.zone[0]) * 100).toFixed(1) + '%'; }
-      if (c) c.style.left = Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1) + '%';
-      if (rVal) rVal.textContent = (st.triesLeft || 0) + ' поп.';
+      if (r.zone && st.zone) { r.zone.style.left = (st.zone[0] * 100).toFixed(1) + '%'; r.zone.style.width = ((st.zone[1] - st.zone[0]) * 100).toFixed(1) + '%'; }
+      if (r.cur) r.cur.style.left = Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1) + '%';
+      if (r.rVal) r.rVal.textContent = (st.triesLeft || 0) + ' поп.';
     } else {
-      const rFill = q('.hi-rfill');
-      if (rFill) rFill.style.width = Math.max(0, Math.min(100, (st.risk || 0) * 100)).toFixed(1) + '%';
-      if (rVal) rVal.textContent = Math.round((st.risk || 0) * 100) + '%';
+      if (r.rFill) r.rFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, st.risk || 0)).toFixed(3) + ')';
+      if (r.rVal) r.rVal.textContent = Math.round((st.risk || 0) * 100) + '%';
     }
-    const btn = q('#hi-btn');
-    if (btn) {
-      if (btn.textContent !== st.btnText) btn.textContent = st.btnText;
-      btn.className = 'btn hi-btn ' + (st.btnCls || 'g');
+    if (r.btn) {
+      if (r.btn.textContent !== st.btnText) r.btn.textContent = st.btnText;
+      r.btn.className = 'btn hi-btn ' + (st.btnCls || 'g');
     }
   }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }

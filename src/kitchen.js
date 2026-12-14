@@ -525,7 +525,8 @@ const KITCHEN = (() => {
     if (ready) {
       P.r(101, y + 4, 4, 2, '#102412');
       P.p(101, y + 4, '#6aff7a'); P.p(102, y + 4, '#6aff7a'); P.p(103, y + 5, '#ffd23a'); P.p(104, y + 4, '#6aff7a');
-    } else if (Math.floor(t * 2) % 2) {
+    } else {
+      ctx.globalAlpha = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 5.2));
       P.r(101, y + 4, 4, 2, '#2a0e04'); P.p(102, y + 4, '#ff7a2a'); P.p(103, y + 5, '#ffb43a');
     }
     ctx.globalAlpha = 1;

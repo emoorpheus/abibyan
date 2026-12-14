@@ -14,8 +14,8 @@ const ROUTINE = (() => {
     { id: 'guitar', room: 'zal', x: 70, y: 252, ok: () => GAME.placed('guitar'), go: () => { HOME.tripStart('guitar'); return !!HOME.trip; } },
     { id: 'tv', room: 'zal', x: 0, y: 262, ok: () => GAME.hasUp('tv'), go: () => HOME.watchTv() },
     { id: 'window', room: 'balcony', x: 100, y: 250, ok: () => true, go: () => { HOME.act('look', { keep: true, then: () => HOME.act('wave', { keep: true }) }); return true; } },
-    // Round 15b #3: an adventure with Жучок — sneaking Пуся's treats (in the day / evening, Жучок and Пуся at home, once in 40 min)
-    { id: 'heist', room: 'hall', x: 112, y: 256, ok: () => { const h = new Date().getHours(); return h >= 9 && h < 22 && !!FRIENDS.heistOK && FRIENDS.heistOK(); }, go: () => FRIENDS.heist('routine') },
+    // Interactive heists require active player input and must not trigger AFK
+    { id: 'heist', room: 'hall', x: 112, y: 256, ok: () => false, go: () => FRIENDS.heist('routine') },
     { id: 'dance', room: null, ok: () => S().st.fun > 45 && S().st.energy > 35, go: () => { HOME.act('dance', { keep: true }); return true; } },
   ];
   const period = (h) => (h >= 6 && h < 11 ? 'morning' : h >= 11 && h < 18 ? 'day' : h >= 18 && h < 22 ? 'evening' : 'night');

@@ -595,7 +595,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .hi-status.bad{background:#ffd8d8;color:#8e2020}
 .hi-bar-lbl{display:flex;justify-content:space-between;font-size:5.6u;color:var(--ink2);line-height:1.1;margin-bottom:0.6u}
 .hi-bar{position:relative;height:6u;background:rgba(92,62,68,.22);border:1px solid var(--bdr);border-radius:2px;overflow:hidden}
-.hi-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--grn);width:0;transition:width .06s linear}
+.hi-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--grn);width:100%;transform:scaleX(0);transform-origin:left center;transition:transform .06s linear;will-change:transform}
 .hi-bar.risk i{background:linear-gradient(90deg,#ffd23a,#ea6464)}
 .hi-bar.aim{background:rgba(92,62,68,.35);height:8.5u}
 .hi-zone{position:absolute;top:0;bottom:0;background:rgba(108,196,82,.85);border-left:1px solid #2e6822;border-right:1px solid #2e6822}

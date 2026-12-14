@@ -274,7 +274,7 @@ const SEASONS = (() => {
   }
   function thumb(id) { // for the growth sheet
     if (!thumb.c) thumb.c = {}; if (thumb.c[id]) return thumb.c[id];
-    const c = PX.canvas(36, 54), P = Painter(c.getContext('2d')), v = Object.assign({}, V); resetV(); decor(c.getContext('2d'), P, id, 18, 52, 0.3); Object.assign(V, v);
+    const c = PX.canvas(36, 54), P = Painter(c.getContext('2d')), v = Object.assign({}, V); Object.assign(V, { jump: 0, ghost: -1, lights: 0, bird: -1, fast: 0, popped: -1, popT: 0 }); decor(c.getContext('2d'), P, id, 18, 52, 0.3); Object.assign(V, v);
     return (thumb.c[id] = c.toDataURL());
   }
   function sheet(im) { // «Сезонные события» on the growth tab
