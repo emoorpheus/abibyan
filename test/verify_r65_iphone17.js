@@ -217,9 +217,9 @@ const SHOTS_DIR = pw.shotsDir();
   });
 
   // 7. Mini-games HUD & overlays stay clear of Dynamic Island on iPhone 17
-  await check('7.1 #ghud clears Dynamic Island (>=64px) and Stack/Roofs/Race/Gym/Balloon UI stays below #ghud', async () => {
+  await check('7.1 #ghud clears Dynamic Island (>=64px) and Stack/Brick/Race/Gym/Balloon UI stays below #ghud', async () => {
     const res = {};
-    for (const gid of ['stack', 'roofs', 'race', 'gym', 'balloon']) {
+    for (const gid of ['stack', 'brick', 'race', 'gym', 'balloon']) {
       await page.evaluate((id) => MINI.start(id, 1), gid);
       await page.waitForTimeout(250);
       const info = await page.evaluate((id) => {
@@ -241,10 +241,9 @@ const SHOTS_DIR = pw.shotsDir();
           const at60 = Array.from(ctx.getImageData(90, 60, 1, 1).data);
           out.at25 = at25.slice(0, 3);
           out.at60 = at60.slice(0, 3);
-        } else if (id === 'roofs') {
-          // banana counter must be below #g-pause (~47), NOT at y=38 behind button!
-          const ban60 = Array.from(ctx.getImageData(15, 60, 1, 1).data);
-          out.ban60 = ban60.slice(0, 3);
+        } else if (id === 'brick') {
+          const wall60 = Array.from(ctx.getImageData(4, 60, 1, 1).data);
+          out.wall60 = wall60.slice(0, 3);
         }
         MINI.home();
         return out;
@@ -271,7 +270,7 @@ const SHOTS_DIR = pw.shotsDir();
   await page.waitForTimeout(450);
   await page.screenshot({ path: path.join(SHOTS_DIR, 'r65_iphone17_grow_sheet.png') });
   await page.evaluate(() => UI.closeSheet());
-  for (const gid of ['stack', 'race', 'roofs']) {
+  for (const gid of ['stack', 'race', 'brick']) {
     await page.evaluate((id) => MINI.start(id, 1), gid);
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(SHOTS_DIR, `r65_iphone17_${gid}.png`) });

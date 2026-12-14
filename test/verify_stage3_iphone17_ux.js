@@ -186,25 +186,22 @@ function startServer() {
       return r;
     });
 
-    await check('4.1 B-16: Roofs District 4 (Набережная) extends river water to ch=391, and Bongo/Gym center vertically on iPhone 17', async () => {
-      // Roofs level 10 -> District 4 (d === 3, Набережная)
-      const roofsCheck = await page.evaluate(() => {
+    await check('4.1 B-16: Brick tall-screen background extends cleanly to ch=391, and Bongo/Gym center vertically on iPhone 17', async () => {
+      const brickCheck = await page.evaluate(() => {
         const { MINI, GAME } = window.__game;
         GAME.S.st.energy = 100;
-        MINI.start('roofs', 10);
-        // Move camera into a gap between buildings to inspect y=355 background pixel
+        MINI.start('brick', 1);
         const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-        // Advance until first roof gap is visible on right side of screen
-        for (let i = 0; i < 95; i++) MINI.update(1 / 60);
+        for (let i = 0; i < 30; i++) MINI.update(1 / 60);
         MINI.render(ctx);
-        let waterPixels = 0;
-        for (let x = 0; x < 180; x += 2) {
+        let nonBlackPixels = 0;
+        for (let x = 16; x < 164; x += 4) {
           const p = ctx.getImageData(x, 355, 1, 1).data;
-          if (p[0] === 74 && p[1] === 90 && p[2] === 150) waterPixels++;
+          if (p[3] > 0 && (p[0] + p[1] + p[2]) > 20) nonBlackPixels++;
         }
-        return { waterPixels };
+        return { nonBlackPixels };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_roofs_river.png') });
+      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_brick.png') });
 
       // Bongo on iPhone 17 (ch = 391): drums lowered to DY = 314, tapping at y = 310 registers hit!
       const bongoCheck = await page.evaluate(() => {
@@ -234,9 +231,9 @@ function startServer() {
       await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_gym.png') });
       await page.evaluate(() => __game.MINI.home());
 
-      assert(roofsCheck.waterPixels > 5, 'Roofs District 4 gap below y=320 must show river water (#4a5a96), got ' + JSON.stringify(roofsCheck));
+      assert(brickCheck.nonBlackPixels > 10, 'Brick background below y=320 must be rendered, got ' + JSON.stringify(brickCheck));
       assert.strictEqual(bongoCheck.reacted, true, 'Tapping lowered Bongo drums at y=310 on iPhone 17 must register');
-      return { roofsCheck, bongoCheck };
+      return { brickCheck, bongoCheck };
     });
 
     await check('5.1 iOS input: askName() focuses #nm synchronously and resists Escape dismissal, while Settings dismisses on Escape', async () => {

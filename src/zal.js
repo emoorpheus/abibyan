@@ -293,10 +293,29 @@ const ZAL = (() => {
     if (hasCon(it, 'switch2')) P.p(SW2[0] + 21, SW2[1] + 11, on && st.con === 'switch2' ? '#5aff7a' : '#2a3a2e');
     if (hasCon(it, 'ps5') && on && st.con === 'ps5') { ctx.globalAlpha = 0.85; P.r(PS5[0] + 3, PS5[1] + 2, 1, 18, '#7cc8ff'); ctx.globalAlpha = 0.25; P.r(PS5[0] + 2, PS5[1] + 1, 3, 20, '#4fa8ff'); ctx.globalAlpha = 1; }
   }
-  function conMenu(P, [x, y, w, h], con, t) { // the console's home screen on the TV: a row of game tiles, the selection hops along
-    const sel = Math.floor(t * 1.2) % 3;
-    if (con === 'ps5') { P.r(x, y, w, h, '#0c1c44'); P.r(x, y + h - 4, w, 4, '#081230'); for (let i = 0; i < 3; i++) { const tx = x + 3 + i * 9, ty = y + 5, on = i === sel; P.r(tx - (on ? 1 : 0), ty - (on ? 1 : 0), 7 + (on ? 2 : 0), 7 + (on ? 2 : 0), on ? '#ffffff' : '#3a5a9a'); P.r(tx, ty, 7, 7, ['#ffd23a', '#e8403a', '#3fdc7a'][i]); } P.r(x + 3, y + h - 7, 12, 1, '#c8d8ff'); }
-    else { P.r(x, y, w, h, '#ececf0'); P.r(x, y, w, 3, '#d4d4dc'); for (let i = 0; i < 3; i++) { const tx = x + 3 + i * 9, ty = y + 5, on = i === sel; if (on) P.r(tx - 1, ty - 1, 9, 9, '#2fc8e8'); P.r(tx, ty, 7, 7, ['#e8403a', '#ffd23a', '#7c5ab8'][i]); } for (let i = 0; i < 4; i++) P.r(x + 4 + i * 6, y + h - 5, 3, 3, '#a8a8b4'); }
+  function conMenu(P, [x, y, w, h], con, t) { // the console's home screen on the TV: game tiles with mini pixel emblems
+    const sel = Math.floor(t * 1.2) % 2;
+    if (con === 'ps5') {
+      P.r(x, y, w, h, '#0c1c44'); P.r(x, y + h - 4, w, 4, '#081230');
+      for (let i = 0; i < 2; i++) {
+        const tx = x + 4 + i * 13, ty = y + 4, on = i === sel;
+        P.r(tx - (on ? 1 : 0), ty - (on ? 1 : 0), 9 + (on ? 2 : 0), 9 + (on ? 2 : 0), on ? '#ffffff' : '#3a5a9a');
+        P.r(tx, ty, 9, 9, i === 0 ? '#1b4a8a' : '#100c2a');
+        if (i === 0) { P.r(tx + 2, ty + 4, 5, 3, '#ffd23a'); P.p(tx + 3, ty + 3, '#8cd8ff'); }
+        else { P.r(tx + 4, ty + 2, 1, 5, '#ffd23a'); P.r(tx + 2, ty + 5, 5, 2, '#e8403a'); }
+      }
+      P.r(x + 4, y + h - 6, 16, 1, '#c8d8ff');
+    } else {
+      P.r(x, y, w, h, '#ececf0'); P.r(x, y, w, 3, '#d4d4dc');
+      for (let i = 0; i < 2; i++) {
+        const tx = x + 4 + i * 13, ty = y + 5, on = i === sel;
+        if (on) P.r(tx - 1, ty - 1, 11, 11, '#2fc8e8');
+        P.r(tx, ty, 9, 9, i === 0 ? '#5aa8e8' : '#1b4024');
+        if (i === 0) { P.r(tx + 2, ty + 2, 5, 3, '#e8403a'); P.r(tx + 3, ty + 5, 3, 2, '#f4e6c8'); }
+        else { P.r(tx + 2, ty + 2, 5, 5, '#2e7d32'); P.p(tx + 4, ty + 4, '#ffd23a'); }
+      }
+      for (let i = 0; i < 4; i++) P.r(x + 4 + i * 6, y + h - 5, 3, 3, '#a8a8b4');
+    }
   }
   // ---------- Round 7 #8: the guitar in a black gig bag on an A-frame stand (IMG_7810), on the floor in front of the drape, by the fireplace ----------
   // grey piping round the edge, a big front pocket with a curved piped top, a zip up the neck, a logo patch on the head. Open: the front

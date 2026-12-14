@@ -164,8 +164,8 @@ out.save(sys.argv[1])
       return res;
     });
 
-    await check('3. All 13 mini-games launch, step at 60Hz & 120Hz, and render #gmsg/#gtip cleanly', async () => {
-      const ids = ['super', 'catch', 'vine', 'balloon', 'gym', 'd_gym', 'race', 'roofs', 'stack', 'bongo', 'd_bongo', 'd_keys', 'd_catch'];
+    await check('3. All 16 mini-games launch, step at 60Hz & 120Hz, and render #gmsg/#gtip cleanly', async () => {
+      const ids = ['super', 'catch', 'vine', 'balloon', 'gym', 'd_gym', 'race', 'brick', 'palmdef', 'maze', 'space', 'stack', 'bongo', 'd_bongo', 'd_keys', 'd_catch'];
       const shots = {};
       for (const id of ids) {
         const launched = await page.evaluate((gid) => {
@@ -182,7 +182,7 @@ out.save(sys.argv[1])
         }, id);
         assert(launched && launched.ok, 'MINI.G must launch for ' + id + ': ' + JSON.stringify(launched));
         await page.waitForTimeout(80);
-        if (id === 'super' || id === 'roofs' || id === 'balloon') {
+        if (id === 'super' || id === 'balloon') {
           const tipCheck = await page.evaluate(() => {
             const el = document.getElementById('gtip');
             if (!el) return null;
@@ -212,7 +212,7 @@ out.save(sys.argv[1])
       }
       if (SAVE_SHOTS) {
         makeContactStrip([shots.super, shots.catch, shots.vine, shots.balloon], 'mg_strip_1.png');
-        makeContactStrip([shots.gym, shots.d_gym, shots.race, shots.roofs], 'mg_strip_2.png');
+        makeContactStrip([shots.gym, shots.d_gym, shots.race, shots.brick], 'mg_strip_2.png');
         makeContactStrip([shots.stack, shots.bongo, shots.d_bongo, shots.d_keys, shots.d_catch], 'mg_strip_3.png');
       }
       return { count: ids.length };

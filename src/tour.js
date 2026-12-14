@@ -4,7 +4,7 @@
 // the place, a prize (100/50/30/15/10 coins), the 1st → a cup (s.tour.wins, the «Чемпион недели» achievement) and an album photo.
 // s.tour = { wk ('YYYY-MM-DD' of the Monday), gid, ref (his record then), fin {fid: total}, me, wins, res (results still to show) }.
 const TOUR = (() => {
-  const POOL = ['catch', 'roofs', 'stack', 'bongo', 'vine', 'balloon', 'gym', 'super', 'race'];
+  const POOL = ['catch', 'brick', 'palmdef', 'stack', 'bongo', 'vine', 'balloon', 'gym', 'super', 'maze', 'race', 'space'];
   const PRIZE = [100, 50, 30, 15, 10], SPEC = { pusya: 'catch', monty: 'bongo', mosq: 'gym', zhuk: 'stack' };
   const ACC = { pusya: 'Пусю', monty: 'Монти', mosq: 'Москита', zhuk: 'Жучка' }, D0 = new Date(2020, 0, 6); // a Monday
   const S = () => GAME.S, pad = (n) => String(n).padStart(2, '0');
@@ -27,8 +27,8 @@ const TOUR = (() => {
   // the week changed → settle the old one (only if he played it) and start the new one
   function roll() {
     const s = S(), m = monday(new Date()), wk = key(m), t = s.tour;
-    if (t && t.wk === wk && t.gid) return t;
-    if (t && t.wk !== wk && t.gid && t.me > 0) { const rows = rank(t, t.fin), me = rows.find((r) => r.id === 'me'); t.res = { wk: t.wk, gid: t.gid, place: me.place, prize: PRIZE[me.place - 1], score: t.me, rows }; }
+    if (t && t.wk === wk && t.gid && DATA.GAMES.some((g) => g.id === t.gid)) return t;
+    if (t && t.wk !== wk && t.gid && t.me > 0 && DATA.GAMES.some((g) => g.id === t.gid)) { const rows = rank(t, t.fin), me = rows.find((r) => r.id === 'me'); t.res = { wk: t.wk, gid: t.gid, place: me.place, prize: PRIZE[me.place - 1], score: t.me, rows }; }
     const n = make(m, t) || { wk, gid: null, ref: 0, fin: {}, me: 0, wins: (t && t.wins) || 0, res: (t && t.res) || null }; // no games yet (no phone) → an empty week
     if (!t || t.wk !== wk || n.gid) { s.tour = n; GAME.save(true); }
     return n.gid ? n : null;

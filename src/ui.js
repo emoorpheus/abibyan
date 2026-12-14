@@ -388,7 +388,7 @@ const UI = (() => {
       const s = S(), body = $('#sh-body'), open = GAME.gamesOpen(), list = DATA.GAMES.filter((g) => where(g) === t);
       const why = !s.phone ? 'Сначала купи телефон' : 'Сначала пройди обучение';
       body.innerHTML = `<div class="list">${list.map((g) => { const al = !GAME.ageOK(g), dv = GAME.devOK(g.id), far = t !== 'phone' && gamesDev !== t;
-        const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
+        const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : (t === 'tv' ? DATA.DEV_NAME[g.dev] + ' · ' : '') + 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
         const btn = !dv || !open ? `<button class="btn sm" disabled>${im(I('lock'))}</button>` : al ? `<button class="btn sm" disabled>${im(I('sprout'))}</button>` : far ? (t === 'tv' ? '<button class="btn sm" data-totv="1">К ТВ</button>' : '<button class="btn sm" data-topc="1">К ПК</button>') : '<button class="btn g sm" data-play="1">Играть</button>';
         return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-g="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`; }).join('')}</div>
         <div class="bt"><button class="btn sm" id="g-shop">${im(I('shop'))}Магазин техники</button></div>
@@ -398,8 +398,33 @@ const UI = (() => {
         if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
         if (!GAME.gamesOpen()) { AUDIO.play('nope'); toast(why, I('phone')); return; }
         if (!GAME.ageOK(g)) { AUDIO.play('nope'); ageToast(g, 'Игра «' + g.name + '»'); return; }
-        click(); closeSheet(); if (t === 'pc' && gamesDev !== 'pc') { HOME.toPc(); return; } if (t === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev); return; } MINI.intro(gid); });
+        click(); closeSheet(); if (t === 'pc' && gamesDev !== 'pc') { HOME.toPc(gid); return; } if (t === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev, gid); return; } MINI.intro(gid); });
     });
+  }
+  function openConsolePicker(con) {
+    const cName = DATA.DEV_NAME[con] || 'Приставка';
+    const list = DATA.GAMES.filter((g) => g.dev === con);
+    if (!list.length) { openGames('tv'); return; }
+    const s = S(), open = GAME.gamesOpen();
+    const why = !s.phone ? 'Сначала купи телефон' : 'Сначала пройди обучение';
+    const w = modal(`<h2>${im(I(con === 'ps5' ? 'ps5' : 'switch2'), 'px ic')} ${esc(cName)}</h2>
+      <div class="list">${list.map((g) => {
+        const al = !GAME.ageOK(g), dv = GAME.devOK(g.id);
+        const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
+        const btn = !dv || !open || al ? `<button class="btn sm" disabled>${im(I(al ? 'sprout' : 'lock'))}</button>` : `<button class="btn g sm" data-g="${g.id}">Играть</button>`;
+        return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-row="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`;
+      }).join('')}</div>
+      <div class="bt"><button class="btn sm" id="cp-all">${im(I('game'))}Все игры</button><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
+    w.querySelectorAll('[data-row]').forEach((row) => row.onclick = () => {
+      const gid = row.dataset.row, g = DATA.GAMES.find((x) => x.id === gid);
+      if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I('game')); return; }
+      if (!open) { AUDIO.play('nope'); toast(why, I('phone')); return; }
+      if (!GAME.ageOK(g)) { AUDIO.play('nope'); ageToast(g, 'Игра «' + g.name + '»'); return; }
+      click(); closeModal(w); MINI.intro(gid);
+    });
+    const allBtn = w.querySelector('#cp-all');
+    if (allBtn) allBtn.onclick = () => { click(); closeModal(w); openGames('tv'); };
+    return w;
   }
   // Round 18: the «Турнир» tab — the game of the week, the table with the friends, «Играть» takes him to that game (or its device)
   function tourTab() {
@@ -407,7 +432,7 @@ const UI = (() => {
     b.onclick = () => { const c = TOUR.cur(), g = c && DATA.GAMES.find((x) => x.id === c.gid); if (!g) return;
       if (!GAME.canPlay(g.id)) { AUDIO.play('nope'); toast(!GAME.devOK(g.id) ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : 'Сначала пройди обучение', I('trophy')); return; }
       const w = g.dev === 'phone' ? 'phone' : DATA.CONSOLES.includes(g.dev) ? 'tv' : 'pc'; click(); closeSheet();
-      if (w === 'pc' && gamesDev !== 'pc') { HOME.toPc(); return; } if (w === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev); return; } MINI.intro(g.id); };
+      if (w === 'pc' && gamesDev !== 'pc') { HOME.toPc(g.id); return; } if (w === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev, g.id); return; } MINI.intro(g.id); };
   }
   // ---- growth, daily tasks & events calendar ----
   let calYM = null;
@@ -543,7 +568,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 114 · Мини-игры 2.0, гладкая стена Зала и финальная зачистка анимаций</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 115 · Новые мини-игры, щедрые награды и полировка</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -765,5 +790,5 @@ const UI = (() => {
     }
   }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

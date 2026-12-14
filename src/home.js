@@ -1493,7 +1493,7 @@ const HOME = (() => {
   let chairDx = 0, chairMv = false; const CHAIR_DX = 9; // the kitchen chair by the fridge: pulled aside while he squeezes past the table
   const TRIPS = {
     fridge: { path: [[104, 240], [150, 236]], dur: 1.05, wait: true, lead: 0.25, open: () => UI.openShop('food') },
-    pc: { path: [[150, GY]], sit: true, dur: 0.85, wait: true, lead: 0.4, open: () => UI.openGames('pc') },
+    pc: { path: [[150, GY]], sit: true, dur: 0.85, wait: true, lead: 0.4, open: (tr) => { if (tr && tr.gid) MINI.intro(tr.gid); else UI.openGames('pc'); } },
     wardrobe: { path: [[44, 242], [27, 238]], dur: 1.15, wait: false, lead: 0, open: () => UI.openWardrobe() },
     // Round 5 D: the stove — he stands left of the pan (so it stays in sight) and waits there while GAGS cooks the pancakes
     stove: { path: [[78, 246]], dur: 0.25, wait: true, lead: 0.2, hold: () => GAGS.cooking(), open: () => GAGS.cookGo() },
@@ -1502,7 +1502,7 @@ const HOME = (() => {
     // Round 7 #8: the guitar — he stands left of the bag, unzips it, takes the guitar out, strums (badly), puts it back and zips it up
     guitar: { path: [[88, 250]], dur: 8.5, wait: false, lead: 0, open: () => {} },
     // Round 7 #6: a console — he sits down on the floor in front of the TV (back to us) with the controller, the TV shows the console's menu
-    console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: () => UI.openGames('tv') },
+    console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: (tr) => { if (tr && tr.gid) MINI.intro(tr.gid); else if (tr && tr.con) UI.openConsolePicker(tr.con); else UI.openGames('tv'); } },
     // Round 8 #12: the robot vacuum — he walks over, hops on and rides it round the hall (GAGS drives it), hops off at the dock and comes back
     vac: { path: [[112, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
     // Round 10 #5: the radiator knob on the floor — he picks it up, reaches up to the radiator and screws it back on
@@ -1657,8 +1657,9 @@ const HOME = (() => {
   const conOf = (con) => { const ok = (k) => GAME.placed(k) && GAME.hasUp('tv'); return con && ok(con) ? con : DATA.CONSOLES.find(ok) || null; };
   function conOn(tr) { tvOn = true; AUDIO.play(tr.con === 'ps5' ? 'bootPs' : 'bootSw'); if (!GAME.ageDef().babble && Math.random() < 0.5) later(0.5, () => { if (!mk.talk) say(pick(DATA.LINES.console), 'happy'); }); }
   const tvGame = () => (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait') ? 'menu' : null);
-  function toTv(con) { // «К ТВ» in the phone's console tab: he runs to the zal and sits down at the TV
+  function toTv(con, gid) { // «К ТВ» in the phone's console tab: he runs to the zal and sits down at the TV
     if (!conOf(con)) return; phoneT = -1; say(pick(DATA.LINES.toTv), 'happy'); goTo('zal', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'zal').name); tripStart('console', con);
+    if (trip && gid) trip.gid = gid;
   }
   function drawPad(c, sp) { // the controller in his paws, seen from behind: a white DualSense / the red and blue Joy-Con grips peek out by his paws
     const hl = sp.handL, hr = sp.handR; if (!hl || !hr) return; const s = sp.s / 1.2, y = Math.round(mk.y + mk.jy + (hl.y + hr.y) / 2), xl = Math.round(mk.x + hl.x), xr = Math.round(mk.x + hr.x), w = Math.max(3, Math.round(4 * s));
@@ -1666,9 +1667,10 @@ const HOME = (() => {
     else { P.r(xl + 1, y - 3, w, 5, '#e8403a'); P.p(xl + 1, y - 3, '#ff7a6a'); P.r(xr - w, y - 3, w, 5, '#2f8ff0'); P.p(xr - 1, y - 3, '#8cc8ff'); }
   }
   function noPc() { AUDIO.play('nope'); say(pick(DATA.LINES.noPc), 'sad'); UI.openShop('tech'); }
-  function toPc() { // «К ПК» in the phone's computer tab: he runs to the balcony and sits down at the computer
+  function toPc(gid) { // «К ПК» in the phone's computer tab: he runs to the balcony and sits down at the computer
     if (!GAME.hasUp('pc')) { noPc(); return; }
     phoneT = -1; say(pick(DATA.LINES.toPc), 'happy'); goTo('balcony', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'balcony').name); tripStart('pc');
+    if (trip && gid) trip.gid = gid;
   }
   function drawPhone(c, sp) { // the back of a black phone in his hands, the screen glow on his face
     const hl = sp.handL, hr = sp.handR; const x = Math.round(mk.x + (hl && hr ? (hl.x + hr.x) / 2 : 0)), y = Math.round(mk.y + mk.jy + (hr ? hr.y : -40));
@@ -1805,7 +1807,7 @@ const HOME = (() => {
   }
   function tripOpen() { const tr = trip; if (!tr || tr.opened) return; tr.opened = true;
     if (tr.auto) { tr.food = tr.auto.pick(); if (tr.food) fx.spawn('img', mk.x, headTop() + 30, { img: ART.food(tr.food), vx: 0, vy: -40, g: 0, life: 0.6 }); else AUDIO.play('nope'); return; } // Round 14: by himself — no shop sheet
-    if (!UI.sheetOpen && !UI.hasModal() && APP.scene === 'home') tr.D.open(); }
+    if (!UI.sheetOpen && !UI.hasModal() && APP.scene === 'home') tr.D.open(tr); }
   function seatY() { const sp = ROOMS.spots('balcony', S().home.items) || {}; return (sp.seat ? sp.seat[1] : 231) + (18.5 - 5.2 * GAME.fat()) * GAME.ageDef().s; }
   function walkTick(tr, dt) { // follow the path with acceleration, deceleration & footplant squash
     const ag = GAME.ageDef(), v = (62 + 30 * ag.s) * (1 - 0.2 * GAME.fat()) * (dashing ? 1.55 : sneaking ? 0.55 : 1);

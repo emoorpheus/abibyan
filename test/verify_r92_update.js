@@ -218,9 +218,9 @@ function startServer() {
         return { sup, rac, supL1, racL1 };
       });
       assert.strictEqual(r.sup, 1.35);
-      assert.strictEqual(r.rac, 2.6);
+      assert.strictEqual(r.rac, 3.6);
       assert.strictEqual(r.supL1, 2, 'Switch 2 level 1 should award 2 coins');
-      assert.strictEqual(r.racL1, 3, 'PS5 Pro level 1 should award 3 coins');
+      assert.strictEqual(r.racL1, 4, 'PS5 Pro level 1 should award 4 coins');
       return r;
     });
 

@@ -403,7 +403,11 @@ const BALCONY = (() => {
     const curSlots = treeSlotsPos(stg);
     const maxN = typeof GAME !== 'undefined' && GAME.treeMax ? GAME.treeMax() : 5;
     for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); if (ph !== 'night') R.sparkle(P, x - 7 + sw, y + 11, t, k * 0.6, '#fff6a8', 2.6); }
-    if (lvl) { pcScreen(ctx, P, lvl, t); const [px, py, pw, ph0] = PCS[lvl].scr; R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 1.25, ph0 * 1.2, '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.22 : 0.08); }
+    if (lvl) {
+      pcScreen(ctx, P, lvl, t);
+      const [px, py, pw, ph0] = PCS[lvl].scr;
+      R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
+    }
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
     if (it.telescope) {
       if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');

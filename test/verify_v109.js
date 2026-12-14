@@ -457,13 +457,13 @@ out.save(sys.argv[1])
       await page.evaluate(() => {
         const { MINI, APP } = window.__game;
         MINI.home();
-        MINI.start('roofs', 1);
+        MINI.start('brick', 1);
         APP.advance(120);
       });
       const rfFrames = [];
       for (let i = 0; i < 4; i++) {
         await page.evaluate((idx) => {
-          if (idx === 1) { __game.MINI.down(); __game.APP.advance(80); __game.MINI.down(); }
+          if (idx === 1) { __game.MINI.down(90, 200); __game.APP.advance(80); __game.MINI.up(90, 200); }
           __game.APP.advance(140);
         }, i);
         if (SAVE_SHOTS) {
