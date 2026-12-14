@@ -664,9 +664,10 @@ const GAGS = (() => {
       const b = V.bandaid, u = Math.min(1, b.t / b.dur), eu = 1 - Math.pow(1 - u, 2), mk = HOME.mk, sp = mk.sp, s = ag();
       const tx = Math.round(mk.x - 10 * s), ty = Math.round(mk.y + mk.jy + sp.head.y - 2 * s);
       const bx = Math.round(b.x0 + (tx - b.x0) * eu), by = Math.round(b.y0 + (ty - b.y0) * eu - Math.sin(u * Math.PI) * 26);
-      c.save(); c.translate(bx, by); c.rotate(u * Math.PI * 3);
-      P.r(-3, -1, 6, 2, '#f0c8a0'); P.p(0, 0, '#d8a07a');
-      c.restore();
+      const fr = Math.floor(u * 12) & 3;
+      if (fr === 0) { P.r(bx - 3, by - 1, 6, 2, '#f0c8a0'); P.p(bx, by, '#d8a07a'); }
+      else if (fr === 2) { P.r(bx - 1, by - 3, 2, 6, '#f0c8a0'); P.p(bx, by, '#d8a07a'); }
+      else { const sd = fr === 1 ? 1 : -1; for (let i = -2; i <= 2; i++) { P.p(bx + i, by + sd * i, '#f0c8a0'); P.p(bx + i + 1, by + sd * i, '#e8b890'); } P.p(bx, by, '#d8a07a'); }
     }
   }
   function drawPlaster(c, P) { if (plaster <= 0 || HOME.room === undefined) return; const mk = HOME.mk, sp = mk.sp; if (!sp || S().sleeping) return; const s = ag(), x = Math.round(mk.x - 10 * s), y = Math.round(mk.y + mk.jy + sp.head.y - 2 * s); c.globalAlpha = Math.min(1, plaster / 0.5); for (let i = -3; i <= 3; i++) { P.p(x + i, y + i, '#f0c8a0'); P.p(x + i + 1, y + i, '#e8b890'); P.p(x + i, y - i, '#f0c8a0'); P.p(x + i + 1, y - i, '#e8b890'); } P.p(x, y, '#d8a07a'); c.globalAlpha = 1; }
@@ -747,30 +748,33 @@ const GAGS = (() => {
     if (HOME.room !== 'hall' || !vMode || vMode === 'none' || layer !== 'mid') return;
     const o = V.vac;
     const bob = o.on ? Math.round(Math.sin(o.t * 18) * 0.7) : 0;
-    vacBody(P, Math.round(o.x), Math.round(o.y) + bob, o.on, o.on ? (Math.sin(o.t * 9) > 0 ? 1 : 0) : 0, vMode === 'mijia');
+    const f4 = o.on ? (Math.floor(o.t * 14) & 3) : 0;
+    vacBody(P, Math.round(o.x), Math.round(o.y) + bob, o.on, f4, vMode === 'mijia');
   }
-  function vacBody(P, x, y, on, f, isMijia) {
+  function vacBody(P, x, y, on, f4, isMijia) {
+    const f = (f4 & 1), brX = [-2, 0, 2, 0][f4], brY = [3, 4, 3, 2][f4];
+    const ledC = on ? ['#28b8e0', '#4ee8ff', '#9af4ff', '#4ee8ff'][f4] : '#4ee8ff';
     if (isMijia) {
       // Low-profile matte charcoal/slate Xiaomi Mijia Pro robot without tall turret, with glowing cyan arc LED & brass front contacts
       P.shadow(x, y + 3, 16, 3, 0.34);
       P.ell(x, y, 14, 4.6, '#14161b'); P.ell(x, y - 2, 14, 4.2, '#252830'); P.ell(x, y - 3, 13, 3.8, '#323640');
       P.ell(x - 1, y - 3.5, 9, 2.2, '#414652'); P.r(x - 13, y - 1, 26, 1, '#4c525f'); P.r(x - 10, y + 1, 20, 1, '#1c1e24');
-      P.r(x - 2, y - 5, 5, 1, on ? (f ? '#6cf0ff' : '#28b8e0') : '#4ee8ff'); // cyan ring LED bar
-      P.p(x + 4, y - 4, on ? '#4ee8ff' : '#2aa8cc');
+      P.r(x - 2, y - 5, 5, 1, ledC); // 4-phase pulsing cyan ring LED bar
+      P.p(x + 4, y - 4, on ? ledC : '#2aa8cc');
       P.p(x - 2, y + 1, '#d4b46a'); P.p(x + 1, y + 1, '#d4b46a'); // brass charging contacts
       if (on) {
-        for (const sx of [-12, 12]) { P.p(x + sx + (f ? 1 : -1), y + 3, '#d8dde4'); P.p(x + sx, y + 4 - f, '#9aa4b2'); }
-        if (f) for (let i = 0; i < 2; i++) P.p(x + Math.round(rnd(-15, 15)), y + 4, '#c8bca8');
+        for (const sx of [-12, 12]) { P.p(x + sx + (sx < 0 ? brX : -brX), y + brY, '#d8dde4'); P.p(x + sx, y + 4 - f, '#9aa4b2'); }
+        if (f4 === 1 || f4 === 3) { P.p(x - 13 + f4, y + 4, '#c8bca8'); P.p(x + 11 - f4, y + 4, '#c8bca8'); }
       }
       return;
     }
     P.shadow(x, y + 3, 16, 3, 0.32); P.ell(x, y, 14, 5, '#141518'); P.ell(x, y - 2, 14, 4.6, '#2a2c31'); P.ell(x, y - 3, 13, 4.2, '#383b42');
     P.ell(x - 3, y - 4, 7, 1.8, '#4a4e57'); P.r(x - 13, y - 1, 26, 1, '#55585f'); P.r(x - 11, y + 1, 22, 1, '#202125');
     P.r(x - 3, y - 8, 7, 3, '#1f2025'); P.r(x - 2, y - 8, 5, 1, '#5d6068'); P.p(x + 3, y - 7, '#2c2e33'); // the lidar turret
-    P.p(x + 8, y - 4, on ? (f ? '#5ad8ff' : '#2a7aa8') : '#5aff7a'); P.p(x + 9, y - 4, on ? '#1f5a7a' : '#2fa84a');
-    if (on) { // the side brushes spin, crumbs fly
-      for (const sx of [-12, 12]) { P.p(x + sx + (f ? 1 : -1), y + 3, '#c8c8c8'); P.p(x + sx, y + 4 - f, '#a8a8a8'); }
-      if (f) for (let i = 0; i < 2; i++) P.p(x + Math.round(rnd(-15, 15)), y + 4, '#c8bca8');
+    P.p(x + 8, y - 4, on ? ledC : '#5aff7a'); P.p(x + 9, y - 4, on ? '#1f5a7a' : '#2fa84a');
+    if (on) { // 4-phase spinning side brushes + crumbs
+      for (const sx of [-12, 12]) { P.p(x + sx + (sx < 0 ? brX : -brX), y + brY, '#c8c8c8'); P.p(x + sx, y + 4 - f, '#a8a8a8'); }
+      if (f4 === 1 || f4 === 3) { P.p(x - 13 + f4, y + 4, '#c8bca8'); P.p(x + 11 - f4, y + 4, '#c8bca8'); }
     }
   }
   function figTap(tier, x) { // the nearest toy hops and gets its own line

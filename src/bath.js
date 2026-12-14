@@ -382,7 +382,7 @@ const BATH = (() => {
       ctx.globalAlpha = 1;
     }
     if (g.rail > 0) railHeat(ctx, P, g.rail, t);
-    { // hinged wooden toilet lid (closed by default; lifts smoothly during toilet trip)
+    { // hinged wooden toilet lid: 4 crisp integer-pixel steps (closed, 30 deg, 60 deg, upright open — zero ctx.rotate)
       const wl = Math.max(0, Math.min(1, (st && st.wcLid) || 0));
       if (wl <= 0.04) {
         P.r(WC[0] + 1, WC[1] + 6, 37, 5, '#64381c'); P.r(WC[0] + 2, WC[1] + 6, 35, 3, '#86502c');
@@ -390,11 +390,20 @@ const BATH = (() => {
         P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff'); P.p(WC[0] + 7, WC[1] + 9, '#9aa2ae');
       } else {
         P.r(WC[0] + 6, WC[1] + 10, 30, 2, '#ffffff'); P.r(WC[0] + 7, WC[1] + 11, 28, 1, '#d8e0e8');
-        ctx.save(); ctx.imageSmoothingEnabled = false;
-        ctx.translate(WC[0] + 6, WC[1] + 9);
-        ctx.rotate(-wl * 1.38);
-        P.r(-2, -3, 34, 5, '#64381c'); P.r(-1, -3, 32, 3, '#86502c'); P.r(1, -2, 28, 1, '#a86e42');
-        ctx.restore();
+        const hx = WC[0] + 6, hy = WC[1] + 9;
+        if (wl < 0.42) {
+          for (let i = 0; i < 28; i++) {
+            const yy = hy - Math.round(i * 0.52);
+            P.r(hx + i, yy - 3, 2, 4, '#64381c'); P.r(hx + i, yy - 3, 2, 2, '#86502c'); P.p(hx + i, yy - 2, '#a86e42');
+          }
+        } else if (wl < 0.78) {
+          for (let i = 0; i < 24; i++) {
+            const xx = hx + Math.round(i * 0.46), yy = hy - i;
+            P.r(xx - 1, yy - 2, 4, 3, '#64381c'); P.r(xx, yy - 2, 2, 2, '#86502c'); P.p(xx, yy - 1, '#a86e42');
+          }
+        } else {
+          P.r(hx - 2, hy - 31, 5, 32, '#64381c'); P.r(hx - 1, hy - 30, 3, 30, '#86502c'); P.vl(hx, hy - 28, 26, '#a86e42');
+        }
         P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff');
       }
     }
@@ -405,7 +414,7 @@ const BATH = (() => {
         else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + pxOff, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
       }
     } // multi-beat cat rug eyes: open -> glance -> blink -> close
-    if (blOn && Math.sin(t * 1.9) > 0.90) P.p(CAB[0] + 14, CAB[1] + 153, '#fff8c8');
+    if (blOn) R.sparkle(P, CAB[0] + 14, CAB[1] + 153, t, 0.4, '#fff8c8', 2.8);
   }
   function litSconce(ctx, P, x, y, rList, alpha) {
     P.r(x + 1, y + 2, 6, 11, '#f4e3b8');

@@ -518,11 +518,11 @@ const HALL = (() => {
             P.p(dx, dy, '#9fd8ff');
           }
           ctx.globalAlpha = 1;
-        } else if (Math.sin((t || 0) * 4.2) > 0.05) {
-          P.p(rx0 + 10, ry0 + 9, '#ffffff');
-          P.p(rx0 + 27, ry0 + 12, '#fff6a8');
-          P.p(rx0 + 42, ry0 + 15, '#ffffff');
-          P.p(rx0 + 56, ry0 + 9, '#fff6a8');
+        } else {
+          R.sparkle(P, rx0 + 10, ry0 + 9, t || 0, 0.0, '#ffffff', 2.4);
+          R.sparkle(P, rx0 + 27, ry0 + 12, t || 0, 0.7, '#fff6a8', 2.4);
+          R.sparkle(P, rx0 + 42, ry0 + 15, t || 0, 1.3, '#ffffff', 2.4);
+          R.sparkle(P, rx0 + 56, ry0 + 9, t || 0, 1.9, '#fff6a8', 2.4);
         }
       }
       return;
@@ -532,7 +532,22 @@ const HALL = (() => {
       ctx.globalAlpha = 0.16; P.r(RACK[0] + RACK[2] - 2, RACK[1] + 2, 4, RACK[3] - 2, '#2a1620'); ctx.globalAlpha = 1;
       R.sprAt(ctx, spr('rack'), RACK[0], RACK[1]);
     }
-    else { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(RACK[0] + RACK[2], RACK[1] + RACK[3]); ctx.scale(1, 1 - 0.55 * f * f); ctx.rotate(a); ctx.drawImage(spr('rack'), -RACK[2], -RACK[3]); ctx.restore(); }
+    else if (f < 0.12) {
+      const lean = Math.round((a || 0) * 14);
+      R.sprAt(ctx, spr('rack'), RACK[0] + lean, RACK[1]);
+    } else {
+      const rx = RACK[0] + RACK[2], ry = RACK[1] + RACK[3];
+      if (f < 0.45) {
+        for (let k = 0; k < 22; k++) { P.r(rx - 22 + k, ry - 48 + Math.round(k * 1.1), 2, 3, '#c8ccd4'); }
+        P.line(rx - 14, ry - 44, rx - 4, ry - 6, '#e2e6ee');
+      } else if (f < 0.80) {
+        for (let k = 0; k < 36; k++) { P.r(rx - 36 + k, ry - 20 + Math.round(k * 0.42), 2, 2, '#b6bcc6'); }
+        P.line(rx - 30, ry - 18, rx - 6, ry - 4, '#e2e6ee');
+      } else {
+        P.r(rx - 54, ry - 4, 52, 4, '#8c94a0'); P.hl(rx - 54, ry - 4, 52, '#e2e6ee');
+        for (let i = 0; i < 6; i++) P.vl(rx - 48 + i * 8, ry - 3, 2, '#5a606c');
+      }
+    }
     if (!ln || f > 0.35) return;
     if (ln.st === 'wet') {
       const bob = Math.round(Math.sin((t || 0) * 4.5) * 2);
@@ -598,9 +613,8 @@ const HALL = (() => {
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
-    if ((scOn || plOn) && H.items.hall_painting && Math.sin(t * 1.35 + 0.7) > 0.92) {
-      const sh = Math.floor((t * 8) % 10);
-      ctx.globalAlpha = 0.24; P.p(PAINTING[0] + 4 + sh, PAINTING[1] + 4 + sh, '#ffffff'); ctx.globalAlpha = 1;
+    if ((scOn || plOn) && H.items.hall_painting) {
+      R.sparkle(P, PAINTING[0] + 10, PAINTING[1] + 10, t, 0.9, '#fff8d8', 3.0);
     }
     if (!g.vac || !g.vac.on) {
       const pulse = Math.sin(t * 2.4) > 0 ? '#6ad8ff' : '#3a90c0';

@@ -403,14 +403,6 @@ const ZAL = (() => {
   }
   function wall(P) {
     const y0 = CEIL + 10; P.r(0, y0, PANEL, FLOOR - y0, '#ecd5b6');
-    for (let x = 0; x < PANEL; x++) {
-      const s = x % 8;
-      if (s === 0 || s === 1) P.r(x, y0, 1, FLOOR - y0, '#eed8ba');
-      else if (s === 4 || s === 5) P.r(x, y0, 1, FLOOR - y0, '#e6cca8');
-    }
-    for (let y = y0 + 5; y < FLOOR - 9; y += 12) for (let x = 3 + ((y >> 2) % 2) * 4; x < PANEL - 2; x += 8) {
-      P.p(x, y, '#f2dec2'); P.p(x, y + 2, '#e2c59f');
-    }
     for (let j = 0; j < 5; j++) { P.ctx.globalAlpha = 0.14 * (1 - j / 5); P.r(0, y0 + j, PANEL, 1, '#3a2030'); }
     P.ctx.globalAlpha = 1;
     P.r(0, FLOOR - 7, PANEL, 7, WAL); P.r(0, FLOOR - 7, PANEL, 1, WAL_L); P.r(0, FLOOR - 2, PANEL, 2, '#3a2013');
@@ -680,10 +672,10 @@ const ZAL = (() => {
     if (it.commode_cand && g.commodeCand) {
       const [cx, cy] = commodePos(lvl).cand;
       for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
-        const fl = Math.sin(t * 12 + i * 1.9) > 0.15 ? 1 : 0;
-        P.p(cx + ox, cy + oy, '#ff9a2a');
-        P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
-        if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
+        const f4 = Math.floor(t * 9 + i * 1.7) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = (f4 === 0 || f4 === 2);
+        P.p(cx + ox, cy + oy, '#ff8e2a');
+        P.p(cx + ox + (f4 === 1 ? 1 : 0), cy + oy - 1, tall ? '#fff6c8' : '#ffd27a');
+        if (tall) P.p(cx + ox + lean, cy + oy - 2, f4 === 0 ? '#fff6c8' : '#ffb43a');
       }
       R.pool(ctx, cx + 6, cy + 1, 15, 12, '#ffcf6a', 0.18 + Math.sin(t * 8) * 0.025);
     }
@@ -699,19 +691,17 @@ const ZAL = (() => {
       const kx = Math.round(cp.clock[0] + 5 + Math.sin(t * 1.9) * 2.5), ky = Math.round(cp.clock[1] + 11 + Math.cos(t * 3.8) * 0.8);
       P.p(kx, ky, '#ff7a3a'); P.p(kx + (Math.cos(t * 1.9) > 0 ? -1 : 1), ky, '#ffd2a0');
     }
-    if (it.commode_jewel && Math.sin(t * 1.45 + 0.8) > 0.72) {
-      const [jx, jy] = commodePos(lvl).jewel, spk = Math.round(1 + Math.sin(t * 6));
-      ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4);
-      P.p(jx + 7 + spk, jy + 12, '#ffffff');
-      ctx.globalAlpha = 1;
+    if (it.commode_jewel) {
+      const [jx, jy] = commodePos(lvl).jewel;
+      R.sparkle(P, jx + 8, jy + 12, t, 0.8, '#fff8d8', 2.8);
     }
     if (it.commode_fan) {
       const [fx, fy] = commodePos(lvl).fan;
       if (g.commodeFan > 0) {
         const fw = Math.round(Math.sin(t * 18) * 1.5);
         ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
-      } else if (Math.sin(t * 2.3) > 0.78) {
-        P.p(fx + 3 + Math.round(2.5 + Math.sin(t * 5) * 2.5), fy + 4, '#fff8e8');
+      } else {
+        R.sparkle(P, fx + 5, fy + 4, t, 1.5, '#fff8e8', 3.0);
       }
     }
     if (it.dreamcatcher) {

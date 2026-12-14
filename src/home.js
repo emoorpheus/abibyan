@@ -153,9 +153,22 @@ const HOME = (() => {
   const ACTS = {
     wave: { dur: 1.6, pose: (k, p) => { if (k < 0.14) { p.pose = 'idle'; p.hy = 1; p.armR = [20, -24]; return; } p.pose = 'wave'; const w = Math.sin((k - 0.14) * Math.PI * 7); p.armR = [Math.round(24 + w * 3), Math.round(-83 + w * 4)]; p.ear = 1; p.eyes.mode = 'happy'; p.eyes.brow = 'up'; p.mouth = 'smile'; } },
     scratch: { dur: 1.6, pose: (k, p) => { p.pose = 'scratch'; const ph = k * Math.PI * 8; p.armR = [Math.round(10 + Math.cos(ph) * 2), Math.round(-83 + Math.sin(ph) * 2), 1]; p.ear = 2; p.hy = 1; p.eyes.look = [-1, -1]; p.mouth = 'flat'; } },
-    think: { dur: 1.9, pose: (k, p) => { p.pose = 'think'; p.eyes.look = [1, -1]; p.eyes.brow = 'brow'; p.hy = k > 0.5 && k < 0.72 ? 1 : 0; p.mouth = 'flat'; } },
+    think: { dur: 1.9, pose: (k, p) => {
+      if (k < 0.14) { p.hy = 1; p.ear = -1; p.eyes.look = [0, 0]; return; }
+      if (k < 0.78) {
+        p.pose = 'think'; p.eyes.look = [1, -1]; p.eyes.brow = 'brow'; p.mouth = 'flat';
+        const tap = Math.sin(k * Math.PI * 6); p.armR = [Math.round(12 + tap), Math.round(-56 + Math.abs(tap) * 2), 1];
+        p.ear = tap > 0.4 ? 1 : 0; p.hy = k > 0.48 && k < 0.68 ? 1 : 0;
+      } else { p.pose = 'idle'; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.hy = -1; p.ear = 1; }
+    } },
     shrug: { dur: 1.2, pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.88 ? 'shrug' : 'idle'; p.hy = k < 0.88 ? -1 : 0; p.eyes.brow = 'up'; p.mouth = 'flat'; } },
-    look: { dur: 2.4, pose: (k, p) => { p.eyes.look = k < 0.35 ? [-1, 0] : k < 0.7 ? [1, 0] : [0, 0]; p.hx = k < 0.35 ? -1 : k < 0.7 ? 1 : 0; p.ear = k < 0.35 ? 2 : k < 0.7 ? -2 : 0; } },
+    look: { dur: 2.4, pose: (k, p) => {
+      if (k < 0.1) { p.hy = 1; return; }
+      if (k < 0.38) { p.eyes.look = [-1, 0]; p.hx = -1; p.ear = 2; }
+      else if (k < 0.48) { p.eyes.mode = 'half'; p.hx = 0; p.ear = 0; }
+      else if (k < 0.78) { p.eyes.look = [1, 0]; p.hx = 1; p.ear = -2; }
+      else { p.eyes.look = [0, 0]; p.hx = 0; p.ear = 1; p.mouth = 'smile'; }
+    } },
     yawn: { dur: 1.9, start: () => AUDIO.play('yawn'), pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.86 ? 'up' : 'idle'; p.hy = k < 0.86 ? -1 : 1; p.mouth = 'open'; p.open = q3(Math.sin(Math.max(0, (k - 0.1) / 0.8) * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
     belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 6, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-9 + cx), Math.round(-28 + cy), 1]; p.armR = [Math.round(9 - cx), Math.round(-28 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
     rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 5, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-8 + cx), Math.round(-29 + cy), 1]; p.armR = [Math.round(8 - cx), Math.round(-29 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
@@ -169,8 +182,23 @@ const HOME = (() => {
         if (mk.jy < -1) a.air = true; else if (a.air) { a.air = false; for (let i = 0; i < 3; i++) fx.spawn('puff', Math.max(R[0] + 6, Math.min(R[0] + R[2] - 6, mk.x + rnd(-10, 10))), Math.min(R[1] + R[3] - 6, mk.y + rnd(-3, 3)), { vx: rnd(-18, 18), vy: rnd(-14, -4), life: 0.6, r0: 1, r1: 3, c: pal[4 + (i % 3)] }); }
       },
       end: () => AUDIO.play('tada'),
-      pose: (k, p, a) => { if (a.t >= 2.9) { p.pose = 'up'; p.legs = 'stand'; } else { const b = Math.max(0, a.beat) % 4; p.pose = b % 2 ? 'hips' : 'shrug'; p.legs = b % 2 ? 'spread' : 'stand'; p.hx = b === 1 ? 2 : b === 3 ? -2 : 0; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
-    dance: { dur: 3.4, fast: 1, start: (a) => { a.beat = -1; if (!a.noMoment && (!FRIENDS.partyKind || FRIENDS.partyKind() !== 'dasha')) ALBUM.moment('dance', { title: 'Первый танец', delay: 1.3, room }); }, tick: (a) => { const b = Math.floor(a.t * 3.5); if (b !== a.beat) { a.beat = b; if (b % 2 === 0) hop(95); fx.spawn('note', mk.x + rnd(-26, 26), mk.y - rnd(70, 100), { vy: -16, life: 1.3, wob: 4, c: b % 3 }); } }, pose: (k, p, a) => { const b = Math.max(0, a.beat) % 4; p.pose = ['up', 'hips', 'shrug', 'hips'][b]; p.legs = b % 2 ? 'spread' : 'stand'; p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
+      pose: (k, p, a) => {
+        if (a.t >= 2.9) { p.pose = 'up'; p.legs = 'stand'; p.ear = 1; }
+        else {
+          const ph = a.t * 3.6, b = Math.floor(ph) % 4, sub = ph - Math.floor(ph);
+          p.pose = b % 2 ? 'hips' : (sub > 0.72 ? 'up' : 'shrug');
+          p.legs = b % 2 ? 'spread' : 'stand';
+          p.hx = b === 1 ? 2 : b === 3 ? -2 : 0;
+          p.hy = sub < 0.3 ? 1 : 0; p.ear = b % 2 ? 1 : -1;
+        }
+        p.eyes.mode = 'happy'; p.mouth = 'laugh';
+      } },
+    dance: { dur: 3.4, fast: 1, start: (a) => { a.beat = -1; if (!a.noMoment && (!FRIENDS.partyKind || FRIENDS.partyKind() !== 'dasha')) ALBUM.moment('dance', { title: 'Первый танец', delay: 1.3, room }); }, tick: (a) => { const b = Math.floor(a.t * 3.5); if (b !== a.beat) { a.beat = b; if (b % 2 === 0) hop(95); fx.spawn('note', mk.x + rnd(-26, 26), mk.y - rnd(70, 100), { vy: -16, life: 1.3, wob: 4, c: b % 3 }); } }, pose: (k, p, a) => {
+      const ph = a.t * 3.5, b = Math.floor(ph) % 4, sub = ph - Math.floor(ph);
+      p.pose = ['up', 'hips', 'shrug', 'hips'][b]; p.legs = b % 2 ? 'spread' : 'stand';
+      p.hx = Math.round(Math.sin(ph * Math.PI) * 1.5); p.hy = sub < 0.25 ? 1 : 0; p.ear = b % 2 ? 1 : -1;
+      p.eyes.mode = 'happy'; p.mouth = 'laugh';
+    } },
     stretch: { dur: 2.2, start: () => AUDIO.play('yawn'),
       tick: (a) => { if (a.t > 1.75 && !a.exhaled) { a.exhaled = 1; fx.spawn('puff', mk.x + 6, headTop() + 16, { vx: 5, vy: -12, r0: 1.5, r1: 4, life: 0.7, c: '#eef6ff', alpha: 0.5 }); } },
       pose: (k, p) => {
@@ -199,7 +227,12 @@ const HOME = (() => {
         else if (k < 0.72) { p.pose = 'up'; p.legs = 'spread'; p.hx = -2; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'laugh'; }
         else { p.pose = 'wave'; p.hx = 0; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; }
       } },
-    shy: { dur: 1.3, pose: (k, p) => { p.pose = 'cover'; p.ear = -1; p.eyes.mode = k > 0.72 ? 'half' : 'closed'; p.mouth = 'smile'; p.blush = 1; } },
+    shy: { dur: 1.3, pose: (k, p) => {
+      p.blush = 1;
+      if (k < 0.14) { p.hy = 1; p.ear = -1; p.eyes.mode = 'wide'; p.mouth = 'o'; return; }
+      p.pose = 'cover'; p.ear = k > 0.78 ? 0 : -1; p.hx = Math.round(Math.sin(k * Math.PI * 4) * 1.4);
+      p.eyes.mode = k > 0.68 ? 'half' : 'closed'; p.mouth = 'smile';
+    } },
     massage: {
       dur: 4.5,
       keep: true,
@@ -213,7 +246,12 @@ const HOME = (() => {
         p.hx = Math.sin(k * Math.PI * 6) * 1.5;
       }
     },
-    sad: { dur: 1.9, pose: (k, p) => { p.mouth = 'frown'; p.eyes.look = [0, 1]; p.eyes.brow = 'sad'; p.ear = -1; p.hy = 1; p.tear = 1; } },
+    sad: { dur: 1.9, pose: (k, p) => {
+      p.mouth = 'frown'; p.eyes.look = [0, 1]; p.eyes.brow = 'sad'; p.ear = -1; p.tear = 1;
+      if (k < 0.25) { p.hy = 1; p.armL = [-17, -14]; p.armR = [17, -14]; }
+      else if (k < 0.75) { p.hy = 2; p.hx = Math.round(Math.sin(k * Math.PI * 8) * 0.8); p.armL = [-16, -12]; p.armR = [16, -12]; }
+      else { p.hy = 1; p.mouth = 'flat'; }
+    } },
     shake: { dur: 1.05, wig: 2,
       start: (a) => { a.sprayed = 0; squish(1.12, 0.88); AUDIO.play('splash'); },
       tick: (a) => {
@@ -237,11 +275,30 @@ const HOME = (() => {
           p.armL = [-20, -28]; p.armR = [20, -28];
         }
       } },
-    tickle: { dur: 0.9, wig: 1, pose: (k, p) => { p.pose = 'belly'; p.eyes.mode = 'happy'; p.mouth = 'laugh'; p.blush = 1; } },
-    pose: { dur: 1.4, start: (a) => { a.v = pick(['wave', 'hips', 'up', 'shrug', 'belly']); }, pose: (k, p, a) => { p.pose = a.v; p.eyes.mode = a.v === 'belly' ? 'happy' : 'open'; p.mouth = 'laugh'; } },
-    tv: { dur: 3.2, pose: (k, p) => { p.eyes.look = [1, 0]; p.mouth = k > 0.5 && k < 0.7 ? 'laugh' : 'o'; } },
-    mirror: { dur: 1.6, pose: (k, p) => { p.pose = 'hips'; p.eyes.look = [1, -1]; p.mouth = 'smile'; p.blush = 1; } },
-    wow: { dur: 1.2, pose: (k, p) => { p.pose = 'up'; p.eyes.mode = 'wide'; p.mouth = 'laugh'; } },
+    tickle: { dur: 0.9, wig: 1, pose: (k, p) => {
+      const sq = Math.sin(k * Math.PI * 10);
+      p.pose = 'belly'; p.armL = [Math.round(-10 + sq * 3), Math.round(-30 - sq * 3), 1]; p.armR = [Math.round(10 - sq * 3), Math.round(-30 + sq * 3), 1];
+      p.hx = Math.round(sq * 2); p.ear = sq > 0 ? 1 : -1; p.eyes.mode = sq > 0 ? 'happy' : 'closed'; p.mouth = 'laugh'; p.blush = 1;
+    } },
+    pose: { dur: 1.4, start: (a) => { a.v = pick(['wave', 'hips', 'up', 'shrug', 'belly']); }, pose: (k, p, a) => {
+      if (k < 0.14) { p.legs = 'tuck'; p.hy = 1; p.ear = -1; return; }
+      p.pose = k > 0.86 ? 'idle' : a.v; p.hy = k < 0.28 ? -1 : 0; p.ear = 1; p.eyes.mode = a.v === 'belly' || k > 0.78 ? 'happy' : 'open'; p.mouth = k > 0.86 ? 'smile' : 'laugh';
+    } },
+    tv: { dur: 3.2, pose: (k, p) => {
+      p.eyes.look = [1, k > 0.25 && k < 0.4 ? -1 : 0]; p.hx = k > 0.45 && k < 0.72 ? 1 : 0;
+      if (k > 0.48 && k < 0.74) { p.eyes.mode = 'happy'; p.mouth = 'laugh'; p.hy = -1; p.ear = 1; p.armL = [-19, -22]; p.armR = [19, -22]; }
+      else { p.mouth = k > 0.74 ? 'smile' : 'o'; p.open = k > 0.74 ? 0 : 0.2; }
+    } },
+    mirror: { dur: 1.6, pose: (k, p) => {
+      if (k < 0.15) { p.hy = 1; p.eyes.look = [1, 0]; return; }
+      p.pose = 'hips'; p.hx = k < 0.55 ? -1 : k < 0.85 ? 1 : 0; p.ear = k > 0.5 ? 1 : 0;
+      p.eyes.look = [1, -1]; p.eyes.mode = k > 0.72 ? 'happy' : 'open'; p.mouth = k > 0.72 ? 'laugh' : 'smile'; p.blush = 1;
+    } },
+    wow: { dur: 1.2, pose: (k, p) => {
+      if (k < 0.14) { p.hy = 1; p.ear = -1; p.eyes.mode = 'open'; return; }
+      p.pose = k < 0.82 ? 'up' : 'idle'; p.ear = 1; p.hy = k < 0.3 ? -1 : 0;
+      p.eyes.mode = k > 0.72 ? 'happy' : 'wide'; p.mouth = k > 0.82 ? 'smile' : 'laugh';
+    } },
     sway: { dur: 2.5, fast: 1, pose: (k, p) => { const w = Math.sin(k * Math.PI * 4); p.hx = Math.round(w * 2); p.legs = w > 0.35 ? 'walkR' : w < -0.35 ? 'walkL' : 'stand'; p.armL = [Math.round(-19 - w * 3), Math.round(-19 - w * 7)]; p.armR = [Math.round(19 - w * 3), Math.round(-19 + w * 7)]; p.bob = Math.abs(w) < 0.3 ? -1 : 0; p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
     peek: { dur: 2.2, pose: (k, p) => { const side = k < 0.5 ? -1 : 1, sw = Math.sin(Math.min(1, (k % 0.5) / 0.5) * Math.PI); p.hx = Math.round(side * 2 * sw); p.ear = side > 0 ? -2 : 2; p.eyes.look = [side, 0]; p.eyes.brow = 'brow'; p.armL = side < 0 ? [-22, Math.round(-15 - 29 * sw)] : [-17, -15]; p.armR = side > 0 ? [22, Math.round(-15 - 29 * sw)] : [17, -15]; p.mouth = 'o'; p.open = 0.2; } },
     whine: { dur: 1.5, pose: (k, p) => { const u = k / 0.84, damp = u < 1 ? Math.sin(u * Math.PI * 5) * (1 - u * 0.4) : 0; p.hx = k < 0.84 ? Math.round(damp * 3.2) : 0; p.hy = k < 0.84 ? 1 : 0; p.ear = -1; p.eyes.mode = 'closed'; p.eyes.brow = 'angry'; p.mouth = 'open'; p.open = 1; p.tear = 1; p.blush = 1; p.pose = k < 0.84 ? 'shrug' : 'idle'; } },
@@ -259,15 +316,26 @@ const HOME = (() => {
       pose: (k, p) => { const w = Math.sin(k * Math.PI * 6); p.pose = 'up'; p.armL = [-21, Math.round(-68 + w * 8)]; p.armR = [21, Math.round(-68 - w * 8)]; p.ear = w > 0 ? 1 : -1; p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
     warmPaws: { dur: 2.4, tick: (a) => { if (a.t > 0.3 && a.t < 2.0 && Math.random() < 0.3) fx.spawn('spark', mk.x + 14 + rnd(-4, 4), mk.y - 34, { vy: -12, life: 0.45 }); },
       pose: (k, p) => { const rub = Math.sin(k * Math.PI * 8); p.hx = 1; p.eyes.look = [1, 0]; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; p.armL = [Math.round(8 + rub * 2), -36, 1]; p.armR = [Math.round(14 - rub * 2), -34, 1]; } },
-    watchSky: { dur: 2.3, pose: (k, p) => { p.hx = Math.sin(k * Math.PI) > 0.3 ? 1 : 0; p.eyes.look = [0, -1]; p.eyes.mode = k > 0.55 ? 'happy' : 'wide'; p.mouth = k > 0.55 ? 'smile' : 'o'; p.open = k > 0.55 ? 0 : 0.2; p.ear = 1; } },
+    watchSky: { dur: 2.3, pose: (k, p) => {
+      const lx = k < 0.3 ? -1 : k < 0.65 ? 0 : 1;
+      p.hx = lx; p.eyes.look = [lx, -1]; p.ear = k > 0.4 ? 1 : 0;
+      p.eyes.mode = k > 0.7 ? 'happy' : 'wide'; p.mouth = k > 0.7 ? 'smile' : 'o'; p.open = k > 0.7 ? 0 : 0.2;
+    } },
     sunBask: { dur: 2.2, tick: (a) => { if (a.t > 0.4 && a.t < 1.8 && Math.random() < 0.25) fx.spawn('spark', mk.x + rnd(-16, 16), mk.y - rnd(24, 70), { vy: -10, life: 0.55 }); },
-      pose: (k, p) => { p.hy = 1; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; p.armL = [-22, -26]; p.armR = [22, -26]; } },
+      pose: (k, p) => {
+        const u = Math.sin(k * Math.PI);
+        p.hy = k < 0.25 ? -1 : 1; p.ear = 1; p.eyes.mode = k < 0.16 ? 'open' : 'happy'; p.mouth = 'smile'; p.blush = 1;
+        p.armL = [Math.round(-18 - u * 5), Math.round(-18 - u * 10)]; p.armR = [Math.round(18 + u * 5), Math.round(-18 - u * 10)];
+      } },
     chillyShiver: { dur: 1.6, tick: (a) => { if (a.t > 0.3 && !a.puffed) { a.puffed = 1; fx.spawn('puff', mk.x + 4, headTop() + 16, { vx: 5, vy: -10, r0: 1, r1: 3, c: '#dff4ff', life: 0.65, alpha: 0.6 }); } },
       pose: (k, p) => { const sh = Math.sin(k * Math.PI * 18) * (1 - k * 0.4); p.hx = Math.round(sh * 2.5); p.legs = 'tuck'; p.armL = [-10, -32, 1]; p.armR = [10, -32, 1]; p.eyes.mode = 'closed'; p.mouth = 'wavy'; p.ear = -1; } },
     freshLaundry: { dur: 1.9, tick: (a) => { if (a.t > 0.35 && a.t < 1.5 && Math.random() < 0.35) fx.spawn('spark', mk.x + rnd(-14, 14), mk.y - rnd(26, 60), { vy: -12, life: 0.55 }); },
       pose: (k, p) => { const w = Math.sin(k * Math.PI * 3); p.pose = 'belly'; p.armL = [-9, -30, 1]; p.armR = [9, -30, 1]; p.hx = Math.round(w * 1.5); p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; p.ear = 1; } },
     admireDecor: { dur: 1.8, tick: (a) => { if (a.t > 0.25 && !a.hopped) { a.hopped = 1; hop(70); fx.spawn('spark', mk.x + rnd(-12, 12), headTop() - 4, { vy: -14, life: 0.5 }); } },
-      pose: (k, p) => { p.pose = k > 0.4 ? 'up' : 'idle'; p.hx = k < 0.35 ? -1 : k < 0.7 ? 1 : 0; p.eyes.mode = k > 0.5 ? 'happy' : 'wide'; p.mouth = 'laugh'; p.ear = 1; } },
+      pose: (k, p) => {
+        if (k < 0.22) { p.legs = 'tuck'; p.hy = 1; p.eyes.mode = 'wide'; p.mouth = 'o'; p.open = 0.3; return; }
+        p.pose = k < 0.78 ? 'up' : 'idle'; p.hx = k < 0.45 ? -1 : k < 0.72 ? 1 : 0; p.eyes.mode = k > 0.5 ? 'happy' : 'wide'; p.mouth = k > 0.8 ? 'smile' : 'laugh'; p.ear = 1;
+      } },
   };
   function act(name, o) {
     const def = ACTS[name]; if (!def) return; if (mk.act && mk.act.keep && !(o && o.keep)) return;
@@ -433,9 +501,12 @@ const HOME = (() => {
     if (trans || APP.scene !== 'home' || DASHA.busy()) return;
     if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
     const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
-    snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; AUDIO.play('whoosh'); setRoom(r); squish(1.06, 0.94, d * 0.035);
+    const fromDark = roomDarkFactor(room);
+    snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0);
+    AUDIO.play('whoosh'); setRoom(r); squish(1.06, 0.94, d * 0.035);
+    trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) };
   }
-  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.3 }; setRoom(r); squish(1.06, 0.94, d * 0.035); } }
+  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.06, 0.94, d * 0.035); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
 
   // ---------- compose params ----------
   function clothes() {
@@ -455,7 +526,7 @@ const HOME = (() => {
     if (GAME.clothDirtTier) { const cd = {}; let anyD = 0; for (const sl in cl) { const id = cl[sl], qt = id && s.ownedC[id] ? GAME.clothDirtTier(id) : 0; if (qt) { cd[sl] = qt; anyD = 1; } } if (anyD) p.cDirt = cd; }
     p.tail = (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
     p.tailMood = sneaking ? 'sneak' : (dashing || (mk.act && (mk.act.name === 'wow' || mk.act.name === 'hop' || mk.act.name === 'dance'))) ? 'alert' : (GAME.mood() > 75 || mk.petTail > 0) ? 'happy' : 'idle';
-    p.bob = s.sleeping ? (Math.sin(t * 1.45) > 0.3 ? 1 : 0) : (Math.sin(t * 2.4) > 0.45 ? 1 : 0);
+    p.bob = [0, 0.5, 1, 0.5][Math.floor(t * (s.sleeping ? 1.8 : 2.8)) & 3];
     p.hy = Math.round(mk.hy || 0);
     p.ear = mk.ear || 0;
     p.hatLag = Math.round(Math.max(-2, Math.min(3, mk.hatLag || 0)));
@@ -522,8 +593,10 @@ const HOME = (() => {
     if (trip) tripPose(p);
     else if (phoneOn()) { p.pose = 'hold'; p.armL = null; p.armR = null; p.eyes.look = [0, 1]; if (!mk.talk) p.mouth = 'smile'; }
     if (!trip && !s.sleeping && !phoneOn() && p.pose === 'idle' && !p.armL && !p.armR) {
-      p.armL = p.bob ? [-18, -18] : [-17, -15];
-      p.armR = p.bob ? [18, -18] : [17, -15];
+      const bArmX = Math.round(17 + p.bob * 1.5), bArmY = Math.round(-15 - p.bob * 3);
+      p.armL = [-bArmX, bArmY];
+      p.armR = [bArmX, bArmY];
+      if (p.bob >= 1 && !p.ear) p.ear = 1;
     }
     return p;
   }
@@ -757,11 +830,19 @@ const HOME = (() => {
     const curCv = typeof cv !== 'undefined' ? cv : (typeof document !== 'undefined' ? document.getElementById('cv') : null);
     const curH = (curCv && curCv.height) || RH;
     if (trans) {
-      const k = trans.t / trans.dur, e = 1 - Math.pow(1 - Math.min(1, k), 3), d = trans.dir;
+      const k = Math.min(1, trans.t / trans.dur), e = 1 - Math.pow(1 - k, 3), d = trans.dir;
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, RW, curH);
       ctx.drawImage(snapC, Math.round(-d * e * RW), 0);
       ctx.drawImage(off, Math.round(d * (1 - e) * RW), 0);
+      const dd = (trans.toDark || 0) - (trans.fromDark || 0);
+      if (Math.abs(dd) > 0.15) {
+        ctx.save();
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.14 * Math.abs(dd);
+        ctx.fillStyle = dd > 0 ? '#1e1a2e' : '#fff6e2';
+        ctx.fillRect(0, 0, RW, curH);
+        ctx.restore();
+      }
     } else {
       const cy = Math.round(camY);
       if (cy) {
@@ -837,6 +918,8 @@ const HOME = (() => {
       c.drawImage(balCeilC, 0, -pad);
     }
     if (room === 'balcony') drawYardBack(c);
+    const fgPar = trans ? Math.round(trans.dir * (1 - (1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3))) * 14) : 0;
+    if (fgPar) { c.save(); c.translate(fgPar, 0); }
     DASHA.draw(c, P, 'back'); // Round 22: her birthday decor in the zal, the hidden hearts
     FRIENDS.render(c, P, 'back');
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P, (d) => d.y <= mk.y);
@@ -853,15 +936,15 @@ const HOME = (() => {
     if (!hid) {
       const noXform = (trip && trip.kind === 'guitar' && trip.ph === 'do');
       const rUse = inBed ? 0 : mk.rot;
+      const leanX = noXform ? 0 : Math.round((rUse || 0) * 8);
       const wy = Math.round(mk.walkY);
-      if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003 && Math.abs(rUse) <= 0.003)) {
-        c.drawImage(sp.cv, x0, y0 + wy);
+      if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
+        c.drawImage(sp.cv, x0 + leanX, y0 + wy);
       } else {
-        const ax = Math.round(mk.x + dx), ay = Math.round(mk.y + mk.jy + wy);
+        const ax = Math.round(mk.x + dx + leanX), ay = Math.round(mk.y + mk.jy + wy);
         c.save();
         c.imageSmoothingEnabled = false;
         c.translate(ax, ay);
-        if (Math.abs(rUse) > 0.003) c.rotate(rUse);
         c.scale(mk.sx, mk.sy);
         c.drawImage(sp.cv, -sp.ox, -sp.oy);
         c.restore();
@@ -879,6 +962,7 @@ const HOME = (() => {
     if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
     if (s.st.clean < 20 && !showerSt) drawStink(c);
     ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
+    if (fgPar) c.restore();
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     const lDark = roomDarkFactor(room);
@@ -916,17 +1000,39 @@ const HOME = (() => {
   }
   function drawStink(c) { c.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const bx = mk.x - 16 + i * 16, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < 10; j++) { const y = mk.y - 70 - ph * 30 - j; P.p(bx + Math.sin((y + t * 20) / 3) * 1.5, y, j < 5 ? '#9ac05a' : '#b8d878'); } } c.globalAlpha = 1; }
   function drawFlies(c) { const n = S().st.clean < 15 ? 3 : 2; for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (26 + i * 5)), y = Math.round(mk.y - 60 + Math.sin(a * 2.1) * 22); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w = Math.floor(t * 30 + i) % 2; c.globalAlpha = 0.7; P.p(x, y - 1 - w, '#e8f4ff'); P.p(x + 1, y - 1 - w, '#e8f4ff'); c.globalAlpha = 1; } }
-  let canSpr = null;
+  const canSprs = [null, null, null], banRots = [null, null, null, null];
+  function getCanSpr(ph) {
+    if (canSprs[ph]) return canSprs[ph];
+    const dy = ph === 2 ? -3 : ph === 1 ? -1 : 0, sy = ph === 2 ? 4 : ph === 1 ? 8 : 12;
+    return (canSprs[ph] = MONKEY.sprite(26, 18, (a) => {
+      const m = a.mat('can', '#5fae45');
+      a.rbox(5, 5 + (ph === 2 ? 1 : 0), 19, 16, 2, a.K.IT, m);
+      a.tube([[6, 12, 1.5], [1, sy, 1.1]], a.K.IT, m);
+      a.tube([[9, 5 + dy, 1.1], [14, 1 + dy, 1.1], [19, 5 + dy, 1.1]], a.K.IT, a.mat('canH', '#3d7a33'));
+    }, (d) => { d.hline(7, 17, 9, '#8fd36c'); }));
+  }
   function drawCan(c) {
-    if (!canSpr) canSpr = MONKEY.sprite(26, 18, (a) => { const m = a.mat('can', '#5fae45'); a.rbox(5, 5, 19, 16, 2, a.K.IT, m); a.tube([[6, 12, 1.5], [1, 6, 1.1]], a.K.IT, m); a.tube([[9, 5, 1.1], [14, 1, 1.1], [19, 5, 1.1]], a.K.IT, a.mat('canH', '#3d7a33')); }, (d) => { d.hline(7, 17, 9, '#8fd36c'); });
     const s = Math.min(4, Math.max(0, (watering && watering.stg !== undefined ? watering.stg : (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4)) | 0));
     const TREE_Y = [140, 118, 96, 74, 54];
     const cx = 62, cy = TREE_Y[s] - 10;
     const k = watering.t, tilt = k < 0.3 ? k / 0.3 : k > 1.9 ? Math.max(0, 1 - (k - 1.9) / 0.4) : 1;
-    c.save(); c.translate(cx, cy); c.rotate(-0.6 * tilt); c.drawImage(canSpr, -13, -9); c.restore();
+    const ph = tilt < 0.25 ? 0 : tilt < 0.72 ? 1 : 2;
+    c.drawImage(getCanSpr(ph), cx - 13, cy - 9);
   }
   function drawTool(c) { const im = tool.img; const x = Math.round(tool.x - im.width / 2), y = Math.round(tool.y + tool.dy - im.height / 2); if (!tool.back) P.shadow(tool.x, tool.y + tool.dy + 10, 6, 2, 0.15); c.globalAlpha = tool.back ? Math.max(0, 1 - tool.back.t) : 1; c.drawImage(im, x, y); c.globalAlpha = 1; }
-  function drawYardBack(c) { for (const b of falling) { const im = ROOMS.fur('banana1', ROOMS.FUR.banana1); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.save(); c.translate(Math.round(b.x), Math.round(b.y)); if (b.st === 'fall') c.rotate(b.rot); c.drawImage(im, -5, -6); c.restore(); c.globalAlpha = 1; } }
+  function getBanRot(im, q) {
+    q = ((q % 4) + 4) % 4; if (!q) return im;
+    if (banRots[q]) return banRots[q];
+    const sw = im.width, sh = im.height, dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
+    const c = PX.canvas(dw, dh), sx = im.getContext('2d').getImageData(0, 0, sw, sh).data, ox = c.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y, dy = q === 1 ? x : q === 2 ? sh - 1 - y : sw - 1 - x;
+      const si = (y * sw + x) * 4, di = (dy * dw + dx) * 4;
+      d[di] = sx[si]; d[di + 1] = sx[si + 1]; d[di + 2] = sx[si + 2]; d[di + 3] = sx[si + 3];
+    }
+    ox.putImageData(od, 0, 0); return (banRots[q] = c);
+  }
+  function drawYardBack(c) { for (const b of falling) { const base = ROOMS.fur('banana1', ROOMS.FUR.banana1), q = b.st === 'fall' ? (Math.floor((b.rot || 0) * 2) & 3) : 0, im = getBanRot(base, q); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); c.globalAlpha = 1; } }
   function drawHeistRod(c, P, sp) {
     const tr = trip; if (!tr || tr.kind !== 'heistAid') return;
     const s = (sp && sp.s) || GAME.ageDef().s;

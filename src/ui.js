@@ -543,7 +543,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 113 · Пиксель-арт комнат, друзья, selout, чёткий шрифт и 120 Гц UI</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 114 · Мини-игры 2.0, гладкая стена Зала и финальная зачистка анимаций</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -697,7 +697,7 @@ const UI = (() => {
   const setT = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }; // Round 19: the game HUD touches the DOM only when a value changed
   function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) { const lv = $('#g-lvl'), nt = 'Ур. ' + o.level; if (lv && lv.textContent !== nt) { lv.textContent = nt; lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); } } if (o.prog !== undefined) { const p = $('#g-prog'), sc = Math.max(0, Math.min(1, o.prog)).toFixed(4); if (p && p._w !== sc) { p._w = sc; p.style.transform = 'scaleX(' + sc + ')'; } } if (o.coins !== undefined) { const cs = $('#g-coins span'), ct = '+' + o.coins; if (cs && cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); } } if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
-  function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
+  function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.innerHTML = `<span class="gt-in">${esc(text)}</span>`; }
   function coinLoss() { const e = $('#h-coins'); if (e) { e.classList.remove('loss'); void e.offsetWidth; e.classList.add('loss'); setTimeout(() => e.classList.remove('loss'), 420); } }
   let heistEl = null, heistActKey = '';
   function setHeistHud(st, handlers) {
@@ -764,6 +764,6 @@ const UI = (() => {
       r.btn.className = 'btn hi-btn ' + (st.btnCls || 'g');
     }
   }
-  function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
+  function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
   return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

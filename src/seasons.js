@@ -181,8 +181,8 @@ const SEASONS = (() => {
       if (ph === 'evening' || ph === 'night') {
         ctx.globalAlpha = 0.24; P.r(x0, y0, w, h, '#4a2a6a'); ctx.globalAlpha = 1;
         const mx = x0 + w * 0.72, my = y0 + (big ? 14 : 8); P.circ(mx, my, big ? 6 : 4, '#fff2c8'); P.circ(mx + (big ? 2 : 1.5), my - 1, big ? 5 : 3.4, '#8a6aa8');
-        const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, wg = Math.sin(tt * 12) > 0 ? 1 : 0;
-        P.r(bx - 1, by, 3, 2, '#1a1020'); P.p(bx - 2 - wg, by - wg, '#1a1020'); P.p(bx - 3, by - 1 + wg, '#1a1020'); P.p(bx + 2 + wg, by - wg, '#1a1020'); P.p(bx + 3, by - 1 + wg, '#1a1020');
+        const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, w4 = Math.floor(tt * 10) & 3, wg = [1, 0, -1, 0][w4];
+        P.r(bx - 1, by, 3, 2, '#1a1020'); P.p(bx - 2 - Math.abs(wg), by - wg, '#1a1020'); P.p(bx - 3, by - (wg > 0 ? 1 : 0), '#1a1020'); P.p(bx + 2 + Math.abs(wg), by - wg, '#1a1020'); P.p(bx + 3, by - (wg > 0 ? 1 : 0), '#1a1020');
       }
       for (let k = 0; k < n; k++) { const x = fx(k, 9 + (k % 3) * 5, Math.sin(tt * 1.7 + k) * 4), y = fy(k, 13 + (k % 4) * 4), c = LEAF[k % LEAF.length], fl = Math.sin(tt * 4.5 + k * 1.3); P.r(x, y, fl > 0 ? 2 : 1, fl < 0 ? 2 : 1, c); if (k % 2 && fl > 0.3) P.p(x + 2, y + 1, c); }
     } else if (mode === 'autumn') {
@@ -240,7 +240,7 @@ const SEASONS = (() => {
       const F = [[-4, -20, '#e84a5a', '#ff7a8a'], [0, -24, '#ff8cc0', '#ffc0dc'], [4, -19, '#ffd23a', '#fff07a']];
       F.forEach(([dx, dy, c, hl], i) => { const fx0 = Math.round(x + dx + sw * (i - 1)); P.line(x + dx * 0.4, y - 8, fx0, y + dy + 4, '#4caf50'); P.r(fx0 - 1, y + dy, 3, 4, c); P.p(fx0 - 2, y + dy, c); P.p(fx0 + 2, y + dy, c); P.p(fx0, y + dy, hl); });
       P.line(x - 2, y - 8, x - 6, y - 13, '#3f9a45'); P.p(x - 5, y - 12, '#4caf50'); P.line(x + 2, y - 8, x + 6, y - 12, '#3f9a45'); P.p(x + 5, y - 11, '#4caf50'); P.p(x - 4, y - 11, '#5cc060'); P.p(x + 4, y - 10, '#5cc060');
-      if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, uIn = Math.min(1, k / 0.7), uOut = Math.max(0, (k - 2.6) / 0.6), eIn = 1 - Math.pow(1 - uIn, 2), eOut = uOut * uOut, bx = land ? x + 10 : k <= 0.7 ? x + 52 - 42 * eIn : x + 10 - 44 * eOut, by = land ? y - 3 : k <= 0.7 ? y - 3 - 28 * (1 - eIn) - Math.sin(uIn * Math.PI) * 8 : y - 3 - 34 * eOut - Math.sin(uOut * Math.PI) * 6, hop = land ? Math.round(Math.max(0, Math.sin(k * 9)) * 1.4) : 0, wg = !land ? (Math.sin(k * 22) > 0 ? 1 : -1) : 0, tailDip = land && Math.sin(k * 6) > 0.5 ? 1 : 0;
+      if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, uIn = Math.min(1, k / 0.7), uOut = Math.max(0, (k - 2.6) / 0.6), eIn = 1 - Math.pow(1 - uIn, 2), eOut = uOut * uOut, bx = land ? x + 10 : k <= 0.7 ? x + 52 - 42 * eIn : x + 10 - 44 * eOut, by = land ? y - 3 : k <= 0.7 ? y - 3 - 28 * (1 - eIn) - Math.sin(uIn * Math.PI) * 8 : y - 3 - 34 * eOut - Math.sin(uOut * Math.PI) * 6, hop = land ? Math.round(Math.max(0, Math.sin(k * 9)) * 1.4) : 0, wg = !land ? [1, 0, -1, 0][Math.floor(k * 14) & 3] : 0, tailDip = land && Math.sin(k * 6) > 0.5 ? 1 : 0;
         P.ell(bx, by - hop - 2, 3, 2.2, '#5a8ad8'); P.r(bx - 1, by - hop - 1, 3, 1, '#ffd0a0'); P.p(bx - 3, by - hop - 3, '#3a6ab8'); P.p(bx - 3, by - hop - 4, '#1a1020'); P.p(bx - 4, by - hop - 3, '#f0a030'); P.p(bx + 3, by - hop - 2 + tailDip, '#3a6ab8'); P.p(bx + 1, by - hop - 4 - Math.max(0, wg), '#3a6ab8'); }
     } else if (id === 'summer') {
       const sp = 9 + (V.fast > 0 ? 25 * (V.fast / 2.2) : 0), a0 = tt * sp, cx = x, cy = y - 15;

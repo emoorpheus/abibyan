@@ -441,9 +441,14 @@ const KITCHEN = (() => {
     for (const [x, y0] of [[123, 203], [128, 206]]) { P.r(x, y0, 2, 215 - y0, '#f4f0e6'); P.r(x + 1, y0 + 1, 1, 214 - y0, '#d6cfc0'); P.p(x, y0, '#fffaf0'); P.p(x + 1, y0 - 1, '#3a2a1a'); }
     P.p(123, 206, '#fffaf0'); P.p(128, 209, '#e8e2d4'); // wax drips
   }
-  function candlesLive(ctx, P, t, on) { // the two candles: lit — tall flickering flames + warm glow
-    if (!on) return; const fl = (i) => (Math.sin(t * 13 + i * 2) > 0.2 ? 1 : 0);
-    for (const [x, y, i] of [[124, 201, 0], [129, 204, 1]]) { const f = fl(i); P.p(x, y - 1 - f, '#ffd27a'); P.p(x, y - 2 - f, '#fff1a8'); P.p(x, y, '#ff9a2a'); P.p(x, y + 1, '#3a2a1a'); if (f) P.p(x + 1, y - 1, '#ffb43a'); }
+  function candlesLive(ctx, P, t, on) { // the two candles: 4-phase swaying flames + warm glow
+    if (!on) return;
+    for (const [x, y, i] of [[124, 201, 0], [129, 204, 1]]) {
+      const f4 = Math.floor(t * 9 + i * 1.7) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = (f4 === 0 || f4 === 2);
+      P.p(x, y + 1, '#3a2a1a'); P.p(x, y, '#ff8e2a');
+      P.p(x, y - 1, '#ffd27a'); P.p(x + lean, y - 2, tall ? '#fff6c8' : '#ffd27a');
+      if (tall) P.p(x + lean, y - 3, '#fff6c8');
+    }
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.1 + Math.sin(t * 9) * 0.02; for (const r of [9, 6, 3]) P.circ(126, 202, r, '#ffcf6a'); ctx.restore();
   }
   function clockLive(ctx, P, t, k) { // hands: real time; tapped — they whirl round and the cuckoo pops out of its little door
@@ -560,8 +565,8 @@ const KITCHEN = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    if (it.friendMenu && Math.sin(t * 1.7 + 0.5) > 0.90) {
-      P.p(50 + (Math.floor(t * 2) % 7), 86, '#fff6c8');
+    if (it.friendMenu) {
+      R.sparkle(P, 53, 86, t, 0.5, '#fff6c8', 2.8);
     }
     gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }

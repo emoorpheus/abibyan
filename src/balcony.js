@@ -402,11 +402,12 @@ const BALCONY = (() => {
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
     const maxN = typeof GAME !== 'undefined' && GAME.treeMax ? GAME.treeMax() : 5;
-    for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); if (ph !== 'night' && Math.sin(t * 1.8 + k * 1.4) > 0.91) P.p(Math.round(x - 7 + sw), y + 11, '#fff6a8'); }
+    for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); if (ph !== 'night') R.sparkle(P, x - 7 + sw, y + 11, t, k * 0.6, '#fff6a8', 2.6); }
     if (lvl) { pcScreen(ctx, P, lvl, t); const [px, py, pw, ph0] = PCS[lvl].scr; R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 1.25, ph0 * 1.2, '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.22 : 0.08); }
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
-    if (it.telescope && (st.telPeek > 0 || Math.sin(t * 1.8 + 1.2) > 0.90)) {
-      P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
+    if (it.telescope) {
+      if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
+      else R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
       if (st.telPeek > 0) {
         const a = Math.min(1, st.telPeek * 1.6);
         ctx.globalAlpha = a;
@@ -430,8 +431,8 @@ const BALCONY = (() => {
       P.r(figX, WHITEBOX[1] + 2, 2, 3, '#ffd27a'); P.p(figX, WHITEBOX[1] + 1, '#ffffff');
       const ny = WHITEBOX[1] - 1 - Math.round((t * 8) % 6);
       ctx.globalAlpha = Math.max(0, 1 - ((t * 8) % 6) / 6); P.p(WHITEBOX[0] + 12, ny, '#ffe98a'); ctx.globalAlpha = 1;
-    } else if (it.whitebox && Math.sin(t * 1.6) > 0.93) {
-      P.p(WHITEBOX[0] + 7, WHITEBOX[1] + 5, '#ffffff');
+    } else if (it.whitebox) {
+      R.sparkle(P, WHITEBOX[0] + 7, WHITEBOX[1] + 5, t, 0.3, '#ffffff', 3.0);
     }
     // Vintage balcony lanterns: independent top & bottom split lighting (like Zal)
     const topOn = st.balTop !== undefined ? !!st.balTop : st.balLantern !== false;

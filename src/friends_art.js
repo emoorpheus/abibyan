@@ -3,7 +3,7 @@
 // Same shaded rasterizer as the monkey (MONKEY.sprite): light from top-left, colour outline = darkest ramp step.
 const FART = (() => {
   const K = MONKEY.K, cache = new Map();
-  const MAXC = 360;
+  const MAXC = 480;
   // pad: extra columns on both sides (a well-fed friend grows wider than the base canvas); shapes shift via the sprite origin, decals via a shifted API
   // sc (Round 8): the friend's own size — shapes are re-rasterized at that scale (crisp), decal pixels are mapped: shrinking keeps every
   // stroke (one pixel each, the last one wins), growing fills each pixel's whole block (no holes)
@@ -54,8 +54,9 @@ const FART = (() => {
     d.pxk(Math.round(cx - r * 0.35 + lx) + 1, Math.round(cy - r * 0.05 + ly), '#fff6d0', FM);
   }
   function pusya(o = {}) {
-    const p = o.pose || 'idle', f = o.f ? 1 : 0, tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') && f ? 2 : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? 1 : 0), kn = o.knead !== undefined ? o.knead : f, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') && f ? 0.5 : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
-    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + f + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + (o.lid || 0) + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
+    const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
+    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? (fr & 1) : 0), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
+    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + (o.lid || 0) + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
     const lx = 3.5 * fz, tx = 4 * fz;
     return get(key, 42, 44, 21, 43, (a) => {
       const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
@@ -104,9 +105,10 @@ const FART = (() => {
 
   // ================= Крот Монти: round orange mole, white muzzle + belly, glossy black nose, buck teeth, whiskers =================
   function monty(o = {}) {
-    const p = o.pose || 'idle', f = o.f ? 1 : 0, br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') && f ? 2 : 0), b = p === 'drowsy' ? (1.1 + f * 0.45) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
+    const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
+    const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0), b = p === 'drowsy' ? (1.1 + f * 0.45) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
     const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
-    const fz = fatQ(o), key = 'monty|' + p + '|' + f + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
+    const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
     return get(key, 50, 40, 25, 39, (a) => {
       const or = a.mat('montyFur', '#e08d2c', 4), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
       a.ell(16 - fx2, 35.5, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5, 6.8, 3.6, K.FOOT, or);
@@ -246,8 +248,9 @@ const FART = (() => {
     '..offfffddO..', 'llofffffddOll', 'lBoddDDdddObk', '.BbOfffffOBb.', '..BbOddDObB..', '..bB.OdO.Bb..', '....l...l....', '...kkk.kkk...'];
   const ZC = { o: '#7e522a', O: '#543418', H: '#fae2b8', F: '#e6c088', f: '#d2a468', d: '#ad7c46', D: '#8a5d30', w: '#f8f6f0', k: '#241c20', l: '#382c30', g: '#d8a830', G: '#9c7218', Y: '#ffe67a', B: '#a86e38', b: '#764820', m: '#6a3a20', h: '#f0d4a4', M: '#3a1810', E: '#ffffff' };
   function zhukPx(o, p, f, fz) {
+    const fr = (o.f | 0) & 3; f = (fr === 1 || fr === 2) ? 1 : 0;
     const wg = o.wing !== undefined ? o.wing % 4 : (p === 'fly' && f ? 2 : 0), arm = o.arm || '';
-    const key = 'zhukpx|' + p + '|' + f + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.eyes || '') + '|' + fz;
+    const key = 'zhukpx|' + p + '|' + fr + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.eyes || '') + '|' + fz;
     const hit = cache.get(key); if (hit) return hit;
     const g = ZM.map((r) => [...r]), at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 12 - x;
     // eyes: the pupil follows the look + catchlight; happy = ^ ^; half/closed blink
@@ -283,8 +286,8 @@ const FART = (() => {
       else if (wg === 2) { for (const [x, y] of [[0, 8], [1, 8], [0, 7]]) at(X(x), y, 'B'); }
       else { for (const [x, y] of [[0, 10], [1, 10], [1, 11]]) at(X(x), y, 'B'); }
     }
-    // walking: one foot up
-    if (p === 'walk') { const sd = f ? 1 : -1, X = (x) => (sd < 0 ? x : MX(x)); for (const x of [3, 4, 5]) { at(X(x), 15, '.'); at(X(x), 14, 'k'); } }
+    // walking: 4-phase foot cycle (left up -> planted -> right up -> planted)
+    if (p === 'walk' && (fr === 0 || fr === 2)) { const sd = fr === 0 ? -1 : 1, X = (x) => (sd < 0 ? x : MX(x)); for (const x of [3, 4, 5]) { at(X(x), 15, '.'); at(X(x), 14, 'k'); } }
     // well fed: more fluff in the middle (the centre column doubled; the antennae and the feet move apart)
     if (fz) { const n = Math.round(fz * 2); g.forEach((r, y) => { for (let i = 0; i < n; i++) { if (y <= 1) r.splice(i % 2 ? 6 : 7, 0, '.'); else r.splice(6, 0, y >= 14 ? '.' : r[6]); } }); }
     const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');

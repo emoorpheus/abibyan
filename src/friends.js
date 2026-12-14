@@ -1291,7 +1291,7 @@ const FRIENDS = (() => {
     for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r * 3 + c] === '1') { P.r(cx + c * 2 - 1, cy + r * 2 - 1, 4, 4, INK); }
     for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r * 3 + c] === '1') { P.r(cx + c * 2, cy + r * 2, 2, 2, (r + c) % 2 ? '#ffd23a' : '#ffe98a'); }
     P.vl(x, cy - 3, 2, '#3b2433');
-    if (k.lit) { const wv = Math.sin(t * 11) + 0.5 * Math.sin(t * 17.3), q = wv > 0.35 ? 1 : 0, lean = wv > 0.75 ? 1 : wv < -0.75 ? -1 : 0; P.r(x - 1, cy - 7 - q, 3, 4 + q, '#ffd23a'); P.p(x + lean, cy - 8 - q, '#ff8a2a'); P.p(x, cy - 5, '#ffffff'); }
+    if (k.lit) { const f4 = Math.floor(t * 9) & 3, lean = [0, 1, 0, -1][f4], q = (f4 === 0 || f4 === 2) ? 1 : 0; P.r(x - 1, cy - 7 - q, 3, 4 + q, '#ffd23a'); P.p(x + lean, cy - 8 - q, '#ff8a2a'); P.p(x, cy - 5, '#ffffff'); }
   }
   function drawCake(P, k) {
     if (k.grow && !(party.bites || 0)) { drawGrowCake(P, k); return; }
@@ -1305,7 +1305,7 @@ const FRIENDS = (() => {
     if (n < 4) P.vl(x0 + w - 1, top + 4, h - 5, '#e0a860');
     for (let i = 0; i < n; i++) { const cx = x0 + 3 + i * 8; if (cx + 3 > x0 + w) break; P.r(cx, top - 3, 3, 3, '#d81e3a'); P.p(cx, top - 3, '#ff8a9a'); }
     for (let i = 0; i < 3; i++) { const cx = x0 + 7 + i * 9; if (cx + 2 > x0 + w) break; P.r(cx, top - 9, 2, 7, '#7ad0ff'); P.p(cx, top - 7, '#ffffff'); P.p(cx + 1, top - 4, '#ffffff');
-      if (k.lit) { const wv = Math.sin(t * 11 + i * 2.1) + 0.5 * Math.sin(t * 17 + i), q = wv > 0.35 ? 1 : 0, lean = wv > 0.7 ? 1 : wv < -0.7 ? 0 : 0; P.r(cx, top - 12 - q, 2, 3 + q, '#ffd23a'); P.p(cx + lean, top - 13 - q, '#ff8a2a'); } }
+      if (k.lit) { const f4 = Math.floor(t * 9 + i * 1.7) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, q = (f4 === 0 || f4 === 2) ? 1 : 0; P.r(cx, top - 12 - q, 2, 3 + q, '#ffd23a'); P.p(cx + lean, top - 13 - q, '#ff8a2a'); } }
   }
 
   // ---------- per-frame ----------
@@ -1440,11 +1440,11 @@ const FRIENDS = (() => {
   // ---------- render ----------
   function opts(f) {
     const talking = t < f.talkUntil, posed = f.pose && t < f.poseUntil;
-    let pose = posed ? f.pose : 'idle', fr = Math.sin(t * 2.2 + f.x * 0.1) > 0.3 ? 1 : 0;
-    if (talking && pose !== 'knead' && pose !== 'bite') { pose = 'talk'; fr = Math.sin(t * 16 + f.x * 0.1) > 0 ? 1 : 0; }
-    if (pose === 'knead') fr = Math.sin(t * 10) > 0 ? 1 : 0;
-    if (f.path && !FLY[f.id]) fr = Math.sin(f.path.t * 16) > 0 ? 1 : 0;
-    if (FLY[f.id]) fr = Math.sin(t * 28 + f.x * 0.1) > 0 ? 1 : 0;
+    let pose = posed ? f.pose : 'idle', fr = Math.floor(t * 2.8 + f.x * 0.1) & 3;
+    if (talking && pose !== 'knead' && pose !== 'bite') { pose = 'talk'; fr = Math.floor(t * 10 + f.x * 0.1) & 3; }
+    if (pose === 'knead') fr = Math.floor(t * 7) & 3;
+    if (f.path && !FLY[f.id]) fr = Math.floor(f.path.t * 10) & 3;
+    if (FLY[f.id]) fr = Math.floor(t * 24 + f.x * 0.1) & 3;
     if (f.id === 'zhuk' && f.path && pose === 'idle') pose = 'walk';
     const o = { pose, f: fr, fat: (S().friends[f.id] || {}).fat || 0 };
     if (pose === 'knead') { o.look = [Math.sign(HOME.mk.x - f.x) || (f.x <= HOME.mk.x ? 1 : -1), 0]; }
@@ -1482,12 +1482,13 @@ const FRIENDS = (() => {
       const hk = HOOK[f.id], x0 = Math.round(x - e.ox), y0 = Math.round(y - e.oy - (f.pose === 'hover' && t < f.poseUntil ? (2.5 + Math.sin(t * 14) * 1.5) : 0));
       const px = x0 + e.head[0], py = y0 + e.head[1] - 4;
       chainTo(P, hk.x, hk.y, px, py);
-      const flipRot = f.pose === 'flip' && t < f.poseUntil ? ((t * 5.5) % 1) * Math.PI * 2 : 0;
-      const totRot = f.rot + flipRot;
-      if (Math.abs(totRot) <= 0.003 && Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
-        c.drawImage(e.cv, x0, y0);
+      const flipQ = f.pose === 'flip' && t < f.poseUntil ? Math.floor(((t * 5.5) % 1) * 4) % 4 : 0;
+      const fLean = Math.round((f.rot || 0) * 6);
+      const cvDraw = flipQ ? rot90Spr(e, flipQ) : e.cv;
+      if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
+        c.drawImage(cvDraw, x0 + fLean, y0);
       } else {
-        c.save(); c.imageSmoothingEnabled = false; c.translate(px, py); c.rotate(totRot); c.scale(f.sx, f.sy); c.drawImage(e.cv, x0 - px, y0 - py); c.restore();
+        c.save(); c.imageSmoothingEnabled = false; c.translate(px + fLean, py); c.scale(f.sx, f.sy); c.drawImage(cvDraw, x0 - px, y0 - py); c.restore();
       }
       drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1]; return;
     }
@@ -1506,13 +1507,13 @@ const FRIENDS = (() => {
     } else {
       const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(x, f.y + 1, e.w * 0.36 * ks * (f.sx || 1), 3 * ks, 0.2);
     }
-    const x0 = Math.round(x - e.ox), y0 = Math.round(y - e.oy);
-    if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003 && Math.abs(f.rot) <= 0.003) {
+    const fLean = Math.round((f.rot || 0) * 6);
+    const x0 = Math.round(x + fLean - e.ox), y0 = Math.round(y - e.oy);
+    if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
       c.drawImage(e.cv, x0, y0);
     } else {
-      const ax = Math.round(x), ay = Math.round(y);
+      const ax = Math.round(x + fLean), ay = Math.round(y);
       c.save(); c.imageSmoothingEnabled = false; c.translate(ax, ay);
-      if (Math.abs(f.rot) > 0.003) c.rotate(f.rot);
       c.scale(f.sx, f.sy);
       c.drawImage(e.cv, -e.ox, -e.oy);
       c.restore();
@@ -1528,6 +1529,20 @@ const FRIENDS = (() => {
   }
   // a little gold ball chain: bright and dark links in turn from the hook down to his head loop
   function chainTo(P, x0, y0, x1, y1) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) { const k = i / n; P.p(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), i % 2 ? '#a88420' : '#f0cc58'); } }
+  const rotF = new Map();
+  function rot90Spr(e, q) {
+    q = ((q % 4) + 4) % 4; if (!q) return e.cv;
+    const k = (e.key || e.id || 'f') + '_r' + q; let c = rotF.get(k); if (c) return c;
+    const sw = e.cv.width, sh = e.cv.height, dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
+    c = PX.canvas(dw, dh); const sx = e.cv.getContext('2d').getImageData(0, 0, sw, sh).data;
+    const ox = c.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y, dy = q === 1 ? x : q === 2 ? sh - 1 - y : sw - 1 - x;
+      const si = (y * sw + x) * 4, di = (dy * dw + dx) * 4;
+      d[di] = sx[si]; d[di + 1] = sx[si + 1]; d[di + 2] = sx[si + 2]; d[di + 3] = sx[si + 3];
+    }
+    ox.putImageData(od, 0, 0); rotF.set(k, c); if (rotF.size > 48) rotF.delete(rotF.keys().next().value); return c;
+  }
   function pillowOpts(p, asleep) {
     if (asleep) return p.id === 'carrot' ? { lie: 1, mood: 'sleep', k: PK } : { mood: 'sleep', k: PK };
     const lie = 1;

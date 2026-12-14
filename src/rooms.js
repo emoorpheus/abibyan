@@ -467,10 +467,13 @@ const ROOMS = (() => {
         const by = y + h - 4 - Math.floor(((t * 10 + b * 9) % Math.max(6, h - 6)));
         P.p(x + 6 + Math.floor(b * (w - 12) / 2) + Math.round(Math.sin(t * 5 + b * 1.9) * 0.7), by, '#c8f0ff');
       }
+      const f1ph = Math.floor(t * 8) % 4, f1tail = [-1, 0, 1, 0][f1ph];
       const f1x = x + ((Math.floor(t * 7)) % (w - 6)) + 2, f1y = y + Math.floor(h * 0.36 + Math.sin(t * 2.6) * 2);
-      P.r(f1x, f1y, 4, 2, '#ff8e3a'); P.p(f1x - 1, f1y + (Math.sin(t * 10) > 0 ? 1 : 0), '#ffc24a'); P.p(f1x + 3, f1y, '#16161c');
+      P.r(f1x, f1y, 4, 2, '#ff8e3a'); P.p(f1x - 1, f1y + (f1tail > 0 ? 1 : 0), '#ffc24a'); P.p(f1x - 1, f1y + (f1tail < 0 ? 0 : 1), f1tail === 0 ? '#ff8e3a' : '#ffc24a'); P.p(f1x + 3, f1y, '#16161c');
+      if (f1ph === 2 && f1x + 5 < x + w) P.p(f1x + 5, f1y - 1, '#c8f0ff');
+      const f2ph = Math.floor(t * 7 + 1.5) % 4, f2tail = [-1, 0, 1, 0][f2ph];
       const f2x = x + w - 5 - ((Math.floor(t * 5 + 9)) % (w - 6)), f2y = y + Math.floor(h * 0.62 + Math.cos(t * 2.1) * 1.6);
-      P.r(f2x, f2y, 3, 2, '#ff6ea8'); P.p(f2x + 3, f2y, '#ffd0e6'); P.p(f2x, f2y, '#16161c');
+      P.r(f2x, f2y, 3, 2, '#ff6ea8'); P.p(f2x + 3, f2y + (f2tail > 0 ? 1 : 0), '#ffd0e6'); P.p(f2x, f2y, '#16161c');
     }
     else { for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) { const v = hash(i, j, Math.floor(t * 20)); P.r(x + i, y + j, 2, 2, v > 0.5 ? '#c8d0dc' : '#5a606c'); } }
     ctx.globalAlpha = 0.18; for (let j = 0; j < h; j += 2) P.r(x, y + j, w, 1, '#000000'); ctx.globalAlpha = 0.25; P.r(x + 1, y + 1, Math.floor(w * 0.4), 1, '#ffffff'); P.r(x + 1, y + 1, 1, Math.floor(h * 0.4), '#ffffff'); ctx.globalAlpha = 1;
@@ -520,6 +523,18 @@ const ROOMS = (() => {
     if (n > 0) { const d = ctx.getImageData(0, RH, RW, n).data; for (let i = 0; i < d.length; i += 4) { mean[0] += d[i]; mean[1] += d[i + 1]; mean[2] += d[i + 2]; } mean = mean.map((v) => v / (d.length / 4)); }
     return (cache.fx[k] = { cv, rows, mean });
   }
+  function sparkle(P, x, y, t, ph = 0, col = '#fff8c8', period = 2.6) {
+    const u = (((t || 0) + ph) % period + period) % period;
+    if (u >= 0.42) return;
+    const ix = Math.round(x), iy = Math.round(y);
+    if (u < 0.12 || u >= 0.30) {
+      P.p(ix, iy, col);
+    } else {
+      P.p(ix, iy, '#ffffff');
+      P.p(ix - 1, iy, col); P.p(ix + 1, iy, col);
+      P.p(ix, iy - 1, col); P.p(ix, iy + 1, col);
+    }
+  }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();
