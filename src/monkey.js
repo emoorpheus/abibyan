@@ -154,6 +154,8 @@ const MONKEY = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, k = gk[i]; if (!k) continue;
       const m = mats[gm[i]]; let v = gv[i];
+      if (k === K.BODY || k === K.LEG) v = 0.08 + (v - 0.1) * 1.06;
+      if ((k === K.ARM || k === K.LEG || k === K.BODY || k === K.HEAD) && v < 0.32 && gu[i] > 0.65) v += 0.05;
       if (m.tex === 2) { const n = PX.hash(Math.floor(gla[i] / 7 + PX.hash(0, Math.floor(glb[i] / 1.6), gz[i]) * 5), Math.floor(glb[i] / 1.6), gz[i] + 3); if (n < 0.22) v -= 0.11; else if (n > 0.9) v += 0.07; }
       else if (m.tex === 3) v += PX.bayer(x, y) * 0.13;
       else if (m.tex === 4) { const n = PX.hash(x >> 1, y >> 1, gz[i]); if (n < 0.2) v -= 0.08; else if (n > 0.85) v += 0.06; }
@@ -181,6 +183,10 @@ const MONKEY = (() => {
     for (let i = 0; i < W * H; i++) if (mark[i]) gcol[i] = mats[gm[i]].ramp[mark[i] === 2 ? 0 : Math.min(gq[i], 1)];
   }
   let ocBuf = null;
+  function mix32(a, b, t) {
+    const u = 1 - t;
+    return ((0xff << 24) | (Math.round(((a >> 16) & 255) * u + ((b >> 16) & 255) * t) << 16) | (Math.round(((a >> 8) & 255) * u + ((b >> 8) & 255) * t) << 8) | Math.round((a & 255) * u + (b & 255) * t)) >>> 0;
+  }
   function outlinePass() {
     mark.fill(0);
     if (!ocBuf || ocBuf.length < W * H) ocBuf = new Uint32Array(W * H);
@@ -189,7 +195,12 @@ const MONKEY = (() => {
       const i = y * W + x; if (gk[i]) continue; let bz = 0, bm = 0;
       const chk = (j) => { if (gk[j] && gz[j] > bz) { bz = gz[j]; bm = gm[j]; } };
       if (x > 0) chk(i - 1); if (x < W - 1) chk(i + 1); if (y > 0) chk(i - W); if (y < H - 1) chk(i + W);
-      if (bz) { mark[i] = 1; oc[i] = mats[bm].ramp[0]; }
+      if (bz) {
+        mark[i] = 1;
+        const litTopLeft = (!(x > 0 && gk[i - 1]) && !(y > 0 && gk[i - W])) &&
+          ((x < W - 1 && gk[i + 1] && gz[i + 1] === bz && gq[i + 1] >= 4) || (y < H - 1 && gk[i + W] && gz[i + W] === bz && gq[i + W] >= 4));
+        oc[i] = litTopLeft ? mix32(mats[bm].ramp[0], mats[bm].ramp[1], 0.56) : mats[bm].ramp[0];
+      }
     }
     for (let i = 0; i < W * H; i++) if (mark[i]) { gcol[i] = oc[i]; gk[i] = 31; gz[i] = 0; }
   }

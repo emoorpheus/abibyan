@@ -122,14 +122,14 @@ const UI = (() => {
   function refresh() {
     const s = S(); if (!hud) return;
     if (typeof TUT !== 'undefined') TUT.check();
-    coinsTo(s.coins); $('#h-lvl b').textContent = s.lvl; $('#h-xp i').style.width = Math.min(100, s.xp / DATA.xpNeed(s.lvl) * 100) + '%';
+    coinsTo(s.coins); $('#h-lvl b').textContent = s.lvl; $('#h-xp i').style.transform = 'scaleX(' + Math.max(0, Math.min(1, s.xp / DATA.xpNeed(s.lvl))).toFixed(4) + ')';
     if (lastLvl !== null && s.lvl > lastLvl) replay($('#h-lvl'), 'up');
     if (lastXp !== null && (s.xp > lastXp || s.lvl > lastLvl)) replay($('#h-xp'), 'gain');
     lastLvl = s.lvl; lastXp = s.xp;
     $('#h-name').textContent = s.name; $('#h-kg span').textContent = s.kg.toFixed(1).replace('.', ',') + ' кг';
-    for (const k of ['food', 'fun', 'energy', 'clean']) { const v = s.st[k], e = $('#s-' + k); if (lastSt[k] !== undefined && v - lastSt[k] >= 2.5) replay(e, 'gain'); lastSt[k] = v; const f = e.firstChild; f.style.height = `calc((100% - var(--u)*2) * ${(Math.round(v / 100 * 17) / 17).toFixed(3)})`; f.style.background = v > 60 ? '#6cc24a' : v > 30 ? '#ffd04a' : '#ef5a5a'; e.classList.toggle('low', v < 18); }
+    for (const k of ['food', 'fun', 'energy', 'clean']) { const v = s.st[k], e = $('#s-' + k); if (lastSt[k] !== undefined && v - lastSt[k] >= 2.5) replay(e, 'gain'); lastSt[k] = v; const f = e.firstChild; f.style.transform = 'scaleY(' + (Math.round(v / 100 * 17) / 17).toFixed(3) + ')'; f.style.background = v > 60 ? '#6cc24a' : v > 30 ? '#ffd04a' : '#ef5a5a'; e.classList.toggle('low', v < 18); }
     { const G = s.grow, A = GAME.ageDef(), nx = GAME.nextAge(), k = nx ? Math.max(0, Math.min(1, (G.pts - A.pts) / (nx.pts - A.pts))) : 1; const g = $('#h-grow');
-      g.querySelector('.gb b').style.width = (k > 0 && k < 1 ? Math.max(1, Math.round(k * 12)) / 12 * 100 : k * 100).toFixed(1) + '%'; const n = GAME.tasksReady(), b = g.querySelector('.badge'); if (b._n !== n) { b._n = n; b.textContent = n; b.classList.toggle('hidden', !n); } }
+      g.querySelector('.gb b').style.transform = 'scaleX(' + (k > 0 && k < 1 ? Math.max(1, Math.round(k * 12)) / 12 : k).toFixed(4) + ')'; const n = GAME.tasksReady(), b = g.querySelector('.badge'); if (b._n !== n) { b._n = n; b.textContent = n; b.classList.toggle('hidden', !n); } }
     if (sheetKind) { const c = $('#sh-coins span'); if (c) c.textContent = s.coins; }
   }
   // ---- bottom bar per room ----
@@ -171,9 +171,20 @@ const UI = (() => {
   // speech bubbles: the monkey's (.bubble) + one for friends/pillows (.bubble.fb), each follows its speaker
   function mkBubble(cls) {
     let b = null, until = 0;
-    function pos(x, y) { const u = APP.lay.ux || APP.lay.u || 2, half = (b._w || 0) / 2 / u, cx = Math.max(half + 2, Math.min(180 - half - 2, x)); b.style.left = UX(cx); b.style.top = UY(y); b.style.setProperty('--tx', UX(Math.max(-(half - 5), Math.min(half - 5, x - cx)))); }
+    function pos(x, y) {
+      const u = APP.lay.ux || APP.lay.u || 2, half = ((b._w || 0) * 1.04) / 2 / u, pad = 4;
+      const cx = Math.max(half + pad, Math.min(180 - half - pad, x));
+      b.style.left = UX(cx); b.style.top = UY(y);
+      b.style.setProperty('--tx', UX(Math.max(-(half - 5), Math.min(half - 5, x - cx))));
+    }
     return {
-      show(text, x, y, dur = 2600) { if (!b) { b = el('div', cls, '<div class="bi notch"></div>'); fx.appendChild(b); } b.firstChild.textContent = text; b.classList.remove('hidden'); b.style.animation = 'none'; b._w = b.offsetWidth; pos(x, y); b.style.animation = ''; until = performance.now() + dur; },
+      show(text, x, y, dur = 2600) {
+        if (!b) { b = el('div', cls, '<div class="bi notch"></div>'); fx.appendChild(b); }
+        b.firstChild.textContent = text; b.classList.remove('hidden'); b.style.animation = 'none';
+        b.style.left = '50%'; b.style.transform = 'translate(-50%,-100%)';
+        b._w = Math.ceil(b.getBoundingClientRect().width || b.offsetWidth);
+        b.style.transform = ''; pos(x, y); b.style.animation = ''; until = performance.now() + dur;
+      },
       tick(x, y) { if (!b) return false; if (performance.now() > until) { b.classList.add('hidden'); return false; } pos(x, y); return !b.classList.contains('hidden'); },
       hide() { if (b) b.classList.add('hidden'); until = 0; },
       get text() { return b && !b.classList.contains('hidden') ? b.firstChild.textContent : ''; },
@@ -532,7 +543,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 112 · Свет балкона, шторы-сон, сушилка, мини-игры и гости</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 113 · Пиксель-арт комнат, друзья, selout, чёткий шрифт и 120 Гц UI</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -684,7 +695,7 @@ const UI = (() => {
     if (o.hint) { const h = el('div', 'np', esc('Управление: ' + o.hint)); h.id = 'ghint'; root.appendChild(h); }
   }
   const setT = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }; // Round 19: the game HUD touches the DOM only when a value changed
-  function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) { const lv = $('#g-lvl'), nt = 'Ур. ' + o.level; if (lv && lv.textContent !== nt) { lv.textContent = nt; lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); } } if (o.prog !== undefined) { const p = $('#g-prog'), w = Math.min(100, o.prog * 100).toFixed(1) + '%'; if (p && p._w !== w) { p._w = w; p.style.width = w; } } if (o.coins !== undefined) { const cs = $('#g-coins span'), ct = '+' + o.coins; if (cs && cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); } } if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
+  function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) { const lv = $('#g-lvl'), nt = 'Ур. ' + o.level; if (lv && lv.textContent !== nt) { lv.textContent = nt; lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); } } if (o.prog !== undefined) { const p = $('#g-prog'), sc = Math.max(0, Math.min(1, o.prog)).toFixed(4); if (p && p._w !== sc) { p._w = sc; p.style.transform = 'scaleX(' + sc + ')'; } } if (o.coins !== undefined) { const cs = $('#g-coins span'), ct = '+' + o.coins; if (cs && cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); } } if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
   function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.textContent = text; }
   function coinLoss() { const e = $('#h-coins'); if (e) { e.classList.remove('loss'); void e.offsetWidth; e.classList.add('loss'); setTimeout(() => e.classList.remove('loss'), 420); } }

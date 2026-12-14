@@ -155,25 +155,28 @@ const FART = (() => {
   // black rope legs); the big rasterized one (k > 1) stays for his card portrait and the gym duel.
   // Round 9 #5: ×1.5 — a new 25×24 map (was 15×16): 4×4 eyes with 2×2 pupils, longer wings and legs, a 10-row striped tummy
   // Round 9 #8: six legs (a hind pair from the tummy) and a long cream nose from his mouth down past the tip of his tummy (25×26)
-  const QM = ['.....k.............k.....', '......k...........k......', '.......k.........k.......', '........ooooooooo........', 'V......owwwwowwwwo......V', 'WV.....owkkwowkkwo.....VW',
-    'WWV....owkkwhwkkwo....VWW', 'WWWV...owwwwhwwwwo...VWWW', '.WWWV...oooohoooo...VWWW.', '..WWWV..ohhhnhhho..VWWW..', '...WWVV..occncco..VVWW...', '....VVV..oCCnCCo..VVV....',
-    '......ll.obbnbbo.ll......', '.....l...obbnbbo...l.....', '....l...lorrrrrol...l....', '...l...l.obbbbbo.l...l...', '..l...l...obbbo...l...l..', '..l...l..lorrrol..l...l..',
-    '.l...l...lobbbol...l...l.', 'kk...l...lobbbol...l...kk', '....l...l..oro..l...l....', '....l...l..ooo..l...l....', '...kk..l.........l..kk...', '......kk.........kk......', '.........................', '.........................'];
-  const QC = { o: '#4a2c14', h: '#9e6a3a', w: '#f7f3ea', k: '#141016', W: '#efe2c0', V: '#a88a5a', c: '#ec7a2a', C: '#f59a4a', n: '#f2dcaa', N: '#e0c088', b: '#b48a5a', r: '#7a5030', l: '#1f1c22', M: '#5a2a1a' };
-  const QBODY = { 9: 'h', 10: 'c', 11: 'C', 12: 'b', 13: 'b', 14: 'r', 15: 'b', 16: 'b', 17: 'r', 18: 'b', 19: 'b', 20: 'r', 21: 'o', 22: '.', 23: '.', 24: '.', 25: '.' }; // under the proboscis
-  const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'N' : 'n'; }; // Round 9 #8: the long nose, from his mouth down past the tip of his tummy
+  const QM = ['.....k.............k.....', '......k...........k......', '.......l.........l.......', '........ooooooooo........', 'V......owwwwowwwwo......O', 'WV.....owkkwowkkwo.....VO',
+    'WWV....owkkwHwkkwo....VvO', 'WWWV...owwwwHwwwwo...VvvO', '.WWWV...oooohoooo...VvvO.', '..WWWV..oHHhnhhdo..VvvO..', '...WWVV..oCCncco..VVvO...', '....VVV..oCCnCso..VvO....',
+    '......ll.oBBnbbo.ll......', '.....l...oBBnbbo...l.....', '....l...lOrrRrrOl...l....', '...l...l.oBBbbbo.l...l...', '..l...l...oBbbo...l...l..', '..l...l..lOrRrOl..l...l..',
+    '.l...l...loBbbOl...l...l.', 'kk...l...loBbbOl...l...kk', '....l...l..OrO..l...l....', '....l...l..OOO..l...l....', '...kk..l.........l..kk...', '......kk.........kk......', '.........................', '.........................'];
+  const QC = { o: '#4d2b16', O: '#2d180c', H: '#bd864f', h: '#9e6a3a', d: '#764a24', w: '#f7f3ea', k: '#1c1518', W: '#fbf4de', V: '#cdb486', v: '#9e8254', c: '#ec7a2a', C: '#ffae5c', s: '#c45a1a', n: '#f2dcaa', N: '#cfa870', p: '#fff4d4', B: '#cfa26e', b: '#b08250', r: '#7a4c28', R: '#58341a', l: '#2c2224', M: '#5a2a1a', E: '#ffffff' };
+  const QBODY = { 9: 'h', 10: 'c', 11: 'C', 12: 'B', 13: 'b', 14: 'r', 15: 'B', 16: 'b', 17: 'r', 18: 'b', 19: 'b', 20: 'r', 21: 'O', 22: '.', 23: '.', 24: '.', 25: '.' }; // under the proboscis
+  const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'N' : y < 14 ? 'p' : 'n'; }; // Round 9 #8: the long nose, shaded top-down
   function mosqPx(o, p, f, fz) {
     const wg = o.wing !== undefined ? o.wing % 4 : (f ? 2 : 0), tr = o.trail || 0, ant = o.ant || 0;
     const key = 'mosqpx|' + p + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
     const hit = cache.get(key); if (hit) return hit;
     const g = QM.map((r) => [...r]); QNOSE(g); const at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 24 - x, both = (x, y, c) => { at(x, y, c); at(MX(x), y, c); };
-    // eyes: the 2×2 pupils follow the look; happy = ^ ^; startled = tiny wide-eyed pupils
+    // eyes: the 2×2 pupils follow the look + crisp white catchlight; happy = ^ ^; startled = tiny wide-eyed pupils
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
     for (const e0 of [8, 13]) {
       for (let y = 4; y <= 7; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
       if (p === 'happy') { at(e0, 6, 'k'); at(e0 + 1, 5, 'k'); at(e0 + 2, 5, 'k'); at(e0 + 3, 6, 'k'); }
-      else if (p === 'startled') { at(e0 + 1, 5, 'k'); }
-      else for (let y = 5 + ly; y <= 6 + ly; y++) for (let x = e0 + 1 + lx; x <= e0 + 2 + lx; x++) at(x, y, 'k');
+      else if (p === 'startled') { at(e0 + 1, 5, 'k'); at(e0 + 2, 4, 'E'); }
+      else {
+        for (let y = 5 + ly; y <= 6 + ly; y++) for (let x = e0 + 1 + lx; x <= e0 + 2 + lx; x++) at(x, y, 'k');
+        at(e0 + 1 + lx, 5 + ly, 'E');
+      }
     }
     if (ant) { at(5, 0, '.'); at(19, 0, '.'); at(5 + (ant === 2 ? 1 : -1), 0, 'k'); at(19 - (ant === 2 ? 1 : -1), 0, 'k'); }
     if (p === 'talk' && f) { at(11, 9, 'M'); at(13, 9, 'M'); }
@@ -193,7 +196,7 @@ const FART = (() => {
     // the bite: the proboscis swings out to the shoulder
     if (p === 'bite') { for (const y in QBODY) if (+y >= 10) at(12, +y, QBODY[y]); for (const [x, y] of [[13, 10], [14, 11], [15, 12], [16, 13], [17, 13], [18, 13]]) at(x, y, 'n'); at(19, 13, 'N'); }
     // well fed: a wider middle (Round 9: 4 centre columns at full fat — the 25 px Москит must gain ≥ 12 %; the antennae stay apart)
-    if (fz) { const n = Math.round(fz * 4); g.forEach((r, y) => { const c = r[12], fill = y <= 2 ? '.' : y === 9 ? 'n' : 'nN'.includes(c) ? (QBODY[y] || 'b') : c; r.splice(13, 0, ...Array(n >> 1).fill(fill)); r.splice(12, 0, ...Array(n - (n >> 1)).fill(fill)); }); } // the nose stays in the middle
+    if (fz) { const n = Math.round(fz * 4); g.forEach((r, y) => { const c = r[12], fill = y <= 2 ? '.' : y === 9 ? 'n' : 'nNp'.includes(c) ? (QBODY[y] || 'b') : c; r.splice(13, 0, ...Array(n >> 1).fill(fill)); r.splice(12, 0, ...Array(n - (n >> 1)).fill(fill)); }); } // the nose stays in the middle
     const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
     g.forEach((r, y) => r.forEach((c, i) => { if (QC[c]) { x.fillStyle = QC[c]; x.fillRect(i, y, 1, 1); } }));
     const m = Math.floor(w / 2), e = { cv, w, h, ox: m, oy: h - 1, key, head: [m, 1], mouth: [m, 9], sting: [m, 13], fly: 1, small: 1 };
@@ -239,22 +242,22 @@ const FART = (() => {
   // in the room (k 1) he is a hand-placed pixel map — at ~18 px the shaded rasterizer turns him to mush; the card portrait (k 3) is rasterized
   // Round 8: two columns thinner (17 px, was 19), the same height.
   // Round 9 #4: ≈15 % smaller again — a 13×16 map (was 17×18), mostly narrower: the same googly eyes, a shorter body, small wings
-  const ZM = ['..k.k.g.k.k..', '..kkkg.gkkk..', '.kwwwkGkwwwk.', '.kwkwkokwkwk.', '.kwwwkFkwwwk.', '.okkkFhFkkko.', '.oFFFFFFFFFo.', '.oFFmFmFmFFo.',
-    '..offfffffo..', 'kkofffffffokk', 'kBodddddddoBk', '.BBofffffoBB.', '..BBodddoBB..', '..Bb.odo.bB..', '....k...k....', '...kkk.kkk...'];
-  const ZC = { o: '#7a5430', F: '#e4be86', f: '#d8ae74', d: '#b48450', w: '#f8f6f0', k: '#18161a', g: '#d8b040', G: '#a88028', B: '#9a6430', b: '#6e4420', m: '#6a3a20', h: '#f0d4a4', M: '#3a1810' };
+  const ZM = ['..k.k.Y.k.k..', '..kkkg.Gkkk..', '.kwwwkYkwwwk.', '.kwkwkokwkwk.', '.kwwwkHkwwwk.', '.okkkFHFkkkO.', '.oHFFFFFFFdO.', '.oFFmFmFmfDO.',
+    '..offfffddO..', 'llofffffddOll', 'lBoddDDdddObk', '.BbOfffffOBb.', '..BbOddDObB..', '..bB.OdO.Bb..', '....l...l....', '...kkk.kkk...'];
+  const ZC = { o: '#7e522a', O: '#543418', H: '#fae2b8', F: '#e6c088', f: '#d2a468', d: '#ad7c46', D: '#8a5d30', w: '#f8f6f0', k: '#241c20', l: '#382c30', g: '#d8a830', G: '#9c7218', Y: '#ffe67a', B: '#a86e38', b: '#764820', m: '#6a3a20', h: '#f0d4a4', M: '#3a1810', E: '#ffffff' };
   function zhukPx(o, p, f, fz) {
     const wg = o.wing !== undefined ? o.wing % 4 : (p === 'fly' && f ? 2 : 0), arm = o.arm || '';
     const key = 'zhukpx|' + p + '|' + f + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.eyes || '') + '|' + fz;
     const hit = cache.get(key); if (hit) return hit;
     const g = ZM.map((r) => [...r]), at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 12 - x;
-    // eyes: the pupil follows the look; happy = ^ ^; half/closed blink
+    // eyes: the pupil follows the look + catchlight; happy = ^ ^; half/closed blink
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
     for (const e0 of [2, 8]) {
       for (let y = 2; y <= 4; y++) for (let x = e0; x < e0 + 3; x++) at(x, y, 'w');
       if (p === 'happy' || p === 'eat' || o.eyes === 'happy') { at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 2, 3, 'k'); }
       else if (o.eyes === 'closed') { for (let x = e0; x < e0 + 3; x++) at(x, 3, 'k'); }
       else if (o.eyes === 'half') { for (let x = e0; x < e0 + 3; x++) at(x, 2, 'k'); at(e0 + 1 + lx, 3, 'k'); }
-      else at(e0 + 1 + lx, 3 + ly, 'k');
+      else { at(e0 + 1 + lx, 3 + ly, 'k'); at(e0 + (lx > 0 ? 1 : 2), 2, 'E'); }
     }
     // mouth: stitched; open while talking; a smile when happy/eating
     if (p === 'talk' && f) { for (let x = 5; x <= 7; x++) at(x, 7, 'M'); at(6, 8, 'M'); }

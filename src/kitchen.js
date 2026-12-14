@@ -270,7 +270,8 @@ const KITCHEN = (() => {
     P.r(bx, by, bw, 4, '#b98a52'); P.r(bx, by + bh - 4, bw, 4, '#b98a52'); P.r(bx, by, 4, bh, '#b98a52'); P.r(bx + bw - 4, by, 4, bh, '#b98a52');
     for (let x = bx + 2; x < bx + bw - 2; x += 4) { P.p(x, by + 1, '#e8d0a0'); P.p(x + 2, by + bh - 2, '#e8d0a0'); }
     for (const [cx, cy] of [[54, by + 33], [126, by + 33]]) { P.ell(cx, cy, 15, 9, '#d8c49c'); P.ell(cx, cy, 11, 6.5, '#efe2c8'); for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2; P.p(Math.round(cx + Math.cos(an) * 9), Math.round(cy + Math.sin(an) * 5.4), '#a8784a'); } P.ell(cx, cy, 3, 2, '#b98a52'); }
-    for (let j = 0; j < 14; j++) { ctx.globalAlpha = 0.18 * (1 - j / 14); P.r(0, FLOOR + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.30; P.r(0, FLOOR, RW, 1, '#2a1620'); ctx.globalAlpha = 0.20; P.r(0, FLOOR + 1, RW, 1, '#2a1620');
+    for (let j = 2; j < 14; j++) { ctx.globalAlpha = 0.18 * (1 - j / 14); P.r(0, FLOOR + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
     for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
   }
   // ---------- builders ----------

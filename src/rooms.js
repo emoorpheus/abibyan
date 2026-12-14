@@ -25,19 +25,20 @@ const ROOMS = (() => {
 
   // ---------- floors (the flat's own; shop wallpapers/floors are gone) ----------
   const FLOORS = {
-    cork: () => tile(96, 30, (P) => { // big cork tiles (48×15), staggered rows, mottled, soft seams
+    cork: () => tile(96, 30, (P) => { // big cork tiles (48×15), staggered rows, warm grain clusters, soft beveled seams
       const base = ['#c9a271', '#c39b69', '#cda676', '#c69f6d'], TW = 48, TH = 15;
       for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) { const x0 = k * TW + r * 24 - 24, c = base[(r * 2 + k) % 4];
-        for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const x = x0 + i; if (x < 0 || x >= 96) continue; const y = r * TH + j, n = hash(x >> 1, y >> (j % 2), 21 + r * 3 + k);
-          P.p(x, y, n < 0.09 ? '#b98f5e' : n > 0.93 ? '#d7b385' : n > 0.9 && hash(x, y, 5) > 0.5 ? '#ad8455' : c); }
-        if (x0 >= 0) P.r(x0, r * TH, 1, TH, '#b5905f'); }
-      P.r(0, 0, 96, 1, '#b8935f'); P.r(0, TH, 96, 1, '#b8935f'); P.r(0, 1, 96, 1, 'rgba(255,240,210,0.2)'); P.r(0, TH + 1, 96, 1, 'rgba(255,240,210,0.2)'); }),
+        for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const x = x0 + i; if (x < 0 || x >= 96) continue; const y = r * TH + j, n = hash(x >> 2, y >> 1, 21 + r * 3 + k);
+          P.p(x, y, n < 0.09 ? '#b98f5e' : n > 0.93 ? '#d8b688' : n > 0.89 && hash(x >> 1, y, 5) > 0.5 ? '#b18859' : c); }
+        if (x0 >= 0) { P.r(x0, r * TH, 1, TH, '#b28c5c'); P.r(x0 + 1, r * TH + 1, 1, TH - 1, '#d9b98d'); } }
+      P.r(0, 0, 96, 1, '#b48f5c'); P.r(0, TH, 96, 1, '#b48f5c'); P.r(0, 1, 96, 1, '#ddc098'); P.r(0, TH + 1, 96, 1, '#ddc098'); }),
   };
   const floorTile = (id) => get('fl_' + id, FLOORS[id] || FLOORS.cork);
   function drawFloor(ctx, P, floor, y0, H = RH) { // Round 25: H > RH — the floor goes on below the picture (FILL)
     fillPattern(ctx, floorTile(floor), 0, y0, RW, H - y0, 0, y0);
-    // depth shading toward the wall + vignette at the front
-    for (let j = 0; j < 14; j++) { ctx.globalAlpha = 0.22 * (1 - j / 14); P.r(0, y0 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
+    // baseboard contact AO + depth shading toward the wall + vignette at the front
+    ctx.globalAlpha = 0.30; P.r(0, y0, RW, 1, '#2a1620'); ctx.globalAlpha = 0.20; P.r(0, y0 + 1, RW, 1, '#2a1620');
+    for (let j = 2; j < 14; j++) { ctx.globalAlpha = 0.22 * (1 - j / 14); P.r(0, y0 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
     for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
   }
   // ---------- sky & continuous 24h day/night cycle (v107 Req #10) ----------
@@ -297,7 +298,7 @@ const ROOMS = (() => {
     nightlight: () => SP(16, 16, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.2 : 7.4; pts.push([8 + Math.cos(an) * r, 8.6 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }, (d) => { d.px(7, 8, '#7a5a12'); d.px(9, 8, '#7a5a12'); d.px(8, 10, '#a8781a'); }),
     // yard / balcony palm tree with growth stages (0..4)
     tree: (stg = 4) => SP(100, 186, (a) => {
-      const bark = a.mat('bark', '#8f6c44', 2), lf = a.mat('palm', '#4fa043'), lf2 = a.mat('palm2', '#69bb4d');
+      const bark = a.mat('bark', '#8f6c44', 2), lf = a.mat('palm', '#4fa043'), lf2 = a.mat('palm2', '#69bb4d'), lfD = a.mat('palmD', '#2e7230');
       const heights = [148, 126, 104, 82, 62];
       const s = Math.min(4, Math.max(0, stg | 0));
       const topY = heights[s];
@@ -306,37 +307,49 @@ const ROOMS = (() => {
       const leaf = (pts, m) => a.tube(ART.curve(pts, 18, (t) => 0.9 + 7.4 * Math.sin(Math.PI * Math.pow(t, 0.8))), ITC, m);
       const cy = topY - 4;
       if (s === 0) {
-        leaf([[33, cy], [14, cy - 16], [-2, cy + 2]], lf);
+        leaf([[33, cy], [14, cy - 16], [-2, cy + 2]], lfD);
         leaf([[33, cy], [52, cy - 16], [68, cy + 2]], lf);
         leaf([[33, cy], [33, cy - 24], [35, cy - 32]], lf2);
       } else if (s === 1) {
-        leaf([[33, cy], [10, cy - 16], [-6, cy + 4]], lf);
+        leaf([[33, cy], [10, cy - 16], [-6, cy + 4]], lfD);
         leaf([[33, cy], [56, cy - 16], [74, cy + 4]], lf);
         leaf([[33, cy], [20, cy - 26], [10, cy - 34]], lf2);
         leaf([[33, cy], [48, cy - 26], [58, cy - 34]], lf2);
       } else if (s === 2) {
-        leaf([[33, cy], [6, cy - 18], [-8, cy + 4]], lf);
+        leaf([[33, cy], [6, cy - 18], [-8, cy + 4]], lfD);
         leaf([[33, cy], [60, cy - 18], [80, cy + 4]], lf);
         leaf([[33, cy], [16, cy - 32], [4, cy - 36]], lf2);
         leaf([[33, cy], [52, cy - 32], [68, cy - 36]], lf2);
         leaf([[33, cy], [30, cy - 30], [36, cy - 48]], lf);
       } else if (s === 3) {
-        leaf([[33, cy], [6, cy - 18], [-8, cy + 4]], lf);
+        leaf([[33, cy], [6, cy - 18], [-8, cy + 4]], lfD);
         leaf([[33, cy], [60, cy - 18], [80, cy + 4]], lf);
         leaf([[33, cy], [16, cy - 36], [2, cy - 38]], lf2);
         leaf([[33, cy], [54, cy - 36], [72, cy - 36]], lf2);
         leaf([[33, cy], [30, cy - 30], [36, cy - 52]], lf);
-        leaf([[33, cy], [12, cy + 10], [4, cy + 30]], lf2);
+        leaf([[33, cy], [12, cy + 10], [4, cy + 30]], lfD);
       } else {
-        leaf([[33, cy], [6, cy - 18], [-8, cy + 4]], lf);
+        leaf([[33, cy], [6, cy - 18], [-8, cy + 4]], lfD);
         leaf([[33, cy], [60, cy - 18], [80, cy + 4]], lf);
         leaf([[33, cy], [16, cy - 38], [2, cy - 40]], lf2);
         leaf([[33, cy], [54, cy - 38], [72, cy - 36]], lf2);
         leaf([[33, cy], [30, cy - 32], [36, cy - 54]], lf);
-        leaf([[33, cy], [10, cy + 8], [2, cy + 34]], lf2);
-        leaf([[33, cy], [58, cy + 10], [66, cy + 36]], lf2);
+        leaf([[33, cy], [10, cy + 8], [2, cy + 34]], lfD);
+        leaf([[33, cy], [58, cy + 10], [66, cy + 36]], lf);
       }
-    }, (d) => { for (let y = 70; y < 186; y += 7) for (let x = 26; x < 48; x++) if (d.on(x, y)) d.shade(x, y, -1); }),
+    }, (d) => {
+      const heights = [148, 126, 104, 82, 62], topY = heights[Math.min(4, Math.max(0, stg | 0))];
+      for (let y = topY + 4; y < 186; y += 7) {
+        const arc = Math.round(Math.sin((y - topY) * 0.2));
+        for (let x = 25; x < 48; x++) if (d.on(x, y)) { d.px(x, y, '#6a4b2a'); if (d.on(x, y - 1)) d.px(x, y - 1, x < 34 + arc ? '#a88458' : '#7b5a36'); }
+      }
+      // crisp frond midrib veins & warm sunlit rim pixels facing the balcony window
+      for (let y = 8; y < topY + 26; y++) for (let x = 4; x < 84; x++) {
+        if (!d.on(x, y)) continue;
+        if (!d.on(x, y - 1) && y < topY + 2 && x > 22) d.px(x, y, x > 44 ? '#b8ea7e' : '#9ad866');
+        else if ((x + y) % 9 === 0 && d.on(x, y + 1) && d.on(x, y - 1) && y < topY + 12) d.px(x, y, '#82cc58');
+      }
+    }),
     hammock: () => SP(130, 60, (a) => { const wd = a.mat('woodD', '#6b4426', 2); a.box(120, 0, 126, 60, IT, wd); const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push([4 + t * 118, 10 + Math.sin(Math.PI * t) * 26, 2.6 + Math.sin(Math.PI * t) * 1.6]); } a.tube(pts, IT, a.mat('hamm', '#e8504a', 3)); }, (d) => { for (let x = 8; x < 120; x += 5) { const t = (x - 4) / 118; const y = Math.round(10 + Math.sin(Math.PI * t) * 26); d.pxk(x, y, '#ffd23a', 1 << IT); d.pxk(x, y + 1, '#ffd23a', 1 << IT); } }),
     gnome: () => SP(20, 30, (a) => { a.ellU([[10, 22, 7, 7], [10, 28, 8, 2]], IT, a.mat('gnB', '#4f78c8')); a.ell(10, 16, 6.6, 5, ITC, a.mat('beard', '#f4f4f0')); a.ell(10, 11, 4.4, 3.6, IT, a.mat('skin', '#f0c0a0')); a.poly([[4, 10], [16, 10], [12, 0], [9, 1]], ITC, a.mat('gnH', '#e8403a')); }, (d) => { d.px(8, 11, '#2a1a10'); d.px(12, 11, '#2a1a10'); d.px(10, 13, '#f29086'); d.px(7, 12, '#f4a8a0'); d.px(13, 12, '#f4a8a0'); d.px(9, 4, '#ff7a6e'); d.px(10, 3, '#ff988a'); d.hline(5, 14, 23, '#2c2228'); d.px(9, 23, '#ffd23a'); d.px(10, 23, '#ffd23a'); for (const x of [7, 10, 13]) d.px(x, 18, '#dcd6cc'); }),
     flamingo: () => SP(22, 50, (a) => {

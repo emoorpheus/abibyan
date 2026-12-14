@@ -76,7 +76,7 @@ const HALL = (() => {
   const S = {
     // brown panel door with casing (наличник); w,h = outer size incl. casing; glass: small frosted inset (Зал door)
     door: (w, h, kind) => SP(w, h, (a) => {
-      const cs = a.mat('hCas', CAS, 2), dr = a.mat('hDoor', DOOR, 2), dl = a.mat('hDoorL', DOOR_L, 2);
+      const cs = a.mat('hCas', CAS, 0), dr = a.mat('hDoor', DOOR, 0), dl = a.mat('hDoorL', DOOR_L, 0);
       a.box(0, 0, w, h, IT, cs); a.box(0, 0, w, 3, IT, dl);
       a.box(3, 4, w - 3, h, IT, dr);
       const pw = w - 12;
@@ -99,12 +99,14 @@ const HALL = (() => {
         const mx = Math.round(w / 2); d.px(mx, 39, '#e8c464'); d.px(mx, 40, '#120804'); d.px(mx + 1, 40, '#a88034');
         for (const y of [hy - 8, hy + 6]) { d.px(hx, y, '#261208'); d.px(hx + 1, y, '#c49844'); }
       }
-      // subtle vertical wood grain streaks instead of noisy speckles
-      for (let x = 9; x < w - 9; x += 5) for (let y = 12; y < h - 12; y += 11) if (d.on(x, y)) { d.shade(x, y, -1); if (d.on(x, y + 1)) d.shade(x, y + 1, -1); }
+      // clean vertical wood-grain clusters instead of noisy speckles
+      for (let x = 9; x < w - 9; x += 6) for (let y = 13; y < h - 14; y += 14) if (d.on(x, y)) {
+        d.shade(x, y, -1); if (d.on(x, y + 1)) d.shade(x, y + 1, -1); if (d.on(x, y + 2)) d.shade(x, y + 2, -1);
+      }
     }),
     // open wardrobe with shelves: folded clothes, a bag, shoe box
     ward: () => SP(WARD[2], WARD[3], (a) => {
-      const wd = a.mat('hWard', '#7a5236', 2), wi = a.mat('hWardIn', '#5e3e28', 2), wl = a.mat('hWardL', '#93663f', 2);
+      const wd = a.mat('hWard', '#7a5236', 0), wi = a.mat('hWardIn', '#5e3e28', 0), wl = a.mat('hWardL', '#93663f', 0);
       a.box(0, 0, 34, 156, IT, wd); a.box(3, 4, 31, 150, IT, wi, { flat: 0.4 });
       for (const y of [30, 62, 94, 124]) a.box(3, y, 31, y + 3, IT, wl);
       a.box(0, 150, 34, 156, IT, wd);
@@ -114,7 +116,11 @@ const HALL = (() => {
       cl(5, 94, 20, ['#ffffff', '#f2e6cc', '#b8b0a8']);
       a.rbox(6, 106, 27, 124, 1, IT, a.mat('hBox', '#c8a06a'));
       a.ell(10, 146, 5, 3, IT, a.mat('hShoe', '#2a2a30')); a.ell(22, 146, 5, 3, IT, a.mat('hShoe2', '#8a5a3a'));
-    }, (d) => { d.hline(8, 25, 115, '#a07a48'); d.px(22, 50, '#7a7a84'); d.px(23, 49, '#7a7a84'); }),
+    }, (d) => {
+      for (const sy of [33, 65, 97, 127]) { d.hline(4, 30, sy, '#341e12'); d.hline(4, 30, sy + 1, '#442a1a'); }
+      for (let y = 14; y < 146; y += 18) { d.px(1, y, '#8f6342'); d.px(1, y + 1, '#8f6342'); d.px(1, y + 2, '#623f27'); }
+      d.hline(8, 25, 115, '#a07a48'); d.px(22, 50, '#7a7a84'); d.px(23, 49, '#7a7a84');
+    }),
     // tall floor mirror in a black wrought-iron frame with a curly crest
     mirror: () => { const W = MIRROR[2], H = MIRROR[3], c = W / 2; return SP(W, H, (a) => {
       const ir = a.mat('hIron', '#2a2628'); a.rbox(0, 8, W, H, 3, IT, ir);
@@ -144,14 +150,23 @@ const HALL = (() => {
       const wd = a.mat('hScW', '#3a2414'); a.box(0, 2, 10, 17, IT, wd); a.box(2, 4, 8, 15, IT, soft ? a.mat('hScS', '#f3f0e8', 3) : a.mat('hScG', '#f5d690', 3));
       a.box(1, 0, 9, 2, IT, wd);
     }, (d) => { const h = soft ? '#ffffff' : '#fff4cc'; d.px(5, 6, h); d.px(4, 7, h); d.hline(2, 7, 9, '#5a3a20'); }),
-    // the drying rack, folded flat and leaning on the wardrobe (chrome rails, rods of the folded wings, plastic feet)
+    // the drying rack, folded flat and leaning on the wardrobe (2px metallic chrome rails, specular rods, pivot brackets & rubber caps)
     rack: () => SP(RACK[2], RACK[3], () => {}, (d) => {
-      const W = RACK[2], H = RACK[3], lean = (y) => Math.round(3 * (1 - y / (H - 1))), ch = '#c8ced6', cd = '#8a9099', ck = '#e8eef4';
-      for (let y = 0; y < H - 2; y++) { const o = lean(y); d.px(2 + o, y, cd); d.px(3 + o, y, ch); d.px(W - 5 + o, y, ch); d.px(W - 4 + o, y, cd); }
-      d.hline(3 + lean(0), W - 5 + lean(0), 0, ck); d.hline(3 + lean(1), W - 5 + lean(1), 1, cd);
-      for (let y = 5; y < H - 8; y += 3) { const o = lean(y); d.hline(4 + o, W - 6 + o, y, (y / 3) % 2 ? ch : '#b4bac2'); if ((y / 3) % 4 === 0) d.px(8 + o, y, ck); }
-      for (const y of [24, 25]) { const o = lean(y); d.px(1 + o, y, '#5a5f68'); d.px(W - 3 + o, y, '#5a5f68'); } // hinges
-      for (const x of [1, W - 6]) { d.hline(x, x + 4, H - 2, '#3a3a40'); d.hline(x, x + 4, H - 1, '#26262c'); } // feet
+      const W = RACK[2], H = RACK[3], lean = (y) => Math.round(3 * (1 - y / (H - 1))), ch = '#c8ced6', cd = '#626872', cm = '#8e96a0', ck = '#eef4fa';
+      for (let y = 0; y < H - 2; y++) {
+        const o = lean(y);
+        d.px(2 + o, y, ck); d.px(3 + o, y, ch); d.px(4 + o, y, cd);
+        d.px(W - 6 + o, y, ck); d.px(W - 5 + o, y, ch); d.px(W - 4 + o, y, cd);
+      }
+      d.hline(2 + lean(0), W - 4 + lean(0), 0, ck); d.hline(2 + lean(1), W - 4 + lean(1), 1, ch); d.hline(3 + lean(2), W - 5 + lean(2), 2, cd);
+      for (let y = 5; y < H - 8; y += 3) {
+        const o = lean(y), mid = Math.floor((W - 2) / 2) + o;
+        d.hline(5 + o, W - 7 + o, y, (y / 3) % 2 ? ch : '#b4bac2');
+        d.px(mid, y, ck); d.px(mid + 1, y, '#dce4ee');
+        if (y + 1 < H - 8) d.hline(5 + o, W - 7 + o, y + 1, cm);
+      }
+      for (const y of [23, 24, 25]) { const o = lean(y); d.px(1 + o, y, '#424750'); d.px(2 + o, y, '#6e747e'); d.px(W - 3 + o, y, '#424750'); d.px(W - 4 + o, y, '#6e747e'); } // pivot brackets
+      for (const x of [1, W - 6]) { d.hline(x, x + 4, H - 3, '#4c5058'); d.hline(x, x + 4, H - 2, '#34363c'); d.hline(x, x + 4, H - 1, '#202026'); } // sculpted rubber caps
     }),
     // freestanding unfolded winged drying rack (66x50): crossed A-frame legs, central 5-rod deck, angled left/right wings
     rackOpen: () => SP(RACK_OPEN[2], RACK_OPEN[3], () => {}, (d) => {
@@ -257,7 +272,9 @@ const HALL = (() => {
     P.r(0, 0, RW, CEIL, '#3e2416');
     for (const [x0, x1] of [[3, 57], [63, 117], [123, 177]]) {
       P.r(x0, 2, x1 - x0, 20, '#5a3420'); P.r(x0 + 2, 4, x1 - x0 - 4, 16, '#2e1a10');
-      const ix = x0 + 3, iw = x1 - x0 - 6; R.vgrad(P, ix, 5, iw, 14, ['#9cc4e0', '#c6dcea', '#efe4d2']);
+      const ix = x0 + 3, iw = x1 - x0 - 6; R.vgrad(P, ix, 5, iw, 14, ['#90b6d4', '#bdd4e6', '#ebe0ce']);
+      P.ctx.globalAlpha = 0.24; P.r(ix, 5, iw, 2, '#3e281e'); P.r(ix, 5, 2, 14, '#3e281e');
+      P.ctx.globalAlpha = 0.20; for (let k = 0; k < 10; k++) { P.p(ix + 5 + k, 16 - k, '#ffffff'); P.p(ix + 16 + k, 15 - k, '#ffffff'); } P.ctx.globalAlpha = 1;
       for (let k = 0; k < 3; k++) { const cx = ix + 3 + Math.floor(hash(k, x0, 3) * (iw - 6)), cy = 8 + Math.floor(hash(k, x0, 4) * 8); P.r(cx, cy, 4, 1, '#ffffff'); P.r(cx + 1, cy - 1, 2, 1, '#f6f6f6'); }
       for (const sx of [ix + 2, ix + iw - 11]) { const fl = sx > ix + 5 ? -1 : 1; for (let k = 0; k < 9; k++) { const x = sx + (fl > 0 ? k : 8 - k), y = 12 + Math.round(Math.sin(k * 0.9) * 3); P.p(x, y, '#9a5a32'); if (k % 3 === 0) P.p(x, y - 2, '#b87a4a'); } }
       P.p(ix + (iw >> 1), 11, '#9a5a32'); P.p(ix + (iw >> 1) - 1, 12, '#b87a4a'); P.p(ix + (iw >> 1) + 1, 12, '#b87a4a');
@@ -511,7 +528,10 @@ const HALL = (() => {
       return;
     }
     P.shadow(RACK[0] + RACK[2] / 2 + f * 26, RACK[1] + RACK[3], RACK[2] / 2 + f * 16, 2 + f * 2, 0.22);
-    if (!a && !f) { R.sprAt(ctx, spr('rack'), RACK[0], RACK[1]); }
+    if (!a && !f) {
+      ctx.globalAlpha = 0.16; P.r(RACK[0] + RACK[2] - 2, RACK[1] + 2, 4, RACK[3] - 2, '#2a1620'); ctx.globalAlpha = 1;
+      R.sprAt(ctx, spr('rack'), RACK[0], RACK[1]);
+    }
     else { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(RACK[0] + RACK[2], RACK[1] + RACK[3]); ctx.scale(1, 1 - 0.55 * f * f); ctx.rotate(a); ctx.drawImage(spr('rack'), -RACK[2], -RACK[3]); ctx.restore(); }
     if (!ln || f > 0.35) return;
     if (ln.st === 'wet') {
@@ -561,8 +581,14 @@ const HALL = (() => {
       if (sh > 0 && sh < gh) { ctx.globalAlpha = 0.14; P.line(gx + 1, gy + sh, gx + Math.min(gw - 2, 16), gy + Math.max(1, sh - 10), '#ffffff'); ctx.globalAlpha = 1; }
     }
     frontDoor(ctx, st); rack(ctx, P, g.rack, t, ln); figs(ctx, P, g, t, H.items);
+    const ph = R.phase();
+    if (!plOn || ph === 'night') {
+      ctx.globalAlpha = !plOn && !scOn ? 0.38 : 0.20;
+      for (const [tx, ty, tw, th] of [[6, 5, 48, 14], [66, 5, 48, 14], [126, 5, 48, 14]]) P.r(tx, ty, tw, th, '#121626');
+      ctx.globalAlpha = 1;
+    }
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
-    const ph = R.phase(), ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+    const ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
     if (plOn) {
       R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', ga * 2.1, { core: 0.45, coreCol: '#fffbe6' });
       R.diffuse(ctx, 90, 124, 88, 96, '#fff1c0', ga * 1.15, { bounce: [90, FLOOR + 22, 68, 20, ga * 0.95, '#ffeec2'] });

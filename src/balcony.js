@@ -48,14 +48,20 @@ const BALCONY = (() => {
     }, (d) => { d.hline(0, 69, 0, '#4a4852'); }),
     // black mesh office chair seen from the back: headrest, tall back, armrests, gas lift, 5-star base on wheels
     chair: () => SP(44, 92, (a) => {
-      const bk = a.mat('bCh', '#1a1a20', 2), ms = a.mat('bChMesh', '#2a2a32', 3), ch = a.mat('chrome', '#c2c8d0');
+      const bk = a.mat('bCh', '#1a1a20', 2), ms = a.mat('bChMesh', '#2a2a32', 0), ch = a.mat('chrome', '#c2c8d0');
       a.rbox(12, 0, 32, 9, 3, IT, ms); a.box(20, 9, 24, 14, IT, bk);
-      a.rbox(4, 13, 40, 54, 6, IT, ms, { bulge: 0.3 }); a.rbox(8, 17, 36, 50, 4, IT, a.mat('bChIn', '#22222a', 3), { flat: 0.6 });
+      a.rbox(4, 13, 40, 54, 6, IT, ms, { bulge: 0.3 }); a.rbox(8, 17, 36, 50, 4, IT, a.mat('bChIn', '#22222a', 0), { flat: 0.6 });
       a.rbox(0, 48, 8, 52, 1.5, IT, bk); a.rbox(36, 48, 44, 52, 1.5, IT, bk); a.box(2, 52, 5, 58, IT, bk); a.box(39, 52, 42, 58, IT, bk);
       a.rbox(4, 54, 40, 62, 3, IT, bk); a.box(20, 62, 24, 78, IT, ch);
       a.tube([[22, 79, 1.4], [3, 84, 1.2]], IT, bk); a.tube([[22, 79, 1.4], [41, 84, 1.2]], IT, bk); a.tube([[22, 79, 1.4], [12, 87, 1.2]], IT, bk); a.tube([[22, 79, 1.4], [32, 87, 1.2]], IT, bk);
       for (const [x, y] of [[3, 87], [41, 87], [12, 90], [32, 90]]) a.ell(x, y, 2.2, 2, IT, a.mat('bChW', '#101014'));
-    }, (d) => { for (let y = 19; y < 49; y += 3) for (let x = 10; x < 35; x += 3) if (d.on(x, y)) d.shade(x, y, 1); d.hline(10, 34, 15, '#3a3a44'); }),
+    }, (d) => {
+      d.hline(14, 29, 2, '#3c3c48'); d.hline(10, 34, 15, '#3b3b47');
+      for (let y = 18; y <= 24; y++) { d.hline(10, 33, y, '#2f2f39'); }
+      for (let y = 34; y <= 48; y++) { d.hline(11, 32, y, '#18181f'); }
+      for (const ry of [23, 30, 37, 44]) { d.hline(10, 33, ry, '#282832'); d.hline(12, 31, ry + 1, '#14141a'); }
+      for (let y = 63; y <= 76; y++) d.px(21, y, '#eef2f6');
+    }),
     // Round 7 #5 (bought): a lava lamp — chrome cap and cone base, a glass capsule of violet liquid (the wax blobs are drawn live in dyn)
     lava: () => SP(14, 36, (a) => {
       const cr = a.mat('bLavaC', '#a4aebf', 2);
@@ -272,13 +278,20 @@ const BALCONY = (() => {
     ctx.globalAlpha = 0.5; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, '#ffffff'); ctx.globalAlpha = 1;
     P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
-  function floor(ctx, P, H = RH) { // big beige ceramic tiles in perspective; Round 25: H — further down (FILL)
+  function floor(ctx, P, H = RH) { // warm travertine ceramic tiles in perspective + baseboard AO
     P.r(0, FLOOR, RW, H - FLOOR, '#d8cbb2');
-    const VX = 90, VY = 110; let y = FLOOR, dy = 6;
-    while (y < H) { P.r(0, y, RW, 1, '#c2b398'); P.r(0, y + 1, RW, 1, '#e2d7c2'); y += dy; dy = Math.round(dy * 1.45); }
-    for (let i = -4; i <= 10; i++) { const xb = -60 + i * 34, xt = VX + (xb - VX) * (FLOOR - VY) / (RH - VY); P.line(xt, FLOOR, xb, RH, '#c2b398'); if (H > RH) P.line(xb, RH, xb + (xb - xt) * (H - RH) / (RH - FLOOR), H, '#c2b398'); }
-    for (let k = 0; k < 60; k++) P.p(Math.floor(hash(k, 1, 44) * RW), FLOOR + 4 + Math.floor(hash(k, 2, 44) * (H - FLOOR - 4)), k % 2 ? '#cfc1a6' : '#e4dac6');
-    for (let j = 0; j < 12; j++) { ctx.globalAlpha = 0.2 * (1 - j / 12); P.r(0, FLOOR + j, RW, 1, '#2a1408'); } ctx.globalAlpha = 1;
+    const VX = 90, VY = 110; let y = FLOOR, dy = 6, band = 0;
+    const TONES = ['#ded4bc', '#d7cab0', '#e3d8c2'];
+    while (y < H) {
+      const nxt = Math.min(H, y + dy);
+      P.r(0, y, RW, nxt - y, TONES[band % 3]);
+      P.r(0, y, RW, 1, '#baab90'); P.r(0, y + 1, RW, 1, '#e7decb');
+      y = nxt; dy = Math.round(dy * 1.45); band++;
+    }
+    for (let i = -4; i <= 10; i++) { const xb = -60 + i * 34, xt = VX + (xb - VX) * (FLOOR - VY) / (RH - VY); P.line(xt, FLOOR, xb, RH, '#baab90'); if (H > RH) P.line(xb, RH, xb + (xb - xt) * (H - RH) / (RH - FLOOR), H, '#baab90'); }
+    for (let k = 0; k < 32; k++) { const sx = Math.floor(hash(k, 1, 44) * (RW - 3)), sy = FLOOR + 4 + Math.floor(hash(k, 2, 44) * (H - FLOOR - 6)); P.r(sx, sy, 2, 1, k % 2 ? '#c9ba9e' : '#e6dcc8'); }
+    ctx.globalAlpha = 0.30; P.r(0, FLOOR, RW, 1, '#2a1408'); ctx.globalAlpha = 0.20; P.r(0, FLOOR + 1, RW, 1, '#2a1408');
+    for (let j = 2; j < 12; j++) { ctx.globalAlpha = 0.2 * (1 - j / 12); P.r(0, FLOOR + j, RW, 1, '#2a1408'); } ctx.globalAlpha = 1;
     for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
   }
   function soil(P) { // top of the planter box: dark soil + Монти's burrow
@@ -306,13 +319,18 @@ const BALCONY = (() => {
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     R.sprAt(ctx, fur('tree_' + stg, () => R.FUR.tree(stg)), TREE[0], TREE[1]);
     soil(P);
+    ctx.globalAlpha = 0.28; P.r(0, BOX[1] + 38, 78, 2, '#1a0c06'); P.r(78, BOX[1] + 12, 2, 28, '#1a0c06'); ctx.globalAlpha = 1;
     // the gnome and the hammock are live (dyn): they bounce / swing when tapped
     // desk, computer, chair
-    P.shadow(DESK[0] + 36, FLOOR + 8, 34, 3, 0.25); R.sprAt(ctx, spr('desk'), DESK[0], DESK[1]);
+    P.shadow(DESK[0] + 35, FLOOR + 12, 34, 4, 0.22);
+    P.shadow(DESK[0] + 4, FLOOR + 10, 5, 2, 0.30); P.shadow(DESK[0] + 66, FLOOR + 10, 5, 2, 0.30);
+    R.sprAt(ctx, spr('desk'), DESK[0], DESK[1]);
     if (lvl) R.sprAt(ctx, spr(lvl), PCS[lvl].at[0], PCS[lvl].at[1]);
     else { P.r(DESK[0] + 22, DESK[1] + 6, 22, 2, '#5a3a24'); ctx.globalAlpha = 0.35; P.r(DESK[0] + 14, DESK[1] + 4, 38, 1, '#f4e6c8'); ctx.globalAlpha = 1; } // a dust-free rectangle where a computer will stand
-    P.shadow(150, 264, 22, 3, 0.3); R.sprAt(ctx, spr('chair'), CHAIR[0], CHAIR[1]);
-    if (it.flamingo) { P.shadow(167, 300, 9, 2, 0.25); R.sprAt(ctx, fur('flamingo', R.FUR.flamingo), 156, 250); }
+    P.shadow(150, 264, 22, 3, 0.24);
+    for (const [wx, wy] of [[131, 261], [169, 261], [140, 264], [160, 264]]) P.shadow(wx, wy, 3.5, 1.4, 0.32);
+    R.sprAt(ctx, spr('chair'), CHAIR[0], CHAIR[1]);
+    if (it.flamingo) { P.shadow(167, 300, 9, 2, 0.22); P.shadow(167, 300, 4, 1.2, 0.34); R.sprAt(ctx, fur('flamingo', R.FUR.flamingo), 156, 250); }
   }
   let layer = null, layerKey = '';
   function roomLayer(H, ph) {
@@ -453,7 +471,7 @@ const BALCONY = (() => {
     if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
       R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.46 * flk * glowK, { core: 0.56, coreCol: '#fff6d0' });
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.30 * flk * glowK, { bounce: [90, FLOOR + 12, 82, 40, 0.42 * flk * glowK, '#ffdfa0'] });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.33 * flk * glowK, { bounce: [90, FLOOR + 12, 82, 40, 0.44 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
       R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 58, 50, '#ffe49c', 0.38 * flk * glowK, { core: 0.48, coreCol: '#fff6d0' });

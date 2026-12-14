@@ -8,7 +8,7 @@ const BATH = (() => {
   const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 50], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
   const S = {
     cabin: () => SP(CAB[2], CAB[3], (a) => { // shower cabin: chrome frame, dark smoky glass, inner panel with jets, white tray with a rounded apron
-      const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#2f3742', 3), gi = a.mat('bGlassIn', '#3c4654', 3), wh = a.mat('bTray', '#eef0f2');
+      const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#333e4c', 0), gi = a.mat('bGlassIn', '#404d5e', 0), wh = a.mat('bTray', '#eef0f2');
       a.box(0, 0, 84, 168, IT, gl, { flat: 0.55 });
       a.box(26, 8, 58, 166, IT, gi, { flat: 0.4 });                 // inner back panel
       a.rbox(37, 18, 47, 120, 2, IT, ch);                           // shower column with jets + controls
@@ -18,9 +18,20 @@ const BATH = (() => {
     }, (d) => {
       for (let k = 0; k < 6; k++) { d.px(42, 26 + k * 12, '#5a6472'); d.px(41, 26 + k * 12, '#eef2f6'); }
       d.px(40, 70, '#e8453c'); d.px(44, 70, '#3a8fd8'); d.hline(39, 45, 74, '#8a929c');
-      // crisp diagonal glass reflections on the smoky shower doors
-      for (let k = 0; k < 16; k++) { d.px(6 + k, 28 + k, '#5e6f86'); d.px(7 + k, 28 + k, '#4e5d72'); }
-      for (let k = 0; k < 14; k++) { d.px(62 + k, 46 + k, '#4b5a70'); }
+      // crisp tinted-glass depth without checkerboard noise: vertical sheen bands & inner recess shadows
+      for (let y = 5; y < 162; y++) {
+        for (const rx of [3, 27, 60]) d.px(rx, y, '#232c38');
+        for (const rx of [23, 56, 80]) d.px(rx, y, '#283240');
+        d.px(6, y, y % 5 ? '#425062' : '#4b5b6f');
+        d.px(7, y, '#3d4a5c');
+        d.px(66, y, y % 4 ? '#445366' : '#4e5f74');
+        d.px(67, y, '#3d4a5c');
+      }
+      // clean multi-tone diagonal glass highlights & subtle condensation glints
+      for (let k = 0; k < 16; k++) { d.px(5 + k, 28 + k, '#6c829c'); d.px(6 + k, 28 + k, '#8ba4c0'); if (k > 3 && k < 12) d.px(7 + k, 28 + k, '#b4cadf'); }
+      for (let k = 0; k < 14; k++) { d.px(62 + k, 46 + k, '#6c829c'); d.px(63 + k, 46 + k, '#8ba4c0'); }
+      for (let k = 0; k < 9; k++) { d.px(29 + k, 108 + k, '#586c84'); }
+      for (const [gx, gy] of [[12, 74], [19, 118], [69, 92], [75, 134]]) { d.px(gx, gy, '#9cb6d0'); d.px(gx, gy + 1, '#586c84'); }
       // 3D sculpted bathtub apron: glossy upper rim, shadow under lip, left sheen, cool bottom curve
       d.hline(3, 80, 164, '#ffffff'); d.hline(3, 80, 165, '#ffffff');
       d.hline(2, 81, 168, '#d4d9e2'); d.hline(3, 80, 169, '#e4e8ee');
@@ -73,10 +84,11 @@ const BATH = (() => {
       const wh = a.mat('bWc', '#f2f3f4');
       a.rbox(0, 10, 10, 39, 1.5, IT, wh, { flat: 0.72 });
       a.rbox(5, 12, 37, 22, 4, IT, wh, { bulge: 0.2 });
-      a.ellU([[19, 22, 16, 10], [14, 30, 11, 9]], IT, wh);
+      a.ellU([[19, 22, 16, 10], [14, 29, 11, 8]], IT, wh);
     }, (d) => {
-      d.hline(6, 33, 14, '#ffffff'); d.hline(8, 31, 15, '#ffffff');
-      d.hline(8, 28, 28, '#d2d8e0'); d.hline(6, 22, 33, '#bfc6d0'); d.hline(4, 15, 37, '#aeb6c2');
+      d.hline(6, 33, 13, '#ffffff'); d.hline(7, 32, 14, '#ffffff'); d.hline(9, 29, 15, '#e6ebf2');
+      d.hline(8, 28, 26, '#e6ebf2'); d.hline(7, 24, 30, '#cfd6e0'); d.hline(5, 19, 34, '#aeb7c4');
+      for (let y = 12; y <= 36; y++) d.px(1, y, '#dce1e8');
     }),
     rail: () => SP(RAIL[2], RAIL[3], (a) => { const ch = a.mat('chrome', '#c2c8d0'); a.box(0, 0, 3, 62, IT, ch); a.box(19, 0, 22, 62, IT, ch); for (let y = 6; y < 60; y += 9) a.box(2, y, 20, y + 2, IT, ch);
       a.rbox(4, 20, 16, 50, 2, IT, a.mat('bTowel', '#eadac4', 3), { bulge: 0.3 }); }, (d) => { for (let y = 24; y < 48; y += 3) d.hline(5, 14, y, '#d6c4aa'); }),
@@ -101,6 +113,11 @@ const BATH = (() => {
     // the cat-face bath rug (photo): bigger now and right in front of the sink (user)
     catrug: () => SP(CATRUG[2], CATRUG[3], (a) => { const g = a.mat('bCat', '#e8e6e2', 3); a.ell(25, 17, 24, 10.5, IT, g, { flat: 0.8 }); a.poly([[5, 12], [10, 0], [17, 8]], IT, g); a.poly([[33, 8], [40, 0], [45, 12]], IT, g); },
       (d) => { const E = '#3a3a40', W = '#b8b4ae', PK = '#f2b8c0';
+        for (let y = 0; y < CATRUG[3]; y++) for (let x = 0; x < CATRUG[2]; x++) {
+          if (!d.on(x, y)) continue;
+          const edge = !d.on(x - 1, y) || !d.on(x + 1, y) || !d.on(x, y - 1) || !d.on(x, y + 1);
+          if (edge) d.px(x, y, y < 14 || x < 24 ? '#a89e92' : '#847b70');
+        }
         for (const x of [14, 31]) { d.px(x, 16, E); d.px(x + 1, 15, E); d.px(x + 2, 15, E); d.px(x + 3, 16, E); } // happy closed eyes
         d.px(24, 18, '#e8909a'); d.px(25, 18, '#e8909a'); d.px(22, 19, E); d.px(23, 20, E); d.px(24, 19, E); d.px(25, 19, E); d.px(26, 20, E); d.px(27, 19, E);
         for (const s of [-1, 1]) for (const [dx, dy] of [[13, 17], [14, 17], [15, 17], [13, 20], [14, 20], [15, 19]]) d.px(25 + s * dx - (s > 0 ? 1 : 0), dy, W);
@@ -117,14 +134,21 @@ const BATH = (() => {
   };
   const spr = (k, ...a) => fur('bath_' + k + a.join('_'), () => S[k](...a));
   // ---------- painted parts ----------
-  function ceiling(P) { // white ceiling with the whole oval angel fresco (golden sky, blue gaps, clouds, cherubs, red & blue robes) in a recessed white rim
-    P.r(0, 0, RW, CEIL, '#efebe6');
+  function ceiling(P) { // warm plaster ceiling with the oval angel fresco (clustered clouds, sculpted molding, celestial gold & blue sky, cherubs, robes)
+    R.vgrad(P, 0, 0, RW, CEIL, ['#ebe5dc', '#f2ede6']);
     const cx = 90, cy = 13, rx = 78, ry = 11.5;
-    for (let y = 0; y < CEIL; y++) for (let x = 0; x < RW; x++) { const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (q < 1) { const v = (y - cy + ry) / (2 * ry), n = hash(x >> 1, y >> 1, 5), blue = hash(x >> 3, y >> 2, 8) > 0.8;
-        P.p(x, y, n > 0.86 ? '#f8ecd0' : blue ? (n > 0.5 ? '#8fa6c8' : '#7890b8') : v < 0.45 ? (n > 0.5 ? '#e9cc90' : '#dcb478') : (n > 0.5 ? '#d2a878' : '#c49870')); }
-      else if (q < 1.14) P.p(x, y, '#ffffff'); else if (q < 1.26) P.p(x, y, '#d8d0c4'); }
-    for (const [x, y, w] of [[34, 14, 9], [142, 11, 8], [88, 19, 12], [108, 6, 7]]) { P.ell(x, y, w, 2.6, '#f6eedc'); P.ell(x - w * 0.4, y - 1, w * 0.45, 2, '#fbf6ea'); }   // clouds
+    for (let y = 0; y < CEIL; y++) for (let x = 0; x < RW; x++) {
+      const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      if (q < 1) {
+        const v = (y - cy + ry) / (2 * ry);
+        const pocket = Math.sin(x * 0.085 + 0.4) * Math.cos(y * 0.24 - 0.3) > 0.36;
+        if (pocket) P.p(x, y, v < 0.45 ? '#8ea8cc' : '#7892ba');
+        else P.p(x, y, v < 0.28 ? '#f2daa4' : v < 0.56 ? '#e6c288' : v < 0.80 ? '#dca876' : '#d6aa74');
+      } else if (q < 1.07) P.p(x, y, '#c9c0b2');
+      else if (q < 1.15) P.p(x, y, '#ffffff');
+      else if (q < 1.24) P.p(x, y, '#dfd7ca');
+    }
+    for (const [x, y, w] of [[34, 14, 9], [142, 11, 8], [88, 19, 12], [108, 6, 7]]) { P.ell(x, y + 1, w, 2.5, '#e2d0b4'); P.ell(x, y, w * 0.9, 2.3, '#f8f1e2'); P.ell(x - w * 0.35, y - 1, w * 0.45, 1.8, '#fffcf4'); }   // clustered cumulus clouds
     P.ell(100, 15, 9, 3.2, '#b8342c'); P.ell(97, 14, 4, 2, '#d8584a'); P.ell(62, 16, 7, 2.6, '#3e5a9a'); P.ell(60, 15, 3, 1.5, '#5a78b8');          // robes
     P.ell(117, 10, 6, 2, '#eef0f2'); P.ell(121, 8, 3, 1.5, '#ffffff');                                                                             // a big wing
     for (const [x, y] of [[50, 10], [76, 8], [132, 15], [92, 11]]) { P.ell(x, y + 1, 3.4, 2.2, '#efbe9c'); P.circ(x - 2, y - 1, 1.8, '#f6d2b4'); P.p(x - 3, y - 2, '#c89a3a'); P.ell(x + 2, y - 2, 2, 1.2, '#ffffff'); }  // cherubs
@@ -142,7 +166,8 @@ const BATH = (() => {
     P.r(0, FLOOR, RW, H - FLOOR, '#d9c6a4');
     for (let y = FLOOR; y < H; y++) for (let x = 0; x < RW; x++) { const n = hash(x >> 1, y >> 1, 33); if (n > 0.93) P.p(x, y, '#e8d8bc'); else if (n < 0.04) P.p(x, y, '#c8b28c'); }
     for (let y = FLOOR + 22; y < H; y += 30) P.r(0, y, RW, 1, '#bba684'); for (let x = 10; x < RW; x += 40) P.r(x, FLOOR, 1, H - FLOOR, '#bba684');
-    for (let j = 0; j < 14; j++) { ctx.globalAlpha = 0.2 * (1 - j / 14); P.r(0, FLOOR + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.30; P.r(0, FLOOR, RW, 1, '#2a1620'); ctx.globalAlpha = 0.18; P.r(0, FLOOR + 1, RW, 1, '#2a1620');
+    for (let j = 2; j < 14; j++) { ctx.globalAlpha = 0.2 * (1 - j / 14); P.r(0, FLOOR + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
     for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
   }
   // ---------- builders ----------
@@ -157,9 +182,12 @@ const BATH = (() => {
     if (it.washer) P.shadow(158, FLOOR + 2, 22, 3, 0.28); else siphon(P); // Round 9 #2: the washer is bought — till then the sink's chrome trap shows under the counter
     R.wallAt(ctx, spr('sink'), SINK[0], SINK[1], 3);   // the washer itself is live (it shakes): dyn
     for (const [x, c] of [[140, '#f29ab0'], [145, '#7cc87a'], [171, '#59a8ef']]) { P.r(x, 163, 3, 6, c); P.p(x + 1, 162, '#ffffff'); }
-    P.shadow(20, WC[1] + 46, 18, 3, 0.25); R.wallAt(ctx, spr('wc'), WC[0], WC[1], 2);
+    P.shadow(17, WC[1] + 41, 16, 3, 0.24);
+    ctx.globalAlpha = 0.14; P.r(0, WC[1] + 12, 4, 28, '#2a1620'); ctx.globalAlpha = 1;
+    R.wallAt(ctx, spr('wc'), WC[0], WC[1], 2);
+    P.shadow(CATRUG[0] + 25, CATRUG[1] + 19, 25, 11, 0.16);
     R.sprAt(ctx, spr('catrug'), CATRUG[0], CATRUG[1]);
-    if (it.bathmat) R.sprAt(ctx, spr('bathmat'), 64, 236);
+    if (it.bathmat) { P.shadow(90, 246, 26, 9, 0.14); R.sprAt(ctx, spr('bathmat'), 64, 236); }
   }
   function siphon(P) {
     const C = '#b8bec6', D = '#8a929c', L = '#e6eaf0';

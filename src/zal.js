@@ -128,7 +128,16 @@ const ZAL = (() => {
       for (const y of [10, 12, 14]) d.hline(4, 11, y, '#26262e'); d.px(1, 4, '#7a7a88'); d.px(1, 6, '#4a4a56'); d.px(2, 18, '#4a4a56'); // stripes, power / eject, USB
       for (let y = 2; y <= 20; y += 6) d.px(3, y, '#c8ccd8');
     }),
-    radiator: () => SP(30, 30, (a) => { const w = a.mat('zRad', '#eeeeea'); for (let k = 0; k < 7; k++) a.rbox(1 + k * 4, 1, 4.6 + k * 4, 27, 1.6, IT, w); a.box(0, 3, 30, 6, IT, w); a.box(0, 22, 30, 25, IT, w); a.box(2, 27, 4, 30, IT, w); a.box(26, 27, 28, 30, IT, w); }, null),
+    radiator: () => SP(30, 30, (a) => { const w = a.mat('zRad', '#eeeeea'); for (let k = 0; k < 7; k++) a.rbox(1 + k * 4, 1, 4.6 + k * 4, 27, 1.6, IT, w); a.box(0, 3, 30, 6, IT, w); a.box(0, 22, 30, 25, IT, w); a.box(2, 27, 4, 30, IT, w); a.box(26, 27, 28, 30, IT, w); }, (d) => {
+      for (let k = 0; k < 7; k++) {
+        const x = 1 + k * 4;
+        for (let y = 2; y <= 25; y++) d.px(x + 1, y, '#ffffff');
+        if (k < 6) for (let y = 6; y <= 21; y++) d.px(x + 3, y, '#aeb4bc');
+      }
+      d.hline(1, 28, 3, '#ffffff'); d.hline(1, 28, 6, '#c8ccd2');
+      d.hline(1, 28, 22, '#f8f8f6'); d.hline(1, 28, 25, '#9ea4ae');
+      for (const bx of [4, 25]) { d.px(bx, 5, '#7e848e'); d.px(bx, 23, '#7e848e'); }
+    }),
     dreamcatcher: () => SP(28, 64, () => {}, (d) => { // IMG_8171: double dark-brown hoop dreamcatcher with sage-green web, beads, beige feathers & leafy vines
       const cx = 14, rim = '#5c281c', rimL = '#7e3b28', rimD = '#3e1810', web = '#89a170', webL = '#aabfa0';
       const fth = '#e5d8c0', fthL = '#f5eee0', fthD = '#b8a68a', bead = '#482115', leaf = '#3f5f34', leafL = '#5d824b', lace = '#efe6d4';
@@ -394,7 +403,16 @@ const ZAL = (() => {
   }
   function wall(P) {
     const y0 = CEIL + 10; P.r(0, y0, PANEL, FLOOR - y0, '#ecd5b6');
-    for (let k = 0; k < 220; k++) { const x = Math.floor(hash(k, 1, 31) * PANEL), y = y0 + Math.floor(hash(k, 2, 31) * (FLOOR - y0)); P.p(x, y, k % 3 ? '#e5cba9' : '#f2dec2'); }
+    for (let x = 0; x < PANEL; x++) {
+      const s = x % 8;
+      if (s === 0 || s === 1) P.r(x, y0, 1, FLOOR - y0, '#eed8ba');
+      else if (s === 4 || s === 5) P.r(x, y0, 1, FLOOR - y0, '#e6cca8');
+    }
+    for (let y = y0 + 5; y < FLOOR - 9; y += 12) for (let x = 3 + ((y >> 2) % 2) * 4; x < PANEL - 2; x += 8) {
+      P.p(x, y, '#f2dec2'); P.p(x, y + 2, '#e2c59f');
+    }
+    for (let j = 0; j < 5; j++) { P.ctx.globalAlpha = 0.14 * (1 - j / 5); P.r(0, y0 + j, PANEL, 1, '#3a2030'); }
+    P.ctx.globalAlpha = 1;
     P.r(0, FLOOR - 7, PANEL, 7, WAL); P.r(0, FLOOR - 7, PANEL, 1, WAL_L); P.r(0, FLOOR - 2, PANEL, 2, '#3a2013');
   }
   function panels(P) {
@@ -425,16 +443,25 @@ const ZAL = (() => {
   // straight down to the floor. Every row's edges move only outwards / to the middle, so a closing drape always covers the tied one.
   function drapes(P, c) {
     const [gx, gy, gw] = GLASS, top = gy - 10, bot = FLOOR - 2, tie = gy + 52, mid = gx + gw / 2, OUT = 18;
+    const VELVET = ['#1e1126', '#2c1936', '#3c2348', '#513260', '#674378'];
     const drape = (side, xo, xi, tieO, tieI, botO, botI) => {
       const outC = side < 0 ? gx - OUT : gx + gw + OUT, inC = mid;
       for (let y = top; y < bot; y++) { const u = y < tie ? (y - top) / (tie - top) : (y - tie) / (bot - tie), a = y < tie ? [xo, xi] : [tieO, tieI], b = y < tie ? [tieO, tieI] : [botO, botI];
         const e = y < tie ? u * u : Math.sqrt(u), o0 = a[0] + (b[0] - a[0]) * e, i0 = a[1] + (b[1] - a[1]) * e;
         const x0 = Math.round(o0 + (outC - o0) * c), x1 = Math.round(i0 + (inC - i0) * c), L = Math.min(x0, x1), W = Math.abs(x1 - x0);
-        const sway = Math.round(Math.sin(y / 11) * 1.2 * (1 - c)) + Math.round(c * Math.sin(y / 23));
-        for (let i = 0; i <= W; i++) { const f = (i + sway + (c > 0 ? Math.round(c * 9 * ((i / Math.max(1, W)) - 0.5)) : 0) + 100) % 5; P.p(L + i, y, f === 0 ? '#24152b' : f === 2 ? '#4a2e55' : '#3a2342'); }
-        P.p(L, y, '#1a0f20'); P.p(L + W, y, '#1a0f20'); }
-      if (c < 0.12) { P.r(Math.min(tieO, tieI) - 1, tie - 1, Math.abs(tieI - tieO) + 3, 3, '#c9a24a'); P.r(Math.min(tieO, tieI) - 1, tie - 1, Math.abs(tieI - tieO) + 3, 1, '#e8c870'); }
-      else if (c >= 1) { const x = side < 0 ? gx - OUT + 1 : gx + gw + OUT - 4; P.r(x, tie + 2, 4, 2, '#c9a24a'); P.p(x + 1, tie + 4, '#e8c870'); } // the loose tie-back hangs at the side
+        const yLit = y < gy + 36 ? 0.14 : y > FLOOR - 28 ? -0.18 : 0;
+        const freq = c > 0.3 ? 3.5 : 2.3, phShift = (1 - c) * Math.sin(y / 13) * 0.45 + c * Math.sin(y / 24) * 0.35;
+        P.ctx.globalAlpha = 0.20; P.r(side < 0 ? L - 2 : L + W + 1, y, 2, 1, '#1a0f20'); P.ctx.globalAlpha = 1;
+        for (let i = 0; i <= W; i++) {
+          const uW = W > 0 ? i / W : 0;
+          const wave = Math.cos((uW * freq + phShift) * Math.PI * 2) * 0.5 + 0.5;
+          const edgeShade = (side < 0 ? uW : 1 - uW) * 0.16;
+          const v = Math.max(0, Math.min(0.99, wave * 0.78 + edgeShade + yLit));
+          P.p(L + i, y, VELVET[Math.min(4, Math.floor(v * 5))]);
+        }
+        P.p(L, y, '#170c1e'); P.p(L + W, y, '#170c1e'); }
+      if (c < 0.12) { P.r(Math.min(tieO, tieI) - 1, tie - 1, Math.abs(tieI - tieO) + 3, 3, '#c9a24a'); P.r(Math.min(tieO, tieI) - 1, tie - 1, Math.abs(tieI - tieO) + 3, 1, '#f4d984'); }
+      else if (c >= 1) { const x = side < 0 ? gx - OUT + 1 : gx + gw + OUT - 4; P.r(x, tie + 2, 4, 2, '#c9a24a'); P.p(x + 1, tie + 4, '#f4d984'); } // the loose tie-back hangs at the side
     };
     drape(-1, gx - 16, gx + 3, gx - 12, gx - 2, gx - 18, gx + 1);
     drape(1, gx + gw + 16, gx + gw - 3, gx + gw + 12, gx + gw + 2, gx + gw + 18, gx + gw - 1);
@@ -479,7 +506,8 @@ const ZAL = (() => {
     if (it.poster) R.wallAt(ctx, fur('poster', R.FUR.poster), 141, 48, 1);
     if (it.dreamcatcher) R.wallAt(ctx, spr('dreamcatcher'), DREAM[0], DREAM[1], 1);
     // fireplace + TV on the panel wall
-    P.shadow(154, FLOOR + 3, 30, 3.5, 0.3);
+    P.shadow(154, FLOOR + 3, 30, 3.5, 0.32);
+    ctx.globalAlpha = 0.28; P.r(FIRE[0] + 2, FLOOR, 50, 2, '#1a0f18'); ctx.globalAlpha = 1;
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
     const tv = TV[lvl]; if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
     commodeDraw(ctx, it, lvl);
@@ -487,7 +515,8 @@ const ZAL = (() => {
     if (it.nightlight && !shut) R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] + 2, GLASS[1] + GLASS[3] - 12);
     // bed: headboard on the wall, then the bed itself
     R.wallAt(ctx, spr('head'), HEAD[0], HEAD[1], 2);
-    P.shadow(44, FLOOR + 8, 50, 4, 0.28);
+    P.shadow(44, FLOOR + 8, 50, 4, 0.30);
+    for (const lx of [3, 77, 83, 91]) P.shadow(lx, FLOOR + 10, 4.5, 1.5, 0.28);
     R.wallAt(ctx, spr('bed'), BED[0], BED[1], 3);
     P.shadow(RUG[0] + RUG[2] / 2, RUG[1] + RUG[3] - 3, RUG[2] / 2 - 2, 4, 0.14); ctx.drawImage(rugSpr(), RUG[0], RUG[1]); // Round 8 #2: the crochet mandala, always there
     if (!shut) R.sunbeam(ctx, P, 'zal', ph);
@@ -635,7 +664,7 @@ const ZAL = (() => {
     }
     if (ssn) SEASONS.draw(ctx, P, 'zal'); // … and its thing on the windowsill
     if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
-    if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
+    if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); P.shadow(GTR[0] + 7, GTR[1] + GH, 4, 1.4, 0.28); P.shadow(GTR[0] + 19, GTR[1] + GH, 4, 1.4, 0.28); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
     if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN, kn.rot, kn.st === 'fall');
     if (tv) {
       if (st.tvOn !== false) {

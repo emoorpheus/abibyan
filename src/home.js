@@ -385,6 +385,12 @@ const HOME = (() => {
     rs.setProperty('--hud-pill', th.pill);
     rs.setProperty('--hud-scrim', 'linear-gradient(180deg, rgba(' + th.rgb + ',' + th.topA + ') 0%, rgba(' + th.rgb + ',' + (th.topA * 0.62).toFixed(2) + ') 55%, rgba(' + th.rgb + ',0) 100%)');
     rs.setProperty('--hud-scrim-tight', 'linear-gradient(180deg, rgba(' + th.rgb + ',.82) 0%, rgba(' + th.rgb + ',.44) 66%, rgba(' + th.rgb + ',0) 100%)');
+    const uiEl = document.getElementById('ui');
+    if (uiEl) {
+      const lm = roomLightMode(r || room);
+      uiEl.classList.toggle('hud-dark', lm === 'dark');
+      uiEl.classList.toggle('hud-dim', lm === 'dim');
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', col);
   }
