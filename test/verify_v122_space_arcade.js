@@ -228,6 +228,68 @@ async function stitch(shots, outName, cols = 2) {
       return { bosses: seen };
     });
 
+    await check('6. Economy parity, Lv10 difficulty scaling, and end-of-boss loot magnet', async () => {
+      const econ = await page.evaluate(() => {
+        const { MINI, APP, GAME } = window.__game;
+        GAME.S.st.energy = 100;
+        MINI.start('space', 10);
+        APP.advance(200);
+        const lv10Hp = MINI.G.st().enemyHpSample;
+
+        MINI.start('space', 12);
+        APP.advance(200);
+        const s0 = MINI.G.st();
+        // Defeat Lv12 boss and check bonus + clearActive loot magnet
+        MINI.G.probe({ damageBoss: s0.bossMaxHp });
+        const afterKill = MINI.G.st();
+        // Step 2.4s so magnet pulls all snacks/coins into the ship before levelUp
+        for (let i = 0; i < 48; i++) APP.advance(50);
+        const afterMagnet = MINI.G.st();
+        return {
+          lv10Hp,
+          lv12BossHp: s0.bossMaxHp,
+          coinsAfterBoss: afterKill.coins,
+          clearActive: afterKill.clearActive,
+          lootsAtKill: afterKill.loots,
+          comboAfterMagnet: afterMagnet.combo,
+          lootsAfterMagnet: afterMagnet.loots,
+        };
+      });
+      assert(econ.lv10Hp >= 4, `Lv10 enemy HP=${econ.lv10Hp} must scale >= 4`);
+      assert(econ.lv12BossHp >= 150, `Lv12 boss HP=${econ.lv12BossHp} must scale >= 150`);
+      assert(econ.coinsAfterBoss <= 5, `Boss kill bonus=${econ.coinsAfterBoss} must be <= 5`);
+      assert.strictEqual(econ.clearActive, true, 'clearActive must hold level for loot');
+      assert(econ.comboAfterMagnet >= 4, `Magnet must pull snacks into ship (combo=${econ.comboAfterMagnet})`);
+      assert.strictEqual(econ.lootsAfterMagnet, 0, 'Magnet must collect all falling loot');
+      return econ;
+    });
+
+    await check('7. Diverse boss attack patterns & custom pixel projectile kinds', async () => {
+      const kinds = new Set();
+      for (const [L, atks] of [[3, [0, 1, 2]], [6, [0, 1, 2]], [9, [0, 1, 2]], [12, [0, 1, 2]]]) {
+        const res = await page.evaluate(([lvl, atkList]) => {
+          const { MINI, APP, GAME } = window.__game;
+          GAME.S.st.energy = 100;
+          MINI.start('space', lvl);
+          APP.advance(200);
+          const found = [];
+          for (const a of atkList) {
+            MINI.G.probe({ forceBossAtk: a });
+            for (let i = 0; i < 18; i++) {
+              APP.advance(50);
+              for (const k of MINI.G.st().eBulletKinds) if (!found.includes(k)) found.push(k);
+            }
+          }
+          return found;
+        }, [L, atks]);
+        for (const k of res) kinds.add(k);
+      }
+      for (const req of ['ice', 'zap', 'bubble', 'wave', 'steam', 'spore']) {
+        assert(kinds.has(req), `Missing projectile kind '${req}' in boss attacks`);
+      }
+      return { bossBulletKinds: Array.from(kinds) };
+    });
+
     if (SAVE_SHOTS) {
       await page.addStyleTag({ content: '.toast,#gtip{display:none!important}' });
       const strip1 = [], strip2 = [], strip3 = [];
@@ -271,13 +333,16 @@ async function stitch(shots, outName, cols = 2) {
         strip2.push({ label: lbl, buf: await page.screenshot() });
       }
 
-      for (const [lvl, lbl] of [[3, 'Lv3 Fridge Boss'], [6, 'Lv6 Mijia Vacuum P2'], [9, 'Lv9 Cyber Micro'], [12, 'Lv12 King Goomba']]) {
+      for (const [lvl, lbl] of [[3, 'Lv3 Fridge Laser Lanes'], [6, 'Lv6 Mijia Vacuum P2'], [9, 'Lv9 Cyber Micro Waves'], [12, 'Lv12 King Goomba Spores']]) {
         await page.evaluate((l) => {
           const { MINI, APP, GAME } = window.__game;
           GAME.S.st.energy = 100;
           MINI.start('space', l);
-          for (let i = 0; i < 30; i++) APP.advance(30);
-          if (l === 6) MINI.G.probe({ damageBoss: 30 });
+          for (let i = 0; i < 24; i++) APP.advance(30);
+          if (l === 3) { MINI.G.probe({ forceBossAtk: 1 }); APP.advance(80); }
+          if (l === 6) { MINI.G.probe({ damageBoss: 50, forceBossAtk: 2 }); APP.advance(120); }
+          if (l === 9) { MINI.G.probe({ forceBossAtk: 0 }); APP.advance(160); }
+          if (l === 12) { MINI.G.probe({ forceBossAtk: 0 }); APP.advance(160); }
         }, lvl);
         strip3.push({ label: lbl, buf: await page.screenshot() });
       }

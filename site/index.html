@@ -653,7 +653,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .bdirty-warn{font-size:calc(var(--u)*5.6);font-weight:700;color:#7a3e1a;background:#fbe4cf;border:1px solid #d49662;border-radius:2px;padding:calc(var(--u)*0.8) calc(var(--u)*1.8)}
 .outfit-tags span.rar{background:#2c2131;padding:calc(var(--u)*0.45) calc(var(--u)*1.3);border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.8)}
 a.btn{text-decoration:none}
-</style><link rel="preload" href="voice1.txt?v=v36_49f9d322ad" as="fetch" crossorigin>
+</style><link rel="preload" href="voice1.txt?v=v36_18784ff35c" as="fetch" crossorigin>
 </head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
@@ -664,7 +664,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_49f9d322ad';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_18784ff35c';</script>
 <script>
 (function(){
   var shown = false;
@@ -20726,7 +20726,8 @@ d.px(20, 5, '#ff4878');
 function Space() {
 let px = 90, py = 264, vx = 0, bank = 0;
 let bullets = [], eBullets = [], enemies = [], ups = [], loots = [], exps = [], stars = [], planets = [];
-let boss = null, finger = null, step = 0, fireT = 0, waveClearT = 0, warnT = 0;
+let boss = null, finger = null, step = 0, fireT = 0, warnT = 0;
+let clearActive = false, clearEl = 0, clearMin = 1.1, clearMax = 3.8;
 let wt = 0, tier = 1, shield = 0, bombs = 1, bombCharge = 0, combo = 0, comboT = 0;
 let cheerT = 0, hurtT = 0, invT = 0, bombFlashT = 0, courierT = 0, muzzleT = 0;
 let waveIdx = 0, totalWaves = 2;
@@ -20736,10 +20737,6 @@ const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) 
 const minY = () => (ch0() > RH ? 64 : 40);
 const maxY = () => (ch0() > RH ? ch0() - 48 : 292);
 const bombBtnPos = () => ({ x: RW - 18, y: ch0() - 30, r: 12 });
-function bonCoins(base) {
-const mul = 1 + ((typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0);
-return Math.max(1, Math.round(base * mul));
-}
 function addExp(x, y, col, big) {
 if (exps.length >= 28) exps.shift();
 exps.push({ x, y, t: 0, dur: big ? 0.44 : 0.28, col: col || '#ffd23a', big: !!big });
@@ -20750,18 +20747,26 @@ if (ups.length >= 8) return;
 let kind = forceKind;
 if (!kind) {
 const r = Math.random();
-if (r < 0.24) kind = 'w0';
-else if (r < 0.48) kind = 'w1';
-else if (r < 0.72) kind = 'w2';
-else if (r < 0.88) kind = 'shield';
+if (r < 0.27) kind = 'w0';
+else if (r < 0.54) kind = 'w1';
+else if (r < 0.81) kind = 'w2';
+else if (r < 0.91 && shield === 0) kind = 'shield';
 else kind = 'bomb';
 }
+if (kind === 'shield' && shield > 0) kind = 'w' + ((Math.random() * 3) | 0);
 ups.push({ x: clamp(x, 14, RW - 14), y, vy: 36, ph: rnd(0, 6), kind });
 }
 function dropLoot(x, y, isCoin) {
 if (loots.length >= 26) return;
 const food = isCoin ? null : SP_LOOT_FOODS[(Math.random() * SP_LOOT_FOODS.length) | 0];
 loots.push({ x: clamp(x, 10, RW - 10), y, vx: rnd(-24, 24), vy: rnd(-46, -24), food, t: 0 });
+}
+function startClearWindow(isBoss) {
+clearActive = true;
+clearEl = 0;
+clearMin = isBoss ? 1.6 : 1.1;
+clearMax = isBoss ? 4.4 : 3.8;
+cheerT = isBoss ? 1.8 : 1.1;
 }
 function triggerBomb() {
 if (bombs <= 0 || bombFlashT > 0.1 || api.over_) return false;
@@ -20781,7 +20786,10 @@ e.hp -= 6;
 e.hitF = 0.14;
 if (e.hp <= 0) killEnemy(i, true);
 }
-if (boss) damageBoss(6 + tier, boss.x, boss.y);
+if (boss) {
+const bDmg = Math.max(8, Math.min(20, Math.round(boss.maxHp * 0.16)));
+damageBoss(bDmg, boss.x, boss.y);
+}
 return true;
 }
 function damageBoss(dmg, hx, hy) {
@@ -20818,19 +20826,20 @@ if (boss.hp <= 0) {
 const bx = boss.x, by = boss.y;
 boss = null;
 eBullets = [];
-cheerT = 1.6;
 snd('spBoom', 1);
 api.shake(7);
 api.addTrauma(0.8);
 api.hitStop(0.06);
 for (let k = 0; k < 4; k++) addExp(bx + rnd(-16, 16), by + rnd(-12, 12), k % 2 ? '#ffd23a' : '#ff6848', true);
 api.ring(bx, by, 6, 84, '#fff2a8', 0.45);
-for (let k = 0; k < 10; k++) dropLoot(bx + rnd(-16, 16), by + rnd(-8, 8), k % 2 === 0);
-dropPod(bx - 12, by);
+for (let k = 0; k < 6; k++) dropLoot(bx + rnd(-16, 16), by + rnd(-8, 8), false);
+for (let k = 0; k < 2; k++) dropLoot(bx + rnd(-14, 14), by + rnd(-6, 6), true);
+dropPod(bx - 12, by, 'w' + ((wt + 1) % 3));
 dropPod(bx + 12, by, 'bomb');
-api.bonus(bonCoins(8 + api.level * 2), bx, by);
+const bossBonus = Math.min(5, 2 + Math.floor(api.level / 6));
+api.bonus(bossBonus, bx, by);
 flt(bx, by - 14, 'БОСС ПОВЕРЖЕН!');
-waveClearT = 1.25;
+startClearWindow(true);
 }
 }
 function killEnemy(idx, fromBomb) {
@@ -20840,15 +20849,32 @@ enemies.splice(idx, 1);
 snd('spBoom', e.maxHp >= 3 ? 1 : 0);
 addExp(e.x, e.y, e.kind === 'washer' ? '#59c1ff' : e.kind === 'coco' ? '#d89048' : '#ffd23a', e.maxHp >= 3);
 if (!fromBomb && e.maxHp >= 3) api.hitStop(0.025);
+if (e.kind === 'coco' && api.level >= 5 && !fromBomb) {
+const shardSpd = 68 * (1 - easeOf('space') * 0.35);
+spawnEBullet(e.x, e.y, -42, shardSpd, { kind: 'dot' });
+spawnEBullet(e.x, e.y, 42, shardSpd, { kind: 'dot' });
+}
 if (e.kind === 'mouse') {
 dropPod(e.x, e.y, 'w' + ((wt + (Math.random() < 0.5 ? 0 : 1)) % 3));
-for (let k = 0; k < 3; k++) dropLoot(e.x, e.y, true);
+dropLoot(e.x, e.y, true);
 flt(e.x, e.y - 8, 'Курьер!');
+api.bonus(2, e.x, e.y);
 } else {
-if (Math.random() < (e.maxHp >= 2 ? 0.34 : 0.14)) dropPod(e.x, e.y);
-if (Math.random() < 0.65) dropLoot(e.x, e.y, Math.random() < 0.35);
+if (Math.random() < (e.maxHp >= 2 ? 0.28 : 0.11)) dropPod(e.x, e.y);
+if (e.maxHp >= 2 && Math.random() < 0.12) dropLoot(e.x, e.y, true);
+else if (Math.random() < 0.58) dropLoot(e.x, e.y, false);
 }
-if (e.kind === 'mouse') api.bonus(bonCoins(3), e.x, e.y);
+}
+function spawnEBullet(x, y, vx0, vy0, opts) {
+if (eBullets.length >= 68) return;
+const o = opts || {};
+eBullets.push({
+x, y, vx: vx0, vy: vy0, t: 0,
+kind: o.kind || 'dot',
+waveAmp: o.waveAmp || 0,
+waveFreq: o.waveFreq || 6.5,
+bounces: o.bounces || 0,
+});
 }
 function spawnWave(L, idx) {
 enemies = [];
@@ -20856,52 +20882,60 @@ const ez = easeOf('space');
 const patterns = ['grid', 'swoop', 'meteor', 'ring', 'pincer'];
 const pat = patterns[(L - 1 + idx) % patterns.length];
 const baseY = minY() + 20;
-const spdMul = (1 + (L - 1) * 0.08) * (1 - ez * 0.35);
+const spdMul = (1 + Math.min(1.5, (L - 1) * 0.065)) * (1 - ez * 0.35);
+const gruntHp = 1 + Math.floor((L - 1) / 3);
+const armorHp = 2 + Math.floor((L - 1) / 2);
+const cocoHp = 2 + Math.floor(L / 2);
+const shootCd = Math.max(0.42, 1 - (L - 1) * 0.038) * (1 + ez * 0.45);
 if (pat === 'grid') {
-const cols = 5, rows = L >= 4 ? 3 : 2;
+const cols = 5, rows = L >= 9 ? 4 : L >= 3 ? 3 : 2;
 for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-const kind = r === 0 ? (L >= 2 ? 'washer' : 'pigeon') : (c % 2 ? 'pigeon' : 'mosq');
-const hp = kind === 'washer' ? 2 : 1;
-enemies.push({ kind, pat, x: 30 + c * 30, y: baseY - 36 - r * 20, tx: 30 + c * 30, ty: baseY + r * 20, vx: 22 * spdMul, vy: 0, hp, maxHp: hp, shootT: rnd(1.0, 2.6), ph: c * 0.5 + r, hitF: 0, tel: 0 });
+const kind = r === 0 ? (L >= 2 ? 'washer' : 'pigeon') : (r === 1 && L >= 4 && c % 2 === 0 ? 'kettle' : (c % 2 ? 'pigeon' : 'mosq'));
+const hp = (kind === 'washer' || kind === 'kettle') ? armorHp : gruntHp;
+enemies.push({ kind, pat, x: 30 + c * 30, y: baseY - 36 - r * 20, tx: 30 + c * 30, ty: baseY + r * 20, vx: 22 * spdMul, vy: 0, hp, maxHp: hp, shootT: rnd(0.9, 2.2) * shootCd, ph: c * 0.5 + r, hitF: 0, tel: 0, alt: 0 });
 }
 } else if (pat === 'swoop') {
-const n = 7 + Math.min(4, L);
+const n = Math.min(14, 7 + L);
 for (let i = 0; i < n; i++) {
 const kind = i % 3 === 0 ? 'kettle' : 'mosq';
-const hp = kind === 'kettle' ? 2 : 1;
-enemies.push({ kind, pat, x: (i % 2 ? -14 : RW + 14), y: baseY + 12 + i * 10, vx: (i % 2 ? 1 : -1) * 48 * spdMul, vy: 0, hp, maxHp: hp, shootT: rnd(0.8, 2.0), ph: i * 0.6, hitF: 0, tel: 0 });
+const hp = kind === 'kettle' ? armorHp : gruntHp;
+enemies.push({ kind, pat, x: (i % 2 ? -14 : RW + 14), y: baseY + 12 + (i % 7) * 12, vx: (i % 2 ? 1 : -1) * 48 * spdMul, vy: 0, hp, maxHp: hp, shootT: rnd(0.8, 1.9) * shootCd, ph: i * 0.6, hitF: 0, tel: 0, alt: 0 });
 }
 } else if (pat === 'meteor') {
-const n = 6 + Math.min(5, L);
+const n = Math.min(14, 6 + L);
 for (let i = 0; i < n; i++) {
-enemies.push({ kind: 'coco', pat, x: rnd(16, RW - 16), y: minY() - 16 - i * 26, vx: rnd(-20, 20), vy: (38 + L * 2.5) * (1 - ez * 0.35), hp: L >= 4 ? 3 : 2, maxHp: L >= 4 ? 3 : 2, shootT: 99, ph: rnd(0, 6), hitF: 0, tel: 0 });
+enemies.push({ kind: 'coco', pat, x: rnd(16, RW - 16), y: minY() - 16 - i * 24, vx: rnd(-22, 22), vy: (38 + L * 2.5) * (1 - ez * 0.35), hp: cocoHp, maxHp: cocoHp, shootT: 99, ph: rnd(0, 6), hitF: 0, tel: 0, alt: 0 });
 }
 } else if (pat === 'ring') {
-const n = 8;
+const n = Math.min(12, 8 + Math.floor(L / 3));
 for (let i = 0; i < n; i++) {
 const kind = i % 2 ? 'pigeon' : 'kettle';
-const hp = kind === 'kettle' ? 2 : 1;
-enemies.push({ kind, pat, x: 90, y: baseY + 26, ang: (i * Math.PI * 2) / n, rad: 44, hp, maxHp: hp, shootT: rnd(1.1, 2.4), ph: i * 0.4, hitF: 0, tel: 0 });
+const hp = kind === 'kettle' ? armorHp : gruntHp;
+enemies.push({ kind, pat, x: 90, y: baseY + 26, ang: (i * Math.PI * 2) / n, rad: 44, hp, maxHp: hp, shootT: rnd(1.0, 2.2) * shootCd, ph: i * 0.4, hitF: 0, tel: 0, alt: 0 });
 }
 } else {
-for (let i = 0; i < 8; i++) {
-const side = i < 4 ? -1 : 1, k = i % 4;
-const kind = k === 0 ? 'washer' : k === 2 ? 'kettle' : 'mosq';
-const hp = kind === 'washer' || kind === 'kettle' ? 2 : 1;
-enemies.push({ kind, pat, x: side < 0 ? -12 - k * 16 : RW + 12 + k * 16, y: baseY + k * 18, vx: -side * 42 * spdMul, vy: 8 * spdMul, hp, maxHp: hp, shootT: rnd(0.9, 2.1), ph: k * 0.7, hitF: 0, tel: 0 });
+const n = Math.min(12, 8 + Math.floor(L / 3) * 2);
+const half = n >> 1;
+for (let i = 0; i < n; i++) {
+const side = i < half ? -1 : 1, k = i % half;
+const kind = k === 0 ? 'washer' : k % 2 === 0 ? 'kettle' : 'mosq';
+const hp = (kind === 'washer' || kind === 'kettle') ? armorHp : gruntHp;
+enemies.push({ kind, pat, x: side < 0 ? -12 - k * 16 : RW + 12 + k * 16, y: baseY + (k % 4) * 18, vx: -side * 42 * spdMul, vy: 8 * spdMul, hp, maxHp: hp, shootT: rnd(0.9, 2.0) * shootCd, ph: k * 0.7, hitF: 0, tel: 0, alt: 0 });
 }
 }
 }
 function spawnBoss(L) {
 const bi = (Math.floor(L / 3) - 1) % SP_BOSSES.length;
 const spec = SP_BOSSES[bi];
-const maxHp = 22 + L * 4;
+const maxHp = Math.round(32 + L * 9 + Math.max(0, L - 6) * 5);
 boss = {
 id: spec.id, name: spec.name,
 x: 90, y: minY() - 24, ty: minY() + 44, enterT: 0.75,
-vx: 36 + L * 2, hp: maxHp, maxHp, p2: false,
-shootT: 0.9, altT: 2.2, hitF: 0, ang: 0,
-turrets: spec.id === 'fridge' ? [{ dx: -18, dy: 4, hp: 5 + Math.floor(L / 2), maxHp: 5 + Math.floor(L / 2), hitF: 0 }, { dx: 18, dy: 4, hp: 5 + Math.floor(L / 2), maxHp: 5 + Math.floor(L / 2), hitF: 0 }] : null,
+vx: (36 + L * 1.8), hp: maxHp, maxHp, p2: false,
+shootT: 0.9, hitF: 0, ang: 0,
+atk: 0, atkStep: 0, telT: 0, dashState: 0, dashTx: 90, dashTy: minY() + 44,
+lanes: null, stompX: null, ringDelay: 0,
+turrets: spec.id === 'fridge' ? [{ dx: -18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }, { dx: 18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }] : null,
 };
 warnT = 1.1;
 tip(null);
@@ -20911,8 +20945,8 @@ msg('ВНИМАНИЕ! БОСС!', spec.name);
 function firePlayer() {
 const w = SP_WEAPS[wt];
 const sx = Math.round(px) + bank * 2, sy = Math.round(py) - 13;
-const addB = (ox, oy, vx0, vy0, dmg, pierce, splash) => {
-if (bullets.length < 48) bullets.push({ x: sx + ox, y: sy + oy, vx: vx0, vy: vy0, dmg, pierce: !!pierce, splash: splash || 0, col: w.col, glow: w.glow });
+const addB = (ox, oy, vx0, vy0, dmg, pierceLeft, splash) => {
+if (bullets.length < 48) bullets.push({ x: sx + ox, y: sy + oy, vx: vx0, vy: vy0, dmg, pierceLeft: pierceLeft || 0, hitSet: null, splash: splash || 0, col: w.col, glow: w.glow });
 };
 if (wt === 0) {
 if (tier === 1) addB(0, 0, 0, -235, 1);
@@ -20920,23 +20954,176 @@ else if (tier === 2) { addB(-5, 2, -16, -235, 1); addB(5, 2, 16, -235, 1); }
 else if (tier === 3) { addB(0, -1, 0, -242, 1); addB(-6, 3, -38, -230, 1); addB(6, 3, 38, -230, 1); }
 else { addB(0, -2, 0, -248, 1); addB(-5, 1, -28, -236, 1); addB(5, 1, 28, -236, 1); addB(-9, 5, -62, -220, 1); addB(9, 5, 62, -220, 1); }
 } else if (wt === 1) {
-if (tier === 1) addB(0, -2, 0, -280, 1, true);
-else if (tier === 2) { addB(-5, 0, 0, -285, 1, true); addB(5, 0, 0, -285, 1, true); }
-else if (tier === 3) { addB(0, -3, 0, -295, 1.2, true); addB(-7, 2, -12, -285, 1, true); addB(7, 2, 12, -285, 1, true); }
-else { addB(-3, -2, 0, -305, 1.25, true); addB(3, -2, 0, -305, 1.25, true); addB(-9, 3, -18, -290, 1, true); addB(9, 3, 18, -290, 1, true); }
+if (tier === 1) addB(0, -2, 0, -280, 0.95, 2);
+else if (tier === 2) { addB(-5, 0, 0, -285, 1.0, 2); addB(5, 0, 0, -285, 1.0, 2); }
+else if (tier === 3) { addB(0, -3, 0, -295, 1.1, 2); addB(-7, 2, -12, -285, 0.95, 2); addB(7, 2, 12, -285, 0.95, 2); }
+else { addB(-3, -2, 0, -305, 1.15, 2); addB(3, -2, 0, -305, 1.15, 2); addB(-9, 3, -18, -290, 0.95, 2); addB(9, 3, 18, -290, 0.95, 2); }
 } else {
 const spR = 16 + tier * 4;
-if (tier === 1) addB(0, 0, 0, -195, 1.5, false, spR);
-else if (tier === 2) { addB(-6, 2, -14, -198, 1.4, false, spR); addB(6, 2, 14, -198, 1.4, false, spR); }
-else if (tier === 3) { addB(0, -2, 0, -205, 1.7, false, spR); addB(-8, 4, -36, -192, 1.3, false, spR - 4); addB(8, 4, 36, -192, 1.3, false, spR - 4); }
-else { addB(-4, -1, -10, -210, 1.6, false, spR); addB(4, -1, 10, -210, 1.6, false, spR); addB(-10, 4, -46, -195, 1.4, false, spR - 4); addB(10, 4, 46, -195, 1.4, false, spR - 4); }
+if (tier === 1) addB(0, 0, 0, -195, 1.5, 0, spR);
+else if (tier === 2) { addB(-6, 2, -14, -198, 1.4, 0, spR); addB(6, 2, 14, -198, 1.4, 0, spR); }
+else if (tier === 3) { addB(0, -2, 0, -205, 1.7, 0, spR); addB(-8, 4, -36, -192, 1.3, 0, spR - 4); addB(8, 4, 36, -192, 1.3, 0, spR - 4); }
+else { addB(-4, -1, -10, -210, 1.6, 0, spR); addB(4, -1, 10, -210, 1.6, 0, spR); addB(-10, 4, -46, -195, 1.4, 0, spR - 4); addB(10, 4, 46, -195, 1.4, 0, spR - 4); }
 }
 muzzleT = 0.055;
 snd('spLaser', wt);
 gSquish(shipSp, 1.07, 0.92, 0);
 }
-function spawnEBullet(x, y, vx0, vy0) {
-if (eBullets.length < 44) eBullets.push({ x, y, vx: vx0, vy: vy0, t: 0 });
+function executeBossAttack(ez) {
+if (!boss) return;
+const L = api.level;
+const bSpd = (92 + Math.min(88, L * 4.5)) * (boss.p2 ? 1.18 : 1) * (1 - ez * 0.38);
+const cdBase = Math.max(0.55, 1 - L * 0.025) * (1 + ez * 0.4);
+const atk = boss.atk % 3;
+if (boss.id === 'fridge') {
+if (atk === 0) {
+const n = boss.p2 ? 5 : 3;
+for (let i = 0; i < n; i++) {
+const ang = Math.PI * 0.5 + (i - (n - 1) / 2) * 0.28;
+spawnEBullet(boss.x, boss.y + 16, Math.cos(ang) * bSpd, Math.sin(ang) * bSpd, { kind: 'ice' });
+}
+if (boss.turrets) for (const t of boss.turrets) if (t.hp > 0) {
+const a = Math.atan2(py - (boss.y + t.dy), px - (boss.x + t.dx));
+spawnEBullet(boss.x + t.dx, boss.y + t.dy + 6, Math.cos(a) * bSpd * 0.92, Math.sin(a) * bSpd * 0.92, { kind: 'ice' });
+}
+boss.shootT = (boss.p2 ? 0.72 : 1.0) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+} else if (atk === 1) {
+if (!boss.lanes) {
+boss.lanes = [clamp(px - 22, 18, RW - 18), clamp(px + 22, 18, RW - 18)];
+boss.telT = 0.55;
+boss.atkStep = 0;
+boss.shootT = 0.55;
+return;
+}
+for (const lx of boss.lanes) spawnEBullet(lx, boss.y + 18, 0, bSpd * 1.45, { kind: 'ice' });
+boss.atkStep++;
+if (boss.atkStep < 3) { boss.shootT = 0.14; return; }
+boss.lanes = null;
+boss.shootT = (boss.p2 ? 0.85 : 1.1) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+} else {
+const dens = boss.p2 ? 12 : 8;
+boss.ang += 0.32;
+for (let i = 0; i < dens; i++) {
+const a = boss.ang + (i * Math.PI * 2) / dens;
+spawnEBullet(boss.x, boss.y + 8, Math.cos(a) * bSpd * 0.85, Math.sin(a) * bSpd * 0.85, { kind: 'ice' });
+}
+if (boss.p2 && boss.ringDelay <= 0) {
+boss.ringDelay = 0.28;
+}
+boss.shootT = (boss.p2 ? 0.85 : 1.15) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+}
+} else if (boss.id === 'vacuum') {
+if (atk === 0) {
+const arm = boss.p2 ? 6 : 4;
+boss.ang += 0.42;
+for (let i = 0; i < arm; i++) {
+const a = boss.ang + (i * Math.PI * 2) / arm;
+spawnEBullet(boss.x, boss.y + 8, Math.cos(a) * bSpd * 0.92, Math.sin(a) * bSpd * 0.92, { kind: 'zap' });
+}
+boss.atkStep++;
+if (boss.atkStep < (boss.p2 ? 4 : 3)) { boss.shootT = 0.14; return; }
+boss.atkStep = 0;
+boss.shootT = (boss.p2 ? 0.78 : 1.05) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+} else if (atk === 1) {
+if (boss.dashState === 0) {
+boss.dashState = 1;
+boss.telT = 0.5;
+boss.dashTx = clamp(px, 26, RW - 26);
+boss.dashTy = Math.max(boss.ty + 40, py - 72);
+boss.shootT = 0.5;
+return;
+}
+} else {
+const dens = boss.p2 ? 14 : 10;
+boss.ang += 0.28;
+for (let i = 0; i < dens; i++) {
+const a = boss.ang + (i * Math.PI * 2) / dens;
+if (Math.sin(a) > 0.1 || boss.p2) spawnEBullet(boss.x, boss.y + 8, Math.cos(a) * bSpd * 0.84, Math.sin(a) * bSpd * 0.84, { kind: 'bubble' });
+}
+if (boss.p2) {
+const aim = Math.atan2(py - boss.y, px - boss.x);
+for (let k = -1; k <= 1; k++) spawnEBullet(boss.x, boss.y + 10, Math.cos(aim + k * 0.16) * bSpd * 1.15, Math.sin(aim + k * 0.16) * bSpd * 1.15, { kind: 'zap' });
+}
+boss.shootT = (boss.p2 ? 0.82 : 1.1) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+}
+} else if (boss.id === 'micro') {
+if (atk === 0) {
+const n = boss.p2 ? 6 : 4;
+for (let i = 0; i < n; i++) {
+const ox = (i - (n - 1) / 2) * 18;
+spawnEBullet(clamp(boss.x + ox, 12, RW - 12), boss.y + 12, 0, bSpd * 0.88, { kind: 'wave', waveAmp: 46, waveFreq: 6.5 });
+}
+boss.shootT = (boss.p2 ? 0.78 : 1.05) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+} else if (atk === 1) {
+boss.ang += 0.45;
+for (let k = -2; k <= 2; k++) {
+const a = Math.PI * 0.5 + Math.sin(boss.ang) * 0.28 + k * 0.22;
+spawnEBullet(boss.x + k * 6, boss.y + 12, Math.cos(a) * bSpd, Math.sin(a) * bSpd, { kind: 'wave', waveAmp: boss.p2 ? 26 : 0, waveFreq: 5.5 });
+}
+if (boss.p2) {
+for (let k = -1; k <= 1; k++) {
+const a = Math.PI * 0.5 - Math.sin(boss.ang) * 0.28 + k * 0.28;
+spawnEBullet(boss.x, boss.y + 12, Math.cos(a) * bSpd * 0.92, Math.sin(a) * bSpd * 0.92, { kind: 'wave' });
+}
+}
+boss.shootT = (boss.p2 ? 0.72 : 1.0) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+} else {
+for (let k = 0; k < (boss.p2 ? 8 : 6); k++) {
+const a = Math.PI * 0.15 + (k / ((boss.p2 ? 8 : 6) - 1)) * Math.PI * 0.7;
+spawnEBullet(boss.x, boss.y + 10, Math.cos(a) * bSpd * 0.9, Math.sin(a) * bSpd * 0.9, { kind: 'steam' });
+}
+if (enemies.length < 4) {
+const mk = boss.p2 ? 'kettle' : 'mosq';
+const hp = mk === 'kettle' ? 2 + Math.floor(L / 3) : 1 + Math.floor(L / 4);
+enemies.push({ kind: mk, pat: 'swoop', x: boss.x - 18, y: boss.y + 10, vx: -34, vy: 18, hp, maxHp: hp, shootT: 1.1, ph: 0, hitF: 0, tel: 0, alt: 0 });
+enemies.push({ kind: mk, pat: 'swoop', x: boss.x + 18, y: boss.y + 10, vx: 34, vy: 18, hp, maxHp: hp, shootT: 1.1, ph: 2, hitF: 0, tel: 0, alt: 0 });
+}
+boss.shootT = (boss.p2 ? 0.9 : 1.2) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+}
+} else {
+if (atk === 0) {
+const n = boss.p2 ? 6 : 4;
+for (let i = 0; i < n; i++) {
+const a = Math.PI * 0.22 + (i / (n - 1)) * Math.PI * 0.56;
+spawnEBullet(boss.x, boss.y + 12, Math.cos(a) * bSpd * 1.04, Math.sin(a) * bSpd * 1.04, { kind: 'spore', bounces: 1 });
+}
+boss.shootT = (boss.p2 ? 0.76 : 1.05) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+} else if (atk === 1) {
+if (boss.dashState === 0) {
+boss.dashState = 1;
+boss.telT = 0.55;
+boss.stompX = boss.x;
+boss.dashTx = boss.x;
+boss.dashTy = Math.max(boss.ty + 50, py - 56);
+boss.shootT = 0.55;
+return;
+}
+} else {
+const aim = Math.atan2(py - boss.y, px - boss.x);
+const cnt = boss.p2 ? 5 : 3;
+for (let i = 0; i < cnt; i++) {
+const a = aim + (i - (cnt - 1) / 2) * 0.2;
+spawnEBullet(boss.x, boss.y + 12, Math.cos(a) * bSpd * 1.08, Math.sin(a) * bSpd * 1.08, { kind: 'dot' });
+}
+if (enemies.length < 4) {
+const mk = boss.p2 ? 'coco' : 'pigeon';
+const hp = 1 + Math.floor(L / 4);
+enemies.push({ kind: mk, pat: mk === 'coco' ? 'meteor' : 'swoop', x: boss.x - 16, y: boss.y + 10, vx: -30, vy: mk === 'coco' ? 46 : 18, hp, maxHp: hp, shootT: 1.2, ph: 0, hitF: 0, tel: 0, alt: 0 });
+enemies.push({ kind: mk, pat: mk === 'coco' ? 'meteor' : 'swoop', x: boss.x + 16, y: boss.y + 10, vx: 30, vy: mk === 'coco' ? 46 : 18, hp, maxHp: hp, shootT: 1.2, ph: 2, hitF: 0, tel: 0, alt: 0 });
+}
+boss.shootT = (boss.p2 ? 0.85 : 1.15) * cdBase;
+boss.atk = (boss.atk + 1) % 3;
+}
+}
 }
 function updateBoss(dt, ez) {
 if (!boss) return;
@@ -20946,60 +21133,64 @@ boss.y += (boss.ty - boss.y) * Math.min(1, dt * 6);
 return;
 }
 if (boss.hitF > 0) boss.hitF = Math.max(0, boss.hitF - dt);
+if (boss.telT > 0) boss.telT = Math.max(0, boss.telT - dt);
 if (boss.turrets) for (const t of boss.turrets) if (t.hitF > 0) t.hitF = Math.max(0, t.hitF - dt);
+if (boss.ringDelay > 0) {
+boss.ringDelay -= dt;
+if (boss.ringDelay <= 0) {
+const bSpd = (92 + Math.min(88, api.level * 4.5)) * 0.95 * (1 - ez * 0.38);
+for (let i = 0; i < 10; i++) {
+const a = boss.ang + 0.16 + (i * Math.PI * 2) / 10;
+spawnEBullet(boss.x, boss.y + 8, Math.cos(a) * bSpd, Math.sin(a) * bSpd, { kind: 'ice' });
+}
+}
+}
+if (boss.dashState > 0) {
+if (boss.dashState === 1) {
+if (boss.telT <= 0) boss.dashState = 2;
+} else if (boss.dashState === 2) {
+const dx = boss.dashTx - boss.x, dy = boss.dashTy - boss.y, d = Math.hypot(dx, dy);
+const sp = boss.id === 'goomba' ? 240 : 210;
+if (d < 8) {
+boss.x = boss.dashTx; boss.y = boss.dashTy;
+boss.dashState = 3;
+boss.stompX = null;
+if (boss.id === 'goomba') {
+snd('spBoom', 0); api.shake(3.5);
+const bSpd = (92 + Math.min(88, api.level * 4.5)) * (1 - ez * 0.38);
+for (let k = 0; k < 8; k++) {
+const a = (k * Math.PI * 2) / 8;
+spawnEBullet(boss.x, boss.y + 6, Math.cos(a) * bSpd * 0.85, Math.sin(a) * bSpd * 0.85, { kind: 'spore' });
+}
+}
+} else {
+boss.x += (dx / d) * sp * dt;
+boss.y += (dy / d) * sp * dt;
+if (boss.id === 'vacuum' && Math.floor(step * 12) !== Math.floor((step - dt) * 12)) {
+spawnEBullet(boss.x, boss.y + 8, rnd(-25, 25), 75 * (1 - ez * 0.35), { kind: 'dot' });
+}
+}
+} else {
+boss.y += (boss.ty - boss.y) * Math.min(1, dt * 6);
+if (Math.abs(boss.y - boss.ty) < 3) {
+boss.y = boss.ty;
+boss.dashState = 0;
+boss.shootT = boss.p2 ? 0.72 : 1.0;
+boss.atk = (boss.atk + 1) % 3;
+}
+}
+if (Math.hypot(boss.x - px, boss.y - py) < 22) hitPlayer();
+return;
+}
+if (!boss.lanes) {
 const spMul = (boss.p2 ? 1.32 : 1) * (1 - ez * 0.35);
 boss.x += boss.vx * spMul * dt;
 if (boss.x < 26) { boss.x = 26; boss.vx = Math.abs(boss.vx); }
 if (boss.x > RW - 26) { boss.x = RW - 26; boss.vx = -Math.abs(boss.vx); }
 boss.y = boss.ty + Math.sin(step * 2.1) * 4;
+}
 boss.shootT -= dt;
-boss.altT -= dt;
-if (boss.shootT <= 0) {
-const bSpd = (boss.p2 ? 124 : 98) * (1 - ez * 0.38);
-if (boss.id === 'fridge') {
-boss.shootT = (boss.p2 ? 0.72 : 1.0) * (1 + ez * 0.4);
-const n = boss.p2 ? 5 : 3;
-for (let i = 0; i < n; i++) {
-const ang = Math.PI * 0.5 + (i - (n - 1) / 2) * 0.28;
-spawnEBullet(boss.x, boss.y + 16, Math.cos(ang) * bSpd, Math.sin(ang) * bSpd);
-}
-if (boss.turrets) for (const t of boss.turrets) if (t.hp > 0) {
-const a = Math.atan2(py - (boss.y + t.dy), px - (boss.x + t.dx));
-spawnEBullet(boss.x + t.dx, boss.y + t.dy + 6, Math.cos(a) * bSpd * 0.9, Math.sin(a) * bSpd * 0.9);
-}
-} else if (boss.id === 'vacuum') {
-boss.shootT = (boss.p2 ? 0.65 : 0.95) * (1 + ez * 0.4);
-const dens = boss.p2 ? 10 : 8;
-boss.ang += 0.35;
-for (let i = 0; i < dens; i++) {
-const a = boss.ang + (i * Math.PI * 2) / dens;
-if (Math.sin(a) > 0.15 || boss.p2) spawnEBullet(boss.x, boss.y + 8, Math.cos(a) * bSpd * 0.86, Math.sin(a) * bSpd * 0.86);
-}
-} else if (boss.id === 'micro') {
-boss.shootT = (boss.p2 ? 0.68 : 0.98) * (1 + ez * 0.4);
-boss.ang += 0.45;
-for (let k = -2; k <= 2; k++) {
-const a = Math.PI * 0.5 + Math.sin(boss.ang) * 0.25 + k * 0.24;
-spawnEBullet(boss.x + k * 6, boss.y + 12, Math.cos(a) * bSpd, Math.sin(a) * bSpd);
-}
-} else {
-boss.shootT = (boss.p2 ? 0.66 : 0.96) * (1 + ez * 0.4);
-const aim = Math.atan2(py - boss.y, px - boss.x);
-const cnt = boss.p2 ? 4 : 3;
-for (let i = 0; i < cnt; i++) {
-const a = aim + (i - (cnt - 1) / 2) * 0.22;
-spawnEBullet(boss.x, boss.y + 12, Math.cos(a) * bSpd * 1.05, Math.sin(a) * bSpd * 1.05);
-}
-}
-}
-if (boss.altT <= 0 && (boss.id === 'micro' || boss.id === 'goomba')) {
-boss.altT = boss.p2 ? 4.2 : 5.5;
-if (enemies.length < 4) {
-const mk = boss.id === 'micro' ? 'mosq' : 'pigeon';
-enemies.push({ kind: mk, pat: 'swoop', x: boss.x - 18, y: boss.y + 10, vx: -28, vy: 18, hp: 1, maxHp: 1, shootT: 1.4, ph: 0, hitF: 0, tel: 0 });
-enemies.push({ kind: mk, pat: 'swoop', x: boss.x + 18, y: boss.y + 10, vx: 28, vy: 18, hp: 1, maxHp: 1, shootT: 1.4, ph: 2, hitF: 0, tel: 0 });
-}
-}
+if (boss.shootT <= 0) executeBossAttack(ez);
 if (boss.p2 && Math.floor(step * 10) !== Math.floor((step - dt) * 10)) {
 api.dust(boss.x + rnd(-12, 12), boss.y - 6, '#9098aa', 1);
 }
@@ -21023,16 +21214,16 @@ return api.hurt();
 const g = {
 snapY: 165,
 init(L) { setup(L); },
-onLevel(L) { setup(L, true); api.heal(); },
+onLevel(L) { setup(L, true); if (L > 1 && L % 3 === 1) api.heal(); },
 demo() {
 enemies = [
-{ kind: 'pigeon', pat: 'grid', x: 46, y: minY() + 26, tx: 46, ty: minY() + 26, vx: 18, vy: 0, hp: 1, maxHp: 1, shootT: 2, ph: 0, hitF: 0, tel: 0 },
-{ kind: 'washer', pat: 'grid', x: 90, y: minY() + 26, tx: 90, ty: minY() + 26, vx: 18, vy: 0, hp: 2, maxHp: 2, shootT: 2, ph: 1, hitF: 0, tel: 0 },
-{ kind: 'kettle', pat: 'grid', x: 134, y: minY() + 26, tx: 134, ty: minY() + 26, vx: 18, vy: 0, hp: 2, maxHp: 2, shootT: 2, ph: 2, hitF: 0, tel: 0 },
+{ kind: 'pigeon', pat: 'grid', x: 46, y: minY() + 26, tx: 46, ty: minY() + 26, vx: 18, vy: 0, hp: 1, maxHp: 1, shootT: 2, ph: 0, hitF: 0, tel: 0, alt: 0 },
+{ kind: 'washer', pat: 'grid', x: 90, y: minY() + 26, tx: 90, ty: minY() + 26, vx: 18, vy: 0, hp: 2, maxHp: 2, shootT: 2, ph: 1, hitF: 0, tel: 0, alt: 0 },
+{ kind: 'kettle', pat: 'grid', x: 134, y: minY() + 26, tx: 134, ty: minY() + 26, vx: 18, vy: 0, hp: 2, maxHp: 2, shootT: 2, ph: 2, hitF: 0, tel: 0, alt: 0 },
 ];
 ups = [{ x: 64, y: minY() + 72, vy: 30, ph: 0, kind: 'w1' }];
 loots = [{ x: 118, y: minY() + 84, vx: 0, vy: 28, food: 'banana', t: 0 }];
-bullets = [{ x: 90, y: py - 24, vx: 0, vy: -220, dmg: 1, col: '#ffd23a', glow: '#fff2a8' }];
+bullets = [{ x: 90, y: py - 24, vx: 0, vy: -220, dmg: 1, pierceLeft: 0, col: '#ffd23a', glow: '#fff2a8' }];
 },
 update(dt) {
 step += dt;
@@ -21044,7 +21235,8 @@ if (bombFlashT > 0) bombFlashT = Math.max(0, bombFlashT - dt);
 if (warnT > 0) warnT = Math.max(0, warnT - dt);
 if (muzzleT > 0) muzzleT = Math.max(0, muzzleT - dt);
 if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
-const starMul = waveClearT > 0 ? 3.4 : 1;
+const warpOn = clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45);
+const starMul = warpOn ? 3.4 : 1;
 for (const s of stars) {
 s.y += s.sp * starMul * dt;
 if (s.y > ch) { s.y -= ch; s.x = rnd(2, RW - 2); }
@@ -21066,24 +21258,25 @@ vx = (px - ox) / Math.max(dt, 0.001);
 bank = vx < -22 ? -1 : vx > 22 ? 1 : 0;
 gSpring(shipSp, 1, 1, 0, dt);
 fireT -= dt;
-if (fireT <= 0 && waveClearT <= 0) {
-const rate = wt === 1 ? 0.145 : wt === 2 ? 0.27 : 0.195;
-fireT = Math.max(0.11, rate - (tier - 1) * 0.012);
+if (fireT <= 0 && !clearActive) {
+const rate = wt === 1 ? 0.175 : wt === 2 ? 0.285 : 0.21;
+fireT = Math.max(0.13, rate - (tier - 1) * 0.012);
 firePlayer();
 }
 courierT -= dt;
-if (courierT <= 0 && !boss && waveClearT <= 0) {
+if (courierT <= 0 && !boss && !clearActive) {
 courierT = rnd(11, 16);
 const dir = Math.random() < 0.5 ? 1 : -1;
-enemies.push({ kind: 'mouse', pat: 'courier', x: dir > 0 ? -12 : RW + 12, y: minY() + 24, vx: dir * 68, vy: 0, hp: 1, maxHp: 1, shootT: 99, ph: 0, hitF: 0, tel: 0 });
+enemies.push({ kind: 'mouse', pat: 'courier', x: dir > 0 ? -12 : RW + 12, y: minY() + 24, vx: dir * 68, vy: 0, hp: 1, maxHp: 1, shootT: 99, ph: 0, hitF: 0, tel: 0, alt: 0 });
 }
 for (let i = bullets.length - 1; i >= 0; i--) {
 const b = bullets[i];
 b.x += b.vx * dt; b.y += b.vy * dt;
 if (b.y < -10 || b.x < -10 || b.x > RW + 10) { bullets.splice(i, 1); continue; }
-let hit = false;
+let retired = false;
 for (let j = enemies.length - 1; j >= 0; j--) {
 const e = enemies[j];
+if (b.hitSet && b.hitSet.has(e)) continue;
 if (Math.abs(b.x - e.x) < 11 && Math.abs(b.y - e.y) < 10) {
 e.hp -= b.dmg; e.hitF = 0.08;
 if (b.splash > 0) {
@@ -21091,7 +21284,7 @@ addExp(b.x, b.y, '#ff9848', false);
 api.ring(b.x, b.y, 2, b.splash, '#ff9848', 0.22);
 for (let k = enemies.length - 1; k >= 0; k--) {
 if (k !== j && Math.hypot(enemies[k].x - b.x, enemies[k].y - b.y) <= b.splash) {
-enemies[k].hp -= b.dmg * 0.6; enemies[k].hitF = 0.08;
+enemies[k].hp -= b.dmg * 0.65; enemies[k].hitF = 0.08;
 if (enemies[k].hp <= 0) killEnemy(k);
 }
 }
@@ -21099,18 +21292,34 @@ if (enemies[k].hp <= 0) killEnemy(k);
 api.stars(b.x, b.y, b.col, 2);
 }
 if (e.hp <= 0) killEnemy(j);
-if (!b.pierce) { bullets.splice(i, 1); hit = true; break; }
+if (b.pierceLeft > 1) {
+b.pierceLeft--;
+if (!b.hitSet) b.hitSet = new Set();
+b.hitSet.add(e);
+} else {
+bullets.splice(i, 1);
+retired = true;
+break;
 }
 }
-if (!hit && boss && boss.enterT <= 0 && Math.abs(b.x - boss.x) < 22 && Math.abs(b.y - boss.y) < 19) {
+}
+if (!retired && boss && boss.enterT <= 0 && Math.abs(b.x - boss.x) < 22 && Math.abs(b.y - boss.y) < 19) {
 damageBoss(b.dmg, b.x, b.y);
-if (!b.pierce) bullets.splice(i, 1);
+bullets.splice(i, 1);
 }
 }
 for (let i = eBullets.length - 1; i >= 0; i--) {
 const b = eBullets[i];
-b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
-if (b.y > ch + 10 || b.y < -10 || b.x < -10 || b.x > RW + 10) { eBullets.splice(i, 1); continue; }
+b.t += dt;
+b.x += b.vx * dt + (b.waveAmp ? Math.cos(b.t * (b.waveFreq || 6.5)) * b.waveAmp * dt : 0);
+b.y += b.vy * dt;
+if (b.bounces > 0 && (b.x < 5 || b.x > RW - 5)) {
+b.x = clamp(b.x, 5, RW - 5);
+b.vx = -b.vx;
+b.bounces--;
+api.stars(b.x, b.y, '#c870ff', 2);
+}
+if (b.y > ch + 10 || b.y < -12 || b.x < -12 || b.x > RW + 12) { eBullets.splice(i, 1); continue; }
 if (Math.hypot(b.x - px, b.y - py) < 5.5) {
 eBullets.splice(i, 1);
 if (hitPlayer()) return;
@@ -21121,11 +21330,23 @@ const e = enemies[i];
 if (e.hitF > 0) e.hitF = Math.max(0, e.hitF - dt);
 e.ph += dt * 3;
 if (e.pat === 'grid') {
-if (e.y < e.ty) e.y += (e.ty - e.y) * Math.min(1, dt * 6);
+if (e.swoopT > 0) {
+e.swoopT -= dt;
+e.x += (px - e.x) * Math.min(1, dt * 1.4);
+e.y += 42 * dt;
+if (e.swoopT <= 0 || e.y > py - 42) { e.swoopT = 0; }
+} else {
+if (Math.abs(e.y - e.ty) > 1) e.y += (e.ty - e.y) * Math.min(1, dt * 5);
 e.tx += e.vx * dt;
 if (e.tx < 16 || e.tx > RW - 16) e.vx = -e.vx;
 e.x = e.tx;
 e.y += Math.sin(e.ph) * 5 * dt;
+if (e.kind === 'pigeon' && api.level >= 3 && !e.didSwoop && Math.random() < dt * 0.08) {
+e.didSwoop = 1;
+e.tel = 0.4;
+e.swoopT = 1.1;
+}
+}
 } else if (e.pat === 'ring') {
 e.ang += 1.4 * dt;
 e.x = 90 + Math.cos(e.ang) * e.rad;
@@ -21144,7 +21365,7 @@ if (e.x > RW - 14 && e.vx > 0) e.vx = -e.vx;
 }
 if (e.y > ch + 18) { enemies.splice(i, 1); continue; }
 }
-if (e.kind === 'coco' && api.level >= 4 && !e.dived && e.y > minY() + 36 && e.y < py - 50) {
+if (e.kind === 'coco' && api.level >= 3 && !e.dived && e.y > minY() + 36 && e.y < py - 50) {
 e.tel = Math.max(e.tel, 0.35);
 if (!e.diveT) e.diveT = 0.35;
 }
@@ -21154,18 +21375,44 @@ if (e.diveT <= 0) { e.dived = 1; e.vy *= 1.65; }
 }
 if (e.kind !== 'coco' && e.kind !== 'mouse') {
 e.shootT -= dt;
-if (e.shootT <= 0.35 && e.tel <= 0) e.tel = 0.35;
+if (e.shootT <= 0.38 && e.tel <= 0) e.tel = 0.38;
 if (e.tel > 0) e.tel = Math.max(0, e.tel - dt);
 if (e.shootT <= 0) {
-e.shootT = rnd(1.5, 3.0) * (1 + ez * 0.55);
+const cd = Math.max(0.42, 1 - (api.level - 1) * 0.038) * (1 + ez * 0.45);
+e.shootT = rnd(1.4, 2.7) * cd;
 if (e.y < py - 24) {
-const spd = (86 + api.level * 4) * (1 - ez * 0.42);
-if (e.kind === 'kettle') {
-const a = Math.atan2(py - e.y, px - e.x);
-spawnEBullet(e.x - 4, e.y + 6, Math.cos(a - 0.14) * spd, Math.sin(a - 0.14) * spd);
-spawnEBullet(e.x + 4, e.y + 6, Math.cos(a + 0.14) * spd, Math.sin(a + 0.14) * spd);
+const spd = (92 + Math.min(88, api.level * 4.5)) * (1 - ez * 0.38);
+if (e.kind === 'pigeon') {
+spawnEBullet(e.x - 3, e.y + 6, -26, spd * 0.9, { kind: 'feather' });
+spawnEBullet(e.x + 3, e.y + 6, 26, spd * 0.9, { kind: 'feather' });
+} else if (e.kind === 'washer') {
+if (e.hp <= Math.ceil(e.maxHp * 0.55)) {
+for (const [vx0, vy0] of [[-spd * 0.65, spd * 0.65], [spd * 0.65, spd * 0.65], [-spd * 0.85, 0], [spd * 0.85, 0]]) {
+spawnEBullet(e.x, e.y + 6, vx0, vy0, { kind: 'bubble' });
+}
 } else {
-spawnEBullet(e.x, e.y + 6, 0, spd);
+for (let k = -1; k <= 1; k++) {
+const a = Math.PI * 0.5 + k * 0.3;
+spawnEBullet(e.x, e.y + 6, Math.cos(a) * spd * 0.9, Math.sin(a) * spd * 0.9, { kind: 'bubble' });
+}
+}
+} else if (e.kind === 'mosq') {
+const a = Math.atan2(py - e.y, px - e.x);
+spawnEBullet(e.x, e.y + 6, Math.cos(a) * spd * 1.18, Math.sin(a) * spd * 1.18, { kind: 'zap' });
+if (api.level >= 5) spawnEBullet(e.x, e.y + 2, Math.cos(a) * spd * 1.0, Math.sin(a) * spd * 1.0, { kind: 'zap' });
+} else if (e.kind === 'kettle') {
+e.alt = (e.alt || 0) + 1;
+if (e.alt % 2 === 1) {
+const a = Math.atan2(py - e.y, px - e.x);
+spawnEBullet(e.x - 4, e.y + 6, Math.cos(a - 0.14) * spd, Math.sin(a - 0.14) * spd, { kind: 'steam' });
+spawnEBullet(e.x + 4, e.y + 6, Math.cos(a + 0.14) * spd, Math.sin(a + 0.14) * spd, { kind: 'steam' });
+} else {
+const cnt = api.level >= 6 ? 4 : 3;
+for (let k = 0; k < cnt; k++) {
+const a = Math.PI * 0.5 + (k - (cnt - 1) / 2) * 0.28;
+spawnEBullet(e.x, e.y + 6, Math.cos(a) * spd * 0.92, Math.sin(a) * spd * 0.92, { kind: 'steam' });
+}
+}
 }
 }
 }
@@ -21179,7 +21426,15 @@ if (hitPlayer()) return;
 updateBoss(dt, ez);
 for (let i = ups.length - 1; i >= 0; i--) {
 const u = ups[i];
-u.y += u.vy * dt; u.ph += dt * 4;
+u.ph += dt * 4;
+const isUtil = u.kind === 'shield' || u.kind === 'bomb';
+if (clearActive && clearEl >= 0.45 && isUtil) {
+const dx = px - u.x, dy = py - u.y, d = Math.hypot(dx, dy);
+const pull = 190 + (clearEl - 0.45) * 240;
+if (d > 1) { u.x += (dx / d) * pull * dt; u.y += (dy / d) * pull * dt; }
+} else {
+u.y += (clearActive ? 60 : u.vy) * dt;
+}
 if (u.y > ch + 14) { ups.splice(i, 1); continue; }
 if (Math.hypot(u.x - px, u.y - py) < 16) {
 ups.splice(i, 1);
@@ -21195,7 +21450,7 @@ flt(px, py - 14, '+БОМБА!');
 const newWt = u.kind === 'w0' ? 0 : u.kind === 'w1' ? 1 : 2;
 if (newWt === wt) {
 if (tier < 4) { tier++; flt(px, py - 14, SP_WEAPS[wt].name + ' Lv' + tier); }
-else { api.bonus(bonCoins(2), px, py); flt(px, py - 14, 'MAX +монеты!'); }
+else { bombCharge = Math.min(12, bombCharge + 3); api.bonus(1, px, py); flt(px, py - 14, 'MAX +1'); }
 } else {
 wt = newWt;
 flt(px, py - 14, SP_WEAPS[wt].name + '!');
@@ -21206,23 +21461,32 @@ flt(px, py - 14, SP_WEAPS[wt].name + '!');
 for (let i = loots.length - 1; i >= 0; i--) {
 const l = loots[i];
 l.t += dt;
+if (clearActive && clearEl >= 0.45) {
+const dx = px - l.x, dy = py - l.y, d = Math.hypot(dx, dy);
+const pull = 190 + (clearEl - 0.45) * 240;
+if (d > 1) { l.x += (dx / d) * pull * dt; l.y += (dy / d) * pull * dt; }
+} else {
 l.vy = Math.min(92, l.vy + 140 * dt);
 l.x = clamp(l.x + l.vx * dt, 8, RW - 8);
 l.y += l.vy * dt;
+}
 if (l.y > ch + 14) { loots.splice(i, 1); continue; }
-if (Math.hypot(l.x - px, l.y - py) < 15) {
+if (Math.hypot(l.x - px, l.y - py) < 16) {
 loots.splice(i, 1);
 combo++; comboT = 2.8;
+if (l.food) {
 bombCharge++;
-if (bombCharge >= 8) {
+if (bombCharge >= 12) {
 bombCharge = 0;
 if (bombs < 3) { bombs++; flt(px, py - 18, '+БОМБА!'); }
+}
+if (combo % 5 === 0) api.bonus(1, l.x, l.y);
+} else {
+api.bonus(1, l.x, l.y);
 }
 snd('spLoot', combo);
 api.stars(px, py - 6, '#ffd23a', 2);
 if (combo >= 3 && combo % 3 === 0) flt(px, py - 14, 'Комбо x' + combo);
-if (!l.food) api.bonus(bonCoins(1), l.x, l.y);
-else if (combo % 2 === 0) api.bonus(bonCoins(combo >= 6 ? 2 : 1), l.x, l.y);
 }
 }
 for (let i = exps.length - 1; i >= 0; i--) {
@@ -21231,23 +21495,22 @@ if (exps[i].t >= exps[i].dur) exps.splice(i, 1);
 }
 if (!boss) {
 const nonCourier = enemies.filter((e) => e.kind !== 'mouse').length;
-if (nonCourier === 0 && waveClearT <= 0) {
+if (nonCourier === 0 && !clearActive) {
 if (waveIdx + 1 < totalWaves) {
 waveIdx++;
 cheerT = 0.65;
 spawnWave(api.level, waveIdx);
 api.prog(waveIdx / totalWaves);
 } else {
-waveClearT = 1.15;
-cheerT = 1.1;
 api.prog(1);
 flt(90, minY() + 60, 'Волна пройдена!');
+startClearWindow(false);
 }
 }
 }
-if (waveClearT > 0) {
-waveClearT -= dt;
-if (waveClearT <= 0) {
+if (clearActive) {
+clearEl += dt;
+if ((clearEl >= clearMin && loots.length === 0 && ups.length === 0) || clearEl >= clearMax) {
 api.levelUp();
 return;
 }
@@ -21257,10 +21520,28 @@ render(ctx, P) {
 const ch = ch0();
 ctx.drawImage(spBg(ch), 0, 0);
 for (const p of planets) ctx.drawImage(spPlanetSpr(p.kind), Math.round(p.x - 14), Math.round(p.y - 14));
+const warpOn = clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45);
 for (const s of stars) {
 const sy = Math.round(s.y);
 P.p(Math.round(s.x), sy, s.col);
-if (waveClearT > 0 && s.sp > 20) P.vl(Math.round(s.x), sy - 3, sy, s.col);
+if (warpOn && s.sp > 20) P.vl(Math.round(s.x), sy - 3, sy, s.col);
+}
+if (boss && boss.telT > 0) {
+const pulse = (Math.floor(step * 18) % 2) ? 0.34 : 0.16;
+if (boss.lanes) {
+for (const lx of boss.lanes) {
+ctx.fillStyle = `rgba(80, 232, 255, ${pulse})`;
+ctx.fillRect(Math.round(lx - 4), Math.round(boss.y + 14), 8, ch - Math.round(boss.y + 14));
+P.vl(Math.round(lx), Math.round(boss.y + 14), ch, '#d8faff');
+}
+}
+if (boss.stompX !== null) {
+ctx.fillStyle = `rgba(255, 64, 96, ${pulse})`;
+ctx.fillRect(Math.round(boss.stompX - 16), Math.round(boss.y + 10), 32, ch - Math.round(boss.y + 10));
+}
+if (boss.id === 'vacuum' && boss.dashState === 1) {
+mgDiffuse(ctx, boss.x, boss.y, 26, 22, '#ff3a5c', 0.45);
+}
 }
 for (const l of loots) {
 const sp = l.food ? ART.food(l.food) : ARTG.gold();
@@ -21273,10 +21554,11 @@ ctx.drawImage(sp, ux, uy);
 }
 for (const e of enemies) {
 const fr = Math.floor(step * 7 + e.ph) % 4;
-const sp = spEnemySpr(e.kind, fr, e.hp < e.maxHp ? 1 : 0);
+const dmgState = (e.hp < e.maxHp && e.hp <= Math.ceil(e.maxHp * 0.55)) ? 1 : 0;
+const sp = spEnemySpr(e.kind, fr, dmgState);
 if (e.tel > 0) {
 mgDiffuse(ctx, e.x, e.y, 11, 11, '#ff4060', 0.35);
-if (e.kind === 'coco') {
+if (e.kind === 'coco' || e.kind === 'pigeon') {
 const ex = Math.round(e.x), ey = Math.round(e.y - 12);
 P.r(ex - 1, ey - 4, 2, 3, '#ffd23a'); P.p(ex, ey, '#ff4060');
 }
@@ -21311,8 +21593,23 @@ if (b.splash) P.r(bx - 2, by - 2, 4, 4, b.col);
 }
 for (const b of eBullets) {
 const bx = Math.round(b.x), by = Math.round(b.y);
-P.r(bx - 2, by - 2, 4, 4, '#ff2e63');
-P.p(bx, by, '#ffffff');
+if (b.kind === 'feather') {
+P.r(bx - 1, by - 2, 2, 4, '#d8c8f8'); P.p(bx, by + 2, '#ffffff');
+} else if (b.kind === 'bubble') {
+P.r(bx - 2, by - 2, 5, 5, '#4ae4ff'); P.r(bx - 1, by - 1, 3, 3, '#103860'); P.p(bx - 1, by - 1, '#ffffff');
+} else if (b.kind === 'zap') {
+P.r(bx - 1, by - 3, 2, 6, '#ff3a78'); P.r(bx, by - 2, 1, 4, '#fff4a8');
+} else if (b.kind === 'steam') {
+P.r(bx - 2, by - 2, 4, 4, '#ff9848'); P.p(bx, by, '#fff4d0');
+} else if (b.kind === 'ice') {
+P.r(bx - 1, by - 3, 3, 5, '#59d8ff'); P.p(bx, by + 2, '#ffffff');
+} else if (b.kind === 'wave') {
+P.r(bx - 3, by - 1, 6, 3, '#5eff90'); P.r(bx - 1, by - 1, 2, 2, '#fff8c8');
+} else if (b.kind === 'spore') {
+P.r(bx - 2, by - 2, 4, 4, '#b850ff'); P.p(bx, by, '#ffe880');
+} else {
+P.r(bx - 2, by - 2, 4, 4, '#ff2e63'); P.p(bx, by, '#ffffff');
+}
 }
 for (const ex of exps) {
 const p = ex.t / ex.dur, x0 = Math.round(ex.x), y0 = Math.round(ex.y);
@@ -21393,7 +21690,7 @@ P.circ(bb.x, bb.y, bb.r - 2, bombs > 0 ? '#d83848' : '#263048');
 P.r(bb.x - 3, bb.y - 3, 6, 6, bombs > 0 ? '#fff4a8' : '#687490');
 P.p(bb.x, bb.y - 5, bombs > 0 ? '#ffffff' : '#687490');
 for (let k = 0; k < 3; k++) P.r(bb.x - 7 + k * 5, bb.y + bb.r - 3, 3, 2, k < bombs ? '#ffd23a' : '#2a344c');
-if (bombs < 3 && bombCharge > 0) P.r(bb.x - 8, bb.y + bb.r + 1, Math.round(16 * (bombCharge / 8)), 2, '#59c1ff');
+if (bombs < 3 && bombCharge > 0) P.r(bb.x - 8, bb.y + bb.r + 1, Math.round(16 * (bombCharge / 12)), 2, '#59c1ff');
 }
 },
 down(x, y) {
@@ -21418,19 +21715,28 @@ if (cmd.setWeapon !== undefined) wt = clamp(cmd.setWeapon | 0, 0, 2);
 if (cmd.setTier !== undefined) tier = clamp(cmd.setTier | 0, 1, 4);
 if (cmd.setBombs !== undefined) bombs = clamp(cmd.setBombs | 0, 0, 3);
 if (cmd.setShield !== undefined) shield = cmd.setShield ? 1 : 0;
+if (cmd.forceBossAtk !== undefined && boss) {
+boss.enterT = 0; boss.atk = cmd.forceBossAtk | 0; boss.shootT = 0; boss.lanes = null; boss.dashState = 0; boss.stompX = null;
+}
 if (cmd.damageBoss && boss) { boss.enterT = 0; damageBoss(cmd.damageBoss, boss.x, boss.y); }
 if (cmd.spawnPod) dropPod(px, py - 24, cmd.spawnPod);
 if (cmd.spawnLoot) loots.push({ x: px, y: py - 24, vx: 0, vy: 28, food: 'pancake', t: 0 });
-if (cmd.spawnCourier) enemies.push({ kind: 'mouse', pat: 'courier', x: 30, y: minY() + 24, vx: 60, vy: 0, hp: 1, maxHp: 1, shootT: 99, ph: 0, hitF: 0, tel: 0 });
+if (cmd.spawnCourier) enemies.push({ kind: 'mouse', pat: 'courier', x: 30, y: minY() + 24, vx: 60, vy: 0, hp: 1, maxHp: 1, shootT: 99, ph: 0, hitF: 0, tel: 0, alt: 0 });
 if (cmd.bomb) triggerBomb();
 if (cmd.clearWave) { enemies = []; boss = null; }
+if (cmd.skipClear && clearActive) { clearEl = clearMax; }
 return g.st();
 },
 st: () => ({
 px, py, bank, wt, tier, shield, bombs, combo,
+coins: st ? st.coins : 0,
+clearActive, clearEl,
 enemies: enemies.length, bullets: bullets.length, eBullets: eBullets.length,
+eBulletKinds: Array.from(new Set(eBullets.map((b) => b.kind))),
+enemyHpSample: enemies.length ? enemies[0].maxHp : 0,
 ups: ups.length, loots: loots.length,
 boss: !!boss, bossId: boss ? boss.id : null, bossName: boss ? boss.name : null,
+bossAtk: boss ? boss.atk : 0,
 bossHp: boss ? boss.hp : 0, bossMaxHp: boss ? boss.maxHp : 0, bossP2: boss ? !!boss.p2 : false,
 waveIdx, totalWaves, bombBtnY: bombBtnPos().y,
 }),
@@ -21439,11 +21745,12 @@ function setup(L, keepLoadout) {
 const ch = ch0();
 px = 90; py = ch > RH ? ch - 72 : 264; vx = 0; bank = 0;
 bullets = []; eBullets = []; enemies = []; ups = []; loots = []; exps = []; boss = null;
-step = 0; fireT = 0.08; waveClearT = 0; warnT = 0; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; muzzleT = 0;
+step = 0; fireT = 0.08; warnT = 0; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; muzzleT = 0;
+clearActive = false; clearEl = 0;
 finger = null; courierT = rnd(9, 14);
 if (!keepLoadout) { wt = 0; tier = 1; shield = 0; bombs = 1; bombCharge = 0; combo = 0; comboT = 0; }
 waveIdx = 0;
-totalWaves = L % 3 === 0 ? 1 : (L >= 4 ? 3 : 2);
+totalWaves = L % 3 === 0 ? 1 : (L >= 7 ? 3 : 2);
 if (L % 3 === 0) spawnBoss(L);
 else spawnWave(L, 0);
 stars = [];
