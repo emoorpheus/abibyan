@@ -128,9 +128,10 @@ const DASHA = (() => {
     const mk = (w, h, fn) => { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d'))); return c; };
     const PINK = '#ff7aa8', PD = '#d9558a', PL = '#ffb0cb', GOLD = '#ffd04a', GD = '#d99a1e', GL = '#fff2b0';
     const body = mk(46, 34, (P) => {
-      P.r(0, 0, 46, 34, INK); P.r(1, 1, 44, 32, PINK); P.r(1, 1, 44, 2, PL); P.r(37, 1, 8, 32, PD); P.r(1, 30, 44, 3, PD);
-      for (let y = 6; y < 30; y += 7) for (let x = 4 + (y % 14 ? 0 : 3); x < 36; x += 7) { P.r(x, y, 2, 2, '#ffe6f0'); }
+      P.r(0, 0, 46, 34, INK); P.r(1, 1, 44, 32, PINK); P.r(1, 1, 44, 2, PL); P.r(1, 3, 44, 2, PD); P.r(37, 1, 8, 32, PD); P.r(1, 30, 44, 3, PD);
+      for (let y = 7; y < 29; y += 7) for (let x = 4 + (y % 14 ? 0 : 3); x < 36; x += 7) { P.r(x, y, 2, 2, '#ffe6f0'); }
       P.r(19, 1, 8, 32, GOLD); P.r(19, 1, 2, 32, GL); P.r(25, 1, 2, 32, GD); P.r(18, 0, 1, 34, INK); P.r(27, 0, 1, 34, INK);
+      P.r(20, 2, 1, 12, '#ffffff');
     });
     const lid = mk(52, 12, (P) => {
       P.r(0, 0, 52, 12, INK); P.r(1, 1, 50, 10, '#ff8fb6'); P.r(1, 1, 50, 2, '#ffc4d8'); P.r(42, 1, 9, 10, PD); P.r(1, 9, 50, 2, PD);
@@ -205,7 +206,7 @@ const DASHA = (() => {
       const g = DIG3[d], M = (x, y) => x >= 0 && y >= 0 && x < 9 && y < 15 && g[Math.floor(y / 3) * 3 + Math.floor(x / 3)] === '1';
       for (let y = -1; y < 16; y++) for (let x = -1; x < 10; x++) if (!M(x, y) && (M(x - 1, y) || M(x + 1, y) || M(x, y - 1) || M(x, y + 1) || M(x - 1, y - 1) || M(x + 1, y + 1) || M(x - 1, y + 1) || M(x + 1, y - 1))) P.p(x + 2, y + 2, INK);
       let gl = 0; for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) if (M(x, y)) { const top = !M(x, y - 1), bot = !M(x, y + 1), lf = !M(x - 1, y);
-        P.p(x + 2, y + 2, bot ? '#c98a16' : top ? '#ffe68a' : lf ? '#ffdf6a' : '#f5c23a'); if (!gl && top && lf) { P.p(x + 2, y + 2, '#ffffff'); gl = 1; } }
+        P.p(x + 2, y + 2, bot ? '#d89a1e' : top ? '#fff4a6' : lf ? '#ffe878' : '#ffd84a'); if (!gl && top && lf) { P.p(x + 2, y + 2, '#ffffff'); P.p(x + 3, y + 2, '#ffffff'); gl = 1; } }
       P.r(5, 17, 3, 2, '#c98a16'); P.p(6, 19, '#c98a16'); });
     const digits = String(age).split('').map((d) => num(+d));
     const ball = (c1, c2, c3) => mk(9, 12, (P) => { P.ell(4.5, 4.5, 4.5, 5, INK); P.ell(4.5, 4.5, 3.5, 4, c1); P.ell(5.2, 5.4, 2.6, 3, c2); P.r(2, 2, 2, 2, c3); P.r(3, 9, 3, 2, INK); P.p(4, 9, c2); });
@@ -224,12 +225,12 @@ const DASHA = (() => {
     const b = force || bday() || { age: C().age0 }, A = decoArt(b.age);
     bunting(P, 1, 37, 67, 41, 7, 0); bunting(P, 127, 40, 179, 37, 6, 3);
     const bob = Math.round(Math.sin(t * 1.3) * 1);
-    c.drawImage(A.banner, 4 - 2, 68 + bob); // «ДАШУЛИК» above the bed
+    c.drawImage(A.banner, 44, 46 + bob); // «ДАШУЛИК» clear of dreamcatcher
     // a balloon bunch tied to the headboard
     const BB = [[12, 92, 0], [22, 86, 1], [32, 94, 2], [44, 88, 3], [54, 96, 4]];
     for (const [x, y, k] of BB) { const dy = Math.round(Math.sin(t * 1.7 + k * 1.3) * 1.4), dx = Math.round(Math.sin(t * 1.15 + k * 2.1) * 1.0); P.line(x + 4 + dx, y + 11 + dy, 33, 124, '#8a7a7a'); c.drawImage(A.balls[k], x + dx, y + dy); }
-    // the gold number balloons over the fireplace
-    A.digits.forEach((d, i) => { const x = 138 + i * 16 - (A.digits.length - 2) * 8, y = 104 + (i % 2) * 4 + Math.round(Math.sin(t * 1.4 + i * 1.7) * 1.5); P.line(x + 6, y + 20, 151 + i * 2, 163, '#c9b27a'); c.drawImage(d, x, y); });
+    // the gold number balloons neatly left of TV screen
+    A.digits.forEach((d, i) => { const x = 104 + i * 13 - (A.digits.length - 2) * 6, y = 78 + (i % 2) * 3 + Math.round(Math.sin(t * 1.4 + i * 1.7) * 1.4); P.line(x + 6, y + 20, 126 + i * 2, 163, '#c9b27a'); c.drawImage(d, x, y); });
     // confetti on the floor (fixed)
     const curH = (typeof cv !== 'undefined' && cv && cv.height) || (c.canvas && c.canvas.height) || 320;
     const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;

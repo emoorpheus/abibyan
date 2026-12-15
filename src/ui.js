@@ -220,14 +220,17 @@ const UI = (() => {
   const lockTag = (o, al) => al ? `<div class="lock age">${im(I('sprout'))}<b>${DATA.AGES[o.age].name}</b></div>` : (S().lvl < o.lvl ? `<div class="lock">${im(I('lock'))}<b>ур. ${o.lvl}</b></div>` : '');
   const ageToast = (o, name) => toast(`${name} — когда ${S().name} вырастет до этапа «${DATA.AGES[o.age].name}»`, I('sprout'));
   const priceBtn = (price, can, lbl) => `<button class="btn sm ${can ? '' : ''}" ${can ? '' : 'disabled'} data-buy="1">${lbl || im(I('coin')) + price}</button>`;
+  const rarId = (kind, idOrObj) => (DATA.itemRarity ? DATA.itemRarity(kind, idOrObj) : 'common');
+  const rarCls = (kind, idOrObj) => 'rar rar-' + rarId(kind, idOrObj);
   // shop
   // step-by-step upgrade card (TV, computer): current step n/N + the next one with its price
   function upCard(k) { const s = S(), u = GAME.upgradeInfo(k), nx = u.next, lock = nx && s.lvl < nx.lvl;
+    const rarObj = nx || u.cur, r = rarId('up', rarObj);
     const perkTxt = nx && nx.perk ? ('→ ' + DATA.fmtPerks(nx.perk)) : (!nx && u.cur && u.cur.perk ? DATA.fmtPerks(u.cur.perk) : '');
-    return `<div class="card notch up" data-up="${k}">${im(upIcon(k, (nx || u.cur).v), 'px ic')}<div class="nm">${u.U.name} ${u.U.steps[0].none ? u.i + '/' + (u.n - 1) : u.i + 1 + '/' + u.n}</div><div class="stp">${nx ? (u.i || u.cur.none ? u.cur.name + '<br>' : '') + '→ ' + nx.name : u.cur.name + ' — лучше нет'}</div>${perkTxt ? `<div class="perk ${!nx ? 'on' : ''}">${esc(perkTxt)}</div>` : ''}${nx ? priceBtn(nx.price, s.coins >= nx.price && !lock) : '<button class="btn sm w" data-buy="1">Стоит</button>'}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${nx.lvl}</b></div>` : ''}</div>`; }
+    return `<div class="card notch up rc-${r}" data-up="${k}">${im(upIcon(k, rarObj.v), 'px ic')}<div class="nm rar rar-${r}">${u.U.name} ${u.U.steps[0].none ? u.i + '/' + (u.n - 1) : u.i + 1 + '/' + u.n}</div><div class="stp">${nx ? (u.i || u.cur.none ? u.cur.name + '<br>' : '') + '→ ' + nx.name : u.cur.name + ' — лучше нет'}</div>${perkTxt ? `<div class="perk ${!nx ? 'on' : ''}">${esc(perkTxt)}</div>` : ''}${nx ? priceBtn(nx.price, s.coins >= nx.price && !lock) : '<button class="btn sm w" data-buy="1">Стоит</button>'}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${nx.lvl}</b></div>` : ''}</div>`; }
   // Round 7: TV gear in «Техника» (DATA.DECOR with tech: 1) — locked by level, or until the thing it needs (the TV) is there
-  function techCard(id) { const s = S(), D = DATA.DECOR[id], own = s.owned[id], need = !!D.need && !GAME.hasUp(D.need), lock = !own && (s.lvl < D.lvl || need), pt = DATA.fmtPerks(D.perk);
-    return `<div class="card notch ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
+  function techCard(id) { const s = S(), D = DATA.DECOR[id], own = s.owned[id], need = !!D.need && !GAME.hasUp(D.need), lock = !own && (s.lvl < D.lvl || need), pt = DATA.fmtPerks(D.perk), r = rarId('decor', id);
+    return `<div class="card notch rc-${r} ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
   function bindTech(body) {
     body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
       c.onclick = (e) => { const s = S(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id]) HOME.goTo(D.room, true); return; }
@@ -249,7 +252,7 @@ const UI = (() => {
       if (t === 'tech') {
         const P = DATA.PHONE, can = s.coins >= P.price, tp = typeof TUT !== 'undefined' && TUT.step === 'phone' && !s.phone;
         const techDecor = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0));
-        body.innerHTML = `<div class="grid"><div class="card notch ${s.phone ? 'wearing' : ''} ${tp ? 'tut-hi' : ''}" data-phone="1">${im(I('phone'), 'px ic')}<div class="nm">${P.name}</div><div class="stp">${P.desc}</div>${s.phone ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(P.price, can)}</div>${upCard('pc')}${upCard('tv')}${techDecor.map(techCard).join('')}</div>
+        body.innerHTML = `<div class="grid"><div class="card notch rc-${rarId('phone')} ${s.phone ? 'wearing' : ''} ${tp ? 'tut-hi' : ''}" data-phone="1">${im(I('phone'), 'px ic')}<div class="nm ${rarCls('phone')}">${P.name}</div><div class="stp">${P.desc}</div>${s.phone ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(P.price, can)}</div>${upCard('pc')}${upCard('tv')}${techDecor.map(techCard).join('')}</div>
           <div class="hint">Телефон: «Банановый ливень» и «Бонго». Компьютер на балконе: «Лианы» и «Обезьянка-цыпа» — старый, «Качалка» — ноутбук, «Банановая башня» — мощный. Приставки к ТВ: Switch 2 и PS5 Pro.</div>`;
         body.querySelector('[data-phone]').onclick = (e) => { if (!e.target.closest('[data-buy]') || s.phone) { click(); return; }
           if (GAME.buyPhone()) { AUDIO.play('buy'); toast('Куплено: ' + P.name, I('phone'), 'gold'); HOME.celebrate(); HOME.say(pick(DATA.LINES.phone), 'happy'); rerender(); refresh(); } else AUDIO.play('nope'); };
@@ -268,7 +271,7 @@ const UI = (() => {
         // step-by-step upgrades of this room (TV, computer): current step n/N + the next one with its price
         const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub && k !== 'tv' && k !== 'pc').map(upCard).join('');
         body.innerHTML = `<div class="tabs subs">${subs.map(([id, n]) => `<button class="tab notch ${id === sheetSub ? 'on' : ''}" data-s="${id}">${n}</button>`).join('')}</div>
-          <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk); return `<div class="card notch ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${pl ? 'on' : own ? 'off' : ''}">${esc(pt)}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
+          <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk), r = rarId('decor', id); return `<div class="card notch rc-${r} ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${pl ? 'on' : own ? 'off' : ''}">${esc(pt)}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
                 body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
         bindUps(body);
         body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
@@ -324,21 +327,22 @@ const UI = (() => {
         } else if (firstSet) {
           statusHtml = `<div class="wstatus notch"><button type="button" class="wstatus-main" id="w-gosets">★ <b>${esc(firstSet.name)}</b>${moreSets}: ${esc(DATA.fmtPerks(firstSet.tier.perk))}</button><div class="wstatus-acts"><button type="button" class="btn sm" id="w-gosets-btn">Сеты</button></div></div>`;
         } else if (dirtyAll.length) {
-          statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязных вещей: <b>${dirtyAll.length}</b></span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
+          statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязн. вещей: <b>${dirtyAll.length}</b> (бонус выкл.)</span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
         }
       } else if (dirtyAll.length) {
-        statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязных вещей: <b>${dirtyAll.length}</b></span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
+        statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязн. вещей: <b>${dirtyAll.length}</b> (бонус выкл.)</span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
       }
       if (t === 'sets') {
         const cards = DATA.SETS.map((st) => {
-          const info = bon.sets[st.id] || { owned: 0, worn: 0, total: st.items.length, tier: null };
+          const info = bon.sets[st.id] || { owned: 0, worn: 0, wornTotal: 0, dirtyCount: 0, total: st.items.length, tier: null };
           const allOwned = info.owned >= info.total;
-          const allWorn = info.worn >= info.total;
+          const allWorn = (info.wornTotal !== undefined ? info.wornTotal : info.worn) >= info.total;
           const piecesHtml = st.items.map((cid) => {
             const C = DATA.CLOTHES[cid];
             const own = !!(s.ownedC && s.ownedC[cid]);
             const worn = own && s.wear && s.wear[C.slot] === cid;
-            return `<button type="button" class="set-piece notch ${worn ? 'worn' : own ? 'own' : 'miss'}" data-goitem="${cid}" data-goslot="${C.slot}">${im(clothThumb(cid), 'px')}<span>${esc(C.name)}</span><b>${worn ? '✓' : own ? 'есть' : C.price}</b></button>`;
+            const dirty = worn && GAME.isClothDirty && GAME.isClothDirty(cid);
+            return `<button type="button" class="set-piece notch ${dirty ? 'dirty' : worn ? 'worn' : own ? 'own' : 'miss'}" data-goitem="${cid}" data-goslot="${C.slot}">${im(clothThumb(cid), 'px')}<span>${esc(C.name)}</span><b>${dirty ? 'грязн.' : worn ? '✓' : own ? 'есть' : C.price}</b></button>`;
           }).join('');
           const tiersHtml = st.tiers.map((tr) => {
             const act = info.worn >= tr.need;
@@ -350,7 +354,7 @@ const UI = (() => {
               ? `<button class="btn sm g" data-wset="${st.id}">Надеть сет</button>`
               : `<span class="set-need">Нужно ещё ${info.total - info.owned} шт.</span>`;
           return `<div class="set-card notch ${info.tier ? 'on' : ''}" data-sid="${st.id}">
-            <div class="set-head"><b>${esc(st.name)}</b><span class="set-cnt ${info.tier ? 'on' : ''}">${info.worn}/${info.total} надеты · ${info.owned}/${info.total} есть</span></div>
+            <div class="set-head"><b class="rar rar-set">${esc(st.name)}</b><span class="set-cnt ${info.tier ? 'on' : ''}">${info.worn}/${info.total} чистых${info.dirtyCount ? ` (${info.dirtyCount} грязн.)` : ''} · ${info.owned}/${info.total} есть</span></div>
             <div class="set-pieces">${piecesHtml}</div>
             <div class="set-tiers">${tiersHtml}</div>
             <div class="set-foot">${btnHtml}</div>
@@ -380,14 +384,17 @@ const UI = (() => {
         const wornNames = Object.keys(DATA.SLOTS).map((sl) => s.wear[sl] && DATA.CLOTHES[s.wear[sl]] && DATA.CLOTHES[s.wear[sl]].name).filter(Boolean);
         const cardsHtml = list.length ? list.map((o) => {
           const active = GAME.outfitMatches && GAME.outfitMatches(o.id);
-          const itemNames = Object.keys(DATA.SLOTS).map((sl) => o.wear && o.wear[sl] && DATA.CLOTHES[o.wear[sl]] && DATA.CLOTHES[o.wear[sl]].name).filter(Boolean);
+          const itemTags = Object.keys(DATA.SLOTS).map((sl) => {
+            const cid = o.wear && o.wear[sl], C = cid && DATA.CLOTHES[cid];
+            return C ? `<span class="${rarCls('cloth', cid)}">${esc(C.name)}</span>` : '';
+          }).filter(Boolean);
           const oSets = GAME.bonuses ? GAME.bonuses(o.wear).activeSets : [];
           return `<div class="outfit-card notch ${active ? 'on' : ''}" data-oid="${esc(o.id)}">
             <img class="px outfit-prev" src="${outfitThumb(o.wear)}" alt="">
             <div class="outfit-info">
               <div class="outfit-top"><b>${esc(o.name)}</b>${active ? '<span class="outfit-badge">Надето</span>' : ''}</div>
               ${oSets.length ? `<div class="outfit-set">${oSets.map((x) => `★ Сет «${esc(x.name)}» (${x.worn}/${x.total})`).join(' · ')}</div>` : ''}
-              <div class="outfit-tags">${itemNames.length ? itemNames.map((n) => `<span>${esc(n)}</span>`).join('') : '<span class="muted">Без одежды</span>'}</div>
+              <div class="outfit-tags">${itemTags.length ? itemTags.join('') : '<span class="muted">Без одежды</span>'}</div>
               <div class="outfit-btns">
                 <button class="btn sm ${active ? 'w' : 'g'}" data-ogo="${esc(o.id)}">${active ? 'Надето' : 'Надеть'}</button>
                 <button class="btn sm" data-osave="${esc(o.id)}" title="Перезаписать текущим">Обновить</button>
@@ -436,8 +443,8 @@ const UI = (() => {
       }
       const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
       body.innerHTML = `${statusHtml}<div class="grid wgrid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
-        const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id];
-        return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${pt ? `<div class="perk ${on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
+        const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id], r = rarId('cloth', id);
+        return `<div class="card notch rc-${r} ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязн. · 0 стат</span>' : ''}<div class="nm rar rar-${r}">${C.name}</div>${pt ? `<div class="perk ${dirty ? 'dirty-off' : on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи не дают бонусы до стирки — постирай в стиралке в ванной!' : 'Грязные вещи не дают бонусы до стирки — постирай в раковине в ванной!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
       const goSets = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
       const gs = $('#w-gosets', body); if (gs) gs.onclick = goSets;
@@ -651,7 +658,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 118 · Свет, OLED-ночь, полировка UI и 120 Гц</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 119 · Персонажи, одежда, иконки, грейды и стирка статов</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -789,9 +796,12 @@ const UI = (() => {
     const setsHtml = bon.activeSets && bon.activeSets.length
       ? `<div class="bset-list">${bon.activeSets.map((x) => `<span class="bset-pill">★ ${esc(x.name)} (${x.worn}/${x.total})</span>`).join('')}</div>`
       : '';
+    const dirtyWarn = bon.dirtyWorn && bon.dirtyWorn.length
+      ? `<div class="bdirty-warn">Грязная одежда (${bon.dirtyWorn.length}) не даёт статы до стирки!</div>`
+      : '';
     const bHtml = `<details class="bonus-sum notch" id="p-bonuses" open>
       <summary><span>Мои бонусы</span><b>${rows.length ? rows.length + ' активн.' : 'пока нет'}</b></summary>
-      <div class="bonus-body">${setsHtml}${rows.length ? `<div class="kv bkv">${rows.join('')}</div>` : '<p class="bonus-empty">Покупай технику, декор и одежду в Магазине и Гардеробе — каждый предмет даёт свой бонус!</p>'}</div>
+      <div class="bonus-body">${dirtyWarn}${setsHtml}${rows.length ? `<div class="kv bkv">${rows.join('')}</div>` : '<p class="bonus-empty">Покупай технику, декор и одежду в Магазине и Гардеробе — каждый предмет даёт свой бонус!</p>'}</div>
     </details>`;
     const stats = [
       ['Возраст', GAME.ageDef().name], ['Дней заботы', s.grow.days],

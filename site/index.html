@@ -162,6 +162,17 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .wgrid .card .btn{min-height:calc(var(--u)*11);padding:calc(var(--u)*0.7) calc(var(--u)*1.2);font-size:calc(var(--u)*5.8)}
 .card img.ic{width:calc(var(--u)*28);height:calc(var(--u)*28)}
 .card .nm{font-size:calc(var(--u)*6.5);font-weight:700;line-height:1.15;min-height:calc(var(--u)*11.5);display:flex;align-items:center;text-shadow:0 1px 0 #fff}
+.card .nm.rar{background:#2c2131;padding:calc(var(--u)*0.85) calc(var(--u)*1.6);border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.85);width:100%;justify-content:center;box-sizing:border-box;min-height:calc(var(--u)*8.2)}
+.wgrid .card .nm.rar{min-height:calc(var(--u)*6.6);padding:calc(var(--u)*0.65) calc(var(--u)*1.2);font-size:calc(var(--u)*5.6)}
+.rar-common{color:#faf7f2!important;border-color:#847b8c!important}
+.rar-set{color:#69ef74!important;border-color:#2f9e44!important}
+.rar-blue{color:#6bc2ff!important;border-color:#2d79c7!important}
+.rar-yellow{color:#ffe24a!important;border-color:#c99714!important}
+.rar-orange{color:#ff9938!important;border-color:#d96414!important}
+.card.rc-set{border-top:2px solid #3fb856}
+.card.rc-blue{border-top:2px solid #3c92df}
+.card.rc-yellow{border-top:2px solid #d4a620}
+.card.rc-orange{border-top:2px solid #e67622}
 .card .stp{font-size:calc(var(--u)*5.4);line-height:1.1;color:var(--ink2);margin-top:calc(var(--u)*-0.5)}
 .card .cnt{position:absolute;top:calc(var(--u)*1.5);right:calc(var(--u)*1.5);font-size:calc(var(--u)*5.8);background:var(--cream2);color:var(--ink);border:1px solid var(--bdrS);padding:calc(var(--u)*0.4) calc(var(--u)*1.6);border-radius:2px;line-height:1.1}
 .card .lock{position:absolute;inset:0;background:rgba(255,247,234,.78);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(var(--u)*8);font-size:calc(var(--u)*6);gap:calc(var(--u)*1)}
@@ -602,6 +613,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .card .perk{font-size:calc(var(--u)*4.9);line-height:1.12;font-weight:700;color:#4f6820;background:#eef6dd;border:1px solid #bfd88e;border-radius:2px;padding:calc(var(--u)*0.5) calc(var(--u)*1.4);max-width:100%;word-break:break-word}
 .card .perk.on{background:#dff4d0;border-color:#7ebe5a;color:#285e1a}
 .card .perk.off{background:var(--cream2);border-color:var(--cream3);color:var(--ink2)}
+.card .perk.dirty-off{text-decoration:line-through;background:#f0e2d6;border-color:#c6a48a;color:#8c5a40;opacity:0.9}
 .card .stag{font-size:calc(var(--u)*4.7);line-height:1.1;color:#6c5268;background:#f4ebf4;border:1px solid #d4bed4;border-radius:2px;padding:calc(var(--u)*0.4) calc(var(--u)*1.4);max-width:100%;word-break:break-word}
 .card .stag.on{background:#fff2bc;border-color:var(--yelB);color:#6e480a;font-weight:700}
 .sbar{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);margin:0 0 calc(var(--u)*2);padding:calc(var(--u)*1.6) calc(var(--u)*2.5);background:#fff4cf;border:1px solid #d8b24c;border-radius:3px;font-size:calc(var(--u)*5.8);line-height:1.2;color:var(--ink)}
@@ -612,6 +624,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .set-card.just-applied{animation:popCelebrate .24s cubic-bezier(.22,1.35,.36,1)}
 .set-head{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2)}
 .set-head b{font-size:calc(var(--u)*7.4);line-height:1.15;text-shadow:0 1px 0 #fff}
+.set-head b.rar{background:#2c2131;padding:calc(var(--u)*0.7) calc(var(--u)*2);border:1px solid #2f9e44;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.85)}
 .set-cnt{font-size:calc(var(--u)*5.4);color:var(--ink2);background:var(--cream2);border:1px solid var(--cream3);border-radius:2px;padding:calc(var(--u)*0.4) calc(var(--u)*1.6);white-space:nowrap}
 .set-cnt.on{background:var(--grn);border-color:var(--grnB);color:#fff;font-weight:700}
 .set-pieces{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.2)}
@@ -619,6 +632,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .set-piece img{width:calc(var(--u)*9);height:calc(var(--u)*9);flex:none}
 .set-piece b{font-size:calc(var(--u)*5.2);opacity:.85}
 .set-piece.worn{background:#dff4d0;border-color:var(--grnB);color:#235818;font-weight:700}
+.set-piece.dirty{background:#f5e6d8;border-color:#b58862;color:#7a4e2c;font-weight:700}
 .set-piece.own{background:#fff8dc;border-color:#d8b85c}
 .set-piece.miss{opacity:.72;background:#f4ece2}
 .set-tiers{display:flex;flex-direction:column;gap:calc(var(--u)*0.6);font-size:calc(var(--u)*5.8);color:var(--ink2)}
@@ -636,8 +650,10 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .bkv{background:var(--cream);padding:calc(var(--u)*1.6) calc(var(--u)*2.2);font-size:calc(var(--u)*6.1);grid-template-columns:minmax(0,1fr) auto;gap:calc(var(--u)*0.9) calc(var(--u)*2.5)}
 .bkv b{white-space:nowrap;color:#365c1e}
 .bonus-empty{font-size:calc(var(--u)*6);color:var(--ink2);margin:0}
+.bdirty-warn{font-size:calc(var(--u)*5.6);font-weight:700;color:#7a3e1a;background:#fbe4cf;border:1px solid #d49662;border-radius:2px;padding:calc(var(--u)*0.8) calc(var(--u)*1.8)}
+.outfit-tags span.rar{background:#2c2131;padding:calc(var(--u)*0.45) calc(var(--u)*1.3);border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.8)}
 a.btn{text-decoration:none}
-</style><link rel="preload" href="voice1.txt?v=v36_2f9e21c550" as="fetch" crossorigin>
+</style><link rel="preload" href="voice1.txt?v=v36_c01af50672" as="fetch" crossorigin>
 </head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
@@ -648,7 +664,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_2f9e21c550';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_c01af50672';</script>
 <script>
 (function(){
   var shown = false;
@@ -902,8 +918,8 @@ else if (m.tex === 3) v += PX.bayer(x, y) * 0.13;
 else if (m.tex === 4) { const n = PX.hash(x >> 1, y >> 1, gz[i]); if (n < 0.2) v -= 0.08; else if (n > 0.85) v += 0.06; }
 if (m.tex === 1) {
 const la = gla[i] * NS, lb = glb[i] * NS; let n;
-if (k === K.ARM || k === K.LEG || k === K.TAIL) n = PX.hash(Math.round(lb * 1.25), Math.floor(la / 2.4), gz[i]);
-else n = PX.hash(Math.floor(la + lb * 0.45), Math.floor(lb / 2.3), gz[i] * 7 + 1);
+if (k === K.ARM || k === K.LEG || k === K.TAIL) n = PX.hash(Math.round(lb * 1.25), Math.floor(la / 2.4), k);
+else n = PX.hash(Math.floor(la + lb * 0.45), Math.floor(lb / 2.3), k * 7 + 1);
 if (n < 0.17) v -= 0.18 * NA; else if (n > 0.83) v += 0.16 * NA;
 }
 let q = quant(v);
@@ -1092,10 +1108,10 @@ const hmy = (my) => PIV + (my - PIV) * kh;
 const cl = p.cloth || {}; const top = CLOTHES[cl.top], bot = CLOTHES[cl.bottom], feet = CLOTHES[cl.feet];
 const pose = POSES[p.pose || 'idle'] || POSES.idle; const armL = p.armL || pose.l, armR = p.armR || pose.r;
 const legs = p.legs || 'stand';
-const hc = [0, -67 + bob], hr = [17 + 2.2 * f, 15 + 0.8 * f];
-const bc = [0, -35 + 2 * f + bob * 0.5], br = [12 + 12.5 * f, 16.5 + 3.2 * f];
+const hc = [0, -67 + bob], hr = [16.4 + 2.8 * f, 14.8 + 1.0 * f];
+const bc = [0, -35 + 2 * f + bob * 0.5], br = [10.4 + 14.1 * f, 16.2 + 3.5 * f];
 const ec = [0, -28.5 + 3.2 * f + bob * 0.4], er = [5 + 16.5 * f, 6 + 12 * f];
-const shY = -47 + bob, shX = 9.5 + 8 * f;
+const shY = -47 + bob, shX = 8.8 + 8.7 * f;
 const hipX = 5 + 5 * f, ankX = 8 + 6 * f;
 const SM = s * kh < 0.8; const ym = -55.6 + bob - (SM ? 1.3 : 0);
 const fatX = 11 * f;
@@ -1146,6 +1162,8 @@ const ry = [-13.5, -5.5, -9.0, -5.5, -8.0, -19.0][ph];
 lAnk = [lx, ly]; rAnk = [rx, ry];
 }
 else if (legs === 'hidden') { lAnk = null; }
+const capeCloth = () => { if (cl.neck !== 'cape') return; const w0 = shX + 1.5, w1 = br[0] + 5.5; polyPart([[-w0, -50 + bob], [w0, -50 + bob], [w1, -11], [w1 * 0.5, -9.5], [0, -10.6], [-w1 * 0.5, -9.5], [-w1, -11]], K.ACC, back ? M.cape : M.capeIn); };
+if (!back) capeCloth();
 if (lAnk) {
 tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
 tube([[hipX, -24, 5 + 1.3 * f], [rAnk[0], rAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 22, side: 1 });
@@ -1168,8 +1186,6 @@ const aL = [armL[0] - (armL[1] > -45 ? fatX : 0), armL[1] + bob], aR = [armR[0] 
 const armsInfo = {};
 if (back) { armsInfo.l = arm(aL, -1); armsInfo.r = arm(aR, 1); }
 else hood();
-const capeCloth = () => { if (cl.neck !== 'cape') return; const w0 = shX + 1.5, w1 = br[0] + 5.5; polyPart([[-w0, -50 + bob], [w0, -50 + bob], [w1, -11], [w1 * 0.5, -9.5], [0, -10.6], [-w1 * 0.5, -9.5], [-w1, -11]], K.ACC, back ? M.cape : M.capeIn); };
-if (!back) capeCloth();
 ell(bc[0], bc[1], br[0], br[1], K.BODY, M.fur, { sp: { n: 18, a: 1.6, seed: 5, mask: (t) => (t < -2.2 || t > -0.9) ? 1 : 0.15 } });
 if (f > 0.12 && !back) ell(ec[0], ec[1], er[0], er[1], K.BELLY, M.furL, { edge: 1, em: bit(K.LEG, K.FOOT, K.TAIL), vb: 0.05 });
 if (back) { hood(); tail(); capeCloth(); }
@@ -1224,17 +1240,35 @@ if (yy < -40 && ax > shX - 2.4 + (yy + 47) * 1.1) ok = false; }
 if (ok) { let mm = M[top.mat]; if (top.stripes && (Math.floor((my - bob) / 2.2) & 1)) mm = M[top.stripes]; if (top.tux && !back && k !== K.ARM && Math.abs(mx) < 1.2 + Math.max(0, (my - (-50 + bob))) * 0.32 && my < -30 + bob) mm = M.white; if (top.open && !back && k !== K.ARM && Math.abs(mx) < 1.8 + Math.max(0, (my - (-50 + bob))) * 0.09) mm = M.white; gm[i] = mm; gslot[i] = SL.top; if (mats[mm].fur === 0) gv[i] = gv[i] * 0.9 + 0.08; }
 }
 if (bot && (k === K.LEG || (k === K.BODY && my >= waist))) {
-const legOk = k === K.LEG ? (bot.full || gt[i] < 0.6) : true;
-if (legOk) { gm[i] = M[bot.mat]; gslot[i] = SL.bottom; if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) gm[i] = M.white; }
+const legOk = k === K.LEG ? (bot.full || gt[i] < 0.72) : true;
+if (legOk) {
+let bmat = M[bot.mat];
+if (!bot.full && k === K.LEG && gt[i] >= 0.60) bmat = M.sky;
+if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) bmat = M.white;
+gm[i] = bmat; gslot[i] = SL.bottom;
+}
 }
 if (feet && k === K.FOOT) { const ay = lAnk ? (gside[i] < 0 ? lAnk[1] : rAnk[1]) : -6; gm[i] = (feet.sole && my > ay + 3.8) ? M[feet.sole] : M[feet.mat]; gslot[i] = SL.feet; }
+if (feet && (cl.feet === 'golden_boots' || cl.feet === 'cyber_boots') && k === K.LEG && gt[i] > 0.70) {
+gm[i] = gt[i] < 0.78 ? M[feet.sole || feet.mat] : M[feet.mat];
+gslot[i] = SL.feet;
+}
+if (cl.feet === 'slippers' && k === K.FOOT && my < (lAnk ? (gside[i] < 0 ? lAnk[1] : rAnk[1]) : -6) + 0.8) {
+gm[i] = M.sheep; gslot[i] = SL.feet;
+}
 }
 shadePass(); edgePass(); outlinePass();
 const R = mats[M.skin].ramp, RD = mats[M.skinD].ramp;
 if (!back) { hOn(); for (const sd of [-1, 1]) { const ex = toPX(sd * (hr[0] + 0.9)) + 0.5, ey = OY + (hc[1] + 1.8 + (sd < 0 ? earLY : earRY)) * S; const rr = 3.1 * S; for (let y = Math.floor(ey - rr); y <= Math.ceil(ey + rr); y++) for (let x = Math.floor(ex - rr); x <= Math.ceil(ex + rr); x++) { const d = Math.hypot((x + 0.5 - ex) / rr, (y + 0.5 - ey) / (rr * 1.1)); if (d <= 1) dpx(x, y, d > 0.55 || (x + 0.5 - ex) * sd < 0 ? R[2] : R[1], bit(K.EAR)); } } hOff(); }
 if (!back) {
 if (lAnk && !feet) for (const [a, sd] of [[lAnk, -1], [rAnk, 1]]) { const fx = toPX(a[0] + sd * 1 - sd * 1.4), fy = toPY(a[1] + 2.6); for (let yy = 0; yy < Math.max(2, Math.round(3.4 * S)); yy++) dpx(fx, fy + yy, RD[1], bit(K.FOOT)); }
-if (feet && feet.sole && lAnk) for (const [a] of [[lAnk], [rAnk]]) { const fx = toPX(a[0]), fy = toPY(a[1] + 0.8); dpx(fx - 1, fy, hx('#9aa0aa'), bit(K.FOOT)); dpx(fx + 1, fy, hx('#9aa0aa'), bit(K.FOOT)); dpx(fx, fy + 1, hx('#9aa0aa'), bit(K.FOOT)); }
+if (feet && feet.sole && lAnk) for (const [a, sd] of [[lAnk, -1], [rAnk, 1]]) {
+const fx = toPX(a[0]), fy = toPY(a[1] + 0.8);
+if (cl.feet === 'sneakers') {
+for (let x = fx - Math.round(3 * S); x <= fx + Math.round(3 * S); x++) dpx(x, toPY(a[1] + 2.5), hx('#d8453f'), bit(K.FOOT));
+}
+dpx(fx - 1, fy, hx('#9aa0aa'), bit(K.FOOT)); dpx(fx + 1, fy, hx('#9aa0aa'), bit(K.FOOT)); dpx(fx, fy + 1, hx('#9aa0aa'), bit(K.FOOT));
+}
 for (const sd of [-1, 1]) { const ai = sd < 0 ? armsInfo.l : armsInfo.r; if (!ai) continue; const hh = ai.hand; if (hh[1] > -45) { const x = toPX(hh[0] - sd * 1.2), y = toPY(hh[1] + 1.8); dpx(x, y, RD[1], bit(K.HAND)); dpx(x, y + 1, RD[1], bit(K.HAND)); if (S > 0.8) dpx(x, y + 2, RD[1], bit(K.HAND)); } }
 hOn(); { const nx = toPX(0), ny = toPY(-63.4 + bob); const nr = Math.max(1, Math.round(2.8 * S)); for (let x = nx - nr + 1; x <= nx + nr - 2; x++) dpx(x, ny + Math.max(1, Math.round(2.2 * S)) + 0, R[2], FACE_ONLY); dpx(nx - Math.max(1, Math.round(1.2 * S)), ny - Math.round(1 * S), R[5], bit(K.NOSE)); } hOff();
 const showBB = f > 0.33 && (!top || ec[1] + er[1] * 0.35 > hem);
@@ -1245,28 +1279,37 @@ hOff();
 if (!back) {
 if (top) { curSlot = SL.top; clothDecals(top, bc, br, ec, er, hem, bob, f); curSlot = 0; }
 curSlot = SL.neck;
-if (cl.neck === 'chain') { const cy0 = -49.2 + bob; for (let x = Math.round(-8.5 - 2.5 * f); x <= Math.round(8.5 + 2.5 * f); x++) { const yy = cy0 + 0.045 * x * x * (1 - f * 0.3); const px = toPX(x), py = toPY(yy); dpx(px, py, (x & 1) ? hx('#ffe27a') : hx('#c98f12'), 0); if (S > 0.8) dpx(px, py + 1, hx('#8a5c08'), 0); } const pxc = toPX(0), pyc = toPY(cy0 + 3); [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a + b) & 1 ? hx('#ffe27a') : hx('#e8b830'), 0)); }
+if (cl.neck === 'chain') { const cy0 = -49.2 + bob; for (let x = Math.round(-8.5 - 2.5 * f); x <= Math.round(8.5 + 2.5 * f); x++) { const yy = cy0 + 0.045 * x * x * (1 - f * 0.3); const px = toPX(x), py = toPY(yy); dpx(px, py - 1, hx('#3b2410'), 0); dpx(px, py, (x & 1) ? hx('#ffe88a') : hx('#d89c1c'), 0); if (S > 0.8) dpx(px, py + 1, hx('#6b4408'), 0); } const pxc = toPX(0), pyc = toPY(cy0 + 3); for (let dx = -2; dx <= 2; dx++) dpx(pxc + dx, pyc + 3, hx('#3b2410'), 0); [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a + b) & 1 ? hx('#ffe88a') : hx('#e8b830'), 0)); }
 if (cl.neck === 'diamond_chain') {
 const cy0 = -49.2 + bob;
 for (let x = Math.round(-9 - 2.5 * f); x <= Math.round(9 + 2.5 * f); x++) {
 const yy = cy0 + 0.045 * x * x * (1 - f * 0.3);
 const px = toPX(x), py = toPY(yy);
-dpx(px, py, (x & 1) ? hx('#ffffff') : hx('#b0c4de'), 0);
+dpx(px, py - 1, hx('#24344c'), 0);
+dpx(px, py, (x & 1) ? hx('#ffffff') : hx('#c0d4ea'), 0);
+if (S > 0.8) dpx(px, py + 1, hx('#24344c'), 0);
 }
 const pxc = toPX(0), pyc = toPY(cy0 + 3.2);
+for (let dx = -2; dx <= 2; dx++) dpx(pxc + dx, pyc + 3, hx('#1c2a3e'), 0);
 [[-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3]].forEach(([a, b]) => {
-dpx(pxc + a, pyc + b, (a === 0 && b === 0) ? hx('#ffffff') : hx('#00f0ff'), 0);
+dpx(pxc + a, pyc + b, (a === 0 && b === 0) ? hx('#ffffff') : hx('#48f4ff'), 0);
 });
 dpx(pxc, pyc + 1, hx('#ffffff'), 0);
 }
 if (cl.neck === 'medal') {
 const cy0 = -49 + bob, px0 = toPX(0);
 for (let y = toPY(cy0); y <= toPY(cy0 + 4); y++) {
-for (let x = -2; x <= 2; x++) dpx(px0 + x, y, (x < 0 ? hx('#3b6fd8') : hx('#d8453f')), 0);
+const dy = y - toPY(cy0), sp = Math.max(0, Math.round(3 - dy * 0.6));
+dpx(px0 - sp - 1, y, hx('#284e9c'), 0); dpx(px0 - sp, y, hx('#3b6fd8'), 0);
+dpx(px0 + sp, y, hx('#d8453f'), 0); dpx(px0 + sp + 1, y, hx('#9e2824'), 0);
 }
-const pyc = toPY(cy0 + 5.5);
-for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-if (dx * dx + dy * dy <= 5) dpx(px0 + dx, pyc + dy, (dx === -1 && dy === -1) ? hx('#ffffff') : hx('#e8b830'), 0);
+const pyc = toPY(cy0 + 6);
+for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+const d2 = dx * dx + dy * dy;
+if (d2 <= 10) {
+const col = d2 >= 7 ? hx('#6e480a') : (dx === 0 && dy === 0) ? hx('#ffffff') : (Math.abs(dx) + Math.abs(dy) <= 1 ? hx('#fff4a8') : hx('#e8b830'));
+dpx(px0 + dx, pyc + dy, col, 0);
+}
 }
 }
 if (cl.neck === 'tie') {
@@ -1283,6 +1326,14 @@ for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3 * S); a++) dpx(OX + s
 }
 curSlot = SL.feet;
 if (feet && feet.toe && lAnk) for (const a of [lAnk, rAnk]) { const fx = toPX(a[0]), fy = toPY(a[1] + 1.6), r2 = Math.max(1, Math.round(1.6 * S)); for (let x = fx - r2; x <= fx + r2; x++) dpx(x, fy, hx('#f4f2ee'), bit(K.FOOT)); dpx(fx, fy - 1, hx('#f4f2ee'), bit(K.FOOT)); }
+if (cl.bottom === 'cargo' && lAnk) {
+curSlot = SL.bottom;
+const py = toPY(-17);
+for (const sd of [-1, 1]) {
+const px = toPX(sd * (hipX + 4.5));
+for (let dy = 0; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) dpx(px + dx, py + dy, hx(dy === 0 ? '#8c7848' : '#b49c64'), bit(K.LEG));
+}
+}
 curSlot = SL.neck;
 if (cl.neck === 'bowtie' || (top && top.tux)) { curSlot = top && top.tux && cl.neck !== 'bowtie' ? SL.top : SL.neck; const bx = toPX(0), by = toPY(-48.6 + bob); const col = cl.neck === 'bowtie' ? hx('#d8453f') : hx('#1e1a22'), cd = cl.neck === 'bowtie' ? hx('#8f2422') : hx('#000000'); const sc = Math.max(1, Math.round(S * 1.2)); for (let a = -3 * sc; a <= 3 * sc; a++) { const hh = Math.round(Math.abs(a) * 0.55) + (Math.abs(a) < sc ? 0 : 0); for (let b = -hh; b <= hh; b++) dpx(bx + a, by + b, Math.abs(a) < sc ? cd : (b === -hh || b === hh ? cd : col), 0); } }
 curSlot = 0;
@@ -1363,9 +1414,9 @@ ell(22.5, top + 4.6, 3.6, 3.6, K.HAT, M.sheep, { sp: { n: 10, a: 0.8, seed: 9 } 
 else if (hat === 'bonnet') {
 const fl = (mx) => top + 8.6 + Math.pow(Math.min(1, Math.abs(mx) / hw), 2) * 12;
 ell(0, top + 9, hw * 1.08, 13, K.HAT, M.babyblue, { clip: (mx, my) => my <= fl(mx) });
-tube([-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((k) => [k * hw * 0.98, fl(k * hw * 0.98) - 0.6, 1.9]), K.HAT, M.white, { edge: 1, jit: 0.6 });
-for (const sd of [-1, 1]) tube([[sd * hw * 0.84, fl(hw * 0.84) + 1, 1], [sd * 2.6, hc[1] + hr[1] + 1.6, 0.9]], K.HAT, M.babyblue);
-ell(-2.2, hc[1] + hr[1] + 2, 2.2, 1.5, K.HAT, M.babyblue); ell(2.2, hc[1] + hr[1] + 2, 2.2, 1.5, K.HAT, M.babyblue);
+tube([-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [k * hw * 0.98, fl(k * hw * 0.98) - 0.5, 2.0]), K.HAT, M.white, { edge: 1, jit: 0.4 });
+for (const sd of [-1, 1]) tube([[sd * hw * 0.92, fl(hw * 0.92) + 1.2, 0.95], [sd * hw * 0.95, hc[1] + 5.5, 0.85], [sd * hw * 0.42, hc[1] + hr[1] + 0.8, 0.8], [0, hc[1] + hr[1] + 1.8, 0.8]], K.HAT, M.babyblue);
+ell(-2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue); ell(2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue);
 }
 else if (hat === 'panama') {
 ell(0, top + 5.5, hw * 0.86, 8.4, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 8 });
@@ -1373,7 +1424,7 @@ tube([[-hw * 0.86, top + 7.4, 1.4], [0, top + 6.4, 1.5], [hw * 0.86, top + 7.4, 
 ell(0, top + 9, hw * 1.34, 3, K.HAT, M.khaki, { vb: 0.06, clip: (mx, my) => my >= top + 7.4 });
 }
 else if (hat === 'headphones') {
-tube([[-hw - 1.2, top + 13, 1.5], [-hw * 0.72, top + 2.4, 1.7], [0, top - 1.4, 1.9], [hw * 0.72, top + 2.4, 1.7], [hw + 1.2, top + 13, 1.5]], K.HAT, M.black);
+tube([[-hw - 1.2, top + 13, 2.0], [-hw * 0.9, top + 6, 2.0], [-hw * 0.55, top + 0.6, 2.1], [0, top - 1.4, 2.2], [hw * 0.55, top + 0.6, 2.1], [hw * 0.9, top + 6, 2.0], [hw + 1.2, top + 13, 2.0]], K.HAT, M.black);
 for (const sd of [-1, 1]) { ell(sd * (hw + 0.8), hc[1] + 1.2, 4.4, 5.6, K.HAT, M.red, { side: sd }); ell(sd * (hw + 2.6), hc[1] + 1.2, 1.6, 3.4, K.HAT, M.black, { side: sd }); }
 }
 else if (hat === 'fedora') {
@@ -1384,7 +1435,7 @@ ell(0, top + 4.6, hw * 1.32, 2.8, K.HAT, M.felt, { vb: 0.05 });
 else if (hat === 'headband') { tube([[-hw * 0.98, top + 10.5, 2.3], [0, top + 8.6, 2.4], [hw * 0.98, top + 10.5, 2.3]], K.HAT, M.red); tube([[hw * 0.9, top + 10.5, 1.6], [hw + 5, top + 15, 1.4]], K.HAT, M.red); tube([[hw * 0.9, top + 10.8, 1.5], [hw + 3, top + 17, 1.3]], K.HAT, M.red); }
 else if (hat === 'halo') {
 const z0 = top - 8;
-tube([[-hw * 0.65, z0, 1.4], [0, z0 - 2, 1.6], [hw * 0.65, z0, 1.4], [0, z0 + 2, 1.6], [-hw * 0.65, z0, 1.4]], K.HAT, M.gold);
+tube([[-hw * 0.72, z0, 1.6], [0, z0 - 2.4, 1.8], [hw * 0.72, z0, 1.6], [0, z0 + 2.2, 1.8], [-hw * 0.72, z0, 1.6]], K.HAT, M.gold, { vb: 0.14 });
 }
 else if (hat === 'viking') {
 ell(0, top + 5, hw * 0.94, 9, K.HAT, M.iron || M.silver, { clip: (mx, my) => my <= top + 8 });
@@ -1410,9 +1461,10 @@ polyPart([[0, top - 18], [-hw * 0.52, top + 5.5], [hw * 0.52, top + 5.5]], K.HAT
 ell(0, top + 6.8, hw * 0.72, 3.4, K.HAT, M.white, { vb: 0.05 });
 ell(0, top - 19.5, 3.0, 3.0, K.HAT, M.mint, { sp: { n: 8, a: 0.6, seed: 15 } });
 if (!back) {
-tube([[-hw * 0.48, top + 6.5, 0.8], [-hw * 0.35, hc[1] + hr[1] + 1.2, 0.7]], K.HAT, M.yellow);
-tube([[hw * 0.48, top + 6.5, 0.8], [hw * 0.35, hc[1] + hr[1] + 1.2, 0.7]], K.HAT, M.yellow);
-ell(0, hc[1] + hr[1] + 1.5, 1.4, 1.1, K.HAT, M.yellow);
+for (const sd of [-1, 1]) {
+tube([[sd * hw * 0.90, top + 8.5, 0.85], [sd * hw * 0.95, hc[1] + 5.5, 0.75], [sd * hw * 0.42, hc[1] + hr[1] + 1.2, 0.7], [0, hc[1] + hr[1] + 1.6, 0.7]], K.HAT, M.yellow);
+}
+ell(0, hc[1] + hr[1] + 1.8, 1.5, 1.2, K.HAT, M.yellow);
 }
 }
 }
@@ -1446,6 +1498,8 @@ const z0 = toPY(top - 8);
 dpx(toPX(0), z0 - 2, hx('#ffffff'), 0);
 dpx(toPX(-hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
 dpx(toPX(hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
+dpx(toPX(-hw * 0.82), z0, hx('#fff6c8'), 0);
+dpx(toPX(hw * 0.82), z0, hx('#fff6c8'), 0);
 }
 if (hat === 'sombrero' && !back) {
 const y0 = toPY(top + 7);
@@ -1551,87 +1605,106 @@ const r = 4.2 * S, cx = OX + 5 * S;
 for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r); y++) {
 for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r); x++) {
 const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-if (d <= r && d > r - 1) dpx(x, y, hx('#e8b830'), ok);
-else if (d <= r - 1 && d > r - 2 && (x - cx < -0.5 && y - cy < -0.5)) dpx(x, y, hx('#ffffff'), ok);
+if (d <= r && d > r - 1) dpx(x, y, d > r - 0.4 ? hx('#7a5212') : hx('#f2c83a'), ok);
+else if (d <= r - 1 && d > r - 2 && (x - cx < -0.5 && y - cy < -0.5)) dpx(x, y, hx('#e8f8ff'), ok);
 }
 }
-for (let i = 0; i < Math.round(7 * S); i++) dpx(Math.round(cx + r - 0.5 + Math.sin(i * 0.4) * 1.5), Math.round(cy + r * 0.5 + i), hx('#c89a20'), ok);
+let px = Math.round(cx + r - 0.5), py = Math.round(cy + r * 0.45);
+for (let i = 0; i < Math.round(7.5 * S); i++) {
+const nx = Math.round(cx + r - 0.4 + Math.sin(i * 0.35) * 1.2), ny = Math.round(cy + r * 0.45 + i);
+dpx(nx, ny, hx('#e8b830'), ok);
+if (Math.abs(nx - px) > 0) dpx(px, ny, hx('#b88418'), ok);
+px = nx; py = ny;
+}
 }
 if (g === 'aviator') {
-const aw = 4.8 * S, ah = 3.8 * S;
+const aw = 4.8 * S, ah = 3.9 * S;
 for (const sd of [-1, 1]) {
 const cx = OX + sd * 5 * S;
-for (let y = Math.floor(cy - ah * 0.6); y < Math.ceil(cy + ah); y++) {
+for (let y = Math.floor(cy - ah * 0.65); y < Math.ceil(cy + ah); y++) {
 for (let x = Math.floor(cx - aw); x < Math.ceil(cx + aw); x++) {
 const rx = (x + 0.5 - cx) / aw, ry = (y + 0.5 - cy) / ah;
-if (rx * rx + (ry > 0 ? ry * 0.8 : ry * 1.2) ** 2 <= 0.85) {
-const col = ry < -0.2 ? hx('#304858') : hx('#182430');
+const dd = rx * rx + (ry > 0 ? ry * 0.8 : ry * 1.15) ** 2;
+if (dd <= 0.82) {
+const col = ry < -0.2 ? hx('#2f6464') : hx('#1a383a');
 dpx(x, y, col, ok);
-} else if (rx * rx + (ry > 0 ? ry * 0.8 : ry * 1.2) ** 2 <= 1.05) {
-dpx(x, y, hx('#e8b830'), ok);
+} else if (dd <= 1.06) {
+dpx(x, y, hx('#f0c43a'), ok);
 }
 }
 }
 dpx(Math.round(cx - aw * 0.4), Math.round(cy - ah * 0.2), hx('#ffffff'), ok);
+dpx(Math.round(cx - aw * 0.2), Math.round(cy - ah * 0.35), hx('#b8f4e8'), ok);
 }
 for (let x = Math.round(OX - 1.5 * S); x <= Math.round(OX + 1.5 * S); x++) {
-dpx(x, Math.round(cy - ah * 0.5), hx('#e8b830'), ok);
+dpx(x, Math.round(cy - ah * 0.55), hx('#f0c43a'), ok);
 dpx(x, Math.round(cy - ah * 0.1), hx('#e8b830'), ok);
 }
 }
 if (g === 'sun' || g === 'pixel') {
-const lw = (g === 'pixel' ? 4.4 : 4.6) * S, lh = (g === 'pixel' ? 2.4 : 2.8) * S;
-for (const sd of [-1, 1]) { const cx = OX + sd * ex * S; for (let y = Math.floor(cy - lh); y < Math.ceil(cy + lh); y++) for (let x = Math.floor(cx - lw); x < Math.ceil(cx + lw); x++) { const ry = (y + 0.5 - cy) / lh, rx = (x + 0.5 - cx) / lw; if (g === 'sun' && rx * rx * 0.4 + ry * ry > 1.05) continue; let col = hx('#16121a'); if (g === 'sun' && ry < -0.45) col = hx('#3b3446'); if (g === 'pixel' && ((Math.floor(x - cx + 50) + Math.floor(y - cy + 50)) % 2 === 0) && rx < -0.2 && ry < 0.1 && rx > -0.75) col = hx('#ffffff'); dpx(x, y, col, ok); }
-if (g === 'sun') { dpx(Math.round(cx - lw * 0.4), Math.round(cy - lh * 0.15), hx('#ffffff'), ok); dpx(Math.round(cx - lw * 0.4) + 1, Math.round(cy - lh * 0.15) - 1, hx('#ffffff'), ok); } }
-const by = Math.round(cy - lh * (g === 'pixel' ? 1 : 0.5)); for (let x = Math.round(OX - ex * S + lw - 1); x <= Math.round(OX + ex * S - lw); x++) dpx(x, by, hx('#16121a'), ok);
+const lw = (g === 'pixel' ? 4.4 : 4.7) * S, lh = (g === 'pixel' ? 2.4 : 3.4) * S;
+for (const sd of [-1, 1]) { const cx = OX + sd * ex * S; for (let y = Math.floor(cy - lh); y < Math.ceil(cy + lh); y++) for (let x = Math.floor(cx - lw); x < Math.ceil(cx + lw); x++) { const ry = (y + 0.5 - cy) / lh, rx = (x + 0.5 - cx) / lw; if (g === 'sun' && rx * rx * 0.45 + ry * ry > 1.05) continue; let col = hx('#16121a'); if (g === 'sun' && ry < -0.45) col = hx('#423a50'); if (g === 'pixel' && ((Math.floor(x - cx + 50) + Math.floor(y - cy + 50)) % 2 === 0) && rx < -0.2 && ry < 0.1 && rx > -0.75) col = hx('#ffffff'); dpx(x, y, col, ok); }
+if (g === 'sun') { dpx(Math.round(cx - lw * 0.4), Math.round(cy - lh * 0.25), hx('#ffffff'), ok); dpx(Math.round(cx - lw * 0.4) + 1, Math.round(cy - lh * 0.25) - 1, hx('#d8d4e8'), ok); } }
+const by = Math.round(cy - lh * (g === 'pixel' ? 1 : 0.48)); for (let x = Math.round(OX - ex * S + lw - 1); x <= Math.round(OX + ex * S - lw); x++) dpx(x, by, hx('#16121a'), ok);
 for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3.5 * S); a++) dpx(Math.round(OX + sd * (ex * S + lw) + sd * a - (sd > 0 ? 1 : 0)), by, hx('#16121a'), ok);
 if (g === 'pixel') for (let x = Math.round(OX - ex * S - lw); x < Math.round(OX + ex * S + lw); x++) dpx(x, Math.round(cy - lh) - 1, hx('#16121a'), ok);
 }
 if (g === 'round') {
-const r = 4.3 * S; for (const sd of [-1, 1]) { const cx = OX + sd * ex * S; for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r); x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d <= r && d > r - 1) dpx(x, y, hx('#b8862a'), ok); } dpx(Math.round(cx - r * 0.5), Math.round(cy - r * 0.55), hx('#ffffff'), ok); }
-const by = Math.round(cy - 1); dpx(OX - 1, by, hx('#b8862a'), ok); dpx(OX, by, hx('#b8862a'), ok);
+const r = 4.3 * S; for (const sd of [-1, 1]) { const cx = OX + sd * ex * S; for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r); x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d <= r && d > r - 1.15) dpx(x, y, d > r - 0.55 ? hx('#664216') : hx('#e8b830'), ok); } dpx(Math.round(cx - r * 0.48), Math.round(cy - r * 0.52), hx('#e8f8ff'), ok); dpx(Math.round(cx - r * 0.28), Math.round(cy - r * 0.62), hx('#ffffff'), ok); }
+const by = Math.round(cy - 1); dpx(OX - 1, by, hx('#664216'), ok); dpx(OX, by, hx('#664216'), ok);
 }
 }
 function clothDecals(top, bc, br, ec, er, hem, bob, f) {
 const CB = bit(K.BODY, K.BELLY);
-if (top.print === 'banana') { const bx = toPX(-3), by = toPY(-41 + bob); const sc = Math.max(1, Math.round(S)); const pix = [[0, 0], [1, 1], [2, 1], [3, 1], [4, 1], [5, 0], [1, 0], [4, 0], [6, -1]]; pix.forEach(([a, b]) => { for (let u = 0; u < sc; u++) for (let v = 0; v < sc; v++) dpx(bx + a * sc + u, by + b * sc + v, a === 6 ? hx('#6b4a1f') : b === 1 ? hx('#e0a91a') : hx('#ffe14d'), CB); }); }
+if (top.print === 'banana') { const bx = toPX(-3.5), by = toPY(-41 + bob); const sc = Math.max(1, Math.round(S)); const pix = [[0, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 0], [6, -1]]; pix.forEach(([a, b]) => { for (let u = 0; u < sc; u++) for (let v = 0; v < sc; v++) dpx(bx + a * sc + u, by + b * sc + v, a === 6 ? hx('#5a3a18') : b === 2 ? hx('#c88612') : (b === 0 ? hx('#fff494') : hx('#ffe14d')), CB); }); }
 if (top.flowers) { for (let k = 0; k < 14; k++) { const mx = (PX.hash(k, 1, 9) - 0.5) * br[0] * 1.8, my = -48 + bob + PX.hash(k, 2, 9) * 28; const x = toPX(mx), y = toPY(my); const c = k & 1 ? hx('#ff8fb1') : hx('#ffe14d'); [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const i = (y + b) * W + x + a; if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H && gm[i] === M.teal) dpx(x + a, y + b, a === 0 && b === 0 ? hx('#ffffff') : c, CB | bit(K.ARM)); }); } }
-if (top.pocket) { const y0 = toPY(Math.max(hem - 7, -33 + bob)), y1 = toPY(Math.max(hem - 2, -27 + bob)), hw2 = Math.round((5.5 + 4 * f) * S); for (let x = OX - hw2; x <= OX + hw2; x++) { dpx(x, y0, mats[M.green].ramp[1], CB); } for (let y = y0; y <= y1; y++) { dpx(OX - hw2, y, mats[M.green].ramp[1], CB); dpx(OX + hw2, y, mats[M.green].ramp[1], CB); }
-for (const sd of [-1, 1]) for (let a = 0; a < Math.round(5 * S); a++) dpx(OX + sd * Math.round(2.5 * S) - (sd > 0 ? 1 : 0), toPY(-49 + bob) + a, hx('#f2efe6'), CB); }
+if (top.pocket) {
+const y0 = toPY(Math.max(hem - 7, -33 + bob)), y1 = toPY(Math.max(hem - 2, -27 + bob)), hw2 = Math.round((5.5 + 4 * f) * S);
+const seam = top.foncor ? hx('#1c1a24') : mats[M.green].ramp[1];
+for (let x = OX - hw2; x <= OX + hw2; x++) dpx(x, y0, seam, CB);
+for (let y = y0; y <= y1; y++) { dpx(OX - hw2, y, seam, CB); dpx(OX + hw2, y, seam, CB); }
+for (const sd of [-1, 1]) for (let a = 0; a < Math.round(5 * S); a++) dpx(OX + sd * Math.round(2.5 * S) - (sd > 0 ? 1 : 0), toPY(-49 + bob) + a, hx('#f2efe6'), CB);
+}
 if (top.tux) { for (let k = 0; k < 2; k++) dpx(OX, toPY(-42 + bob + k * 4), hx('#1e1a22'), CB); }
 if (top.foncor) {
-const fx = toPX(-4.5), fy = toPY(-42 + bob);
-dpx(fx, fy, hx('#ffffff'), CB); dpx(fx + 1, fy, hx('#ffffff'), CB);
-dpx(fx, fy + 1, hx('#3fb6ff'), CB); dpx(fx + 1, fy + 1, hx('#3fb6ff'), CB);
-dpx(fx + 2, fy, hx('#ffffff'), CB);
+const fx = toPX(-4.5), fy = toPY(-43 + bob);
+[[0, 0], [1, 0], [2, 0], [0, 1], [0, 2], [1, 2], [0, 3]].forEach(([a, b]) => dpx(fx + a, fy + b, b === 2 ? hx('#3fb6ff') : hx('#ffffff'), CB));
 }
 if (top.cyber) {
 const y0 = toPY(-49 + bob), y1 = toPY(hem - 0.5);
-for (let y = y0; y <= y1; y += 2) {
-dpx(OX - Math.round(5 * S), y, hx('#00f0ff'), CB);
-dpx(OX + Math.round(5 * S), y, hx('#00f0ff'), CB);
+for (let y = y0; y <= y1; y++) {
+dpx(OX - Math.round(4.5 * S), y, hx('#00f0ff'), CB);
+dpx(OX + Math.round(4.5 * S), y, hx('#00f0ff'), CB);
 }
+for (let x = toPX(-5.5); x <= toPX(5.5); x++) dpx(x, y0, hx('#00f0ff'), CB);
 }
 if (top.kimono) {
 const y0 = toPY(-49 + bob), y1 = toPY(hem - 2);
 for (let y = y0; y <= y1; y++) {
-const k = (y - y0) / Math.max(1, y1 - y0);
-dpx(Math.round(OX - 4 * S + k * 3 * S), y, hx('#f0c43a'), CB);
+const k = (y - y0) / Math.max(1, y1 - y0), cx = Math.round(OX - 4.2 * S + k * 4.2 * S);
+dpx(cx - 1, y, hx('#f4f2ec'), CB); dpx(cx, y, hx('#f0c43a'), CB);
+if (y < y0 + Math.round(10 * S)) { const rx = Math.round(OX + 4.2 * S - k * 4.2 * S); dpx(rx, y, hx('#f4f2ec'), CB); }
 }
 const by0 = toPY(hem - 6), by1 = toPY(hem - 2);
-for (let y = by0; y <= by1; y++) for (let x = toPX(-br[0] * 0.8); x <= toPX(br[0] * 0.8); x++) dpx(x, y, hx('#1a1620'), CB);
+for (let y = by0; y <= by1; y++) for (let x = toPX(-br[0] * 0.85); x <= toPX(br[0] * 0.85); x++) dpx(x, y, hx('#1a1620'), CB);
+dpx(OX, Math.round((by0 + by1) / 2), hx('#f0c43a'), CB); dpx(OX - 1, Math.round((by0 + by1) / 2), hx('#f0c43a'), CB);
 }
 if (top.robe) {
-const y0 = toPY(-50 + bob), y1 = toPY(-43 + bob);
+const y0 = toPY(-50 + bob), y1 = toPY(-43 + bob), yEnd = toPY(hem - 0.5);
 for (let y = y0; y <= y1; y++) {
 for (let x = toPX(-br[0] * 0.9); x <= toPX(br[0] * 0.9); x++) {
 const isDot = ((x + y) % 5 === 0) && y > y0 + 1;
-dpx(x, y, isDot ? hx('#16121a') : hx('#f4f4f0'), CB);
+dpx(x, y, isDot ? hx('#16121a') : hx('#f6f4ee'), CB);
 }
 }
-dpx(toPX(0), toPY(-46 + bob), hx('#ffd23a'), CB);
+for (let y = y1 + 1; y <= yEnd; y++) { dpx(OX - 1, y, hx('#e8b830'), CB); dpx(OX + 1, y, hx('#e8b830'), CB); }
+dpx(toPX(0), toPY(-46 + bob), hx('#ffd23a'), CB); dpx(toPX(0), toPY(-45 + bob), hx('#e03048'), CB);
 }
-if (top.tank) {  }
+if (top.tank) {
+const y0 = toPY(-48 + bob), y1 = toPY(hem - 2);
+for (let x = toPX(-5.5); x <= toPX(5.5); x += 2) for (let y = toPY(-40 + bob); y <= y1; y += 2) dpx(x, y, hx('#cfd6e0'), CB);
+for (let x = toPX(-3.5); x <= toPX(3.5); x++) dpx(x, toPY(-40 + bob), hx('#9aa4b4'), CB);
+}
 }
 const hcache = {}; const hc = (c) => hcache[c] || (hcache[c] = PX.hex(c));
 const API = { ell, ellU, tube, box, rbox, poly: (pts, kind, mat) => polyPart(pts, kind, mat), bez, M, K,
@@ -1716,10 +1789,10 @@ a.ell(8, 9.4, 7.3, 5.6, IT, a.mat('bowlWood', '#b06a3a', 2), { clip: (x, y) => y
 a.box(0.8, 8.9, 15.2, 10.2, IT, a.mat('bowlRim', '#c9844a'));
 }, (d) => { steam(d, 4, 4, 1); d.px(3, 8, '#fff1cf'); d.px(4, 8, '#fff1cf'); d.px(7, 7, '#fff6c8'); }),
 coffee: () => SP(16, 16, (a) => {
-a.tube([[11.4, 7.6, 1.1], [14.1, 8.4, 1.1], [14.2, 11.2, 1.1], [11.6, 12.4, 1.1]], IT, a.mat('mug', '#f0eeea'));
-a.box(3, 6.4, 12.2, 15, IT, a.mat('mug', '#f0eeea'));
-a.ell(7.6, 6.8, 4.4, 1.3, IT, a.mat('coffee', '#6d4024'), { flat: 0.6 });
-}, (d) => { steam(d, 5, 4, 2); for (let x = 4; x <= 11; x++) { d.pxk(x, 10, '#e8504a', 1 << 20); d.pxk(x, 11, '#c23b38', 1 << 20); } d.px(4, 8, '#ffffff'); d.px(4, 9, '#ffffff'); }),
+a.tube([[11.2, 7.6, 1.15], [14.1, 8.4, 1.15], [14.2, 11.4, 1.15], [11.4, 12.6, 1.15]], IT, a.mat('mug', '#f0eeea'));
+a.rbox(2.8, 6.2, 12.2, 15.2, 1.6, IT, a.mat('mug', '#f0eeea'));
+a.ell(7.5, 6.9, 4.3, 1.35, IT, a.mat('coffee', '#5c3018'), { flat: 0.6 });
+}, (d) => { steam(d, 5, 4, 2); for (let x = 4; x <= 10; x++) { d.pxk(x, 10, '#e8504a', 1 << 20); d.pxk(x, 11, '#b82e2a', 1 << 20); } d.px(6, 7, '#a86a3a'); d.px(7, 7, '#a86a3a'); d.px(4, 8, '#ffffff'); d.px(4, 9, '#ffffff'); }),
 icecream: () => SP(16, 16, (a) => {
 a.poly([[3.2, 8.4], [12.8, 8.4], [8.4, 15.6], [7.6, 15.6]], IT, a.mat('cone', '#d99a50'));
 a.ell(8, 7.4, 5, 3.6, IT, a.mat('scoopW', '#fff2dc'));
@@ -1732,22 +1805,24 @@ a.box(3.2, 5.6, 12.2, 15.2, IT, a.mat('kvass', '#b8661c'), { vgrad: 0.15 });
 a.ellU([[4.8, 5, 2.4, 2], [7.8, 4.2, 2.8, 2.4], [10.6, 5, 2.3, 2]], IT, a.mat('foam', '#fff5e0'));
 }, (d) => { for (let y = 7; y <= 14; y++) { d.pxk(4, y, '#e9a24f', 1 << 20); d.pxk(5, y, '#d88a38', 1 << 20); } [[8, 12], [9, 9], [10, 13], [7, 10]].forEach(([x, y]) => d.px(x, y, '#f4c27a')); }),
 doshirak: () => SP(16, 16, (a) => {
-a.tube(curve([[3, 6], [6, 1], [9, 8], [12.5, 3]], 10, () => 0.75), IT, a.mat('noodle', '#f2cf6b'));
-a.tube([[11.8, 6.5, 0.6], [14.4, 0.8, 0.6]], IT, a.mat('fork', '#e8e0c8')); a.tube([[12.8, 6.6, 0.6], [15.2, 1.4, 0.6]], IT, a.mat('fork', '#e8e0c8'));
-a.poly([[1.6, 6.4], [14.4, 6.4], [13.2, 15.2], [2.8, 15.2]], IT, a.mat('dosh', '#d8342c'));
-}, (d) => { for (let x = 3; x <= 12; x++) { d.pxk(x, 9, '#fff1d6', 1 << 20); d.pxk(x, 10, '#fff1d6', 1 << 20); d.pxk(x, 11, '#ffd23a', 1 << 20); } d.px(6, 10, '#d8342c'); d.px(7, 10, '#d8342c'); d.px(9, 10, '#d8342c'); }),
+a.tube(curve([[3.2, 6], [6, 1.4], [9, 7.6], [12.2, 3]], 10, () => 0.75), IT, a.mat('noodle', '#f2cf6b'));
+a.tube([[11.6, 6.5, 0.55], [14.1, 1.2, 0.55]], IT, a.mat('fork', '#e8e0c8')); a.tube([[12.8, 6.6, 0.55], [15.1, 1.8, 0.55]], IT, a.mat('fork', '#e8e0c8'));
+a.rbox(1.6, 6.2, 14.4, 15.2, 1.4, IT, a.mat('dosh', '#d8342c'));
+a.box(1.2, 5.6, 14.8, 7.2, IT, a.mat('doshL', '#fff4dc'));
+}, (d) => { for (let x = 3; x <= 12; x++) { d.pxk(x, 9, '#fff1d6', 1 << 20); d.pxk(x, 10, '#ffd23a', 1 << 20); d.pxk(x, 11, '#e89020', 1 << 20); } d.px(6, 10, '#d8342c'); d.px(8, 10, '#d8342c'); d.px(3, 6, '#ffffff'); }),
 pelmeni: () => SP(16, 16, (a) => {
-a.ell(8, 10.4, 7.6, 4.2, IT, a.mat('plate', '#e2ebf2'), { flat: 0.78 });
-const dm = a.mat('dump', '#f4e8d2');
+a.ell(8, 10.6, 7.6, 4.3, IT, a.mat('plateP', '#4f7ea8'), { flat: 0.78 });
+a.ell(8, 10.1, 6.2, 3.3, IT, a.mat('plateIn', '#dce8f4'), { flat: 0.8, edge: 0 });
+const dm = a.mat('dump', '#f6ead2');
 a.ell(4.8, 8.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 9.6 }); a.ell(11.2, 8.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 9.6 });
 a.ell(8, 6.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 7.6 }); a.ell(8, 10.2, 3, 2.2, IT, dm, { clip: (x, y) => y <= 11.4 });
-a.ell(10.8, 5.4, 1.7, 1.3, IT, a.mat('smetana', '#ffffff'));
-}, (d) => { [[12, 4], [13, 5], [3, 7], [9, 12], [6, 9]].forEach(([x, y]) => d.px(x, y, '#3f9a3f')); }),
+a.ell(10.8, 5.4, 1.8, 1.4, IT, a.mat('smetana', '#ffffff'));
+}, (d) => { d.px(4, 7, '#fff9ee'); d.px(7, 5, '#fff9ee'); d.px(10, 7, '#fff9ee'); d.px(11, 5, '#e8f4ff'); d.px(12, 4, '#3f9a3f'); d.px(13, 4, '#5fb043'); d.px(6, 9, '#3f9a3f'); d.px(7, 9, '#5fb043'); }),
 shawarma: () => SP(16, 16, (a) => {
-a.tube([[4.4, 12.4, 3.4], [11.2, 4.6, 3.2]], IT, a.mat('lavash', '#ecd5a4'));
-a.ell(11.8, 4, 2.9, 2.8, IT, a.mat('meat', '#a2622e'));
-a.tube([[3.2, 14, 3.6], [7.4, 9.1, 3.6]], IT, a.mat('paper', '#f6f2ea'));
-}, (d) => { [[10, 2], [13, 3], [12, 5]].forEach(([x, y]) => d.px(x, y, '#6cc24a')); [[11, 4], [13, 5]].forEach(([x, y]) => d.px(x, y, '#e5463d')); d.px(10, 3, '#ffffff'); for (let k = 0; k < 4; k++) d.pxk(3 + k, 11 - k + 3, '#d8342c', 1 << 20); }),
+a.tube([[4.4, 12.4, 3.4], [11.2, 4.6, 3.2]], IT, a.mat('lavash', '#dfb670'));
+a.ell(11.8, 4, 2.9, 2.8, IT, a.mat('meat', '#8e4a20'));
+a.tube([[3.2, 14, 3.6], [7.4, 9.1, 3.6]], IT, a.mat('paperS', '#e8eef4'));
+}, (d) => { d.px(7, 8, '#a67438'); d.px(8, 7, '#a67438'); d.px(9, 6, '#a67438'); [[10, 2], [13, 3], [12, 5]].forEach(([x, y]) => d.px(x, y, '#5fb043')); [[11, 4], [13, 5]].forEach(([x, y]) => d.px(x, y, '#e5463d')); d.px(10, 3, '#fff6d8'); for (let k = 0; k < 4; k++) d.pxk(3 + k, 14 - k, '#d8342c', 1 << 20); }),
 burger: () => SP(16, 16, (a) => {
 a.ell(8, 7, 6.9, 4.6, IT, a.mat('bun', '#e2a14a'), { clip: (x, y) => y <= 7.4 });
 a.tube([[1.4, 8.6, 1.05], [4, 9.2, 1.05], [6.6, 8.4, 1.05], [9.4, 9.2, 1.05], [12, 8.4, 1.05], [14.6, 9, 1.05]], IT, a.mat('lettuce', '#6cc24a'));
@@ -1762,9 +1837,10 @@ a.ellU([[3, 6.6, 1.6, 1.7], [5.6, 6.8, 1.5, 2.1], [8, 6.6, 1.6, 1.7], [10.4, 6.9
 a.ell(4.4, 5.2, 1.4, 1.3, IT, a.mat('straw', '#e83a4a')); a.ell(11.6, 5.2, 1.4, 1.3, IT, a.mat('straw', '#e83a4a'));
 }, (d) => { d.px(8, 0, '#ffe14d'); d.px(7, 0, '#ff9a3a'); d.px(8, -1, '#ffe14d'); for (let x = 2; x <= 13; x++) { d.pxk(x, 11, '#fff6ea', 1 << 20); d.pxk(x, 12, '#c8507a', 1 << 20); } }),
 energy: () => SP(16, 16, (a) => {
-a.box(4.2, 2.4, 11.8, 15, IT, a.mat('can', '#2f7fd8'));
-a.box(4.6, 1.2, 11.4, 2.6, IT, a.mat('canTop', '#c2cad4'));
-}, (d) => { [[8, 5], [7, 6], [7, 7], [6, 8], [7, 8], [8, 8], [9, 8], [8, 9], [8, 10], [7, 11]].forEach(([x, y]) => d.px(x, y, '#ffe14d')); for (let y = 3; y <= 14; y++) d.pxk(5, y, '#7fb8ff', 1 << 20); }),
+a.rbox(4, 2.4, 12, 15, 1.2, IT, a.mat('can', '#266ec8'));
+a.box(4.6, 1.1, 11.4, 2.7, IT, a.mat('canTop', '#d2dae4'));
+a.box(4.4, 14.2, 11.6, 15.2, IT, a.mat('canTop', '#b2bac4'));
+}, (d) => { [[8, 5], [7, 6], [7, 7], [6, 8], [7, 8], [8, 8], [9, 8], [8, 9], [8, 10], [7, 11]].forEach(([x, y]) => d.px(x, y, '#ffe658')); d.px(7, 5, '#ffffff'); for (let y = 3; y <= 13; y++) d.pxk(5, y, '#86c4ff', 1 << 20); d.px(6, 1, '#ffffff'); d.px(7, 1, '#ffffff'); }),
 tea: () => SP(16, 16, (a) => {
 a.tube([[11.4, 8.6, 1], [14, 9.4, 1], [14, 12, 1], [11.6, 12.8, 1]], IT, a.mat('cup2', '#e9f4e6'));
 a.ell(8, 9.4, 5.2, 5.6, IT, a.mat('cup2', '#e9f4e6'), { clip: (x, y) => y >= 8 });
@@ -1811,8 +1887,19 @@ a.rbox(4, 0.4, 8, 2.8, 0.6, IT, a.mat('clipM', '#a7adb8'));
 }, (d) => { for (const y of [4, 6, 8]) { d.px(3, y + 1, '#3fbf5a'); d.px(4, y + 2 - 1, '#3fbf5a'); d.hline(6, 8, y + 1, '#9a8a7a'); } d.px(3, 10, '#3fbf5a'); }),
 coin: () => SP(12, 12, (a) => { a.ell(6, 6, 5.5, 5.5, IT, a.mat('gold', '#f2bf33'), { flat: 0.74 }); a.ell(6, 6, 3.7, 3.7, IT, a.mat('gold', '#f2bf33'), { edge: 1, flat: 0.62 }); }, (d) => { [[5, 4], [6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [5, 8], [7, 8]].forEach(([x, y]) => d.px(x, y, '#fff2a8')); d.px(2, 4, '#fff6c0'); d.px(3, 3, '#fff6c0'); d.px(2, 5, '#fff6c0'); }),
 food: () => food('banana'),
-fun: () => SP(12, 12, (a) => { a.ell(6, 6, 5.2, 5.2, IT, a.mat('ballR', '#ef5a5a')); }, (d) => { for (let y = 1; y <= 11; y++) { d.pxk(5, y, '#ffffff', 1 << 20); d.pxk(6, y, '#ffffff', 1 << 20); } for (let x = 1; x <= 11; x++) d.pxk(x, 6, '#ffe14d', 1 << 20); d.px(3, 3, '#ffd0d0'); }),
-energy: () => SP(12, 12, (a) => { a.poly([[7.8, 0.2], [1.4, 7], [5.4, 7], [3.4, 11.8], [10.8, 4.4], [6.6, 4.4], [9.6, 0.2]], IT, a.mat('bolt', '#ffd23a')); }),
+fun: () => SP(12, 12, (a) => { a.ell(6, 6, 5.2, 5.2, IT, a.mat('ballY', '#ffd23a')); }, (d) => {
+const m = 1 << 20;
+for (let y = 1; y <= 10; y++) for (let x = 1; x <= 10; x++) {
+if ((x - 6) * (x - 6) + (y - 6) * (y - 6) > 22) continue;
+if (x < 5 && y > 3) d.pxk(x, y, '#ef5a5a', m);
+else if (x > 7 && y > 3) d.pxk(x, y, '#4a90e2', m);
+}
+d.pxk(6, 3, '#ffffff', m); d.pxk(5, 4, '#ffffff', m); d.pxk(6, 4, '#ffffff', m); d.px(4, 3, '#fff8d0');
+}),
+energy: () => SP(12, 12, (a) => { a.poly([[7.8, 0.2], [1.4, 7], [5.4, 7], [3.4, 11.8], [10.8, 4.4], [6.6, 4.4], [9.6, 0.2]], IT, a.mat('bolt', '#ffd23a')); }, (d) => {
+d.px(6, 2, '#fff8c8'); d.px(5, 3, '#fff8c8'); d.px(4, 4, '#fff8c8'); d.px(3, 5, '#fff8c8');
+d.px(7, 6, '#e8901c'); d.px(6, 7, '#e8901c'); d.px(5, 8, '#d47010');
+}),
 clean: () => SP(12, 12, (a) => { a.ell(4.6, 7, 3.6, 3.6, IT, a.mat('bub', '#bfe9ff')); a.ell(8.6, 4.4, 2.8, 2.8, IT, a.mat('bub', '#bfe9ff')); a.ell(9, 9.2, 1.8, 1.8, IT, a.mat('bub', '#bfe9ff')); }, (d) => { d.px(3, 5, '#ffffff'); d.px(4, 5, '#ffffff'); d.px(8, 3, '#ffffff'); d.px(8, 8, '#ffffff'); }),
 phone: () => SP(12, 12, (a) => { a.rbox(3, 0.6, 9, 11.4, 1.2, IT, a.mat('phB', '#2e2e38')); }, (d) => { for (let y = 2; y <= 8; y++) for (let x = 4; x <= 7; x++) d.px(x, y, y < 4 ? '#8cd8ff' : '#59c1ff'); d.px(5, 5, '#ffd23a'); d.px(6, 6, '#ffd23a'); d.px(5, 10, '#8a8a98'); d.px(6, 10, '#8a8a98'); }),
 pc: () => SP(12, 12, (a) => { a.box(0.6, 1, 11.4, 8.4, IT, a.mat('pcB', '#3a3f4a')); a.box(5, 8.2, 7, 10.6, IT, a.mat('pcS', '#5a606c')); a.box(2.6, 10.2, 9.4, 11.6, IT, a.mat('pcS', '#5a606c')); }, (d) => { for (let y = 2; y <= 7; y++) for (let x = 2; x <= 9; x++) d.px(x, y, y < 4 ? '#7fd0ff' : '#3f86d8'); d.px(3, 5, '#3fdc7a'); d.px(4, 5, '#3fdc7a'); d.px(6, 4, '#ffd23a'); }),
@@ -1831,27 +1918,27 @@ trophy_silver: () => SP(12, 12, (a) => { const g = a.mat('silver', '#d4dae4'); a
 trophy_bronze: () => SP(12, 12, (a) => { const g = a.mat('bronze', '#cd7a3e'); a.tube([[2.6, 2.4, 0.8], [1, 3.8, 0.8], [2.8, 6.2, 0.8]], IT, g); a.tube([[9.4, 2.4, 0.8], [11, 3.8, 0.8], [9.2, 6.2, 0.8]], IT, g); a.ell(6, 3.4, 3.8, 4.4, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.8, 6.8, 9.4, IT, g); a.box(3, 9.4, 9, 11.6, IT, a.mat('wood', '#5a2c14')); }, (d) => { d.px(4, 2, '#f6c098'); d.px(4, 3, '#f6c098'); }),
 gift: () => SP(12, 12, (a) => { a.box(2, 6, 10, 10.9, IT, a.mat('giftR', '#e8504a')); a.box(1, 3.6, 11, 6, IT, a.mat('giftR2', '#f26a5c')); a.ell(4.1, 2.3, 1.9, 1.3, IT, a.mat('ribbon', '#ffd23a')); a.ell(7.9, 2.3, 1.9, 1.3, IT, a.mat('ribbon', '#ffd23a')); }, (d) => { for (let y = 4; y <= 10; y++) { d.px(5, y, '#ffd23a'); d.px(6, y, '#f2b92a'); } d.px(5, 3, '#e0a41c'); d.px(6, 3, '#c98a14'); d.px(3, 2, '#fff2a8'); d.px(7, 2, '#fff2a8'); }),
 bulb: () => SP(12, 12, (a) => { a.box(4.2, 8.2, 7.8, 11.4, IT, a.mat('base', '#9aa3b0')); a.ell(6, 5, 4.2, 4.4, IT, a.mat('glassY', '#ffe680')); }, (d) => { d.px(4, 3, '#ffffff'); d.px(4, 4, '#ffffff'); d.px(5, 9, '#5d6470'); d.px(6, 10, '#5d6470'); }),
-moon: () => SP(12, 12, (a) => { a.ell(6, 6, 5, 5, IT, a.mat('moon', '#ffe58a'), { clip: (x, y) => Math.hypot(x - 8.6, y - 4.2) > 4.2 }); }),
+moon: () => SP(12, 12, (a) => { a.ell(6, 6, 5, 5, IT, a.mat('moon', '#ffe58a'), { clip: (x, y) => Math.hypot(x - 8.6, y - 4.2) > 4.2 }); }, (d) => { d.px(3, 3, '#ffffff'); d.px(2, 5, '#fff8cc'); d.px(4, 9, '#d89c28'); d.px(6, 9, '#d89c28'); d.px(9, 2, '#fff4a8'); }),
 shower: () => SP(12, 12, (a) => { a.tube([[1.6, 11, 0.9], [1.6, 3, 0.9], [4.4, 1.4, 0.9], [7.4, 2.6, 0.9]], IT, a.mat('pipe', '#b9c2cc')); a.ell(8, 4.6, 3.6, 2.2, IT, a.mat('pipe', '#b9c2cc'), { clip: (x, y) => y >= 3.6 }); }, (d) => { [[6, 8], [8, 9], [10, 8], [7, 11], [9, 11]].forEach(([x, y]) => d.px(x, y, '#59c1ff')); }),
-soap: () => SP(12, 12, (a) => { a.ellU([[6, 7.6, 5, 3.2], [6, 6.8, 4.4, 3]], IT, a.mat('soap', '#f59ac0')); a.ell(3, 2.6, 1.6, 1.6, IT, a.mat('bub', '#d8f2ff')); a.ell(8.6, 1.8, 1.2, 1.2, IT, a.mat('bub', '#d8f2ff')); }),
-can: () => SP(12, 12, (a) => { a.ell(5, 7.4, 4.2, 3.6, IT, a.mat('canG', '#5fb0e8')); a.tube([[8.4, 6.4, 0.9], [11.2, 3.6, 0.8]], IT, a.mat('canG', '#5fb0e8')); a.tube([[2.4, 4.6, 0.8], [4.6, 1.8, 0.8], [7, 4, 0.8]], IT, a.mat('canG', '#5fb0e8')); }, (d) => { d.px(11, 5, '#59c1ff'); d.px(11, 7, '#59c1ff'); d.px(10, 8, '#59c1ff'); }),
-heart: () => SP(12, 12, (a) => { a.ellU([[3.8, 4.6, 3, 3.1], [8.2, 4.6, 3, 3.1]], IT, a.mat('heart', '#ef4d6a')); a.poly([[1, 5.6], [11, 5.6], [6, 11.4]], IT, a.mat('heart', '#ef4d6a')); }, (d) => { d.px(3, 3, '#ffd0da'); d.px(3, 4, '#ffb0c0'); }),
-star: () => SP(12, 12, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; pts.push([6 + Math.cos(an) * r, 6.4 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }),
+soap: () => SP(12, 12, (a) => { a.ellU([[6, 7.6, 4.6, 3.4], [6, 6.8, 4.2, 3]], IT, a.mat('soapSp', '#3ec8a0', 3)); a.ell(3, 2.4, 1.6, 1.6, IT, a.mat('bub', '#d8f2ff')); a.ell(8.6, 1.8, 1.3, 1.3, IT, a.mat('bub', '#d8f2ff')); }, (d) => { d.px(4, 5, '#8affde'); d.px(5, 5, '#8affde'); d.px(7, 8, '#1d8f78'); d.px(3, 2, '#ffffff'); d.px(8, 1, '#ffffff'); }),
+can: () => SP(12, 12, (a) => { a.rbox(2.2, 5.2, 7.8, 10.8, 1.4, IT, a.mat('canG', '#4ba4e0')); a.tube([[7.4, 8, 0.85], [10.8, 3.8, 0.75]], IT, a.mat('canS', '#3a86c2')); a.tube([[2.4, 5.4, 0.7], [1.2, 3.6, 0.7], [4.2, 2.2, 0.7], [6.4, 4.8, 0.7]], IT, a.mat('canS', '#3a86c2')); }, (d) => { d.px(4, 7, '#a8e2ff'); d.px(11, 5, '#59c1ff'); d.px(11, 7, '#59c1ff'); d.px(10, 8, '#8ad8ff'); }),
+heart: () => SP(12, 12, (a) => { a.ellU([[3.8, 4.4, 3.0, 3.0], [8.2, 4.4, 3.0, 3.0], [6, 7.6, 3.4, 3.6]], IT, a.mat('heart', '#ef4d6a')); }, (d) => { d.px(3, 3, '#ffd8e2'); d.px(4, 3, '#ffd8e2'); d.px(3, 4, '#ffb0c4'); d.px(6, 10, '#c22446'); d.px(5, 10, '#c22446'); }),
+star: () => SP(12, 12, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 5.6; pts.push([6 + Math.cos(an) * r, 6.4 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }, (d) => { d.px(6, 2, '#fff8c8'); d.px(5, 4, '#fff8c8'); d.px(6, 5, '#fff8c8'); d.px(4, 5, '#fff8c8'); d.px(7, 8, '#d88814'); d.px(8, 9, '#d88814'); }),
 lock: () => SP(12, 12, (a) => { a.tube([[3.6, 6, 0.9], [3.6, 3, 0.9], [6, 1.2, 0.9], [8.4, 3, 0.9], [8.4, 6, 0.9]], IT, a.mat('lockS', '#a7adb8')); a.box(2, 5.4, 10, 11.6, IT, a.mat('lockG', '#f2bf33')); }, (d) => { d.px(6, 8, '#6b4a12'); d.px(6, 9, '#6b4a12'); }),
-scale: () => SP(12, 12, (a) => { a.box(0.8, 3, 11.2, 11.4, IT, a.mat('scaleW', '#e8eef4')); a.ell(6, 6.4, 3, 2.2, IT, a.mat('dial', '#ffffff'), { clip: (x, y) => y <= 6.8 }); }, (d) => { d.px(6, 5, '#e8504a'); d.px(7, 4, '#e8504a'); }),
+scale: () => SP(12, 12, (a) => { a.rbox(1, 2.2, 11, 11.2, 1.4, IT, a.mat('scaleW', '#dfe8f2')); a.ell(6, 5.6, 3.2, 2.2, IT, a.mat('dial', '#ffffff'), { clip: (x, y) => y <= 6.2 }); }, (d) => { d.px(5, 5, '#2c3440'); d.px(6, 4, '#e8504a'); d.px(7, 3, '#e8504a'); d.hline(2, 4, 9, '#98a8bc'); d.hline(7, 9, 9, '#98a8bc'); }),
 home: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [11.6, 6], [0.4, 6]], IT, a.mat('roof', '#e8504a')); a.box(2, 5.6, 10, 11.6, IT, a.mat('wall', '#f4e3c8')); a.box(5, 7.6, 7.6, 11.6, IT, a.mat('door', '#8a5a2a')); }),
 tree: () => SP(12, 12, (a) => { a.box(5, 6, 7, 11.6, IT, a.mat('trunk', '#8a5a2a', 2)); a.ellU([[6, 3.8, 5.4, 3], [3, 5.6, 2.6, 2], [9, 5.6, 2.6, 2]], IT, a.mat('leaf', '#5fb043')); }, (d) => { d.px(4, 6, '#ffe14d'); d.px(5, 7, '#ffe14d'); }),
 balloon: () => SP(12, 12, (a) => { a.ell(6, 4.8, 4.6, 4.6, IT, a.mat('balR', '#ef4d4d')); a.poly([[5, 9], [7, 9], [6, 10.4]], IT, a.mat('balR', '#ef4d4d')); }, (d) => { d.px(6, 11, '#5d6470'); d.px(5, 11, '#5d6470'); d.px(3, 3, '#ffd0d0'); d.px(4, 2, '#ffd0d0'); }),
 tsypa: () => SP(12, 12, (a) => {
-const fur = a.mat('tsFur', '#8e8891', 1), face = a.mat('tsFace', '#b8a89c');
-a.ell(4.6, 7.6, 3.6, 2.7, IT, fur);
-a.ell(7.2, 4.4, 3.0, 2.8, IT, fur);
+const fur = a.mat('tsFur', '#aea6b2', 1), face = a.mat('tsFace', '#e4cfc0'), wing = a.mat('tsWing', '#fff296');
+a.ell(4.6, 7.6, 3.6, 2.8, IT, fur);
+a.ell(7.2, 4.4, 3.1, 2.8, IT, fur);
 a.ell(9.6, 4.8, 2.0, 1.6, IT, face);
-a.ell(2.8, 10.2, 1.8, 1.1, IT, face);
+a.ell(3.6, 7.4, 2.2, 1.4, IT, wing);
 }, (d) => {
 d.px(8, 3, '#161218'); d.px(9, 3, '#ffffff');
-d.px(11, 4, '#9c8c80'); d.px(9, 5, '#3b2433'); d.px(10, 5, '#3b2433');
-d.px(6, 2, '#b4aeb6'); d.px(4, 6, '#b4aeb6'); d.px(3, 8, '#5f5a60');
+d.px(11, 4, '#f0a068'); d.px(9, 5, '#3b2433'); d.px(10, 5, '#3b2433');
+d.px(6, 2, '#dad4de'); d.px(3, 7, '#ffffff');
 }),
 drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 11, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 10; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
 barbell: () => SP(12, 12, (a) => { a.tube([[0.5, 6, 0.6], [11.5, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.2, 2, 3.6, 10, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.4, 2, 10.8, 10, 1, IT, a.mat('plate', '#3b3742')); }, null),
@@ -1866,7 +1953,7 @@ const c = (x === 5.5 && y === 8.5) ? '#e8504a' : '#7a6874';
 d.px(Math.round(x), Math.round(y), c);
 }
 }),
-note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#5d6470')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#5d6470')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#5d6470')); }),
+note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#6a5ad4')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#6a5ad4')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#6a5ad4')); }, (d) => { d.px(3, 8, '#c8c4ff'); d.px(5, 2, '#c8c4ff'); d.px(8, 2, '#c8c4ff'); }),
 };
 function icon(id) { return get('i_' + id, ICON_ART[id] || ICON_ART.star); }
 const urlCache = {};
@@ -5452,35 +5539,35 @@ const SLOTS = { hat: 'Шапки', glasses: 'Очки', top: 'Верх', bottom:
 const CLOTHES = {
 headband: { slot: 'hat', name: 'Повязка', price: 35, lvl: 1, perk: { gameEnergy: 0.02 } },
 cap: { slot: 'hat', name: 'Кепка', price: 40, lvl: 1, perk: { heistCalm: 0.02 } },
-bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby', perk: { sleepRec: 0.03 } },
+bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby', rarity: 'common', perk: { sleepRec: 0.03 } },
 panama: { slot: 'hat', name: 'Панамка', price: 60, lvl: 1, age: 'kid', gift: 'kid', perk: { moodSlow: 0.02 } },
-ushanka: { slot: 'hat', name: 'Ушанка', price: 120, lvl: 3, perk: { sleepRec: 0.04, moodSlow: 0.01 } },
-propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 140, lvl: 4, perk: { gameEase: 0.02 } },
-party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 150, lvl: 1, perk: { friendBoost: 0.04 } },
+ushanka: { slot: 'hat', name: 'Ушанка', price: 120, lvl: 3, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.01 } },
+propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 140, lvl: 4, rarity: 'blue', perk: { gameEase: 0.02 } },
+party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 150, lvl: 1, rarity: 'blue', perk: { friendBoost: 0.04 } },
 headphones: { slot: 'hat', name: 'Наушники', price: 150, lvl: 1, age: 'teen', gift: 'teen', perk: { gameEase: 0.02 } },
 beret: { slot: 'hat', name: 'Берет художника', price: 220, lvl: 2, perk: { xpBoost: 0.03 } },
-fedora: { slot: 'hat', name: 'Шляпа-федора', price: 260, lvl: 1, age: 'adult', gift: 'adult', perk: { heistCalm: 0.04 } },
-cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 280, lvl: 5, age: 'teen', perk: { gameCoins: 0.03 } },
+fedora: { slot: 'hat', name: 'Шляпа-федора', price: 260, lvl: 1, age: 'adult', gift: 'adult', rarity: 'blue', perk: { heistCalm: 0.04 } },
+cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 280, lvl: 5, age: 'teen', rarity: 'blue', perk: { gameCoins: 0.03 } },
 tophat: { slot: 'hat', name: 'Цилиндр', price: 400, lvl: 7, age: 'adult', perk: { friendBoost: 0.04, clothDirt: 0.02 } },
-sombrero: { slot: 'hat', name: 'Сомбреро', price: 420, lvl: 3, perk: { moodSlow: 0.03, friendBoost: 0.03 } },
-viking: { slot: 'hat', name: 'Шлем викинга', price: 950, lvl: 6, age: 'teen', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
+sombrero: { slot: 'hat', name: 'Сомбреро', price: 420, lvl: 3, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+viking: { slot: 'hat', name: 'Шлем викинга', price: 950, lvl: 6, age: 'teen', rarity: 'yellow', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
 crown: { slot: 'hat', name: 'Корона', price: 1500, lvl: 10, age: 'adult', perk: { gameCoins: 0.05, xpBoost: 0.04 } },
-halo: { slot: 'hat', name: 'Святой нимб', price: 2200, lvl: 9, age: 'adult', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
-bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3000, lvl: 1, perk: { xpBoost: 0.06, friendBoost: 0.06 } },
-round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2, perk: { xpBoost: 0.03 } },
+halo: { slot: 'hat', name: 'Святой нимб', price: 2200, lvl: 9, age: 'adult', rarity: 'orange', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
+bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3000, lvl: 1, rarity: 'orange', perk: { xpBoost: 0.06, friendBoost: 0.06 } },
+round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2, rarity: 'common', perk: { xpBoost: 0.03 } },
 sun: { slot: 'glasses', name: 'Тёмные очки', price: 90, lvl: 3, age: 'teen', perk: { heistCalm: 0.03 } },
 aviator: { slot: 'glasses', name: 'Очки авиатора', price: 280, lvl: 3, age: 'teen', perk: { gameEase: 0.02, heistCalm: 0.02 } },
 pixel: { slot: 'glasses', name: 'Пиксельные очки', price: 320, lvl: 6, perk: { gameCoins: 0.04 } },
 monocle: { slot: 'glasses', name: 'Золотой монокль', price: 500, lvl: 4, age: 'adult', perk: { xpBoost: 0.04, gameCoins: 0.02 } },
 cyber_visor: { slot: 'glasses', name: 'Кибер-визор', price: 750, lvl: 5, age: 'teen', perk: { consoleEase: 0.03, gameEase: 0.02 } },
-tank: { slot: 'top', name: 'Майка-алкоголичка', price: 30, lvl: 1, age: 'adult', perk: { gameEnergy: 0.02 } },
-tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1, perk: { gameCoins: 0.02 } },
+tank: { slot: 'top', name: 'Майка-алкоголичка', price: 30, lvl: 1, age: 'adult', rarity: 'common', perk: { gameEnergy: 0.02 } },
+tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1, rarity: 'common', perk: { gameCoins: 0.02 } },
 sailor: { slot: 'top', name: 'Тельняшка', price: 90, lvl: 2, perk: { clothDirt: 0.03 } },
 hawaii: { slot: 'top', name: 'Гавайская рубашка', price: 110, lvl: 4, perk: { friendBoost: 0.04 } },
 hoodie: { slot: 'top', name: 'Худи', price: 130, lvl: 3, perk: { sleepRec: 0.04 } },
 leather: { slot: 'top', name: 'Кожанка', price: 450, lvl: 1, age: 'young', gift: 'young', perk: { heistCalm: 0.04, clothDirt: 0.03 } },
 foncor_hoodie: { slot: 'top', name: 'Худи Фонкор', price: 650, lvl: 4, perk: { gameEnergy: 0.04, xpBoost: 0.03 } },
-kimono: { slot: 'top', name: 'Кимоно самурая', price: 800, lvl: 5, age: 'teen', perk: { gameEase: 0.03, moodSlow: 0.03 } },
+kimono: { slot: 'top', name: 'Кимоно самурая', price: 800, lvl: 5, age: 'teen', rarity: 'yellow', perk: { gameEase: 0.03, moodSlow: 0.03 } },
 tux: { slot: 'top', name: 'Смокинг', price: 850, lvl: 8, age: 'adult', perk: { clothDirt: 0.04, friendBoost: 0.04 } },
 cyber_jacket: { slot: 'top', name: 'Кибер-куртка', price: 1200, lvl: 7, age: 'teen', perk: { gameEnergy: 0.05, gameCoins: 0.04 } },
 royal_robe: { slot: 'top', name: 'Мантия монарха', price: 2500, lvl: 10, age: 'adult', perk: { gameCoins: 0.06, xpBoost: 0.05 } },
@@ -5489,60 +5576,60 @@ sweats: { slot: 'bottom', name: 'Треники с лампасами', price: 7
 cargo: { slot: 'bottom', name: 'Штаны карго', price: 260, lvl: 2, perk: { gameCoins: 0.03, heistCalm: 0.02 } },
 royal_pants: { slot: 'bottom', name: 'Бархатные брюки', price: 800, lvl: 7, age: 'adult', perk: { clothDirt: 0.04, moodSlow: 0.02 } },
 scarf: { slot: 'neck', name: 'Шарф', price: 40, lvl: 1, perk: { moodSlow: 0.02 } },
-bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
+bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler', rarity: 'blue', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
 bowtie: { slot: 'neck', name: 'Бабочка', price: 60, lvl: 3, perk: { friendBoost: 0.03 } },
-tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school', perk: { xpBoost: 0.03 } },
+tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school', rarity: 'common', perk: { xpBoost: 0.03 } },
 medal: { slot: 'neck', name: 'Золотая медаль', price: 550, lvl: 4, perk: { xpBoost: 0.04, gameCoins: 0.03 } },
-chain: { slot: 'neck', name: 'Золотая цепь', price: 600, lvl: 6, age: 'adult', perk: { gameCoins: 0.04 } },
-diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1700, lvl: 8, age: 'adult', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
-cape: { slot: 'neck', name: 'Плащ Легенды', price: 1800, lvl: 1, age: 'legend', gift: 'legend', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
+chain: { slot: 'neck', name: 'Золотая цепь', price: 600, lvl: 6, age: 'adult', rarity: 'yellow', perk: { gameCoins: 0.04 } },
+diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1700, lvl: 8, age: 'adult', rarity: 'orange', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
+cape: { slot: 'neck', name: 'Плащ Легенды', price: 1800, lvl: 1, age: 'legend', gift: 'legend', rarity: 'orange', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
 slippers: { slot: 'feet', name: 'Тапки', price: 35, lvl: 1, perk: { sleepRec: 0.03 } },
 sneakers: { slot: 'feet', name: 'Кроссовки', price: 120, lvl: 4, perk: { gameEnergy: 0.03 } },
-keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
+keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown', rarity: 'blue', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
 cyber_boots: { slot: 'feet', name: 'Неоновые кроссы', price: 750, lvl: 5, age: 'teen', perk: { gameEnergy: 0.04, gameEase: 0.02 } },
 golden_boots: { slot: 'feet', name: 'Золотые ботинки', price: 1400, lvl: 8, age: 'adult', perk: { gameCoins: 0.05, clothDirt: 0.03 } },
 };
 const DECOR = {
-candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1, perk: { friendBoost: 0.03 } },
-magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1, perk: { xpBoost: 0.02 } },
-kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1, perk: { cookBoost: 0.04 } },
-lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2, perk: { moodSlow: 0.02 } },
-micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2, perk: { cookBoost: 0.06 } },
-wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 165, lvl: 3, perk: { cookBoost: 0.05, sleepRec: 0.02 } },
-guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2, perk: { moodSlow: 0.03, friendBoost: 0.03 } },
-dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3, perk: { sleepRec: 0.08 } },
-commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2, perk: { xpBoost: 0.02 } },
-commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2, perk: { sleepRec: 0.03 } },
-commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2, perk: { sleepRec: 0.04, moodSlow: 0.02 } },
-commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2, perk: { gameCoins: 0.02 } },
-duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1, perk: { moodSlow: 0.01 } },
-bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1, perk: { clothDirt: 0.03 } },
-washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3, perk: { clothDirt: 0.05, moodSlow: 0.02 } },
-router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1, perk: { gameEase: 0.02 } },
-figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2, perk: { gameEase: 0.01, xpBoost: 0.02 } },
-toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2, perk: { friendBoost: 0.04 } },
-hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2, perk: { heistCalm: 0.04 } },
-figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3, perk: { gameCoins: 0.02 } },
-hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3, perk: { xpBoost: 0.03, friendBoost: 0.03 } },
-gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2, perk: { heistCalm: 0.03 } },
-feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2, perk: { friendBoost: 0.04 } },
-flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2, perk: { gameCoins: 0.02 } },
-whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2, perk: { moodSlow: 0.01 } },
-lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2, perk: { sleepRec: 0.03, moodSlow: 0.01 } },
-radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3, perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
-flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3, perk: { clothDirt: 0.03 } },
-hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 150, lvl: 3, perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
-telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5, perk: { xpBoost: 0.04, gameEase: 0.02 } },
-soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1, perk: { consoleEase: 0.05 } },
-switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, perk: { xpBoost: 0.04 } },
-ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1, perk: { xpBoost: 0.06 } },
+candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1, rarity: 'common', perk: { friendBoost: 0.03 } },
+magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1, rarity: 'common', perk: { xpBoost: 0.02 } },
+kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1, rarity: 'common', perk: { cookBoost: 0.04 } },
+lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.02 } },
+micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2, rarity: 'blue', perk: { cookBoost: 0.06 } },
+wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 165, lvl: 3, rarity: 'yellow', perk: { cookBoost: 0.05, sleepRec: 0.02 } },
+guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.08 } },
+commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2, rarity: 'blue', perk: { xpBoost: 0.02 } },
+commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03 } },
+commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.02 } },
+commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
+duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1, rarity: 'common', perk: { moodSlow: 0.01 } },
+bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1, rarity: 'common', perk: { clothDirt: 0.03 } },
+washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3, rarity: 'yellow', perk: { clothDirt: 0.05, moodSlow: 0.02 } },
+router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1, rarity: 'common', perk: { gameEase: 0.02 } },
+figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2, rarity: 'blue', perk: { gameEase: 0.01, xpBoost: 0.02 } },
+toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
+hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.04 } },
+figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3, rarity: 'blue', perk: { gameCoins: 0.02 } },
+hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3, rarity: 'yellow', perk: { xpBoost: 0.03, friendBoost: 0.03 } },
+gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.03 } },
+feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
+flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
+whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.01 } },
+lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03, moodSlow: 0.01 } },
+radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
+flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.03 } },
+hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 150, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
+telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5, rarity: 'yellow', perk: { xpBoost: 0.04, gameEase: 0.02 } },
+soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
+switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
+ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
 };
 const UPGRADES = {
-tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 120, lvl: 2, perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 220, lvl: 3, perk: { consoleEase: 0.06 } },
-{ v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4, perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6, perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8, perk: { consoleEase: 0.15 } }] },
-pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2, perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3, perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6, perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
-vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3, perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6, perk: { clothDirt: 0.22 } }] },
-linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2, perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5, perk: { gameCoins: 0.12 } }] },
+tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 120, lvl: 2, rarity: 'common', perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 220, lvl: 3, rarity: 'blue', perk: { consoleEase: 0.06 } },
+{ v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4, rarity: 'blue', perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6, rarity: 'yellow', perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8, rarity: 'orange', perk: { consoleEase: 0.15 } }] },
+pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2, rarity: 'common', perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6, rarity: 'yellow', perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
+vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6, rarity: 'yellow', perk: { clothDirt: 0.22 } }] },
+linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2, rarity: 'common', perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5, rarity: 'yellow', perk: { gameCoins: 0.12 } }] },
 };
 const BONUS_CAPS = {
 gameCoins: 0.40,
@@ -5593,13 +5680,35 @@ const SETS = [
 ];
 const ITEM_SET = {};
 for (const st of SETS) for (const cid of st.items) ITEM_SET[cid] = st;
+const RARITY_META = {
+common: { id: 'common', name: 'Обычный', color: '#faf7f2', border: '#847b8c' },
+set: { id: 'set', name: 'Сет', color: '#69ef74', border: '#2f9e44' },
+blue: { id: 'blue', name: 'Редкий', color: '#6bc2ff', border: '#2d79c7' },
+yellow: { id: 'yellow', name: 'Эпический', color: '#ffe24a', border: '#c99714' },
+orange: { id: 'orange', name: 'Легендарный', color: '#ff9938', border: '#d96414' },
+};
+function itemRarity(kind, idOrObj) {
+if (kind === 'cloth') {
+const id = typeof idOrObj === 'string' ? idOrObj : null;
+if (id && ITEM_SET[id]) return 'set';
+const o = id ? CLOTHES[id] : idOrObj;
+return (o && o.rarity) || 'common';
+}
+if (kind === 'decor') {
+const o = typeof idOrObj === 'string' ? DECOR[idOrObj] : idOrObj;
+return (o && o.rarity) || 'common';
+}
+if (kind === 'up') return (idOrObj && idOrObj.rarity) || 'common';
+if (kind === 'phone') return (PHONE && PHONE.rarity) || 'common';
+return 'common';
+}
 const ROOMS = [
 { id: 'balcony', name: 'Балкон' }, { id: 'kitchen', name: 'Кухня' }, { id: 'hall', name: 'Прихожая' }, { id: 'zal', name: 'Зал' }, { id: 'bath', name: 'Ванная' },
 ];
 const DEVS = ['phone', 'old', 'laptop', 'tower'], DEV_NAME = { phone: 'Телефон', old: 'Старый компьютер', laptop: 'Ноутбук', tower: 'Мощный компьютер', switch2: 'Nintendo Switch 2', ps5: 'PS5 Pro' };
 const BOUGHT9 = ['kettle', 'micro', 'candles', 'guitar', 'router', 'hornets', 'toys', 'figsN', 'figsSP', 'washer'];
 const CONSOLES = ['switch2', 'ps5'];
-const PHONE = { name: 'Телефон', price: 50, desc: 'В нём мини-игры. Без телефона игры закрыты!' };
+const PHONE = { name: 'Телефон', price: 50, rarity: 'common', desc: 'В нём мини-игры. Без телефона игры закрыты!' };
 const TUT = [
 { id: 'pet', t: (n) => `Знакомься — это ${n}! Погладь его: нажми ему на голову.` },
 { id: 'needs', t: (n) => `Вверху — его шкалы: еда, веселье, энергия и чистота. Следи, чтобы они не пустели!`, btn: 'Понятно', at: '#s-food' },
@@ -7936,7 +8045,7 @@ mosq: ['З-з-з… ой, у меня же приём пациентов в ва
 monty: ['Бу-бу… ну я пошёл обратно к себе в норку…', 'Бу-бу… старик всё понял, пошёл к земле.', 'Бу-бу… ладно, заглядывай на балкон!'],
 zhuk: ['Жу-жу… а я как раз к своим ключам собирался!', 'Ж-ж… ладно, полетел на крючок!', 'Жу-жу… ну всё, до встречи в прихожей!'],
 };
-return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER, BONUS_META, fmtPerks, SETS, ITEM_SET, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
+return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER, BONUS_META, fmtPerks, SETS, ITEM_SET, RARITY_META, itemRarity, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
 })();
 'use strict';
 const SPEECH = {
@@ -9080,12 +9189,19 @@ addPerk(D.perk, D.tech ? sources.tech : sources.home, D.name);
 }
 }
 const wearMap = wearOverride || (S.wear || {});
-const wornIds = new Set();
+const wornAllIds = new Set();
+const cleanWornIds = new Set();
+const dirtyWorn = [];
 for (const sl in DATA.SLOTS) {
 const cid = wearMap[sl];
 if (!cid || !(S.ownedC && S.ownedC[cid])) continue;
-wornIds.add(cid);
+wornAllIds.add(cid);
 const C = DATA.CLOTHES[cid];
+if (isClothDirty(cid)) {
+dirtyWorn.push({ id: cid, name: (C && C.name) || cid, slot: sl });
+continue;
+}
+cleanWornIds.add(cid);
 if (C && C.perk) addPerk(C.perk, sources.clothes, C.name);
 }
 const sets = {};
@@ -9093,10 +9209,12 @@ const activeSets = [];
 if (Array.isArray(DATA.SETS)) {
 for (const st of DATA.SETS) {
 const owned = st.items.filter((id) => !!(S.ownedC && S.ownedC[id])).length;
-const worn = st.items.filter((id) => wornIds.has(id)).length;
+const wornTotal = st.items.filter((id) => wornAllIds.has(id)).length;
+const worn = st.items.filter((id) => cleanWornIds.has(id)).length;
+const dirtyCount = wornTotal - worn;
 let tier = null;
 for (const t of st.tiers) if (worn >= t.need) tier = t;
-sets[st.id] = { owned, worn, total: st.items.length, tier };
+sets[st.id] = { owned, worn, wornTotal, dirtyCount, total: st.items.length, tier };
 if (tier && tier.perk) {
 addPerk(tier.perk, sources.sets, st.name + ' (' + worn + '/' + st.items.length + ')');
 activeSets.push({ id: st.id, name: st.name, worn, total: st.items.length, tier });
@@ -9108,7 +9226,7 @@ for (const k in caps) {
 vals[k] = Math.round(Math.min(caps[k], Math.max(0, raw[k] || 0)) * 10000) / 10000;
 }
 vals.totalConsoleEase = Math.round(Math.min(caps.consoleEase || 0.22, (vals.gameEase || 0) + (vals.consoleEase || 0)) * 10000) / 10000;
-return { vals, raw, caps, sets, activeSets, sources };
+return { vals, raw, caps, sets, activeSets, sources, dirtyWorn };
 }
 function wearSet(setId) {
 const st = Array.isArray(DATA.SETS) && DATA.SETS.find((x) => x.id === setId);
@@ -9949,11 +10067,14 @@ function closeSheet() { if (!sheetKind) return; sheetKind = null; sheet.classLis
 const lockTag = (o, al) => al ? `<div class="lock age">${im(I('sprout'))}<b>${DATA.AGES[o.age].name}</b></div>` : (S().lvl < o.lvl ? `<div class="lock">${im(I('lock'))}<b>ур. ${o.lvl}</b></div>` : '');
 const ageToast = (o, name) => toast(`${name} — когда ${S().name} вырастет до этапа «${DATA.AGES[o.age].name}»`, I('sprout'));
 const priceBtn = (price, can, lbl) => `<button class="btn sm ${can ? '' : ''}" ${can ? '' : 'disabled'} data-buy="1">${lbl || im(I('coin')) + price}</button>`;
+const rarId = (kind, idOrObj) => (DATA.itemRarity ? DATA.itemRarity(kind, idOrObj) : 'common');
+const rarCls = (kind, idOrObj) => 'rar rar-' + rarId(kind, idOrObj);
 function upCard(k) { const s = S(), u = GAME.upgradeInfo(k), nx = u.next, lock = nx && s.lvl < nx.lvl;
+const rarObj = nx || u.cur, r = rarId('up', rarObj);
 const perkTxt = nx && nx.perk ? ('→ ' + DATA.fmtPerks(nx.perk)) : (!nx && u.cur && u.cur.perk ? DATA.fmtPerks(u.cur.perk) : '');
-return `<div class="card notch up" data-up="${k}">${im(upIcon(k, (nx || u.cur).v), 'px ic')}<div class="nm">${u.U.name} ${u.U.steps[0].none ? u.i + '/' + (u.n - 1) : u.i + 1 + '/' + u.n}</div><div class="stp">${nx ? (u.i || u.cur.none ? u.cur.name + '<br>' : '') + '→ ' + nx.name : u.cur.name + ' — лучше нет'}</div>${perkTxt ? `<div class="perk ${!nx ? 'on' : ''}">${esc(perkTxt)}</div>` : ''}${nx ? priceBtn(nx.price, s.coins >= nx.price && !lock) : '<button class="btn sm w" data-buy="1">Стоит</button>'}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${nx.lvl}</b></div>` : ''}</div>`; }
-function techCard(id) { const s = S(), D = DATA.DECOR[id], own = s.owned[id], need = !!D.need && !GAME.hasUp(D.need), lock = !own && (s.lvl < D.lvl || need), pt = DATA.fmtPerks(D.perk);
-return `<div class="card notch ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
+return `<div class="card notch up rc-${r}" data-up="${k}">${im(upIcon(k, rarObj.v), 'px ic')}<div class="nm rar rar-${r}">${u.U.name} ${u.U.steps[0].none ? u.i + '/' + (u.n - 1) : u.i + 1 + '/' + u.n}</div><div class="stp">${nx ? (u.i || u.cur.none ? u.cur.name + '<br>' : '') + '→ ' + nx.name : u.cur.name + ' — лучше нет'}</div>${perkTxt ? `<div class="perk ${!nx ? 'on' : ''}">${esc(perkTxt)}</div>` : ''}${nx ? priceBtn(nx.price, s.coins >= nx.price && !lock) : '<button class="btn sm w" data-buy="1">Стоит</button>'}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${nx.lvl}</b></div>` : ''}</div>`; }
+function techCard(id) { const s = S(), D = DATA.DECOR[id], own = s.owned[id], need = !!D.need && !GAME.hasUp(D.need), lock = !own && (s.lvl < D.lvl || need), pt = DATA.fmtPerks(D.perk), r = rarId('decor', id);
+return `<div class="card notch rc-${r} ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
 function bindTech(body) {
 body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
 c.onclick = (e) => { const s = S(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id]) HOME.goTo(D.room, true); return; }
@@ -9974,7 +10095,7 @@ if (t === 'clothes') { closeSheet(); openWardrobe(); return; }
 if (t === 'tech') {
 const P = DATA.PHONE, can = s.coins >= P.price, tp = typeof TUT !== 'undefined' && TUT.step === 'phone' && !s.phone;
 const techDecor = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0));
-body.innerHTML = `<div class="grid"><div class="card notch ${s.phone ? 'wearing' : ''} ${tp ? 'tut-hi' : ''}" data-phone="1">${im(I('phone'), 'px ic')}<div class="nm">${P.name}</div><div class="stp">${P.desc}</div>${s.phone ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(P.price, can)}</div>${upCard('pc')}${upCard('tv')}${techDecor.map(techCard).join('')}</div>
+body.innerHTML = `<div class="grid"><div class="card notch rc-${rarId('phone')} ${s.phone ? 'wearing' : ''} ${tp ? 'tut-hi' : ''}" data-phone="1">${im(I('phone'), 'px ic')}<div class="nm ${rarCls('phone')}">${P.name}</div><div class="stp">${P.desc}</div>${s.phone ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(P.price, can)}</div>${upCard('pc')}${upCard('tv')}${techDecor.map(techCard).join('')}</div>
           <div class="hint">Телефон: «Банановый ливень» и «Бонго». Компьютер на балконе: «Лианы» и «Обезьянка-цыпа» — старый, «Качалка» — ноутбук, «Банановая башня» — мощный. Приставки к ТВ: Switch 2 и PS5 Pro.</div>`;
 body.querySelector('[data-phone]').onclick = (e) => { if (!e.target.closest('[data-buy]') || s.phone) { click(); return; }
 if (GAME.buyPhone()) { AUDIO.play('buy'); toast('Куплено: ' + P.name, I('phone'), 'gold'); HOME.celebrate(); HOME.say(pick(DATA.LINES.phone), 'happy'); rerender(); refresh(); } else AUDIO.play('nope'); };
@@ -9992,7 +10113,7 @@ if (!subs.some(([id]) => id === sheetSub)) sheetSub = HOME.room;
 const ids = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].room === sheetSub && !DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0));
 const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub && k !== 'tv' && k !== 'pc').map(upCard).join('');
 body.innerHTML = `<div class="tabs subs">${subs.map(([id, n]) => `<button class="tab notch ${id === sheetSub ? 'on' : ''}" data-s="${id}">${n}</button>`).join('')}</div>
-          <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk); return `<div class="card notch ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${pl ? 'on' : own ? 'off' : ''}">${esc(pt)}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
+          <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk), r = rarId('decor', id); return `<div class="card notch rc-${r} ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${pl ? 'on' : own ? 'off' : ''}">${esc(pt)}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
 body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
 bindUps(body);
 body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
@@ -10048,21 +10169,22 @@ statusHtml = `<div class="wstatus notch"><button type="button" class="wstatus-ma
 } else if (firstSet) {
 statusHtml = `<div class="wstatus notch"><button type="button" class="wstatus-main" id="w-gosets">★ <b>${esc(firstSet.name)}</b>${moreSets}: ${esc(DATA.fmtPerks(firstSet.tier.perk))}</button><div class="wstatus-acts"><button type="button" class="btn sm" id="w-gosets-btn">Сеты</button></div></div>`;
 } else if (dirtyAll.length) {
-statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязных вещей: <b>${dirtyAll.length}</b></span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
+statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязн. вещей: <b>${dirtyAll.length}</b> (бонус выкл.)</span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
 }
 } else if (dirtyAll.length) {
-statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязных вещей: <b>${dirtyAll.length}</b></span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
+statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязн. вещей: <b>${dirtyAll.length}</b> (бонус выкл.)</span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
 }
 if (t === 'sets') {
 const cards = DATA.SETS.map((st) => {
-const info = bon.sets[st.id] || { owned: 0, worn: 0, total: st.items.length, tier: null };
+const info = bon.sets[st.id] || { owned: 0, worn: 0, wornTotal: 0, dirtyCount: 0, total: st.items.length, tier: null };
 const allOwned = info.owned >= info.total;
-const allWorn = info.worn >= info.total;
+const allWorn = (info.wornTotal !== undefined ? info.wornTotal : info.worn) >= info.total;
 const piecesHtml = st.items.map((cid) => {
 const C = DATA.CLOTHES[cid];
 const own = !!(s.ownedC && s.ownedC[cid]);
 const worn = own && s.wear && s.wear[C.slot] === cid;
-return `<button type="button" class="set-piece notch ${worn ? 'worn' : own ? 'own' : 'miss'}" data-goitem="${cid}" data-goslot="${C.slot}">${im(clothThumb(cid), 'px')}<span>${esc(C.name)}</span><b>${worn ? '✓' : own ? 'есть' : C.price}</b></button>`;
+const dirty = worn && GAME.isClothDirty && GAME.isClothDirty(cid);
+return `<button type="button" class="set-piece notch ${dirty ? 'dirty' : worn ? 'worn' : own ? 'own' : 'miss'}" data-goitem="${cid}" data-goslot="${C.slot}">${im(clothThumb(cid), 'px')}<span>${esc(C.name)}</span><b>${dirty ? 'грязн.' : worn ? '✓' : own ? 'есть' : C.price}</b></button>`;
 }).join('');
 const tiersHtml = st.tiers.map((tr) => {
 const act = info.worn >= tr.need;
@@ -10074,7 +10196,7 @@ const btnHtml = allWorn
 ? `<button class="btn sm g" data-wset="${st.id}">Надеть сет</button>`
 : `<span class="set-need">Нужно ещё ${info.total - info.owned} шт.</span>`;
 return `<div class="set-card notch ${info.tier ? 'on' : ''}" data-sid="${st.id}">
-            <div class="set-head"><b>${esc(st.name)}</b><span class="set-cnt ${info.tier ? 'on' : ''}">${info.worn}/${info.total} надеты · ${info.owned}/${info.total} есть</span></div>
+            <div class="set-head"><b class="rar rar-set">${esc(st.name)}</b><span class="set-cnt ${info.tier ? 'on' : ''}">${info.worn}/${info.total} чистых${info.dirtyCount ? ` (${info.dirtyCount} грязн.)` : ''} · ${info.owned}/${info.total} есть</span></div>
             <div class="set-pieces">${piecesHtml}</div>
             <div class="set-tiers">${tiersHtml}</div>
             <div class="set-foot">${btnHtml}</div>
@@ -10104,14 +10226,17 @@ const list = GAME.outfitsList ? GAME.outfitsList() : [];
 const wornNames = Object.keys(DATA.SLOTS).map((sl) => s.wear[sl] && DATA.CLOTHES[s.wear[sl]] && DATA.CLOTHES[s.wear[sl]].name).filter(Boolean);
 const cardsHtml = list.length ? list.map((o) => {
 const active = GAME.outfitMatches && GAME.outfitMatches(o.id);
-const itemNames = Object.keys(DATA.SLOTS).map((sl) => o.wear && o.wear[sl] && DATA.CLOTHES[o.wear[sl]] && DATA.CLOTHES[o.wear[sl]].name).filter(Boolean);
+const itemTags = Object.keys(DATA.SLOTS).map((sl) => {
+const cid = o.wear && o.wear[sl], C = cid && DATA.CLOTHES[cid];
+return C ? `<span class="${rarCls('cloth', cid)}">${esc(C.name)}</span>` : '';
+}).filter(Boolean);
 const oSets = GAME.bonuses ? GAME.bonuses(o.wear).activeSets : [];
 return `<div class="outfit-card notch ${active ? 'on' : ''}" data-oid="${esc(o.id)}">
             <img class="px outfit-prev" src="${outfitThumb(o.wear)}" alt="">
             <div class="outfit-info">
               <div class="outfit-top"><b>${esc(o.name)}</b>${active ? '<span class="outfit-badge">Надето</span>' : ''}</div>
               ${oSets.length ? `<div class="outfit-set">${oSets.map((x) => `★ Сет «${esc(x.name)}» (${x.worn}/${x.total})`).join(' · ')}</div>` : ''}
-              <div class="outfit-tags">${itemNames.length ? itemNames.map((n) => `<span>${esc(n)}</span>`).join('') : '<span class="muted">Без одежды</span>'}</div>
+              <div class="outfit-tags">${itemTags.length ? itemTags.join('') : '<span class="muted">Без одежды</span>'}</div>
               <div class="outfit-btns">
                 <button class="btn sm ${active ? 'w' : 'g'}" data-ogo="${esc(o.id)}">${active ? 'Надето' : 'Надеть'}</button>
                 <button class="btn sm" data-osave="${esc(o.id)}" title="Перезаписать текущим">Обновить</button>
@@ -10160,8 +10285,8 @@ return;
 }
 const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
 body.innerHTML = `${statusHtml}<div class="grid wgrid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
-const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id];
-return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${pt ? `<div class="perk ${on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
+const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id], r = rarId('cloth', id);
+return `<div class="card notch rc-${r} ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязн. · 0 стат</span>' : ''}<div class="nm rar rar-${r}">${C.name}</div>${pt ? `<div class="perk ${dirty ? 'dirty-off' : on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи не дают бонусы до стирки — постирай в стиралке в ванной!' : 'Грязные вещи не дают бонусы до стирки — постирай в раковине в ванной!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
 const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
 const goSets = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
 const gs = $('#w-gosets', body); if (gs) gs.onclick = goSets;
@@ -10366,7 +10491,7 @@ const w = modal(`<h2>Настройки</h2>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 118 · Свет, OLED-ночь, полировка UI и 120 Гц</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 119 · Персонажи, одежда, иконки, грейды и стирка статов</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -10504,9 +10629,12 @@ rows.push(`<span>${esc(DATA.BONUS_META[k].name)}</span><b>${sign}${Math.round(v 
 const setsHtml = bon.activeSets && bon.activeSets.length
 ? `<div class="bset-list">${bon.activeSets.map((x) => `<span class="bset-pill">★ ${esc(x.name)} (${x.worn}/${x.total})</span>`).join('')}</div>`
 : '';
+const dirtyWarn = bon.dirtyWorn && bon.dirtyWorn.length
+? `<div class="bdirty-warn">Грязная одежда (${bon.dirtyWorn.length}) не даёт статы до стирки!</div>`
+: '';
 const bHtml = `<details class="bonus-sum notch" id="p-bonuses" open>
       <summary><span>Мои бонусы</span><b>${rows.length ? rows.length + ' активн.' : 'пока нет'}</b></summary>
-      <div class="bonus-body">${setsHtml}${rows.length ? `<div class="kv bkv">${rows.join('')}</div>` : '<p class="bonus-empty">Покупай технику, декор и одежду в Магазине и Гардеробе — каждый предмет даёт свой бонус!</p>'}</div>
+      <div class="bonus-body">${dirtyWarn}${setsHtml}${rows.length ? `<div class="kv bkv">${rows.join('')}</div>` : '<p class="bonus-empty">Покупай технику, декор и одежду в Магазине и Гардеробе — каждый предмет даёт свой бонус!</p>'}</div>
     </details>`;
 const stats = [
 ['Возраст', GAME.ageDef().name], ['Дней заботы', s.grow.days],
@@ -10667,8 +10795,9 @@ d.pxk(Math.round(cx - r * 0.35 + lx) + 1, Math.round(cy - r * 0.05 + ly), '#fff6
 }
 function pusya(o = {}) {
 const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? (fr & 1) : 0), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
-const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + (o.lid || 0) + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
+const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? (fr & 1) : (p === 'sulky' || p === 'sad' ? -1 : 0)), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
+const lid = o.lid !== undefined ? o.lid : (p === 'sulky' || p === 'sad' ? 0.35 : 0);
+const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
 const lx = 3.5 * fz, tx = 4 * fz;
 return get(key, 42, 44, 21, 43, (a) => {
 const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
@@ -10699,8 +10828,8 @@ a.ell(10, ey, 3.8, 3.3, K.EAR, fur); a.ell(32, ey, 3.8, 3.3, K.EAR, fur);
 a.ell(21, 14.5 + b, 13.2 + 1.2 * fz, 10.6 + 0.3 * fz, K.HEAD, fur, { sp: { n: 24, a: 0.85, seed: 5 } });
 }, (d) => {
 const y = 14.5 + b, FM = bit(K.HEAD);
-const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' || p === 'arch' ? 'happy' : (p === 'wash' || p === 'groom') ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
-catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid: o.lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid: o.lid });
+const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' || p === 'arch' ? 'happy' : (p === 'wash' || p === 'groom' || p === 'sleep' || p === 'drowsy') ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
+catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid });
 const ny = Math.round(y + 4.5 - (p === 'sniff' && f ? 1 : 0)); d.pxk(20, ny, '#f095a8', FM); d.pxk(21, ny, '#f7b3c0', FM); d.pxk(22, ny, '#f095a8', FM); d.pxk(21, ny + 1, '#c96b80', FM);
 const m = o.mouth || (p === 'talk' && f ? 'open' : p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' ? 'smile' : '');
 if (m === 'open') { d.pxk(20, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 2, '#4a1a26', FM); d.pxk(22, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 3, '#c96b80', FM); }
@@ -10712,19 +10841,23 @@ if (p === 'wash' || p === 'groom') { d.pxk(22, 24, '#d0687e', 1 << K.HAND); d.px
 }
 function monty(o = {}) {
 const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0), b = p === 'drowsy' ? (1.1 + f * 0.45) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
+const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0);
+const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + f * 0.45) : p === 'walk' ? (f ? -0.9 : 0.4) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
 const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
 const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
+const lFY = p === 'walk' && f ? -2 : 0, rFY = p === 'walk' && !f ? -2 : 0;
 return get(key, 50, 40, 25, 39, (a) => {
 const or = a.mat('montyFur', '#e08d2c', 4), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
-a.ell(16 - fx2, 35.5, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5, 6.8, 3.6, K.FOOT, or);
-a.ell(16 - fx2, 37.2, 5.2, 1.6, K.FOOT, so, { edge: 0 }); a.ell(34 + fx2, 37.2, 5.2, 1.6, K.FOOT, so, { edge: 0 });
+a.ell(16 - fx2, 35.5 + lFY, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5 + rFY, 6.8, 3.6, K.FOOT, or);
+a.ell(16 - fx2, 37.2 + lFY, 5.2, 1.6, K.FOOT, so, { edge: 0 }); a.ell(34 + fx2, 37.2 + rFY, 5.2, 1.6, K.FOOT, so, { edge: 0 });
 a.ell(25, 21 + b + 0.8 * fz, 16 + 6 * fz, 15.3 + 1.2 * fz, K.BODY, or);
 a.ell(25, 26.6 + b + 0.6 * fz, 13.6 + 4.5 * fz, 9.6 + 1.6 * fz, K.BELLY, wh, { flat: 0.82 });
-const arm = o.arm || (p === 'talk' && f ? 'wave' : ''), aL = arm === 'L' || arm === 'both' || (arm === 'dig' && !f) || (p === 'brushPaws' && !f) ? -6 : p === 'peekPop' ? -3 : 0, aR = arm === 'R' || arm === 'both' || arm === 'wave' || (arm === 'dig' && f) || (p === 'brushPaws' && f) ? -6 : p === 'peekPop' ? -3 : 0;
-if (p === 'eat' || arm === 'clap' || p === 'bellyPat') {
-const cx = arm === 'clap' ? (f ? 15 : 19) : p === 'bellyPat' ? (f ? 16 : 19) : 17, cxR = 50 - cx;
-const py = p === 'bellyPat' ? (f ? 26 : 24) : 23;
+const arm = o.arm || (p === 'talk' && f ? 'wave' : '');
+const aL = arm === 'L' || arm === 'both' || (arm === 'dig' && !f) || (p === 'brushPaws' && !f) ? -6 : p === 'happy' ? -5 : p === 'walk' ? (f ? -4 : 1) : p === 'peekPop' ? -3 : 0;
+const aR = arm === 'R' || arm === 'both' || arm === 'wave' || (arm === 'dig' && f) || (p === 'brushPaws' && f) ? -6 : p === 'happy' ? -5 : p === 'walk' ? (f ? 1 : -4) : p === 'peekPop' ? -3 : 0;
+if (p === 'eat' || arm === 'clap' || p === 'bellyPat' || p === 'sleep' || p === 'drowsy' || p === 'sulky' || p === 'sad') {
+const cx = arm === 'clap' ? (f ? 15 : 19) : p === 'bellyPat' ? (f ? 16 : 19) : (p === 'sulky' || p === 'sad') ? 18.5 : (p === 'sleep' || p === 'drowsy') ? 16 : 17, cxR = 50 - cx;
+const py = p === 'bellyPat' ? (f ? 26 : 24) : (p === 'sleep' || p === 'drowsy') ? 25.5 : (p === 'sulky' || p === 'sad') ? 24 : 23;
 a.ell(cx, py + b, 4.4, 3.5, K.ARM, or); a.ell(cx + 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
 a.ell(cxR, py + b, 4.4, 3.5, K.ARM, or); a.ell(cxR - 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
 } else {
@@ -10739,16 +10872,17 @@ if (eyes === 'sleep' || p === 'sad') { arc(d, 17.5, 10.6 + y, 2.8, -1, LN, FM); 
 else if (eyes === 'happy') { arc(d, 17.5, 9.6 + y, 3, 1, LN, FM); arc(d, 32.5, 9.6 + y, 3, 1, LN, FM); }
 else if (eyes === 'peek') { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); d.pxk(32, Math.round(9 + y), '#141216', FM); d.pxk(33, Math.round(9 + y), '#141216', FM); d.pxk(32, Math.round(10 + y), '#141216', FM); d.pxk(33, Math.round(10 + y), '#ffffff', FM); }
 else { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); arc(d, 32.5, 9.6 + y, 3, -1, LN, FM); d.pxk(14, Math.round(10 + y), LN, FM); d.pxk(35, Math.round(10 + y), LN, FM); }
-if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
+if (p === 'sulky' || p === 'sad') { line(d, 15, 7 + y, 19, 8.5 + y, LN, FM); line(d, 35, 7 + y, 31, 8.5 + y, LN, FM); }
+else if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
 d.px(23, Math.round(11 + y), '#ffffff'); d.px(24, Math.round(11 + y), '#9a98a4'); d.px(23, Math.round(12 + y), '#6a6874');
 const ty = Math.round(19 + y);
 if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); for (let yy = ty; yy <= ty + 1; yy++) d.px(x, yy, '#ffffff'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); d.px(24, ty, '#cfc8bc'); d.px(25, ty + 1, '#e8e2d8'); }
 else { for (let x = 23; x <= 26; x++) d.px(x, ty, '#5a2a1a'); d.px(24, ty + 1, '#5a2a1a'); d.px(25, ty + 1, '#5a2a1a'); }
-const w = (p === 'talk' || (p === 'idle' && f)) ? (f ? 1 : -1) : 0, W = '#141216';
-line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - w, W);
-line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - w, W);
+const w = (p === 'talk' || (p === 'idle' && f)) ? (f ? 1 : -1) : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
+line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - (w >> 1), W);
+line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - (w >> 1), W);
 if (o.blush || p === 'happy' || p === 'eat' || p === 'bellyPat') { d.pxk(12, Math.round(15 + y), '#f0a0a0', FM); d.pxk(13, Math.round(15 + y), '#f0a0a0', FM); d.pxk(36, Math.round(15 + y), '#f0a0a0', FM); d.pxk(37, Math.round(15 + y), '#f0a0a0', FM); }
-const cs = Math.round(fx2), FT = bit(K.FOOT); for (const fx of [11, 14, 17]) d.pxk(fx - cs, 37, '#3a2210', FT); for (const fx of [33, 36, 39]) d.pxk(fx + cs, 37, '#3a2210', FT);
+const cs = Math.round(fx2), FT = bit(K.FOOT); for (const fx of [11, 14, 17]) d.pxk(fx - cs, 37 + lFY, '#3a2210', FT); for (const fx of [33, 36, 39]) d.pxk(fx + cs, 37 + rFY, '#3a2210', FT);
 }, { head: [25, 5], mouth: [25, 20] }, fz ? 4 : 0, 1.2);
 }
 const QM = ['.....k.............k.....', '......k...........k......', '.......l.........l.......', '........ooooooooo........', 'V......owwwwowwwwo......O', 'WV.....owkkwowkkwo.....VO',
@@ -10760,17 +10894,26 @@ const QBODY = { 9: 'h', 10: 'c', 11: 'C', 12: 'B', 13: 'b', 14: 'r', 15: 'B', 16
 const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'N' : y < 14 ? 'p' : 'n'; };
 function mosqPx(o, p, f, fz) {
 const wg = o.wing !== undefined ? o.wing % 4 : (f ? 2 : 0), tr = o.trail || 0, ant = o.ant || 0;
-const key = 'mosqpx|' + p + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
+const eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' || p === 'eat' ? 'happy' : p === 'startled' ? 'startled' : 'open');
+const key = 'mosqpx|' + p + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + eyes + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
 const hit = cache.get(key); if (hit) return hit;
 const g = QM.map((r) => [...r]); QNOSE(g); const at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 24 - x, both = (x, y, c) => { at(x, y, c); at(MX(x), y, c); };
 const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
 for (const e0 of [8, 13]) {
+if (eyes === 'closed') {
+for (let x = e0; x < e0 + 4; x++) { at(x, 4, 'H'); at(x, 5, 'H'); at(x, 6, 'k'); at(x, 7, 'h'); }
+} else if (eyes === 'happy') {
+for (let y = 4; y <= 5; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
+at(e0 + 1, 5, 'k'); at(e0 + 2, 5, 'k');
+at(e0, 6, 'h'); at(e0 + 1, 6, 'H'); at(e0 + 2, 6, 'H'); at(e0 + 3, 6, 'h');
+for (let x = e0; x < e0 + 4; x++) at(x, 7, 'H');
+} else {
 for (let y = 4; y <= 7; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
-if (p === 'happy') { at(e0, 6, 'k'); at(e0 + 1, 5, 'k'); at(e0 + 2, 5, 'k'); at(e0 + 3, 6, 'k'); }
-else if (p === 'startled') { at(e0 + 1, 5, 'k'); at(e0 + 2, 4, 'E'); }
+if (eyes === 'startled') { at(e0 + 1, 5, 'k'); at(e0 + 2, 4, 'E'); }
 else {
 for (let y = 5 + ly; y <= 6 + ly; y++) for (let x = e0 + 1 + lx; x <= e0 + 2 + lx; x++) at(x, y, 'k');
 at(e0 + 1 + lx, 5 + ly, 'E');
+}
 }
 }
 if (ant) { at(5, 0, '.'); at(19, 0, '.'); at(5 + (ant === 2 ? 1 : -1), 0, 'k'); at(19 - (ant === 2 ? 1 : -1), 0, 'k'); }
@@ -10796,7 +10939,8 @@ cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().va
 function mosq(o = {}) {
 const p = o.pose || 'idle', f = o.f ? 1 : 0;
 if (!(o.k > 1)) return mosqPx(o, p, f, fatQ(o));
-const fz = fatQ(o), key = 'mosq|' + p + '|' + f + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
+const fz = fatQ(o), eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' ? 'happy' : 'open');
+const key = 'mosq|' + p + '|' + f + '|' + eyes + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
 return get(key, 48, 50, 24, 49, (a) => {
 const br = a.mat('mosqFur', '#8f5b30', 1), hd = a.mat('mosqHead', '#9e6a3a', 1), or = a.mat('mosqChest', '#ec7a2a', 1), bk = a.mat('mosqBlack', '#1f1c22'), wg = a.mat('mosqWing', '#efe2c0'), wh = a.mat('mosqEye', '#f7f3ea'), pr = a.mat('mosqNose', '#f2dcaa');
 if (!f) { a.tube([[19 - wx, 22, 1.3], [12 - wx, 14, 4.4], [6.5 - wx, 8.5, 2.2]], K.EAR, wg); a.tube([[29 + wx, 22, 1.3], [36 + wx, 14, 4.4], [41.5 + wx, 8.5, 2.2]], K.EAR, wg); }
@@ -10812,7 +10956,8 @@ const tip = p === 'bite' ? [[24, 17.5, 1.9], [28, 23, 1.4], [34, 29, 0.8]] : [[2
 a.tube(tip, K.NOSE, pr);
 }, (d) => {
 const lx = o.look ? o.look[0] : 0, ly = o.look ? o.look[1] : 0, FM = bit(K.FACE);
-if (p === 'happy') { arc(d, 20, 13, 2.6, 1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, 1, '#1a1012', FM); }
+if (eyes === 'happy') { arc(d, 20, 13, 2.6, 1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, 1, '#1a1012', FM); }
+else if (eyes === 'closed') { arc(d, 20, 13, 2.6, -1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, -1, '#1a1012', FM); }
 else { for (const [x, y] of [[20 + lx, 13 + ly], [28 + lx, 13 + ly]]) { d.pxk(x - 1, y, '#141016', FM); d.pxk(x, y, '#141016', FM); d.pxk(x - 1, y + 1, '#141016', FM); d.pxk(x, y + 1, '#141016', FM); d.pxk(x - 1, y - 1, '#141016', FM); d.pxk(x, y - 1, '#2a2430', FM); } d.pxk(19 + lx, 12 + ly, '#ffffff', FM); }
 const rw = Math.round(3 * fz), vw = Math.round(wx); for (const yy of [31, 34, 37, 40]) for (let x = 20 - rw; x <= 29 + rw; x++) d.pxk(x, yy + ((x === 20 - rw || x === 29 + rw) ? -1 : 0), '#5e3818', 1 << K.BODY);
 const WG = 1 << K.EAR; if (!f) { line(d, 18 - vw, 20, 9 - vw, 11, '#cbb88e', WG); line(d, 30 + vw, 20, 39 + vw, 11, '#cbb88e', WG); } else { line(d, 18 - vw, 22, 7 - vw, 21, '#cbb88e', WG); line(d, 30 + vw, 22, 41 + vw, 21, '#cbb88e', WG); }
@@ -10832,7 +10977,10 @@ const g = ZM.map((r) => [...r]), at = (x, y, c) => { if (g[y] && x >= 0 && x < g
 const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
 for (const e0 of [2, 8]) {
 for (let y = 2; y <= 4; y++) for (let x = e0; x < e0 + 3; x++) at(x, y, 'w');
-if (p === 'happy' || p === 'eat' || o.eyes === 'happy') { at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 2, 3, 'k'); }
+if (p === 'happy' || p === 'eat' || o.eyes === 'happy') {
+at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 1, 3, 'w'); at(e0 + 2, 3, 'k');
+for (let x = e0; x < e0 + 3; x++) { at(x, 4, 'H'); at(x, 5, 'H'); }
+}
 else if (o.eyes === 'closed') { for (let x = e0; x < e0 + 3; x++) at(x, 3, 'k'); }
 else if (o.eyes === 'half') { for (let x = e0; x < e0 + 3; x++) at(x, 2, 'k'); at(e0 + 1 + lx, 3, 'k'); }
 else { at(e0 + 1 + lx, 3 + ly, 'k'); at(e0 + (lx > 0 ? 1 : 2), 2, 'E'); }
@@ -14582,9 +14730,10 @@ if (ART_) return ART_;
 const mk = (w, h, fn) => { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d'))); return c; };
 const PINK = '#ff7aa8', PD = '#d9558a', PL = '#ffb0cb', GOLD = '#ffd04a', GD = '#d99a1e', GL = '#fff2b0';
 const body = mk(46, 34, (P) => {
-P.r(0, 0, 46, 34, INK); P.r(1, 1, 44, 32, PINK); P.r(1, 1, 44, 2, PL); P.r(37, 1, 8, 32, PD); P.r(1, 30, 44, 3, PD);
-for (let y = 6; y < 30; y += 7) for (let x = 4 + (y % 14 ? 0 : 3); x < 36; x += 7) { P.r(x, y, 2, 2, '#ffe6f0'); }
+P.r(0, 0, 46, 34, INK); P.r(1, 1, 44, 32, PINK); P.r(1, 1, 44, 2, PL); P.r(1, 3, 44, 2, PD); P.r(37, 1, 8, 32, PD); P.r(1, 30, 44, 3, PD);
+for (let y = 7; y < 29; y += 7) for (let x = 4 + (y % 14 ? 0 : 3); x < 36; x += 7) { P.r(x, y, 2, 2, '#ffe6f0'); }
 P.r(19, 1, 8, 32, GOLD); P.r(19, 1, 2, 32, GL); P.r(25, 1, 2, 32, GD); P.r(18, 0, 1, 34, INK); P.r(27, 0, 1, 34, INK);
+P.r(20, 2, 1, 12, '#ffffff');
 });
 const lid = mk(52, 12, (P) => {
 P.r(0, 0, 52, 12, INK); P.r(1, 1, 50, 10, '#ff8fb6'); P.r(1, 1, 50, 2, '#ffc4d8'); P.r(42, 1, 9, 10, PD); P.r(1, 9, 50, 2, PD);
@@ -14657,7 +14806,7 @@ const num = (d) => mk(13, 20, (P) => {
 const g = DIG3[d], M = (x, y) => x >= 0 && y >= 0 && x < 9 && y < 15 && g[Math.floor(y / 3) * 3 + Math.floor(x / 3)] === '1';
 for (let y = -1; y < 16; y++) for (let x = -1; x < 10; x++) if (!M(x, y) && (M(x - 1, y) || M(x + 1, y) || M(x, y - 1) || M(x, y + 1) || M(x - 1, y - 1) || M(x + 1, y + 1) || M(x - 1, y + 1) || M(x + 1, y - 1))) P.p(x + 2, y + 2, INK);
 let gl = 0; for (let y = 0; y < 15; y++) for (let x = 0; x < 9; x++) if (M(x, y)) { const top = !M(x, y - 1), bot = !M(x, y + 1), lf = !M(x - 1, y);
-P.p(x + 2, y + 2, bot ? '#c98a16' : top ? '#ffe68a' : lf ? '#ffdf6a' : '#f5c23a'); if (!gl && top && lf) { P.p(x + 2, y + 2, '#ffffff'); gl = 1; } }
+P.p(x + 2, y + 2, bot ? '#d89a1e' : top ? '#fff4a6' : lf ? '#ffe878' : '#ffd84a'); if (!gl && top && lf) { P.p(x + 2, y + 2, '#ffffff'); P.p(x + 3, y + 2, '#ffffff'); gl = 1; } }
 P.r(5, 17, 3, 2, '#c98a16'); P.p(6, 19, '#c98a16'); });
 const digits = String(age).split('').map((d) => num(+d));
 const ball = (c1, c2, c3) => mk(9, 12, (P) => { P.ell(4.5, 4.5, 4.5, 5, INK); P.ell(4.5, 4.5, 3.5, 4, c1); P.ell(5.2, 5.4, 2.6, 3, c2); P.r(2, 2, 2, 2, c3); P.r(3, 9, 3, 2, INK); P.p(4, 9, c2); });
@@ -14676,10 +14825,10 @@ function drawDecor(c, P) {
 const b = force || bday() || { age: C().age0 }, A = decoArt(b.age);
 bunting(P, 1, 37, 67, 41, 7, 0); bunting(P, 127, 40, 179, 37, 6, 3);
 const bob = Math.round(Math.sin(t * 1.3) * 1);
-c.drawImage(A.banner, 4 - 2, 68 + bob);
+c.drawImage(A.banner, 44, 46 + bob);
 const BB = [[12, 92, 0], [22, 86, 1], [32, 94, 2], [44, 88, 3], [54, 96, 4]];
 for (const [x, y, k] of BB) { const dy = Math.round(Math.sin(t * 1.7 + k * 1.3) * 1.4), dx = Math.round(Math.sin(t * 1.15 + k * 2.1) * 1.0); P.line(x + 4 + dx, y + 11 + dy, 33, 124, '#8a7a7a'); c.drawImage(A.balls[k], x + dx, y + dy); }
-A.digits.forEach((d, i) => { const x = 138 + i * 16 - (A.digits.length - 2) * 8, y = 104 + (i % 2) * 4 + Math.round(Math.sin(t * 1.4 + i * 1.7) * 1.5); P.line(x + 6, y + 20, 151 + i * 2, 163, '#c9b27a'); c.drawImage(d, x, y); });
+A.digits.forEach((d, i) => { const x = 104 + i * 13 - (A.digits.length - 2) * 6, y = 78 + (i % 2) * 3 + Math.round(Math.sin(t * 1.4 + i * 1.7) * 1.4); P.line(x + 6, y + 20, 126 + i * 2, 163, '#c9b27a'); c.drawImage(d, x, y); });
 const curH = (typeof cv !== 'undefined' && cv && cv.height) || (c.canvas && c.canvas.height) || 320;
 const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
 const maxConfettiY = curH - ty - 16;
@@ -20637,7 +20786,7 @@ function pwa() {
       window.__pwaUpdateReady = true;
       if (window.UI && UI.onUpdateReady) UI.onUpdateReady();
     };
-    navigator.serviceWorker.register('sw.js?v=118').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=119').then(function (reg) {
       window.__pwaReg = reg;
       if (reg.waiting && navigator.serviceWorker.controller) notifyUpd(reg.waiting);
       reg.addEventListener('updatefound', function () {

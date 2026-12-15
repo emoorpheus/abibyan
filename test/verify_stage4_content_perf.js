@@ -46,8 +46,8 @@ function startServer() {
     const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     assert(idx.includes('rel="preload" href="voice1.txt'), 'voice1.txt must remain preloaded');
     assert(!idx.includes('rel="preload" href="voice2.txt'), 'voice2.txt must NOT compete via <link rel="preload">');
-    assert(idx.includes("sw.js?v=118"), 'index.html must register sw.js?v=118');
-    assert(sw.includes("CACHE = 'abibyan-v118-"), 'sw.js CACHE must be v118');
+    assert(idx.includes("sw.js?v=119"), 'index.html must register sw.js?v=119');
+    assert(sw.includes("CACHE = 'abibyan-v119-"), 'sw.js CACHE must be v119');
   });
 
   const { srv, url } = await startServer();

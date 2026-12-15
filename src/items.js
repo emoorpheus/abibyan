@@ -71,10 +71,10 @@ const ART = (() => {
       a.box(0.8, 8.9, 15.2, 10.2, IT, a.mat('bowlRim', '#c9844a'));
     }, (d) => { steam(d, 4, 4, 1); d.px(3, 8, '#fff1cf'); d.px(4, 8, '#fff1cf'); d.px(7, 7, '#fff6c8'); }),
     coffee: () => SP(16, 16, (a) => {
-      a.tube([[11.4, 7.6, 1.1], [14.1, 8.4, 1.1], [14.2, 11.2, 1.1], [11.6, 12.4, 1.1]], IT, a.mat('mug', '#f0eeea'));
-      a.box(3, 6.4, 12.2, 15, IT, a.mat('mug', '#f0eeea'));
-      a.ell(7.6, 6.8, 4.4, 1.3, IT, a.mat('coffee', '#6d4024'), { flat: 0.6 });
-    }, (d) => { steam(d, 5, 4, 2); for (let x = 4; x <= 11; x++) { d.pxk(x, 10, '#e8504a', 1 << 20); d.pxk(x, 11, '#c23b38', 1 << 20); } d.px(4, 8, '#ffffff'); d.px(4, 9, '#ffffff'); }),
+      a.tube([[11.2, 7.6, 1.15], [14.1, 8.4, 1.15], [14.2, 11.4, 1.15], [11.4, 12.6, 1.15]], IT, a.mat('mug', '#f0eeea'));
+      a.rbox(2.8, 6.2, 12.2, 15.2, 1.6, IT, a.mat('mug', '#f0eeea'));
+      a.ell(7.5, 6.9, 4.3, 1.35, IT, a.mat('coffee', '#5c3018'), { flat: 0.6 });
+    }, (d) => { steam(d, 5, 4, 2); for (let x = 4; x <= 10; x++) { d.pxk(x, 10, '#e8504a', 1 << 20); d.pxk(x, 11, '#b82e2a', 1 << 20); } d.px(6, 7, '#a86a3a'); d.px(7, 7, '#a86a3a'); d.px(4, 8, '#ffffff'); d.px(4, 9, '#ffffff'); }),
     icecream: () => SP(16, 16, (a) => {
       a.poly([[3.2, 8.4], [12.8, 8.4], [8.4, 15.6], [7.6, 15.6]], IT, a.mat('cone', '#d99a50'));
       a.ell(8, 7.4, 5, 3.6, IT, a.mat('scoopW', '#fff2dc'));
@@ -87,22 +87,24 @@ const ART = (() => {
       a.ellU([[4.8, 5, 2.4, 2], [7.8, 4.2, 2.8, 2.4], [10.6, 5, 2.3, 2]], IT, a.mat('foam', '#fff5e0'));
     }, (d) => { for (let y = 7; y <= 14; y++) { d.pxk(4, y, '#e9a24f', 1 << 20); d.pxk(5, y, '#d88a38', 1 << 20); } [[8, 12], [9, 9], [10, 13], [7, 10]].forEach(([x, y]) => d.px(x, y, '#f4c27a')); }),
     doshirak: () => SP(16, 16, (a) => {
-      a.tube(curve([[3, 6], [6, 1], [9, 8], [12.5, 3]], 10, () => 0.75), IT, a.mat('noodle', '#f2cf6b'));
-      a.tube([[11.8, 6.5, 0.6], [14.4, 0.8, 0.6]], IT, a.mat('fork', '#e8e0c8')); a.tube([[12.8, 6.6, 0.6], [15.2, 1.4, 0.6]], IT, a.mat('fork', '#e8e0c8'));
-      a.poly([[1.6, 6.4], [14.4, 6.4], [13.2, 15.2], [2.8, 15.2]], IT, a.mat('dosh', '#d8342c'));
-    }, (d) => { for (let x = 3; x <= 12; x++) { d.pxk(x, 9, '#fff1d6', 1 << 20); d.pxk(x, 10, '#fff1d6', 1 << 20); d.pxk(x, 11, '#ffd23a', 1 << 20); } d.px(6, 10, '#d8342c'); d.px(7, 10, '#d8342c'); d.px(9, 10, '#d8342c'); }),
+      a.tube(curve([[3.2, 6], [6, 1.4], [9, 7.6], [12.2, 3]], 10, () => 0.75), IT, a.mat('noodle', '#f2cf6b'));
+      a.tube([[11.6, 6.5, 0.55], [14.1, 1.2, 0.55]], IT, a.mat('fork', '#e8e0c8')); a.tube([[12.8, 6.6, 0.55], [15.1, 1.8, 0.55]], IT, a.mat('fork', '#e8e0c8'));
+      a.rbox(1.6, 6.2, 14.4, 15.2, 1.4, IT, a.mat('dosh', '#d8342c'));
+      a.box(1.2, 5.6, 14.8, 7.2, IT, a.mat('doshL', '#fff4dc'));
+    }, (d) => { for (let x = 3; x <= 12; x++) { d.pxk(x, 9, '#fff1d6', 1 << 20); d.pxk(x, 10, '#ffd23a', 1 << 20); d.pxk(x, 11, '#e89020', 1 << 20); } d.px(6, 10, '#d8342c'); d.px(8, 10, '#d8342c'); d.px(3, 6, '#ffffff'); }),
     pelmeni: () => SP(16, 16, (a) => {
-      a.ell(8, 10.4, 7.6, 4.2, IT, a.mat('plate', '#e2ebf2'), { flat: 0.78 });
-      const dm = a.mat('dump', '#f4e8d2');
+      a.ell(8, 10.6, 7.6, 4.3, IT, a.mat('plateP', '#4f7ea8'), { flat: 0.78 });
+      a.ell(8, 10.1, 6.2, 3.3, IT, a.mat('plateIn', '#dce8f4'), { flat: 0.8, edge: 0 });
+      const dm = a.mat('dump', '#f6ead2');
       a.ell(4.8, 8.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 9.6 }); a.ell(11.2, 8.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 9.6 });
       a.ell(8, 6.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 7.6 }); a.ell(8, 10.2, 3, 2.2, IT, dm, { clip: (x, y) => y <= 11.4 });
-      a.ell(10.8, 5.4, 1.7, 1.3, IT, a.mat('smetana', '#ffffff'));
-    }, (d) => { [[12, 4], [13, 5], [3, 7], [9, 12], [6, 9]].forEach(([x, y]) => d.px(x, y, '#3f9a3f')); }),
+      a.ell(10.8, 5.4, 1.8, 1.4, IT, a.mat('smetana', '#ffffff'));
+    }, (d) => { d.px(4, 7, '#fff9ee'); d.px(7, 5, '#fff9ee'); d.px(10, 7, '#fff9ee'); d.px(11, 5, '#e8f4ff'); d.px(12, 4, '#3f9a3f'); d.px(13, 4, '#5fb043'); d.px(6, 9, '#3f9a3f'); d.px(7, 9, '#5fb043'); }),
     shawarma: () => SP(16, 16, (a) => {
-      a.tube([[4.4, 12.4, 3.4], [11.2, 4.6, 3.2]], IT, a.mat('lavash', '#ecd5a4'));
-      a.ell(11.8, 4, 2.9, 2.8, IT, a.mat('meat', '#a2622e'));
-      a.tube([[3.2, 14, 3.6], [7.4, 9.1, 3.6]], IT, a.mat('paper', '#f6f2ea'));
-    }, (d) => { [[10, 2], [13, 3], [12, 5]].forEach(([x, y]) => d.px(x, y, '#6cc24a')); [[11, 4], [13, 5]].forEach(([x, y]) => d.px(x, y, '#e5463d')); d.px(10, 3, '#ffffff'); for (let k = 0; k < 4; k++) d.pxk(3 + k, 11 - k + 3, '#d8342c', 1 << 20); }),
+      a.tube([[4.4, 12.4, 3.4], [11.2, 4.6, 3.2]], IT, a.mat('lavash', '#dfb670'));
+      a.ell(11.8, 4, 2.9, 2.8, IT, a.mat('meat', '#8e4a20'));
+      a.tube([[3.2, 14, 3.6], [7.4, 9.1, 3.6]], IT, a.mat('paperS', '#e8eef4'));
+    }, (d) => { d.px(7, 8, '#a67438'); d.px(8, 7, '#a67438'); d.px(9, 6, '#a67438'); [[10, 2], [13, 3], [12, 5]].forEach(([x, y]) => d.px(x, y, '#5fb043')); [[11, 4], [13, 5]].forEach(([x, y]) => d.px(x, y, '#e5463d')); d.px(10, 3, '#fff6d8'); for (let k = 0; k < 4; k++) d.pxk(3 + k, 14 - k, '#d8342c', 1 << 20); }),
     burger: () => SP(16, 16, (a) => {
       a.ell(8, 7, 6.9, 4.6, IT, a.mat('bun', '#e2a14a'), { clip: (x, y) => y <= 7.4 });
       a.tube([[1.4, 8.6, 1.05], [4, 9.2, 1.05], [6.6, 8.4, 1.05], [9.4, 9.2, 1.05], [12, 8.4, 1.05], [14.6, 9, 1.05]], IT, a.mat('lettuce', '#6cc24a'));
@@ -117,9 +119,10 @@ const ART = (() => {
       a.ell(4.4, 5.2, 1.4, 1.3, IT, a.mat('straw', '#e83a4a')); a.ell(11.6, 5.2, 1.4, 1.3, IT, a.mat('straw', '#e83a4a'));
     }, (d) => { d.px(8, 0, '#ffe14d'); d.px(7, 0, '#ff9a3a'); d.px(8, -1, '#ffe14d'); for (let x = 2; x <= 13; x++) { d.pxk(x, 11, '#fff6ea', 1 << 20); d.pxk(x, 12, '#c8507a', 1 << 20); } }),
     energy: () => SP(16, 16, (a) => {
-      a.box(4.2, 2.4, 11.8, 15, IT, a.mat('can', '#2f7fd8'));
-      a.box(4.6, 1.2, 11.4, 2.6, IT, a.mat('canTop', '#c2cad4'));
-    }, (d) => { [[8, 5], [7, 6], [7, 7], [6, 8], [7, 8], [8, 8], [9, 8], [8, 9], [8, 10], [7, 11]].forEach(([x, y]) => d.px(x, y, '#ffe14d')); for (let y = 3; y <= 14; y++) d.pxk(5, y, '#7fb8ff', 1 << 20); }),
+      a.rbox(4, 2.4, 12, 15, 1.2, IT, a.mat('can', '#266ec8'));
+      a.box(4.6, 1.1, 11.4, 2.7, IT, a.mat('canTop', '#d2dae4'));
+      a.box(4.4, 14.2, 11.6, 15.2, IT, a.mat('canTop', '#b2bac4'));
+    }, (d) => { [[8, 5], [7, 6], [7, 7], [6, 8], [7, 8], [8, 8], [9, 8], [8, 9], [8, 10], [7, 11]].forEach(([x, y]) => d.px(x, y, '#ffe658')); d.px(7, 5, '#ffffff'); for (let y = 3; y <= 13; y++) d.pxk(5, y, '#86c4ff', 1 << 20); d.px(6, 1, '#ffffff'); d.px(7, 1, '#ffffff'); }),
     tea: () => SP(16, 16, (a) => {
       a.tube([[11.4, 8.6, 1], [14, 9.4, 1], [14, 12, 1], [11.6, 12.8, 1]], IT, a.mat('cup2', '#e9f4e6'));
       a.ell(8, 9.4, 5.2, 5.6, IT, a.mat('cup2', '#e9f4e6'), { clip: (x, y) => y >= 8 });
@@ -168,8 +171,19 @@ const ART = (() => {
     }, (d) => { for (const y of [4, 6, 8]) { d.px(3, y + 1, '#3fbf5a'); d.px(4, y + 2 - 1, '#3fbf5a'); d.hline(6, 8, y + 1, '#9a8a7a'); } d.px(3, 10, '#3fbf5a'); }),
     coin: () => SP(12, 12, (a) => { a.ell(6, 6, 5.5, 5.5, IT, a.mat('gold', '#f2bf33'), { flat: 0.74 }); a.ell(6, 6, 3.7, 3.7, IT, a.mat('gold', '#f2bf33'), { edge: 1, flat: 0.62 }); }, (d) => { [[5, 4], [6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [5, 8], [7, 8]].forEach(([x, y]) => d.px(x, y, '#fff2a8')); d.px(2, 4, '#fff6c0'); d.px(3, 3, '#fff6c0'); d.px(2, 5, '#fff6c0'); }),
     food: () => food('banana'),
-    fun: () => SP(12, 12, (a) => { a.ell(6, 6, 5.2, 5.2, IT, a.mat('ballR', '#ef5a5a')); }, (d) => { for (let y = 1; y <= 11; y++) { d.pxk(5, y, '#ffffff', 1 << 20); d.pxk(6, y, '#ffffff', 1 << 20); } for (let x = 1; x <= 11; x++) d.pxk(x, 6, '#ffe14d', 1 << 20); d.px(3, 3, '#ffd0d0'); }),
-    energy: () => SP(12, 12, (a) => { a.poly([[7.8, 0.2], [1.4, 7], [5.4, 7], [3.4, 11.8], [10.8, 4.4], [6.6, 4.4], [9.6, 0.2]], IT, a.mat('bolt', '#ffd23a')); }),
+    fun: () => SP(12, 12, (a) => { a.ell(6, 6, 5.2, 5.2, IT, a.mat('ballY', '#ffd23a')); }, (d) => {
+      const m = 1 << 20;
+      for (let y = 1; y <= 10; y++) for (let x = 1; x <= 10; x++) {
+        if ((x - 6) * (x - 6) + (y - 6) * (y - 6) > 22) continue;
+        if (x < 5 && y > 3) d.pxk(x, y, '#ef5a5a', m);
+        else if (x > 7 && y > 3) d.pxk(x, y, '#4a90e2', m);
+      }
+      d.pxk(6, 3, '#ffffff', m); d.pxk(5, 4, '#ffffff', m); d.pxk(6, 4, '#ffffff', m); d.px(4, 3, '#fff8d0');
+    }),
+    energy: () => SP(12, 12, (a) => { a.poly([[7.8, 0.2], [1.4, 7], [5.4, 7], [3.4, 11.8], [10.8, 4.4], [6.6, 4.4], [9.6, 0.2]], IT, a.mat('bolt', '#ffd23a')); }, (d) => {
+      d.px(6, 2, '#fff8c8'); d.px(5, 3, '#fff8c8'); d.px(4, 4, '#fff8c8'); d.px(3, 5, '#fff8c8');
+      d.px(7, 6, '#e8901c'); d.px(6, 7, '#e8901c'); d.px(5, 8, '#d47010');
+    }),
     clean: () => SP(12, 12, (a) => { a.ell(4.6, 7, 3.6, 3.6, IT, a.mat('bub', '#bfe9ff')); a.ell(8.6, 4.4, 2.8, 2.8, IT, a.mat('bub', '#bfe9ff')); a.ell(9, 9.2, 1.8, 1.8, IT, a.mat('bub', '#bfe9ff')); }, (d) => { d.px(3, 5, '#ffffff'); d.px(4, 5, '#ffffff'); d.px(8, 3, '#ffffff'); d.px(8, 8, '#ffffff'); }),
     // Round 6 E: the phone, the computer, «Банановая башня»
     phone: () => SP(12, 12, (a) => { a.rbox(3, 0.6, 9, 11.4, 1.2, IT, a.mat('phB', '#2e2e38')); }, (d) => { for (let y = 2; y <= 8; y++) for (let x = 4; x <= 7; x++) d.px(x, y, y < 4 ? '#8cd8ff' : '#59c1ff'); d.px(5, 5, '#ffd23a'); d.px(6, 6, '#ffd23a'); d.px(5, 10, '#8a8a98'); d.px(6, 10, '#8a8a98'); }),
@@ -190,27 +204,27 @@ const ART = (() => {
     trophy_bronze: () => SP(12, 12, (a) => { const g = a.mat('bronze', '#cd7a3e'); a.tube([[2.6, 2.4, 0.8], [1, 3.8, 0.8], [2.8, 6.2, 0.8]], IT, g); a.tube([[9.4, 2.4, 0.8], [11, 3.8, 0.8], [9.2, 6.2, 0.8]], IT, g); a.ell(6, 3.4, 3.8, 4.4, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.8, 6.8, 9.4, IT, g); a.box(3, 9.4, 9, 11.6, IT, a.mat('wood', '#5a2c14')); }, (d) => { d.px(4, 2, '#f6c098'); d.px(4, 3, '#f6c098'); }),
     gift: () => SP(12, 12, (a) => { a.box(2, 6, 10, 10.9, IT, a.mat('giftR', '#e8504a')); a.box(1, 3.6, 11, 6, IT, a.mat('giftR2', '#f26a5c')); a.ell(4.1, 2.3, 1.9, 1.3, IT, a.mat('ribbon', '#ffd23a')); a.ell(7.9, 2.3, 1.9, 1.3, IT, a.mat('ribbon', '#ffd23a')); }, (d) => { for (let y = 4; y <= 10; y++) { d.px(5, y, '#ffd23a'); d.px(6, y, '#f2b92a'); } d.px(5, 3, '#e0a41c'); d.px(6, 3, '#c98a14'); d.px(3, 2, '#fff2a8'); d.px(7, 2, '#fff2a8'); }),
     bulb: () => SP(12, 12, (a) => { a.box(4.2, 8.2, 7.8, 11.4, IT, a.mat('base', '#9aa3b0')); a.ell(6, 5, 4.2, 4.4, IT, a.mat('glassY', '#ffe680')); }, (d) => { d.px(4, 3, '#ffffff'); d.px(4, 4, '#ffffff'); d.px(5, 9, '#5d6470'); d.px(6, 10, '#5d6470'); }),
-    moon: () => SP(12, 12, (a) => { a.ell(6, 6, 5, 5, IT, a.mat('moon', '#ffe58a'), { clip: (x, y) => Math.hypot(x - 8.6, y - 4.2) > 4.2 }); }),
+    moon: () => SP(12, 12, (a) => { a.ell(6, 6, 5, 5, IT, a.mat('moon', '#ffe58a'), { clip: (x, y) => Math.hypot(x - 8.6, y - 4.2) > 4.2 }); }, (d) => { d.px(3, 3, '#ffffff'); d.px(2, 5, '#fff8cc'); d.px(4, 9, '#d89c28'); d.px(6, 9, '#d89c28'); d.px(9, 2, '#fff4a8'); }),
     shower: () => SP(12, 12, (a) => { a.tube([[1.6, 11, 0.9], [1.6, 3, 0.9], [4.4, 1.4, 0.9], [7.4, 2.6, 0.9]], IT, a.mat('pipe', '#b9c2cc')); a.ell(8, 4.6, 3.6, 2.2, IT, a.mat('pipe', '#b9c2cc'), { clip: (x, y) => y >= 3.6 }); }, (d) => { [[6, 8], [8, 9], [10, 8], [7, 11], [9, 11]].forEach(([x, y]) => d.px(x, y, '#59c1ff')); }),
-    soap: () => SP(12, 12, (a) => { a.ellU([[6, 7.6, 5, 3.2], [6, 6.8, 4.4, 3]], IT, a.mat('soap', '#f59ac0')); a.ell(3, 2.6, 1.6, 1.6, IT, a.mat('bub', '#d8f2ff')); a.ell(8.6, 1.8, 1.2, 1.2, IT, a.mat('bub', '#d8f2ff')); }),
-    can: () => SP(12, 12, (a) => { a.ell(5, 7.4, 4.2, 3.6, IT, a.mat('canG', '#5fb0e8')); a.tube([[8.4, 6.4, 0.9], [11.2, 3.6, 0.8]], IT, a.mat('canG', '#5fb0e8')); a.tube([[2.4, 4.6, 0.8], [4.6, 1.8, 0.8], [7, 4, 0.8]], IT, a.mat('canG', '#5fb0e8')); }, (d) => { d.px(11, 5, '#59c1ff'); d.px(11, 7, '#59c1ff'); d.px(10, 8, '#59c1ff'); }),
-    heart: () => SP(12, 12, (a) => { a.ellU([[3.8, 4.6, 3, 3.1], [8.2, 4.6, 3, 3.1]], IT, a.mat('heart', '#ef4d6a')); a.poly([[1, 5.6], [11, 5.6], [6, 11.4]], IT, a.mat('heart', '#ef4d6a')); }, (d) => { d.px(3, 3, '#ffd0da'); d.px(3, 4, '#ffb0c0'); }),
-    star: () => SP(12, 12, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; pts.push([6 + Math.cos(an) * r, 6.4 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }),
+    soap: () => SP(12, 12, (a) => { a.ellU([[6, 7.6, 4.6, 3.4], [6, 6.8, 4.2, 3]], IT, a.mat('soapSp', '#3ec8a0', 3)); a.ell(3, 2.4, 1.6, 1.6, IT, a.mat('bub', '#d8f2ff')); a.ell(8.6, 1.8, 1.3, 1.3, IT, a.mat('bub', '#d8f2ff')); }, (d) => { d.px(4, 5, '#8affde'); d.px(5, 5, '#8affde'); d.px(7, 8, '#1d8f78'); d.px(3, 2, '#ffffff'); d.px(8, 1, '#ffffff'); }),
+    can: () => SP(12, 12, (a) => { a.rbox(2.2, 5.2, 7.8, 10.8, 1.4, IT, a.mat('canG', '#4ba4e0')); a.tube([[7.4, 8, 0.85], [10.8, 3.8, 0.75]], IT, a.mat('canS', '#3a86c2')); a.tube([[2.4, 5.4, 0.7], [1.2, 3.6, 0.7], [4.2, 2.2, 0.7], [6.4, 4.8, 0.7]], IT, a.mat('canS', '#3a86c2')); }, (d) => { d.px(4, 7, '#a8e2ff'); d.px(11, 5, '#59c1ff'); d.px(11, 7, '#59c1ff'); d.px(10, 8, '#8ad8ff'); }),
+    heart: () => SP(12, 12, (a) => { a.ellU([[3.8, 4.4, 3.0, 3.0], [8.2, 4.4, 3.0, 3.0], [6, 7.6, 3.4, 3.6]], IT, a.mat('heart', '#ef4d6a')); }, (d) => { d.px(3, 3, '#ffd8e2'); d.px(4, 3, '#ffd8e2'); d.px(3, 4, '#ffb0c4'); d.px(6, 10, '#c22446'); d.px(5, 10, '#c22446'); }),
+    star: () => SP(12, 12, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 5.6; pts.push([6 + Math.cos(an) * r, 6.4 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }, (d) => { d.px(6, 2, '#fff8c8'); d.px(5, 4, '#fff8c8'); d.px(6, 5, '#fff8c8'); d.px(4, 5, '#fff8c8'); d.px(7, 8, '#d88814'); d.px(8, 9, '#d88814'); }),
     lock: () => SP(12, 12, (a) => { a.tube([[3.6, 6, 0.9], [3.6, 3, 0.9], [6, 1.2, 0.9], [8.4, 3, 0.9], [8.4, 6, 0.9]], IT, a.mat('lockS', '#a7adb8')); a.box(2, 5.4, 10, 11.6, IT, a.mat('lockG', '#f2bf33')); }, (d) => { d.px(6, 8, '#6b4a12'); d.px(6, 9, '#6b4a12'); }),
-    scale: () => SP(12, 12, (a) => { a.box(0.8, 3, 11.2, 11.4, IT, a.mat('scaleW', '#e8eef4')); a.ell(6, 6.4, 3, 2.2, IT, a.mat('dial', '#ffffff'), { clip: (x, y) => y <= 6.8 }); }, (d) => { d.px(6, 5, '#e8504a'); d.px(7, 4, '#e8504a'); }),
+    scale: () => SP(12, 12, (a) => { a.rbox(1, 2.2, 11, 11.2, 1.4, IT, a.mat('scaleW', '#dfe8f2')); a.ell(6, 5.6, 3.2, 2.2, IT, a.mat('dial', '#ffffff'), { clip: (x, y) => y <= 6.2 }); }, (d) => { d.px(5, 5, '#2c3440'); d.px(6, 4, '#e8504a'); d.px(7, 3, '#e8504a'); d.hline(2, 4, 9, '#98a8bc'); d.hline(7, 9, 9, '#98a8bc'); }),
     home: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [11.6, 6], [0.4, 6]], IT, a.mat('roof', '#e8504a')); a.box(2, 5.6, 10, 11.6, IT, a.mat('wall', '#f4e3c8')); a.box(5, 7.6, 7.6, 11.6, IT, a.mat('door', '#8a5a2a')); }),
     tree: () => SP(12, 12, (a) => { a.box(5, 6, 7, 11.6, IT, a.mat('trunk', '#8a5a2a', 2)); a.ellU([[6, 3.8, 5.4, 3], [3, 5.6, 2.6, 2], [9, 5.6, 2.6, 2]], IT, a.mat('leaf', '#5fb043')); }, (d) => { d.px(4, 6, '#ffe14d'); d.px(5, 7, '#ffe14d'); }),
     balloon: () => SP(12, 12, (a) => { a.ell(6, 4.8, 4.6, 4.6, IT, a.mat('balR', '#ef4d4d')); a.poly([[5, 9], [7, 9], [6, 10.4]], IT, a.mat('balR', '#ef4d4d')); }, (d) => { d.px(6, 11, '#5d6470'); d.px(5, 11, '#5d6470'); d.px(3, 3, '#ffd0d0'); d.px(4, 2, '#ffd0d0'); }),
     tsypa: () => SP(12, 12, (a) => {
-      const fur = a.mat('tsFur', '#8e8891', 1), face = a.mat('tsFace', '#b8a89c');
-      a.ell(4.6, 7.6, 3.6, 2.7, IT, fur);
-      a.ell(7.2, 4.4, 3.0, 2.8, IT, fur);
+      const fur = a.mat('tsFur', '#aea6b2', 1), face = a.mat('tsFace', '#e4cfc0'), wing = a.mat('tsWing', '#fff296');
+      a.ell(4.6, 7.6, 3.6, 2.8, IT, fur);
+      a.ell(7.2, 4.4, 3.1, 2.8, IT, fur);
       a.ell(9.6, 4.8, 2.0, 1.6, IT, face);
-      a.ell(2.8, 10.2, 1.8, 1.1, IT, face);
+      a.ell(3.6, 7.4, 2.2, 1.4, IT, wing);
     }, (d) => {
       d.px(8, 3, '#161218'); d.px(9, 3, '#ffffff');
-      d.px(11, 4, '#9c8c80'); d.px(9, 5, '#3b2433'); d.px(10, 5, '#3b2433');
-      d.px(6, 2, '#b4aeb6'); d.px(4, 6, '#b4aeb6'); d.px(3, 8, '#5f5a60');
+      d.px(11, 4, '#f0a068'); d.px(9, 5, '#3b2433'); d.px(10, 5, '#3b2433');
+      d.px(6, 2, '#dad4de'); d.px(3, 7, '#ffffff');
     }),
     drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 11, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 10; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
     barbell: () => SP(12, 12, (a) => { a.tube([[0.5, 6, 0.6], [11.5, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.2, 2, 3.6, 10, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.4, 2, 10.8, 10, 1, IT, a.mat('plate', '#3b3742')); }, null),
@@ -225,7 +239,7 @@ const ART = (() => {
         d.px(Math.round(x), Math.round(y), c);
       }
     }),
-    note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#5d6470')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#5d6470')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#5d6470')); }),
+    note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#6a5ad4')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#6a5ad4')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#6a5ad4')); }, (d) => { d.px(3, 8, '#c8c4ff'); d.px(5, 2, '#c8c4ff'); d.px(8, 2, '#c8c4ff'); }),
   };
   function icon(id) { return get('i_' + id, ICON_ART[id] || ICON_ART.star); }
   const urlCache = {};

@@ -55,8 +55,9 @@ const FART = (() => {
   }
   function pusya(o = {}) {
     const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? (fr & 1) : 0), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
-    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + (o.lid || 0) + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
+    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? (fr & 1) : (p === 'sulky' || p === 'sad' ? -1 : 0)), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
+    const lid = o.lid !== undefined ? o.lid : (p === 'sulky' || p === 'sad' ? 0.35 : 0);
+    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
     const lx = 3.5 * fz, tx = 4 * fz;
     return get(key, 42, 44, 21, 43, (a) => {
       const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
@@ -90,8 +91,8 @@ const FART = (() => {
       a.ell(21, 14.5 + b, 13.2 + 1.2 * fz, 10.6 + 0.3 * fz, K.HEAD, fur, { sp: { n: 24, a: 0.85, seed: 5 } });
     }, (d) => {
       const y = 14.5 + b, FM = bit(K.HEAD);
-      const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' || p === 'arch' ? 'happy' : (p === 'wash' || p === 'groom') ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
-      catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid: o.lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid: o.lid });
+      const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' || p === 'arch' ? 'happy' : (p === 'wash' || p === 'groom' || p === 'sleep' || p === 'drowsy') ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
+      catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid });
       // pink nose + tiny mouth
       const ny = Math.round(y + 4.5 - (p === 'sniff' && f ? 1 : 0)); d.pxk(20, ny, '#f095a8', FM); d.pxk(21, ny, '#f7b3c0', FM); d.pxk(22, ny, '#f095a8', FM); d.pxk(21, ny + 1, '#c96b80', FM);
       const m = o.mouth || (p === 'talk' && f ? 'open' : p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' ? 'smile' : '');
@@ -106,20 +107,24 @@ const FART = (() => {
   // ================= Крот Монти: round orange mole, white muzzle + belly, glossy black nose, buck teeth, whiskers =================
   function monty(o = {}) {
     const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-    const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0), b = p === 'drowsy' ? (1.1 + f * 0.45) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
+    const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0);
+    const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + f * 0.45) : p === 'walk' ? (f ? -0.9 : 0.4) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
     const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
     const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
+    const lFY = p === 'walk' && f ? -2 : 0, rFY = p === 'walk' && !f ? -2 : 0;
     return get(key, 50, 40, 25, 39, (a) => {
       const or = a.mat('montyFur', '#e08d2c', 4), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
-      a.ell(16 - fx2, 35.5, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5, 6.8, 3.6, K.FOOT, or);
-      a.ell(16 - fx2, 37.2, 5.2, 1.6, K.FOOT, so, { edge: 0 }); a.ell(34 + fx2, 37.2, 5.2, 1.6, K.FOOT, so, { edge: 0 });
+      a.ell(16 - fx2, 35.5 + lFY, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5 + rFY, 6.8, 3.6, K.FOOT, or);
+      a.ell(16 - fx2, 37.2 + lFY, 5.2, 1.6, K.FOOT, so, { edge: 0 }); a.ell(34 + fx2, 37.2 + rFY, 5.2, 1.6, K.FOOT, so, { edge: 0 });
       a.ell(25, 21 + b + 0.8 * fz, 16 + 6 * fz, 15.3 + 1.2 * fz, K.BODY, or);
       a.ell(25, 26.6 + b + 0.6 * fz, 13.6 + 4.5 * fz, 9.6 + 1.6 * fz, K.BELLY, wh, { flat: 0.82 }); // Round 8: a big round tummy
       // stubby arms with black claw tips; 'up' poses for the bongo duel; 'eat' holds cake; 'clap'/'dig'/'brushPaws'/'bellyPat'
-      const arm = o.arm || (p === 'talk' && f ? 'wave' : ''), aL = arm === 'L' || arm === 'both' || (arm === 'dig' && !f) || (p === 'brushPaws' && !f) ? -6 : p === 'peekPop' ? -3 : 0, aR = arm === 'R' || arm === 'both' || arm === 'wave' || (arm === 'dig' && f) || (p === 'brushPaws' && f) ? -6 : p === 'peekPop' ? -3 : 0;
-      if (p === 'eat' || arm === 'clap' || p === 'bellyPat') {
-        const cx = arm === 'clap' ? (f ? 15 : 19) : p === 'bellyPat' ? (f ? 16 : 19) : 17, cxR = 50 - cx;
-        const py = p === 'bellyPat' ? (f ? 26 : 24) : 23;
+      const arm = o.arm || (p === 'talk' && f ? 'wave' : '');
+      const aL = arm === 'L' || arm === 'both' || (arm === 'dig' && !f) || (p === 'brushPaws' && !f) ? -6 : p === 'happy' ? -5 : p === 'walk' ? (f ? -4 : 1) : p === 'peekPop' ? -3 : 0;
+      const aR = arm === 'R' || arm === 'both' || arm === 'wave' || (arm === 'dig' && f) || (p === 'brushPaws' && f) ? -6 : p === 'happy' ? -5 : p === 'walk' ? (f ? 1 : -4) : p === 'peekPop' ? -3 : 0;
+      if (p === 'eat' || arm === 'clap' || p === 'bellyPat' || p === 'sleep' || p === 'drowsy' || p === 'sulky' || p === 'sad') {
+        const cx = arm === 'clap' ? (f ? 15 : 19) : p === 'bellyPat' ? (f ? 16 : 19) : (p === 'sulky' || p === 'sad') ? 18.5 : (p === 'sleep' || p === 'drowsy') ? 16 : 17, cxR = 50 - cx;
+        const py = p === 'bellyPat' ? (f ? 26 : 24) : (p === 'sleep' || p === 'drowsy') ? 25.5 : (p === 'sulky' || p === 'sad') ? 24 : 23;
         a.ell(cx, py + b, 4.4, 3.5, K.ARM, or); a.ell(cx + 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
         a.ell(cxR, py + b, 4.4, 3.5, K.ARM, or); a.ell(cxR - 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
       } else {
@@ -135,20 +140,21 @@ const FART = (() => {
       else if (eyes === 'happy') { arc(d, 17.5, 9.6 + y, 3, 1, LN, FM); arc(d, 32.5, 9.6 + y, 3, 1, LN, FM); }
       else if (eyes === 'peek') { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); d.pxk(32, Math.round(9 + y), '#141216', FM); d.pxk(33, Math.round(9 + y), '#141216', FM); d.pxk(32, Math.round(10 + y), '#141216', FM); d.pxk(33, Math.round(10 + y), '#ffffff', FM); }
       else { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); arc(d, 32.5, 9.6 + y, 3, -1, LN, FM); d.pxk(14, Math.round(10 + y), LN, FM); d.pxk(35, Math.round(10 + y), LN, FM); }
-      if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
+      if (p === 'sulky' || p === 'sad') { line(d, 15, 7 + y, 19, 8.5 + y, LN, FM); line(d, 35, 7 + y, 31, 8.5 + y, LN, FM); }
+      else if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
       // nose shine
       d.px(23, Math.round(11 + y), '#ffffff'); d.px(24, Math.round(11 + y), '#9a98a4'); d.px(23, Math.round(12 + y), '#6a6874');
       // buck teeth: hidden mid-mumble
       const ty = Math.round(19 + y);
       if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); for (let yy = ty; yy <= ty + 1; yy++) d.px(x, yy, '#ffffff'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); d.px(24, ty, '#cfc8bc'); d.px(25, ty + 1, '#e8e2d8'); }
       else { for (let x = 23; x <= 26; x++) d.px(x, ty, '#5a2a1a'); d.px(24, ty + 1, '#5a2a1a'); d.px(25, ty + 1, '#5a2a1a'); }
-      // whiskers (long, drooping black threads); twitch when he mumbles or idles
-      const w = (p === 'talk' || (p === 'idle' && f)) ? (f ? 1 : -1) : 0, W = '#141216';
-      line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - w, W);
-      line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - w, W);
+      // whiskers (long, drooping black threads); twitch when he mumbles or idles; perk on happy, droop on sulky
+      const w = (p === 'talk' || (p === 'idle' && f)) ? (f ? 1 : -1) : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
+      line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - (w >> 1), W);
+      line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - (w >> 1), W);
       if (o.blush || p === 'happy' || p === 'eat' || p === 'bellyPat') { d.pxk(12, Math.round(15 + y), '#f0a0a0', FM); d.pxk(13, Math.round(15 + y), '#f0a0a0', FM); d.pxk(36, Math.round(15 + y), '#f0a0a0', FM); d.pxk(37, Math.round(15 + y), '#f0a0a0', FM); }
       // foot claws: three dark dots on each toe line
-      const cs = Math.round(fx2), FT = bit(K.FOOT); for (const fx of [11, 14, 17]) d.pxk(fx - cs, 37, '#3a2210', FT); for (const fx of [33, 36, 39]) d.pxk(fx + cs, 37, '#3a2210', FT); // only on the toes, never on the tummy
+      const cs = Math.round(fx2), FT = bit(K.FOOT); for (const fx of [11, 14, 17]) d.pxk(fx - cs, 37 + lFY, '#3a2210', FT); for (const fx of [33, 36, 39]) d.pxk(fx + cs, 37 + rFY, '#3a2210', FT); // only on the toes, never on the tummy
     }, { head: [25, 5], mouth: [25, 20] }, fz ? 4 : 0, 1.2); // Round 8: Монти ×1.2
   }
 
@@ -166,18 +172,27 @@ const FART = (() => {
   const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'N' : y < 14 ? 'p' : 'n'; }; // Round 9 #8: the long nose, shaded top-down
   function mosqPx(o, p, f, fz) {
     const wg = o.wing !== undefined ? o.wing % 4 : (f ? 2 : 0), tr = o.trail || 0, ant = o.ant || 0;
-    const key = 'mosqpx|' + p + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
+    const eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' || p === 'eat' ? 'happy' : p === 'startled' ? 'startled' : 'open');
+    const key = 'mosqpx|' + p + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + eyes + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
     const hit = cache.get(key); if (hit) return hit;
     const g = QM.map((r) => [...r]); QNOSE(g); const at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 24 - x, both = (x, y, c) => { at(x, y, c); at(MX(x), y, c); };
-    // eyes: the 2×2 pupils follow the look + crisp white catchlight; happy = ^ ^; startled = tiny wide-eyed pupils
+    // eyes: closed eyelids on sleep/drowsy, clean happy ^ ^ without X-merge, startled wide, or 2×2 pupils following look
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
     for (const e0 of [8, 13]) {
-      for (let y = 4; y <= 7; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
-      if (p === 'happy') { at(e0, 6, 'k'); at(e0 + 1, 5, 'k'); at(e0 + 2, 5, 'k'); at(e0 + 3, 6, 'k'); }
-      else if (p === 'startled') { at(e0 + 1, 5, 'k'); at(e0 + 2, 4, 'E'); }
-      else {
-        for (let y = 5 + ly; y <= 6 + ly; y++) for (let x = e0 + 1 + lx; x <= e0 + 2 + lx; x++) at(x, y, 'k');
-        at(e0 + 1 + lx, 5 + ly, 'E');
+      if (eyes === 'closed') {
+        for (let x = e0; x < e0 + 4; x++) { at(x, 4, 'H'); at(x, 5, 'H'); at(x, 6, 'k'); at(x, 7, 'h'); }
+      } else if (eyes === 'happy') {
+        for (let y = 4; y <= 5; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
+        at(e0 + 1, 5, 'k'); at(e0 + 2, 5, 'k');
+        at(e0, 6, 'h'); at(e0 + 1, 6, 'H'); at(e0 + 2, 6, 'H'); at(e0 + 3, 6, 'h');
+        for (let x = e0; x < e0 + 4; x++) at(x, 7, 'H');
+      } else {
+        for (let y = 4; y <= 7; y++) for (let x = e0; x < e0 + 4; x++) at(x, y, 'w');
+        if (eyes === 'startled') { at(e0 + 1, 5, 'k'); at(e0 + 2, 4, 'E'); }
+        else {
+          for (let y = 5 + ly; y <= 6 + ly; y++) for (let x = e0 + 1 + lx; x <= e0 + 2 + lx; x++) at(x, y, 'k');
+          at(e0 + 1 + lx, 5 + ly, 'E');
+        }
       }
     }
     if (ant) { at(5, 0, '.'); at(19, 0, '.'); at(5 + (ant === 2 ? 1 : -1), 0, 'k'); at(19 - (ant === 2 ? 1 : -1), 0, 'k'); }
@@ -207,7 +222,8 @@ const FART = (() => {
   function mosq(o = {}) {
     const p = o.pose || 'idle', f = o.f ? 1 : 0;
     if (!(o.k > 1)) return mosqPx(o, p, f, fatQ(o));
-    const fz = fatQ(o), key = 'mosq|' + p + '|' + f + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
+    const fz = fatQ(o), eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' ? 'happy' : 'open');
+    const key = 'mosq|' + p + '|' + f + '|' + eyes + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
     return get(key, 48, 50, 24, 49, (a) => {
       const br = a.mat('mosqFur', '#8f5b30', 1), hd = a.mat('mosqHead', '#9e6a3a', 1), or = a.mat('mosqChest', '#ec7a2a', 1), bk = a.mat('mosqBlack', '#1f1c22'), wg = a.mat('mosqWing', '#efe2c0'), wh = a.mat('mosqEye', '#f7f3ea'), pr = a.mat('mosqNose', '#f2dcaa');
       // wings (flap frames)
@@ -225,7 +241,8 @@ const FART = (() => {
       a.tube(tip, K.NOSE, pr);
     }, (d) => {
       const lx = o.look ? o.look[0] : 0, ly = o.look ? o.look[1] : 0, FM = bit(K.FACE);
-      if (p === 'happy') { arc(d, 20, 13, 2.6, 1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, 1, '#1a1012', FM); }
+      if (eyes === 'happy') { arc(d, 20, 13, 2.6, 1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, 1, '#1a1012', FM); }
+      else if (eyes === 'closed') { arc(d, 20, 13, 2.6, -1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, -1, '#1a1012', FM); }
       else { for (const [x, y] of [[20 + lx, 13 + ly], [28 + lx, 13 + ly]]) { d.pxk(x - 1, y, '#141016', FM); d.pxk(x, y, '#141016', FM); d.pxk(x - 1, y + 1, '#141016', FM); d.pxk(x, y + 1, '#141016', FM); d.pxk(x - 1, y - 1, '#141016', FM); d.pxk(x, y - 1, '#2a2430', FM); } d.pxk(19 + lx, 12 + ly, '#ffffff', FM); }
       // abdomen rings
       const rw = Math.round(3 * fz), vw = Math.round(wx); for (const yy of [31, 34, 37, 40]) for (let x = 20 - rw; x <= 29 + rw; x++) d.pxk(x, yy + ((x === 20 - rw || x === 29 + rw) ? -1 : 0), '#5e3818', 1 << K.BODY);
@@ -257,7 +274,10 @@ const FART = (() => {
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
     for (const e0 of [2, 8]) {
       for (let y = 2; y <= 4; y++) for (let x = e0; x < e0 + 3; x++) at(x, y, 'w');
-      if (p === 'happy' || p === 'eat' || o.eyes === 'happy') { at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 2, 3, 'k'); }
+      if (p === 'happy' || p === 'eat' || o.eyes === 'happy') {
+        at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 1, 3, 'w'); at(e0 + 2, 3, 'k');
+        for (let x = e0; x < e0 + 3; x++) { at(x, 4, 'H'); at(x, 5, 'H'); }
+      }
       else if (o.eyes === 'closed') { for (let x = e0; x < e0 + 3; x++) at(x, 3, 'k'); }
       else if (o.eyes === 'half') { for (let x = e0; x < e0 + 3; x++) at(x, 2, 'k'); at(e0 + 1 + lx, 3, 'k'); }
       else { at(e0 + 1 + lx, 3 + ly, 'k'); at(e0 + (lx > 0 ? 1 : 2), 2, 'E'); }

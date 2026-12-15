@@ -167,6 +167,17 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .wgrid .card .btn{min-height:11u;padding:0.7u 1.2u;font-size:5.8u}
 .card img.ic{width:28u;height:28u}
 .card .nm{font-size:6.5u;font-weight:700;line-height:1.15;min-height:11.5u;display:flex;align-items:center;text-shadow:0 1px 0 #fff}
+.card .nm.rar{background:#2c2131;padding:0.85u 1.6u;border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.85);width:100%;justify-content:center;box-sizing:border-box;min-height:8.2u}
+.wgrid .card .nm.rar{min-height:6.6u;padding:0.65u 1.2u;font-size:5.6u}
+.rar-common{color:#faf7f2!important;border-color:#847b8c!important}
+.rar-set{color:#69ef74!important;border-color:#2f9e44!important}
+.rar-blue{color:#6bc2ff!important;border-color:#2d79c7!important}
+.rar-yellow{color:#ffe24a!important;border-color:#c99714!important}
+.rar-orange{color:#ff9938!important;border-color:#d96414!important}
+.card.rc-set{border-top:2px solid #3fb856}
+.card.rc-blue{border-top:2px solid #3c92df}
+.card.rc-yellow{border-top:2px solid #d4a620}
+.card.rc-orange{border-top:2px solid #e67622}
 .card .stp{font-size:5.4u;line-height:1.1;color:var(--ink2);margin-top:-0.5u}
 .card .cnt{position:absolute;top:1.5u;right:1.5u;font-size:5.8u;background:var(--cream2);color:var(--ink);border:1px solid var(--bdrS);padding:0.4u 1.6u;border-radius:2px;line-height:1.1}
 .card .lock{position:absolute;inset:0;background:rgba(255,247,234,.78);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8u;font-size:6u;gap:1u}
@@ -653,6 +664,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .card .perk{font-size:4.9u;line-height:1.12;font-weight:700;color:#4f6820;background:#eef6dd;border:1px solid #bfd88e;border-radius:2px;padding:0.5u 1.4u;max-width:100%;word-break:break-word}
 .card .perk.on{background:#dff4d0;border-color:#7ebe5a;color:#285e1a}
 .card .perk.off{background:var(--cream2);border-color:var(--cream3);color:var(--ink2)}
+.card .perk.dirty-off{text-decoration:line-through;background:#f0e2d6;border-color:#c6a48a;color:#8c5a40;opacity:0.9}
 .card .stag{font-size:4.7u;line-height:1.1;color:#6c5268;background:#f4ebf4;border:1px solid #d4bed4;border-radius:2px;padding:0.4u 1.4u;max-width:100%;word-break:break-word}
 .card .stag.on{background:#fff2bc;border-color:var(--yelB);color:#6e480a;font-weight:700}
 .sbar{display:flex;align-items:center;justify-content:space-between;gap:2u;margin:0 0 2u;padding:1.6u 2.5u;background:#fff4cf;border:1px solid #d8b24c;border-radius:3px;font-size:5.8u;line-height:1.2;color:var(--ink)}
@@ -663,6 +675,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .set-card.just-applied{animation:popCelebrate .24s cubic-bezier(.22,1.35,.36,1)}
 .set-head{display:flex;align-items:center;justify-content:space-between;gap:2u}
 .set-head b{font-size:7.4u;line-height:1.15;text-shadow:0 1px 0 #fff}
+.set-head b.rar{background:#2c2131;padding:0.7u 2u;border:1px solid #2f9e44;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.85)}
 .set-cnt{font-size:5.4u;color:var(--ink2);background:var(--cream2);border:1px solid var(--cream3);border-radius:2px;padding:0.4u 1.6u;white-space:nowrap}
 .set-cnt.on{background:var(--grn);border-color:var(--grnB);color:#fff;font-weight:700}
 .set-pieces{display:flex;flex-wrap:wrap;gap:1.2u}
@@ -670,6 +683,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .set-piece img{width:9u;height:9u;flex:none}
 .set-piece b{font-size:5.2u;opacity:.85}
 .set-piece.worn{background:#dff4d0;border-color:var(--grnB);color:#235818;font-weight:700}
+.set-piece.dirty{background:#f5e6d8;border-color:#b58862;color:#7a4e2c;font-weight:700}
 .set-piece.own{background:#fff8dc;border-color:#d8b85c}
 .set-piece.miss{opacity:.72;background:#f4ece2}
 .set-tiers{display:flex;flex-direction:column;gap:0.6u;font-size:5.8u;color:var(--ink2)}
@@ -687,3 +701,5 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .bkv{background:var(--cream);padding:1.6u 2.2u;font-size:6.1u;grid-template-columns:minmax(0,1fr) auto;gap:0.9u 2.5u}
 .bkv b{white-space:nowrap;color:#365c1e}
 .bonus-empty{font-size:6u;color:var(--ink2);margin:0}
+.bdirty-warn{font-size:5.6u;font-weight:700;color:#7a3e1a;background:#fbe4cf;border:1px solid #d49662;border-radius:2px;padding:0.8u 1.8u}
+.outfit-tags span.rar{background:#2c2131;padding:0.45u 1.3u;border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.8)}

@@ -30,24 +30,24 @@ const DATA = (() => {
     // hat (Шапки)
     headband: { slot: 'hat', name: 'Повязка', price: 35, lvl: 1, perk: { gameEnergy: 0.02 } },
     cap: { slot: 'hat', name: 'Кепка', price: 40, lvl: 1, perk: { heistCalm: 0.02 } },
-    bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby', perk: { sleepRec: 0.03 } },
+    bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby', rarity: 'common', perk: { sleepRec: 0.03 } },
     panama: { slot: 'hat', name: 'Панамка', price: 60, lvl: 1, age: 'kid', gift: 'kid', perk: { moodSlow: 0.02 } },
-    ushanka: { slot: 'hat', name: 'Ушанка', price: 120, lvl: 3, perk: { sleepRec: 0.04, moodSlow: 0.01 } },
-    propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 140, lvl: 4, perk: { gameEase: 0.02 } },
-    party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 150, lvl: 1, perk: { friendBoost: 0.04 } },
+    ushanka: { slot: 'hat', name: 'Ушанка', price: 120, lvl: 3, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.01 } },
+    propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 140, lvl: 4, rarity: 'blue', perk: { gameEase: 0.02 } },
+    party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 150, lvl: 1, rarity: 'blue', perk: { friendBoost: 0.04 } },
     headphones: { slot: 'hat', name: 'Наушники', price: 150, lvl: 1, age: 'teen', gift: 'teen', perk: { gameEase: 0.02 } },
     beret: { slot: 'hat', name: 'Берет художника', price: 220, lvl: 2, perk: { xpBoost: 0.03 } },
-    fedora: { slot: 'hat', name: 'Шляпа-федора', price: 260, lvl: 1, age: 'adult', gift: 'adult', perk: { heistCalm: 0.04 } },
-    cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 280, lvl: 5, age: 'teen', perk: { gameCoins: 0.03 } },
+    fedora: { slot: 'hat', name: 'Шляпа-федора', price: 260, lvl: 1, age: 'adult', gift: 'adult', rarity: 'blue', perk: { heistCalm: 0.04 } },
+    cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 280, lvl: 5, age: 'teen', rarity: 'blue', perk: { gameCoins: 0.03 } },
     tophat: { slot: 'hat', name: 'Цилиндр', price: 400, lvl: 7, age: 'adult', perk: { friendBoost: 0.04, clothDirt: 0.02 } },
-    sombrero: { slot: 'hat', name: 'Сомбреро', price: 420, lvl: 3, perk: { moodSlow: 0.03, friendBoost: 0.03 } },
-    viking: { slot: 'hat', name: 'Шлем викинга', price: 950, lvl: 6, age: 'teen', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
+    sombrero: { slot: 'hat', name: 'Сомбреро', price: 420, lvl: 3, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+    viking: { slot: 'hat', name: 'Шлем викинга', price: 950, lvl: 6, age: 'teen', rarity: 'yellow', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
     crown: { slot: 'hat', name: 'Корона', price: 1500, lvl: 10, age: 'adult', perk: { gameCoins: 0.05, xpBoost: 0.04 } },
-    halo: { slot: 'hat', name: 'Святой нимб', price: 2200, lvl: 9, age: 'adult', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
-    bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3000, lvl: 1, perk: { xpBoost: 0.06, friendBoost: 0.06 } },
+    halo: { slot: 'hat', name: 'Святой нимб', price: 2200, lvl: 9, age: 'adult', rarity: 'orange', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
+    bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3000, lvl: 1, rarity: 'orange', perk: { xpBoost: 0.06, friendBoost: 0.06 } },
 
     // glasses (Очки)
-    round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2, perk: { xpBoost: 0.03 } },
+    round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2, rarity: 'common', perk: { xpBoost: 0.03 } },
     sun: { slot: 'glasses', name: 'Тёмные очки', price: 90, lvl: 3, age: 'teen', perk: { heistCalm: 0.03 } },
     aviator: { slot: 'glasses', name: 'Очки авиатора', price: 280, lvl: 3, age: 'teen', perk: { gameEase: 0.02, heistCalm: 0.02 } },
     pixel: { slot: 'glasses', name: 'Пиксельные очки', price: 320, lvl: 6, perk: { gameCoins: 0.04 } },
@@ -55,14 +55,14 @@ const DATA = (() => {
     cyber_visor: { slot: 'glasses', name: 'Кибер-визор', price: 750, lvl: 5, age: 'teen', perk: { consoleEase: 0.03, gameEase: 0.02 } },
 
     // top (Верх)
-    tank: { slot: 'top', name: 'Майка-алкоголичка', price: 30, lvl: 1, age: 'adult', perk: { gameEnergy: 0.02 } },
-    tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1, perk: { gameCoins: 0.02 } },
+    tank: { slot: 'top', name: 'Майка-алкоголичка', price: 30, lvl: 1, age: 'adult', rarity: 'common', perk: { gameEnergy: 0.02 } },
+    tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1, rarity: 'common', perk: { gameCoins: 0.02 } },
     sailor: { slot: 'top', name: 'Тельняшка', price: 90, lvl: 2, perk: { clothDirt: 0.03 } },
     hawaii: { slot: 'top', name: 'Гавайская рубашка', price: 110, lvl: 4, perk: { friendBoost: 0.04 } },
     hoodie: { slot: 'top', name: 'Худи', price: 130, lvl: 3, perk: { sleepRec: 0.04 } },
     leather: { slot: 'top', name: 'Кожанка', price: 450, lvl: 1, age: 'young', gift: 'young', perk: { heistCalm: 0.04, clothDirt: 0.03 } },
     foncor_hoodie: { slot: 'top', name: 'Худи Фонкор', price: 650, lvl: 4, perk: { gameEnergy: 0.04, xpBoost: 0.03 } },
-    kimono: { slot: 'top', name: 'Кимоно самурая', price: 800, lvl: 5, age: 'teen', perk: { gameEase: 0.03, moodSlow: 0.03 } },
+    kimono: { slot: 'top', name: 'Кимоно самурая', price: 800, lvl: 5, age: 'teen', rarity: 'yellow', perk: { gameEase: 0.03, moodSlow: 0.03 } },
     tux: { slot: 'top', name: 'Смокинг', price: 850, lvl: 8, age: 'adult', perk: { clothDirt: 0.04, friendBoost: 0.04 } },
     cyber_jacket: { slot: 'top', name: 'Кибер-куртка', price: 1200, lvl: 7, age: 'teen', perk: { gameEnergy: 0.05, gameCoins: 0.04 } },
     royal_robe: { slot: 'top', name: 'Мантия монарха', price: 2500, lvl: 10, age: 'adult', perk: { gameCoins: 0.06, xpBoost: 0.05 } },
@@ -75,76 +75,76 @@ const DATA = (() => {
 
     // neck (Шея)
     scarf: { slot: 'neck', name: 'Шарф', price: 40, lvl: 1, perk: { moodSlow: 0.02 } },
-    bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
+    bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler', rarity: 'blue', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
     bowtie: { slot: 'neck', name: 'Бабочка', price: 60, lvl: 3, perk: { friendBoost: 0.03 } },
-    tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school', perk: { xpBoost: 0.03 } },
+    tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school', rarity: 'common', perk: { xpBoost: 0.03 } },
     medal: { slot: 'neck', name: 'Золотая медаль', price: 550, lvl: 4, perk: { xpBoost: 0.04, gameCoins: 0.03 } },
-    chain: { slot: 'neck', name: 'Золотая цепь', price: 600, lvl: 6, age: 'adult', perk: { gameCoins: 0.04 } },
-    diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1700, lvl: 8, age: 'adult', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
-    cape: { slot: 'neck', name: 'Плащ Легенды', price: 1800, lvl: 1, age: 'legend', gift: 'legend', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
+    chain: { slot: 'neck', name: 'Золотая цепь', price: 600, lvl: 6, age: 'adult', rarity: 'yellow', perk: { gameCoins: 0.04 } },
+    diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1700, lvl: 8, age: 'adult', rarity: 'orange', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
+    cape: { slot: 'neck', name: 'Плащ Легенды', price: 1800, lvl: 1, age: 'legend', gift: 'legend', rarity: 'orange', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
 
     // feet (Обувь)
     slippers: { slot: 'feet', name: 'Тапки', price: 35, lvl: 1, perk: { sleepRec: 0.03 } },
     sneakers: { slot: 'feet', name: 'Кроссовки', price: 120, lvl: 4, perk: { gameEnergy: 0.03 } },
-    keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
+    keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown', rarity: 'blue', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
     cyber_boots: { slot: 'feet', name: 'Неоновые кроссы', price: 750, lvl: 5, age: 'teen', perk: { gameEnergy: 0.04, gameEase: 0.02 } },
     golden_boots: { slot: 'feet', name: 'Золотые ботинки', price: 1400, lvl: 8, age: 'adult', perk: { gameCoins: 0.05, clothDirt: 0.03 } },
   };
   // decor: kind 'wall' | 'floor' | 'item'; for items: key in home.items and value
   const DECOR = {
     // kitchen:
-    candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1, perk: { friendBoost: 0.03 } },
-    magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1, perk: { xpBoost: 0.02 } },
-    kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1, perk: { cookBoost: 0.04 } },
-    lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2, perk: { moodSlow: 0.02 } },
-    micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2, perk: { cookBoost: 0.06 } },
-    wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 165, lvl: 3, perk: { cookBoost: 0.05, sleepRec: 0.02 } },
+    candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1, rarity: 'common', perk: { friendBoost: 0.03 } },
+    magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1, rarity: 'common', perk: { xpBoost: 0.02 } },
+    kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1, rarity: 'common', perk: { cookBoost: 0.04 } },
+    lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.02 } },
+    micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2, rarity: 'blue', perk: { cookBoost: 0.06 } },
+    wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 165, lvl: 3, rarity: 'yellow', perk: { cookBoost: 0.05, sleepRec: 0.02 } },
 
     // zal:
-    guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2, perk: { moodSlow: 0.03, friendBoost: 0.03 } },
-    dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3, perk: { sleepRec: 0.08 } },
-    commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2, perk: { xpBoost: 0.02 } },
-    commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2, perk: { sleepRec: 0.03 } },
-    commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2, perk: { sleepRec: 0.04, moodSlow: 0.02 } },
-    commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2, perk: { gameCoins: 0.02 } },
+    guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+    dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.08 } },
+    commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2, rarity: 'blue', perk: { xpBoost: 0.02 } },
+    commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03 } },
+    commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.02 } },
+    commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
 
     // bath:
-    duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1, perk: { moodSlow: 0.01 } },
-    bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1, perk: { clothDirt: 0.03 } },
-    washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3, perk: { clothDirt: 0.05, moodSlow: 0.02 } },
+    duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1, rarity: 'common', perk: { moodSlow: 0.01 } },
+    bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1, rarity: 'common', perk: { clothDirt: 0.03 } },
+    washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3, rarity: 'yellow', perk: { clothDirt: 0.05, moodSlow: 0.02 } },
 
     // hall:
-    router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1, perk: { gameEase: 0.02 } },
-    figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2, perk: { gameEase: 0.01, xpBoost: 0.02 } },
-    toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2, perk: { friendBoost: 0.04 } },
-    hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2, perk: { heistCalm: 0.04 } },
-    figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3, perk: { gameCoins: 0.02 } },
-    hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3, perk: { xpBoost: 0.03, friendBoost: 0.03 } },
+    router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1, rarity: 'common', perk: { gameEase: 0.02 } },
+    figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2, rarity: 'blue', perk: { gameEase: 0.01, xpBoost: 0.02 } },
+    toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
+    hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.04 } },
+    figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3, rarity: 'blue', perk: { gameCoins: 0.02 } },
+    hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3, rarity: 'yellow', perk: { xpBoost: 0.03, friendBoost: 0.03 } },
 
     // balcony:
-    gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2, perk: { heistCalm: 0.03 } },
-    feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2, perk: { friendBoost: 0.04 } },
-    flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2, perk: { gameCoins: 0.02 } },
-    whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2, perk: { moodSlow: 0.01 } },
-    lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2, perk: { sleepRec: 0.03, moodSlow: 0.01 } },
-    radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3, perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
-    flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3, perk: { clothDirt: 0.03 } },
-    hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 150, lvl: 3, perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
-    telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5, perk: { xpBoost: 0.04, gameEase: 0.02 } },
+    gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.03 } },
+    feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
+    flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
+    whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.01 } },
+    lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03, moodSlow: 0.01 } },
+    radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
+    flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.03 } },
+    hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 150, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
+    telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5, rarity: 'yellow', perk: { xpBoost: 0.04, gameEase: 0.02 } },
 
     // tech:
-    soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1, perk: { consoleEase: 0.05 } },
-    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, perk: { xpBoost: 0.04 } },
-    ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1, perk: { xpBoost: 0.06 } },
+    soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
+    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
+    ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
   };
   // things that were replaced by newer ones in real life: bought step by step (step 1 is what the flat starts with)
   const UPGRADES = {
-    tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 120, lvl: 2, perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 220, lvl: 3, perk: { consoleEase: 0.06 } },
-      { v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4, perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6, perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8, perk: { consoleEase: 0.15 } }] },
+    tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 120, lvl: 2, rarity: 'common', perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 220, lvl: 3, rarity: 'blue', perk: { consoleEase: 0.06 } },
+      { v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4, rarity: 'blue', perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6, rarity: 'yellow', perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8, rarity: 'orange', perk: { consoleEase: 0.15 } }] },
     // Round 6 E: the balcony desk starts empty; phone games need only the phone, the rest a computer (DATA.DEVS)
-    pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2, perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3, perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6, perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
-    vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3, perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6, perk: { clothDirt: 0.22 } }] },
-    linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2, perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5, perk: { gameCoins: 0.12 } }] },
+    pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2, rarity: 'common', perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6, rarity: 'yellow', perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
+    vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6, rarity: 'yellow', perk: { clothDirt: 0.22 } }] },
+    linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2, rarity: 'common', perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5, rarity: 'yellow', perk: { gameCoins: 0.12 } }] },
   };
   const BONUS_CAPS = {
     gameCoins: 0.40,
@@ -195,6 +195,28 @@ const DATA = (() => {
   ];
   const ITEM_SET = {};
   for (const st of SETS) for (const cid of st.items) ITEM_SET[cid] = st;
+  const RARITY_META = {
+    common: { id: 'common', name: 'Обычный', color: '#faf7f2', border: '#847b8c' },
+    set: { id: 'set', name: 'Сет', color: '#69ef74', border: '#2f9e44' },
+    blue: { id: 'blue', name: 'Редкий', color: '#6bc2ff', border: '#2d79c7' },
+    yellow: { id: 'yellow', name: 'Эпический', color: '#ffe24a', border: '#c99714' },
+    orange: { id: 'orange', name: 'Легендарный', color: '#ff9938', border: '#d96414' },
+  };
+  function itemRarity(kind, idOrObj) {
+    if (kind === 'cloth') {
+      const id = typeof idOrObj === 'string' ? idOrObj : null;
+      if (id && ITEM_SET[id]) return 'set';
+      const o = id ? CLOTHES[id] : idOrObj;
+      return (o && o.rarity) || 'common';
+    }
+    if (kind === 'decor') {
+      const o = typeof idOrObj === 'string' ? DECOR[idOrObj] : idOrObj;
+      return (o && o.rarity) || 'common';
+    }
+    if (kind === 'up') return (idOrObj && idOrObj.rarity) || 'common';
+    if (kind === 'phone') return (PHONE && PHONE.rarity) || 'common';
+    return 'common';
+  }
   const ROOMS = [
     { id: 'balcony', name: 'Балкон' }, { id: 'kitchen', name: 'Кухня' }, { id: 'hall', name: 'Прихожая' }, { id: 'zal', name: 'Зал' }, { id: 'bath', name: 'Ванная' },
   ];
@@ -202,7 +224,7 @@ const DATA = (() => {
   const DEVS = ['phone', 'old', 'laptop', 'tower'], DEV_NAME = { phone: 'Телефон', old: 'Старый компьютер', laptop: 'Ноутбук', tower: 'Мощный компьютер', switch2: 'Nintendo Switch 2', ps5: 'PS5 Pro' };
   const BOUGHT9 = ['kettle', 'micro', 'candles', 'guitar', 'router', 'hornets', 'toys', 'figsN', 'figsSP', 'washer']; // Round 9 #2: free before v6
   const CONSOLES = ['switch2', 'ps5']; // Round 7 #6: console games run on the zal TV (GAMES.dev = the console's DECOR id); pay = coins per level × pay
-  const PHONE = { name: 'Телефон', price: 50, desc: 'В нём мини-игры. Без телефона игры закрыты!' }; // Round 7: bought in the tutorial with the starting 60 coins
+  const PHONE = { name: 'Телефон', price: 50, rarity: 'common', desc: 'В нём мини-игры. Без телефона игры закрыты!' }; // Round 7: bought in the tutorial with the starting 60 coins
   // Round 7 #4: the tutorial (GAME.S.tut = index of the current step; done at TUT.length); games stay locked until it is done AND the phone is bought
   const TUT = [
     { id: 'pet', t: (n) => `Знакомься — это ${n}! Погладь его: нажми ему на голову.` },
@@ -2611,5 +2633,5 @@ const DATA = (() => {
     monty: ['Бу-бу… ну я пошёл обратно к себе в норку…', 'Бу-бу… старик всё понял, пошёл к земле.', 'Бу-бу… ладно, заглядывай на балкон!'],
     zhuk: ['Жу-жу… а я как раз к своим ключам собирался!', 'Ж-ж… ладно, полетел на крючок!', 'Жу-жу… ну всё, до встречи в прихожей!'],
   };
-  return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER, BONUS_META, fmtPerks, SETS, ITEM_SET, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
+  return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER, BONUS_META, fmtPerks, SETS, ITEM_SET, RARITY_META, itemRarity, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
 })();

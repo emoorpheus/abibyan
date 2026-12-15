@@ -338,12 +338,19 @@ const GAME = (() => {
       }
     }
     const wearMap = wearOverride || (S.wear || {});
-    const wornIds = new Set();
+    const wornAllIds = new Set();
+    const cleanWornIds = new Set();
+    const dirtyWorn = [];
     for (const sl in DATA.SLOTS) {
       const cid = wearMap[sl];
       if (!cid || !(S.ownedC && S.ownedC[cid])) continue;
-      wornIds.add(cid);
+      wornAllIds.add(cid);
       const C = DATA.CLOTHES[cid];
+      if (isClothDirty(cid)) {
+        dirtyWorn.push({ id: cid, name: (C && C.name) || cid, slot: sl });
+        continue;
+      }
+      cleanWornIds.add(cid);
       if (C && C.perk) addPerk(C.perk, sources.clothes, C.name);
     }
     const sets = {};
@@ -351,10 +358,12 @@ const GAME = (() => {
     if (Array.isArray(DATA.SETS)) {
       for (const st of DATA.SETS) {
         const owned = st.items.filter((id) => !!(S.ownedC && S.ownedC[id])).length;
-        const worn = st.items.filter((id) => wornIds.has(id)).length;
+        const wornTotal = st.items.filter((id) => wornAllIds.has(id)).length;
+        const worn = st.items.filter((id) => cleanWornIds.has(id)).length;
+        const dirtyCount = wornTotal - worn;
         let tier = null;
         for (const t of st.tiers) if (worn >= t.need) tier = t;
-        sets[st.id] = { owned, worn, total: st.items.length, tier };
+        sets[st.id] = { owned, worn, wornTotal, dirtyCount, total: st.items.length, tier };
         if (tier && tier.perk) {
           addPerk(tier.perk, sources.sets, st.name + ' (' + worn + '/' + st.items.length + ')');
           activeSets.push({ id: st.id, name: st.name, worn, total: st.items.length, tier });
@@ -366,7 +375,7 @@ const GAME = (() => {
       vals[k] = Math.round(Math.min(caps[k], Math.max(0, raw[k] || 0)) * 10000) / 10000;
     }
     vals.totalConsoleEase = Math.round(Math.min(caps.consoleEase || 0.22, (vals.gameEase || 0) + (vals.consoleEase || 0)) * 10000) / 10000;
-    return { vals, raw, caps, sets, activeSets, sources };
+    return { vals, raw, caps, sets, activeSets, sources, dirtyWorn };
   }
   function wearSet(setId) {
     const st = Array.isArray(DATA.SETS) && DATA.SETS.find((x) => x.id === setId);
