@@ -102,7 +102,7 @@ function startServer() {
       }
       assert.strictEqual(rotCount, 0, 'Must have 0 .rotate( calls across src/');
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-      assert(swTxt.includes("CACHE = 'abibyan-v121-"), 'sw.js CACHE must be v121');
+      assert(swTxt.includes("CACHE = 'abibyan-v122-"), 'sw.js CACHE must be v122');
       const homeSrc = fs.readFileSync(path.join(ROOT, 'src', 'home.js'), 'utf8');
       const drawStreamBlock = homeSrc.slice(homeSrc.indexOf('function drawStream'), homeSrc.indexOf('function drawFoam'));
       assert(!drawStreamBlock.includes('beginPath('), 'drawStream must not use vector beginPath() fill cone');

@@ -395,6 +395,23 @@ const AUDIO = (() => {
     skid: () => { noise(0.5, { f: 2800, f2: 1700, q: 5, vol: 0.12 }); tone(1250, 0.45, { type: 'sawtooth', vib: [17, 40], lp: 2200, vol: 0.025, slide: 980 }); },
     tick5: () => tone(880, 0.08, { type: 'square', lp: 2400, vol: 0.1 }),
     ding: () => { for (const d of [0, 0.32, 0.64]) tone(1975, 0.16, { type: 'square', lp: 2600, vol: 0.06, delay: d, hold: 0.05 }); },
+    spLaser: (wt) => {
+      if (wt === 1) tone(1120, 0.055, { type: 'square', slide: 620, lp: 2800, vol: 0.055 });
+      else if (wt === 2) { tone(420, 0.075, { type: 'triangle', slide: 210, vol: 0.07 }); tone(760, 0.05, { type: 'sine', slide: 460, vol: 0.04 }); }
+      else tone(920, 0.05, { type: 'triangle', slide: 480, lp: 2600, vol: 0.05 });
+    },
+    spBoom: (big) => {
+      noise(big ? 0.36 : 0.18, { f: big ? 680 : 1100, f2: 120, q: 0.8, vol: big ? 0.28 : 0.16 });
+      tone(big ? 110 : 160, big ? 0.28 : 0.12, { type: 'sawtooth', slide: 42, lp: 900, vol: big ? 0.22 : 0.12 });
+    },
+    spPower: () => { for (let i = 0; i < 4; i++) tone(523 * Math.pow(1.18, i), 0.07, { type: 'triangle', vol: 0.09, delay: i * 0.045 }); },
+    spBomb: () => {
+      noise(0.55, { f: 1400, f2: 90, q: 0.6, vol: 0.34 });
+      tone(140, 0.45, { type: 'sawtooth', slide: 38, lp: 800, vol: 0.26 });
+      tone(660, 0.18, { type: 'sine', slide: 1320, vol: 0.12, delay: 0.05 });
+    },
+    spWarn: () => { for (const d of [0, 0.24]) { tone(440, 0.11, { type: 'sawtooth', slide: 310, lp: 1800, vol: 0.12, delay: d }); tone(220, 0.11, { type: 'square', lp: 900, vol: 0.07, delay: d }); } },
+    spLoot: (combo) => tone(740 + Math.min(12, combo || 0) * 45, 0.055, { type: 'sine', slide: 980 + Math.min(12, combo || 0) * 50, vol: 0.07 }),
     // ---- Round 5 D: the things in the flat ----
     window: () => { tone(1400, 0.03, { type: 'square', vol: 0.05 }); noise(0.04, { f: 2200, q: 1.5, vol: 0.1 }); tone(R(230, 260), 0.22, { type: 'sawtooth', slide: R(170, 190), lp: 800, vol: 0.035, delay: 0.05 }); },
     street: (r) => { const k = r === 'balcony' ? 1.6 : 1; noise(2.9, { f: 380, f2: 300, ft: 'lowpass', q: 0.4, vol: 0.02 * k, a: 0.6, hold: 0.8 }); noise(2.4, { f: 1100, q: 0.5, vol: 0.008 * k, a: 0.8, delay: 0.3 });

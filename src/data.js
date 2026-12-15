@@ -252,7 +252,7 @@ const DATA = (() => {
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
     { id: 'super', dev: 'switch2', pay: 1.35, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
     { id: 'race', dev: 'ps5', pay: 3.6, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
-    { id: 'space', dev: 'ps5', pay: 3.4, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Космический звездолёт Абибяна! Веди пальцем, уворачивайся от выстрелов, лови апгрейды и побеждай боссов!' },
+    { id: 'space', dev: 'ps5', pay: 3.4, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Абибян за штурвалом звёздного истребителя! Лови цветные капсулы пушек, вкусняшки и круши 4 уникальных боссов!' },
   ];
   // every friend, in one place (FRIENDS, the save, the party, achievements all read this); Round 7 #2: + Жучок
   const FIDS = ['pusya', 'monty', 'mosq', 'zhuk'];

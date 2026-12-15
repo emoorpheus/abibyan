@@ -322,7 +322,7 @@ const ZAL = (() => {
         P.r(tx - (on ? 1 : 0), ty - (on ? 1 : 0), 9 + (on ? 2 : 0), 9 + (on ? 2 : 0), on ? '#ffffff' : '#3a5a9a');
         P.r(tx, ty, 9, 9, i === 0 ? '#1b4a8a' : '#100c2a');
         if (i === 0) { P.r(tx + 2, ty + 4, 5, 3, '#ffd23a'); P.p(tx + 3, ty + 3, '#8cd8ff'); }
-        else { P.r(tx + 4, ty + 2, 1, 5, '#ffd23a'); P.r(tx + 2, ty + 5, 5, 2, '#e8403a'); }
+        else { P.r(tx + 4, ty + 1, 1, 6, '#ffd23a'); P.r(tx + 2, ty + 5, 5, 2, '#e8403a'); P.p(tx + 4, ty + 3, '#a4abb6'); P.p(tx + 3, ty + 2, '#848c98'); }
       }
       P.r(x + 4, y + h - 6, 16, 1, '#c8d8ff');
     } else {
