@@ -29,7 +29,7 @@ const HALL = (() => {
     coins: { w: '#f2eee6', d: '#c8c2b8', y: '#e0b440', Y: '#a88420', c: '#b4b4b4', C: '#7a7a7a' },
     spike: { b: '#6a8ad8', e: '#f4f4f4', k: '#141414', y: '#e8e070', r: '#d83030', g: '#6cc070', G: '#4a9a50' }, // Спайк: green, the blue crest, a yellow beak
     shyguy: { r: '#d8302a', R: '#a82420', w: '#f4f2ee', W: '#d6d0c8', k: '#141010', b: '#3a6ad8', v: '#8a4ac8' }, // Скромник (Shy Guy): red robe, the white mask, blue + purple feet
-    hornet: { w: '#f6f4f0', W: '#cfcac4', k: '#141016', r: '#d02a2a', R: '#9a1e1e', p: '#f0b8b0' }, // Хорнет (Silksong): the white horned mask, the red cloak
+    hornet: { w: '#ede8e2', W: '#c4bcb4', k: '#18141c', r: '#d02a2a', R: '#9a1e1e', p: '#e8b0a8' }, // Хорнет (Silksong): soft warm-shaded horned mask + red cloak
     alien: { g: '#aaa69c', G: '#86827a', k: '#202020' },
     hankey: { r: '#d8302a', w: '#f4f4f4', b: '#7a4a28', B: '#5a3418', k: '#141010', m: '#c83a3a' },
     bear: { b: '#7ab8d8', g: '#7ac890', G: '#5aa070', k: '#202020', p: '#e88aa0', r: '#d83030' },
@@ -132,10 +132,11 @@ const HALL = (() => {
         const col = y < 34 ? '#d8e6ee' : y < 64 ? '#cad8e2' : '#bccad6';
         d.hline(3, W - 4, y, col);
       }
-      d.hline(3, W - 4, 12, '#92a2b0'); for (let y = 12; y < H - 4; y++) { d.px(3, y, '#92a2b0'); d.px(W - 4, y, '#dce8f0'); }
-      for (let k = 0; k < 14; k++) { d.px(5 + k, GL1 + k * 2, '#f4faff'); d.px(6 + k, GL1 + k * 2, '#eef6fc'); d.px(10 + k, GL2 + k * 2, '#e8f4fa'); }
+      d.hline(3, W - 4, 12, '#8fa2b2'); for (let y = 12; y < H - 4; y++) { d.px(3, y, '#8fa2b2'); d.px(W - 4, y, '#e6f2fa'); }
+      d.hline(3, W - 4, 13, '#e8f4fc');
+      for (let k = 0; k < 14; k++) { d.px(5 + k, GL1 + k * 2, '#f6fbff'); d.px(6 + k, GL1 + k * 2, '#eef6fc'); d.px(10 + k, GL2 + k * 2, '#e8f4fa'); }
       for (let y = H - 36; y < H - 5; y++) if (d.on(14, y)) d.px(14, y, '#a4b4c0');
-      d.px(c - 4, 5, '#6a6468'); d.px(c + 4, 5, '#6a6468'); d.px(c, 3, '#7a7478');
+      d.px(c - 4, 5, '#7a7478'); d.px(c + 4, 5, '#7a7478'); d.px(c, 3, '#8a8488'); d.px(c, 5, '#585256');
     }); },
     // round frosted bowl plafond (like the photo): short bronze stem, dark rim, frosted dome with a lace pattern, a little finial
     plafond: (off) => SP(36, 22, (a) => {
@@ -276,10 +277,11 @@ const HALL = (() => {
       P.ctx.globalAlpha = 0.24; P.r(ix, 5, iw, 2, '#3e281e'); P.r(ix, 5, 2, 14, '#3e281e');
       P.ctx.globalAlpha = 0.20; for (let k = 0; k < 10; k++) { P.p(ix + 5 + k, 16 - k, '#ffffff'); P.p(ix + 16 + k, 15 - k, '#ffffff'); } P.ctx.globalAlpha = 1;
       for (let k = 0; k < 3; k++) { const cx = ix + 3 + Math.floor(hash(k, x0, 3) * (iw - 6)), cy = 8 + Math.floor(hash(k, x0, 4) * 8); P.r(cx, cy, 4, 1, '#ffffff'); P.r(cx + 1, cy - 1, 2, 1, '#f6f6f6'); }
-      for (const sx of [ix + 2, ix + iw - 11]) { const fl = sx > ix + 5 ? -1 : 1; for (let k = 0; k < 9; k++) { const x = sx + (fl > 0 ? k : 8 - k), y = 12 + Math.round(Math.sin(k * 0.9) * 3); P.p(x, y, '#9a5a32'); if (k % 3 === 0) P.p(x, y - 2, '#b87a4a'); } }
-      P.p(ix + (iw >> 1), 11, '#9a5a32'); P.p(ix + (iw >> 1) - 1, 12, '#b87a4a'); P.p(ix + (iw >> 1) + 1, 12, '#b87a4a');
+      for (const sx of [ix + 2, ix + iw - 11]) { const fl = sx > ix + 5 ? -1 : 1; for (let k = 0; k < 9; k++) { const x = sx + (fl > 0 ? k : 8 - k), y = 12 + Math.round(Math.sin(k * 0.9) * 3); P.p(x, y, '#9a5a32'); if (k % 3 === 0) P.p(x, y - 2, '#c88a56'); } }
+      P.r(ix + (iw >> 1), 6, 1, 13, '#6e4226'); // crisp transom mullion divider
+      P.p(ix + (iw >> 1), 11, '#a86438'); P.p(ix + (iw >> 1) - 1, 12, '#c88a56'); P.p(ix + (iw >> 1) + 1, 12, '#c88a56');
       for (let x = ix; x < ix + iw; x += 3) { P.p(x, 5, '#d98aa0'); P.p(x + 1, 18, '#e8b0a0'); }
-      P.r(x0 + 1, 21, x1 - x0 - 2, 1, '#7a4a2c');
+      P.r(x0 + 1, 21, x1 - x0 - 2, 1, '#8a5838');
     }
     P.r(0, 22, RW, 2, '#6b3f24'); P.r(0, 24, RW, 1, '#2e1a10');
     R.cornice(P, 25);
@@ -329,11 +331,11 @@ const HALL = (() => {
     } else R.wallAt(ctx, spr('door', r[2], r[3], 'front'), r[0], r[1], 2);
   }
   // ---------- the etagere ----------
-  function tray(P, L) { // dimpled tray: back edge, surface, front rim with a light top edge, shadow under it
+  function tray(P, L) { // dimpled tray: crisp back edge separation, surface, front rim with light top edge, shadow under it
     const x0 = ETAG[0] - 1, w = ETAG[2] + 2;
-    P.r(x0 + 2, L - 6, w - 4, 1, RIM); P.r(x0 + 1, L - 5, w - 2, 5, TRAY);
+    P.r(x0 + 2, L - 6, w - 4, 1, '#747a7e'); P.r(x0 + 1, L - 5, w - 2, 5, TRAY);
     for (let x = x0 + 4; x < x0 + w - 3; x += 4) for (const y of [L - 4, L - 2]) { const o = y === L - 2 ? 2 : 0; P.p(x + o, y, TRAY_D); P.p(x + o + 1, y, TRAY_L); }
-    P.r(x0, L, w, 3, RIM); P.r(x0, L, w, 1, RIM_L); P.r(x0, L + 3, w, 1, '#2a2d2f');
+    P.r(x0, L, w, 3, RIM); P.r(x0, L, w, 1, '#949aa0'); P.r(x0, L + 3, w, 1, '#26292b');
     P.p(x0, L + 1, POLE); P.p(x0 + w - 1, L + 1, '#45494c');
   }
   function etagere(ctx, P, it) {
@@ -398,8 +400,8 @@ const HALL = (() => {
   }
   function router(ctx, P, rk, t) { // GL.iNet (IMG_7819 / 7820): a wide black body with the vent grille, four tall antennas, the logo, a blue light
     const [rx, ry] = ROUTER;
-    for (const [x, h, lean] of [[1, 13, -1], [6, 12, 0], [13, 12, 0], [18, 13, 1]]) { for (let j = 0; j < h; j++) P.p(rx + x + (lean && j > h - 4 ? lean : 0), ry - j - 1, j > h - 2 ? '#3a3c42' : '#1e1f23'); P.p(rx + x, ry - 2, '#45474e'); }
-    P.r(rx + 1, ry, 18, 1, '#3c3e44'); P.r(rx, ry + 1, 20, 6, '#1c1d21'); P.r(rx, ry + 7, 20, 1, '#0e0e10'); P.r(rx + 1, ry + 1, 18, 1, '#2c2e33');
+    for (const [x, h, lean] of [[1, 13, -1], [6, 12, 0], [13, 12, 0], [18, 13, 1]]) { for (let j = 0; j < h; j++) P.p(rx + x + (lean && j > h - 4 ? lean : 0), ry - j - 1, j > h - 2 ? '#4e525c' : '#24262c'); P.p(rx + x, ry - 2, '#5a5e68'); }
+    P.r(rx + 1, ry, 18, 1, '#4a4e58'); P.r(rx, ry + 1, 20, 6, '#202228'); P.r(rx, ry + 7, 20, 1, '#0e0e10'); P.r(rx + 1, ry + 1, 18, 1, '#343740');
     for (let x = rx + 7; x < rx + 13; x += 2) P.r(x, ry + 2, 1, 3, '#0c0c0e'); // the vent grille
     P.r(rx + 8, ry + 5, 4, 1, '#c8c8cc'); // «GL·iNet»
     // its LEDs: a calm blink; after a tap they go dark (reboot), then flash and Wi-Fi arcs pulse over the antennas
@@ -459,7 +461,7 @@ const HALL = (() => {
     P.r(qx + 2, qy + 1, 3, 4, '#d8302a'); P.p(qx + 2, qy + 1, '#f06050'); P.r(qx + 2, qy + 4, 3, 1, '#a82420');
   }
   function rack(ctx, P, r, t, ln) { // drying rack: folded leaning OR full freestanding winged rack + real-time drying laundry
-    const a = (r && r.a) || 0, f = (r && r.fall) || 0;
+    const a = (r && r.a) || 0, f = (r && r.fall) || 0, bnc = Math.round((r && r.bounce) || 0);
     const isOpen = (r && r.open !== undefined) ? r.open : (typeof GAME !== 'undefined' && GAME.rackOpen && GAME.rackOpen() ? 1 : 0);
     if (isOpen > 0.04 && f <= 0.25) {
       const e = isOpen * isOpen * (3 - 2 * isOpen);
@@ -536,17 +538,37 @@ const HALL = (() => {
       const lean = Math.round((a || 0) * 14);
       R.sprAt(ctx, spr('rack'), RACK[0] + lean, RACK[1]);
     } else {
-      const rx = RACK[0] + RACK[2], ry = RACK[1] + RACK[3];
-      if (f < 0.45) {
-        for (let k = 0; k < 22; k++) { P.r(rx - 22 + k, ry - 48 + Math.round(k * 1.1), 2, 3, '#c8ccd4'); }
-        P.line(rx - 14, ry - 44, rx - 4, ry - 6, '#e2e6ee');
-      } else if (f < 0.80) {
-        for (let k = 0; k < 36; k++) { P.r(rx - 36 + k, ry - 20 + Math.round(k * 0.42), 2, 2, '#b6bcc6'); }
-        P.line(rx - 30, ry - 18, rx - 6, ry - 4, '#e2e6ee');
-      } else {
-        P.r(rx - 54, ry - 4, 52, 4, '#8c94a0'); P.hl(rx - 54, ry - 4, 52, '#e2e6ee');
-        for (let i = 0; i < 6; i++) P.vl(rx - 48 + i * 8, ry - 3, 2, '#5a606c');
-      }
+      // Pre-rendered 3-stage pixel-art falling chrome rack sprites (stage 1: ~30 deg, stage 2: ~60 deg, stage 3: flat on floor; pure pixel sprites)
+      const stage = f < 0.4 ? 1 : f < 0.72 ? 2 : 3;
+      const tiltSpr = fur('hall_rack_tilt_' + stage, () => {
+        const W = 58, H = 56, cv = PX.canvas(W, H), c2 = cv.getContext('2d'), P2 = Painter(c2);
+        const ch = '#c8ced6', cd = '#626872', ck = '#eef4fa', cap = '#2a2c32';
+        const px = 4, py = H - 3;
+        if (stage === 1) {
+          for (let k = 0; k < 44; k++) {
+            const x = px + Math.round(k * 0.48), y = py - Math.round(k * 0.88);
+            P2.r(x, y, 2, 2, ck); P2.p(x + 1, y + 1, ch);
+            P2.r(x + 6, y + 2, 2, 2, ch); P2.p(x + 7, y + 3, cd);
+            if (k > 4 && k < 38 && k % 4 === 0) { P2.r(x + 1, y + 1, 6, 1, ch); P2.p(x + 3, y + 1, ck); }
+          }
+          P2.r(px + 20, py - 40, 8, 2, ck); P2.r(px - 2, py - 2, 10, 2, cap);
+        } else if (stage === 2) {
+          for (let k = 0; k < 46; k++) {
+            const x = px + Math.round(k * 0.84), y = py - Math.round(k * 0.50);
+            P2.r(x, y - 1, 2, 2, ck); P2.p(x, y, ch);
+            P2.r(x + 2, y - 5, 2, 2, ch); P2.p(x + 3, y - 4, cd);
+            if (k > 4 && k < 40 && k % 5 === 0) { P2.r(x + 1, y - 5, 2, 5, '#b8c0ca'); P2.p(x + 1, y - 3, ck); }
+          }
+          P2.r(px + 38, py - 27, 4, 6, ck); P2.r(px - 2, py - 4, 4, 4, cap);
+        } else {
+          P2.r(4, py - 3, 49, 3, ch); P2.r(4, py - 4, 49, 1, ck); P2.r(4, py - 1, 49, 1, cd);
+          P2.r(6, py - 7, 46, 2, '#b4bac2'); P2.r(6, py - 7, 46, 1, ck);
+          for (let i = 0; i < 6; i++) { P2.r(10 + i * 7, py - 6, 1, 3, '#727884'); P2.p(10 + i * 7, py - 5, ck); }
+          P2.r(3, py - 5, 3, 5, '#34363c'); P2.r(51, py - 4, 4, 4, cap);
+        }
+        return cv;
+      });
+      R.sprAt(ctx, tiltSpr, RACK[0] + RACK[2] - 6, RACK[1] + RACK[3] - 53 + bnc);
     }
     if (!ln || f > 0.35) return;
     if (ln.st === 'wet') {

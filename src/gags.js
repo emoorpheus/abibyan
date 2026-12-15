@@ -218,7 +218,16 @@ const GAGS = (() => {
       pig.t += dt;
       if (pig.st === 'in') { const k = Math.min(1, pig.t / 0.7); pig.x = 112 - 6 * k; pig.y = 96 + 31 * k - Math.sin(k * Math.PI) * 6; if (k >= 1) { pig.st = 'sit'; pig.t = 0; } }
       else if (pig.st === 'sit') { pig.cooT -= dt; if (pig.cooT <= 0) { pig.cooT = rnd(2.2, 4); if (here('zal')) sfx('coo'); } }
-      else { const k = pig.t / 0.8; pig.x += dt * 30; pig.y -= dt * 60; if (k >= 1) pig = null; }
+      else {
+        if (!pig.feath) {
+          pig.feath = true;
+          for (let k = 0; k < 3; k++) fxs('crumb', pig.x + rnd(-4, 4), pig.y - 3, { c: k % 2 ? '#b8bec8' : '#e6ecf4', vx: rnd(-14, 14), vy: rnd(-28, -10), g: 45, life: 1.1 });
+        }
+        const k = Math.min(1, pig.t / 0.8);
+        pig.x += dt * (22 + 54 * k);
+        pig.y -= dt * (34 + 92 * k);
+        if (k >= 1) pig = null;
+      }
     }
   }
   function drawPigeon(c, P) {
@@ -623,17 +632,23 @@ const GAGS = (() => {
     const a = moth.t * 3.1, pause = Math.sin(moth.t * 1.9) > 0.72 ? 0.35 : 1, out = Math.max(0, moth.t - 5) * 60;
     const x = Math.round(90 + Math.cos(a) * 15 * pause + Math.sin(a * 0.6) * 5 + out);
     const y = Math.round(40 + Math.sin(a * 1.7) * 6 + Math.cos(a * 2.3) * 2 - out * 0.6);
-    const w = Math.round(1 + Math.sin(moth.t * 28));
-    P.r(x, y, 2, 1, '#8a7a68'); P.r(x - 1 - (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c'); P.r(x + 1 + (w > 0 ? 1 : 0), y - w, 2, 1, '#c8b89c');
+    const f3 = Math.floor(moth.t * 14) % 3, wy = f3 === 0 ? -2 : f3 === 1 ? -1 : 0, wx = f3 === 2 ? 1 : 2;
+    P.r(x, y, 2, 1, '#6a5a48');
+    // 3-frame pixel-outlined wings
+    P.r(x - wx - 1, y + wy - 1, 3, 2, '#5a4a38'); P.r(x - wx, y + wy, 2, 1, '#d8c8aa');
+    P.r(x + wx, y + wy - 1, 3, 2, '#5a4a38'); P.r(x + wx + 1, y + wy, 2, 1, '#d8c8aa');
+    if (Math.sin(moth.t * 18) > 0.7) P.p(x - 1, y + 2, '#eee2c8');
   }
   function drawFly(c, P) {
     if (!fly) return;
     const a = fly.t * 2.4, x = Math.round(93 + Math.sin(a) * 20 + Math.cos(a * 1.5) * 5 + fly.t * 6);
     const y = Math.round(110 - fly.t * 9 + Math.sin(a * 2.2) * 6);
-    const w = Math.round(1 + Math.sin(fly.t * 24));
+    const f3 = Math.floor(fly.t * 15) % 3, wy = f3 === 0 ? -2 : f3 === 1 ? -1 : 0;
     c.globalAlpha = Math.min(1, (5 - fly.t) / 0.6);
-    P.r(x, y, 1, 3, '#3a2433'); P.r(x - 2, y + w - 1, 2, 2, '#ff8ad0'); P.r(x + 1, y + w - 1, 2, 2, '#ffd23a');
-    if (Math.sin(fly.t * 15) > 0.65) { c.globalAlpha *= 0.6; P.p(x - 3, y + 2, '#ffe89a'); }
+    P.r(x, y, 1, 3, '#3a2433');
+    P.r(x - 3, y + wy - 1, 3, 3, '#6e2858'); P.r(x - 2, y + wy, 2, 2, '#ff8ad0');
+    P.r(x + 1, y + wy - 1, 3, 3, '#9a6814'); P.r(x + 1, y + wy, 2, 2, '#ffd23a');
+    if (Math.sin(fly.t * 15) > 0.55) { c.globalAlpha *= 0.7; P.p(x - 3, y + 2, '#fff0a8'); P.p(x + 3, y + 1, '#ffe89a'); }
     c.globalAlpha = 1;
   }
   function drawFrog(c, P) {
@@ -729,18 +744,38 @@ const GAGS = (() => {
   }
   function vacGo(ride) { // the drive itself; ride: he is standing on top
     const isMijia = S().home.items.vacuum === 'mijia';
-    vac = { i: 0, x: VAC_PATH[0][0], y: VAC_PATH[0][1], t: 0, hop: !!ride, ride: !!ride, dx: 0 }; sfx('vacuum'); later(0.3, () => line(ride ? 'g_vacRide' : (isMijia ? 'g_vacMijia' : 'g_vacuum'), 'happy'));
+    vac = { i: 0, x: VAC_PATH[0][0], y: VAC_PATH[0][1], t: 0, hop: !!ride, ride: !!ride, dx: 0, turnT: 0, lean: -0.7 }; sfx('vacuum'); later(0.3, () => line(ride ? 'g_vacRide' : (isMijia ? 'g_vacMijia' : 'g_vacuum'), 'happy'));
   }
   function vacTick(dt) {
-    const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; return; }
-    const spd = S().home.items.vacuum === 'mijia' ? 64 : VAC_V;
-    v.t += dt; let step = spd * dt; const x0 = v.x;
-    while (step > 0 && v.i < VAC_PATH.length - 1) { const [tx, ty] = VAC_PATH[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy); if (d <= step) { v.x = tx; v.y = ty; v.i++; step -= d; if (here('hall')) fxs('puff', v.x, v.y + 2, { c: '#d8d2c4', r0: 1, r1: 2.5, vy: -8, vx: rnd(-8, 8), life: 0.35, alpha: 0.45 }); } else { v.x += dx / d * step; v.y += dy / d * step; step = 0; } }
+    const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; o.lean = 0; return; }
+    const baseSpd = S().home.items.vacuum === 'mijia' ? 64 : VAC_V;
+    v.t += dt;
+    v.lean = (v.lean || 0) * Math.max(0, 1 - dt * 5);
+    if (v.turnT > 0) {
+      v.turnT = Math.max(0, v.turnT - dt);
+      Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx, lean: v.lean });
+      return;
+    }
+    const nxt = VAC_PATH[v.i + 1], distTo = nxt ? Math.hypot(nxt[0] - v.x, nxt[1] - v.y) : 99;
+    const decel = distTo < 10 ? 0.55 + 0.45 * (distTo / 10) : 1;
+    let step = baseSpd * decel * dt; const x0 = v.x;
+    while (step > 0 && v.i < VAC_PATH.length - 1) {
+      const [tx, ty] = VAC_PATH[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
+      if (d <= step) {
+        v.x = tx; v.y = ty; v.i++; step = 0;
+        if (here('hall')) fxs('puff', v.x, v.y + 2, { c: '#d8d2c4', r0: 1, r1: 2.8, vy: -8, vx: rnd(-8, 8), life: 0.35, alpha: 0.5 });
+        if (v.i < VAC_PATH.length - 1) {
+          const [nx, ny] = VAC_PATH[v.i + 1];
+          v.turnT = 0.12;
+          v.lean = Math.sign(nx - v.x) || -(v.dx || 1);
+        }
+      } else { v.x += dx / d * step; v.y += dy / d * step; step = 0; }
+    }
     if (Math.abs(v.x - x0) > 1e-3) v.dx = Math.sign(v.x - x0);
     const mk = HOME.mk; // it drives right under his feet: he hops over it
     if (!v.hop && here('hall') && Math.abs(v.x - mk.x) < 18 && v.y > mk.y - 6 && !zzz()) { v.hop = true; HOME.hop(115); later(0.2, () => line('g_vacuumHop')); }
     if (v.ride && Math.random() < dt * 5) fxs('puff', v.x + rnd(-12, 12), v.y + 4, { c: '#d8d2c4', r0: 1, r1: 3, vy: rnd(-6, -2), vx: -v.dx * rnd(4, 10), life: 0.6, alpha: 0.45 }); // a little dust trail
-    Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx });
+    Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx, lean: v.lean });
     if (v.i >= VAC_PATH.length - 1) { vac = null; AUDIO.stop('vacuum'); sfx('beep'); }
   }
   function drawVac(c, P, layer) { // v107 Req #11: always render strictly in 'mid' layer so Abibyan & friends always have Z-order priority
@@ -1019,7 +1054,7 @@ const GAGS = (() => {
     if (plaster > 0) plaster -= dt;
     // poster corner: animate toward the wanted state
     { const a = anim.poster; if (a) V.poster = a.want ? Math.min(1, a.t / a.dur) : Math.max(0, 1 - a.t / a.dur); if (a && a.t >= a.dur) { V.poster = a.want ? 1 : 0; } }
-    { const a = anim.rack, r = V.rack; const tgtOpen = (typeof GAME !== 'undefined' && GAME.rackOpen && GAME.rackOpen()) ? 1 : 0; if (r.open === undefined) r.open = tgtOpen; if (r.open < tgtOpen) r.open = Math.min(tgtOpen, r.open + dt / 0.42); else if (r.open > tgtOpen) r.open = Math.max(tgtOpen, r.open - dt / 0.38); if (r.held) { } /* Round 14b: Абибян is lifting it (HOME.rackTrip sets fall / a) */ else if (a && a.wob) r.a = Math.sin(a.t * 11) * 0.12 * (1 - a.t / a.dur); else if (a && a.down) { r.fall = Math.min(1, a.t / a.dur); r.a = r.fall * r.fall * 1.42; } else if (a && a.up) { r.fall = Math.max(0, 1 - a.t / a.dur); r.a = r.fall * 1.42; if (a.t >= a.dur) { r.fall = 0; r.a = 0; } } else if (r.fall < 0.5) r.a = 0; }
+    { const a = anim.rack, r = V.rack; const tgtOpen = (typeof GAME !== 'undefined' && GAME.rackOpen && GAME.rackOpen()) ? 1 : 0; if (r.open === undefined) r.open = tgtOpen; if (r.open < tgtOpen) r.open = Math.min(tgtOpen, r.open + dt / 0.42); else if (r.open > tgtOpen) r.open = Math.max(tgtOpen, r.open - dt / 0.38); if (r.held) { r.bounce = 0; } /* Round 14b: Абибян is lifting it (HOME.rackTrip sets fall / a) */ else if (a && a.wob) { r.a = Math.sin(a.t * 11) * 0.12 * (1 - a.t / a.dur); r.bounce = 0; } else if (a && a.down) { const u = Math.min(1, a.t / a.dur); r.fall = u * u; r.a = r.fall * 1.42; r.bounce = u > 0.85 ? -Math.sin((u - 0.85) / 0.15 * Math.PI) * 3 : 0; if (u >= 0.85 && !a.hit) { a.hit = true; if (here('hall')) for (let k = 0; k < 4; k++) fxs('puff', 52 + rnd(-22, 22), 235, { c: '#d8d0c4', r0: 1.2, r1: 3.2, vx: rnd(-14, 14), vy: rnd(-18, -6), life: 0.45, alpha: 0.55 }); } } else if (a && a.up) { r.fall = Math.max(0, 1 - a.t / a.dur); r.a = r.fall * 1.42; r.bounce = 0; if (a.t >= a.dur) { r.fall = 0; r.a = 0; } } else if (r.fall < 0.5) { r.a = 0; r.bounce = 0; } else r.bounce = 0; }
     if (V.bandaid) { V.bandaid.t += dt; if (V.bandaid.t >= V.bandaid.dur) V.bandaid = null; }
     V.cab = anim.cab ? { i: anim.cab.i, k: anim.cab.t < 0.25 ? overshoot(anim.cab.t / 0.25) : Math.max(0, Math.min(1, (anim.cab.dur - anim.cab.t) / 0.25)) } : null;
     V.drawer = anim.drawer ? { i: anim.drawer.i, k: anim.drawer.t < 0.2 ? overshoot(anim.drawer.t / 0.2) : Math.max(0, Math.min(1, (anim.drawer.dur - anim.drawer.t) / 0.2)) } : null;

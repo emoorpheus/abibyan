@@ -18,15 +18,22 @@ const BATH = (() => {
     }, (d) => {
       for (let k = 0; k < 6; k++) { d.px(42, 26 + k * 12, '#5a6472'); d.px(41, 26 + k * 12, '#eef2f6'); }
       d.px(40, 70, '#e8453c'); d.px(44, 70, '#3a8fd8'); d.hline(39, 45, 74, '#8a929c');
-      // crisp tinted-glass depth without checkerboard noise: vertical sheen bands & inner recess shadows
+      // crisp tinted-glass depth with faint refracted wall tile hints behind glass & chrome frame bevel
       for (let y = 5; y < 162; y++) {
         for (const rx of [3, 27, 60]) d.px(rx, y, '#232c38');
         for (const rx of [23, 56, 80]) d.px(rx, y, '#283240');
-        d.px(6, y, y % 5 ? '#425062' : '#4b5b6f');
+        const tileLine = (y - 4) % 30 === 0;
+        d.px(6, y, tileLine ? '#55677e' : y % 5 ? '#425062' : '#4b5b6f');
         d.px(7, y, '#3d4a5c');
-        d.px(66, y, y % 4 ? '#445366' : '#4e5f74');
+        d.px(66, y, tileLine ? '#576a82' : y % 4 ? '#445366' : '#4e5f74');
         d.px(67, y, '#3d4a5c');
+        if (tileLine) {
+          for (let tx = 8; tx < 22; tx += 3) d.px(tx, y, '#4a5a70');
+          for (let tx = 62; tx < 79; tx += 3) d.px(tx, y, '#4a5a70');
+        }
       }
+      for (let tx = 1; tx < 83; tx++) { d.px(tx, 1, '#eef2f6'); d.px(tx, 3, '#8a929c'); }
+      for (let y = 4; y < 164; y++) { d.px(1, y, '#eef2f6'); d.px(25, y, '#eef2f6'); d.px(58, y, '#eef2f6'); d.px(82, y, '#8a929c'); }
       // clean multi-tone diagonal glass highlights & subtle condensation glints
       for (let k = 0; k < 16; k++) { d.px(5 + k, 28 + k, '#6c829c'); d.px(6 + k, 28 + k, '#8ba4c0'); if (k > 3 && k < 12) d.px(7 + k, 28 + k, '#b4cadf'); }
       for (let k = 0; k < 14; k++) { d.px(62 + k, 46 + k, '#6c829c'); d.px(63 + k, 46 + k, '#8ba4c0'); }
@@ -124,12 +131,20 @@ const BATH = (() => {
         for (const [x, y] of [[10, 4], [10, 5], [11, 5], [39, 4], [39, 5], [38, 5]]) d.px(x, y, PK); for (const x of [12, 13, 36, 37]) d.px(x, 19, '#f4ccd0'); }),
     wcrug: () => SP(44, 16, (a) => { a.rbox(0, 0, 44, 16, 6, IT, a.mat('bRug', '#8f97a3', 3), { flat: 0.75 }); a.ell(22, 0, 9, 6, IT, a.mat('bRugCut', '#e9dfcc'), { flat: 1 }); }, null),
     bathmat: () => SP(52, 18, (a) => {
-      const c1 = a.mat('bMat1', '#6d869e', 2), c2 = a.mat('bMat2', '#587088', 2), cL = a.mat('bMatL', '#8aa4bc', 2);
-      a.rbox(0, 0, 52, 18, 4, IT, c1, { flat: 0.75, bulge: 0.1 });
-      a.rbox(2, 2, 50, 16, 3, IT, c2, { flat: 0.8 });
-      for (let x = 6; x < 46; x += 4) a.box(x, 4, x + 2, 14, IT, cL);
+      const c1 = a.mat('bMat1', '#6d869e', 2), c2 = a.mat('bMat2', '#5b748d', 2);
+      a.rbox(0, 0, 52, 18, 5, IT, c1, { flat: 0.72, bulge: 0.12 });
+      a.rbox(3, 3, 49, 15, 3, IT, c2, { flat: 0.78 });
     }, (d) => {
-      for (let x = 3; x < 49; x++) { d.px(x, 1, '#a0bcd6'); d.px(x, 16, '#3a4e62'); }
+      // soft plush terrycloth weave clusters & warm stitched piping border
+      for (let y = 4; y <= 13; y += 3) for (let x = 5 + (y % 2) * 2; x < 46; x += 4) {
+        d.px(x, y, '#7e9ab4'); d.px(x + 1, y, '#8aa7c2'); d.px(x, y + 1, '#4c6278');
+      }
+      for (let x = 5; x < 47; x++) {
+        d.px(x, 1, '#a6c2dc');
+        d.px(x, 2, x % 2 ? '#8ca8c4' : '#7a96b2');
+        d.px(x, 15, x % 2 ? '#4a6076' : '#587088');
+        d.px(x, 16, '#364a5e');
+      }
     }),
   };
   const spr = (k, ...a) => fur('bath_' + k + a.join('_'), () => S[k](...a));
@@ -194,8 +209,21 @@ const BATH = (() => {
     P.r(152, 174, 2, 13, C); P.p(152, 175, L); P.r(152, 186, 7, 2, C); P.r(152, 187, 7, 1, D); P.r(157, 180, 2, 7, C); P.r(157, 180, 8, 2, C); P.r(158, 181, 7, 1, D);
     P.r(165, 178, 2, 6, '#d0d4da'); P.p(165, 178, L); P.r(167, 179, 1, 4, '#9aa2ac'); // the flange on the wall
   }
-  // the duck shop thumbnail lives in ui.js; draw our own little one here (same look)
-  function UI_DUCK() { return SP(18, 15, (a) => { const dk = a.mat('duck', '#ffd23a'); a.ell(10, 10, 7, 4.4, IT, dk); a.ell(6, 5, 4, 3.8, IT, dk); a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a')); }, (d) => { d.px(5, 4, '#1a1a1a'); }); }
+  // the duck shop thumbnail lives in ui.js; draw our own little one here with sculpted wing & 2-tone beak
+  function UI_DUCK() {
+    return SP(18, 15, (a) => {
+      const dk = a.mat('duck', '#ffd23a');
+      a.ell(10, 10, 7, 4.4, IT, dk);
+      a.ell(6, 5, 4, 3.8, IT, dk);
+      a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a'));
+    }, (d) => {
+      d.px(5, 4, '#1a1a1a'); d.px(6, 3, '#ffffff');
+      d.px(2, 6, '#ffb248'); d.px(1, 7, '#d85c14');
+      d.px(7, 6, '#ff9eb0');
+      d.hline(8, 12, 9, '#ffea80'); d.hline(8, 13, 10, '#f4bc24'); d.hline(9, 12, 11, '#d89a18');
+      d.px(15, 7, '#ffe878');
+    });
+  }
   function front(ctx, P, H, t, st) {
     if (H.items.fern) R.sprAt(ctx, fur('fern', R.FUR.fern), 146, FLOOR + 12);
     if (st && st.aidOpen > 0.05) {

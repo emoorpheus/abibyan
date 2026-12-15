@@ -504,10 +504,10 @@ const HOME = (() => {
     const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
     const fromDark = roomDarkFactor(room);
     snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0);
-    AUDIO.play('whoosh'); setRoom(r); squish(1.06, 0.94, d * 0.035);
+    AUDIO.play('whoosh'); setRoom(r); squish(1.07, 0.93, d * 0.04);
     trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) };
   }
-  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.06, 0.94, d * 0.035); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
+  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.07, 0.93, d * 0.04); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
 
   // ---------- compose params ----------
   function clothes() {
@@ -673,7 +673,8 @@ const HOME = (() => {
     stepSpring(mk, stx, sty, str, dt);
     {
       const ht = Math.max(-2, Math.min(3, mk.vy * 0.008 + (mk.sy - 1) * 16));
-      const hdx = isWalking ? -(trip.dir || 1) * (dashing ? 1.5 : 0.7) : 0;
+      const vLean = (trip && trip.ride && typeof GAGS !== 'undefined' && GAGS.view) ? (GAGS.view().vac.lean || 0) : 0;
+      const hdx = isWalking ? -(trip.dir || 1) * (dashing ? 1.5 : 0.7) : vLean * 1.9;
       const kh = Math.min(1, dt * 16);
       let rem = Math.min(0.1, dt);
       while (rem > 1e-5) {
@@ -710,12 +711,16 @@ const HOME = (() => {
       const TREE_Y = [140, 118, 96, 74, 54];
       const cy = TREE_Y[s] - 10, cx = 62;
       const spoutX = cx - 14, spoutY = cy + 6;
+      lookAt(48, TREE_Y[s], 0.4);
       if (watering.t > 0.25 && watering.t < 1.85 && Math.random() < dt * 34) {
         const splashSoil = Math.random() < 0.35;
         fx.spawn('drop', spoutX + rnd(-2, 2), spoutY, {
           vx: rnd(-16, -2), vy: rnd(25, 50), g: 360, life: 1.2,
           floor: splashSoil ? 236 + rnd(-2, 4) : TREE_Y[s] + 16 + rnd(0, 30)
         });
+        if (Math.random() < 0.32) {
+          fx.spawn('spark', 44 + rnd(-10, 10), TREE_Y[s] + rnd(6, 22), { vx: rnd(-4, 4), vy: rnd(-14, -6), life: 0.45, c: '#d8f4ff' });
+        }
       }
       if (watering.t > 2.3) watering = null;
     }
@@ -798,6 +803,10 @@ const HOME = (() => {
     if (mood === 'happy') face('happy', null, Math.max(0.8, dur));
     return dur;
   }
+  function stopTalk(hideBub) {
+    mk.talk = null;
+    if (hideBub) { UI.hideBubble(); bubbleOn = false; }
+  }
   // Кроха and Малыш don't talk yet: a whiny «Э-э-э-э-э!» (synth cry, no voice clip) and the head shaking
   function whine(o) {
     if ((APP.scene !== 'home' && APP.scene !== 'boot') || S().sleeping) return; lastSay = t;
@@ -833,10 +842,16 @@ const HOME = (() => {
     const curH = (curCv && curCv.height) || RH;
     if (trans) {
       const k = Math.min(1, trans.t / trans.dur), e = 1 - Math.pow(1 - k, 3), d = trans.dir;
-      ctx.fillStyle = '#000';
+      ctx.fillStyle = '#3a2216';
       ctx.fillRect(0, 0, RW, curH);
-      ctx.drawImage(snapC, Math.round(-d * e * RW), 0);
-      ctx.drawImage(off, Math.round(d * (1 - e) * RW), 0);
+      const sx = Math.round(-d * e * RW), ox = Math.round(d * (1 - e) * RW);
+      ctx.drawImage(snapC, sx, 0);
+      ctx.drawImage(off, ox, 0);
+      // warm 3-px pixel doorframe mullion moving cleanly along the seam
+      const seamX = d > 0 ? ox - 2 : ox + RW - 1;
+      ctx.fillStyle = '#28160c'; ctx.fillRect(seamX, 0, 1, curH);
+      ctx.fillStyle = '#6e4428'; ctx.fillRect(seamX + 1, 0, 1, curH);
+      ctx.fillStyle = '#4a2d1b'; ctx.fillRect(seamX + 2, 0, 1, curH);
       const dd = (trans.toDark || 0) - (trans.fromDark || 0);
       if (Math.abs(dd) > 0.15) {
         ctx.save();
@@ -992,18 +1007,39 @@ const HOME = (() => {
     c.restore();
   }
   function drawStream(c) {
-    // translucent water curtain from the shower head down to the monkey + falling streaks
+    // pixel-native Bayer-dithered mist rows + 2-tone droplets + animated foot splash rings + steam wisps (ZERO vector fill cone)
     const sh = showerSt, k = Math.min(1, sh.t / 0.25) * Math.min(1, (sh.dur - 0.25 - sh.t) / 0.3 + 0.0001);
-    if (k <= 0) return; const top = ((ROOMS.spots('bath', S().home.items) || {}).head || [90, 122])[1], bot = Math.max(top + 10, headTop() + 6);
-    c.save(); c.globalAlpha = 0.16 * k; c.fillStyle = '#bfe6ff';
-    c.beginPath(); c.moveTo(80, top); c.lineTo(100, top); c.lineTo(112, bot); c.lineTo(68, bot); c.closePath(); c.fill();
-    c.globalAlpha = 0.5 * k;
+    if (k <= 0) return;
+    const top = ((ROOMS.spots('bath', S().home.items) || {}).head || [90, 122])[1], bot = Math.max(top + 10, headTop() + 6), span = bot - top;
+    const f4 = Math.floor(t * 14) & 3;
+    c.save();
+    // stepped Bayer-dithered mist rows
+    c.globalAlpha = 0.22 * k; c.fillStyle = '#bfe6ff';
+    for (let y = Math.round(top); y < Math.round(bot); y += 2) {
+      const u = (y - top) / span, lx = Math.round(80 - u * 12), rx = Math.round(100 + u * 12);
+      for (let x = lx + ((y + f4) & 1); x <= rx; x += 2) c.fillRect(x, y, 1, 1);
+    }
+    // 2-tone falling pixel droplets
+    c.globalAlpha = 0.65 * k;
     for (let i = 0; i < 9; i++) {
-      const u = (i + 0.5) / 9, x0 = 80 + u * 20, x1 = 68 + u * 44, len = 7 + (i * 5) % 6, sp = 150 + (i * 37) % 60;
+      const u = (i + 0.5) / 9, x0 = 80 + u * 20, x1 = 68 + u * 44, len = 6 + (i * 5) % 6, sp = 148 + (i * 37) % 58;
       for (let j = 0; j < 3; j++) {
-        const ph = ((t * sp / (bot - top) + i * 0.37 + j / 3) % 1), y = top + ph * (bot - top), x = Math.round(x0 + (x1 - x0) * ph);
+        const ph = ((t * sp / span + i * 0.37 + j / 3) % 1), y = top + ph * span, x = Math.round(x0 + (x1 - x0) * ph);
         c.fillStyle = j % 2 ? '#e8f8ff' : '#8fd0f8'; c.fillRect(x, Math.round(y), 1, Math.min(len, bot - y));
       }
+    }
+    // animated pixel splash rings at feet + rising steam wisps
+    const fy = Math.round(mk.y - 1), fx = Math.round(mk.x);
+    for (let s = 0; s < 2; s++) {
+      const sp = ((t * 2.2 + s * 0.5) % 1), sr = Math.round(4 + sp * 10);
+      c.globalAlpha = 0.55 * k * (1 - sp); c.fillStyle = '#e8f8ff';
+      c.fillRect(fx - sr, fy, 2, 1); c.fillRect(fx + sr - 1, fy, 2, 1);
+    }
+    c.globalAlpha = 0.32 * k; c.fillStyle = '#f4fbff';
+    for (let w = 0; w < 3; w++) {
+      const wy = Math.round(top - 4 - ((t * 14 + w * 7) % 14));
+      const wx = Math.round(82 + w * 7 + Math.sin(t * 4 + w) * 2);
+      c.fillRect(wx, wy, 2, 1);
     }
     c.restore();
   }
@@ -1013,23 +1049,23 @@ const HOME = (() => {
   }
   function drawStink(c) { c.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const bx = mk.x - 16 + i * 16, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < 10; j++) { const y = mk.y - 70 - ph * 30 - j; P.p(bx + Math.sin((y + t * 20) / 3) * 1.5, y, j < 5 ? '#9ac05a' : '#b8d878'); } } c.globalAlpha = 1; }
   function drawFlies(c) { const n = S().st.clean < 15 ? 3 : 2; for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (26 + i * 5)), y = Math.round(mk.y - 60 + Math.sin(a * 2.1) * 22); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w = Math.floor(t * 30 + i) % 2; c.globalAlpha = 0.7; P.p(x, y - 1 - w, '#e8f4ff'); P.p(x + 1, y - 1 - w, '#e8f4ff'); c.globalAlpha = 1; } }
-  const canSprs = [null, null, null], banRots = [null, null, null, null];
+  const canSprs = [null, null, null, null, null], banRots = [null, null, null, null];
   function getCanSpr(ph) {
     if (canSprs[ph]) return canSprs[ph];
-    const dy = ph === 2 ? -3 : ph === 1 ? -1 : 0, sy = ph === 2 ? 4 : ph === 1 ? 8 : 12;
+    const dy = [-0, -1, -2, -2, -3][ph], sy = [13, 10, 8, 6, 4][ph], by = [4, 4, 5, 5, 6][ph];
     return (canSprs[ph] = MONKEY.sprite(26, 18, (a) => {
       const m = a.mat('can', '#5fae45');
-      a.rbox(5, 5 + (ph === 2 ? 1 : 0), 19, 16, 2, a.K.IT, m);
+      a.rbox(5, by, 19, 16, 2, a.K.IT, m);
       a.tube([[6, 12, 1.5], [1, sy, 1.1]], a.K.IT, m);
       a.tube([[9, 5 + dy, 1.1], [14, 1 + dy, 1.1], [19, 5 + dy, 1.1]], a.K.IT, a.mat('canH', '#3d7a33'));
-    }, (d) => { d.hline(7, 17, 9, '#8fd36c'); }));
+    }, (d) => { d.hline(7, 17, by + 3, '#8fd36c'); }));
   }
   function drawCan(c) {
     const s = Math.min(4, Math.max(0, (watering && watering.stg !== undefined ? watering.stg : (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4)) | 0));
     const TREE_Y = [140, 118, 96, 74, 54];
     const cx = 62, cy = TREE_Y[s] - 10;
-    const k = watering.t, tilt = k < 0.3 ? k / 0.3 : k > 1.9 ? Math.max(0, 1 - (k - 1.9) / 0.4) : 1;
-    const ph = tilt < 0.25 ? 0 : tilt < 0.72 ? 1 : 2;
+    const k = watering.t, tilt = k < 0.32 ? k / 0.32 : k > 1.9 ? Math.max(0, 1 - (k - 1.9) / 0.4) : 1;
+    const ph = Math.min(4, Math.max(0, Math.floor(tilt * 4.99)));
     c.drawImage(getCanSpr(ph), cx - 13, cy - 9);
   }
   function drawTool(c) { const im = tool.img; const x = Math.round(tool.x - im.width / 2), y = Math.round(tool.y + tool.dy - im.height / 2); if (!tool.back) P.shadow(tool.x, tool.y + tool.dy + 10, 6, 2, 0.15); c.globalAlpha = tool.back ? Math.max(0, 1 - tool.back.t) : 1; c.drawImage(im, x, y); c.globalAlpha = 1; }
@@ -2931,7 +2967,7 @@ const HOME = (() => {
     // Round 20 (battery): something moves on its own → main.js draws at full 60 fps (a room slide, a walk, a jump, the camera, guests)
     lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || camY !== camT || flash > 0.05 || (typeof FRIENDS !== 'undefined' && FRIENDS.busy()),
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
-    say, sayBubble, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+    say, sayBubble, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
     micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, parcelTrip, stageHero, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },

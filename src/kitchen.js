@@ -89,10 +89,11 @@ const KITCHEN = (() => {
       a.box(1, 91, 37, 94, IT, a.mat('kFrGap', '#9aa0a8'));
       a.rbox(30, 22, 33.5, 60, 1, IT, ch); a.rbox(30, 99, 33.5, 118, 1, IT, ch);
       if (mag) {
-        a.ell(10, 30, 3, 3, IT, a.mat('magR', '#ef4d6a'));
+        // mini heart magnet (red), polaroid photo, mini banana magnet (yellow), mini cat-head magnet (blue/white)
+        a.rbox(7, 27, 13, 33, 1.5, IT, a.mat('magR', '#ef4d6a'));
         a.rbox(14, 38, 25, 51, 1, IT, a.mat('photo', '#ffffff'));
-        a.ell(20, 25, 2.6, 2.6, IT, a.mat('magY', '#ffd23a'));
-        a.ell(8, 59, 2.6, 2.6, IT, a.mat('magB', '#59a8ef'));
+        a.rbox(17, 22, 23, 27, 1, IT, a.mat('magY', '#ffd23a'));
+        a.ell(8, 59, 3, 2.8, IT, a.mat('magB', '#59a8ef'));
       }
     }, (d) => {
       // directional enamel bevel & glossy left reflection streak
@@ -113,7 +114,10 @@ const KITCHEN = (() => {
         d.hline(15, 25, 51, '#c8ccd4'); d.px(25, 40, '#c8ccd4');
         for (let y = 40; y <= 48; y++) d.hline(16, 23, y, y < 44 ? '#7cc4ee' : '#a8dcf6');
         d.hline(16, 23, 46, '#4fa240'); d.hline(16, 23, 47, '#3c8432'); d.px(18, 42, '#ffe878');
-        d.px(9, 29, '#ff98aa'); d.px(19, 24, '#fff4a8'); d.px(7, 58, '#a4d8ff');
+        // crisp recognizable magnets: red heart, curved yellow banana, tiny cat face
+        d.px(8, 28, '#ff98aa'); d.px(11, 28, '#ff98aa'); d.px(10, 31, '#b82844');
+        d.px(18, 23, '#fff6a8'); d.px(19, 24, '#ffe040'); d.px(20, 25, '#e0b020'); d.px(21, 25, '#9a6820');
+        d.px(6, 57, '#d8efff'); d.px(10, 57, '#d8efff'); d.px(7, 59, '#1a2838'); d.px(9, 59, '#1a2838');
       }
       d.px(4, 140, '#888c94'); d.px(34, 140, '#888c94');
     }),
@@ -122,25 +126,26 @@ const KITCHEN = (() => {
       const bk = '#141418', hi = '#3a3a44', bl = '#2a2a32', Y = 8;
       d.hline(0, 45, 3 + Y, '#8ea2b2'); for (const [x, y] of [[6, 4], [7, 4], [8, 5], [36, 4], [37, 4], [38, 5]]) d.px(x, y + Y, '#b4c6d4');
       d.hline(1, 44, 7 + Y, bk); d.hline(1, 44, 8 + Y, '#22222a');
-      for (const x of [7, 38]) for (let y = 9 + Y; y <= 31 + Y; y++) d.px(x, y, bl);
+      for (const x of [7, 38]) for (let y = 9 + Y; y <= 31 + Y; y++) { d.px(x, y, bl); d.px(x + 1, y, '#1c1c24'); }
       d.hline(7, 38, 27 + Y, bl);
-      for (const x of [2, 42]) for (let y = 8 + Y; y <= 35 + Y; y++) { d.px(x, y, bk); d.px(x + 1, y, y % 6 ? bk : hi); }
-      d.hline(2, 43, 30 + Y, bk); d.hline(4, 41, 31 + Y, '#26262e');
+      for (const x of [2, 42]) for (let y = 8 + Y; y <= 35 + Y; y++) { d.px(x, y, bk); d.px(x + 1, y, y % 5 ? '#262630' : hi); }
+      d.hline(2, 43, 30 + Y, bk); d.hline(4, 41, 31 + Y, '#2e2e38');
+      d.hline(2, 4, 35 + Y, '#0c0c10'); d.hline(41, 43, 35 + Y, '#0c0c10');
     }),
     // black metal chair: arched back with two slats, beige floral seat cushion (no towel on it any more)
     chair: () => SP(22, 52, (a) => { a.rbox(1, 27, 21, 34, 2, IT, a.mat('kCush', '#e8dabc', 3), { flat: 0.5 }); }, (d) => {
       const bk = '#141418', hi = '#3a3a44', bl = '#2c2c34';
-      for (const x of [5, 16]) for (let y = 35; y <= 47; y++) d.px(x, y, bl);
+      for (const x of [5, 16]) for (let y = 35; y <= 47; y++) { d.px(x, y, bl); d.px(x + 1, y, '#1c1c22'); }
       d.hline(5, 16, 43, bl);
-      for (const x of [3, 18]) for (let y = 2; y <= 28; y++) d.px(x, y, bk);
+      for (const x of [3, 18]) for (let y = 2; y <= 28; y++) { d.px(x, y, bk); d.px(x + 1, y, '#24242c'); }
       d.hline(4, 17, 1, bk); d.hline(3, 18, 2, bk); d.px(3, 1, hi); d.px(18, 1, hi); d.hline(5, 16, 0, bk); // arched top rail
       d.hline(3, 18, 13, bk); d.hline(3, 18, 24, bk);
-      for (const x of [8, 13]) for (let y = 3; y <= 13; y++) d.px(x, y, bk);
+      for (const x of [8, 13]) for (let y = 3; y <= 13; y++) { d.px(x, y, bk); d.px(x + 1, y, '#22222a'); }
       for (let y = 3; y <= 23; y += 5) { d.px(4, y, hi); d.px(19, y, hi); }
       for (const [x, y, c] of [[4, 29, '#b08e66'], [8, 30, '#8d9b72'], [11, 29, '#b08e66'], [15, 31, '#8d9b72'], [18, 29, '#b08e66'], [6, 32, '#b08e66'], [13, 32, '#b08e66'], [9, 28, '#c9b08a'], [16, 28, '#c9b08a']]) d.px(x, y, c);
       d.hline(1, 20, 35, bk);
-      for (const x of [2, 19]) for (let y = 35; y <= 51; y++) d.px(x, y, bk);
-      d.hline(2, 19, 46, bk); d.px(3, 46, hi);
+      for (const x of [2, 19]) for (let y = 35; y <= 51; y++) { d.px(x, y, bk); d.px(x - 1, y, '#262630'); }
+      d.hline(2, 19, 46, bk); d.px(3, 46, hi); d.hline(1, 4, 51, '#0c0c10'); d.hline(17, 20, 51, '#0c0c10');
     }),
     // electric kettle Polaris PWK 1725CGLD (user's): clear tapered glass jug with measurement marks, brushed-steel collar (spout on the left) + bottom band,
     // black angular handle on the right, black round power base; the blue LED lights the water while it boils (drawn live in dyn)
@@ -159,15 +164,18 @@ const KITCHEN = (() => {
       for (let y = 7; y < 18; y++) d.px(14, y, y % 4 ? '#f4fbff' : '#e2eef5');
       d.hline(5, 15, 10, '#bdd5e2'); d.hline(4, 17, 19, '#e8eaec'); d.hline(5, 16, 4, '#e4e6e8'); d.px(10, 24, '#3a3a40');
     }),
-    // black microwave: black glass door with a dark window, control strip on the right (green display, buttons, dial)
+    // black microwave: smoked dark-blue glass door with bevel, crisp green clock display, buttons, dial
     micro: () => SP(MW[2], MW[3], (a) => {
-      a.rbox(0, 0, MW[2], MW[3], 1, IT, a.mat('kMwB', '#1e1e24'), { flat: 0.5 });
-      a.rbox(2, 2, 18, 14, 0.8, IT, a.mat('kMwW', '#141418'), { flat: 0.4, bulge: 0 });
-      a.ell(22.5, 10.5, 2, 2, IT, a.mat('kMwD', '#2c2c34'), { flat: 0.55 });
+      a.rbox(0, 0, MW[2], MW[3], 1, IT, a.mat('kMwB', '#22242c'), { flat: 0.5 });
+      a.rbox(2, 2, 18, 14, 0.8, IT, a.mat('kMwW', '#161c28'), { flat: 0.4, bulge: 0 });
+      a.ell(22.5, 10.5, 2, 2, IT, a.mat('kMwD', '#323540'), { flat: 0.55 });
     }, (d) => {
-      d.hline(20, 24, 3, '#2fbf66'); d.px(21, 3, '#7dffb0'); d.px(23, 3, '#7dffb0');
-      for (const x of [20, 22, 24]) d.px(x, 6, '#4a4a54');
-      d.px(22, 9, '#5a5a64'); for (let k = 0; k < 4; k++) { d.px(5 + k, 9 - k, '#2c2c36'); d.px(9 + k, 11 - k, '#24242e'); } d.hline(1, 24, 15, '#2a2a32');
+      d.hline(1, 24, 0, '#3a3d4a'); d.hline(2, 17, 2, '#2a3448'); d.hline(2, 17, 13, '#0e121a');
+      d.hline(20, 24, 2, '#102418'); d.hline(20, 24, 3, '#2fbf66'); d.px(20, 3, '#8effbc'); d.px(22, 3, '#8effbc'); d.px(24, 3, '#8effbc');
+      for (const x of [20, 22, 24]) d.px(x, 6, '#5a606e');
+      d.px(22, 9, '#767c8a'); d.px(23, 10, '#22252c');
+      for (let k = 0; k < 5; k++) { d.px(4 + k, 10 - k, '#3c4c68'); d.px(5 + k, 10 - k, '#52688c'); d.px(10 + k, 11 - k, '#2c384e'); }
+      d.hline(1, 24, 15, '#121318');
     }),
   };
   const spr = (k, ...a) => fur('kit_' + k + a.join('_'), () => S[k](...a));
@@ -212,7 +220,11 @@ const KITCHEN = (() => {
           const wy = Math.round(ta + hh * (0.09 + r * 0.17)), wh = Math.max(3, Math.round(hh * 0.095));
           const wx = sg > 0 ? x : x - w + 1;
           P.r(wx, wy, w, wh, cd);
-          if (w >= 3) { P.p(wx, wy, PX.shade(c, 1 - k * 0.14)); P.p(wx + w - 1, wy, PX.shade(c, 1 - k * 0.14)); } // arched top corners
+          if (w >= 3) {
+            const archC = PX.shade(c, 1 - k * 0.14), trimC = litSide ? '#ebd2a4' : '#caa874';
+            P.p(wx, wy, archC); P.p(wx + w - 1, wy, archC);
+            if (w >= 5) P.r(wx + 1, wy - 1, w - 2, 1, trimC);
+          } // arched top corners with stone trim
           P.r(wx, wy + wh, w, 1, litSide ? '#ebd2a4' : '#caa874'); // stone sill
           if (r % 2 === 1 && w >= 2) { // wrought-iron Venetian balcony
             P.r(wx - 1, wy + wh + 1, w + 2, 1, '#3e2416');
@@ -232,9 +244,10 @@ const KITCHEN = (() => {
       P.r(xl, y, Math.min(5, xr - xl), 1, '#7a684a');
       P.r(Math.max(xl, xr - 5), y, Math.min(5, xr - xl), 1, '#8c7450');
     }
-    for (let k = 0; k < 44; k++) {
+    for (let k = 0; k < 36; k++) {
       const y = 150 + Math.floor(hash(k, 2, 51) * (y1 - 152)), x = 6 + Math.floor(hash(k, 1, 51) * (W - 12));
-      P.r(x, y, 2 + (k % 4), 1, k % 3 === 0 ? '#dfb676' : k % 2 ? '#a2ae8c' : '#404e3a');
+      const gold = k % 4 === 0 && x >= 18 && x <= 42;
+      P.r(x, y, 2 + (k % 4), 1, gold ? '#f6d482' : k % 3 === 0 ? '#dfb676' : k % 2 ? '#a2ae8c' : '#404e3a');
     }
     // crisp moored gondola with golden bow ornament & tiny warm lantern
     for (let x = 24; x < 41; x++) { const y = 160 + Math.round(Math.pow((x - 32.5) / 8.5, 2) * -2.2); P.r(x, y, 1, 2, '#1a1416'); }
@@ -247,7 +260,13 @@ const KITCHEN = (() => {
     // subtle glossy top highlights on tiles + ambient occlusion under upper cabinets
     for (let y = y0 + 1; y < y0 + h; y += 6) P.r(x0, y, w, 1, '#faf8f2');
     P.r(x0 + 22, y0 + 12, 24, 16, '#e3d6bc'); P.r(x0 + 22, y0 + 12, 24, 1, '#cbbba0');
-    for (let k = 0; k < 24; k += 4) { P.p(x0 + 24 + k, y0 + 16, '#b4864e'); P.p(x0 + 23 + k, y0 + 22, '#9a6a3e'); P.p(x0 + 25 + k, y0 + 19, '#c94f4f'); }
+    // 2x2 majolica diamond tiles (no noisy 1px salt-and-pepper dots)
+    for (const dx of [26, 32, 38]) for (const dy of [15, 21]) {
+      const tc = ((dx + dy) >> 1) % 2 ? '#c46448' : '#b4864e';
+      P.r(x0 + dx, y0 + dy, 2, 2, tc);
+      P.p(x0 + dx + 2, y0 + dy, '#f5ecda');
+      P.p(x0 + dx, y0 + dy + 2, '#9c8a6c');
+    }
     P.ctx.globalAlpha = 0.18; P.r(x0, y0, w, 3, '#2e1a0f'); P.ctx.globalAlpha = 0.08; P.r(x0, y0 + 3, w, 2, '#2e1a0f'); P.ctx.globalAlpha = 1;
   }
   function oven(P) { // built-in oven in the middle lower cabinet: black control strip with 4 steel knobs + orange clock, black door with a dark window and a steel bar handle
@@ -437,9 +456,12 @@ const KITCHEN = (() => {
   const cactusY = (it) => (it && it.micro ? MW[1] : CTR) - 22;
   // Round 9 #2: the bought candles — two thick white pillar candles in a brass dish on the glass table (drawn over the table)
   function candles(P) {
-    P.r(121, 215, 11, 1, '#c8a050'); P.r(122, 216, 9, 1, '#8a6a2a'); P.p(122, 215, '#f0d890'); P.p(131, 215, '#a07a32');
-    for (const [x, y0] of [[123, 203], [128, 206]]) { P.r(x, y0, 2, 215 - y0, '#f4f0e6'); P.r(x + 1, y0 + 1, 1, 214 - y0, '#d6cfc0'); P.p(x, y0, '#fffaf0'); P.p(x + 1, y0 - 1, '#3a2a1a'); }
-    P.p(123, 206, '#fffaf0'); P.p(128, 209, '#e8e2d4'); // wax drips
+    P.r(120, 215, 13, 1, '#d8b460'); P.r(121, 216, 11, 1, '#987430'); P.r(121, 215, 5, 1, '#f8e29c');
+    for (const [x, y0] of [[123, 203], [128, 206]]) {
+      P.r(x, y0, 2, 215 - y0, '#f4efe4'); P.r(x + 1, y0 + 1, 1, 214 - y0, '#d2c8b6');
+      P.p(x, y0, '#fffaf0'); P.p(x, y0 + 1, '#ffe6b8'); P.p(x + 1, y0 - 1, '#3a2a1a');
+    }
+    P.r(122, 206, 1, 2, '#fffaf0'); P.p(127, 209, '#f4efe4'); P.p(128, 210, '#e2d8c6'); // wax drips & brass dish rim
   }
   function candlesLive(ctx, P, t, on) { // the two candles: 4-phase swaying flames + warm glow
     if (!on) return;

@@ -74,7 +74,7 @@ const FRIENDS = (() => {
   }
   const behindTable = () => IDS.some((id) => { const f = F[id]; return f.room === 'kitchen' && !f.onFur && f.y < 252 && f.x >= 106 && f.x <= 178; });
   function anchor(f) { if (f.mode === 'party') { const v = pslot(f, f.room); return [v[0], v[1]]; } if (f.mode === 'visit' || f.mode === 'leave') { const v = vspot(f, f.room); return [v[0], v[1]]; } const h = HOMES[f.id]; return [h.x, h.y]; }
-  function goHome(f) { const h = HOMES[f.id]; Object.assign(f, { shooing: false, onFur: false, plate: false, ride: false, nap: false, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, jy: 0, vy: 0, pose: null, poseUntil: 0, look: null, lookUntil: 0, sx: 1, sy: 1, vsx: 0, vsy: 0 }); if (f.id === 'zhuk' && Math.abs(f.vang) < 0.05) f.vang = 0.14; }
+  function goHome(f) { const h = HOMES[f.id]; Object.assign(f, { shooing: false, fastLeave: false, onFur: false, plate: false, ride: false, nap: false, mode: 'home', room: h.room, x: h.x, y: h.y, gy: h.gy || h.y, path: null, jy: 0, vy: 0, pose: null, poseUntil: 0, look: null, lookUntil: 0, sx: 1, sy: 1, vsx: 0, vsy: 0 }); if (f.id === 'zhuk' && Math.abs(f.vang) < 0.05) f.vang = 0.14; }
   function stepFriendSpring(f, tx, ty, tr, dt) {
     let rem = Math.min(0.1, dt);
     const kS = 240, cS = 18, kR = 200, cR = 16;
@@ -122,13 +122,14 @@ const FRIENDS = (() => {
     for (const id of IDS) {
       if (F[id].shooing) {
         F[id].shooing = false;
+        F[id].fastLeave = false;
         if (guest && guest.id === id) guest = null;
         goHome(F[id]);
       }
     }
     timers = timers.filter((q) => q.keep || q.room !== fromRoom);
     if (hGame || !heist) {
-      if (hGame) cancelScene();
+      if (hGame || (scene && scene.shoo)) cancelScene();
       else {
         const v = visitorId();
         if (scene && scene.id !== v) cancelScene();
@@ -143,10 +144,10 @@ const FRIENDS = (() => {
   function monkeySay(text, mood) { if (S().sleeping || (APP.scene !== 'home' && APP.scene !== 'boot')) return 0; UI.fhideBubble(); bub = null; const d = HOME.say(text, mood) || 1.8; return Math.max(2.2, d); }
 
   // ---------- scenes: queue of ['f'|'a', text, mood] lines, ['w', sec] waits and step functions (return seconds to wait) ----------
-  function run(id, lines, onEnd) { scene = { id, q: lines.slice(), wait: 0.45, onEnd, lineT: t }; }
+  function run(id, lines, onEnd, opts) { scene = { id, q: lines.slice(), wait: (opts && typeof opts.wait === 'number') ? opts.wait : 0.45, onEnd, lineT: t, shoo: !!(opts && opts.shoo), onCancel: opts && opts.onCancel }; }
   function cancelScene() {
     if (!scene) return;
-    const sid = scene.id;
+    const sid = scene.id, onCancel = scene.onCancel;
     if (F[sid]) {
       F[sid].onFur = false;
       F[sid].plate = false;
@@ -157,15 +158,33 @@ const FRIENDS = (() => {
         }
       }
     }
-    scene = null; UI.fhideBubble(); bub = null; if (heist) endHeist();
+    scene = null;
+    if (typeof AUDIO !== 'undefined' && AUDIO.hush) AUDIO.hush();
+    if (typeof HOME !== 'undefined' && HOME.stopTalk) HOME.stopTalk(false);
+    UI.fhideBubble(); bub = null;
+    if (heist) endHeist();
+    if (onCancel) onCancel();
   }
-  function sceneActive() { return !!scene && !UI.hasModal(); }
+  const shooWalk = () => IDS.map((k) => F[k]).find((q) => q.shooing && q.path);
+  function sceneActive() { return (!!scene || !!shooWalk()) && !UI.hasModal(); }
   function tapScene() {
-    if (!scene || UI.hasModal()) return false;
-    if (scene.lineT && (t - scene.lineT < 0.35)) return true;
-    scene.wait = 0;
-    sceneTick(0);
-    return true;
+    if (UI.hasModal()) return false;
+    if (scene) {
+      const guard = scene.shoo ? 0.25 : 0.35;
+      if (scene.lineT && (t - scene.lineT < guard)) return true;
+      if (typeof AUDIO !== 'undefined' && AUDIO.hush) AUDIO.hush();
+      if (typeof HOME !== 'undefined' && HOME.stopTalk) HOME.stopTalk(false);
+      if (scene.q.length === 0) { UI.fhideBubble(); bub = null; }
+      scene.wait = 0;
+      sceneTick(0);
+      return true;
+    }
+    const sw = shooWalk();
+    if (sw) {
+      sw.fastLeave = true;
+      return true;
+    }
+    return false;
   }
   function sceneTick(dt) {
     if (!scene || UI.hasModal()) return; scene.wait -= dt; if (scene.wait > 0) return;
@@ -347,31 +366,46 @@ const FRIENDS = (() => {
     const reply = pick((DATA.SHOO_REACT && DATA.SHOO_REACT[id]) || ['Ладно, пошёл домой!']);
     lastShoo = { id, excuse, reply, drop };
     f.shooing = true;
+    f.fastLeave = false;
     f.mode = 'leave';
-    if (HOME.lookAt) HOME.lookAt(f.x, f.headY || f.y - 24, 2.2);
-    if (HOME.act) HOME.act('shrug');
-    if (HOME.say) HOME.say(excuse);
     if (drop > 0) {
       const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
       UI.float(f.x, (f.headY || f.y - 28) + ty - (HOME.camY || 0), '−' + drop, UI.I('heart'));
     }
-    later(1.05, () => {
+    const finish = () => {
+      f.shooing = false;
+      f.fastLeave = false;
+      if (wasGuest && guest && guest.id === id) guest = null;
+      goHome(f);
+    };
+    const startWalkOut = () => {
       if (!f.shooing) return;
-      f.pose = 'idle';
-      squishF(f, 0.94, 1.07);
-      fsay(id, reply, id);
-    });
-    later(2.05, () => {
-      if (!f.shooing) return;
-      const finish = () => {
-        f.shooing = false;
-        if (wasGuest && guest && guest.id === id) guest = null;
-        goHome(f);
-      };
+      UI.fhideBubble(); bub = null;
       if (f.room !== HOME.room) { finish(); return; }
       const hm = HOMES[id].room, out = idx(hm) < idx(f.room) ? -30 : 210, sp = FLY[id] ? 70 : 60;
       walkTo(f, out, FLY[id] ? f.y : (f.room === 'kitchen' && out > 180 ? 272 : f.y), sp, 0, finish);
-    });
+    };
+    run(id, [
+      () => {
+        if (!f.shooing) return 0;
+        if (HOME.lookAt) HOME.lookAt(f.x, f.headY || f.y - 24, 3.2);
+        if (HOME.act) HOME.act('shrug');
+        f.look = [Math.sign(HOME.mk.x - f.x) || 1, 0];
+        f.lookUntil = t + 4.0;
+        const d = monkeySay(excuse);
+        return Math.max(2.6, Math.max(d, 0.7 + excuse.length * 0.045) + 0.55);
+      },
+      () => {
+        if (!f.shooing) return 0;
+        if (f.room !== HOME.room) return 0;
+        f.pose = 'idle';
+        squishF(f, 0.94, 1.07);
+        const d = fsay(id, reply, id);
+        if (HOME.lookAt) HOME.lookAt(f.x, f.headY || f.y - 24, d + 0.5);
+        return Math.max(2.4, d + 0.5);
+      },
+    ], startWalkOut, { wait: 0, shoo: true, onCancel: finish });
+    sceneTick(0);
     GAME.save();
     return true;
   }
@@ -1324,7 +1358,7 @@ const FRIENDS = (() => {
     if (f.nap && f.room === HOME.room && (f.zT = (f.zT || 0) - dt) <= 0) { f.zT = 1.1; HOME.fx.spawn('z', f.x + 8, f.headY - 2, { vy: -12, vx: 6, life: 1.3 }); }
     if (HOOK[f.id]) { const h = hanging(f); if (h && f.hung === false && HOME.room === f.room) AUDIO.play('keys'); f.hung = h; } // Round 12 #2: a little clink when he clips back on
     if (f.path) {
-      const p = f.path; p.t += dt;
+      const p = f.path; p.t += dt * (f.fastLeave ? 3 : 1);
       const k = Math.min(1, p.t / p.dur), ke = k * k * (3 - 2 * k);
       f.x = p.x0 + (p.x1 - p.x0) * ke;
       f.y = p.y0 + (p.y1 - p.y0) * ke - p.arc * 4 * k * (1 - k);

@@ -395,7 +395,7 @@ out.save(sys.argv[1])
       }
       const afterShoo = await page.evaluate(() => {
         const { FRIENDS, HOME, GAME, APP } = window.__game;
-        for (let i = 0; i < 50; i++) APP.advance(100);
+        for (let i = 0; i < 120; i++) APP.advance(100);
         const fpAfter = GAME.S.friends.pusya.fp;
         HOME.goTo('hall', true);
         HOME.setRoomLight('kitchen', false);

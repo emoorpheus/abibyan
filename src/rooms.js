@@ -243,15 +243,16 @@ const ROOMS = (() => {
         d.px(x, y, c);
       }
       for (let x = 2; x < W - 2; x += 2) { d.px(x, H - 4, '#f2e2c0'); d.px(x, H - 3, '#f2e2c0'); d.px(x, H - 2, '#e0d0a8'); } }),
-    lamp: () => SP(24, 98, (a) => { a.ell(12, 95, 8.5, 2.8, IT, a.mat('lampB', '#5a4a3a')); a.tube([[12, 94, 1.1], [12, 22, 1.1]], IT, a.mat('brass', '#d0a040')); a.poly([[2, 26], [22, 26], [17, 4], [7, 4]], ITC, a.mat('shade', '#f3dfb0')); },
+    lamp: () => SP(24, 98, (a) => { a.ell(12, 95, 8.5, 2.8, IT, a.mat('lampB', '#5a4a3a')); a.tube([[11.5, 94, 1.1], [11.5, 22, 1.1]], IT, a.mat('brass', '#d0a040')); a.poly([[2, 26], [22, 26], [17, 4], [7, 4]], ITC, a.mat('shade', '#f3dfb0')); },
       (d) => {
         for (let y = 5; y <= 25; y++) { const u = (y - 4) / 22, xL = Math.round(7 - u * 5), xR = Math.round(17 + u * 5);
           d.px(xL + 2, y, '#fff8e2'); d.px(xL + 3, y, '#fff2cf');
-          if (xR - 2 > xL + 4) d.px(xR - 2, y, '#d8be88');
+          for (let px = xL + 4; px < xR - 2; px += 4) d.px(px, y, '#e8cf9a');
+          if (xR - 2 > xL + 4) d.px(xR - 2, y, '#cfb278');
         }
-        d.hline(7, 17, 4, '#c8a056'); d.hline(2, 22, 25, '#c8a056');
-        for (let x = 3; x <= 21; x += 2) d.px(x, 26, '#a87e3c');
-        for (let y = 30; y < 92; y += 9) d.px(11, y, '#f4d878');
+        d.hline(7, 17, 4, '#c8a056'); d.hline(2, 22, 25, '#f6d884'); d.hline(2, 22, 26, '#b8863c');
+        for (let y = 27; y < 94; y++) { d.px(11, y, '#ecc464'); d.px(12, y, '#9a6e24'); }
+        for (let y = 30; y < 92; y += 9) d.px(11, y, '#fff0a8');
       }),
     plant: () => SP(32, 58, (a) => {
       const lf = a.mat('leafD', '#3f8f3a'), lf2 = a.mat('leafL', '#5fae45');

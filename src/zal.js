@@ -190,12 +190,17 @@ const ZAL = (() => {
           else { d.px(x, y, '#4a3525'); if (y % 3 === 1) d.px(x + (ox < 0 ? -1 : 1), y, y % 2 ? leaf : leafL); }
         }
       }
-      // 3 main fluffy beige feathers (left, center, right)
+      // 3 cohesive teardrop feather clusters (left, center, right) with warm cream highlight, amber mid, mauve shadow & central quill
       const feather = (fx, fy, h) => {
         for (let dy = 0; dy < h; dy++) {
-          const w = dy < 2 ? 1 : dy < h - 3 ? 2 : 1;
+          const w = dy < 2 ? 1 : dy < Math.floor(h * 0.55) ? 2 : dy < h - 2 ? 1 : 0;
           for (let dx = -w; dx <= w; dx++) {
-            d.px(fx + dx, fy + dy, dx === 0 ? fthD : (dy + dx) % 2 ? fthL : fth);
+            const c = dx === 0
+              ? (dy < 3 ? '#fff6e8' : '#9c7862')
+              : (dx < 0 && dy < Math.floor(h * 0.65)
+                ? (dy < 4 ? fthL : '#edd8b6')
+                : (dy > Math.floor(h * 0.6) ? '#9e7e78' : fth));
+            d.px(fx + dx, fy + dy, c);
           }
         }
       };
@@ -204,68 +209,83 @@ const ZAL = (() => {
       feather(cx + 7, 44, 13);
     }),
     commode_fan: () => SP(14, 17, () => {}, (d) => { // IMG_8179/8180: open beige Asian folding fan + dark heart mini-painting
-      // open fan arc (x=1..12, y=2..12)
+      // open fan arc with warm upper-left rim light & 2px pleated clusters (x=1..12, y=2..12)
       for (let y = 2; y <= 11; y++) {
         const hw = y < 5 ? 5 : y < 9 ? 4 : 2;
         for (let dx = -hw; dx <= hw; dx++) {
           const x = 6 + dx;
           if (y === 2 && Math.abs(dx) > 3) continue;
-          d.px(x, y, y > 8 ? '#5a4332' : (dx + y) % 3 === 0 ? '#cbb898' : '#eadcc3');
+          const rim = y === 2 || (dx === -hw && y < 7);
+          const pleat = Math.floor((dx + hw) / 2) % 2 === 0;
+          d.px(x, y, y > 8 ? '#5a4332' : rim ? '#fff6e4' : pleat ? '#cbb898' : '#eadcc3');
         }
       }
-      // ink tiger/bamboo strokes on fan
-      d.px(4, 5, '#2e2622'); d.px(5, 4, '#2e2622'); d.px(7, 5, '#2e2622'); d.px(8, 6, '#3a2e28');
-      d.px(6, 12, '#4a3424'); d.px(6, 13, '#4a3424');
-      // dark mini-painting leaning in front-right (x=7..13, y=9..16)
+      // ink bamboo/tiger clusters on fan
+      d.px(4, 5, '#2e2622'); d.px(5, 4, '#2e2622'); d.px(5, 5, '#463830');
+      d.px(7, 5, '#2e2622'); d.px(8, 5, '#3a2e28'); d.px(8, 6, '#3a2e28');
+      d.hline(5, 7, 12, '#4a3424'); d.hline(5, 7, 13, '#38261a');
+      // dark mini-painting leaning in front-right with warm gold-edged frame + contact shadow
       for (let y = 9; y <= 16; y++) for (let x = 7; x <= 13; x++) {
+        const topLeft = (y === 9 || x === 7) && !(x === 13 && y === 9);
         const edge = x === 7 || x === 13 || y === 9 || y === 16;
-        d.px(x, y, edge ? '#2a262c' : '#16141a');
+        d.px(x, y, topLeft ? '#4e4246' : edge ? '#2a262c' : '#16141a');
       }
-      d.px(10, 11, '#100e14'); d.px(9, 12, '#c7b9ae'); d.px(10, 12, '#c7b9ae'); d.px(11, 12, '#c7b9ae');
-      d.px(10, 13, '#b5a69a'); d.px(10, 14, '#8c7e74');
+      d.hline(9, 11, 12, '#d8cabd'); d.hline(9, 11, 13, '#b5a69a'); d.px(10, 14, '#8c7e74');
+      d.hline(4, 13, 16, '#261814');
     }),
     commode_cand: () => SP(13, 21, () => {}, (d) => { // IMG_8179/8180: tall dark 5-arm candelabra with black tapers & pearl loops + pink ribbed candle
-      const mt = '#3a3330', mtL = '#584e4a', wax = '#17151a', wick = '#9a8e80', pearl = '#eee8dc';
-      // 5 black taper candles + wicks
+      const mt = '#3a3330', mtL = '#6e6058', mtH = '#9a8676', wax = '#1a171e', waxH = '#322d38', wick = '#b8a894', pearl = '#f4efe6';
+      // 5 black taper candles + wicks + upper-left specular
       for (const [cx, topY] of [[1, 3], [4, 2], [6, 0], [8, 2], [11, 3]]) {
         d.px(cx, topY, wick);
-        for (let y = topY + 1; y <= 7; y++) d.px(cx, y, wax);
+        for (let y = topY + 1; y <= 7; y++) d.px(cx, y, (y === topY + 1 && cx <= 6) ? waxH : wax);
       }
-      // candelabra arms & center stem
-      d.hline(1, 11, 8, mt); d.hline(2, 10, 9, mtL);
+      // candelabra arms & center stem with warm rim highlight
+      d.hline(1, 11, 8, mt); d.hline(2, 10, 9, mtL); d.px(1, 8, mtH); d.px(4, 8, mtH); d.px(6, 8, mtH);
       for (let y = 8; y <= 19; y++) d.px(6, y, y % 3 === 0 ? mtL : mt);
-      d.hline(4, 8, 20, mt); d.hline(5, 7, 19, mtL);
+      d.px(5, 19, mtL); d.hline(4, 8, 20, '#2a2220'); d.hline(5, 7, 19, mtH);
       // draped white pearls across arms
       for (const [px, py] of [[2, 9], [3, 10], [4, 11], [5, 10], [7, 10], [8, 11], [9, 10], [10, 9]]) d.px(px, py, pearl);
-      // chunky pale pink ribbed candle at bottom-right
-      for (let y = 14; y <= 20; y++) for (let x = 8; x <= 11; x++) d.px(x, y, x % 2 ? '#d6b6be' : '#b8949e');
-      d.px(9, 13, '#d8d0c4');
+      // chunky pale pink ribbed candle at bottom-right (2px cluster ribs + warm highlight + base AO)
+      for (let y = 14; y <= 20; y++) for (let x = 8; x <= 11; x++) {
+        d.px(x, y, (x === 8 && y < 18) ? '#f2d4dc' : x < 10 ? '#d6b6be' : '#b48f9a');
+      }
+      d.px(9, 13, '#e8dfd4'); d.hline(8, 11, 20, '#6e4e58');
     }),
     commode_clock: () => SP(12, 14, () => {}, (d) => { // IMG_8178/8181/8182: smart speaker with red flower + wooden Anastasia box + koi figurines
-      // dark wooden music box on left (x=0..4, y=8..13)
-      for (let y = 8; y <= 13; y++) for (let x = 0; x <= 4; x++) d.px(x, y, y === 8 ? '#724d34' : (x === 0 || x === 4 ? '#3f2718' : '#563824'));
-      d.px(2, 10, '#a67b54');
-      // vibrant crimson-red flower on top of speaker (x=6..10, y=1..5)
-      d.px(8, 1, '#f24b50'); d.px(7, 2, '#cc242b'); d.px(8, 2, '#ff686c'); d.px(9, 2, '#cc242b');
-      d.px(6, 3, '#a81c22'); d.px(7, 3, '#e03038'); d.px(8, 3, '#a81c22'); d.px(9, 3, '#e03038'); d.px(10, 3, '#cc242b');
-      d.px(8, 4, '#3e6e34');
-      // black fabric smart speaker (x=5..11, y=5..13)
-      for (let y = 5; y <= 13; y++) for (let x = 5; x <= 11; x++) d.px(x, y, y === 5 ? '#353842' : (x === 5 || x === 11 ? '#17181d' : '#22242c'));
-      // tiny koi figurines in front-left
-      d.px(1, 13, '#d6623a'); d.px(2, 13, '#e88258'); d.px(3, 13, '#262428');
+      // dark wooden music box on left with warm bevel & brass clasp (x=0..4, y=8..13)
+      for (let y = 8; y <= 13; y++) for (let x = 0; x <= 4; x++) {
+        d.px(x, y, y === 8 ? '#8c6042' : (x === 0 && y < 12) ? '#6e4a32' : (x === 4 || y === 13) ? '#382214' : '#563824');
+      }
+      d.px(2, 10, '#d8aa64');
+      // vibrant crimson-red flower on top of speaker (2px cluster petals)
+      d.hline(7, 9, 1, '#ff7478'); d.hline(7, 9, 2, '#ee3c44');
+      d.hline(6, 10, 3, '#c8242c'); d.px(7, 3, '#ff686c'); d.px(8, 3, '#ff8e92');
+      d.hline(7, 9, 4, '#3e6e34'); d.px(7, 4, '#5e964e');
+      // black fabric smart speaker with upper-left rim sheen (x=5..11, y=5..13)
+      for (let y = 5; y <= 13; y++) for (let x = 5; x <= 11; x++) {
+        d.px(x, y, y === 5 ? '#464a58' : (x === 5 && y < 11) ? '#323540' : (x === 11 || y === 13) ? '#14151a' : '#22242c');
+      }
+      d.px(8, 7, '#58c8ff');
+      // tiny koi figurines + contact shadow
+      d.px(1, 13, '#e8784c'); d.px(2, 13, '#ff986c'); d.px(3, 13, '#262428');
     }),
     commode_jewel: () => SP(13, 17, () => {}, (d) => { // IMG_8178/8182: pearl-filled goblet + white seashell dish + starry lunar mini-art
-      // starry dark lunar mini-art leaning behind (x=6..12, y=2..11)
-      for (let y = 2; y <= 11; y++) for (let x = 6; x <= 12; x++) d.px(x, y, (x === 6 || x === 12 || y === 2) ? '#2b2836' : '#181622');
-      d.px(9, 4, '#d8453a'); d.px(10, 5, '#e8c468'); d.px(8, 6, '#e8e4ec');
-      // glass goblet with pearls on left (x=0..5, y=4..16)
-      for (let y = 5; y <= 9; y++) for (let x = 1; x <= 4; x++) d.px(x, y, (y === 5 || (x + y) % 2 === 0) ? '#f2eee6' : '#8d94a4');
-      d.px(0, 6, '#7a8090'); d.px(5, 6, '#7a8090');
-      for (let y = 10; y <= 14; y++) d.px(2, y, '#4a4e5a');
-      d.hline(1, 4, 15, '#4a4e5a'); d.hline(1, 4, 16, '#2d3038');
-      // white ceramic seashell dish with pearl clip in front-right (x=5..12, y=12..16)
-      d.hline(6, 11, 12, '#ece8df'); d.hline(5, 12, 13, '#f7f4ee'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#c2bbb0'); d.hline(7, 10, 16, '#9c958a');
-      d.px(7, 13, '#ffffff'); d.px(9, 13, '#ffffff'); d.px(8, 12, '#e8dcc0');
+      // starry dark lunar mini-art leaning behind with warm frame rim (x=6..12, y=2..11)
+      for (let y = 2; y <= 11; y++) for (let x = 6; x <= 12; x++) {
+        const rim = (x === 6 || y === 2) && x < 12;
+        const edge = x === 6 || x === 12 || y === 2;
+        d.px(x, y, rim ? '#4a455a' : edge ? '#2b2836' : '#181622');
+      }
+      d.px(9, 4, '#e65044'); d.px(10, 5, '#f4d278'); d.px(8, 6, '#f4f0f8');
+      // glass goblet with pearls & rim glint on left (x=0..5, y=4..16)
+      for (let y = 5; y <= 9; y++) for (let x = 1; x <= 4; x++) d.px(x, y, (y === 5 || (x === 1 && y < 8) || (x + y) % 2 === 0) ? '#f6f2ea' : '#8d94a4');
+      d.px(0, 6, '#9ca4b6'); d.px(5, 6, '#707686');
+      for (let y = 10; y <= 14; y++) d.px(2, y, y < 12 ? '#787e8e' : '#4a4e5a');
+      d.hline(1, 4, 15, '#5e6472'); d.hline(1, 4, 16, '#2d3038');
+      // white ceramic seashell dish with pearl clip & base shadow in front-right (x=5..12, y=12..16)
+      d.hline(6, 11, 12, '#f8f5ef'); d.hline(5, 12, 13, '#ffffff'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#b8b0a4'); d.hline(7, 10, 16, '#6e665c');
+      d.px(7, 13, '#fff9ec'); d.px(8, 12, '#ffe8b8'); d.px(9, 13, '#fff9ec');
     }),
   };
   const sprTV = (k) => (TV[k] && TV[k].label ? fur('zal_tv_' + k, () => S.flat(k)) : spr(k));

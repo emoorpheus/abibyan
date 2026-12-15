@@ -46,40 +46,49 @@ const BALCONY = (() => {
       const bk = a.mat('bDesk', '#24222a', 2), bt = a.mat('bDeskT', '#34323c', 2);
       a.box(0, 0, 70, 5, IT, bt); a.box(2, 5, 6, 66, IT, bk); a.box(64, 5, 68, 66, IT, bk);
     }, (d) => { d.hline(0, 69, 0, '#4a4852'); }),
-    // black mesh office chair seen from the back: headrest, tall back, armrests, gas lift, 5-star base on wheels
+    // black mesh office chair seen from the back: headrest, sculpted bolster backrest, armrests, gas lift, 2px shaded 5-star base on wheels
     chair: () => SP(44, 92, (a) => {
       const bk = a.mat('bCh', '#1a1a20', 2), ms = a.mat('bChMesh', '#2a2a32', 0), ch = a.mat('chrome', '#c2c8d0');
       a.rbox(12, 0, 32, 9, 3, IT, ms); a.box(20, 9, 24, 14, IT, bk);
       a.rbox(4, 13, 40, 54, 6, IT, ms, { bulge: 0.3 }); a.rbox(8, 17, 36, 50, 4, IT, a.mat('bChIn', '#22222a', 0), { flat: 0.6 });
       a.rbox(0, 48, 8, 52, 1.5, IT, bk); a.rbox(36, 48, 44, 52, 1.5, IT, bk); a.box(2, 52, 5, 58, IT, bk); a.box(39, 52, 42, 58, IT, bk);
       a.rbox(4, 54, 40, 62, 3, IT, bk); a.box(20, 62, 24, 78, IT, ch);
-      a.tube([[22, 79, 1.4], [3, 84, 1.2]], IT, bk); a.tube([[22, 79, 1.4], [41, 84, 1.2]], IT, bk); a.tube([[22, 79, 1.4], [12, 87, 1.2]], IT, bk); a.tube([[22, 79, 1.4], [32, 87, 1.2]], IT, bk);
-      for (const [x, y] of [[3, 87], [41, 87], [12, 90], [32, 90]]) a.ell(x, y, 2.2, 2, IT, a.mat('bChW', '#101014'));
+      a.tube([[22, 79, 1.8], [3, 84, 1.5]], IT, bk); a.tube([[22, 79, 1.8], [41, 84, 1.5]], IT, bk); a.tube([[22, 79, 1.8], [12, 87, 1.5]], IT, bk); a.tube([[22, 79, 1.8], [32, 87, 1.5]], IT, bk);
+      for (const [x, y] of [[3, 87], [41, 87], [12, 90], [32, 90]]) a.ell(x, y, 2.4, 2.2, IT, a.mat('bChW', '#101014'));
     }, (d) => {
-      d.hline(14, 29, 2, '#3c3c48'); d.hline(10, 34, 15, '#3b3b47');
+      d.hline(14, 29, 2, '#484856'); d.hline(10, 34, 15, '#464654');
+      for (let y = 18; y <= 48; y++) { d.px(7, y, '#383844'); d.px(36, y, '#14141a'); } // side bolsters
       for (let y = 18; y <= 24; y++) { d.hline(10, 33, y, '#2f2f39'); }
       for (let y = 34; y <= 48; y++) { d.hline(11, 32, y, '#18181f'); }
       for (const ry of [23, 30, 37, 44]) { d.hline(10, 33, ry, '#282832'); d.hline(12, 31, ry + 1, '#14141a'); }
+      d.hline(12, 31, 40, '#3e3e4c'); // lumbar seam highlight
       for (let y = 63; y <= 76; y++) d.px(21, y, '#eef2f6');
+      d.hline(8, 20, 81, '#3a3a46'); d.hline(24, 36, 81, '#2a2a34');
     }),
-    // Round 7 #5 (bought): a lava lamp — chrome cap and cone base, a glass capsule of violet liquid (the wax blobs are drawn live in dyn)
+    // Round 7 #5 (bought): a lava lamp — chrome cap and cone base, glowing magenta/violet glass capsule (the wax blobs are drawn live in dyn)
     lava: () => SP(14, 36, (a) => {
       const cr = a.mat('bLavaC', '#a4aebf', 2);
       a.poly([[5, 0], [9, 0], [10, 6], [4, 6]], IT, cr);
-      a.poly([[4, 6], [10, 6], [12, 24], [2, 24]], IT, a.mat('bLavaG', '#5c2d80', 1), { flat: 0.7 });
+      a.poly([[4, 6], [10, 6], [12, 24], [2, 24]], IT, a.mat('bLavaG', '#64308c', 1), { flat: 0.7 });
       a.poly([[2, 24], [12, 24], [14, 36], [0, 36]], IT, cr);
     }, (d) => {
-      // metallic highlights on chrome cap & base + glossy curved highlight on glass capsule
+      // metallic highlights on chrome cap & base + warm magenta inner glow & glossy curved highlight
+      d.hline(5, 8, 1, '#eef4ff');
       for (let y = 1; y < 6; y++) d.px(5, y, '#eef4ff');
-      for (let y = 8; y < 23; y++) { const lx = 4 + Math.floor((y - 6) / 9); if (y % 2 === 0) d.px(lx, y, '#d8b4f4'); if (y < 18 && y % 3 === 0) d.px(lx + 1, y, '#f4e6ff'); }
+      for (let y = 8; y < 23; y++) {
+        if (y >= 16) d.hline(4, 9, y, y > 19 ? '#9642b8' : '#7a36a0');
+        const lx = 4 + Math.floor((y - 6) / 9);
+        if (y % 2 === 0) d.px(lx, y, '#e6c8ff');
+        if (y < 18 && y % 3 === 0) d.px(lx + 1, y, '#fff0ff');
+      }
       for (let y = 25; y < 35; y++) { d.px(3, y, '#eef4ff'); d.px(11, y, '#6e7688'); }
-      d.hline(2, 11, 24, '#e6eef8'); d.hline(1, 12, 30, '#727b8e');
+      d.hline(2, 11, 24, '#eef4ff'); d.hline(1, 12, 30, '#727b8e');
     }),
-    // IMG_8173..8177: matte-white gypsum carousel-canopy trinket box with fluted tent lid, spire finial, baroque rim & embossed horses
+    // IMG_8173..8177: matte-white gypsum carousel-canopy trinket box with fluted tent lid, spire finial, baroque rim & gold trim
     whitebox: () => SP(18, 20, () => {}, (d) => {
-      const out = '#6e665e', w1 = '#f7f5f0', w2 = '#e6e0d6', w3 = '#cfc8bc', fl = '#b9b1a4';
-      // pointed finial spire (x=8..9, y=0..2)
-      d.px(8, 0, out); d.px(9, 0, out);
+      const out = '#524a44', w1 = '#ffffff', w2 = '#e6e0d6', w3 = '#c4bcb0', fl = '#9e9588', gd = '#d8b464';
+      // pointed gold-tipped finial spire (x=8..9, y=0..2)
+      d.px(8, 0, gd); d.px(9, 0, gd);
       d.px(8, 1, w1); d.px(9, 1, w2); d.px(7, 2, out); d.px(8, 2, w1); d.px(9, 2, w2); d.px(10, 2, out);
       // swirled fluted conical tent lid (y=3..9)
       for (let y = 3; y <= 9; y++) {
@@ -93,8 +102,8 @@ const BALCONY = (() => {
           }
         }
       }
-      // scalloped baroque crown rim (y=10..11)
-      d.px(1, 10, out); d.hline(2, 15, 10, w1); d.px(16, 10, out);
+      // scalloped baroque crown rim with subtle gold trim (y=10..11)
+      d.px(1, 10, out); d.hline(2, 15, 10, gd); d.px(16, 10, out);
       for (let x = 2; x <= 15; x++) d.px(x, 11, x % 2 ? w3 : out);
       // cylindrical body with embossed carousel horses & vertical pillars (y=12..17)
       for (let y = 12; y <= 17; y++) {
@@ -102,7 +111,7 @@ const BALCONY = (() => {
         for (let x = 3; x <= 14; x++) {
           const pillar = x === 5 || x === 9 || x === 13;
           const relief = !pillar && (y === 14 || y === 15) && (x === 7 || x === 11);
-          d.px(x, y, pillar ? w1 : relief ? w1 : x < 9 ? w2 : w3);
+          d.px(x, y, pillar ? w1 : relief ? gd : x < 9 ? w2 : w3);
         }
       }
       // beaded base rim + soft sill shadow (y=18..19)
@@ -126,12 +135,15 @@ const BALCONY = (() => {
       a.tube(pts, IT, a.mat('hamm', '#e8504a', 3)); a.rbox(83, 0, 86, 4, 1, IT, a.mat('chrome', '#c2c8d0'));
     }, (d) => { for (let x = 9; x < 78; x += 5) { const t = (x - 6) / 74, y = Math.round(6 + Math.sin(Math.PI * t) * 24); d.pxk(x, y, '#ffd23a', 1 << IT); d.pxk(x, y + 1, '#ffd23a', 1 << IT); }
       for (let x = 12; x < 76; x += 4) { const t = (x - 6) / 74, y = Math.round(6 + Math.sin(Math.PI * t) * 24) + 3; if (d.on(x, y)) d.px(x, y + 1, '#ffd23a'); } }),
-    // tiny telescope on a tripod (stands on the sill, looks up at the sky)
+    // tiny telescope on a sturdy 2px tripod (stands on the sill, looks up at the sky)
     telescope: () => SP(26, 34, (a) => {
       const bk = a.mat('bTelL', '#3a3a44');
-      a.tube([[13, 20, 0.6], [5, 34, 0.6]], IT, bk); a.tube([[13, 20, 0.6], [21, 34, 0.6]], IT, bk); a.tube([[13, 20, 0.6], [13, 34, 0.6]], IT, bk);
+      a.tube([[13, 20, 0.95], [5, 34, 0.9]], IT, bk); a.tube([[13, 20, 0.95], [21, 34, 0.9]], IT, bk); a.tube([[13, 20, 0.9], [13, 34, 0.85]], IT, bk);
       a.tube([[2, 6, 3.4], [22, 17, 2.4]], IT, a.mat('bTel', '#2e5fae', 2)); a.tube([[1, 5.5, 3.8], [4, 7.2, 3.8]], IT, a.mat('chrome', '#c2c8d0')); a.tube([[22, 17, 1.4], [25, 19, 1.2]], IT, bk);
-    }, (d) => { d.px(12, 10, '#7aa8ee'); d.px(14, 11, '#7aa8ee'); }),
+    }, (d) => {
+      d.px(12, 10, '#8cc2ff'); d.px(14, 11, '#8cc2ff');
+      d.hline(11, 14, 19, '#d0a448'); d.px(2, 6, '#a8e4ff'); d.px(3, 6, '#ffffff');
+    }),
     // planter on the sill with red, yellow and pink flowers
     flowers: () => SP(30, 22, (a) => {
       const st = a.mat('bStem', '#4f9e45');
@@ -140,12 +152,17 @@ const BALCONY = (() => {
       for (let k = 0; k < 7; k++) { const x = 3 + k * 4 + (k % 2 ? 1 : -1), y = 4 + (k % 3) * 2; a.ell(x, y, 2.2, 2, IT, a.mat('bFl' + k, C[k])); }
       a.rbox(0, 12, 30, 22, 1, IT, a.mat('bFlBox', '#c8704a', 2), { bulge: 0.2 });
     }, (d) => { for (let k = 0; k < 7; k++) { const x = 3 + k * 4 + (k % 2 ? 1 : -1), y = 4 + (k % 3) * 2; d.px(x, y, '#ffe9a0'); } d.hline(1, 28, 14, '#a85a3a'); }),
-    // bird house feeder on a string (hangs outside the window)
+    // bird house feeder on a string with shingled roof & perch dowel (hangs outside the window)
     feeder: () => SP(18, 26, (a) => {
       const wd = a.mat('bFeed', '#b07a46', 2);
-      a.tube([[9, 0, 0.4], [9, 6, 0.4]], IT, a.mat('bRope', '#d8c49c'));
+      a.tube([[9, 0, 0.5], [9, 6, 0.5]], IT, a.mat('bRope', '#d8c49c'));
       a.poly([[0, 13], [9, 5], [18, 13]], IT, a.mat('bFeedR', '#8a4a2a', 2)); a.box(2, 12, 16, 24, IT, wd); a.box(0, 23, 18, 26, IT, wd);
-    }, (d) => { d.px(8, 16, '#3a2414'); d.px(9, 16, '#3a2414'); d.px(8, 17, '#3a2414'); d.px(9, 17, '#3a2414'); for (const x of [3, 6, 12, 15]) d.px(x, 23, '#e8c870'); }),
+    }, (d) => {
+      d.hline(3, 14, 10, '#a6623c'); d.hline(5, 12, 8, '#a6623c');
+      d.px(8, 16, '#3a2414'); d.px(9, 16, '#3a2414'); d.px(8, 17, '#3a2414'); d.px(9, 17, '#3a2414');
+      d.hline(7, 10, 20, '#d8b478');
+      for (const x of [3, 6, 12, 15]) { d.px(x, 23, '#f6d87a'); d.px(x + 1, 23, '#d4a644'); }
+    }),
     // the planter box front (drawn over Монти and the gnome: they are IN the soil)
     boxFront: () => SP(BOX[2], RH - BOX[1] - 10, (a) => {
       const wd = a.mat('bBoxW', '#9a6a3e', 2), wd2 = a.mat('bBoxW2', '#86592f', 2);
@@ -278,18 +295,23 @@ const BALCONY = (() => {
     ctx.globalAlpha = 0.5; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, '#ffffff'); ctx.globalAlpha = 1;
     P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
-  function floor(ctx, P, H = RH) { // warm travertine ceramic tiles in perspective + baseboard AO
+  function floor(ctx, P, H = RH) { // warm travertine ceramic courses with clean staggered masonry joints (zero jagged diagonal lines) + baseboard AO
     P.r(0, FLOOR, RW, H - FLOOR, '#d8cbb2');
-    const VX = 90, VY = 110; let y = FLOOR, dy = 6, band = 0;
+    let y = FLOOR, dy = 6, band = 0;
     const TONES = ['#ded4bc', '#d7cab0', '#e3d8c2'];
     while (y < H) {
       const nxt = Math.min(H, y + dy);
       P.r(0, y, RW, nxt - y, TONES[band % 3]);
       P.r(0, y, RW, 1, '#baab90'); P.r(0, y + 1, RW, 1, '#e7decb');
+      // clean staggered vertical joints with 1px grout + 1px highlight
+      const step = 30 + band * 4, off = (band % 2) ? (step >> 1) : 6;
+      for (let jx = off; jx < RW; jx += step) {
+        P.r(jx, y + 1, 1, Math.max(1, nxt - y - 1), '#baab90');
+        if (jx + 1 < RW) P.r(jx + 1, y + 1, 1, Math.max(1, nxt - y - 1), '#e7decb');
+      }
       y = nxt; dy = Math.round(dy * 1.45); band++;
     }
-    for (let i = -4; i <= 10; i++) { const xb = -60 + i * 34, xt = VX + (xb - VX) * (FLOOR - VY) / (RH - VY); P.line(xt, FLOOR, xb, RH, '#baab90'); if (H > RH) P.line(xb, RH, xb + (xb - xt) * (H - RH) / (RH - FLOOR), H, '#baab90'); }
-    for (let k = 0; k < 32; k++) { const sx = Math.floor(hash(k, 1, 44) * (RW - 3)), sy = FLOOR + 4 + Math.floor(hash(k, 2, 44) * (H - FLOOR - 6)); P.r(sx, sy, 2, 1, k % 2 ? '#c9ba9e' : '#e6dcc8'); }
+    for (let k = 0; k < 28; k++) { const sx = Math.floor(hash(k, 1, 44) * (RW - 3)), sy = FLOOR + 4 + Math.floor(hash(k, 2, 44) * (H - FLOOR - 6)); P.r(sx, sy, 2, 1, k % 2 ? '#c9ba9e' : '#e6dcc8'); }
     ctx.globalAlpha = 0.30; P.r(0, FLOOR, RW, 1, '#2a1408'); ctx.globalAlpha = 0.20; P.r(0, FLOOR + 1, RW, 1, '#2a1408');
     for (let j = 2; j < 12; j++) { ctx.globalAlpha = 0.2 * (1 - j / 12); P.r(0, FLOOR + j, RW, 1, '#2a1408'); } ctx.globalAlpha = 1;
     for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;

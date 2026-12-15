@@ -108,7 +108,7 @@ function startServer() {
       }
       assert.strictEqual(rotCount, 0, 'Zero .rotate( calls allowed in src/');
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-      assert(swTxt.includes("CACHE = 'abibyan-v119-"), 'sw.js CACHE must be v119');
+      assert(swTxt.includes("CACHE = 'abibyan-v120-"), 'sw.js CACHE must be v120');
 
       const cat = await page.evaluate(() => {
         const { DATA } = window.__game;
