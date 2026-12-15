@@ -995,27 +995,27 @@ const FRIENDS = (() => {
   const startMontyOuting = () => startHeistTarget('monty', 'card');
   function openOutings() {
     const hl = heistLeft(), ml = mosqOutLeft(), mol = montyOutLeft();
-    const row = (id, title, desc, icon, left, ok, btnId) => {
+    const row = (id, title, desc, icon, left, ok, btnId, extraPill) => {
       const lv = GAME.heistLevel(id), curC = heistCoins(id, lv), maxC = heistCoins(id, 6);
       const lchk = heistLightCheck(id);
-      const lTxt = lchk.ok ? '<span style="color:#2b7a3d">Темно — можно идти!</span>' : '<span style="color:#b8402a">Свет включён — выключи сначала</span>';
+      const lTxt = lchk.ok ? '<span class="out-b ok">Темно ✓</span>' : '<span class="out-b bad">Выкл. свет</span>';
+      const cdTxt = left > 0 ? `<span class="out-cd">Через ${spLeftTxt(left)}</span>` : '<span class="out-cd ok">Готовы</span>';
       return `
-      <div class="mb-row notch" style="align-items:center;gap:10px;padding:8px 10px">
+      <div class="out-row notch">
         <img class="mb-p" src="${FART.portrait(id)}" alt="">
-        <div class="mb-tx" style="flex:1;min-width:0">
-          <b>${title}</b>
-          <div style="opacity:.82;font-size:0.9em">${desc} · <b>±${curC} монет</b> и <b>1 еда</b> <span style="opacity:.72">(до ±${maxC})</span></div>
-          <div style="opacity:.78;font-size:0.84em;color:#8a4f24">Осторожность: ур. ${lv}/6 · ${lTxt}</div>
-          <div style="opacity:.65;font-size:0.84em">${left > 0 ? 'Через ' + spLeftTxt(left) : 'Готовы идти!'}</div>
+        <div class="out-info">
+          <div class="out-top"><b>${title}</b>${cdTxt}</div>
+          <div class="out-badges"><span class="out-b">±${curC} монет (до ${maxC}) · 1 еда${extraPill || ''}</span><span class="out-b">Осторожность: ур. ${lv}/6</span>${lTxt}</div>
+          <div class="out-tip">${desc}</div>
         </div>
         <button class="btn sm ${left > 0 || !ok ? 'w' : 'g'}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${UI.im(icon)}Пойти!</button>
       </div>`;
     };
     const w = UI.modal(`<h2>Вылазки с Жучком</h2>
-      <div class="mbook" style="display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
-        ${row('pusya', 'К Пусе на кухню', 'Держи кнопку и замри, когда Пуся смотрит (вкусняшка)', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
-        ${row('mosq', 'К Москиту в ванную', `Подцепи аптечку удочкой и тяни плавно (+${heistEnergy('mosq', GAME.heistLevel('mosq'))} бодрости)`, UI.I('energy'), ml, mosqOutOK(), 'out-mosq')}
-        ${row('monty', 'К кроту Монти на балкон', 'Копай тихо в такт храпу Монти (кашка)', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
+      <div class="out-list">
+        ${row('pusya', 'К Пусе на кухню', 'Держи и замри, когда Пуся смотрит', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
+        ${row('mosq', 'К Москиту в ванную', 'Подцепи аптечку удочкой и тяни плавно', UI.I('energy'), ml, mosqOutOK(), 'out-mosq', ` · +${heistEnergy('mosq', GAME.heistLevel('mosq'))}⚡`)}
+        ${row('monty', 'К Монти на балкон', 'Копай тихо в такт храпу Монти', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
       </div>
       <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
     const bind = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = () => { AUDIO.play('click'); UI.closeModal(w); fn(); }; };
@@ -1630,17 +1630,23 @@ const FRIENDS = (() => {
     UI.closeSheet(); // the card replaces any open sheet (the friend can be tapped above it)
     const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = partyLeft(), hl = heistLeft();
     const w = UI.modal(`<h2>${Fd.name}</h2>
-      <div class="fhead"><img class="fport" src="${FART.portrait(id)}" alt=""><div class="fst"><b>${fs.name}</b>${hearts(fs.lv)}<div class="fbar"><i style="width:${Math.round(fs.prog * 100)}%"></i></div><small>${fs.next ? `ещё ${fs.need} до «${fs.next}»` : 'дружба навсегда!'}</small></div></div>
+      <div class="fhead"><img class="fport" src="${FART.portrait(id)}" alt=""><div class="fst"><b>${fs.name}</b>${hearts(fs.lv)}<div class="fbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, fs.prog)).toFixed(4)})"></i></div><small>${fs.next ? `ещё ${fs.need} до «${fs.next}»` : 'дружба навсегда!'}</small></div></div>
       <p>${Fd.tag}</p>${Fd.trait ? `<p class="fsc">Характер: ${Fd.trait}</p>` : ''}
       <div class="finfo"><div>Настроение: <b class="md-${fs.mood}">${fs.moodName}</b></div><div>Любит: ${kn[Fd.taste.fav] === 'fav' ? foodTxt(Fd.taste.fav) : '<b>?</b>'}</div><div>Сегодня хочет: ${foodTxt(cr.id)}${cr.done ? ' ✓' : ''}</div></div>
-      <div class="fbt"><button class="btn g" id="fr-chat">${UI.im(UI.I('chat'))}Болтать</button>
-      <button class="btn b" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}${Fd.sp.name}<small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
-      <button class="btn" id="fr-feed">${UI.im(UI.F('banana'))}Угостить<small>· из холодильника</small></button>
-      <button class="btn" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
-      ${D ? `<button class="btn" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
-      ${id === 'zhuk' ? `<button class="btn" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком<small>· к Пусе, Москиту и Монти</small></button>` : ''}
-      ${canShoo(id) ? `<button class="btn shoo" id="fr-shoo">${UI.im(UI.I('home'))}Прогнать домой<small>· выдумать предлог</small></button>` : ''}
-      <button class="btn g" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!<small>· ${pl > 0 ? 'через ' + spLeftTxt(pl) : 'позвать всех друзей'}</small></button></div>
+      <div class="fbt">
+        <div class="fbt-main">
+          <button class="btn g" id="fr-chat">${UI.im(UI.I('chat'))}Болтать</button>
+          <button class="btn" id="fr-feed">${UI.im(UI.F('banana'))}Угостить</button>
+          <button class="btn b" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}${Fd.sp.name}<small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
+        </div>
+        <div class="fbt-sec">
+          ${D ? `<button class="btn w sm" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
+          <button class="btn w sm" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
+          <button class="btn w sm ${D ? 'full' : ''}" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!${pl > 0 ? ` <small>· через ${spLeftTxt(pl)}</small>` : ''}</button>
+          ${id === 'zhuk' ? `<button class="btn w sm full out-cta" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком<small>· к Пусе, Москиту и Монти</small></button>` : ''}
+          ${canShoo(id) ? `<button class="btn sm shoo full" id="fr-shoo">${UI.im(UI.I('home'))}Прогнать домой<small>· выдумать предлог</small></button>` : ''}
+        </div>
+      </div>
       <p class="fsc">Дуэли: побед ${st.w || 0} · поражений ${st.l || 0} · Пухлость: ${Math.round((st.fat || 0) * 100)}%</p>${fs.lv ? `<p class="fsc">Бонус: ${fs.perk}</p>` : ''}<button class="btn w sm" data-close>Пока!</button>`, { dismiss: true });
     const openT = performance.now();
     let down = false;

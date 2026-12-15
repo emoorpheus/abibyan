@@ -596,16 +596,30 @@ const KITCHEN = (() => {
   }
   function night(ctx, P, H, t, st) { // light off: glowing candles, kettle LED, microwave window, stove glow
     const it = H.items, g = (st && st.g) || {};
-    if (it.kettle && st.th && st.th.kettle && st.th.kettle.ph === 'boil') {
-      kettleLive(ctx, P, t, st.th.kettle);
-      R.pool(ctx, KET[0] + 11, KET[1] + 14, 28, 22, '#4ca0ff', 0.24);
+    if (it.kettle) {
+      if (st.th && st.th.kettle && st.th.kettle.ph === 'boil') {
+        kettleLive(ctx, P, t, st.th.kettle);
+        R.pool(ctx, KET[0] + 11, KET[1] + 14, 28, 22, '#4ca0ff', 0.24);
+      } else {
+        P.p(KET[0] + 16, KET[1] + 22, '#c84848');
+      }
     }
-    if (it.micro && st.th && st.th.micro && st.th.micro.ph === 'run') {
-      microLive(ctx, P, t, st.th.micro);
-      R.pool(ctx, MW[0] + 10, MW[1] + 8, 26, 20, '#ffcf6a', 0.2);
+    if (it.micro) {
+      if (st.th && st.th.micro && st.th.micro.ph === 'run') {
+        microLive(ctx, P, t, st.th.micro);
+        R.pool(ctx, MW[0] + 10, MW[1] + 8, 26, 20, '#ffcf6a', 0.2);
+      } else {
+        P.p(MW[0] + 20, MW[1] + 5, '#38b878');
+        if (Math.sin(t * Math.PI * 2) > 0) P.p(MW[0] + 21, MW[1] + 5, '#68e898');
+        P.p(MW[0] + 22, MW[1] + 5, '#38b878');
+      }
     }
     if (g.cook && g.cook.glow > 0) stoveLive(ctx, P, t, g.cook);
-    ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st && st.ovenAnim);
+    const ovInfo = typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null;
+    ovenLive(ctx, P, t, ovInfo, st && st.ovenAnim);
+    if ((!st || !st.ovenAnim || !st.ovenAnim.heat) && (!ovInfo || ovInfo.st === 'idle')) {
+      P.r(102, OVEN[1] + 4, 2, 1, '#b86834');
+    }
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
       R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.44 * fk);

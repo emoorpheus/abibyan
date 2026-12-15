@@ -198,13 +198,36 @@ const SEASONS = (() => {
       for (let k = 0; k < n * 0.8; k++) { const x = fx(k, 12 + (k % 3) * 6, Math.sin(tt * 2.2 + k) * 5), y = fy(k, 7 + (k % 4) * 3), c = PET[k % PET.length], phP = Math.sin(tt * 5 + k * 1.4); P.r(x, y, phP > 0 ? 2 : 1, 1, c); if (phP > 0.35) P.p(x, y + 1, c); }
     } else if (mode === 'summer') {
       if (ph !== 'night') {
-        ctx.globalAlpha = 0.16; P.r(x0, y0, w, h, '#ffe680'); ctx.globalAlpha = 1;
-        const sx = x0 + w * (big ? 0.8 : 0.72), sy = y0 + (big ? 16 : 9), R = big ? 9 : 6;
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + Math.sin(tt * 3) * 0.08; P.circ(sx, sy, R + 4, '#ffd040'); ctx.restore();
-        for (let k = 0; k < 10; k++) { const a = tt * 0.9 + k * Math.PI / 5, l = R + 2 + (k % 2) * 2 + Math.sin(tt * 4 + k) * 1; P.line(sx + Math.cos(a) * (R + 1), sy + Math.sin(a) * (R + 1), sx + Math.cos(a) * l, sy + Math.sin(a) * l, '#ffd23a'); }
-        P.circ(sx, sy, R, '#ffc81e'); P.circ(sx - 0.5, sy - 0.5, R - 1.5, '#ffe050'); P.circ(sx - 1.5, sy - 1.5, R * 0.45, '#fff07a');
-        P.p(sx - 2, sy - 1, '#3a2a10'); P.p(sx + 2, sy - 1, '#3a2a10'); P.hl(sx - 1, sy + 2, 3, '#c86a10');
-        ctx.globalAlpha = 0.35; for (let k = 0; k < 3; k++) { const y = y0 + h * (0.55 + k * 0.14) + Math.sin(tt * 2 + k) * 1.5; for (let x = x0; x < x0 + w; x += 2) P.p(x, y + Math.round(Math.sin(x * 0.5 + tt * 5 + k) * 1), '#fff6d0'); } ctx.globalAlpha = 1;
+        if (big) {
+          // Canonical sun is already drawn by ROOMS.drawSky — add subtle summer haze, sun-motes & gliding swallows/dragonflies
+          ctx.globalAlpha = 0.08; P.r(x0, y0, w, h, '#ffe680');
+          ctx.globalAlpha = 0.22;
+          for (let k = 0; k < 3; k++) {
+            const sy = y0 + h * (0.64 + k * 0.11) + Math.round(Math.sin(tt * 1.8 + k) * 1);
+            for (let x = x0 + ((k * 3) % 4); x < x0 + w; x += 4) P.p(x, sy, '#fff6d0');
+          }
+          ctx.globalAlpha = 0.45;
+          for (let k = 0; k < 5; k++) {
+            const mx = fx(k, 4 + (k % 2) * 3, Math.sin(tt * 1.4 + k) * 3), my = y0 + 10 + ((k * 17) % Math.max(12, h - 20));
+            if (Math.sin(tt * 3 + k * 1.9) > -0.2) P.p(mx, my, '#fffbe0');
+          }
+          ctx.globalAlpha = 0.85;
+          for (let d = 0; d < 2; d++) {
+            const dx = x0 + ((tt * (11 + d * 4) + d * 48) % (w + 24)) - 12;
+            const dy = y0 + 16 + d * 18 + Math.round(Math.sin(tt * 2.6 + d * 2.1) * 2.5);
+            const wf = Math.floor(tt * 10 + d * 2) & 1;
+            P.r(Math.round(dx) - 1, dy, 3, 1, '#3a4a5e');
+            P.p(Math.round(dx) - 2, dy - (wf ? 1 : 0), '#566a82');
+            P.p(Math.round(dx) + 2, dy - (wf ? 1 : 0), '#566a82');
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.globalAlpha = 0.14; P.r(x0, y0, w, h, '#ffe680'); ctx.globalAlpha = 1;
+          const sx = x0 + w * 0.72, sy = y0 + 9, R = 5;
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.24 + Math.sin(tt * 3) * 0.06; P.circ(sx, sy, R + 3, '#ffd040'); ctx.restore();
+          P.circ(sx, sy, R, '#ffd23a'); P.circ(sx - 1, sy - 1, R - 2, '#fff08a');
+          ctx.globalAlpha = 0.28; for (let k = 0; k < 2; k++) { const y = y0 + h * (0.6 + k * 0.16); for (let x = x0; x < x0 + w; x += 3) P.p(x, y, '#fff6d0'); } ctx.globalAlpha = 1;
+        }
       }
     } else if (mode === 'bday') {
       for (let k = 0; k < n; k++) { const x = fx(k, 4 + (k % 3) * 3, Math.sin(tt * 2 + k) * 4), y = fy(k, 16 + (k % 4) * 5), c = CONF[k % CONF.length]; if (Math.sin(tt * 9 + k * 1.4) > 0) P.r(x, y, 2, 1, c); else P.r(x, y, 1, 2, c); }

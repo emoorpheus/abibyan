@@ -393,47 +393,47 @@ const HOME = (() => {
   const ROOM_HUD = {
     zal: () => {
       const m = roomLightMode('zal');
-      if (m === 'dark') return { rgb: '14,18,42', pill: 'rgba(18,22,50,.86)', ceil: '#131630', hdr: '#12152d', topA: 0.72 };
-      if (m === 'dim') return { rgb: '38,34,54', pill: 'rgba(42,38,62,.84)', ceil: '#34304a', hdr: '#2c2840', topA: 0.66 };
+      if (m === 'dark') return { rgb: '14,18,42', pill: 'rgba(18,22,50,.86)', ceil: '#131630', hdr: '#12152d', topA: 0.42 };
+      if (m === 'dim') return { rgb: '38,34,54', pill: 'rgba(42,38,62,.84)', ceil: '#34304a', hdr: '#2c2840', topA: 0.36 };
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
-        ? { rgb: '24,26,48', pill: 'rgba(30,32,58,.82)', ceil: '#25263c', hdr: '#24253a', topA: 0.64 }
+        ? { rgb: '24,26,48', pill: 'rgba(30,32,58,.82)', ceil: '#25263c', hdr: '#24253a', topA: 0.36 }
         : ph === 'evening'
-          ? { rgb: '62,38,24', pill: 'rgba(72,44,28,.80)', ceil: '#5a3a26', hdr: '#4e3120', topA: 0.60 }
-          : { rgb: '56,36,24', pill: 'rgba(68,42,28,.80)', ceil: '#4c3424', hdr: '#442e20', topA: 0.60 };
+          ? { rgb: '62,38,24', pill: 'rgba(72,44,28,.80)', ceil: '#5a3a26', hdr: '#4e3120', topA: 0.28 }
+          : { rgb: '56,36,24', pill: 'rgba(68,42,28,.80)', ceil: '#4c3424', hdr: '#442e20', topA: 0.28 };
     },
     kitchen: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
-      if (kitchenLamp === false) return { rgb: '38,40,74', pill: 'rgba(34,36,68,.86)', ceil: '#353866', hdr: '#2d3058', topA: 0.72 };
+      if (kitchenLamp === false) return { rgb: '38,40,74', pill: 'rgba(34,36,68,.86)', ceil: '#353866', hdr: '#2d3058', topA: 0.42 };
       return ph === 'night'
-        ? { rgb: '30,28,46', pill: 'rgba(38,36,56,.82)', ceil: '#2b293f', hdr: '#27253a', topA: 0.64 }
-        : { rgb: '66,46,28', pill: 'rgba(84,56,34,.80)', ceil: '#573f2a', hdr: '#4b3624', topA: 0.60 };
+        ? { rgb: '30,28,46', pill: 'rgba(38,36,56,.82)', ceil: '#2b293f', hdr: '#27253a', topA: 0.36 }
+        : { rgb: '66,46,28', pill: 'rgba(84,56,34,.80)', ceil: '#573f2a', hdr: '#4b3624', topA: 0.28 };
     },
     bath: () => {
       const m = roomLightMode('bath');
-      if (m === 'dark') return { rgb: '40,44,82', pill: 'rgba(34,38,72,.86)', ceil: '#373b6c', hdr: '#2e325c', topA: 0.72 };
-      if (m === 'dim') return { rgb: '88,90,126', pill: 'rgba(72,74,108,.84)', ceil: '#7c7d9c', hdr: '#686a8c', topA: 0.66 };
+      if (m === 'dark') return { rgb: '40,44,82', pill: 'rgba(34,38,72,.86)', ceil: '#373b6c', hdr: '#2e325c', topA: 0.42 };
+      if (m === 'dim') return { rgb: '88,90,126', pill: 'rgba(72,74,108,.84)', ceil: '#7c7d9c', hdr: '#686a8c', topA: 0.36 };
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
-        ? { rgb: '26,34,52', pill: 'rgba(36,48,70,.84)', ceil: '#253147', hdr: '#212c40', topA: 0.64 }
-        : { rgb: '44,58,74', pill: 'rgba(56,74,94,.82)', ceil: '#3c4c5d', hdr: '#344252', topA: 0.60 };
+        ? { rgb: '26,34,52', pill: 'rgba(36,48,70,.84)', ceil: '#253147', hdr: '#212c40', topA: 0.36 }
+        : { rgb: '44,58,74', pill: 'rgba(56,74,94,.82)', ceil: '#3c4c5d', hdr: '#344252', topA: 0.28 };
     },
     hall: () => {
       const m = roomLightMode('hall');
-      if (m === 'dark') return { rgb: '14,9,10', pill: 'rgba(20,14,18,.86)', ceil: '#0e090a', hdr: '#0e090a', topA: 0.72 };
-      if (m === 'dim') return { rgb: '32,19,15', pill: 'rgba(30,18,16,.84)', ceil: '#20130f', hdr: '#1c110d', topA: 0.56 };
-      return { rgb: '62,36,22', pill: 'rgba(48,26,16,.80)', ceil: '#3e2416', hdr: '#382014', topA: 0.16 };
+      if (m === 'dark') return { rgb: '14,9,10', pill: 'rgba(20,14,18,.86)', ceil: '#0e090a', hdr: '#0e090a', topA: 0.44 };
+      if (m === 'dim') return { rgb: '32,19,15', pill: 'rgba(30,18,16,.84)', ceil: '#20130f', hdr: '#1c110d', topA: 0.32 };
+      return { rgb: '62,36,22', pill: 'rgba(48,26,16,.80)', ceil: '#3e2416', hdr: '#382014', topA: 0.14 };
     },
     balcony: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       const m = roomLightMode('balcony');
-      if (m === 'dark') return { rgb: '24,26,52', pill: 'rgba(28,30,58,.86)', ceil: '#26202a', hdr: '#211c25', topA: 0.56 };
-      if (m === 'dim') return { rgb: '52,36,44', pill: 'rgba(46,32,40,.84)', ceil: '#462a26', hdr: '#3d2420', topA: 0.36 };
+      if (m === 'dark') return { rgb: '24,26,52', pill: 'rgba(28,30,58,.86)', ceil: '#26202a', hdr: '#211c25', topA: 0.40 };
+      if (m === 'dim') return { rgb: '52,36,44', pill: 'rgba(46,32,40,.84)', ceil: '#462a26', hdr: '#3d2420', topA: 0.28 };
       return ph === 'night'
-        ? { rgb: '78,44,32', pill: 'rgba(54,30,22,.80)', ceil: '#4e2c20', hdr: '#46261a', topA: 0.16 }
+        ? { rgb: '78,44,32', pill: 'rgba(54,30,22,.80)', ceil: '#4e2c20', hdr: '#46261a', topA: 0.14 }
         : ph === 'evening'
-          ? { rgb: '90,49,29', pill: 'rgba(66,36,22,.80)', ceil: '#5a311d', hdr: '#4e2a18', topA: 0.16 }
-          : { rgb: '90,52,34', pill: 'rgba(66,36,22,.80)', ceil: '#5a3422', hdr: '#4e2a18', topA: 0.16 };
+          ? { rgb: '90,49,29', pill: 'rgba(66,36,22,.80)', ceil: '#5a311d', hdr: '#4e2a18', topA: 0.14 }
+          : { rgb: '90,52,34', pill: 'rgba(66,36,22,.80)', ceil: '#5a3422', hdr: '#4e2a18', topA: 0.14 };
     }
   };
   function curRoomTheme(r) {
@@ -451,8 +451,9 @@ const HOME = (() => {
     rs.setProperty('--ceil-bg', col);
     rs.setProperty('--hud-rgb', th.rgb);
     rs.setProperty('--hud-pill', th.pill);
-    rs.setProperty('--hud-scrim', 'linear-gradient(180deg, rgba(' + th.rgb + ',' + th.topA + ') 0%, rgba(' + th.rgb + ',' + (th.topA * 0.62).toFixed(2) + ') 55%, rgba(' + th.rgb + ',0) 100%)');
-    rs.setProperty('--hud-scrim-tight', 'linear-gradient(180deg, rgba(' + th.rgb + ',.82) 0%, rgba(' + th.rgb + ',.44) 66%, rgba(' + th.rgb + ',0) 100%)');
+    rs.setProperty('--hud-scrim', 'linear-gradient(180deg, rgba(' + th.rgb + ',' + th.topA + ') 0% 30%, rgba(' + th.rgb + ',' + (th.topA * 0.62).toFixed(2) + ') 30% 56%, rgba(' + th.rgb + ',' + (th.topA * 0.28).toFixed(2) + ') 56% 78%, rgba(' + th.rgb + ',' + (th.topA * 0.10).toFixed(2) + ') 78% 92%, rgba(' + th.rgb + ',0) 92% 100%)');
+    const tightA = Math.min(0.46, th.topA + 0.12);
+    rs.setProperty('--hud-scrim-tight', 'linear-gradient(180deg, rgba(' + th.rgb + ',' + tightA.toFixed(2) + ') 0% 34%, rgba(' + th.rgb + ',' + (tightA * 0.60).toFixed(2) + ') 34% 62%, rgba(' + th.rgb + ',' + (tightA * 0.24).toFixed(2) + ') 62% 84%, rgba(' + th.rgb + ',0) 84% 100%)');
     const uiEl = document.getElementById('ui');
     if (uiEl) {
       const lm = roomLightMode(r || room);
@@ -616,7 +617,7 @@ const HOME = (() => {
     const shopHome = preview && UI.sheetKind === 'shop' && UI.sheetTab === 'home';
     const curCv = typeof cv !== 'undefined' ? cv : null, curH = (curCv && curCv.height) || RH;
     const wardCam = Math.max(106, Math.round(mk.y + topY() - (curH - 176 - 10)));
-    const target = preview ? Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : wardCam) - APP.lay.cb) : 0; camY += (target - camY) * Math.min(1, dt * 10); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
+    const target = preview ? Math.min(146, Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : wardCam) - APP.lay.cb)) : 0; camY += (target - camY) * Math.min(1, dt * 10); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
     if (mk.jy < 0 || mk.vy !== 0) {
       const wasAir = mk.jy < 0, prevVy = mk.vy;
       mk.vy += 900 * dt; mk.jy += mk.vy * dt;
@@ -847,14 +848,24 @@ const HOME = (() => {
     } else {
       const cy = Math.round(camY);
       if (cy) {
-        ctx.fillStyle = curRoomTheme().hdr;
+        const fl = ROOMS.floorExt && ROOMS.floorExt(room, 2);
+        const mc = fl && fl.mean ? 'rgb(' + fl.mean.map((v) => Math.round(v)).join(',') + ')' : curRoomTheme().hdr;
+        ctx.fillStyle = mc;
         ctx.fillRect(0, curH - cy, RW, cy);
+        if (fl && fl.cv) {
+          const stripH = 48, sy = Math.max(0, Math.min(fl.cv.height - stripH, (ROOMS.RH || 320) - stripH));
+          for (let fy = curH - cy; fy < curH; fy += stripH) {
+            const dh = Math.min(stripH, curH - fy);
+            ctx.drawImage(fl.cv, 0, sy, RW, dh, 0, fy, RW, dh);
+          }
+        }
       }
       ctx.drawImage(off, 0, -cy);
     }
     const hdrH = curHeaderY();
     const gift = typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn();
-    if (hdrH > 0 && (camY > 0 || gift)) drawTopPanel(ctx, hdrH);
+    if (hdrH > 0 && gift) drawTopPanel(ctx, hdrH);
+    else if (hdrH > 0 && !trans && Math.round(camY) > 0) ctx.drawImage(off, 0, 0, RW, hdrH, 0, 0, RW, hdrH);
     if (flash > 0) {
       const f = Math.min(1, flash), fe = f * f;
       ctx.globalAlpha = fe;
@@ -967,9 +978,10 @@ const HOME = (() => {
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     const lDark = roomDarkFactor(room);
-    ROOMS.ambient(c, room, lDark < 0.05, roomH, -pad);
+    ROOMS.ambient(c, room, lDark, roomH, -pad);
     if (lDark > 0.02) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark });
     if (lDark >= 0.72 && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
+    if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRodGlow(c, P, sp);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
     if (s.st.clean < 30 && !showerSt) drawFlies(c);
@@ -1034,24 +1046,12 @@ const HOME = (() => {
     ox.putImageData(od, 0, 0); return (banRots[q] = c);
   }
   function drawYardBack(c) { for (const b of falling) { const base = ROOMS.fur('banana1', ROOMS.FUR.banana1), q = b.st === 'fall' ? (Math.floor((b.rot || 0) * 2) & 3) : 0, im = getBanRot(base, q); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); c.globalAlpha = 1; } }
-  function drawHeistRod(c, P, sp) {
-    const tr = trip; if (!tr || tr.kind !== 'heistAid') return;
+  function heistRodGeom(tr, sp) {
     const s = (sp && sp.s) || GAME.ageDef().s;
     const hx = Math.round(mk.x - 14 * s), hy = Math.round(mk.y + mk.jy - 48 * s);
-    if (tr.aidPh === 'catch') {
-      // holding the snagged glowing vitamin jar in paws
-      const jx = Math.round(mk.x - 9 * s), jy = Math.round(mk.y + mk.jy - 48 * s);
-      P.r(jx - 2, jy - 3, 4, 5, '#59c1ff'); P.r(jx - 2, jy - 4, 4, 1, '#ffffff'); P.p(jx - 1, jy - 2, '#d8f6ff');
-      return;
-    }
+    const jx = Math.round(mk.x - 9 * s), jy = Math.round(mk.y + mk.jy - 48 * s);
     const bend = tr.aidPh === 'cast' ? Math.sin(tr.aidCast * Math.PI) * 5 : tr.aidPh === 'reel' ? 3 + Math.sin(tr.t * 14) * 1.5 : 0;
     const tx = hx - 22, ty = hy - 34 + Math.round(bend);
-    // crisp pixel fishing rod handle, reel, and tapered pole
-    P.line(hx + 3, hy + 4, hx - 2, hy - 2, '#6a4020');
-    P.r(hx - 1, hy - 2, 3, 3, '#2d2d36'); P.p(hx, hy - 1, '#c8a040');
-    P.line(hx - 2, hy - 2, Math.round((hx + tx) / 2 - 2), Math.round((hy + ty) / 2 - bend * 0.5), '#8c5a2b');
-    P.line(Math.round((hx + tx) / 2 - 2), Math.round((hy + ty) / 2 - bend * 0.5), tx, ty, '#b88446');
-    // line & hook -> high medicine cabinet (18, 53)
     let kx = tx, ky = ty + 4;
     if (tr.aidPh === 'aim') {
       kx = tx - 2 + Math.round(Math.sin(tr.t * 5) * 1.5); ky = ty + 10;
@@ -1065,12 +1065,50 @@ const HOME = (() => {
       ky = Math.round(53 + (hy - 4 - 53) * e);
     }
     const midX = Math.round((tx + kx) / 2 + (tr.aidPh === 'cast' ? -4 : Math.sin(tr.t * 7) * 2)), midY = Math.round((ty + ky) / 2 + 6);
+    return { hx, hy, jx, jy, tx, ty, midX, midY, kx, ky };
+  }
+  function drawHeistRod(c, P, sp) {
+    const tr = trip; if (!tr || tr.kind !== 'heistAid') return;
+    const g = heistRodGeom(tr, sp);
+    if (tr.aidPh === 'catch') {
+      P.r(g.jx - 2, g.jy - 3, 4, 5, '#59c1ff'); P.r(g.jx - 2, g.jy - 4, 4, 1, '#ffffff'); P.p(g.jx - 1, g.jy - 2, '#d8f6ff');
+      return;
+    }
+    P.line(g.hx + 3, g.hy + 4, g.hx - 2, g.hy - 2, '#6a4020');
+    P.r(g.hx - 1, g.hy - 2, 3, 3, '#2d2d36'); P.p(g.hx, g.hy - 1, '#c8a040');
+    P.line(g.hx - 2, g.hy - 2, Math.round((g.hx + g.tx) / 2 - 2), Math.round((g.hy + g.ty) / 2 - (g.tx - g.hx + 22) * 0), '#8c5a2b');
+    P.line(Math.round((g.hx + g.tx) / 2 - 2), Math.round((g.hy + g.ty) / 2), g.tx, g.ty, '#b88446');
     c.globalAlpha = 0.85;
-    P.line(tx, ty, midX, midY, '#e8f4ff'); P.line(midX, midY, kx, ky, '#e8f4ff');
+    P.line(g.tx, g.ty, g.midX, g.midY, '#e8f4ff'); P.line(g.midX, g.midY, g.kx, g.ky, '#e8f4ff');
     c.globalAlpha = 1;
-    P.p(kx, ky, '#c8d0d8'); P.p(kx - 1, ky + 1, '#c8d0d8'); P.p(kx, ky + 2, '#eef6ff');
+    P.p(g.kx, g.ky, '#c8d0d8'); P.p(g.kx - 1, g.ky + 1, '#c8d0d8'); P.p(g.kx, g.ky + 2, '#eef6ff');
     if (tr.aidTaken && tr.aidPh === 'reel') {
-      P.r(kx - 2, ky + 2, 4, 5, '#59c1ff'); P.r(kx - 2, ky + 1, 4, 1, '#ffffff'); P.p(kx - 1, ky + 3, '#d8f6ff');
+      P.r(g.kx - 2, g.ky + 2, 4, 5, '#59c1ff'); P.r(g.kx - 2, g.ky + 1, 4, 1, '#ffffff'); P.p(g.kx - 1, g.ky + 3, '#d8f6ff');
+    }
+  }
+  function drawHeistRodGlow(c, P, sp) {
+    const tr = trip; if (!tr || tr.kind !== 'heistAid') return;
+    const g = heistRodGeom(tr, sp);
+    if (tr.aidPh !== 'catch') {
+      c.globalAlpha = 0.6;
+      P.line(g.tx, g.ty, g.midX, g.midY, '#ccecff'); P.line(g.midX, g.midY, g.kx, g.ky, '#ccecff');
+      c.globalAlpha = 1;
+      P.p(g.kx, g.ky, '#eef8ff'); P.p(g.kx - 1, g.ky + 1, '#8cd4ff'); P.p(g.kx, g.ky + 2, '#eef8ff');
+    }
+    const jarAt = tr.aidPh === 'catch' ? [g.jx, g.jy] : (tr.aidTaken && tr.aidPh === 'reel') ? [g.kx, g.ky + 4] : null;
+    if (jarAt) {
+      const [gx, gy] = jarAt;
+      ROOMS.pool(c, gx, gy, 10, 10, '#78dcff', 0.35);
+      P.r(gx - 2, gy - 3, 4, 5, '#59c1ff'); P.r(gx - 2, gy - 4, 4, 1, '#ffffff'); P.p(gx - 1, gy - 2, '#d8f6ff');
+    }
+    const snag = (tr.aidPh === 'cast' && tr.aidCast > 0.78) || (tr.aidPh === 'reel' && tr.aidReel < 0.28) || tr.aidPh === 'catch';
+    if (snag) {
+      const sx = jarAt ? jarAt[0] : g.kx, sy = jarAt ? jarAt[1] - 4 : g.ky;
+      const f2 = Math.floor(t * 12) & 1;
+      const sc = f2 ? '#ffffff' : '#9ef0ff';
+      P.p(sx, sy, '#ffffff');
+      if (f2) { P.p(sx - 2, sy, sc); P.p(sx + 2, sy, sc); P.p(sx, sy - 2, sc); P.p(sx, sy + 2, sc); }
+      else { P.p(sx - 1, sy - 1, sc); P.p(sx + 1, sy - 1, sc); P.p(sx - 1, sy + 1, sc); P.p(sx + 1, sy + 1, sc); }
     }
   }
 

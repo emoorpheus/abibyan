@@ -513,6 +513,9 @@ const BALCONY = (() => {
     if (it.lava && st && st.balLamp) {
       R.pool(ctx, LAVA[0] + 7, LAVA[1] + 16, 44, 40, '#ff7ad0', 0.28);
     }
+    if (it.radio) {
+      P.p(RADIO[0] + 4, RADIO[1] + 8, '#48c070');
+    }
   }
   // the lava lamp: three wax blobs rise and sink in the capsule (only while it is on — off they rest at the bottom, the glass is dark)
   function lava(ctx, P, t, on, ph) {

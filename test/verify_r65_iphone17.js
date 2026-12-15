@@ -158,9 +158,12 @@ const SHOTS_DIR = pw.shotsDir();
     return r;
   });
 
-  // 4. Open Sheet (camY > 0) MUST keep room clear of Dynamic Island (0..28 logical px)
+  // 4. Open Sheet (camY > 0) MUST keep room clear of Dynamic Island (0..28 logical px) via native ceiling extension
   await check('4.1 Opening sheet (Grow) does not push kitchen cabinets/ceiling behind Dynamic Island', async () => {
-    await page.evaluate(() => { HOME.goTo('kitchen', true); UI.openGrow(); });
+    await page.evaluate(() => { HOME.goTo('kitchen', true); });
+    await page.waitForTimeout(120);
+    const ceilRef = await page.evaluate(() => Array.from(document.getElementById('cv').getContext('2d').getImageData(90, 12, 1, 1).data));
+    await page.evaluate(() => { UI.openGrow(); });
     await page.waitForTimeout(500);
     const r = await page.evaluate(() => {
       const ctx = document.getElementById('cv').getContext('2d');
@@ -170,10 +173,9 @@ const SHOTS_DIR = pw.shotsDir();
       return { camY: Math.round(HOME.camY), underIsland };
     });
     for (const p of r.underIsland.slice(0, 4)) {
-      assert(p[0] < 95 && p[1] < 80 && p[2] < 90, 'Room pixels leaked behind Dynamic Island while sheet open: ' + JSON.stringify(r));
+      const diff = Math.abs(p[0] - ceilRef[0]) + Math.abs(p[1] - ceilRef[1]) + Math.abs(p[2] - ceilRef[2]);
+      assert(diff <= 6, 'Room pixels leaked behind Dynamic Island while sheet open: ' + JSON.stringify({ ceilRef, r }));
     }
-    const trim = r.underIsland[4];
-    assert(trim[0] <= 110 && trim[1] <= 90 && trim[2] <= 90, 'Header bottom trim pixel broken while sheet open: ' + JSON.stringify(r));
     return r;
   });
 

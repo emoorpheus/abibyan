@@ -315,10 +315,20 @@ const UI = (() => {
       const body = $('#sh-body'), s = S();
       const bon = GAME.bonuses ? GAME.bonuses() : { activeSets: [], sets: {} };
       const dirtyAll = GAME.dirtyClothes ? GAME.dirtyClothes() : [];
-      const washHtml = dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : '';
-      const activeSetBar = (t !== 'sets' && t !== 'outfits' && bon.activeSets.length)
-        ? `<div class="sbar notch"><span>★ ${bon.activeSets.map((x) => `<b>${esc(x.name)}</b> (${x.worn}/${x.total}): ${esc(DATA.fmtPerks(x.tier.perk))}`).join(' · ')}</span><button class="btn sm" id="w-gosets">Сеты</button></div>`
-        : '';
+      const firstSet = bon.activeSets && bon.activeSets[0];
+      const moreSets = bon.activeSets && bon.activeSets.length > 1 ? ` +${bon.activeSets.length - 1}` : '';
+      let statusHtml = '';
+      if (t !== 'sets' && t !== 'outfits') {
+        if (firstSet && dirtyAll.length) {
+          statusHtml = `<div class="wstatus notch"><button type="button" class="wstatus-main" id="w-gosets">★ <b>${esc(firstSet.name)}</b> (${firstSet.worn}/${firstSet.total})${moreSets}</button><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Стирка (${dirtyAll.length})</button></div></div>`;
+        } else if (firstSet) {
+          statusHtml = `<div class="wstatus notch"><button type="button" class="wstatus-main" id="w-gosets">★ <b>${esc(firstSet.name)}</b>${moreSets}: ${esc(DATA.fmtPerks(firstSet.tier.perk))}</button><div class="wstatus-acts"><button type="button" class="btn sm" id="w-gosets-btn">Сеты</button></div></div>`;
+        } else if (dirtyAll.length) {
+          statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязных вещей: <b>${dirtyAll.length}</b></span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
+        }
+      } else if (dirtyAll.length) {
+        statusHtml = `<div class="wstatus dirty-only notch"><span class="wstatus-main">Грязных вещей: <b>${dirtyAll.length}</b></span><div class="wstatus-acts"><button type="button" class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div></div>`;
+      }
       if (t === 'sets') {
         const cards = DATA.SETS.map((st) => {
           const info = bon.sets[st.id] || { owned: 0, worn: 0, total: st.items.length, tier: null };
@@ -346,7 +356,7 @@ const UI = (() => {
             <div class="set-foot">${btnHtml}</div>
           </div>`;
         }).join('');
-        body.innerHTML = `${washHtml}<div class="set-list">${cards}</div><div class="hint">Вещи можно покупать по отдельности или собрать весь сет — нажми на любую вещь, чтобы перейти в её вкладку.</div>`;
+        body.innerHTML = `${statusHtml}<div class="set-list">${cards}</div><div class="hint">Вещи можно покупать по отдельности или собрать весь сет — нажми на любую вещь, чтобы перейти в её вкладку.</div>`;
         const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
         body.querySelectorAll('[data-wset]').forEach((b) => b.onclick = () => {
           const prev = GAME.bonuses ? GAME.bonuses().activeSets : [];
@@ -387,7 +397,7 @@ const UI = (() => {
             </div>
           </div>`;
         }).join('') : `<div class="hint" style="margin:6px 0">Пока нет сохранённых образов. Надень любимую комбинацию и нажми «+ Сохранить текущий образ»!</div>`;
-        body.innerHTML = `${washHtml}
+        body.innerHTML = `${statusHtml}
           <div class="outfit-head notch">
             <div class="outfit-cur">Сейчас: ${wornNames.length ? esc(wornNames.join(', ')) : 'без одежды'}</div>
             <button class="btn g sm" id="of-add">+ Сохранить текущий образ</button>
@@ -425,11 +435,13 @@ const UI = (() => {
         return;
       }
       const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
-      body.innerHTML = `${washHtml}${activeSetBar}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
+      body.innerHTML = `${statusHtml}<div class="grid wgrid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
         const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id];
         return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${pt ? `<div class="perk ${on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
-      const gs = $('#w-gosets', body); if (gs) gs.onclick = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
+      const goSets = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
+      const gs = $('#w-gosets', body); if (gs) gs.onclick = goSets;
+      const gsb = $('#w-gosets-btn', body); if (gsb) gsb.onclick = goSets;
       body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
         c.onclick = (e) => { const b = e.target.closest('[data-buy]');
           const prev = GAME.bonuses ? GAME.bonuses().activeSets : [];
@@ -517,8 +529,8 @@ const UI = (() => {
       if (t === 'tasks' || t === 'daily') {
         const T = GAME.tasksRoll(), all = T.list.every((x) => x.done);
         const today = Math.floor(G.today), dm = DATA.GROW.dayMin;
-        body.innerHTML = `<div class="li notch gtoday">${im(I('sprout'), 'px ic')}<div class="tx"><div class="t1">Забота сегодня: ${today}/${DATA.GROW.cap}</div><div class="t2">${today >= dm ? 'День заботы засчитан ✓' : `Ещё ${dm - today} — и день засчитается`}</div><div class="pbar"><i style="width:${Math.min(100, today / DATA.GROW.cap * 100).toFixed(0)}%"></i></div></div></div>
-          <div class="list">${T.list.map((x, i) => { const D = DATA.TASK[x.id], v = GAME.taskProg(x), ok = GAME.taskReady(x); return `<div class="li notch ${x.done ? 'done' : ''}">${im(D.ic[0] === 'f' ? F(D.ic[1]) : I(D.ic[1]), 'px ic')}<div class="tx"><div class="t1">${D.t}</div><div class="t2">${D.fmt ? D.fmt(v) : v + '/' + D.n} · ${im(I('coin'))}${D.coins} · ${im(I('sprout'))}10</div><div class="pbar"><i style="width:${(v / D.n * 100).toFixed(0)}%"></i></div></div>${x.done ? '<b class="okm">✓</b>' : `<button class="btn sm ${ok ? 'g' : ''}" ${ok ? '' : 'disabled'} data-i="${i}">Забрать</button>`}</div>`; }).join('')}
+        body.innerHTML = `<div class="li notch gtoday">${im(I('sprout'), 'px ic')}<div class="tx"><div class="t1">Забота сегодня: ${today}/${DATA.GROW.cap}</div><div class="t2">${today >= dm ? 'День заботы засчитан ✓' : `Ещё ${dm - today} — и день засчитается`}</div><div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, today / DATA.GROW.cap)).toFixed(4)})"></i></div></div></div>
+          <div class="list">${T.list.map((x, i) => { const D = DATA.TASK[x.id], v = GAME.taskProg(x), ok = GAME.taskReady(x); return `<div class="li notch ${x.done ? 'done' : ''}">${im(D.ic[0] === 'f' ? F(D.ic[1]) : I(D.ic[1]), 'px ic')}<div class="tx"><div class="t1">${D.t}</div><div class="t2">${D.fmt ? D.fmt(v) : v + '/' + D.n} · ${im(I('coin'))}${D.coins} · ${im(I('sprout'))}10</div><div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, v / D.n)).toFixed(4)})"></i></div></div>${x.done ? '<b class="okm">✓</b>' : `<button class="btn sm ${ok ? 'g' : ''}" ${ok ? '' : 'disabled'} data-i="${i}">Забрать</button>`}</div>`; }).join('')}
           <div class="li notch ${T.bonus ? 'done' : ''}">${im(I('gift'), 'px ic')}<div class="tx"><div class="t1">Сундучок дня</div><div class="t2">За все 3 задания: ${im(I('coin'))}30 · вкусняшка · ${im(I('sprout'))}15</div></div>${T.bonus ? '<b class="okm">✓</b>' : `<button class="btn sm ${all ? 'g' : ''}" ${all ? '' : 'disabled'} data-b="1">Открыть</button>`}</div></div>
           <div class="hint">Новые задания каждый день. Забота растит ${esc(s.name)}: корми, купай, укладывай спать, играй, гладь и исполняй желания.</div>`;
         body.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const D = GAME.claimTask(+b.dataset.i); if (!D) { AUDIO.play('nope'); return; } AUDIO.play('coin'); toast(`Задание выполнено! +${D.coins}`, I('coin'), 'gold'); rerender(); refresh(); });
@@ -528,9 +540,9 @@ const UI = (() => {
         calYM.dir = 0;
         SEASONS.calendarBind(body, calYM, rerender);
       } else {
-        const A = GAME.ageDef(), nx = GAME.nextAge(); const pc = (a, b) => Math.max(0, Math.min(100, a / b * 100)).toFixed(0);
+        const A = GAME.ageDef(), nx = GAME.nextAge(); const sc = (a, b) => Math.max(0, Math.min(1, a / Math.max(1, b))).toFixed(4);
         body.innerHTML = `<div class="gtop">${im(HOME.portrait(), 'px gport')}<div class="tx"><div class="t1">${A.name}</div>
-            ${nx ? `<div class="t2">Очки заботы: ${Math.floor(G.pts)} / ${nx.pts}</div><div class="pbar"><i style="width:${pc(G.pts, nx.pts)}%"></i></div><div class="t2">Дни заботы: ${G.days} / ${nx.days}</div><div class="pbar"><i style="width:${pc(G.days, nx.days)}%"></i></div><div class="t2">Дальше: ${nx.name}</div>` : `<div class="t2">Высший этап! Очки заботы: ${Math.floor(G.pts)} · дней заботы: ${G.days}</div>`}</div></div>
+            ${nx ? `<div class="t2">Очки заботы: ${Math.floor(G.pts)} / ${nx.pts}</div><div class="pbar"><i style="transform:scaleX(${sc(G.pts, nx.pts)})"></i></div><div class="t2">Дни заботы: ${G.days} / ${nx.days}</div><div class="pbar"><i style="transform:scaleX(${sc(G.days, nx.days)})"></i></div><div class="t2">Дальше: ${nx.name}</div>` : `<div class="t2">Высший этап! Очки заботы: ${Math.floor(G.pts)} · дней заботы: ${G.days}</div>`}</div></div>
           <div class="hint" style="text-align:left">До ${DATA.GROW.cap} очков заботы в день, день засчитывается с ${DATA.GROW.dayMin}. Чтобы вырасти, нужны и очки, и дни — заходи каждый день!</div>
           <div class="list">${DATA.AGES.map((a, i) => { const u = DATA.unlocks(i); return `<div class="li notch ${i <= G.stage ? 'done' : ''} ${i === G.stage ? 'cur' : ''}">${im(HOME.portrait(i), 'px ic')}<div class="tx"><div class="t1">${a.name}${i === G.stage ? ' · сейчас' : ''}</div><div class="t2">${i ? a.pts + ' очков · ' + a.days + ' дн. заботы' : 'С рождения'}${i && u.length ? '<br>Открывает: ' + u.join(', ') : ''}</div></div></div>`; }).join('')}</div>${SEASONS.sheet(im)}`;
       }
@@ -556,7 +568,7 @@ const UI = (() => {
         const tier = a.tier || 'bronze';
         const tierName = tier === 'silver' ? 'Серебро' : tier === 'gold' ? 'Золото' : 'Бронза';
         const ic = d ? (tier === 'silver' ? I('trophy_silver') : tier === 'bronze' ? I('trophy_bronze') : I('trophy')) : I('lock');
-        return `<div class="li notch ${d ? 'done' : ''} tier-${tier}">${im(ic, 'px ic')}<div class="tx"><div class="t1">${a.name}<span class="ach-tier tier-${tier}">${tierName}</span></div><div class="t2">${a.desc} · ${im(I('coin'))}${a.coins}</div>${d ? '' : `<div class="pbar"><i style="width:${(v / a.goal * 100).toFixed(0)}%"></i></div>`}</div></div>`;
+        return `<div class="li notch ${d ? 'done' : ''} tier-${tier}">${im(ic, 'px ic')}<div class="tx"><div class="t1">${a.name}<span class="ach-tier tier-${tier}">${tierName}</span></div><div class="t2">${a.desc} · ${im(I('coin'))}${a.coins}</div>${d ? '' : `<div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, v / Math.max(1, a.goal))).toFixed(4)})"></i></div>`}</div></div>`;
       }).join('')}</div>`;
       body.querySelectorAll('.t2 img').forEach((i) => { i.style.width = U(7); i.style.height = U(7); i.style.verticalAlign = 'middle'; });
     });
@@ -579,7 +591,7 @@ const UI = (() => {
       } else {
         const M = GAGS.map(), R = DATA.ROOMS.filter((r) => M[r.id]); let n = 0, tot = 0;
         const rows = R.map((r) => { let k = 0; const cells = M[r.id].map((g) => { const f = GAGS.found(r.id, g.id); k += f ? 1 : 0;
-          return `<div class="gm notch ${f ? 'on' : ''}" data-g="${r.id}:${g.id}"><span class="gi">${g.r ? `<img class="px" src="${ALBUM.crop(r.id, g.r, f)}" alt="">` : '<i class="gq"></i>'}</span><b>${f ? esc(DATA.GAG_NAMES[g.id] || g.id) : '?'}</b></div>`; });
+          return `<div class="gm notch ${f ? 'on' : ''}" data-g="${r.id}:${g.id}"><span class="gi">${g.r ? `<img class="px" src="${ALBUM.crop(r.id, g.r, f)}" alt="">` : '<i class="gq"></i>'}${f ? '' : im(I('lock'), 'px gm-lock')}</span><b>${f ? esc(DATA.GAG_NAMES[g.id] || g.id) : 'Секрет'}</b></div>`; });
           n += k; tot += cells.length; return `<div class="gm-room"><div class="gm-t">${r.name} · ${k}/${cells.length}</div><div class="gm-grid">${cells.join('')}</div></div>`; });
         body.innerHTML = `<div class="hint gm-n">Найдено ${n} из ${tot}</div>${rows.join('')}<div class="hint">Трогай всё в квартире — у каждой вещи свой прикол!</div>`;
         body.querySelectorAll('.gm').forEach((c) => c.onclick = () => { const [room, id] = c.dataset.g.split(':'), rn = (DATA.ROOMS.find((r) => r.id === room) || {}).name;
@@ -639,7 +651,7 @@ const UI = (() => {
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 117 · Бонусы техники и декора, перки и сеты одежды</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 118 · Свет, OLED-ночь, полировка UI и 120 Гц</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -781,11 +793,17 @@ const UI = (() => {
       <summary><span>Мои бонусы</span><b>${rows.length ? rows.length + ' активн.' : 'пока нет'}</b></summary>
       <div class="bonus-body">${setsHtml}${rows.length ? `<div class="kv bkv">${rows.join('')}</div>` : '<p class="bonus-empty">Покупай технику, декор и одежду в Магазине и Гардеробе — каждый предмет даёт свой бонус!</p>'}</div>
     </details>`;
-    const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="kv">
-      <span>Возраст</span><b>${GAME.ageDef().name}</b><span>Дней заботы</span><b>${s.grow.days}</b><span>Форма</span><b>${st.name}</b><span>Вес</span><b>${s.kg.toFixed(1).replace('.', ',')} кг</b><span>Уровень</span><b>${s.lvl}</b><span>Дней вместе</span><b>${days}</b>
-      <span>Заработано монет</span><b>${s.totalCoins}</b><span>Покормлен раз</span><b>${s.stats.fed}</b><span>Пройдено уровней</span><b>${s.stats.levels}</b><span>Достижения</span><b>${done}/${achs.length}</b><span>Стрик входов</span><b>${s.daily.streak} дн.</b></div>
+    const stats = [
+      ['Возраст', GAME.ageDef().name], ['Дней заботы', s.grow.days],
+      ['Форма', st.name], ['Вес', s.kg.toFixed(1).replace('.', ',') + ' кг'],
+      ['Уровень', s.lvl], ['Дней вместе', days],
+      ['Монет всего', s.totalCoins], ['Покормлен', s.stats.fed],
+      ['Уровней игр', s.stats.levels], ['Достижения', done + '/' + achs.length],
+      ['Стрик входов', s.daily.streak + ' дн.'],
+    ];
+    const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="pkv">${stats.map(([k, v]) => `<div class="pkv-it"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
       ${bHtml}
-      <p style="font-size:${U(6.5)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
+      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
     $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
   }
   // Round 6: a skuf at any age — the profile says the weight for his current size and how much is left

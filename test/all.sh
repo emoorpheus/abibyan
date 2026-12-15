@@ -69,5 +69,6 @@ step v114 node test/verify_v114_mg_anim.js
 step v115 node test/verify_v115_games.js
 step v116 node test/verify_v116.js
 step v117 node test/verify_v117_bonuses.js
+step v118 node test/verify_v118_wave1.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

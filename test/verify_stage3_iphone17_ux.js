@@ -100,7 +100,7 @@ function startServer() {
       await page.evaluate(() => __game.UI.closeSheet());
       assert(r.clearanceCss >= 16, 'Abibyan feet/shoes must sit >=16 CSS px above #sheet, got ' + JSON.stringify(r));
       assert(r.headCss >= 120, 'Head + crown must remain well below Dynamic Island (62px), got ' + JSON.stringify(r));
-      assert(r.diPx[0] < 95 && r.diPx[1] < 80, 'Dynamic Island ceiling header must remain intact');
+      assert(r.diPx[0] >= 180 && r.diPx[1] >= 170 && r.diPx[2] >= 160, 'Dynamic Island native ceiling must remain clean (no brown bar): ' + JSON.stringify(r.diPx));
       return r;
     });
 

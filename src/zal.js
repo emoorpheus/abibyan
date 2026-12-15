@@ -412,7 +412,7 @@ const ZAL = (() => {
   }
   // ---------- painted (flat) parts ----------
   function ceiling(P) {
-    P.r(0, 0, RW, CEIL, '#e9e3dc'); R.dither(P, 0, 0, RW, 10, '#ddd6cf', '#e9e3dc', 0.5);
+    P.r(0, 0, RW, CEIL, '#e9e3dc'); R.dither(P, 0, 1, RW, 9, '#ddd6cf', '#e9e3dc', 0.5);
     const M = [['#f2ede6', 1], ['#ffffff', 2], ['#ddd4c8', 1], ['#f8f4ee', 2], ['#cfc4b6', 1], ['#efe8de', 2], ['#c5b29a', 1]];
     let y = CEIL; for (const [c, h] of M) { P.r(0, y, RW, h, c); y += h; }
     P.ctx.globalAlpha = 0.12; P.r(0, y, RW, 6, '#3a2030'); P.ctx.globalAlpha = 1;
@@ -784,18 +784,21 @@ const ZAL = (() => {
     // Req #10: Soft flickering TV screen glow at night (or dim/dark zal) matching active channel tone
     const lvl = tvLvl(H.items), tv = TV[lvl];
     if (tv && st && st.tvOn !== false) {
-      R.tvScreen(ctx, P, tv.scr, t, true);
+      R.tvScreen(ctx, P, tv.scr, t, true, true);
       if (st.tvGame) conMenu(P, tv.scr, st.con, t);
       const ch = Math.floor(t / 6) % 3;
       const [cHi, cLo] = st.tvGame
         ? (st.con === 'ps5' ? ['#6eb4ff', '#4c8eff'] : ['#9ce0ff', '#7ac8f8'])
-        : ch === 0 ? ['#8ae0b8', '#78d0e8'] : ch === 1 ? ['#5ec8ff', '#3ea6f0'] : ['#b8c8e0', '#8fa4c4'];
-      const tvFl = 0.88 + Math.sin(t * 9.3) * 0.06 + Math.sin(t * 17.7 + 1.1) * 0.04 + (ch === 2 ? Math.sin(t * 37) * 0.06 : 0);
+        : ch === 0 ? ['#8ae0b8', '#78d0e8'] : ch === 1 ? ['#5ec8ff', '#3ea6f0'] : ['#86a8f0', '#5e7ed0'];
+      const tvFl = 0.88 + Math.sin(t * 9.3) * 0.06 + Math.sin(t * 17.7 + 1.1) * 0.04;
       const dkAmt = (st && typeof st.dark === 'number') ? st.dark : (st.dim ? 0.62 : 1.0);
       const k = Math.min(1, dkAmt * 1.25), scx = tv.scr[0] + tv.scr[2] / 2, scy = tv.scr[1] + tv.scr[3] / 2;
       R.pool(ctx, scx, scy, tv.scr[2] * 1.35, tv.scr[3] * 1.45, cHi, 0.34 * tvFl * k);
       R.pool(ctx, scx - 8, scy + 22, 64, 54, cLo, 0.24 * tvFl * k);
       R.pool(ctx, scx - 24, FLOOR + 16, 68, 24, cLo, 0.16 * tvFl * k);
+      const sb = H.items.soundbar && sbAt(lvl);
+      if (sb) { ctx.globalAlpha = 0.36 * tvFl * k; P.r(sb[0] + 4, sb[1], SB_W - 8, 1, cHi); ctx.globalAlpha = 1; }
+      ctx.globalAlpha = 0.22 * tvFl * k; P.r(PANEL, tv.scr[1] + 2, 1, tv.scr[3] - 4, cLo); ctx.globalAlpha = 1;
     }
     fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
     if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {

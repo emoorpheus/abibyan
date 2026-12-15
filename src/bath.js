@@ -447,6 +447,8 @@ const BATH = (() => {
         ctx.globalAlpha = phName === 'ready' ? 1 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 6));
         P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
         ctx.globalAlpha = 1;
+      } else {
+        P.p(PORT[0] - 8, 181, '#3c8868');
       }
     }
   }
