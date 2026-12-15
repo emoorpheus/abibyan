@@ -412,6 +412,14 @@ const AUDIO = (() => {
     },
     spWarn: () => { for (const d of [0, 0.24]) { tone(440, 0.11, { type: 'sawtooth', slide: 310, lp: 1800, vol: 0.12, delay: d }); tone(220, 0.11, { type: 'square', lp: 900, vol: 0.07, delay: d }); } },
     spLoot: (combo) => tone(740 + Math.min(12, combo || 0) * 45, 0.055, { type: 'sine', slide: 980 + Math.min(12, combo || 0) * 50, vol: 0.07 }),
+    crTear: () => tone(640, 0.05, { type: 'sine', slide: 360, vol: 0.06 }),
+    crSplat: () => { noise(0.08, { f: 900, f2: 320, q: 1.0, vol: 0.11 }); tone(220, 0.06, { type: 'triangle', slide: 110, vol: 0.08 }); },
+    crDoor: () => { tone(120, 0.12, { type: 'square', slide: 75, lp: 420, vol: 0.14 }); noise(0.09, { f: 500, f2: 180, q: 0.7, vol: 0.1 }); },
+    crRelic: () => { for (let i = 0; i < 5; i++) tone(440 * Math.pow(1.16, i), 0.11, { type: 'triangle', vol: 0.11, delay: i * 0.07 }); },
+    crKey: () => { tone(1046, 0.06, { type: 'sine', vol: 0.09 }); tone(1568, 0.09, { type: 'sine', vol: 0.08, delay: 0.05 }); },
+    crTrap: () => { tone(260, 0.28, { type: 'sawtooth', slide: 68, lp: 640, vol: 0.16 }); },
+    crBomb: () => { noise(0.42, { f: 1100, f2: 95, q: 0.65, vol: 0.28 }); tone(110, 0.34, { type: 'sawtooth', slide: 36, lp: 720, vol: 0.22 }); },
+    crBoss: () => { for (const d of [0, 0.18]) tone(196, 0.15, { type: 'sawtooth', slide: 130, lp: 920, vol: 0.14, delay: d }); },
     // ---- Round 5 D: the things in the flat ----
     window: () => { tone(1400, 0.03, { type: 'square', vol: 0.05 }); noise(0.04, { f: 2200, q: 1.5, vol: 0.1 }); tone(R(230, 260), 0.22, { type: 'sawtooth', slide: R(170, 190), lp: 800, vol: 0.035, delay: 0.05 }); },
     street: (r) => { const k = r === 'balcony' ? 1.6 : 1; noise(2.9, { f: 380, f2: 300, ft: 'lowpass', q: 0.4, vol: 0.02 * k, a: 0.6, hold: 0.8 }); noise(2.4, { f: 1100, q: 0.5, vol: 0.008 * k, a: 0.8, delay: 0.3 });
@@ -825,6 +833,8 @@ const AUDIO = (() => {
       mel: M('D6 . Bb5 C6 D6 . F6 .  D6 _ Bb5 . G5 . . .  Eb6 . C6 D6 Eb6 . G6 .  F6 _ Eb6 . C6 . A5 .  Bb5 . D6 F6 _ D6 Bb5 .  G5 . Bb5 D6 _ . Bb5 .  C6 Eb6 G6 Eb6 C6 . A5 .  Bb5 _ _ . . . . .') },
     super: { name: 'Супер-Абибян 8-бит', bpm: 150, key: 'C', lead: 'pulse', lv: 0.09, leg: 0.7, bass: 'octave', comp: 'arp', drum: { k: 'x...x...', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('C F G C Am F G G'),
       mel: M('E5 G5 C6 . G5 E5 C6 .  F5 A5 C6 . A5 F5 C6 .  G5 B5 D6 . B5 G5 D6 E6  C6 . G5 . C6 _ . .  A5 C6 E6 . C6 A5 E6 .  F5 A5 C6 F6 . C6 A5 .  G5 . A5 B5 D6 . B5 D6  G5 _ . . G4 . . .') },
+    crypt: { name: 'Подвал Абибяна', bpm: 136, key: 'D minor', lead: 'pulse', lv: 0.09, leg: 0.72, lp: 2400, bass: 'octave', comp: 'arp', drum: { k: 'x...x...', S: '..x...x.', h: 'x.x.x.x.' }, prog: P('Dm Bb C Dm Dm Gm A Dm'),
+      mel: M('D5 . F5 E5 D5 . A4 .  Bb4 . D5 C5 Bb4 . F4 .  G4 . Bb4 A4 G4 . E4 .  D5 _ A4 _ F4 . . .  D5 F5 A5 . G5 F5 E5 .  G5 Bb5 D6 . C6 Bb5 A5 .  A5 G5 F5 E5 D5 . C#5 .  D5 _ _ . A4 . . .') },
     space: { name: 'Космический полёт', bpm: 154, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.65, lp: 3100, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G Em Am F G E'),
       mel: M('A5 . E6 . C6 . A5 .  F5 . C6 . A5 . F5 .  G5 . D6 . B5 . G5 .  E5 G5 B5 E6 _ . . .  A5 C6 E6 A6 _ E6 C6 A5  F5 A5 C6 F6 _ C6 A5 F5  G5 B5 D6 G6 _ D6 B5 G5  E6 _ B5 _ G#5 _ E5 .') },
     race: { name: 'Гонка на полной скорости', bpm: 160, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.6, lp: 3200, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G E'),

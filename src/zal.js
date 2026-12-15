@@ -327,10 +327,13 @@ const ZAL = (() => {
       P.r(x + 4, y + h - 6, 16, 1, '#c8d8ff');
     } else {
       P.r(x, y, w, h, '#ececf0'); P.r(x, y, w, 3, '#d4d4dc');
-      const tx = x + Math.floor((w - 11) / 2), ty = y + 4;
-      P.r(tx - 1, ty - 1, 13, 11, '#2fc8e8');
-      P.r(tx, ty, 11, 9, '#5aa8e8');
-      P.r(tx + 3, ty + 2, 5, 3, '#e8403a'); P.r(tx + 4, ty + 5, 3, 2, '#f4e6c8');
+      for (let i = 0; i < 2; i++) {
+        const tx = x + 4 + i * 13, ty = y + 4, on = i === sel;
+        P.r(tx - (on ? 1 : 0), ty - (on ? 1 : 0), 9 + (on ? 2 : 0), 9 + (on ? 2 : 0), on ? '#2fc8e8' : '#b8bac8');
+        P.r(tx, ty, 9, 9, i === 0 ? '#5aa8e8' : '#261a3c');
+        if (i === 0) { P.r(tx + 2, ty + 2, 5, 3, '#e8403a'); P.r(tx + 3, ty + 5, 3, 2, '#f4e6c8'); }
+        else { P.r(tx + 2, ty + 2, 5, 5, '#120a1c'); P.p(tx + 4, ty + 4, '#ffd23a'); P.p(tx + 3, ty + 3, '#ff4870'); P.p(tx + 5, ty + 3, '#ff4870'); }
+      }
       for (let i = 0; i < 4; i++) P.r(x + 4 + i * 6, y + h - 5, 3, 3, '#a8a8b4');
     }
   }
