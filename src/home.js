@@ -1503,7 +1503,7 @@ const HOME = (() => {
     // Round 7 #8: the guitar — he stands left of the bag, unzips it, takes the guitar out, strums (badly), puts it back and zips it up
     guitar: { path: [[88, 250]], dur: 8.5, wait: false, lead: 0, open: () => {} },
     // Round 7 #6: a console — he sits down on the floor in front of the TV (back to us) with the controller, the TV shows the console's menu
-    console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: (tr) => { if (tr && tr.gid) MINI.intro(tr.gid); else if (tr && tr.con) UI.openConsolePicker(tr.con); else UI.openGames('tv'); } },
+    console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: (tr) => { if (tr && tr.gid) { MINI.intro(tr.gid); return; } if (tr && tr.con) { const cg = DATA.GAMES.filter((g) => g.dev === tr.con); if (cg.length === 1) { MINI.intro(cg[0].id); return; } UI.openConsolePicker(tr.con); return; } UI.openGames('tv'); } },
     // Round 8 #12: the robot vacuum — he walks over, hops on and rides it round the hall (GAGS drives it), hops off at the dock and comes back
     vac: { path: [[112, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
     // Round 10 #5: the radiator knob on the floor — he picks it up, reaches up to the radiator and screws it back on
@@ -2724,7 +2724,8 @@ const HOME = (() => {
     if (auto) later(1.6, () => say(pick(['Вышпалшя!', 'Доброе утро!', 'Я полон шил!']), 'happy')); else if (s.st.energy < 60) later(1.6, () => say('Ну вот, разбудили...', 'sad'));
   }
   function sleepTick(dt) {
-    const s = S(); GAME.stat('energy', dt * 0.32); s.stats.slept += dt; mk.sleepAcc = (mk.sleepAcc || 0) + dt; if (mk.sleepAcc >= 6) { GAME.care(mk.sleepAcc / 60, 'sleep'); mk.sleepAcc = 0; }
+    const s = S(), sr = (GAME.bonuses ? GAME.bonuses().vals.sleepRec : 0);
+    GAME.stat('energy', dt * 0.32 * (1 + sr)); s.stats.slept += dt; mk.sleepAcc = (mk.sleepAcc || 0) + dt; if (mk.sleepAcc >= 6) { GAME.care(mk.sleepAcc / 60, 'sleep'); mk.sleepAcc = 0; }
     mk.zT -= dt; if (mk.zT <= 0) { mk.zT = 1.15; fx.spawn('z', mk.x + 14, headTop() + 8, { vx: rnd(7, 12), vy: -15, life: 2.3, wob: 3, fadeIn: 0.2 }); }
     mk.snoreT -= dt; if (mk.snoreT <= 0) { mk.snoreT = 3.4; AUDIO.play('snore'); }
     if (s.st.energy >= 99.5) wakeUp(true);

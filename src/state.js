@@ -16,7 +16,7 @@ const GAME = (() => {
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
     home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' } }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
-    best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, merge: 0, tetris: 0, pinball: 0, race: 0, space: 0 },
+    best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
     stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
     // growth: care points (pts), stage index in DATA.AGES, care today (capped), days with 30+ care
     grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 }, // party: Round 17 — the growth party still to come (stage)
@@ -37,6 +37,7 @@ const GAME = (() => {
     dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
   });
   let S = DEF(); let storageOK = true; const listeners = [];
+  let xpRem = 0, fpRem = 0;
   function deepMerge(base, o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return base;
     for (const k in o) {
@@ -109,13 +110,18 @@ const GAME = (() => {
     if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
     if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
     if (!S.best || typeof S.best !== 'object') S.best = {};
-    for (const oldk of ['roofs', 'brick', 'palmdef', 'maze']) {
+    for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball']) {
       if (Object.prototype.hasOwnProperty.call(S.best, oldk)) delete S.best[oldk];
     }
-    for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'merge', 'tetris', 'pinball', 'race', 'space']) {
+    for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
       if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
     }
-    const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze']);
+    if (S.ach && typeof S.ach === 'object') {
+      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball']) {
+        if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
+      }
+    }
+    const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball']);
     if (S.tour && deadTour.has(S.tour.gid)) S.tour = null;
     if (S.tour && S.tour.res && deadTour.has(S.tour.res.gid)) S.tour.res = null;
     migrateOutfits();
@@ -151,7 +157,7 @@ const GAME = (() => {
   function upgrade(k) { const u = upgradeInfo(k), nx = u.next; if (!nx || S.lvl < nx.lvl || !spend(nx.price)) return false; S.home.items[k] = nx.v; S.stats.boughtDecor++; addXP(5); emit('home'); save(); checkAch(); return true; }
   let refund = 0, flatRefund = 0, kettleRefund = 0, rugRefund = 0, hallRefund = 0, shopGift = false; const takeRefund = () => { const r = { sum: refund, flat: flatRefund, kettle: kettleRefund, rug: rugRefund, hall: hallRefund, shop: shopGift }; refund = 0; flatRefund = 0; kettleRefund = 0; rugRefund = 0; hallRefund = 0; shopGift = false; return r; };
   // saved dictionaries replace the defaults (otherwise eaten starter food would come back on reload)
-  function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); if (!S.clothDirt || typeof S.clothDirt !== 'object') S.clothDirt = {}; S.v = o.v || 1; }
+  function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); if (!S.clothDirt || typeof S.clothDirt !== 'object') S.clothDirt = {}; xpRem = 0; fpRem = 0; S.v = o.v || 1; }
   function load() {
     // Round 23: «abibyan-test.html#fresh» — the test build starts over (the gift box, her party again); the real save is never touched
     if (TEST && typeof location !== 'undefined' && /(^|[#&])fresh\b/.test(location.hash)) { try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
@@ -285,7 +291,7 @@ const GAME = (() => {
     }
     return importCode(raw);
   }
-  function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
+  function reset() { S = DEF(); xpRem = 0; fpRem = 0; try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
   const on = (fn) => listeners.push(fn); function emit(ev, a) { for (const fn of listeners) try { fn(ev, a); } catch (e) { console.error(e); } }
   const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
   // decay per hour while awake (energy decay increased to 18 per hour)
@@ -304,11 +310,84 @@ const GAME = (() => {
     if (!silent && clothDirtTier(id) !== prevT) emit('wear');
     return true;
   }
+  function bonuses(wearOverride) {
+    const caps = (DATA && DATA.BONUS_CAPS) || {};
+    const raw = {};
+    for (const k in caps) raw[k] = 0;
+    const sources = { tech: [], home: [], clothes: [], sets: [] };
+    const addPerk = (perk, bucket, label) => {
+      if (!perk) return;
+      for (const k in perk) {
+        const v = Number(perk[k]);
+        if (v > 0) raw[k] = (raw[k] || 0) + v;
+      }
+      if (bucket && label) bucket.push({ label, perk });
+    };
+    const it = (S.home && S.home.items) || {};
+    for (const uk in DATA.UPGRADES) {
+      const info = upgradeInfo(uk);
+      if (info && info.cur && !info.cur.none && info.cur.perk) {
+        addPerk(info.cur.perk, sources.tech, info.cur.name);
+      }
+    }
+    for (const did in DATA.DECOR) {
+      const D = DATA.DECOR[did];
+      if (!D || !D.perk) continue;
+      if (S.owned && S.owned[did] && it[D.key] === D.v) {
+        addPerk(D.perk, D.tech ? sources.tech : sources.home, D.name);
+      }
+    }
+    const wearMap = wearOverride || (S.wear || {});
+    const wornIds = new Set();
+    for (const sl in DATA.SLOTS) {
+      const cid = wearMap[sl];
+      if (!cid || !(S.ownedC && S.ownedC[cid])) continue;
+      wornIds.add(cid);
+      const C = DATA.CLOTHES[cid];
+      if (C && C.perk) addPerk(C.perk, sources.clothes, C.name);
+    }
+    const sets = {};
+    const activeSets = [];
+    if (Array.isArray(DATA.SETS)) {
+      for (const st of DATA.SETS) {
+        const owned = st.items.filter((id) => !!(S.ownedC && S.ownedC[id])).length;
+        const worn = st.items.filter((id) => wornIds.has(id)).length;
+        let tier = null;
+        for (const t of st.tiers) if (worn >= t.need) tier = t;
+        sets[st.id] = { owned, worn, total: st.items.length, tier };
+        if (tier && tier.perk) {
+          addPerk(tier.perk, sources.sets, st.name + ' (' + worn + '/' + st.items.length + ')');
+          activeSets.push({ id: st.id, name: st.name, worn, total: st.items.length, tier });
+        }
+      }
+    }
+    const vals = {};
+    for (const k in caps) {
+      vals[k] = Math.round(Math.min(caps[k], Math.max(0, raw[k] || 0)) * 10000) / 10000;
+    }
+    vals.totalConsoleEase = Math.round(Math.min(caps.consoleEase || 0.22, (vals.gameEase || 0) + (vals.consoleEase || 0)) * 10000) / 10000;
+    return { vals, raw, caps, sets, activeSets, sources };
+  }
+  function wearSet(setId) {
+    const st = Array.isArray(DATA.SETS) && DATA.SETS.find((x) => x.id === setId);
+    if (!st) return false;
+    if (!st.items.every((id) => !!(S.ownedC && S.ownedC[id]))) return false;
+    for (const id of st.items) {
+      const C = DATA.CLOTHES[id];
+      if (C) S.wear[C.slot] = id;
+    }
+    S.stats.cloth = (S.stats.cloth || 0) + 1;
+    emit('wear');
+    save(true);
+    const b = bonuses();
+    return { set: st, tier: (b.sets[st.id] && b.sets[st.id].tier) || null };
+  }
   function soilWorn(base = 8) {
+    const dirtK = 1 - bonuses().vals.clothDirt;
     let ch = false;
     for (const sl in CLOTH_RATE) {
       const id = S.wear[sl]; if (!id || !S.ownedC[id]) continue;
-      if (soilCloth(id, base * (CLOTH_RATE[sl] / 20), true)) ch = true;
+      if (soilCloth(id, base * (CLOTH_RATE[sl] / 20) * dirtK, true)) ch = true;
     }
     if (ch) emit('wear');
     return ch;
@@ -336,20 +415,24 @@ const GAME = (() => {
     return n;
   }
   function simulate(dtSec, offline) {
-    const h = dtSec / 3600, cAvg = wornDirtAvg();
+    const h = dtSec / 3600, cAvg = wornDirtAvg(), b = bonuses().vals;
     for (const k in RATE) {
-      let r = RATE[k]; if (k === 'energy' && S.sleeping) r = offline ? -55 : 0; if (k === 'fun' && S.sleeping) r *= 0.3; if (k === 'food' && S.sleeping) r *= 0.5;
+      let r = RATE[k];
+      if (k === 'energy' && S.sleeping) r = offline ? -55 * (1 + b.sleepRec) : 0;
+      else if (k === 'fun' && S.sleeping) r *= 0.3;
+      else if (k === 'food' && S.sleeping) r *= 0.5;
+      else if (k === 'fun' || k === 'clean' || (k === 'energy' && !S.sleeping)) r *= (1 - b.moodSlow);
       if (k === 'clean' && cAvg > 0.12) r *= 1 + 0.45 * cAvg;
       let v = S.st[k] - r * h; if (offline) v = Math.max(Math.min(S.st[k], 12), v); S.st[k] = clamp(v);
     }
     // worn clothes periodically get dirty (much slower during sleep; dirty fur transfers faster)
-    const sleepK = S.sleeping ? 0.15 : 1, muddy = !S.sleeping && S.st.clean < 40 ? 6 : 0;
+    const sleepK = S.sleeping ? 0.15 : 1, muddy = !S.sleeping && S.st.clean < 40 ? 6 : 0, dirtK = 1 - b.clothDirt;
     let clothCh = false;
     for (const sl in CLOTH_RATE) {
       const id = S.wear[sl]; if (!id || !S.ownedC[id]) continue;
       if (!S.clothDirt) S.clothDirt = {};
       const prevT = clothDirtTier(id), cur = S.clothDirt[id] || 0;
-      const add = (CLOTH_RATE[sl] + ((sl === 'top' || sl === 'bottom' || sl === 'neck') ? muddy : 0)) * sleepK * h;
+      const add = (CLOTH_RATE[sl] + ((sl === 'top' || sl === 'bottom' || sl === 'neck') ? muddy : 0)) * sleepK * dirtK * h;
       let nv = clamp(cur + add); if (offline) nv = Math.max(cur, Math.min(cur < 75 ? 75 : cur, nv));
       if (nv > 0) S.clothDirt[id] = Math.round(nv * 100) / 100;
       if (clothDirtTier(id) !== prevT) clothCh = true;
@@ -405,7 +488,17 @@ const GAME = (() => {
   // ---- economy ----
   function addCoins(n, why) { if (n <= 0) return; S.coins += n; S.totalCoins += n; emit('coins', { n, why }); checkAch(); save(); }
   function spend(n) { if (S.coins < n) return false; S.coins -= n; emit('coins', { n: -n }); save(); return true; }
-  function addXP(n) { S.xp += n; let up = false; while (S.xp >= DATA.xpNeed(S.lvl)) { S.xp -= DATA.xpNeed(S.lvl); S.lvl++; up = true; S.coins += 10; S.totalCoins += 10; } if (up) { emit('levelup', S.lvl); checkAch(); } emit('xp'); save(); }
+  function addXP(n) {
+    if (n > 0) {
+      const xb = bonuses().vals.xpBoost;
+      if (xb > 0) {
+        const exact = n * (1 + xb) + xpRem;
+        n = Math.floor(exact + 1e-6);
+        xpRem = Math.max(0, exact - n);
+      }
+    }
+    S.xp += n; let up = false; while (S.xp >= DATA.xpNeed(S.lvl)) { S.xp -= DATA.xpNeed(S.lvl); S.lvl++; up = true; S.coins += 10; S.totalCoins += 10; } if (up) { emit('levelup', S.lvl); checkAch(); } emit('xp'); save();
+  }
   function stat(k, d) { S.st[k] = clamp(S.st[k] + d); emit('stat', k); }
   const ageDef = () => DATA.AGES[S.grow.stage] || DATA.AGES[0], little = () => (S.grow.stage | 0) < DATA.AGE.teen, kgK = () => ageDef().kg, adult = () => S.grow.stage >= DATA.AGE.adult;
   const form = () => DATA.stage(S.kg, kgK()), isSkuf = () => fat() >= DATA.SKUF, skufKg = () => DATA.skufKg(kgK());
@@ -453,7 +546,12 @@ const GAME = (() => {
   }
   function eat(id) {
     const F = DATA.FOODS[id]; if (!F || !(S.inv[id] > 0)) return null; S.inv[id]--; if (!S.inv[id]) delete S.inv[id];
-    const over = S.st.food >= 92, hungry = S.st.food < 85; stat('food', F.food || 0); if (F.fun) stat('fun', F.fun); if (F.energy) stat('energy', F.energy);
+    const cb = bonuses().vals.cookBoost;
+    const boost = (v) => (v > 0 && cb > 0) ? Math.round(v * (1 + cb)) : (v || 0);
+    const over = S.st.food >= 92, hungry = S.st.food < 85;
+    stat('food', boost(F.food));
+    if (F.fun || (F.cook && cb > 0)) stat('fun', boost(F.fun) + (F.cook && cb > 0 ? 2 : 0));
+    if (F.energy) stat('energy', boost(F.energy));
     const dk = (F.kg || 0) * kgK() * (over && F.kg > 0 ? 2 : 1); setKg(S.kg + dk);
     S.stats.fed++; S.tried[id] = 1; addXP(2); if (!F.nonfood) care(hungry ? 3 : 1, 'food'); fulfill('food', id); checkAch(); save();
     return { over, dk, F };
@@ -570,7 +668,8 @@ const GAME = (() => {
   function gameReward(gid, levelsDone, coins, lastLevel) {
     if (levelsDone > 0 && lastLevel > 0) S.best[gid] = Math.max(S.best[gid] || 0, lastLevel);
     S.stats.games++; S.stats.levels += levelsDone;
-    stat('fun', 4 * levelsDone + 3); stat('energy', -5 * levelsDone - 3); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
+    const eCost = Math.max(2, Math.round((5 * levelsDone + 3) * (1 - bonuses().vals.gameEnergy)));
+    stat('fun', 4 * levelsDone + 3); stat('energy', -eCost); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
     if (levelsDone > 0) soilWorn(11 * levelsDone);
     if (gid === 'gym') setKg(S.kg - 0.15 * levelsDone);
     addXP(3 * levelsDone); if (levelsDone > 0) fulfill('play'); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
@@ -581,11 +680,17 @@ const GAME = (() => {
   // mood 0–100: treats/chats/games move it, it slowly drifts back to a calm 60 (6 points an hour)
   const MD0 = 60, MDH = 6;
   function fmood(id) { const f = FCD(id), n = Date.now(); if (!f.mdAt) f.mdAt = n; const d = MDH * (n - f.mdAt) / 3600e3; if (d > 0) { f.md = f.md > MD0 ? Math.max(MD0, f.md - d) : Math.min(MD0, f.md + d); f.mdAt = n; } return f.md; }
-  function moodAdd(id, d) { const f = FCD(id); fmood(id); f.md = clamp(f.md + d); f.mdAt = Date.now(); return f.md; }
+  function moodAdd(id, d) { const f = FCD(id); fmood(id); const fb = d > 0 ? (1 + bonuses().vals.friendBoost * 0.5) : 1; f.md = clamp(f.md + d * fb); f.mdAt = Date.now(); return f.md; }
   const moodOf = (md) => md >= 80 ? 'happy' : md >= 50 ? 'ok' : md >= 30 ? 'meh' : 'sulky';
   // friendship points: a happy friend takes everything 1.5× to heart, a sulky one only half; levels at DATA.FSHIP.at, each pays coins
   function fgain(id, n) {
-    const f = FCD(id), md = fmood(id); if (n > 0) n = Math.max(1, Math.round(n * (md >= 80 ? 1.5 : md < 30 ? 0.5 : 1)));
+    const f = FCD(id), md = fmood(id);
+    if (n > 0) {
+      const mult = (md >= 80 ? 1.5 : md < 30 ? 0.5 : 1) * (1 + bonuses().vals.friendBoost);
+      const exact = n * mult + fpRem;
+      n = Math.max(1, Math.floor(exact + 1e-6));
+      fpRem = Math.max(0, exact - n);
+    }
     f.fp = Math.max(0, (f.fp || 0) + n); const FS = DATA.FSHIP;
     while (f.lv < FS.at.length - 1 && f.fp >= FS.at[f.lv + 1]) { f.lv++; addCoins(FS.coins[f.lv], 'friend'); emit('friendLv', { id, lv: f.lv }); }
     while (f.lv > 0 && f.fp < FS.at[f.lv]) f.lv--;
@@ -630,7 +735,8 @@ const GAME = (() => {
   }
   function duelReward(fid, win, coins) {
     const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
-    stat('fun', 6); stat('energy', -6); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+    const eCost = Math.max(2, Math.round(6 * (1 - bonuses().vals.gameEnergy)));
+    stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
   }
   // «Все вместе»: a party with all three friends
   function partyReward() {
@@ -754,7 +860,8 @@ const GAME = (() => {
   function startOven(id = 'roast') {
     if (S.oven) return false;
     const now = Date.now();
-    S.oven = { id, startAt: now, readyAt: now + OVEN_MS, notified: 0 };
+    const dur = Math.round(OVEN_MS * (1 - Math.min(0.20, bonuses().vals.cookBoost * 0.8)));
+    S.oven = { id, startAt: now, readyAt: now + dur, notified: 0 };
     save(true); emit('oven'); return true;
   }
   function checkOven() {
@@ -843,9 +950,10 @@ const GAME = (() => {
     if (inf.st !== 'dryReady') return null;
     const hadDirty = !!inf.hadDirty;
     if (hadDirty && typeof washClothes === 'function') washClothes();
+    const hasWasher = placed('washer');
     S.stats.washes = (S.stats.washes || 0) + 1;
-    stat('clean', hadDirty ? 6 : 3);
-    stat('fun', hadDirty ? 4 : 3);
+    stat('clean', (hadDirty ? 6 : 3) + (hasWasher ? 2 : 0));
+    stat('fun', (hadDirty ? 4 : 3) + (hasWasher ? 1 : 0));
     care(hadDirty ? 3 : 2, 'wash');
     addXP(hadDirty ? 3 : 2);
     S.laundry = null;
@@ -903,7 +1011,7 @@ const GAME = (() => {
     return { lostCoins, lostFood };
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
-  return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
+  return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
     tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,

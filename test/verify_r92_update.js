@@ -202,7 +202,10 @@ function startServer() {
 
     await check('5. Boosted earnings on Switch 2 (super) & PS5 Pro (race)', async () => {
       const r = await page.evaluate(() => {
-        const { DATA, MINI } = window.__game;
+        const { DATA, MINI, GAME } = window.__game;
+        const prevPc = GAME.S.home.items.pc, prevLin = GAME.S.home.items.linux;
+        GAME.S.home.items.pc = 'none';
+        GAME.S.home.items.linux = 'none';
         const sup = DATA.GAMES.find((g) => g.id === 'super').pay;
         const rac = DATA.GAMES.find((g) => g.id === 'race').pay;
         MINI.start('super', 1);
@@ -215,6 +218,8 @@ function startServer() {
         MINI.api.levelUp();
         const racL1 = MINI.st.coins - r0;
         MINI.home();
+        GAME.S.home.items.pc = prevPc;
+        GAME.S.home.items.linux = prevLin;
         return { sup, rac, supL1, racL1 };
       });
       assert.strictEqual(r.sup, 1.35);
@@ -280,7 +285,7 @@ function startServer() {
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_oven_baking.png') });
       assert.strictEqual(r.st1, 'baking');
-      assert(r.leftMin >= 24 && r.leftMin <= 25, `Expected ~25 min left, got ${r.leftMin}`);
+      assert(r.leftMin >= 20 && r.leftMin <= 25, `Expected ~20-25 min left (with cookBoost), got ${r.leftMin}`);
 
       const r2 = await page.evaluate(() => {
         const { GAME, APP } = window.__game;

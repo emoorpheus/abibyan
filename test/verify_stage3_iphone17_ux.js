@@ -186,11 +186,11 @@ function startServer() {
       return r;
     });
 
-    await check('4.1 B-16: Merge tall-screen background extends cleanly to ch=391, and Bongo/Gym center vertically on iPhone 17', async () => {
-      const mergeCheck = await page.evaluate(() => {
+    await check('4.1 B-16: Space tall-screen background extends cleanly to ch=391, and Bongo/Gym center vertically on iPhone 17', async () => {
+      const spaceCheck = await page.evaluate(() => {
         const { MINI, GAME } = window.__game;
         GAME.S.st.energy = 100;
-        MINI.start('merge', 1);
+        MINI.start('space', 1);
         const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
         for (let i = 0; i < 30; i++) MINI.update(1 / 60);
         MINI.render(ctx);
@@ -201,7 +201,7 @@ function startServer() {
         }
         return { nonBlackPixels };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_merge.png') });
+      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_space.png') });
 
       // Bongo on iPhone 17 (ch = 391): drums lowered to DY = 314, tapping at y = 310 registers hit!
       const bongoCheck = await page.evaluate(() => {
@@ -231,9 +231,9 @@ function startServer() {
       await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_gym.png') });
       await page.evaluate(() => __game.MINI.home());
 
-      assert(mergeCheck.nonBlackPixels > 10, 'Merge background below y=320 must be rendered, got ' + JSON.stringify(mergeCheck));
+      assert(spaceCheck.nonBlackPixels > 10, 'Space background below y=320 must be rendered, got ' + JSON.stringify(spaceCheck));
       assert.strictEqual(bongoCheck.reacted, true, 'Tapping lowered Bongo drums at y=310 on iPhone 17 must register');
-      return { mergeCheck, bongoCheck };
+      return { spaceCheck, bongoCheck };
     });
 
     await check('5.1 iOS input: askName() focuses #nm synchronously and resists Escape dismissal, while Settings dismisses on Escape', async () => {

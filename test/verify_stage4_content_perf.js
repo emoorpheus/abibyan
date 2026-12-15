@@ -46,8 +46,8 @@ function startServer() {
     const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     assert(idx.includes('rel="preload" href="voice1.txt'), 'voice1.txt must remain preloaded');
     assert(!idx.includes('rel="preload" href="voice2.txt'), 'voice2.txt must NOT compete via <link rel="preload">');
-    assert(idx.includes("sw.js?v=116"), 'index.html must register sw.js?v=116');
-    assert(sw.includes("CACHE = 'abibyan-v116-"), 'sw.js CACHE must be v116');
+    assert(idx.includes("sw.js?v=117"), 'index.html must register sw.js?v=117');
+    assert(sw.includes("CACHE = 'abibyan-v117-"), 'sw.js CACHE must be v117');
   });
 
   const { srv, url } = await startServer();
@@ -173,7 +173,7 @@ function startServer() {
         return {
           fertPrice: DATA.FOODS.fertilizer.price,
           fertBalcony: DATA.FOODS.fertilizer.desc.includes('балконе'),
-          techHasRoofsAndTsypa: techHint.includes('Крыши') && techHint.includes('Обезьянка-цыпа') && !techHint.includes('Шарик'),
+          techHasRoofsAndTsypa: techHint.includes('Банановый ливень') && techHint.includes('Обезьянка-цыпа') && !techHint.includes('Шарик') && !techHint.includes('Крыши'),
           tvHintAccurate: tvHint.includes('PS5 Pro') && !tvHint.includes('2–4 раза'),
           talkDesc: talkAch.desc,
           wantHarvest,

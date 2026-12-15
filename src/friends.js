@@ -536,6 +536,7 @@ const FRIENDS = (() => {
     const lv = Math.max(1, Math.min(6, Math.round(Number(lvl !== undefined ? lvl : GAME.heistLevel(target)) || 1)));
     return sp.coinsByLvl[lv - 1];
   };
+  const hCalm = () => (typeof GAME !== 'undefined' && GAME.bonuses) ? GAME.bonuses().vals.heistCalm : 0;
   const heistEnergy = (target, lvl) => {
     const sp = HEIST_SPEC[target];
     if (!sp || !sp.energyByLvl) return sp ? (sp.energy || 0) : 0;
@@ -567,15 +568,16 @@ const FRIENDS = (() => {
     const lvl = GAME.heistLevel(target);
     const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
     const lootFood = sp.pickFood(S());
+    const hc = hCalm();
     if (heist) heist.targetFood = lootFood;
     const base = { target, lvl, title: sp.title, lootFood, prog: 0, risk: 0, hold: false, active: true, outcome: null, age: 0 };
     if (target === 'pusya') {
-      Object.assign(base, { stage: 'pull', timeLeft: 14 - 0.7 * (lvl - 1), eye: 'sleep', eyeT: 1.9 - 0.1 * (lvl - 1), eyeCycle: 0 });
+      Object.assign(base, { stage: 'pull', timeLeft: (14 - 0.7 * (lvl - 1)) * (1 + hc * 0.4), eye: 'sleep', eyeT: 1.9 - 0.1 * (lvl - 1), eyeCycle: 0 });
     } else if (target === 'mosq') {
-      const hw = (0.34 - 0.035 * (lvl - 1)) / 2;
-      Object.assign(base, { stage: 'cast', timeLeft: 14.5 - 0.6 * (lvl - 1), cursor: 0.15, dir: 1, spd: 1.12 + 0.18 * (lvl - 1), zone: [0.5 - hw, 0.5 + hw], triesLeft: 2, twitch: false, twitchT: 1.8, castAnim: 0 });
+      const hw = ((0.34 - 0.035 * (lvl - 1)) / 2) * (1 + hc * 0.5);
+      Object.assign(base, { stage: 'cast', timeLeft: (14.5 - 0.6 * (lvl - 1)) * (1 + hc * 0.4), cursor: 0.15, dir: 1, spd: (1.12 + 0.18 * (lvl - 1)) * (1 - hc * 0.35), zone: [0.5 - hw, 0.5 + hw], triesLeft: 2, twitch: false, twitchT: 1.8, castAnim: 0 });
     } else {
-      Object.assign(base, { stage: 'dig', timeLeft: 13 - 0.6 * (lvl - 1), snore: true, snoreT: 1.6 });
+      Object.assign(base, { stage: 'dig', timeLeft: (13 - 0.6 * (lvl - 1)) * (1 + hc * 0.4), snore: true, snoreT: 1.6 });
     }
     hGame = base;
     syncHeistHud();
@@ -622,7 +624,7 @@ const FRIENDS = (() => {
         }
       } else if (hGame.target === 'monty') {
         const gainP = 0.13 - 0.008 * (hGame.lvl - 1);
-        const addV = (0.26 + 0.03 * (hGame.lvl - 1)) * (hGame.snore ? 0.6 : 1.0);
+        const addV = (0.26 + 0.03 * (hGame.lvl - 1)) * (hGame.snore ? 0.6 : 1.0) * (1 - hCalm());
         hGame.prog = Math.min(1, hGame.prog + gainP);
         hGame.risk = Math.min(1.05, hGame.risk + addV);
         HOME.setRaidVisual({ digPulse: true });
@@ -669,9 +671,10 @@ const FRIENDS = (() => {
         else { g.eye = 'sleep'; g.eyeT = Math.max(1.2, 2.0 - 0.14 * (g.lvl - 1)); p.nap = true; p.ear = 0; }
       }
       if (g.hold) {
+        const riskK = 1 - hCalm();
         g.prog = Math.min(1, g.prog + (0.24 - 0.015 * (g.lvl - 1)) * dt);
-        if (g.eye === 'alert') g.risk = Math.min(1, g.risk + (1.45 + 0.18 * (g.lvl - 1)) * dt);
-        else if (g.eye === 'warn') g.risk = Math.min(1, g.risk + 0.25 * dt);
+        if (g.eye === 'alert') g.risk = Math.min(1, g.risk + (1.45 + 0.18 * (g.lvl - 1)) * riskK * dt);
+        else if (g.eye === 'warn') g.risk = Math.min(1, g.risk + 0.25 * riskK * dt);
         else g.risk = Math.max(0, g.risk - 0.35 * dt);
       } else {
         g.risk = Math.max(0, g.risk - 0.42 * dt);
@@ -695,7 +698,7 @@ const FRIENDS = (() => {
         }
         if (g.hold) {
           g.prog = Math.min(1, g.prog + 0.28 * dt);
-          g.risk = Math.min(1, g.risk + (0.42 + 0.06 * (g.lvl - 1)) * (g.twitch ? 2.1 : 1.0) * dt);
+          g.risk = Math.min(1, g.risk + (0.42 + 0.06 * (g.lvl - 1)) * (g.twitch ? 2.1 : 1.0) * (1 - hCalm()) * dt);
         } else {
           g.risk = Math.max(0, g.risk - 0.65 * dt);
         }
@@ -742,20 +745,21 @@ const FRIENDS = (() => {
     const s = S(), sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
     const prevLvl = GAME.heistLevel(target);
     const coins = heistCoins(target, prevLvl);
+    const winCoins = Math.round(coins * (1 + hCalm() * 0.4));
     const enGain = heistEnergy(target, prevLvl);
     if (isWin && lootFood) {
       const nextLvl = GAME.setHeistLevel(target, Math.min(6, prevLvl + 1));
       const FOOD_QTY = 1;
       const n = s.inv[lootFood] = (s.inv[lootFood] || 0) + FOOD_QTY;
       GAME.emit('inv');
-      GAME.addCoins(coins, 'heist_' + target);
+      GAME.addCoins(winCoins, 'heist_' + target);
       if (enGain) GAME.stat('energy', enGain);
       const enTxt = enGain ? ` и +${enGain} бодрости` : '';
       const msg = isPusya
-        ? `Добыча у Пуси: +${coins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+        ? `Добыча у Пуси: +${winCoins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
         : target === 'mosq'
-          ? `Добыча у Москита: +${coins} монет${enTxt} · +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
-          : `Добыча у Монти: +${coins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
+          ? `Добыча у Москита: +${winCoins} монет${enTxt} · +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+          : `Добыча у Монти: +${winCoins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
       UI.toast(msg, isPusya ? UI.F(lootFood) : UI.I('coin'), 'gold', 4000);
       ALBUM.moment(isPusya ? 'heist' : 'heist_' + target, { title: isPusya ? 'Удачная вылазка' : target === 'mosq' ? 'Вылазка к Москиту' : 'Вылазка к Монти', cap: s.name + ' и Жучок', delay: 0.3, room: sp.room });
       GAME.save(true);

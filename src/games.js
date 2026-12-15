@@ -18,6 +18,14 @@ const MINI = (() => {
     return Math.min(18, 9 + Math.floor((L - 15) * 1.5));
   };
   const pay = (gid) => (DATA.GAMES.find((g) => g.id === gid) || {}).pay || 1;
+  function easeOf(gid) {
+    if (quiet || typeof GAME === 'undefined' || !GAME.bonuses) return 0;
+    const g = DATA.GAMES.find((x) => x.id === gid);
+    if (!g) return 0;
+    const b = GAME.bonuses().vals;
+    const isCon = Array.isArray(DATA.CONSOLES) && DATA.CONSOLES.includes(g.dev);
+    return clamp(isCon ? (b.totalConsoleEase || 0) : (b.gameEase || 0), 0, 0.22);
+  }
   const coinWord = (n) => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'монета' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'монеты' : 'монет'; };
   const fat = () => Math.round(GAME.fat() * 50) / 50;
   // Round 10 #7: he is his age's size in the games too. A game was drawn for the grown-up (home s 0.621) at its own s0;
@@ -206,14 +214,11 @@ const MINI = (() => {
     bongo: 'тапай барабаны или 1–4',
     gym: 'тапай или пробел',
     stack: 'тапай или пробел — ящик падает',
-    merge: 'веди пальцем или ← →, отпусти — бросить фрукт',
-    tetris: 'кнопки внизу, свайп или ← → ↑ ↓, пробел — сброс',
     super: 'тапай — прыжок, держи — выше',
-    pinball: 'потяни пружину справа; тапай левую/правую половину для лапок',
     race: 'веди пальцем или ← →',
     space: 'веди пальцем или ← → ↑ ↓, стрельба авто',
   };
-  const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, merge: 1, tetris: 1, super: 2, pinball: 3, race: 3, space: 3 };
+  const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, super: 2, race: 3, space: 3 };
   // Round 6 E / Round 7 #4: no game (or duel) before the tutorial is done and the phone is bought; a computer game needs its computer.
   // Checked at every way in (the sheets, the intro, a friend's duel button, «Ещё раз», MINI.start) — true = may play
   function canGo(gid) { // false (with a toast) while the games are locked or this one needs a better device
@@ -243,7 +248,7 @@ const MINI = (() => {
     HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
     const D = DUEL(gid);
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
-    st = { gid, level: L0, start: L0, coins: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
+    st = { gid, level: L0, start: L0, coins: 0, coinRem: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
     if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
     UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); G.init(L0); sync();
@@ -251,7 +256,12 @@ const MINI = (() => {
   }
   function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
   const api = {
-    levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level); /* Round 7 #6 / v92 / v104: steeper level curve + console multiplier */ st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
+    levelUp() { if (!st || st.over) return; const p = pay(st.gid), baseC = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level); /* Round 7 #6 / v92 / v104: steeper level curve + console multiplier */
+      const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
+      const exact = baseC * (1 + cb) + (st.coinRem || 0);
+      const c = Math.max(baseC, Math.floor(exact + 1e-6));
+      st.coinRem = Math.max(0, exact - c);
+      st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
       for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
       if ((st.level - 1) % 5 === 0) for (let i = 0; i < 8; i++) fx.spawn('star', rnd(30, 150), rnd(50, 100), { vx: rnd(-40, 40), vy: rnd(-50, -10), g: 120, life: 0.7, c: '#ffd23a' });
       if (G.onLevel) G.onLevel(st.level); sync(); },
@@ -346,7 +356,10 @@ const MINI = (() => {
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
   function duelResults() {
-    const d = st.duel, Fd = DATA.FRIENDS[d.fid], coins = d.win ? 8 + 3 * d.stage : 3; GAME.duelReward(d.fid, d.win, coins);
+    const d = st.duel, Fd = DATA.FRIENDS[d.fid], baseCoins = d.win ? 8 + 3 * d.stage : 3;
+    const cb = (d.win && typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
+    const coins = d.win ? Math.max(baseCoins, Math.round(baseCoins * (1 + cb))) : baseCoins;
+    GAME.duelReward(d.fid, d.win, coins);
     const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
       <div class="bt"><button class="btn g" id="r-again">Реванш</button><button class="btn w" id="r-home">Домой</button></div>`);
@@ -534,10 +547,11 @@ const MINI = (() => {
     };
     function setup(L) { caught = 0; need = 8 + 2 * L; api.prog(0); }
     function spawn(L) {
-      const r = Math.random(), bad = Math.min(0.42, 0.1 + L * 0.03); let type = 'banana';
+      const e = easeOf('catch');
+      const r = Math.random(), bad = Math.min(0.42, 0.1 + L * 0.03) * (1 - e); let type = 'banana';
       if (r < bad) type = (L >= 4 && Math.random() < 0.4) ? 'bee' : 'coconut';
       else if (r < bad + 0.06) type = 'gold'; else if (L >= 3 && r < bad + 0.12) type = 'bunch';
-      const v = Math.min(235, (68 + L * 8) * rnd(0.85, 1.15)) * (type === 'bee' ? 0.7 : 1); const x = rnd(8, 172);
+      const v = Math.min(235, (68 + L * 8) * rnd(0.85, 1.15)) * (type === 'bee' ? 0.7 : 1) * (1 - e * 0.65); const x = rnd(8, 172);
       items.push({ type, x, x0: x, y: -14, vy: v, ph: rnd(0, 6) });
     }
     function got(it) {
@@ -624,7 +638,7 @@ const MINI = (() => {
         if (!api.over_) { const pr = (maxH - base) / LH; if (pr >= 1) { base += LH; api.levelUp(); } api.prog((maxH - base) / LH); }
         fill(); plats = plats.filter((p) => p.y < camTop + Math.max(RH, curH) + 60);
         // birds
-        if (L >= 3 && maxH - lastBird > Math.max(260, 620 - L * 30)) { lastBird = maxH; const d = Math.random() < 0.5 ? 1 : -1; birds.push({ x: d > 0 ? -16 : RW + 16, y: camTop - rnd(10, 80), vx: d * (45 + L * 5), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']) }); }
+        if (L >= 3 && maxH - lastBird > Math.max(260, 620 - L * 30)) { lastBird = maxH; const d = Math.random() < 0.5 ? 1 : -1; birds.push({ x: d > 0 ? -16 : RW + 16, y: camTop - rnd(10, 80), vx: d * (45 + L * 5) * (1 - easeOf('vine') * 0.7), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']) }); }
         for (let i = birds.length - 1; i >= 0; i--) { const b = birds[i]; b.x += b.vx * dt; if (b.x < -30 || b.x > RW + 30 || b.y > camTop + Math.max(RH, curH) + 40) { birds.splice(i, 1); continue; }
           if (!dead && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) { birds.splice(i, 1); snd('flap'); gSquish(sp, 1.26, 0.76, 0.18); for (let k = 0; k < 6; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 200, life: 0.8 }); m.vy = Math.max(m.vy, 160); api.hurt(); } }
         // golden bananas
@@ -656,12 +670,12 @@ const MINI = (() => {
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowRight' || k === 'KeyD') keys.R = d; },
     };
     function fill() {
-      const L = api.level; const maxGap = jumpH() * 0.8;
+      const L = api.level, e = easeOf('vine'); const maxGap = jumpH() * 0.8;
       while (nextY > camTop - 60) {
         const gap = Math.min(maxGap, (30 + L * 3.2) * rnd(0.8, 1.2)); nextY -= gap;
-        const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1); let type = 'n'; const r = Math.random();
+        const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
         if (r < Math.min(0.4, 0.06 * (L - 1))) type = 'm';
-        const p = { x: rnd(w / 2 + 4, RW - w / 2 - 4), y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) };
+        const p = { x: rnd(w / 2 + 4, RW - w / 2 - 4), y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
         if (type === 'n' && Math.random() < 0.07) p.spring = 1; plats.push(p);
         if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b' });
         if (292 - nextY - lastGold > 700) { lastGold = 292 - nextY; golds.push({ x: p.x, y: nextY - 26 }); }
@@ -747,12 +761,13 @@ const MINI = (() => {
         cols = cols.filter((c) => c.x > -30);
         const spacing = Math.max(84, 114 - L * 3.5); const last = cols[cols.length - 1];
         if (!last || last.x < RW + 20 - spacing) {
-          const gap = Math.max(58, 92 - L * 3.5) + 5 * f;
+          const e = easeOf('balloon');
+          const gap = (Math.max(58, 92 - L * 3.5) + 5 * f) * (1 + e * 0.5);
           const prev = last ? last.cy : Math.round(ph * 0.48);
           const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), topCap + 14 + gap / 2, fy - 18 - gap / 2);
           const c = mkCol(RW + 24, cy, gap);
           if (L >= 2 && Math.random() < Math.min(0.5, 0.16 * (L - 1))) {
-            c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4);
+            c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4) * (1 - e * 0.7);
           }
           if (--nextGold <= 0) { c.gold = 1; nextGold = Math.round(rnd(8, 12)); }
           cols.push(c);
@@ -861,7 +876,7 @@ const MINI = (() => {
       init(L) { seq = []; for (let i = 0; i < L + 2; i++) seq.push(Math.floor(Math.random() * 4)); lit = [0, 0, 0, 0]; drumSq = [mkSpring(), mkSpring(), mkSpring(), mkSpring()]; sp = mkSpring(); phase = 'pre'; timer = 1.2; idx = 0; hitT = 0; faceT = 0; api.prog(0); },
       onLevel(L) { while (seq.length < L + 2) seq.push(Math.floor(Math.random() * 4)); phase = 'pre'; timer = 0.9; idx = 0; api.prog(0); },
       update(dt) {
-        const L = api.level, iv = Math.max(0.27, 0.62 - L * 0.022);
+        const L = api.level, iv = Math.max(0.27, 0.62 - L * 0.022) * (1 + easeOf('bongo') * 0.8);
         for (let i = 0; i < 4; i++) { lit[i] = Math.max(0, lit[i] - dt); gSpring(drumSq[i], 1, 1, 0, dt); }
         gSpring(sp, 1, 1, 0, dt);
         if (hitT > 0) hitT -= dt; if (faceT > 0) faceT -= dt;
@@ -1005,7 +1020,7 @@ const MINI = (() => {
         else { phase = 'fail'; pt = 0; gSquish(sp, 1.22, 0.82); snd('nope'); api.hurt(); } },
       key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
     };
-    function setup(L) { reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15); zoneH = Math.max(13, 48 - L * 2.4); cur = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; newZone(); api.prog(0); }
+    function setup(L) { const e = easeOf('gym'); reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15) * (1 - e * 0.75); zoneH = Math.max(13, 48 - L * 2.4) * (1 + e * 0.9); cur = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; newZone(); api.prog(0); }
     function newZone() { zoneY = rnd(MY0() + 4, MY1() - zoneH - 4); }
     function drawBar(ctx, P, cx, y, span) {
       const L = api.level, plates = Math.min(4, 1 + Math.floor((L - 1) / 3)), half = Math.max(30, span / 2 + 16);
@@ -1605,7 +1620,7 @@ const MINI = (() => {
       st: () => ({ phase, hx, w, top: Object.assign({}, top), placed, need, cam, chips: chips.length, streak, n: tower.length, v, perf }),
       dropAt(x) { if (phase !== 'aim') return false; swing = 0; swingV = 0; hx = clamp(x, Math.max(18, w / 2 + 4), Math.min(RW - 18, RW - w / 2 - 4)); g.down(); return true; },
     };
-    function setup(L) { w = SBW; placed = 0; need = Math.min(12, 6 + Math.floor(L / 2)); v = Math.min(150, 45 + 8 * L); perf = Math.max(1, 3 - Math.floor(L / 4)); phase = 'aim'; dir = 1; hx = w / 2 + 4; pt = 0; fall = null; mood = null; moodT = 0; api.prog(0); }
+    function setup(L) { const e = easeOf('stack'); w = SBW; placed = 0; need = Math.min(12, 6 + Math.floor(L / 2)); v = Math.min(150, 45 + 8 * L) * (1 - e * 0.75); perf = Math.max(1, 3 - Math.floor(L / 4)) + (e >= 0.04 ? 1 : 0); phase = 'aim'; dir = 1; hx = w / 2 + 4; pt = 0; fall = null; mood = null; moodT = 0; api.prog(0); }
     function land() {
       const x = fall.x, l = Math.max(x, top.x), r = Math.min(x + w, top.x + top.w), y = top.y - SCH;
       if (Math.abs(x - top.x) <= perf) { // perfect: snapped, nothing to saw, a bit of width back
@@ -1754,7 +1769,7 @@ const MINI = (() => {
           const blocked = lv.obs.some((o) => (o.type === 'pit' && nx > o.x - 4 && nx < o.x + o.w + 4) || (o.type === 'pipe' && nx + 6 > o.x && nx - 6 < o.x + o.w)); if (blocked) e.vx = -e.vx; else e.x = nx;
           if (Math.abs(e.x - m.x) < (SU.MW + SU.EW) / 2 - 1 && m.h < SU.EH && m.h + SU.MH > 0) {
             if (m.vy > 0 && ph0 >= SU.EH - 7) stomp(e); else if (m.inv <= 0) { hurt('shroom'); m.kb = 0.3; m.vy = -140; m.ground = false; } } }
-        for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 28 * dt; b.ph += dt; b.y = SU.BEE_Y + Math.sin(b.ph * 4.5) * 3.5;
+        for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 28 * (1 - easeOf('super') * 0.7) * dt; b.ph += dt; b.y = SU.BEE_Y + Math.sin(b.ph * 4.5) * 3.5;
           if (b.alive && Math.abs(b.x - m.x) < (SU.MW + 9) / 2 && m.h + SU.MH > b.y - 4 && m.h < b.y + 4) { if (m.vy > 0 && ph0 >= b.y + 1) { b.alive = 0; stomp(b); } else if (m.inv <= 0) { hurt('bee'); b.alive = 0; for (let k = 0; k < 5; k++) fx.spawn('crumb', b.x - cam, GY - b.y, { c: '#ffd23a', sz: 2, vx: rnd(-40, 40) - v, vy: rnd(-40, 20), g: 200, life: 0.6 }); } } }
         bees = bees.filter((b) => b.alive && b.x > cam - 20);
         cam = Math.max(cam, m.x - 52); api.prog(Math.min(1, m.x / lv.flag));
@@ -1817,8 +1832,9 @@ const MINI = (() => {
       for (const b of bees) if (b.x + 5 > back) c.push({ type: 'bee', dx: b.x - 5 - front, w: 10, h: b.y });
       c.sort((a, b) => a.dx - b.dx); return c[0] || null; }
     function setup(L) {
-      lv = suGen(L, (api.seed() + L * 31) >>> 0); v = lv.v; en = []; bees = []; hop = []; used = 0; chain = 0; heldBtn = false; buf = 0; coy = 0; step = 0; mood = null; moodT = 0;
-      for (const o of lv.obs) { if (o.type === 'enemy') en.push({ x: o.x + SU.EW / 2, vx: -18, alive: 1, flat: 0, step: 0 }); if (o.type === 'bee') bees.push({ x: o.x + 5, y: SU.BEE_Y, ph: o.x, alive: 1 }); }
+      const e = easeOf('super');
+      lv = suGen(L, (api.seed() + L * 31) >>> 0); v = lv.v * (1 - e * 0.65); en = []; bees = []; hop = []; used = 0; chain = 0; heldBtn = false; buf = 0; coy = 0; step = 0; mood = null; moodT = 0;
+      for (const o of lv.obs) { if (o.type === 'enemy') en.push({ x: o.x + SU.EW / 2, vx: -18 * (1 - e * 0.7), alive: 1, flat: 0, step: 0 }); if (o.type === 'bee') bees.push({ x: o.x + 5, y: SU.BEE_Y, ph: o.x, alive: 1 }); }
       lv.obs = lv.obs.filter((o) => o.type === 'pipe' || o.type === 'pit'); for (const b of lv.blocks) { b.used = false; b.bump = 0; }
       m = { x: 30, h: 0, vy: 0, ground: true, kb: 0, inv: 0, step: 0 }; sp = mkSpring(); cam = 0; phase = 'run'; pt = 0; api.prog(0);
       if (L === api.st0) tip('Тапай — прыжок, держи — выше!');
@@ -2057,7 +2073,8 @@ const MINI = (() => {
       },
     };
     function setup(L) {
-      tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = tr.time;
+      const e = easeOf('race');
+      tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = Math.round(tr.time * (1 + e * 0.95) * 10) / 10;
       cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0, passed: 0 }));
       bananas = tr.bananas.map((b) => Object.assign({ taken: 0 }, b)); peels = tr.peels.map((p) => Object.assign({ hit: 0 }, p));
       z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
@@ -2117,731 +2134,6 @@ const MINI = (() => {
       const out = []; for (let b = 0; b < 6; b++) out.push(P0.map((c) => ({ g: mixc(c.g, hz, b * 0.1), r: mixc(c.r, hz, b * 0.1), a: mixc(c.a, hz, b * 0.1), l: mixc(c.l, hz, b * 0.1) }))); return out; }); }
     return g;
   }
-  // =====================================================================
-  // =====================================================================
-  // =====================================================================
-  // 8) «Фрукто-микс» (Phone) — Suika-style fruit drop & merge physics puzzle
-  // =====================================================================
-  const MG_TIERS = [
-    { r: 7,  pts: 2,  c1: '#e84855', c2: '#ffd0d8', leaf: '#4fb04a', name: 'Ягодка' },
-    { r: 9,  pts: 4,  c1: '#c82842', c2: '#ff8ca0', leaf: '#4fb04a', name: 'Вишня' },
-    { r: 11, pts: 7,  c1: '#6ea832', c2: '#c8ec78', leaf: '#8a5a2a', name: 'Киви' },
-    { r: 14, pts: 11, c1: '#ff8a28', c2: '#ffe078', leaf: '#4fb04a', name: 'Мандарин' },
-    { r: 17, pts: 16, c1: '#f2c830', c2: '#fff6b0', leaf: '#7a5230', name: 'Банан' },
-    { r: 20, pts: 22, c1: '#e63e38', c2: '#ffa090', leaf: '#4fb04a', name: 'Яблоко' },
-    { r: 23, pts: 30, c1: '#7a5236', c2: '#c4966a', leaf: '#3a2414', name: 'Кокос' },
-    { r: 27, pts: 40, c1: '#e8a228', c2: '#ffe47a', leaf: '#3ca03a', name: 'Ананас' },
-    { r: 31, pts: 55, c1: '#38963c', c2: '#ff5268', leaf: '#205824', name: 'Арбуз' },
-    { r: 35, pts: 80, c1: '#ffd23a', c2: '#ffffff', leaf: '#ff8a3a', name: 'Супер-Банан' },
-  ];
-  function mgFruitSpr(tier) {
-    return once('mgFr_' + tier, () => {
-      const T = MG_TIERS[tier], r = T.r, sz = r * 2 + 4, cx = sz / 2, cy = sz / 2;
-      return SPX(sz, sz, (a) => {
-        a.ell(cx, cy + 0.5, r, r, IT, a.mat('fr' + tier, T.c1, 2));
-        if (tier === 8) a.ell(cx, cy + 0.5, r - 3, r - 3, IT, a.mat('fr8in', '#ef4d6a'));
-        if (tier === 9) a.ell(cx, cy + 0.5, r - 4, r - 4, IT, a.mat('fr9in', '#fff0a0'));
-      }, (d) => {
-        // Glossy specular highlight + leaf/detail
-        d.px(Math.round(cx - r * 0.4), Math.round(cy - r * 0.4), '#ffffff');
-        d.px(Math.round(cx - r * 0.4) + 1, Math.round(cy - r * 0.4), '#ffffff');
-        d.px(Math.round(cx - r * 0.4), Math.round(cy - r * 0.4) + 1, T.c2);
-        if (tier === 1 || tier === 3 || tier === 5 || tier === 7) {
-          d.hline(Math.round(cx - 2), Math.round(cx + 2), Math.round(cy - r), T.leaf);
-          d.px(Math.round(cx), Math.round(cy - r - 1), T.leaf);
-        }
-        if (tier === 2) { d.px(Math.round(cx), Math.round(cy), '#f4f0b8'); for (let k = 0; k < 4; k++) d.px(Math.round(cx + (k % 2 ? 2 : -2)), Math.round(cy + (k < 2 ? 2 : -2)), '#241812'); }
-        if (tier === 6) { d.px(Math.round(cx - 3), Math.round(cy - 2), '#2a1a10'); d.px(Math.round(cx + 3), Math.round(cy - 2), '#2a1a10'); d.px(Math.round(cx), Math.round(cy + 2), '#2a1a10'); }
-        if (tier === 7) { for (let y = Math.round(cy - r + 5); y < Math.round(cy + r - 4); y += 5) d.hline(Math.round(cx - r + 5), Math.round(cx + r - 5), y, '#b87218'); }
-        if (tier === 8) { for (let y = Math.round(cy - r + 4); y < Math.round(cy + r - 4); y += 6) d.px(Math.round(cx - 4 + (y % 7)), y, '#261418'); }
-        if (tier === 9) { d.px(Math.round(cx - 4), Math.round(cy - 3), '#161218'); d.px(Math.round(cx + 4), Math.round(cy - 3), '#161218'); d.hline(Math.round(cx - 3), Math.round(cx + 3), Math.round(cy + 3), '#a85218'); }
-      });
-    });
-  }
-  function bgMerge(ch, boxTop, boxBot) {
-    return once('bgMerge_' + ch + '_' + boxTop + '_' + boxBot, () => tile(RW, ch, (P) => {
-      ROOMS.vgrad(P, 0, 0, RW, ch, ['#2b4c38', '#396446', '#284834', '#1a2e22']);
-      // Subtle tropical leaf silhouettes at top corners
-      P.ell(10, 42, 18, 8, '#1e3a28'); P.ell(170, 46, 18, 8, '#1e3a28');
-      // Wooden jungle crate
-      P.r(12, boxTop, 4, boxBot - boxTop + 4, '#6a3e1c'); P.vl(15, boxTop, boxBot - boxTop + 4, '#9c6230');
-      P.r(164, boxTop, 4, boxBot - boxTop + 4, '#6a3e1c'); P.vl(164, boxTop, boxBot - boxTop + 4, '#9c6230');
-      P.r(12, boxBot, 156, 6, '#5a3216'); P.hl(12, boxBot, 156, '#9c6230');
-      P.r(16, boxTop, 148, boxBot - boxTop, '#1c1816');
-      for (let y = boxTop + 16; y < boxBot; y += 22) P.hl(16, y, 148, '#231e1b');
-      // Corner iron bolts
-      P.p(14, boxBot + 2, '#ffd23a'); P.p(166, boxBot + 2, '#ffd23a');
-    }));
-  }
-  function Merge() {
-    const BOXL = 16, BOXR = 164;
-    let fruits, curTier, nextTier, aimX, dropCd, score, need, dangerT, combo, comboT, step, finger = false, keys = {}, mkSp = mkSpring();
-    const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-    const boxTop = () => (ch0() > RH ? 116 : 92);
-    const boxBot = () => (ch0() > RH ? ch0() - 26 : 302);
-    const dangerY = () => boxTop() + 14;
-    const g = {
-      snapY: 162,
-      init(L) { setup(L); },
-      onLevel(L) { need = score + 110 + (L - 1) * 75; api.prog(0); },
-      demo() {
-        const bb = boxBot();
-        fruits = [
-          { x: 48, y: bb - 20, vx: 0, vy: 0, tier: 5, pop: 0 },
-          { x: 94, y: bb - 23, vx: 0, vy: 0, tier: 6, pop: 0 },
-          { x: 136, y: bb - 17, vx: 0, vy: 0, tier: 4, pop: 0 },
-          { x: 68, y: bb - 48, vx: 0, vy: 0, tier: 3, pop: 0 },
-          { x: 118, y: bb - 46, vx: 0, vy: 0, tier: 2, pop: 0 },
-        ];
-        curTier = 3; nextTier = 4; aimX = 90;
-      },
-      update(dt) {
-        step += dt;
-        gSpring(mkSp, 1, 1, 0, dt);
-        if (api.over_) return;
-        if (dropCd > 0) dropCd -= dt;
-        if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
-        const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
-        if (dir) { const r = MG_TIERS[curTier].r; aimX = clamp(aimX + dir * 135 * dt, BOXL + r + 2, BOXR - r - 2); }
-
-        const bt = boxTop(), bb = boxBot(), dy = dangerY();
-        let rem = Math.min(dt, 0.05);
-        while (rem > 0) {
-          const h = Math.min(rem, 1 / 60);
-          rem -= h;
-          const sub = h / 4;
-          for (let s = 0; s < 4; s++) {
-            for (const f of fruits) {
-              if (f.pop > 0) f.pop = Math.max(0, f.pop - sub * 5);
-              f.vy += 460 * sub;
-              f.x += f.vx * sub; f.y += f.vy * sub;
-              f.vx *= 0.996;
-              const r = MG_TIERS[f.tier].r;
-              if (f.x - r < BOXL) { f.x = BOXL + r; f.vx = Math.abs(f.vx) * 0.35; }
-              if (f.x + r > BOXR) { f.x = BOXR - r; f.vx = -Math.abs(f.vx) * 0.35; }
-              if (f.y + r > bb) { f.y = bb - r; f.vy = -f.vy * 0.18; f.vx *= 0.88; if (Math.abs(f.vy) < 12) f.vy = 0; }
-            }
-            // Circle-circle collisions & merges
-            for (let i = 0; i < fruits.length; i++) {
-              const a = fruits[i]; if (a.dead) continue;
-              const ra = MG_TIERS[a.tier].r;
-              for (let j = i + 1; j < fruits.length; j++) {
-                const b = fruits[j]; if (b.dead) continue;
-                const rb = MG_TIERS[b.tier].r;
-                const dx = b.x - a.x, dyy = b.y - a.y, minD = ra + rb;
-                const d2 = dx * dx + dyy * dyy;
-                if (d2 >= minD * minD) continue;
-                if (a.tier === b.tier && a.tier < MG_TIERS.length - 1) {
-                  a.dead = 1; b.dead = 1;
-                  const nt = a.tier + 1, mx = clamp((a.x + b.x) * 0.5, BOXL + MG_TIERS[nt].r, BOXR - MG_TIERS[nt].r), my = Math.min(bb - MG_TIERS[nt].r, (a.y + b.y) * 0.5);
-                  fruits.push({ x: mx, y: my, vx: 0, vy: -35, tier: nt, pop: 1, age: 0 });
-                  combo++; comboT = 1.1;
-                  const pts = MG_TIERS[nt].pts * (combo >= 2 ? 2 : 1);
-                  score += pts;
-                  snd('pop');
-                  api.stars(mx, my, MG_TIERS[nt].c2, 6);
-                  api.ring(mx, my, 4, MG_TIERS[nt].r + 6, MG_TIERS[nt].c1, 0.28);
-                  if (combo >= 2) flt(mx, my - 12, 'x' + combo + '!');
-                  if (combo >= 3) { api.bonus(1, mx, my - 20); api.hitStop(0.035); }
-                  if (nt === MG_TIERS.length - 1) { api.bonus(3, mx, my - 16); api.shake(4); }
-                  api.prog(clamp((score - prevNeed(api.level)) / Math.max(1, need - prevNeed(api.level)), 0, 1));
-                  if (score >= need) api.levelUp();
-                  break;
-                }
-                const d = Math.max(0.01, Math.sqrt(d2));
-                const ov = (minD - d) * 0.5, nx = dx / d, ny = dyy / d;
-                a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
-                const rvx = b.vx - a.vx, rvy = b.vy - a.vy, vn = rvx * nx + rvy * ny;
-                if (vn < 0) {
-                  const imp = -vn * 0.55;
-                  a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
-                }
-              }
-            }
-            fruits = fruits.filter((f) => !f.dead);
-          }
-        }
-
-        // Danger overflow check
-        let overLine = false;
-        for (const f of fruits) {
-          f.age = (f.age || 0) + dt;
-          if (f.age > 0.9 && f.y - MG_TIERS[f.tier].r < dy) { overLine = true; break; }
-        }
-        if (overLine) {
-          dangerT += dt;
-          if (dangerT >= 2.2) { api.hurt(); return; }
-        } else {
-          dangerT = Math.max(0, dangerT - dt * 2);
-        }
-      },
-      render(ctx, P) {
-        const ch = (ctx.canvas && ctx.canvas.height) || RH, bt = boxTop(), bb = boxBot(), dy = dangerY();
-        ctx.drawImage(bgMerge(ch, bt, bb), 0, 0);
-        mgDiffuse(ctx, 90, bt - 18, 60, 28, '#fff0b8', 0.16);
-        // Next fruit preview box (top-right)
-        P.r(132, bt - 46, 36, 28, '#241a16'); P.hl(132, bt - 46, 36, '#8a5a32'); P.hl(132, bt - 19, 36, '#4a2c16');
-        const nSpr = mgFruitSpr(nextTier);
-        ctx.drawImage(nSpr, Math.round(150 - nSpr.width / 2), Math.round(bt - 32 - nSpr.height / 2));
-
-        // Danger line
-        const dCol = dangerT > 0.2 ? (Math.floor(step * 10) % 2 ? '#ff4a5a' : '#ffd23a') : 'rgba(255,92,108,0.45)';
-        for (let x = BOXL + 4; x < BOXR - 4; x += 8) P.r(x, dy, 4, 1, dCol);
-
-        // Dotted drop guide line
-        if (dropCd <= 0 && !api.over_) {
-          for (let y = bt - 6; y < bb - 8; y += 8) P.r(Math.round(aimX), y, 1, 3, 'rgba(255,244,180,0.42)');
-          const cSpr = mgFruitSpr(curTier);
-          ctx.drawImage(cSpr, Math.round(aimX - cSpr.width / 2), Math.round(bt - 14 - cSpr.height / 2));
-        }
-        // Abibyan perched at top rail aiming
-        const p = mp(0.42, { pose: dropCd > 0.2 ? 'up' : 'idle', eyes: { mode: 'open', look: [0, 1] }, tailMood: 'happy' }, 1);
-        drawM(ctx, p, Math.round(aimX), bt - 26, mkSp);
-
-        // Fruits in crate
-        for (const f of fruits) {
-          const sp = mgFruitSpr(f.tier);
-          if (f.pop > 0.05) {
-            const sc = 1 + f.pop * 0.22;
-            ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(sp, Math.round(-sp.width / 2), Math.round(-sp.height / 2));
-            ctx.restore();
-          } else {
-            ctx.drawImage(sp, Math.round(f.x - sp.width / 2), Math.round(f.y - sp.height / 2));
-          }
-        }
-      },
-      down(x) { tip(null); finger = true; const r = MG_TIERS[curTier].r; aimX = clamp(x, BOXL + r + 2, BOXR - r - 2); },
-      move(x) { if (finger) { const r = MG_TIERS[curTier].r; aimX = clamp(x, BOXL + r + 2, BOXR - r - 2); } },
-      up() { if (finger) { finger = false; dropFruit(); } },
-      key(k, d) {
-        if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d;
-        if (k === 'ArrowRight' || k === 'KeyD') keys.R = d;
-        if (d && (k === 'Space' || k === 'ArrowDown')) dropFruit();
-      },
-      st: () => ({ score, need, fruits: fruits.length, curTier, nextTier, combo }),
-    };
-    function prevNeed(L) { return L <= 1 ? 0 : 110 * (L - 1) + 75 * ((L - 2) * (L - 1)) / 2; }
-    function dropFruit() {
-      if (api.over_ || dropCd > 0) return;
-      const r = MG_TIERS[curTier].r;
-      fruits.push({ x: clamp(aimX, BOXL + r + 2, BOXR - r - 2), y: boxTop() - 10, vx: rnd(-4, 4), vy: 36, tier: curTier, pop: 0, age: 0 });
-      curTier = nextTier;
-      nextTier = Math.floor(Math.random() * 4);
-      dropCd = 0.38;
-      gSquish(mkSp, 0.9, 1.12);
-      snd('jump');
-    }
-    function setup(L) {
-      fruits = []; curTier = 0; nextTier = Math.floor(Math.random() * 4);
-      aimX = 90; dropCd = 0; score = 0; need = 110; dangerT = 0; combo = 0; comboT = 0; step = 0; finger = false;
-      api.prog(0);
-      if (L === api.st0) tip('Веди пальцем и отпусти, чтобы бросить фрукт!');
-    }
-    return g;
-  }
-
-  // =====================================================================
-  // 9) «Тропический пинбол» (Switch 2) — vertical arcade pinball table
-  // =====================================================================
-  function pbFlipSpr(side, pose) {
-    // 3 handcrafted flipper poses: 'down', 'mid', 'up' (ZERO ctx.rotate!)
-    return once('pbFl_' + side + '_' + pose, () => SPX(36, 22, (a) => {
-      const m = a.mat('pbF', '#ffd23a', 2);
-      const pts = pose === 'up'
-        ? (side === 'L' ? [[4, 15], [29, 3], [31, 6], [6, 19]] : [[32, 15], [7, 3], [5, 6], [30, 19]])
-        : pose === 'mid'
-        ? (side === 'L' ? [[4, 10], [31, 10], [31, 13], [4, 14]] : [[32, 10], [5, 10], [5, 13], [32, 14]])
-        : (side === 'L' ? [[4, 5], [30, 15], [28, 19], [3, 9]] : [[32, 5], [6, 15], [8, 19], [33, 9]]);
-      a.poly(pts, IT, m);
-    }, (d) => {
-      const px = side === 'L' ? 5 : 30, py = pose === 'up' ? 16 : pose === 'mid' ? 11 : 7;
-      d.px(px, py, '#e8403a'); d.px(px, py + 1, '#fff6c0');
-    }));
-  }
-  function bgPinball(ch, topY, botY) {
-    return once('bgPinball_' + ch + '_' + topY + '_' + botY, () => tile(RW, ch, (P) => {
-      ROOMS.vgrad(P, 0, 0, RW, ch, ['#102e24', '#164232', '#12382a', '#0c241b']);
-      // Cabinet wooden-gold rails
-      P.r(4, topY, 4, botY - topY, '#8a5228'); P.vl(7, topY, botY - topY, '#d49a52');
-      P.r(172, topY, 4, botY - topY, '#8a5228'); P.vl(172, topY, botY - topY, '#d49a52');
-      // Plunger divider wall on right (x = 156)
-      P.r(156, topY + 28, 3, botY - topY - 28, '#c88c48'); P.vl(156, topY + 28, botY - topY - 28, '#ffd27a');
-      // Upper curved guide arch
-      P.r(8, topY, 164, 4, '#d49a52');
-      for (let k = 0; k < 16; k++) {
-        P.hl(8, topY + 4 + k, 16 - k, '#5a3216');
-        P.hl(156 + k, topY + 4 + k, 16 - k, '#5a3216');
-      }
-      // Inlane guide rails feeding flippers
-      const fy = botY - 28;
-      P.line(8, fy - 24, 42, fy - 4, '#ffd23a');
-      P.line(156, fy - 24, 124, fy - 4, '#ffd23a');
-      // Subtle tropical table diamond markings
-      P.r(78, topY + 78, 12, 12, '#1d5640'); P.r(81, topY + 81, 6, 6, '#287456');
-    }));
-  }
-  function Pinball() {
-    let balls, bumpers, lanes, targets, lFlip, rFlip, plunge, score, need, mult, step, bumpersHit, cheerT, keys = {}, mkSp = mkSpring();
-    const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-    const topY = () => (ch0() > RH ? 54 : 34);
-    const botY = () => (ch0() > RH ? ch0() - 24 : 308);
-    const flipY = () => botY() - 28;
-    const g = {
-      snapY: 162,
-      init(L) { setup(L); },
-      onLevel(L) { need = score + 220 + (L - 1) * 140; api.prog(0); },
-      demo() {
-        const ty = topY();
-        balls = [
-          { x: 68, y: ty + 66, vx: 58, vy: -82, lane: false },
-          { x: 108, y: ty + 96, vx: -62, vy: 44, lane: false },
-        ];
-        bumpers[0].lit = 0.4; bumpers[1].lit = 0.2; lFlip.on = true;
-      },
-      update(dt) {
-        step += dt;
-        gSpring(mkSp, 1, 1, 0, dt);
-        if (cheerT > 0) cheerT -= dt;
-        if (api.over_) return;
-
-        // Flipper angle animation
-        lFlip.pos = clamp(lFlip.pos + (lFlip.on ? 14 : -10) * dt, 0, 1);
-        rFlip.pos = clamp(rFlip.pos + (rFlip.on ? 14 : -10) * dt, 0, 1);
-        for (const bm of bumpers) if (bm.lit > 0) bm.lit = Math.max(0, bm.lit - dt);
-        if (plunge.pull) plunge.pow = clamp(plunge.pow + dt * 1.4, 0.15, 1);
-
-        const ty = topY(), by = botY(), fy = flipY();
-        let rem = Math.min(dt, 0.05);
-        while (rem > 0) {
-          const h = Math.min(rem, 1 / 60);
-          rem -= h;
-          const sub = h / 3;
-          for (let s = 0; s < 3; s++) {
-            for (let bi = balls.length - 1; bi >= 0; bi--) {
-              const b = balls[bi];
-              if (b.stuck) { b.x = 164; b.y = by - 14 + plunge.pow * 8; continue; }
-              b.vy += 290 * sub;
-              b.x += b.vx * sub; b.y += b.vy * sub;
-              // Clamp speed
-              const spd = Math.hypot(b.vx, b.vy);
-              if (spd > 310) { b.vx = b.vx / spd * 310; b.vy = b.vy / spd * 310; }
-
-              // Table walls
-              if (b.x - 4 < 8) { b.x = 12; b.vx = Math.abs(b.vx) * 0.85; }
-              if (b.y - 4 < ty + 4) { b.y = ty + 8; b.vy = Math.abs(b.vy) * 0.82; }
-              // Right outer wall & plunger chute divider
-              if (b.lane) {
-                if (b.x + 4 > 172) { b.x = 168; b.vx = -Math.abs(b.vx) * 0.8; }
-                if (b.x - 4 < 159 && b.y > ty + 28) { b.x = 163; b.vx = Math.abs(b.vx) * 0.8; }
-                if (b.y < ty + 28 && b.x < 156) b.lane = false;
-              } else {
-                if (b.x + 4 > 156) { b.x = 152; b.vx = -Math.abs(b.vx) * 0.85; }
-              }
-              // Top corner bevels
-              if (b.y < ty + 20 && b.x < 24 && b.x + b.y < ty + 28) { b.vx += 95; b.vy += 60; }
-              if (b.y < ty + 20 && b.x > 156 && (180 - b.x) + (b.y - ty) < 28) { b.vx -= 140; b.vy += 45; }
-
-              // Inlane guide rails feeding flippers
-              if (!b.lane && b.y > fy - 24 && b.y < fy - 2) {
-                if (b.x < 42) {
-                  const ry = fy - 24 + (b.x - 8) * (20 / 34);
-                  if (b.y + 4 > ry && b.vy > 0) { b.y = ry - 4; b.vy *= 0.35; b.vx += 70; }
-                } else if (b.x > 124 && b.x < 156) {
-                  const ry = fy - 4 - (b.x - 124) * (20 / 32);
-                  if (b.y + 4 > ry && b.vy > 0) { b.y = ry - 4; b.vy *= 0.35; b.vx -= 70; }
-                }
-              }
-
-              // Flipper collisions
-              hitFlipper(b, 44, fy, 70, fy + (1 - lFlip.pos * 2) * 8, lFlip.on, 1);
-              hitFlipper(b, 124, fy, 98, fy + (1 - rFlip.pos * 2) * 8, rFlip.on, -1);
-
-              // Pop bumpers
-              for (const bm of bumpers) {
-                const dx = b.x - bm.x, dy = b.y - bm.y, md = bm.r + 4;
-                const d2 = dx * dx + dy * dy;
-                if (d2 < md * md) {
-                  const d = Math.max(0.1, Math.sqrt(d2)), nx = dx / d, ny = dy / d;
-                  b.x = bm.x + nx * (md + 1); b.y = bm.y + ny * (md + 1);
-                  b.vx = nx * 215; b.vy = ny * 215;
-                  bm.lit = 0.25; bumpersHit++;
-                  addScore(15 * mult, bm.x, bm.y);
-                  snd('pop'); api.ring(bm.x, bm.y, 4, 18, '#ffd23a', 0.24);
-                  cheerT = 0.5;
-                }
-              }
-              // Roll-over lanes
-              for (const ln of lanes) {
-                if (!ln.on && Math.hypot(b.x - ln.x, b.y - (ty + 18)) < 8) {
-                  ln.on = true; addScore(20, ln.x, ty + 18); snd('click');
-                  if (lanes.every((x) => x.on)) {
-                    lanes.forEach((x) => { x.on = false; });
-                    mult = Math.min(4, mult + 1);
-                    api.bonus(1, 82, ty + 20); flt(82, ty + 28, mult + 'x!');
-                  }
-                }
-              }
-              // Side drop-targets
-              for (const tg of targets) {
-                if (!tg.down && Math.abs(b.x - tg.x) < 8 && Math.abs(b.y - tg.y) < 8) {
-                  tg.down = true; b.vx = -b.vx; addScore(30 * mult, tg.x, tg.y); snd('hit');
-                  api.stars(tg.x, tg.y, '#7fff9a', 5);
-                  if (targets.every((x) => x.down)) {
-                    targets.forEach((x) => { x.down = false; });
-                    api.bonus(2, 82, ty + 70); flt(82, ty + 70, 'МУЛЬТИБОЛ!');
-                    if (balls.length < 3) balls.push({ x: 82, y: ty + 32, vx: rnd(-90, 90), vy: 40, lane: false });
-                  }
-                }
-              }
-
-              // Drain check
-              if (b.y > by + 8) balls.splice(bi, 1);
-            }
-            if (balls.length === 0 && !api.over_) {
-              if (api.hurt()) return;
-              spawnBall();
-            }
-          }
-        }
-      },
-      render(ctx, P) {
-        const ch = (ctx.canvas && ctx.canvas.height) || RH, ty = topY(), by = botY(), fy = flipY();
-        ctx.drawImage(bgPinball(ch, ty, by), 0, 0);
-        // Roll-over star lights
-        for (const ln of lanes) {
-          if (ln.on) mgDiffuse(ctx, ln.x, ty + 18, 9, 9, '#ffd23a', 0.45);
-          P.r(ln.x - 3, ty + 15, 6, 6, ln.on ? '#ffd23a' : '#265c44');
-        }
-        // Drop targets
-        for (const tg of targets) {
-          P.r(tg.x - 2, tg.y - 5, 4, 10, tg.down ? '#244836' : '#ff5c6c');
-          if (!tg.down) P.p(tg.x - 1, tg.y - 3, '#ffffff');
-        }
-        // Pop bumpers
-        for (const bm of bumpers) {
-          const lit = bm.lit > 0;
-          if (lit) mgDiffuse(ctx, bm.x, bm.y, 18, 18, '#ffe066', 0.55);
-          P.circ(bm.x, bm.y, bm.r, lit ? '#ffffff' : '#e8403a');
-          P.circ(bm.x, bm.y, bm.r - 3, lit ? '#ffd23a' : '#ff8a3a');
-          P.p(bm.x - 2, bm.y - 2, '#ffffff');
-        }
-        // Plunger spring
-        const py0 = by - 10 + Math.round(plunge.pow * 8);
-        P.r(161, py0, 8, by - py0, '#a8b0bc');
-        P.r(160, py0, 10, 3, '#ffd23a');
-
-        // Flippers (ZERO ctx.rotate!)
-        const lPose = lFlip.pos > 0.65 ? 'up' : lFlip.pos > 0.2 ? 'mid' : 'down';
-        const rPose = rFlip.pos > 0.65 ? 'up' : rFlip.pos > 0.2 ? 'mid' : 'down';
-        ctx.drawImage(pbFlipSpr('L', lPose), 39, fy - 7);
-        ctx.drawImage(pbFlipSpr('R', rPose), 93, fy - 7);
-
-        // Cheering Abibyan at top-left cabinet balcony
-        const p = mp(0.30, { pose: cheerT > 0 ? 'up' : 'idle', eyes: { mode: cheerT > 0 ? 'happy' : 'open', look: [1, 1] } }, 1);
-        drawM(ctx, p, 22, ty + 40, mkSp);
-
-        // Balls
-        for (const b of balls) {
-          const bx = Math.round(b.x), by0 = Math.round(b.y);
-          drawGlow(ctx, bx, by0, 7, '#fff2b0', 0.24);
-          P.circ(bx, by0, 4, '#d8e0ec'); P.p(bx - 1, by0 - 1, '#ffffff');
-        }
-        // Bottom L / R flipper touch indicators
-        P.r(10, by + 2, 54, 16, lFlip.on ? '#ffd23a' : '#1e4e3a'); P.r(11, by + 3, 52, 2, '#7fff9a');
-        P.r(100, by + 2, 54, 16, rFlip.on ? '#ffd23a' : '#1e4e3a'); P.r(101, by + 3, 52, 2, '#7fff9a');
-      },
-      down(x, y) {
-        tip(null);
-        const stuck = balls.find((b) => b.stuck);
-        if (stuck && x > 144) { plunge.pull = true; return; }
-        if (stuck && y > botY() - 60) { launchPlunger(0.92); return; }
-        if (x < 88) lFlip.on = true; else rFlip.on = true;
-      },
-      move(x) {
-        if (plunge.pull) return;
-        lFlip.on = x < 88; rFlip.on = x >= 88;
-      },
-      up() {
-        if (plunge.pull) { launchPlunger(plunge.pow); plunge.pull = false; plunge.pow = 0.2; }
-        lFlip.on = false; rFlip.on = false;
-      },
-      key(k, d) {
-        if (k === 'ArrowLeft' || k === 'KeyA' || k === 'KeyZ') lFlip.on = d;
-        if (k === 'ArrowRight' || k === 'KeyD' || k === 'Slash') rFlip.on = d;
-        if (k === 'Space' || k === 'ArrowDown') {
-          if (d && balls.some((b) => b.stuck)) plunge.pull = true;
-          else if (!d && plunge.pull) { launchPlunger(plunge.pow); plunge.pull = false; plunge.pow = 0.2; }
-        }
-      },
-      st: () => ({ score, need, balls: balls.length, lFlip: lFlip.on, rFlip: rFlip.on, bumpersHit, targetsLeft: targets.filter((t) => !t.down).length, multiball: balls.length > 1 }),
-    };
-    function hitFlipper(b, x1, y1, x2, y2, active, side) {
-      const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
-      const t = clamp(((b.x - x1) * dx + (b.y - y1) * dy) / len2, 0, 1);
-      const cx = x1 + dx * t, cy = y1 + dy * t;
-      const d = Math.hypot(b.x - cx, b.y - cy);
-      if (d < 6) {
-        const nx = (b.x - cx) / Math.max(0.1, d), ny = (b.y - cy) / Math.max(0.1, d);
-        b.x = cx + nx * 6.5; b.y = cy + ny * 6.5;
-        if (active) {
-          b.vy = -250 - t * 65;
-          b.vx = side * (65 + t * 85);
-          snd('jump');
-        } else {
-          b.vy = -Math.abs(b.vy) * 0.45 - 20;
-          b.vx += side * 25;
-        }
-      }
-    }
-    function addScore(pts, x, y) {
-      score += pts;
-      api.prog(clamp((score - prevNeed(api.level)) / Math.max(1, need - prevNeed(api.level)), 0, 1));
-      if (score >= need) api.levelUp();
-    }
-    function prevNeed(L) { return L <= 1 ? 0 : 220 * (L - 1) + 140 * ((L - 2) * (L - 1)) / 2; }
-    function launchPlunger(pow) {
-      for (const b of balls) if (b.stuck) { b.stuck = false; b.vy = -(280 + pow * 90); b.vx = -12; snd('whoosh'); }
-    }
-    function spawnBall() { balls.push({ x: 164, y: botY() - 14, vx: 0, vy: 0, lane: true, stuck: true }); }
-    function setup(L) {
-      const ty = topY();
-      balls = []; score = 0; need = 220; mult = 1; step = 0; bumpersHit = 0; cheerT = 0;
-      lFlip = { on: false, pos: 0 }; rFlip = { on: false, pos: 0 }; plunge = { pull: false, pow: 0.2 };
-      bumpers = [
-        { x: 64, y: ty + 54, r: 9, lit: 0 },
-        { x: 102, y: ty + 54, r: 9, lit: 0 },
-        { x: 83, y: ty + 84, r: 10, lit: 0 },
-      ];
-      lanes = [{ x: 56, on: false }, { x: 82, on: false }, { x: 108, on: false }];
-      targets = [{ x: 14, y: ty + 78, down: false }, { x: 14, y: ty + 96, down: false }, { x: 150, y: ty + 78, down: false }, { x: 150, y: ty + 96, down: false }];
-      spawnBall(); api.prog(0);
-      if (L === api.st0) tip('Потяни пружину справа! Тапай левую/правую сторону для лапок.');
-    }
-    return g;
-  }
-
-  // =====================================================================
-  // 10) «Пиксель-тетрис» (Balcony PC) — classic retro pixel Tetris
-  // =====================================================================
-  const TT_SHAPES = [
-    { c: '#59c1ff', m: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] }, // I
-    { c: '#ffd23a', m: [[1,1],[1,1]] },                             // O
-    { c: '#b48cff', m: [[0,1,0],[1,1,1],[0,0,0]] },                 // T
-    { c: '#4fb04a', m: [[0,1,1],[1,1,0],[0,0,0]] },                 // S
-    { c: '#e8504a', m: [[1,1,0],[0,1,1],[0,0,0]] },                 // Z
-    { c: '#3f86d8', m: [[1,0,0],[1,1,1],[0,0,0]] },                 // J
-    { c: '#ff8a3a', m: [[0,0,1],[1,1,1],[0,0,0]] },                 // L
-  ];
-  function Tetris() {
-    let board, bag, cur, nextId, dropT, lockT, lines, needLines, score, flashRows, flashT, step, cheerT, mkSp = mkSpring(), downPt = null, swiped = false;
-    const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-    const cell = () => (ch0() > RH ? 11 : 10);
-    const ox = () => (ch0() > RH ? 12 : 14);
-    const oy = () => (ch0() > RH ? 62 : 42);
-    const dockY = () => oy() + 20 * cell() + 10;
-    const g = {
-      snapY: 148,
-      init(L) { setup(L); },
-      onLevel(L) { lines = 0; needLines = 6 + Math.min(6, L); api.prog(0); },
-      demo() {
-        for (let x = 0; x < 10; x++) if (x !== 4) board[19][x] = TT_SHAPES[x % 6].c;
-        for (let x = 0; x < 7; x++) board[18][x] = TT_SHAPES[(x + 2) % 6].c;
-        cur = { id: 2, m: TT_SHAPES[2].m.map((r) => r.slice()), c: TT_SHAPES[2].c, x: 3, y: 7 };
-      },
-      update(dt) {
-        step += dt;
-        gSpring(mkSp, 1, 1, 0, dt);
-        if (cheerT > 0) cheerT -= dt;
-        if (api.over_) return;
-
-        if (flashT > 0) {
-          flashT -= dt;
-          if (flashT <= 0) {
-            for (const r of flashRows) { board.splice(r, 1); board.unshift(new Array(10).fill(0)); }
-            flashRows = [];
-            spawnNext();
-          }
-          return;
-        }
-
-        const iv = Math.max(0.12, 0.72 - (api.level - 1) * 0.055);
-        dropT += dt;
-        if (dropT >= iv) {
-          dropT = 0;
-          if (!collides(cur.m, cur.x, cur.y + 1)) { cur.y++; lockT = 0; }
-        }
-        if (collides(cur.m, cur.x, cur.y + 1)) {
-          lockT += dt;
-          if (lockT >= 0.35) lockPiece();
-        } else {
-          lockT = 0;
-        }
-      },
-      render(ctx, P) {
-        const ch = (ctx.canvas && ctx.canvas.height) || RH, c = cell(), x0 = ox(), y0 = oy();
-        P.r(0, 0, RW, ch, '#121622');
-        // Retro monitor cabinet frame + subtle backlight
-        mgDiffuse(ctx, x0 + 5 * c, y0 + 10 * c, 70, 110, '#3a68c8', 0.14);
-        P.r(x0 - 3, y0 - 3, 10 * c + 6, 20 * c + 6, '#2a3246');
-        P.hl(x0 - 3, y0 - 3, 10 * c + 6, '#586888');
-        P.r(x0, y0, 10 * c, 20 * c, '#0c101a');
-        for (let r = 0; r < 20; r++) P.hl(x0, y0 + r * c, 10 * c, '#131926');
-
-        // Locked board
-        for (let r = 0; r < 20; r++) {
-          const isFl = flashRows.includes(r);
-          for (let col = 0; col < 10; col++) {
-            const v = board[r][col];
-            if (v) drawTile(P, x0 + col * c, y0 + r * c, c, isFl ? '#ffffff' : v);
-          }
-        }
-        // Ghost & active piece
-        if (cur && flashT <= 0) {
-          let gy = cur.y;
-          while (!collides(cur.m, cur.x, gy + 1)) gy++;
-          ctx.globalAlpha = 0.25;
-          for (let r = 0; r < cur.m.length; r++) for (let col = 0; col < cur.m[r].length; col++) {
-            if (cur.m[r][col] && gy + r >= 0) P.r(x0 + (cur.x + col) * c + 1, y0 + (gy + r) * c + 1, c - 2, c - 2, cur.c);
-          }
-          ctx.globalAlpha = 1;
-          for (let r = 0; r < cur.m.length; r++) for (let col = 0; col < cur.m[r].length; col++) {
-            if (cur.m[r][col] && cur.y + r >= 0) drawTile(P, x0 + (cur.x + col) * c, y0 + (cur.y + r) * c, c, cur.c);
-          }
-        }
-
-        // Right sidebar: Next piece & Abibyan cheering
-        const sx = x0 + 10 * c + 6;
-        P.r(sx, y0, 44, 42, '#1c2232'); P.hl(sx, y0, 44, '#445270');
-        const nm = TT_SHAPES[nextId];
-        const nc = 7, nx0 = sx + Math.round((44 - nm.m[0].length * nc) / 2), ny0 = y0 + 10;
-        for (let r = 0; r < nm.m.length; r++) for (let col = 0; col < nm.m[r].length; col++) {
-          if (nm.m[r][col]) drawTile(P, nx0 + col * nc, ny0 + r * nc, nc, nm.c);
-        }
-        const p = mp(0.32, { pose: cheerT > 0 ? 'up' : 'idle', eyes: { mode: cheerT > 0 ? 'happy' : 'open', look: [-1, 0] } }, 1);
-        drawM(ctx, p, sx + 22, y0 + 112, mkSp);
-
-        // Crisp retro-PC keycap touch dock cleanly above Home Indicator
-        const dy = dockY();
-        const keyBtn = (bx, by, bw, bh, sym, col) => {
-          P.r(bx, by, bw, bh, col || '#2a3244'); P.hl(bx, by, bw, '#586888'); P.hl(bx, by + bh - 1, bw, '#141822');
-          const cx = bx + Math.floor(bw / 2), cy = by + Math.floor(bh / 2);
-          if (sym === 'L') { P.r(cx - 4, cy - 1, 8, 2, '#ffd23a'); P.r(cx - 2, cy - 3, 2, 6, '#ffd23a'); }
-          if (sym === 'R') { P.r(cx - 4, cy - 1, 8, 2, '#ffd23a'); P.r(cx + 1, cy - 3, 2, 6, '#ffd23a'); }
-          if (sym === 'D') { P.r(cx - 1, cy - 4, 2, 8, '#59c1ff'); P.r(cx - 3, cy + 1, 6, 2, '#59c1ff'); }
-          if (sym === 'ROT') { P.r(cx - 3, cy - 3, 6, 2, '#7fff9a'); P.r(cx + 2, cy - 3, 2, 6, '#7fff9a'); P.r(cx - 3, cy + 2, 6, 2, '#7fff9a'); }
-          if (sym === 'DROP') { P.r(cx - 10, cy - 1, 20, 2, '#ffffff'); P.r(cx - 3, cy + 2, 6, 2, '#ffd23a'); }
-        };
-        keyBtn(12, dy, 36, 24, 'L');
-        keyBtn(52, dy, 36, 24, 'D');
-        keyBtn(92, dy, 36, 24, 'R');
-        keyBtn(132, dy, 36, 24, 'ROT', '#24483c');
-        keyBtn(12, dy + 28, 156, 22, 'DROP', '#3c2c52');
-      },
-      down(x, y) {
-        tip(null);
-        const dy = dockY();
-        if (y >= dy - 4) {
-          if (y < dy + 26) {
-            if (x < 50) moveX(-1);
-            else if (x < 90) softDrop();
-            else if (x < 130) moveX(1);
-            else rotateCur();
-          } else {
-            hardDrop();
-          }
-          return;
-        }
-        downPt = { x, y }; swiped = false;
-      },
-      move(x, y) {
-        if (!downPt) return;
-        const dx = x - downPt.x, dy = y - downPt.y;
-        if (Math.abs(dx) >= 14) { moveX(dx > 0 ? 1 : -1); downPt.x = x; swiped = true; }
-        else if (dy >= 18) { softDrop(); downPt.y = y; swiped = true; }
-      },
-      up() { if (downPt && !swiped) rotateCur(); downPt = null; },
-      key(k, d) {
-        if (!d) return;
-        if (k === 'ArrowLeft' || k === 'KeyA') moveX(-1);
-        else if (k === 'ArrowRight' || k === 'KeyD') moveX(1);
-        else if (k === 'ArrowDown' || k === 'KeyS') softDrop();
-        else if (k === 'ArrowUp' || k === 'KeyW') rotateCur();
-        else if (k === 'Space') hardDrop();
-      },
-      st: () => ({ lines, needLines, score, cur: cur ? cur.id : -1, next: nextId, boardFilled: board.reduce((s, r) => s + r.filter(Boolean).length, 0) }),
-    };
-    function drawTile(P, x, y, c, col) {
-      P.r(x, y, c - 1, c - 1, col);
-      P.hl(x, y, c - 1, PX.shade(col, 1.28));
-      P.hl(x, y + c - 2, c - 1, PX.shade(col, 0.7));
-      P.p(x + 1, y + 1, '#ffffff');
-    }
-    function collides(m, px, py) {
-      for (let r = 0; r < m.length; r++) for (let col = 0; col < m[r].length; col++) {
-        if (!m[r][col]) continue;
-        const nx = px + col, ny = py + r;
-        if (nx < 0 || nx >= 10 || ny >= 20) return true;
-        if (ny >= 0 && board[ny][nx]) return true;
-      }
-      return false;
-    }
-    function moveX(dx) { if (cur && flashT <= 0 && !collides(cur.m, cur.x + dx, cur.y)) { cur.x += dx; snd('click'); } }
-    function softDrop() { if (cur && flashT <= 0 && !collides(cur.m, cur.x, cur.y + 1)) { cur.y++; dropT = 0; score++; } }
-    function hardDrop() {
-      if (!cur || flashT > 0) return;
-      while (!collides(cur.m, cur.x, cur.y + 1)) { cur.y++; score += 2; }
-      snd('thunk'); api.shake(2);
-      lockPiece();
-    }
-    function rotateCur() {
-      if (!cur || flashT > 0) return;
-      const n = cur.m.length, rot = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (__, c) => cur.m[n - 1 - c][r]));
-      for (const k of [0, -1, 1, -2, 2]) {
-        if (!collides(rot, cur.x + k, cur.y)) { cur.m = rot; cur.x += k; snd('pop'); return; }
-      }
-    }
-    function lockPiece() {
-      for (let r = 0; r < cur.m.length; r++) for (let col = 0; col < cur.m[r].length; col++) {
-        if (cur.m[r][col] && cur.y + r >= 0 && cur.y + r < 20) board[cur.y + r][cur.x + col] = cur.c;
-      }
-      flashRows = [];
-      for (let r = 0; r < 20; r++) if (board[r].every(Boolean)) flashRows.push(r);
-      if (flashRows.length) {
-        const n = flashRows.length;
-        lines += n; score += n * n * 25; cheerT = 1.0; flashT = 0.16;
-        gSquish(mkSp, 1.15, 0.86);
-        snd(n >= 4 ? 'star' : 'happy');
-        api.shake(n >= 4 ? 5 : 3);
-        for (const r of flashRows) api.stars(ox() + 5 * cell(), oy() + r * cell(), '#ffd23a', 6);
-        if (n >= 4) { api.bonus(2, 90, 120); flt(90, 120, 'ТЕТРИС! +2'); }
-        api.prog(clamp(lines / Math.max(1, needLines), 0, 1));
-        if (lines >= needLines) api.levelUp();
-      } else {
-        spawnNext();
-      }
-    }
-    function pullBag() {
-      if (!bag.length) { bag = [0, 1, 2, 3, 4, 5, 6]; for (let i = 6; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
-      return bag.pop();
-    }
-    function spawnNext() {
-      const id = nextId; nextId = pullBag();
-      const sh = TT_SHAPES[id];
-      cur = { id, m: sh.m.map((r) => r.slice()), c: sh.c, x: Math.floor((10 - sh.m[0].length) / 2), y: 0 };
-      dropT = 0; lockT = 0;
-      if (collides(cur.m, cur.x, cur.y)) api.hurt();
-    }
-    function setup(L) {
-      board = Array.from({ length: 20 }, () => new Array(10).fill(0));
-      bag = []; nextId = pullBag(); lines = 0; needLines = 6 + Math.min(6, L); score = 0;
-      flashRows = []; flashT = 0; step = 0; cheerT = 0;
-      spawnNext(); api.prog(0);
-      if (L === api.st0) tip('Кнопки внизу или свайпы — собирай ряды!');
-    }
-    return g;
-  }
-
   // =====================================================================
   // 11) «Космо-Абибян» (PS5 Pro) — rebuilt handcrafted pixel space shoot-'em-up
   // =====================================================================
@@ -2971,9 +2263,10 @@ const MINI = (() => {
           if (boss.hitF > 0) boss.hitF -= dt;
           boss.shootT -= dt;
           if (boss.shootT <= 0) {
-            boss.shootT = Math.max(0.6, 1.3 - api.level * 0.04);
+            const e = easeOf('space');
+            boss.shootT = Math.max(0.6, 1.3 - api.level * 0.04) * (1 + e * 0.75);
             const fan = boss.hp < boss.maxHp * 0.5 ? [-54, -22, 0, 22, 54] : [-38, 0, 38];
-            for (const bvx of fan) eBullets.push({ x: boss.x, y: boss.y + 14, vx: bvx, vy: 118 });
+            for (const bvx of fan) eBullets.push({ x: boss.x, y: boss.y + 14, vx: bvx, vy: 118 * (1 - e * 0.65) });
           }
         } else if (killed < needKills) {
           spawnT -= dt;
@@ -3026,7 +2319,7 @@ const MINI = (() => {
           e.shootT -= dt;
           if (e.shootT <= 0 && e.y > yMin && e.y < py - 40) {
             e.shootT = rnd(1.3, 2.3);
-            eBullets.push({ x: e.x, y: e.y + 7, vx: 0, vy: 96 + api.level * 4 });
+            eBullets.push({ x: e.x, y: e.y + 7, vx: 0, vy: (96 + api.level * 4) * (1 - easeOf('space') * 0.65) });
           }
           if (Math.abs(e.x - px) < 12 && Math.abs(e.y - py) < 11) {
             exps.push({ x: e.x, y: e.y, t: 0, r: 10 });
@@ -3143,9 +2436,9 @@ const MINI = (() => {
       return api.hurt();
     }
     function spawnEnemy(L) {
-      const r = Math.random();
+      const r = Math.random(), ez = easeOf('space');
       const kind = (r < 0.28 && L >= 2) ? 'cruiser' : (r < 0.62 ? 'wasp' : 'ufo');
-      enemies.push({ x: rnd(18, RW - 18), y: minY() - 10, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(18, 42), vy: 18 + L * 1.7, hp: kind === 'cruiser' ? 3 : kind === 'wasp' ? 2 : 1, kind, shootT: rnd(0.8, 2.0), ph: rnd(0, 5), hitF: 0 });
+      enemies.push({ x: rnd(18, RW - 18), y: minY() - 10, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(18, 42) * (1 - ez * 0.5), vy: (18 + L * 1.7) * (1 - ez * 0.65), hp: kind === 'cruiser' ? 3 : kind === 'wasp' ? 2 : 1, kind, shootT: rnd(0.8, 2.0), ph: rnd(0, 5), hitF: 0 });
     }
     function setup(L) {
       const ch = ch0();
@@ -3166,6 +2459,6 @@ const MINI = (() => {
     return g;
   }
 
-  const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, merge: Merge, tetris: Tetris, super: Super, pinball: Pinball, race: Race, space: Space, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-  return { intro, duelIntro, coinsFor, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+  const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, space: Space, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
+  return { intro, duelIntro, coinsFor, easeOf, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();

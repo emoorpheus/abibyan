@@ -60,7 +60,7 @@ c.save(${JSON.stringify(out)})
     assert.strictEqual(rotCount, 0, 'Zero .rotate( calls allowed in src/');
 
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v116-"), 'sw.js CACHE must be v116');
+    assert(swTxt.includes("CACHE = 'abibyan-v117-"), 'sw.js CACHE must be v117');
     const vcMatch = swTxt.match(/VOICE_CACHE = '([^']+)'/);
     assert(vcMatch && vcMatch[1] !== 'abibyan-voice-797b758536', 'VOICE_CACHE must update for new G1 clips');
 
@@ -136,7 +136,7 @@ c.save(${JSON.stringify(out)})
         coins: GAME.S.coins,
         lvl: GAME.S.lvl,
         tourGid: TOUR.cur() ? TOUR.cur().gid : null,
-        hasNewBest: ['merge', 'tetris', 'pinball', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
+        hasNewBest: ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
       };
     });
     assert.strictEqual(mig.anyOldGame, false);
@@ -176,29 +176,6 @@ c.save(${JSON.stringify(out)})
     makeContactStrip(spaceShots, 'v116_space_strip.png');
 
     const newShots = [];
-    for (const gid of ['merge', 'pinball', 'tetris']) {
-      const res = await page.evaluate((id) => {
-        const { MINI, GAME, UI } = window.__game;
-        GAME.S.st.energy = 95;
-        while (UI.hasModal()) UI.closeModal();
-        MINI.start(id, 1);
-        if (MINI.G.demo) MINI.G.demo();
-        MINI.down(90, 220); MINI.move(110, 220); MINI.up(110, 220);
-        for (let i = 0; i < 6; i++) MINI.update(1 / 60);
-        for (let i = 0; i < 6; i++) MINI.update(1 / 120);
-        const hook = MINI.G.st();
-        MINI.api.levelUp();
-        return { hook, coins: MINI.st.coins, level: MINI.st.level };
-      }, gid);
-      assert(res.coins > 0 && res.level === 2, gid + ' must award coins on levelUp');
-      await page.waitForTimeout(80);
-      if (SAVE_SHOTS) {
-        const p = path.join(QA_DIR, `v116_${gid}.png`);
-        await page.screenshot({ path: p });
-        newShots.push(p);
-      }
-      await page.evaluate(() => window.__game.MINI.home());
-    }
     makeContactStrip(newShots, 'v116_new_games.png');
 
     // 5. Device Launchers

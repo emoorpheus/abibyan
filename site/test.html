@@ -564,6 +564,42 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #ui.hud-dark:not(.ingame) #hud .stat{background:rgba(34,26,40,.78);border-color:rgba(154,122,106,.6);box-shadow:inset 0 1px 0 rgba(255,236,206,.12),0 1px 0 rgba(10,8,16,.45)}
 #ui.hud-dark:not(.ingame) #hud .lvl{color:#ffe8a8;text-shadow:0 1px 0 #241620}
 .li.cal-past{opacity:.68}
+.card .perk{font-size:calc(var(--u)*4.9);line-height:1.12;font-weight:700;color:#4f6820;background:#eef6dd;border:1px solid #bfd88e;border-radius:2px;padding:calc(var(--u)*0.5) calc(var(--u)*1.4);max-width:100%;word-break:break-word}
+.card .perk.on{background:#dff4d0;border-color:#7ebe5a;color:#285e1a}
+.card .perk.off{background:var(--cream2);border-color:var(--cream3);color:var(--ink2)}
+.card .stag{font-size:calc(var(--u)*4.7);line-height:1.1;color:#6c5268;background:#f4ebf4;border:1px solid #d4bed4;border-radius:2px;padding:calc(var(--u)*0.4) calc(var(--u)*1.4);max-width:100%;word-break:break-word}
+.card .stag.on{background:#fff2bc;border-color:var(--yelB);color:#6e480a;font-weight:700}
+.sbar{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);margin:0 0 calc(var(--u)*2);padding:calc(var(--u)*1.6) calc(var(--u)*2.5);background:#fff4cf;border:1px solid #d8b24c;border-radius:3px;font-size:calc(var(--u)*5.8);line-height:1.2;color:var(--ink)}
+.sbar .btn{flex:none}
+.set-list{display:flex;flex-direction:column;gap:calc(var(--u)*2.2)}
+.set-card{display:flex;flex-direction:column;gap:calc(var(--u)*1.5);padding:calc(var(--u)*2.2) calc(var(--u)*2.6);background:var(--card);border:1px solid var(--bdrS);border-radius:3px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 var(--cream2)}
+.set-card.on{background:#ebf8e2;border-color:var(--grnB)}
+.set-card.just-applied{animation:popCelebrate .24s cubic-bezier(.22,1.35,.36,1)}
+.set-head{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2)}
+.set-head b{font-size:calc(var(--u)*7.4);line-height:1.15;text-shadow:0 1px 0 #fff}
+.set-cnt{font-size:calc(var(--u)*5.4);color:var(--ink2);background:var(--cream2);border:1px solid var(--cream3);border-radius:2px;padding:calc(var(--u)*0.4) calc(var(--u)*1.6);white-space:nowrap}
+.set-cnt.on{background:var(--grn);border-color:var(--grnB);color:#fff;font-weight:700}
+.set-pieces{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.2)}
+.set-piece{display:inline-flex;align-items:center;gap:calc(var(--u)*1);padding:calc(var(--u)*0.7) calc(var(--u)*1.5);font-family:inherit;font-size:calc(var(--u)*5.4);line-height:1.1;border:1px solid var(--bdrS);border-radius:2px;background:var(--cream);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.set-piece img{width:calc(var(--u)*9);height:calc(var(--u)*9);flex:none}
+.set-piece b{font-size:calc(var(--u)*5.2);opacity:.85}
+.set-piece.worn{background:#dff4d0;border-color:var(--grnB);color:#235818;font-weight:700}
+.set-piece.own{background:#fff8dc;border-color:#d8b85c}
+.set-piece.miss{opacity:.72;background:#f4ece2}
+.set-tiers{display:flex;flex-direction:column;gap:calc(var(--u)*0.6);font-size:calc(var(--u)*5.8);color:var(--ink2)}
+.set-tier.on{color:#28621c;font-weight:700}
+.set-foot{display:flex;align-items:center;justify-content:flex-end}
+.set-need{font-size:calc(var(--u)*5.5);color:var(--ink2)}
+.outfit-set{font-size:calc(var(--u)*5.4);font-weight:700;color:#7a500c;background:#fff2bc;border:1px solid #d8b24c;border-radius:2px;padding:calc(var(--u)*0.4) calc(var(--u)*1.5);align-self:flex-start}
+.bonus-sum{width:100%;background:var(--card);border:1px solid var(--bdrS);border-radius:3px;padding:calc(var(--u)*1.8) calc(var(--u)*2.4);text-align:left}
+.bonus-sum summary{display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--u)*7);font-weight:700;cursor:pointer;list-style:none}
+.bonus-sum summary::-webkit-details-marker{display:none}
+.bonus-sum summary b{font-size:calc(var(--u)*6);color:#4f6820;background:#eef6dd;border:1px solid #bfd88e;border-radius:2px;padding:calc(var(--u)*0.4) calc(var(--u)*1.6)}
+.bonus-body{margin-top:calc(var(--u)*1.6);display:flex;flex-direction:column;gap:calc(var(--u)*1.4)}
+.bset-list{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1)}
+.bset-pill{font-size:calc(var(--u)*5.6);font-weight:700;color:#6e480a;background:#fff2bc;border:1px solid var(--yelB);border-radius:2px;padding:calc(var(--u)*0.5) calc(var(--u)*1.8)}
+.bkv{background:var(--cream);padding:calc(var(--u)*1.6) calc(var(--u)*2.2);font-size:calc(var(--u)*6.2)}
+.bonus-empty{font-size:calc(var(--u)*6);color:var(--ink2);margin:0}
 a.btn{text-decoration:none}
 </style></head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div><button id="btn-test-voice" onclick="(function(){var A=window.AUDIO||(window.__game&&window.__game.AUDIO);if(A){A.init();var r=A.say('С днём рождения, Дашулик!');if(!r)r=A.say('Привет! Я так скучал!');if(!r)alert('Голос ещё загружается или ошибка');}})()" style="position:fixed;top:8px;right:8px;z-index:999999;background:#ffd04a;color:#1a1016;border:2px solid #1a1016;border-radius:6px;padding:6px 12px;font-size:12px;font-family:sans-serif;font-weight:bold;cursor:pointer;box-shadow:0 2px 0 #1a1016;">🔊 Тест голоса</button></div></div>
@@ -575,7 +611,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_5c4186dd6b';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_7efe1dc14c';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_fresh1", "coins": 100000, "top": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -1741,9 +1777,6 @@ clean: () => SP(12, 12, (a) => { a.ell(4.6, 7, 3.6, 3.6, IT, a.mat('bub', '#bfe9
 phone: () => SP(12, 12, (a) => { a.rbox(3, 0.6, 9, 11.4, 1.2, IT, a.mat('phB', '#2e2e38')); }, (d) => { for (let y = 2; y <= 8; y++) for (let x = 4; x <= 7; x++) d.px(x, y, y < 4 ? '#8cd8ff' : '#59c1ff'); d.px(5, 5, '#ffd23a'); d.px(6, 6, '#ffd23a'); d.px(5, 10, '#8a8a98'); d.px(6, 10, '#8a8a98'); }),
 pc: () => SP(12, 12, (a) => { a.box(0.6, 1, 11.4, 8.4, IT, a.mat('pcB', '#3a3f4a')); a.box(5, 8.2, 7, 10.6, IT, a.mat('pcS', '#5a606c')); a.box(2.6, 10.2, 9.4, 11.6, IT, a.mat('pcS', '#5a606c')); }, (d) => { for (let y = 2; y <= 7; y++) for (let x = 2; x <= 9; x++) d.px(x, y, y < 4 ? '#7fd0ff' : '#3f86d8'); d.px(3, 5, '#3fdc7a'); d.px(4, 5, '#3fdc7a'); d.px(6, 4, '#ffd23a'); }),
 stack: () => SP(12, 12, (a) => { const w = a.mat('crt', '#c8893a'); a.box(1.4, 8, 10.6, 11.6, IT, w); a.box(2.6, 4.4, 10, 8, IT, w); a.box(3.4, 0.8, 8.6, 4.4, IT, w); }, (d) => { for (const [x, y] of [[3, 9], [7, 9], [4, 5], [8, 5], [5, 1], [6, 1]]) { d.px(x, y, '#ffd23a'); } d.px(2, 10, '#a86a28'); d.px(9, 6, '#a86a28'); }),
-merge: () => SP(12, 12, (a) => { a.ell(5.5, 7, 4.6, 4.4, IT, a.mat('mgW', '#48a842')); a.ell(5.5, 6.4, 3.3, 3.1, IT, a.mat('mgR', '#ff5268')); a.ell(9.5, 3.2, 2.2, 2.2, IT, a.mat('mgC', '#ff8a2a')); }, (d) => { d.px(4, 6, '#2a1820'); d.px(6, 7, '#2a1820'); d.px(8, 2, '#ffffff'); d.px(10, 1, '#58c848'); }),
-tetris: () => SP(12, 12, (a) => { a.box(1, 7, 11, 11, IT, a.mat('ttC', '#59c1ff')); a.box(4, 3, 8, 7, IT, a.mat('ttP', '#b48cff')); a.box(1, 3, 4, 7, IT, a.mat('ttY', '#ffd23a')); a.box(1, 0, 4, 3, IT, a.mat('ttY', '#ffd23a')); }, (d) => { d.px(2, 8, '#ffffff'); d.px(5, 4, '#ffffff'); d.px(2, 1, '#ffffff'); }),
-pinball: () => SP(12, 12, (a) => { a.rbox(1, 0.5, 11, 11.5, 1.5, IT, a.mat('pbBg', '#1d5e42')); a.ell(4, 4, 1.8, 1.8, IT, a.mat('pbBm', '#ff5c6c')); a.ell(8, 4.5, 1.8, 1.8, IT, a.mat('pbBm2', '#ffd23a')); }, (d) => { d.hline(2, 5, 9, '#ffd23a'); d.hline(7, 10, 9, '#ffd23a'); d.px(6, 6, '#ffffff'); d.px(6, 7, '#c8d0dc'); }),
 rocket: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [9.4, 6.2], [8.4, 9.4], [3.6, 9.4], [2.6, 6.2]], IT, a.mat('rkB', '#ffd23a')); a.poly([[2.6, 6.4], [0.8, 9.4], [3.4, 9]], IT, a.mat('rkW', '#e8403a')); a.poly([[9.4, 6.4], [11.2, 9.4], [8.6, 9]], IT, a.mat('rkW', '#e8403a')); a.ell(6, 5, 1.6, 1.6, IT, a.mat('rkG', '#59c1ff')); }, (d) => { d.px(5, 10, '#ff8a3a'); d.px(6, 10, '#fff2a8'); d.px(6, 11, '#ff5c6c'); d.px(5, 4, '#ffffff'); }),
 shroom: () => SP(12, 12, (a) => { a.ell(6, 5.2, 5.6, 4.6, IT, a.mat('shrC', '#e8403a'), { clip: (x, y) => y <= 6.6 }); a.rbox(3.6, 6, 8.4, 11.6, 1.4, IT, a.mat('shrS', '#f4e6c8')); }, (d) => { for (const [x, y] of [[3, 3], [4, 3], [8, 2], [9, 3], [6, 5], [2, 5]]) d.px(x, y, '#ffffff'); d.px(5, 8, '#2a1a10'); d.px(7, 8, '#2a1a10'); }),
 car: () => SP(12, 12, (a) => { const b = a.mat('carY', '#ffd23a'); a.rbox(0.4, 5, 11.6, 9.4, 1.4, IT, b); a.rbox(3, 2.2, 9, 5.6, 1.2, IT, b); a.ell(3.2, 9.4, 1.9, 1.9, IT, a.mat('tyre', '#2e2e38')); a.ell(8.8, 9.4, 1.9, 1.9, IT, a.mat('tyre', '#2e2e38')); }, (d) => { d.hline(4, 5, 3, '#8cd8ff'); d.hline(7, 8, 3, '#8cd8ff'); d.px(11, 6, '#ff5c6c'); d.px(1, 6, '#fff6c0'); d.hline(3, 9, 7, '#e8403a'); }),
@@ -2577,13 +2610,10 @@ else { P.r(tx + 4, ty + 2, 1, 5, '#ffd23a'); P.r(tx + 2, ty + 5, 5, 2, '#e8403a'
 P.r(x + 4, y + h - 6, 16, 1, '#c8d8ff');
 } else {
 P.r(x, y, w, h, '#ececf0'); P.r(x, y, w, 3, '#d4d4dc');
-for (let i = 0; i < 2; i++) {
-const tx = x + 4 + i * 13, ty = y + 5, on = i === sel;
-if (on) P.r(tx - 1, ty - 1, 11, 11, '#2fc8e8');
-P.r(tx, ty, 9, 9, i === 0 ? '#5aa8e8' : '#14442c');
-if (i === 0) { P.r(tx + 2, ty + 2, 5, 3, '#e8403a'); P.r(tx + 3, ty + 5, 3, 2, '#f4e6c8'); }
-else { P.p(tx + 3, ty + 2, '#ff5c6c'); P.p(tx + 6, ty + 3, '#ffd23a'); P.r(tx + 2, ty + 6, 2, 1, '#ffd23a'); P.r(tx + 5, ty + 6, 2, 1, '#ffd23a'); P.p(tx + 4, ty + 4, '#ffffff'); }
-}
+const tx = x + Math.floor((w - 11) / 2), ty = y + 4;
+P.r(tx - 1, ty - 1, 13, 11, '#2fc8e8');
+P.r(tx, ty, 11, 9, '#5aa8e8');
+P.r(tx + 3, ty + 2, 5, 3, '#e8403a'); P.r(tx + 4, ty + 5, 3, 2, '#f4e6c8');
 for (let i = 0; i < 4; i++) P.r(x + 4 + i * 6, y + h - 5, 3, 3, '#a8a8b4');
 }
 }
@@ -5232,7 +5262,7 @@ return pcBgC[k];
 function pcScreen(ctx, P, lvl, t) {
 const [x, y, w, h] = PCS[lvl].scr;
 if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.sin(t * 6) > 0) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
-else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#141a2e'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); const ty = y + 5 + (Math.floor(t * 2) % 4); P.r(x + 13, ty, 4, 2, '#b48cff'); P.p(x + 14, ty - 1, '#b48cff'); P.r(x + 10, y + 10, 6, 2, '#59c1ff'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
+else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
 else {
 ctx.drawImage(pcBg(lvl, w, h, ['#5aa8e8', '#b8e2fa']), x, y);
 for (let ix = 0; ix < w; ix++) { const hh = 3 + Math.round(Math.sin((ix + t * 8) * 0.2) * 2); P.r(x + ix, y + h - 5 - hh, 1, hh, '#7ac66a'); }
@@ -5296,100 +5326,149 @@ fertilizer: { name: 'Удобрение', price: 8, lvl: 2, special: 1, nonfood:
 const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'roast', 'energy', 'fertilizer', 'potion', 'tea'];
 const SLOTS = { hat: 'Шапки', glasses: 'Очки', top: 'Верх', bottom: 'Низ', neck: 'Шея', feet: 'Обувь' };
 const CLOTHES = {
-headband: { slot: 'hat', name: 'Повязка', price: 35, lvl: 1 },
-cap: { slot: 'hat', name: 'Кепка', price: 40, lvl: 1 },
-bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby' },
-panama: { slot: 'hat', name: 'Панамка', price: 60, lvl: 1, age: 'kid', gift: 'kid' },
-ushanka: { slot: 'hat', name: 'Ушанка', price: 120, lvl: 3 },
-propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 140, lvl: 4 },
-party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 150, lvl: 1 },
-headphones: { slot: 'hat', name: 'Наушники', price: 150, lvl: 1, age: 'teen', gift: 'teen' },
-beret: { slot: 'hat', name: 'Берет художника', price: 220, lvl: 2 },
-fedora: { slot: 'hat', name: 'Шляпа-федора', price: 260, lvl: 1, age: 'adult', gift: 'adult' },
-cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 280, lvl: 5, age: 'teen' },
-tophat: { slot: 'hat', name: 'Цилиндр', price: 400, lvl: 7, age: 'adult' },
-sombrero: { slot: 'hat', name: 'Сомбреро', price: 420, lvl: 3 },
-viking: { slot: 'hat', name: 'Шлем викинга', price: 950, lvl: 6, age: 'teen' },
-crown: { slot: 'hat', name: 'Корона', price: 1500, lvl: 10, age: 'adult' },
-halo: { slot: 'hat', name: 'Святой нимб', price: 2200, lvl: 9, age: 'adult' },
-bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3000, lvl: 1 },
-round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2 },
-sun: { slot: 'glasses', name: 'Тёмные очки', price: 90, lvl: 3, age: 'teen' },
-aviator: { slot: 'glasses', name: 'Очки авиатора', price: 280, lvl: 3, age: 'teen' },
-pixel: { slot: 'glasses', name: 'Пиксельные очки', price: 320, lvl: 6 },
-monocle: { slot: 'glasses', name: 'Золотой монокль', price: 500, lvl: 4, age: 'adult' },
-cyber_visor: { slot: 'glasses', name: 'Кибер-визор', price: 750, lvl: 5, age: 'teen' },
-tank: { slot: 'top', name: 'Майка-алкоголичка', price: 30, lvl: 1, age: 'adult' },
-tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1 },
-sailor: { slot: 'top', name: 'Тельняшка', price: 90, lvl: 2 },
-hawaii: { slot: 'top', name: 'Гавайская рубашка', price: 110, lvl: 4 },
-hoodie: { slot: 'top', name: 'Худи', price: 130, lvl: 3 },
-leather: { slot: 'top', name: 'Кожанка', price: 450, lvl: 1, age: 'young', gift: 'young' },
-foncor_hoodie: { slot: 'top', name: 'Худи Фонкор', price: 650, lvl: 4 },
-kimono: { slot: 'top', name: 'Кимоно самурая', price: 800, lvl: 5, age: 'teen' },
-tux: { slot: 'top', name: 'Смокинг', price: 850, lvl: 8, age: 'adult' },
-cyber_jacket: { slot: 'top', name: 'Кибер-куртка', price: 1200, lvl: 7, age: 'teen' },
-royal_robe: { slot: 'top', name: 'Мантия монарха', price: 2500, lvl: 10, age: 'adult' },
-shorts: { slot: 'bottom', name: 'Джинсовые шорты', price: 45, lvl: 1 },
-sweats: { slot: 'bottom', name: 'Треники с лампасами', price: 70, lvl: 2 },
-cargo: { slot: 'bottom', name: 'Штаны карго', price: 260, lvl: 2 },
-royal_pants: { slot: 'bottom', name: 'Бархатные брюки', price: 800, lvl: 7, age: 'adult' },
-scarf: { slot: 'neck', name: 'Шарф', price: 40, lvl: 1 },
-bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler' },
-bowtie: { slot: 'neck', name: 'Бабочка', price: 60, lvl: 3 },
-tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school' },
-medal: { slot: 'neck', name: 'Золотая медаль', price: 550, lvl: 4 },
-chain: { slot: 'neck', name: 'Золотая цепь', price: 600, lvl: 6, age: 'adult' },
-diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1700, lvl: 8, age: 'adult' },
-cape: { slot: 'neck', name: 'Плащ Легенды', price: 1800, lvl: 1, age: 'legend', gift: 'legend' },
-slippers: { slot: 'feet', name: 'Тапки', price: 35, lvl: 1 },
-sneakers: { slot: 'feet', name: 'Кроссовки', price: 120, lvl: 4 },
-keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown' },
-cyber_boots: { slot: 'feet', name: 'Неоновые кроссы', price: 750, lvl: 5, age: 'teen' },
-golden_boots: { slot: 'feet', name: 'Золотые ботинки', price: 1400, lvl: 8, age: 'adult' },
+headband: { slot: 'hat', name: 'Повязка', price: 35, lvl: 1, perk: { gameEnergy: 0.02 } },
+cap: { slot: 'hat', name: 'Кепка', price: 40, lvl: 1, perk: { heistCalm: 0.02 } },
+bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby', perk: { sleepRec: 0.03 } },
+panama: { slot: 'hat', name: 'Панамка', price: 60, lvl: 1, age: 'kid', gift: 'kid', perk: { moodSlow: 0.02 } },
+ushanka: { slot: 'hat', name: 'Ушанка', price: 120, lvl: 3, perk: { sleepRec: 0.04, moodSlow: 0.01 } },
+propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 140, lvl: 4, perk: { gameEase: 0.02 } },
+party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 150, lvl: 1, perk: { friendBoost: 0.04 } },
+headphones: { slot: 'hat', name: 'Наушники', price: 150, lvl: 1, age: 'teen', gift: 'teen', perk: { gameEase: 0.02 } },
+beret: { slot: 'hat', name: 'Берет художника', price: 220, lvl: 2, perk: { xpBoost: 0.03 } },
+fedora: { slot: 'hat', name: 'Шляпа-федора', price: 260, lvl: 1, age: 'adult', gift: 'adult', perk: { heistCalm: 0.04 } },
+cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 280, lvl: 5, age: 'teen', perk: { gameCoins: 0.03 } },
+tophat: { slot: 'hat', name: 'Цилиндр', price: 400, lvl: 7, age: 'adult', perk: { friendBoost: 0.04, clothDirt: 0.02 } },
+sombrero: { slot: 'hat', name: 'Сомбреро', price: 420, lvl: 3, perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+viking: { slot: 'hat', name: 'Шлем викинга', price: 950, lvl: 6, age: 'teen', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
+crown: { slot: 'hat', name: 'Корона', price: 1500, lvl: 10, age: 'adult', perk: { gameCoins: 0.05, xpBoost: 0.04 } },
+halo: { slot: 'hat', name: 'Святой нимб', price: 2200, lvl: 9, age: 'adult', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
+bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3000, lvl: 1, perk: { xpBoost: 0.06, friendBoost: 0.06 } },
+round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2, perk: { xpBoost: 0.03 } },
+sun: { slot: 'glasses', name: 'Тёмные очки', price: 90, lvl: 3, age: 'teen', perk: { heistCalm: 0.03 } },
+aviator: { slot: 'glasses', name: 'Очки авиатора', price: 280, lvl: 3, age: 'teen', perk: { gameEase: 0.02, heistCalm: 0.02 } },
+pixel: { slot: 'glasses', name: 'Пиксельные очки', price: 320, lvl: 6, perk: { gameCoins: 0.04 } },
+monocle: { slot: 'glasses', name: 'Золотой монокль', price: 500, lvl: 4, age: 'adult', perk: { xpBoost: 0.04, gameCoins: 0.02 } },
+cyber_visor: { slot: 'glasses', name: 'Кибер-визор', price: 750, lvl: 5, age: 'teen', perk: { consoleEase: 0.03, gameEase: 0.02 } },
+tank: { slot: 'top', name: 'Майка-алкоголичка', price: 30, lvl: 1, age: 'adult', perk: { gameEnergy: 0.02 } },
+tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1, perk: { gameCoins: 0.02 } },
+sailor: { slot: 'top', name: 'Тельняшка', price: 90, lvl: 2, perk: { clothDirt: 0.03 } },
+hawaii: { slot: 'top', name: 'Гавайская рубашка', price: 110, lvl: 4, perk: { friendBoost: 0.04 } },
+hoodie: { slot: 'top', name: 'Худи', price: 130, lvl: 3, perk: { sleepRec: 0.04 } },
+leather: { slot: 'top', name: 'Кожанка', price: 450, lvl: 1, age: 'young', gift: 'young', perk: { heistCalm: 0.04, clothDirt: 0.03 } },
+foncor_hoodie: { slot: 'top', name: 'Худи Фонкор', price: 650, lvl: 4, perk: { gameEnergy: 0.04, xpBoost: 0.03 } },
+kimono: { slot: 'top', name: 'Кимоно самурая', price: 800, lvl: 5, age: 'teen', perk: { gameEase: 0.03, moodSlow: 0.03 } },
+tux: { slot: 'top', name: 'Смокинг', price: 850, lvl: 8, age: 'adult', perk: { clothDirt: 0.04, friendBoost: 0.04 } },
+cyber_jacket: { slot: 'top', name: 'Кибер-куртка', price: 1200, lvl: 7, age: 'teen', perk: { gameEnergy: 0.05, gameCoins: 0.04 } },
+royal_robe: { slot: 'top', name: 'Мантия монарха', price: 2500, lvl: 10, age: 'adult', perk: { gameCoins: 0.06, xpBoost: 0.05 } },
+shorts: { slot: 'bottom', name: 'Джинсовые шорты', price: 45, lvl: 1, perk: { gameEnergy: 0.02 } },
+sweats: { slot: 'bottom', name: 'Треники с лампасами', price: 70, lvl: 2, perk: { gameEnergy: 0.03 } },
+cargo: { slot: 'bottom', name: 'Штаны карго', price: 260, lvl: 2, perk: { gameCoins: 0.03, heistCalm: 0.02 } },
+royal_pants: { slot: 'bottom', name: 'Бархатные брюки', price: 800, lvl: 7, age: 'adult', perk: { clothDirt: 0.04, moodSlow: 0.02 } },
+scarf: { slot: 'neck', name: 'Шарф', price: 40, lvl: 1, perk: { moodSlow: 0.02 } },
+bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
+bowtie: { slot: 'neck', name: 'Бабочка', price: 60, lvl: 3, perk: { friendBoost: 0.03 } },
+tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school', perk: { xpBoost: 0.03 } },
+medal: { slot: 'neck', name: 'Золотая медаль', price: 550, lvl: 4, perk: { xpBoost: 0.04, gameCoins: 0.03 } },
+chain: { slot: 'neck', name: 'Золотая цепь', price: 600, lvl: 6, age: 'adult', perk: { gameCoins: 0.04 } },
+diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1700, lvl: 8, age: 'adult', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
+cape: { slot: 'neck', name: 'Плащ Легенды', price: 1800, lvl: 1, age: 'legend', gift: 'legend', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
+slippers: { slot: 'feet', name: 'Тапки', price: 35, lvl: 1, perk: { sleepRec: 0.03 } },
+sneakers: { slot: 'feet', name: 'Кроссовки', price: 120, lvl: 4, perk: { gameEnergy: 0.03 } },
+keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
+cyber_boots: { slot: 'feet', name: 'Неоновые кроссы', price: 750, lvl: 5, age: 'teen', perk: { gameEnergy: 0.04, gameEase: 0.02 } },
+golden_boots: { slot: 'feet', name: 'Золотые ботинки', price: 1400, lvl: 8, age: 'adult', perk: { gameCoins: 0.05, clothDirt: 0.03 } },
 };
 const DECOR = {
-candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1 },
-magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1 },
-kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1 },
-lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2 },
-micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2 },
-wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 165, lvl: 3 },
-guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2 },
-dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3 },
-commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2 },
-commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2 },
-commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2 },
-commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2 },
-duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1 },
-bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1 },
-washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3 },
-router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1 },
-figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2 },
-toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2 },
-hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2 },
-figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3 },
-hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3 },
-gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2 },
-feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2 },
-flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2 },
-whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2 },
-lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2 },
-radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3 },
-flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3 },
-hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 150, lvl: 3 },
-telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5 },
-soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1 },
-switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игры «Супер Абибян» и «Тропический пинбол»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1 },
-ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1 },
+candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 35, lvl: 1, perk: { friendBoost: 0.03 } },
+magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1, perk: { xpBoost: 0.02 } },
+kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 40, lvl: 1, perk: { cookBoost: 0.04 } },
+lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 90, lvl: 2, perk: { moodSlow: 0.02 } },
+micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 90, lvl: 2, perk: { cookBoost: 0.06 } },
+wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 165, lvl: 3, perk: { cookBoost: 0.05, sleepRec: 0.02 } },
+guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 150, lvl: 2, perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 160, lvl: 3, perk: { sleepRec: 0.08 } },
+commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2, perk: { xpBoost: 0.02 } },
+commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 95, lvl: 2, perk: { sleepRec: 0.03 } },
+commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 85, lvl: 2, perk: { sleepRec: 0.04, moodSlow: 0.02 } },
+commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2, perk: { gameCoins: 0.02 } },
+duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 30, lvl: 1, perk: { moodSlow: 0.01 } },
+bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1, perk: { clothDirt: 0.03 } },
+washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 180, lvl: 3, perk: { clothDirt: 0.05, moodSlow: 0.02 } },
+router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 60, lvl: 1, perk: { gameEase: 0.02 } },
+figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2, perk: { gameEase: 0.01, xpBoost: 0.02 } },
+toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2, perk: { friendBoost: 0.04 } },
+hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2, perk: { heistCalm: 0.04 } },
+figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 90, lvl: 3, perk: { gameCoins: 0.02 } },
+hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 170, lvl: 3, perk: { xpBoost: 0.03, friendBoost: 0.03 } },
+gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2, perk: { heistCalm: 0.03 } },
+feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2, perk: { friendBoost: 0.04 } },
+flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2, perk: { gameCoins: 0.02 } },
+whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2, perk: { moodSlow: 0.01 } },
+lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 90, lvl: 2, perk: { sleepRec: 0.03, moodSlow: 0.01 } },
+radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 110, lvl: 3, perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
+flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3, perk: { clothDirt: 0.03 } },
+hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 150, lvl: 3, perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
+telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5, perk: { xpBoost: 0.04, gameEase: 0.02 } },
+soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1, perk: { consoleEase: 0.05 } },
+switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, perk: { xpBoost: 0.04 } },
+ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1, perk: { xpBoost: 0.06 } },
 };
 const UPGRADES = {
-tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 120, lvl: 2 }, { v: 'tcl', name: 'TCL 43″ QLED', price: 220, lvl: 3 },
-{ v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4 }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6 }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8 }] },
-pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2 }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3 }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6 }] },
-vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3 }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6 }] },
-linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2 }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5 }] },
+tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 120, lvl: 2, perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 220, lvl: 3, perk: { consoleEase: 0.06 } },
+{ v: 'digma', name: 'Digma Pro 50″ VA', price: 380, lvl: 4, perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 700, lvl: 6, perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1500, lvl: 8, perk: { consoleEase: 0.15 } }] },
+pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 90, lvl: 2, perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 200, lvl: 3, perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 400, lvl: 6, perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
+vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 200, lvl: 3, perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 480, lvl: 6, perk: { clothDirt: 0.22 } }] },
+linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 60, lvl: 2, perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 240, lvl: 5, perk: { gameCoins: 0.12 } }] },
 };
+const BONUS_CAPS = {
+gameCoins: 0.40,
+gameEnergy: 0.40,
+gameEase: 0.10,
+consoleEase: 0.22,
+clothDirt: 0.45,
+sleepRec: 0.35,
+moodSlow: 0.22,
+xpBoost: 0.35,
+friendBoost: 0.35,
+heistCalm: 0.25,
+cookBoost: 0.25,
+};
+const BONUS_ORDER = ['gameCoins', 'gameEnergy', 'gameEase', 'consoleEase', 'clothDirt', 'sleepRec', 'moodSlow', 'xpBoost', 'friendBoost', 'heistCalm', 'cookBoost'];
+const BONUS_META = {
+gameCoins: { name: 'Монеты в играх', short: (v) => `+${Math.round(v * 100)}% монет` },
+gameEnergy: { name: 'Энергия в играх', short: (v) => `−${Math.round(v * 100)}% эн. игр` },
+gameEase: { name: 'Все игры проще', short: (v) => `игры −${Math.round(v * 100)}%` },
+consoleEase: { name: 'Игры на ТВ проще', short: (v) => `ТВ-игры −${Math.round(v * 100)}%` },
+clothDirt: { name: 'Чистота одежды', short: (v) => `одежда −${Math.round(v * 100)}%` },
+sleepRec: { name: 'Бодрость во сне', short: (v) => `сон +${Math.round(v * 100)}%` },
+moodSlow: { name: 'Медленнее спад шкал', short: (v) => `спад −${Math.round(v * 100)}%` },
+xpBoost: { name: 'Бонус опыта (XP)', short: (v) => `+${Math.round(v * 100)}% XP` },
+friendBoost: { name: 'Дружба с друзьями', short: (v) => `дружба +${Math.round(v * 100)}%` },
+heistCalm: { name: 'Тишина на вылазках', short: (v) => `вылазки −${Math.round(v * 100)}%` },
+cookBoost: { name: 'Еда и готовка', short: (v) => `еда +${Math.round(v * 100)}%` },
+};
+const fmtPerks = (perk) => {
+if (!perk) return '';
+const out = [];
+for (const k of BONUS_ORDER) {
+const v = perk[k];
+if (v > 0 && BONUS_META[k]) out.push(BONUS_META[k].short(v));
+}
+return out.join(' · ');
+};
+const SETS = [
+{ id: 'sport', name: 'Спортсмен', items: ['headband', 'sweats', 'medal', 'sneakers'], tiers: [{ need: 2, perk: { gameEnergy: 0.05 } }, { need: 4, perk: { gameEnergy: 0.12, gameEase: 0.03 } }] },
+{ id: 'cozy', name: 'Уютный дом', items: ['hoodie', 'scarf', 'slippers'], tiers: [{ need: 3, perk: { sleepRec: 0.10, moodSlow: 0.06 } }] },
+{ id: 'tropical', name: 'Тропический отпуск', items: ['panama', 'hawaii', 'shorts'], tiers: [{ need: 3, perk: { friendBoost: 0.12, moodSlow: 0.05 } }] },
+{ id: 'sailor', name: 'Морской волк', items: ['beret', 'aviator', 'sailor'], tiers: [{ need: 3, perk: { heistCalm: 0.10, clothDirt: 0.08 } }] },
+{ id: 'street', name: 'Уличный стиль', items: ['cap', 'sun', 'leather', 'cargo'], tiers: [{ need: 2, perk: { heistCalm: 0.06 } }, { need: 4, perk: { heistCalm: 0.14, gameCoins: 0.06 } }] },
+{ id: 'gamer', name: 'Геймер PRO', items: ['headphones', 'pixel', 'foncor_hoodie'], tiers: [{ need: 3, perk: { gameCoins: 0.10, gameEase: 0.04 } }] },
+{ id: 'cyber', name: 'Киберпанк', items: ['cyber_visor', 'cyber_jacket', 'cyber_boots'], tiers: [{ need: 3, perk: { consoleEase: 0.05, gameEnergy: 0.10, xpBoost: 0.08 } }] },
+{ id: 'gentleman', name: 'Джентльмен', items: ['tophat', 'monocle', 'tux', 'bowtie'], tiers: [{ need: 2, perk: { clothDirt: 0.06, friendBoost: 0.06 } }, { need: 4, perk: { clothDirt: 0.12, friendBoost: 0.14, xpBoost: 0.06 } }] },
+{ id: 'royal', name: 'Монарх', items: ['crown', 'royal_robe', 'royal_pants', 'golden_boots'], tiers: [{ need: 2, perk: { gameCoins: 0.06, xpBoost: 0.06 } }, { need: 4, perk: { gameCoins: 0.12, xpBoost: 0.12, clothDirt: 0.08 } }] },
+];
+const ITEM_SET = {};
+for (const st of SETS) for (const cid of st.items) ITEM_SET[cid] = st;
 const ROOMS = [
 { id: 'balcony', name: 'Балкон' }, { id: 'kitchen', name: 'Кухня' }, { id: 'hall', name: 'Прихожая' }, { id: 'zal', name: 'Зал' }, { id: 'bath', name: 'Ванная' },
 ];
@@ -5420,10 +5499,7 @@ const GAMES = [
 { id: 'bongo', dev: 'phone', name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
 { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
 { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
-{ id: 'merge', dev: 'phone', age: 'kid', pay: 1.45, name: 'Фрукто-микс', icon: 'merge', iconKind: 'i', desc: 'Бросай фрукты в ящик и соединяй одинаковые! Собери сочный арбуз и золотой супер-банан.' },
-{ id: 'tetris', dev: 'old', age: 'kid', pay: 1.75, name: 'Пиксель-тетрис', icon: 'tetris', iconKind: 'i', desc: 'Классический тетрис на компьютере! Собирай ряды, крути фигуры и выбивай комбо-тетрис.' },
 { id: 'super', dev: 'switch2', pay: 1.35, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
-{ id: 'pinball', dev: 'switch2', pay: 1.95, name: 'Тропический пинбол', icon: 'pinball', iconKind: 'i', desc: 'Запусти кокос пружиной и отбивай лапками! Сбивай мишени, зажигай бамперы и лови мультибол!' },
 { id: 'race', dev: 'ps5', pay: 3.6, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
 { id: 'space', dev: 'ps5', pay: 3.4, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Космический звездолёт Абибяна! Веди пальцем, уворачивайся от выстрелов, лови апгрейды и побеждай боссов!' },
 ];
@@ -5451,9 +5527,6 @@ const ACH = [
 { id: 'g_gym', name: 'Качок', desc: '10 уровень в «Качалке»', goal: 10, val: (s) => s.best.gym, coins: 40, tier: 'gold' },
 { id: 'g_stack', name: 'Прораб', desc: '10 уровень в «Банановой башне»', goal: 10, val: (s) => s.best.stack || 0, coins: 50, tier: 'gold' },
 { id: 'g_super', name: 'Супер-прыгун', desc: '10 уровень в «Супер Абибяне»', goal: 10, val: (s) => s.best.super || 0, coins: 60, tier: 'gold' },
-{ id: 'g_merge', name: 'Фруктовый алхимик', desc: '10 уровень в «Фрукто-миксе»', goal: 10, val: (s) => s.best.merge || 0, coins: 50, tier: 'gold' },
-{ id: 'g_tetris', name: 'Мастер блоков', desc: '10 уровень в «Пиксель-тетрисе»', goal: 10, val: (s) => s.best.tetris || 0, coins: 50, tier: 'gold' },
-{ id: 'g_pinball', name: 'Король пинбола', desc: '10 уровень в «Тропическом пинболе»', goal: 10, val: (s) => s.best.pinball || 0, coins: 60, tier: 'gold' },
 { id: 'g_race', name: 'Гонщик', desc: '10 уровень в «Банановых гонках»', goal: 10, val: (s) => s.best.race || 0, coins: 70, tier: 'gold' },
 { id: 'g_space', name: 'Космонавт', desc: '10 уровень в «Космо-Абибяне»', goal: 10, val: (s) => s.best.space || 0, coins: 70, tier: 'gold' },
 { id: 'rich', name: 'Копилка', desc: 'Заработай 500 монет', goal: 500, val: (s) => s.totalCoins, coins: 30, tier: 'bronze', chain: 'rich' },
@@ -7739,7 +7812,7 @@ mosq: ['З-з-з… ой, у меня же приём пациентов в ва
 monty: ['Бу-бу… ну я пошёл обратно к себе в норку…', 'Бу-бу… старик всё понял, пошёл к земле.', 'Бу-бу… ладно, заглядывай на балкон!'],
 zhuk: ['Жу-жу… а я как раз к своим ключам собирался!', 'Ж-ж… ладно, полетел на крючок!', 'Жу-жу… ну всё, до встречи в прихожей!'],
 };
-return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
+return { DASHA, GIFT, GPARTY, GAG_NAMES, GAG_HINTS, HEIST, OUTINGS, FCHAT, SHOO_EXCUSES, SHOO_REACT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, TUT, HELP, SKUF, skufKg, FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER, BONUS_META, fmtPerks, SETS, ITEM_SET, ROOMS, GAMES, ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, LINES, KG0, KG1, AGES, AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FRIENDS, FIDS, PILLOW_LINES, DUELS, FSHIP, PARTY };
 })();
 'use strict';
 const SPEECH = {
@@ -8501,12 +8574,6 @@ stack: { name: 'Свинг высокой башни', bpm: 108, key: 'Bb', lead
 mel: M('D6 . Bb5 C6 D6 . F6 .  D6 _ Bb5 . G5 . . .  Eb6 . C6 D6 Eb6 . G6 .  F6 _ Eb6 . C6 . A5 .  Bb5 . D6 F6 _ D6 Bb5 .  G5 . Bb5 D6 _ . Bb5 .  C6 Eb6 G6 Eb6 C6 . A5 .  Bb5 _ _ . . . . .') },
 super: { name: 'Супер-Абибян 8-бит', bpm: 150, key: 'C', lead: 'pulse', lv: 0.09, leg: 0.7, bass: 'octave', comp: 'arp', drum: { k: 'x...x...', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('C F G C Am F G G'),
 mel: M('E5 G5 C6 . G5 E5 C6 .  F5 A5 C6 . A5 F5 C6 .  G5 B5 D6 . B5 G5 D6 E6  C6 . G5 . C6 _ . .  A5 C6 E6 . C6 A5 E6 .  F5 A5 C6 F6 . C6 A5 .  G5 . A5 B5 D6 . B5 D6  G5 _ . . G4 . . .') },
-merge: { name: 'Фруктовый микс', bpm: 118, key: 'F', lead: 'triangle', lv: 0.19, leg: 0.7, bass: 'calypso', comp: 'marimba', drum: { k: 'x.....x.', c: 'x..x..x.', s: 'xxxxxxxx' }, prog: P('F Dm Bb C F Dm Bb C'),
-mel: M('A5 . C6 F6 _ C6 A5 .  F5 . A5 D6 _ A5 F5 .  G5 Bb5 D6 F6 _ D6 Bb5 .  C6 _ G5 . E5 _ . .  F5 A5 C6 F6 _ E6 D6 C6  D6 . A5 F5 D5 . F5 A5  Bb5 D6 F6 D6 C6 Bb5 A5 G5  F5 _ _ . . . . .') },
-tetris: { name: 'Пиксель-тетрис', bpm: 138, key: 'E minor', lead: 'pulse', lv: 0.085, leg: 0.72, bass: 'drive', comp: 'arp', drum: { k: 'x...x...', S: '..x...x.', h: 'x.x.x.x.' }, prog: P('Em D C B7 Em D C Em'),
-mel: M('E6 . B5 C6 D6 . C6 B5  A5 . A5 C6 E6 . D6 C6  B5 _ C6 D6 E6 . C6 .  A5 . A5 _ . . . .  D6 . F6 A6 . G6 F6 .  E6 . C6 E6 . D6 C6 .  B5 . B5 C6 D6 . E6 .  C6 . A5 . A5 _ . .') },
-pinball: { name: 'Тропический пинбол', bpm: 152, key: 'G', lead: 'square', lv: 0.08, leg: 0.62, bass: 'octave', comp: 'stab', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('G Em C D G Em C D'),
-mel: M('G5 B5 D6 G6 _ D6 B5 G5  E5 G5 B5 E6 _ B5 G5 E5  C5 E5 G5 C6 _ G5 E5 C5  D5 F#5 A5 D6 _ C6 A5 F#5  B5 D6 G6 B6 _ G6 D6 B5  G5 B5 E6 G6 _ E6 B5 G5  E5 G5 C6 E6 D6 C6 B5 A5  G5 _ D5 _ G5 _ . .') },
 space: { name: 'Космический полёт', bpm: 154, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.65, lp: 3100, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G Em Am F G E'),
 mel: M('A5 . E6 . C6 . A5 .  F5 . C6 . A5 . F5 .  G5 . D6 . B5 . G5 .  E5 G5 B5 E6 _ . . .  A5 C6 E6 A6 _ E6 C6 A5  F5 A5 C6 F6 _ C6 A5 F5  G5 B5 D6 G6 _ D6 B5 G5  E6 _ B5 _ G#5 _ E5 .') },
 race: { name: 'Гонка на полной скорости', bpm: 160, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.6, lp: 3200, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G E'),
@@ -8592,7 +8659,7 @@ owned: {}, ownedC: {}, clothDirt: {},
 wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
 home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' } }, phone: false,
 room: 'zal', light: true, sleeping: false,
-best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, merge: 0, tetris: 0, pinball: 0, race: 0, space: 0 },
+best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
 stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
 grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 },
 tasks: { day: '', list: [], base: {}, bonus: 0 },
@@ -8607,6 +8674,7 @@ tour: null,
 dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
 });
 let S = DEF(); let storageOK = true; const listeners = [];
+let xpRem = 0, fpRem = 0;
 function deepMerge(base, o) {
 if (!o || typeof o !== 'object' || Array.isArray(o)) return base;
 for (const k in o) {
@@ -8667,13 +8735,18 @@ if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', pa
 if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
 if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
 if (!S.best || typeof S.best !== 'object') S.best = {};
-for (const oldk of ['roofs', 'brick', 'palmdef', 'maze']) {
+for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball']) {
 if (Object.prototype.hasOwnProperty.call(S.best, oldk)) delete S.best[oldk];
 }
-for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'merge', 'tetris', 'pinball', 'race', 'space']) {
+for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
 if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
 }
-const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze']);
+if (S.ach && typeof S.ach === 'object') {
+for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball']) {
+if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
+}
+}
+const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball']);
 if (S.tour && deadTour.has(S.tour.gid)) S.tour = null;
 if (S.tour && S.tour.res && deadTour.has(S.tour.res.gid)) S.tour.res = null;
 migrateOutfits();
@@ -8706,7 +8779,7 @@ function upgradeInfo(k) { const U = DATA.UPGRADES[k], i = Math.max(0, UP_STEP(k,
 const hasUp = (k) => !upgradeInfo(k).cur.none;
 function upgrade(k) { const u = upgradeInfo(k), nx = u.next; if (!nx || S.lvl < nx.lvl || !spend(nx.price)) return false; S.home.items[k] = nx.v; S.stats.boughtDecor++; addXP(5); emit('home'); save(); checkAch(); return true; }
 let refund = 0, flatRefund = 0, kettleRefund = 0, rugRefund = 0, hallRefund = 0, shopGift = false; const takeRefund = () => { const r = { sum: refund, flat: flatRefund, kettle: kettleRefund, rug: rugRefund, hall: hallRefund, shop: shopGift }; refund = 0; flatRefund = 0; kettleRefund = 0; rugRefund = 0; hallRefund = 0; shopGift = false; return r; };
-function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); if (!S.clothDirt || typeof S.clothDirt !== 'object') S.clothDirt = {}; S.v = o.v || 1; }
+function fromSave(o) { S = deepMerge(DEF(), o); if (o.inv) S.inv = Object.assign({}, o.inv); if (o.home && o.home.items) S.home.items = Object.assign({}, o.home.items); if (!S.clothDirt || typeof S.clothDirt !== 'object') S.clothDirt = {}; xpRem = 0; fpRem = 0; S.v = o.v || 1; }
 function load() {
 if (TEST && typeof location !== 'undefined' && /(^|[#&])fresh\b/.test(location.hash)) { try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
 if (TEST && TEST.resetToken) {
@@ -8837,7 +8910,7 @@ return applyImportedObj(JSON.parse(txt));
 }
 return importCode(raw);
 }
-function reset() { S = DEF(); try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
+function reset() { S = DEF(); xpRem = 0; fpRem = 0; try { localStorage.removeItem(KEY); localStorage.removeItem(BAK_KEY); localStorage.removeItem(KEY + '_album'); } catch (e) { } save(true); emit('reset'); }
 const on = (fn) => listeners.push(fn); function emit(ev, a) { for (const fn of listeners) try { fn(ev, a); } catch (e) { console.error(e); } }
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const RATE = { food: 20, fun: 16, energy: 18, clean: 11 };
@@ -8855,11 +8928,84 @@ S.clothDirt[id] = Math.round(clamp((S.clothDirt[id] || 0) + amt) * 100) / 100;
 if (!silent && clothDirtTier(id) !== prevT) emit('wear');
 return true;
 }
+function bonuses(wearOverride) {
+const caps = (DATA && DATA.BONUS_CAPS) || {};
+const raw = {};
+for (const k in caps) raw[k] = 0;
+const sources = { tech: [], home: [], clothes: [], sets: [] };
+const addPerk = (perk, bucket, label) => {
+if (!perk) return;
+for (const k in perk) {
+const v = Number(perk[k]);
+if (v > 0) raw[k] = (raw[k] || 0) + v;
+}
+if (bucket && label) bucket.push({ label, perk });
+};
+const it = (S.home && S.home.items) || {};
+for (const uk in DATA.UPGRADES) {
+const info = upgradeInfo(uk);
+if (info && info.cur && !info.cur.none && info.cur.perk) {
+addPerk(info.cur.perk, sources.tech, info.cur.name);
+}
+}
+for (const did in DATA.DECOR) {
+const D = DATA.DECOR[did];
+if (!D || !D.perk) continue;
+if (S.owned && S.owned[did] && it[D.key] === D.v) {
+addPerk(D.perk, D.tech ? sources.tech : sources.home, D.name);
+}
+}
+const wearMap = wearOverride || (S.wear || {});
+const wornIds = new Set();
+for (const sl in DATA.SLOTS) {
+const cid = wearMap[sl];
+if (!cid || !(S.ownedC && S.ownedC[cid])) continue;
+wornIds.add(cid);
+const C = DATA.CLOTHES[cid];
+if (C && C.perk) addPerk(C.perk, sources.clothes, C.name);
+}
+const sets = {};
+const activeSets = [];
+if (Array.isArray(DATA.SETS)) {
+for (const st of DATA.SETS) {
+const owned = st.items.filter((id) => !!(S.ownedC && S.ownedC[id])).length;
+const worn = st.items.filter((id) => wornIds.has(id)).length;
+let tier = null;
+for (const t of st.tiers) if (worn >= t.need) tier = t;
+sets[st.id] = { owned, worn, total: st.items.length, tier };
+if (tier && tier.perk) {
+addPerk(tier.perk, sources.sets, st.name + ' (' + worn + '/' + st.items.length + ')');
+activeSets.push({ id: st.id, name: st.name, worn, total: st.items.length, tier });
+}
+}
+}
+const vals = {};
+for (const k in caps) {
+vals[k] = Math.round(Math.min(caps[k], Math.max(0, raw[k] || 0)) * 10000) / 10000;
+}
+vals.totalConsoleEase = Math.round(Math.min(caps.consoleEase || 0.22, (vals.gameEase || 0) + (vals.consoleEase || 0)) * 10000) / 10000;
+return { vals, raw, caps, sets, activeSets, sources };
+}
+function wearSet(setId) {
+const st = Array.isArray(DATA.SETS) && DATA.SETS.find((x) => x.id === setId);
+if (!st) return false;
+if (!st.items.every((id) => !!(S.ownedC && S.ownedC[id]))) return false;
+for (const id of st.items) {
+const C = DATA.CLOTHES[id];
+if (C) S.wear[C.slot] = id;
+}
+S.stats.cloth = (S.stats.cloth || 0) + 1;
+emit('wear');
+save(true);
+const b = bonuses();
+return { set: st, tier: (b.sets[st.id] && b.sets[st.id].tier) || null };
+}
 function soilWorn(base = 8) {
+const dirtK = 1 - bonuses().vals.clothDirt;
 let ch = false;
 for (const sl in CLOTH_RATE) {
 const id = S.wear[sl]; if (!id || !S.ownedC[id]) continue;
-if (soilCloth(id, base * (CLOTH_RATE[sl] / 20), true)) ch = true;
+if (soilCloth(id, base * (CLOTH_RATE[sl] / 20) * dirtK, true)) ch = true;
 }
 if (ch) emit('wear');
 return ch;
@@ -8887,19 +9033,23 @@ emit('wear'); save();
 return n;
 }
 function simulate(dtSec, offline) {
-const h = dtSec / 3600, cAvg = wornDirtAvg();
+const h = dtSec / 3600, cAvg = wornDirtAvg(), b = bonuses().vals;
 for (const k in RATE) {
-let r = RATE[k]; if (k === 'energy' && S.sleeping) r = offline ? -55 : 0; if (k === 'fun' && S.sleeping) r *= 0.3; if (k === 'food' && S.sleeping) r *= 0.5;
+let r = RATE[k];
+if (k === 'energy' && S.sleeping) r = offline ? -55 * (1 + b.sleepRec) : 0;
+else if (k === 'fun' && S.sleeping) r *= 0.3;
+else if (k === 'food' && S.sleeping) r *= 0.5;
+else if (k === 'fun' || k === 'clean' || (k === 'energy' && !S.sleeping)) r *= (1 - b.moodSlow);
 if (k === 'clean' && cAvg > 0.12) r *= 1 + 0.45 * cAvg;
 let v = S.st[k] - r * h; if (offline) v = Math.max(Math.min(S.st[k], 12), v); S.st[k] = clamp(v);
 }
-const sleepK = S.sleeping ? 0.15 : 1, muddy = !S.sleeping && S.st.clean < 40 ? 6 : 0;
+const sleepK = S.sleeping ? 0.15 : 1, muddy = !S.sleeping && S.st.clean < 40 ? 6 : 0, dirtK = 1 - b.clothDirt;
 let clothCh = false;
 for (const sl in CLOTH_RATE) {
 const id = S.wear[sl]; if (!id || !S.ownedC[id]) continue;
 if (!S.clothDirt) S.clothDirt = {};
 const prevT = clothDirtTier(id), cur = S.clothDirt[id] || 0;
-const add = (CLOTH_RATE[sl] + ((sl === 'top' || sl === 'bottom' || sl === 'neck') ? muddy : 0)) * sleepK * h;
+const add = (CLOTH_RATE[sl] + ((sl === 'top' || sl === 'bottom' || sl === 'neck') ? muddy : 0)) * sleepK * dirtK * h;
 let nv = clamp(cur + add); if (offline) nv = Math.max(cur, Math.min(cur < 75 ? 75 : cur, nv));
 if (nv > 0) S.clothDirt[id] = Math.round(nv * 100) / 100;
 if (clothDirtTier(id) !== prevT) clothCh = true;
@@ -8952,7 +9102,17 @@ return dt;
 }
 function addCoins(n, why) { if (n <= 0) return; S.coins += n; S.totalCoins += n; emit('coins', { n, why }); checkAch(); save(); }
 function spend(n) { if (S.coins < n) return false; S.coins -= n; emit('coins', { n: -n }); save(); return true; }
-function addXP(n) { S.xp += n; let up = false; while (S.xp >= DATA.xpNeed(S.lvl)) { S.xp -= DATA.xpNeed(S.lvl); S.lvl++; up = true; S.coins += 10; S.totalCoins += 10; } if (up) { emit('levelup', S.lvl); checkAch(); } emit('xp'); save(); }
+function addXP(n) {
+if (n > 0) {
+const xb = bonuses().vals.xpBoost;
+if (xb > 0) {
+const exact = n * (1 + xb) + xpRem;
+n = Math.floor(exact + 1e-6);
+xpRem = Math.max(0, exact - n);
+}
+}
+S.xp += n; let up = false; while (S.xp >= DATA.xpNeed(S.lvl)) { S.xp -= DATA.xpNeed(S.lvl); S.lvl++; up = true; S.coins += 10; S.totalCoins += 10; } if (up) { emit('levelup', S.lvl); checkAch(); } emit('xp'); save();
+}
 function stat(k, d) { S.st[k] = clamp(S.st[k] + d); emit('stat', k); }
 const ageDef = () => DATA.AGES[S.grow.stage] || DATA.AGES[0], little = () => (S.grow.stage | 0) < DATA.AGE.teen, kgK = () => ageDef().kg, adult = () => S.grow.stage >= DATA.AGE.adult;
 const form = () => DATA.stage(S.kg, kgK()), isSkuf = () => fat() >= DATA.SKUF, skufKg = () => DATA.skufKg(kgK());
@@ -8998,7 +9158,12 @@ addCoins(30, 'task'); care(15, 'task'); save(true); return { coins: 30, food };
 }
 function eat(id) {
 const F = DATA.FOODS[id]; if (!F || !(S.inv[id] > 0)) return null; S.inv[id]--; if (!S.inv[id]) delete S.inv[id];
-const over = S.st.food >= 92, hungry = S.st.food < 85; stat('food', F.food || 0); if (F.fun) stat('fun', F.fun); if (F.energy) stat('energy', F.energy);
+const cb = bonuses().vals.cookBoost;
+const boost = (v) => (v > 0 && cb > 0) ? Math.round(v * (1 + cb)) : (v || 0);
+const over = S.st.food >= 92, hungry = S.st.food < 85;
+stat('food', boost(F.food));
+if (F.fun || (F.cook && cb > 0)) stat('fun', boost(F.fun) + (F.cook && cb > 0 ? 2 : 0));
+if (F.energy) stat('energy', boost(F.energy));
 const dk = (F.kg || 0) * kgK() * (over && F.kg > 0 ? 2 : 1); setKg(S.kg + dk);
 S.stats.fed++; S.tried[id] = 1; addXP(2); if (!F.nonfood) care(hungry ? 3 : 1, 'food'); fulfill('food', id); checkAch(); save();
 return { over, dk, F };
@@ -9110,7 +9275,8 @@ function placed(id) { if (DATA.UPGRADES[id]) return hasUp(id); const D = DATA.DE
 function gameReward(gid, levelsDone, coins, lastLevel) {
 if (levelsDone > 0 && lastLevel > 0) S.best[gid] = Math.max(S.best[gid] || 0, lastLevel);
 S.stats.games++; S.stats.levels += levelsDone;
-stat('fun', 4 * levelsDone + 3); stat('energy', -5 * levelsDone - 3); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
+const eCost = Math.max(2, Math.round((5 * levelsDone + 3) * (1 - bonuses().vals.gameEnergy)));
+stat('fun', 4 * levelsDone + 3); stat('energy', -eCost); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
 if (levelsDone > 0) soilWorn(11 * levelsDone);
 if (gid === 'gym') setKg(S.kg - 0.15 * levelsDone);
 addXP(3 * levelsDone); if (levelsDone > 0) fulfill('play'); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
@@ -9119,10 +9285,16 @@ const FCD = (id) => { const f = S.friends[id] || (S.friends[id] = FDEF()), d = F
 function spLeft(id) { return Math.max(0, (FCD(id).cd || 0) - Date.now()); }
 const MD0 = 60, MDH = 6;
 function fmood(id) { const f = FCD(id), n = Date.now(); if (!f.mdAt) f.mdAt = n; const d = MDH * (n - f.mdAt) / 3600e3; if (d > 0) { f.md = f.md > MD0 ? Math.max(MD0, f.md - d) : Math.min(MD0, f.md + d); f.mdAt = n; } return f.md; }
-function moodAdd(id, d) { const f = FCD(id); fmood(id); f.md = clamp(f.md + d); f.mdAt = Date.now(); return f.md; }
+function moodAdd(id, d) { const f = FCD(id); fmood(id); const fb = d > 0 ? (1 + bonuses().vals.friendBoost * 0.5) : 1; f.md = clamp(f.md + d * fb); f.mdAt = Date.now(); return f.md; }
 const moodOf = (md) => md >= 80 ? 'happy' : md >= 50 ? 'ok' : md >= 30 ? 'meh' : 'sulky';
 function fgain(id, n) {
-const f = FCD(id), md = fmood(id); if (n > 0) n = Math.max(1, Math.round(n * (md >= 80 ? 1.5 : md < 30 ? 0.5 : 1)));
+const f = FCD(id), md = fmood(id);
+if (n > 0) {
+const mult = (md >= 80 ? 1.5 : md < 30 ? 0.5 : 1) * (1 + bonuses().vals.friendBoost);
+const exact = n * mult + fpRem;
+n = Math.max(1, Math.floor(exact + 1e-6));
+fpRem = Math.max(0, exact - n);
+}
 f.fp = Math.max(0, (f.fp || 0) + n); const FS = DATA.FSHIP;
 while (f.lv < FS.at.length - 1 && f.fp >= FS.at[f.lv + 1]) { f.lv++; addCoins(FS.coins[f.lv], 'friend'); emit('friendLv', { id, lv: f.lv }); }
 while (f.lv > 0 && f.fp < FS.at[f.lv]) f.lv--;
@@ -9165,7 +9337,8 @@ care(2, 'friend'); fgain(id, 2); moodAdd(id, 6); checkAch(); save(true); return 
 }
 function duelReward(fid, win, coins) {
 const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
-stat('fun', 6); stat('energy', -6); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+const eCost = Math.max(2, Math.round(6 * (1 - bonuses().vals.gameEnergy)));
+stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
 }
 function partyReward() {
 S.stats.parties = (S.stats.parties || 0) + 1; stat('fun', 20); care(5, 'friend'); addXP(5);
@@ -9283,7 +9456,8 @@ return { st: 'baking', id: ov.id || 'roast', leftMs, leftMin: Math.max(1, Math.c
 function startOven(id = 'roast') {
 if (S.oven) return false;
 const now = Date.now();
-S.oven = { id, startAt: now, readyAt: now + OVEN_MS, notified: 0 };
+const dur = Math.round(OVEN_MS * (1 - Math.min(0.20, bonuses().vals.cookBoost * 0.8)));
+S.oven = { id, startAt: now, readyAt: now + dur, notified: 0 };
 save(true); emit('oven'); return true;
 }
 function checkOven() {
@@ -9371,9 +9545,10 @@ const inf = laundryInfo();
 if (inf.st !== 'dryReady') return null;
 const hadDirty = !!inf.hadDirty;
 if (hadDirty && typeof washClothes === 'function') washClothes();
+const hasWasher = placed('washer');
 S.stats.washes = (S.stats.washes || 0) + 1;
-stat('clean', hadDirty ? 6 : 3);
-stat('fun', hadDirty ? 4 : 3);
+stat('clean', (hadDirty ? 6 : 3) + (hasWasher ? 2 : 0));
+stat('fun', (hadDirty ? 4 : 3) + (hasWasher ? 1 : 0));
 care(hadDirty ? 3 : 2, 'wash');
 addXP(hadDirty ? 3 : 2);
 S.laundry = null;
@@ -9431,7 +9606,7 @@ emit('inv'); emit('state'); save(true);
 return { lostCoins, lostFood };
 }
 function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
-return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp,
+return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
 tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
 treeStage, treeMax, treeNextMin, checkTreeGrow,
 clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
@@ -9651,9 +9826,10 @@ const lockTag = (o, al) => al ? `<div class="lock age">${im(I('sprout'))}<b>${DA
 const ageToast = (o, name) => toast(`${name} — когда ${S().name} вырастет до этапа «${DATA.AGES[o.age].name}»`, I('sprout'));
 const priceBtn = (price, can, lbl) => `<button class="btn sm ${can ? '' : ''}" ${can ? '' : 'disabled'} data-buy="1">${lbl || im(I('coin')) + price}</button>`;
 function upCard(k) { const s = S(), u = GAME.upgradeInfo(k), nx = u.next, lock = nx && s.lvl < nx.lvl;
-return `<div class="card notch up" data-up="${k}">${im(upIcon(k, (nx || u.cur).v), 'px ic')}<div class="nm">${u.U.name} ${u.U.steps[0].none ? u.i + '/' + (u.n - 1) : u.i + 1 + '/' + u.n}</div><div class="stp">${nx ? (u.i || u.cur.none ? u.cur.name + '<br>' : '') + '→ ' + nx.name : u.cur.name + ' — лучше нет'}</div>${nx ? priceBtn(nx.price, s.coins >= nx.price && !lock) : '<button class="btn sm w" data-buy="1">Стоит</button>'}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${nx.lvl}</b></div>` : ''}</div>`; }
-function techCard(id) { const s = S(), D = DATA.DECOR[id], own = s.owned[id], need = !!D.need && !GAME.hasUp(D.need), lock = !own && (s.lvl < D.lvl || need);
-return `<div class="card notch ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
+const perkTxt = nx && nx.perk ? ('→ ' + DATA.fmtPerks(nx.perk)) : (!nx && u.cur && u.cur.perk ? DATA.fmtPerks(u.cur.perk) : '');
+return `<div class="card notch up" data-up="${k}">${im(upIcon(k, (nx || u.cur).v), 'px ic')}<div class="nm">${u.U.name} ${u.U.steps[0].none ? u.i + '/' + (u.n - 1) : u.i + 1 + '/' + u.n}</div><div class="stp">${nx ? (u.i || u.cur.none ? u.cur.name + '<br>' : '') + '→ ' + nx.name : u.cur.name + ' — лучше нет'}</div>${perkTxt ? `<div class="perk ${!nx ? 'on' : ''}">${esc(perkTxt)}</div>` : ''}${nx ? priceBtn(nx.price, s.coins >= nx.price && !lock) : '<button class="btn sm w" data-buy="1">Стоит</button>'}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${nx.lvl}</b></div>` : ''}</div>`; }
+function techCard(id) { const s = S(), D = DATA.DECOR[id], own = s.owned[id], need = !!D.need && !GAME.hasUp(D.need), lock = !own && (s.lvl < D.lvl || need), pt = DATA.fmtPerks(D.perk);
+return `<div class="card notch ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
 function bindTech(body) {
 body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
 c.onclick = (e) => { const s = S(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id]) HOME.goTo(D.room, true); return; }
@@ -9675,7 +9851,7 @@ if (t === 'tech') {
 const P = DATA.PHONE, can = s.coins >= P.price, tp = typeof TUT !== 'undefined' && TUT.step === 'phone' && !s.phone;
 const techDecor = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0));
 body.innerHTML = `<div class="grid"><div class="card notch ${s.phone ? 'wearing' : ''} ${tp ? 'tut-hi' : ''}" data-phone="1">${im(I('phone'), 'px ic')}<div class="nm">${P.name}</div><div class="stp">${P.desc}</div>${s.phone ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(P.price, can)}</div>${upCard('pc')}${upCard('tv')}${techDecor.map(techCard).join('')}</div>
-          <div class="hint">Телефон: «Банановый ливень», «Бонго» и «Крыши». Компьютер на балконе: «Лианы» и «Обезьянка-цыпа» — старый, «Качалка» — ноутбук, «Банановая башня» — мощный.</div>`;
+          <div class="hint">Телефон: «Банановый ливень» и «Бонго». Компьютер на балконе: «Лианы» и «Обезьянка-цыпа» — старый, «Качалка» — ноутбук, «Банановая башня» — мощный. Приставки к ТВ: Switch 2 и PS5 Pro.</div>`;
 body.querySelector('[data-phone]').onclick = (e) => { if (!e.target.closest('[data-buy]') || s.phone) { click(); return; }
 if (GAME.buyPhone()) { AUDIO.play('buy'); toast('Куплено: ' + P.name, I('phone'), 'gold'); HOME.celebrate(); HOME.say(pick(DATA.LINES.phone), 'happy'); rerender(); refresh(); } else AUDIO.play('nope'); };
 bindUps(body); bindTech(body); return;
@@ -9692,7 +9868,7 @@ if (!subs.some(([id]) => id === sheetSub)) sheetSub = HOME.room;
 const ids = Object.keys(DATA.DECOR).filter((id) => DATA.DECOR[id].room === sheetSub && !DATA.DECOR[id].tech && !DATA.DECOR[id].noShop).sort((a, b) => (DATA.DECOR[a].price || 0) - (DATA.DECOR[b].price || 0));
 const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub && k !== 'tv' && k !== 'pc').map(upCard).join('');
 body.innerHTML = `<div class="tabs subs">${subs.map(([id, n]) => `<button class="tab notch ${id === sheetSub ? 'on' : ''}" data-s="${id}">${n}</button>`).join('')}</div>
-          <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl; return `<div class="card notch ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
+          <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk); return `<div class="card notch ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${pl ? 'on' : own ? 'off' : ''}">${esc(pt)}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
 body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
 bindUps(body);
 body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
@@ -9721,22 +9897,86 @@ const go = () => { const v = inp.value.trim().slice(0, 22) || defName; closeModa
 $('#of-ok', w).onclick = go;
 inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
 }
+function announceNewSets(prevSets) {
+if (!GAME.bonuses) return;
+const now = GAME.bonuses().activeSets || [];
+for (const st of now) {
+const prev = prevSets && prevSets.find((x) => x.id === st.id);
+if (!prev || st.tier.need > prev.tier.need) {
+AUDIO.play('star');
+toast(`Сет «${st.name}» (${st.worn}/${st.total}): ${DATA.fmtPerks(st.tier.perk)}`, I('star'), 'gold', 3600);
+break;
+}
+}
+}
 function openWardrobe(slot) {
-const tabs = [...Object.entries(DATA.SLOTS).map(([id, n]) => ({ id, name: n })), { id: 'outfits', name: 'Образы' }];
+const tabs = [...Object.entries(DATA.SLOTS).map(([id, n]) => ({ id, name: n })), { id: 'sets', name: 'Сеты' }, { id: 'outfits', name: 'Образы' }];
 openSheet('wardrobe', 'Гардероб', tabs, slot || 'hat', (t) => {
 const body = $('#sh-body'), s = S();
+const bon = GAME.bonuses ? GAME.bonuses() : { activeSets: [], sets: {} };
 const dirtyAll = GAME.dirtyClothes ? GAME.dirtyClothes() : [];
 const washHtml = dirtyAll.length ? `<div class="wbar notch"><span>${s.home.items.washer ? `Грязных вещей: ${dirtyAll.length}. Стиралка ждёт в ванной!` : `Грязных вещей: ${dirtyAll.length}. Стиралки нет — помой в раковине!`}</span><button class="btn b sm" id="w-wash">${im(I('clean'))}Постирать</button></div>` : '';
+const activeSetBar = (t !== 'sets' && t !== 'outfits' && bon.activeSets.length)
+? `<div class="sbar notch"><span>★ ${bon.activeSets.map((x) => `<b>${esc(x.name)}</b> (${x.worn}/${x.total}): ${esc(DATA.fmtPerks(x.tier.perk))}`).join(' · ')}</span><button class="btn sm" id="w-gosets">Сеты</button></div>`
+: '';
+if (t === 'sets') {
+const cards = DATA.SETS.map((st) => {
+const info = bon.sets[st.id] || { owned: 0, worn: 0, total: st.items.length, tier: null };
+const allOwned = info.owned >= info.total;
+const allWorn = info.worn >= info.total;
+const piecesHtml = st.items.map((cid) => {
+const C = DATA.CLOTHES[cid];
+const own = !!(s.ownedC && s.ownedC[cid]);
+const worn = own && s.wear && s.wear[C.slot] === cid;
+return `<button type="button" class="set-piece notch ${worn ? 'worn' : own ? 'own' : 'miss'}" data-goitem="${cid}" data-goslot="${C.slot}">${im(clothThumb(cid), 'px')}<span>${esc(C.name)}</span><b>${worn ? '✓' : own ? 'есть' : C.price}</b></button>`;
+}).join('');
+const tiersHtml = st.tiers.map((tr) => {
+const act = info.worn >= tr.need;
+return `<div class="set-tier ${act ? 'on' : ''}"><b>${tr.need}/${info.total}:</b> <span>${esc(DATA.fmtPerks(tr.perk))}</span></div>`;
+}).join('');
+const btnHtml = allWorn
+? `<button class="btn sm w" disabled>Надето</button>`
+: allOwned
+? `<button class="btn sm g" data-wset="${st.id}">Надеть сет</button>`
+: `<span class="set-need">Нужно ещё ${info.total - info.owned} шт.</span>`;
+return `<div class="set-card notch ${info.tier ? 'on' : ''}" data-sid="${st.id}">
+            <div class="set-head"><b>${esc(st.name)}</b><span class="set-cnt ${info.tier ? 'on' : ''}">${info.worn}/${info.total} надеты · ${info.owned}/${info.total} есть</span></div>
+            <div class="set-pieces">${piecesHtml}</div>
+            <div class="set-tiers">${tiersHtml}</div>
+            <div class="set-foot">${btnHtml}</div>
+          </div>`;
+}).join('');
+body.innerHTML = `${washHtml}<div class="set-list">${cards}</div><div class="hint">Вещи можно покупать по отдельности или собрать весь сет — нажми на любую вещь, чтобы перейти в её вкладку.</div>`;
+const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
+body.querySelectorAll('[data-wset]').forEach((b) => b.onclick = () => {
+const prev = GAME.bonuses ? GAME.bonuses().activeSets : [];
+HOME.clearTry();
+if (GAME.wearSet && GAME.wearSet(b.dataset.wset)) {
+AUDIO.play('pop'); HOME.act('twirl');
+announceNewSets(prev);
+rerender(); justPop(`.set-card[data-sid="${b.dataset.wset}"]`, 'just-applied'); refresh();
+} else AUDIO.play('nope');
+});
+body.querySelectorAll('[data-goitem]').forEach((b) => b.onclick = () => {
+click();
+const sl = b.dataset.goslot;
+const tabEl = sheet.querySelector(`.tab[data-t="${sl}"]`);
+if (tabEl) tabEl.click();
+});
+return;
+}
 if (t === 'outfits') {
 const list = GAME.outfitsList ? GAME.outfitsList() : [];
 const wornNames = Object.keys(DATA.SLOTS).map((sl) => s.wear[sl] && DATA.CLOTHES[s.wear[sl]] && DATA.CLOTHES[s.wear[sl]].name).filter(Boolean);
 const cardsHtml = list.length ? list.map((o) => {
 const active = GAME.outfitMatches && GAME.outfitMatches(o.id);
 const itemNames = Object.keys(DATA.SLOTS).map((sl) => o.wear && o.wear[sl] && DATA.CLOTHES[o.wear[sl]] && DATA.CLOTHES[o.wear[sl]].name).filter(Boolean);
+const oSets = GAME.bonuses ? GAME.bonuses(o.wear).activeSets : [];
 return `<div class="outfit-card notch ${active ? 'on' : ''}" data-oid="${esc(o.id)}">
             <img class="px outfit-prev" src="${outfitThumb(o.wear)}" alt="">
             <div class="outfit-info">
               <div class="outfit-top"><b>${esc(o.name)}</b>${active ? '<span class="outfit-badge">Надето</span>' : ''}</div>
+              ${oSets.length ? `<div class="outfit-set">${oSets.map((x) => `★ Сет «${esc(x.name)}» (${x.worn}/${x.total})`).join(' · ')}</div>` : ''}
               <div class="outfit-tags">${itemNames.length ? itemNames.map((n) => `<span>${esc(n)}</span>`).join('') : '<span class="muted">Без одежды</span>'}</div>
               <div class="outfit-btns">
                 <button class="btn sm ${active ? 'w' : 'g'}" data-ogo="${esc(o.id)}">${active ? 'Надето' : 'Надеть'}</button>
@@ -9765,8 +10005,9 @@ else AUDIO.play('nope');
 });
 };
 body.querySelectorAll('[data-ogo]').forEach((b) => b.onclick = () => {
+const prev = GAME.bonuses ? GAME.bonuses().activeSets : [];
 HOME.clearTry();
-if (GAME.applyOutfit(b.dataset.ogo)) { AUDIO.play('pop'); HOME.react('happy'); rerender(); justPop(`.outfit-card[data-oid="${b.dataset.ogo}"]`, 'just-applied'); refresh(); }
+if (GAME.applyOutfit(b.dataset.ogo)) { AUDIO.play('pop'); HOME.react('happy'); announceNewSets(prev); rerender(); justPop(`.outfit-card[data-oid="${b.dataset.ogo}"]`, 'just-applied'); refresh(); }
 });
 body.querySelectorAll('[data-osave]').forEach((b) => b.onclick = () => {
 if (GAME.overwriteOutfit(b.dataset.osave)) { AUDIO.play('pop'); toast('Образ обновлён текущей одеждой!', I('shirt')); rerender(); }
@@ -9784,20 +10025,24 @@ if (GAME.clearOutfit(b.dataset.oclr)) { click(); rerender(); }
 return;
 }
 const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
-body.innerHTML = `${washHtml}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al); return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Новые вещи друзья дарят на празднике роста.'}</div>`;
+body.innerHTML = `${washHtml}${activeSetBar}<div class="grid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
+const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id];
+return `<div class="card notch ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязная</span>' : ''}<div class="nm">${C.name}</div>${pt ? `<div class="perk ${on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи отмечены — постирай в стиралке в ванной!' : 'Грязные вещи отмечены — постирай в раковине в ванной (или купи стиралку)!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
 const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
+const gs = $('#w-gosets', body); if (gs) gs.onclick = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
 body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, C = DATA.CLOTHES[id];
 c.onclick = (e) => { const b = e.target.closest('[data-buy]');
+const prev = GAME.bonuses ? GAME.bonuses().activeSets : [];
 if (!b) {
 click();
-if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); HOME.act('twirl'); }
+if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); HOME.act('twirl'); announceNewSets(prev); }
 else if (HOME.tryId() === id) { HOME.clearTry(); HOME.react('happy'); }
 else { HOME.tryOn(id); GAME.tryCloth(); HOME.act('twirl'); }
 rerender(); refresh(); return;
 }
-if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); HOME.act('twirl'); }
+if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); HOME.act('twirl'); announceNewSets(prev); }
 else if (!GAME.ageOK(C)) { AUDIO.play('nope'); ageToast(C, C.name); return; }
-else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); } else { AUDIO.play('nope'); return; }
+else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); announceNewSets(prev); } else { AUDIO.play('nope'); return; }
 rerender(); refresh(); }; });
 });
 }
@@ -9827,7 +10072,8 @@ click(); closeSheet(); if (t === 'pc' && gamesDev !== 'pc') { HOME.toPc(gid); re
 function openConsolePicker(con) {
 const cName = DATA.DEV_NAME[con] || 'Приставка';
 const list = DATA.GAMES.filter((g) => g.dev === con);
-if (!list.length) { openGames('tv'); return; }
+if (!list.length) { openGames('tv'); return null; }
+if (list.length === 1) { MINI.intro(list[0].id); return null; }
 const s = S(), open = GAME.gamesOpen();
 const why = !s.phone ? 'Сначала купи телефон' : 'Сначала пройди обучение';
 const w = modal(`<h2>${im(I(con === 'ps5' ? 'ps5' : 'switch2'), 'px ic')} ${esc(cName)}</h2>
@@ -9984,7 +10230,7 @@ const w = modal(`<h2>Настройки</h2>
       ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
       ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 116 · Озвучка всех фраз, новый «Космо-Абибян» и 3 классические мини-игры</div>
+      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 117 · Бонусы техники и декора, перки и сеты одежды</div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
 tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -10102,9 +10348,34 @@ const achs = DATA.achList ? DATA.achList(s) : DATA.ACH;
 const achMap = (s && s.ach) || {};
 const done = achs.filter((a) => achMap[a.id]).length;
 const hero = HOME.portrait();
+const bon = GAME.bonuses ? GAME.bonuses() : { vals: {}, caps: {}, activeSets: [] };
+const rows = [];
+for (const k of DATA.BONUS_ORDER || []) {
+if (k === 'consoleEase') {
+const tv = bon.vals.totalConsoleEase || 0;
+if (tv > (bon.vals.gameEase || 0)) {
+const cap = (bon.caps && bon.caps.consoleEase) || 0.22;
+rows.push(`<span>${esc(DATA.BONUS_META[k].name)}</span><b>−${Math.round(tv * 100)}%${tv >= cap - 1e-4 ? ' (макс)' : ''}</b>`);
+}
+continue;
+}
+const v = bon.vals[k] || 0;
+if (v <= 0) continue;
+const cap = (bon.caps && bon.caps[k]) || 1;
+const sign = (k === 'gameEnergy' || k === 'gameEase' || k === 'clothDirt' || k === 'moodSlow' || k === 'heistCalm') ? '−' : '+';
+rows.push(`<span>${esc(DATA.BONUS_META[k].name)}</span><b>${sign}${Math.round(v * 100)}%${v >= cap - 1e-4 ? ' (макс)' : ''}</b>`);
+}
+const setsHtml = bon.activeSets && bon.activeSets.length
+? `<div class="bset-list">${bon.activeSets.map((x) => `<span class="bset-pill">★ ${esc(x.name)} (${x.worn}/${x.total})</span>`).join('')}</div>`
+: '';
+const bHtml = `<details class="bonus-sum notch" id="p-bonuses" open>
+      <summary><span>Мои бонусы</span><b>${rows.length ? rows.length + ' активн.' : 'пока нет'}</b></summary>
+      <div class="bonus-body">${setsHtml}${rows.length ? `<div class="kv bkv">${rows.join('')}</div>` : '<p class="bonus-empty">Покупай технику, декор и одежду в Магазине и Гардеробе — каждый предмет даёт свой бонус!</p>'}</div>
+    </details>`;
 const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="kv">
       <span>Возраст</span><b>${GAME.ageDef().name}</b><span>Дней заботы</span><b>${s.grow.days}</b><span>Форма</span><b>${st.name}</b><span>Вес</span><b>${s.kg.toFixed(1).replace('.', ',')} кг</b><span>Уровень</span><b>${s.lvl}</b><span>Дней вместе</span><b>${days}</b>
       <span>Заработано монет</span><b>${s.totalCoins}</b><span>Покормлен раз</span><b>${s.stats.fed}</b><span>Пройдено уровней</span><b>${s.stats.levels}</b><span>Достижения</span><b>${done}/${achs.length}</b><span>Стрик входов</span><b>${s.daily.streak} дн.</b></div>
+      ${bHtml}
       <p style="font-size:${U(6.5)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
 $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
 }
@@ -11071,6 +11342,7 @@ const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
 const lv = Math.max(1, Math.min(6, Math.round(Number(lvl !== undefined ? lvl : GAME.heistLevel(target)) || 1)));
 return sp.coinsByLvl[lv - 1];
 };
+const hCalm = () => (typeof GAME !== 'undefined' && GAME.bonuses) ? GAME.bonuses().vals.heistCalm : 0;
 const heistEnergy = (target, lvl) => {
 const sp = HEIST_SPEC[target];
 if (!sp || !sp.energyByLvl) return sp ? (sp.energy || 0) : 0;
@@ -11101,15 +11373,16 @@ function beginHeistGame(target) {
 const lvl = GAME.heistLevel(target);
 const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
 const lootFood = sp.pickFood(S());
+const hc = hCalm();
 if (heist) heist.targetFood = lootFood;
 const base = { target, lvl, title: sp.title, lootFood, prog: 0, risk: 0, hold: false, active: true, outcome: null, age: 0 };
 if (target === 'pusya') {
-Object.assign(base, { stage: 'pull', timeLeft: 14 - 0.7 * (lvl - 1), eye: 'sleep', eyeT: 1.9 - 0.1 * (lvl - 1), eyeCycle: 0 });
+Object.assign(base, { stage: 'pull', timeLeft: (14 - 0.7 * (lvl - 1)) * (1 + hc * 0.4), eye: 'sleep', eyeT: 1.9 - 0.1 * (lvl - 1), eyeCycle: 0 });
 } else if (target === 'mosq') {
-const hw = (0.34 - 0.035 * (lvl - 1)) / 2;
-Object.assign(base, { stage: 'cast', timeLeft: 14.5 - 0.6 * (lvl - 1), cursor: 0.15, dir: 1, spd: 1.12 + 0.18 * (lvl - 1), zone: [0.5 - hw, 0.5 + hw], triesLeft: 2, twitch: false, twitchT: 1.8, castAnim: 0 });
+const hw = ((0.34 - 0.035 * (lvl - 1)) / 2) * (1 + hc * 0.5);
+Object.assign(base, { stage: 'cast', timeLeft: (14.5 - 0.6 * (lvl - 1)) * (1 + hc * 0.4), cursor: 0.15, dir: 1, spd: (1.12 + 0.18 * (lvl - 1)) * (1 - hc * 0.35), zone: [0.5 - hw, 0.5 + hw], triesLeft: 2, twitch: false, twitchT: 1.8, castAnim: 0 });
 } else {
-Object.assign(base, { stage: 'dig', timeLeft: 13 - 0.6 * (lvl - 1), snore: true, snoreT: 1.6 });
+Object.assign(base, { stage: 'dig', timeLeft: (13 - 0.6 * (lvl - 1)) * (1 + hc * 0.4), snore: true, snoreT: 1.6 });
 }
 hGame = base;
 syncHeistHud();
@@ -11156,7 +11429,7 @@ hGame.hold = true;
 }
 } else if (hGame.target === 'monty') {
 const gainP = 0.13 - 0.008 * (hGame.lvl - 1);
-const addV = (0.26 + 0.03 * (hGame.lvl - 1)) * (hGame.snore ? 0.6 : 1.0);
+const addV = (0.26 + 0.03 * (hGame.lvl - 1)) * (hGame.snore ? 0.6 : 1.0) * (1 - hCalm());
 hGame.prog = Math.min(1, hGame.prog + gainP);
 hGame.risk = Math.min(1.05, hGame.risk + addV);
 HOME.setRaidVisual({ digPulse: true });
@@ -11203,9 +11476,10 @@ else if (g.eye === 'warn') { g.eye = 'alert'; g.eyeT = 0.85 + 0.1 * (g.lvl - 1);
 else { g.eye = 'sleep'; g.eyeT = Math.max(1.2, 2.0 - 0.14 * (g.lvl - 1)); p.nap = true; p.ear = 0; }
 }
 if (g.hold) {
+const riskK = 1 - hCalm();
 g.prog = Math.min(1, g.prog + (0.24 - 0.015 * (g.lvl - 1)) * dt);
-if (g.eye === 'alert') g.risk = Math.min(1, g.risk + (1.45 + 0.18 * (g.lvl - 1)) * dt);
-else if (g.eye === 'warn') g.risk = Math.min(1, g.risk + 0.25 * dt);
+if (g.eye === 'alert') g.risk = Math.min(1, g.risk + (1.45 + 0.18 * (g.lvl - 1)) * riskK * dt);
+else if (g.eye === 'warn') g.risk = Math.min(1, g.risk + 0.25 * riskK * dt);
 else g.risk = Math.max(0, g.risk - 0.35 * dt);
 } else {
 g.risk = Math.max(0, g.risk - 0.42 * dt);
@@ -11229,7 +11503,7 @@ if (g.twitch) { m.pose = 'talk'; m.poseUntil = t + g.twitchT; AUDIO.play('buzz')
 }
 if (g.hold) {
 g.prog = Math.min(1, g.prog + 0.28 * dt);
-g.risk = Math.min(1, g.risk + (0.42 + 0.06 * (g.lvl - 1)) * (g.twitch ? 2.1 : 1.0) * dt);
+g.risk = Math.min(1, g.risk + (0.42 + 0.06 * (g.lvl - 1)) * (g.twitch ? 2.1 : 1.0) * (1 - hCalm()) * dt);
 } else {
 g.risk = Math.max(0, g.risk - 0.65 * dt);
 }
@@ -11276,20 +11550,21 @@ function applyHeistOutcome(target, tf, isWin, lootFood, tlFn, isPusya) {
 const s = S(), sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
 const prevLvl = GAME.heistLevel(target);
 const coins = heistCoins(target, prevLvl);
+const winCoins = Math.round(coins * (1 + hCalm() * 0.4));
 const enGain = heistEnergy(target, prevLvl);
 if (isWin && lootFood) {
 const nextLvl = GAME.setHeistLevel(target, Math.min(6, prevLvl + 1));
 const FOOD_QTY = 1;
 const n = s.inv[lootFood] = (s.inv[lootFood] || 0) + FOOD_QTY;
 GAME.emit('inv');
-GAME.addCoins(coins, 'heist_' + target);
+GAME.addCoins(winCoins, 'heist_' + target);
 if (enGain) GAME.stat('energy', enGain);
 const enTxt = enGain ? ` и +${enGain} бодрости` : '';
 const msg = isPusya
-? `Добыча у Пуси: +${coins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+? `Добыча у Пуси: +${winCoins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
 : target === 'mosq'
-? `Добыча у Москита: +${coins} монет${enTxt} · +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
-: `Добыча у Монти: +${coins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
+? `Добыча у Москита: +${winCoins} монет${enTxt} · +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`
+: `Добыча у Монти: +${winCoins} монет и +1 ${DATA.FOODS[lootFood].name} (×${n}) · ур. ${nextLvl}`;
 UI.toast(msg, isPusya ? UI.F(lootFood) : UI.I('coin'), 'gold', 4000);
 ALBUM.moment(isPusya ? 'heist' : 'heist_' + target, { title: isPusya ? 'Удачная вылазка' : target === 'mosq' ? 'Вылазка к Москиту' : 'Вылазка к Монти', cap: s.name + ' и Жучок', delay: 0.3, room: sp.room });
 GAME.save(true);
@@ -13449,7 +13724,7 @@ function update(dt) { t += dt; for (let i = timers.length - 1; i >= 0; i--) if (
 return { MAX, init, ready: () => initP || init(), backend: () => (useIdb ? 'idb' : 'ls'), list: () => load().slice(), add, snap, moment, got, polaroid, view, save, fontsReady, fontsOK, crop, sub, ds, update, _reset: () => { clear(); } };
 })();
 const TOUR = (() => {
-const POOL = ['catch', 'merge', 'tetris', 'stack', 'bongo', 'vine', 'balloon', 'gym', 'super', 'pinball', 'race', 'space'];
+const POOL = ['catch', 'stack', 'bongo', 'vine', 'balloon', 'gym', 'super', 'race', 'space'];
 const PRIZE = [100, 50, 30, 15, 10], SPEC = { pusya: 'catch', monty: 'bongo', mosq: 'gym', zhuk: 'stack' };
 const ACC = { pusya: 'Пусю', monty: 'Монти', mosq: 'Москита', zhuk: 'Жучка' }, D0 = new Date(2020, 0, 6);
 const S = () => GAME.S, pad = (n) => String(n).padStart(2, '0');
@@ -15974,7 +16249,7 @@ wardrobe: { path: [[44, 242], [27, 238]], dur: 1.15, wait: false, lead: 0, open:
 stove: { path: [[78, 246]], dur: 0.25, wait: true, lead: 0.2, hold: () => GAGS.cooking(), open: () => GAGS.cookGo() },
 mirror: { path: [[84, 246]], dur: 2.6, wait: false, lead: 0, open: () => {} },
 guitar: { path: [[88, 250]], dur: 8.5, wait: false, lead: 0, open: () => {} },
-console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: (tr) => { if (tr && tr.gid) MINI.intro(tr.gid); else if (tr && tr.con) UI.openConsolePicker(tr.con); else UI.openGames('tv'); } },
+console: { path: [[150, 266]], sit: true, floor: true, dur: 0.7, wait: true, lead: 0.35, open: (tr) => { if (tr && tr.gid) { MINI.intro(tr.gid); return; } if (tr && tr.con) { const cg = DATA.GAMES.filter((g) => g.dev === tr.con); if (cg.length === 1) { MINI.intro(cg[0].id); return; } UI.openConsolePicker(tr.con); return; } UI.openGames('tv'); } },
 vac: { path: [[112, 244]], dur: 99, wait: false, lead: 0.4, open: () => {} },
 knob: { path: [[88, 246]], dur: 1.95, wait: false, lead: 0, open: () => GAGS.knobFix() },
 rack: { path: [[96, 248]], dur: 99, wait: false, lead: 0, open: () => {} },
@@ -17162,7 +17437,8 @@ if (silent) return; squish(0.90, 1.14); act('stretch'); fx.spawn('puff', mk.x + 
 if (auto) later(1.6, () => say(pick(['Вышпалшя!', 'Доброе утро!', 'Я полон шил!']), 'happy')); else if (s.st.energy < 60) later(1.6, () => say('Ну вот, разбудили...', 'sad'));
 }
 function sleepTick(dt) {
-const s = S(); GAME.stat('energy', dt * 0.32); s.stats.slept += dt; mk.sleepAcc = (mk.sleepAcc || 0) + dt; if (mk.sleepAcc >= 6) { GAME.care(mk.sleepAcc / 60, 'sleep'); mk.sleepAcc = 0; }
+const s = S(), sr = (GAME.bonuses ? GAME.bonuses().vals.sleepRec : 0);
+GAME.stat('energy', dt * 0.32 * (1 + sr)); s.stats.slept += dt; mk.sleepAcc = (mk.sleepAcc || 0) + dt; if (mk.sleepAcc >= 6) { GAME.care(mk.sleepAcc / 60, 'sleep'); mk.sleepAcc = 0; }
 mk.zT -= dt; if (mk.zT <= 0) { mk.zT = 1.15; fx.spawn('z', mk.x + 14, headTop() + 8, { vx: rnd(7, 12), vy: -15, life: 2.3, wob: 3, fadeIn: 0.2 }); }
 mk.snoreT -= dt; if (mk.snoreT <= 0) { mk.snoreT = 3.4; AUDIO.play('snore'); }
 if (s.st.energy >= 99.5) wakeUp(true);
@@ -17350,6 +17626,14 @@ if (L <= 15) return 9;
 return Math.min(18, 9 + Math.floor((L - 15) * 1.5));
 };
 const pay = (gid) => (DATA.GAMES.find((g) => g.id === gid) || {}).pay || 1;
+function easeOf(gid) {
+if (quiet || typeof GAME === 'undefined' || !GAME.bonuses) return 0;
+const g = DATA.GAMES.find((x) => x.id === gid);
+if (!g) return 0;
+const b = GAME.bonuses().vals;
+const isCon = Array.isArray(DATA.CONSOLES) && DATA.CONSOLES.includes(g.dev);
+return clamp(isCon ? (b.totalConsoleEase || 0) : (b.gameEase || 0), 0, 0.22);
+}
 const coinWord = (n) => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? 'монета' : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'монеты' : 'монет'; };
 const fat = () => Math.round(GAME.fat() * 50) / 50;
 const AGE_REF = 0.621;
@@ -17528,14 +17812,11 @@ balloon: 'тапай или пробел',
 bongo: 'тапай барабаны или 1–4',
 gym: 'тапай или пробел',
 stack: 'тапай или пробел — ящик падает',
-merge: 'веди пальцем или ← →, отпусти — бросить фрукт',
-tetris: 'кнопки внизу, свайп или ← → ↑ ↓, пробел — сброс',
 super: 'тапай — прыжок, держи — выше',
-pinball: 'потяни пружину справа; тапай левую/правую половину для лапок',
 race: 'веди пальцем или ← →',
 space: 'веди пальцем или ← → ↑ ↓, стрельба авто',
 };
-const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, merge: 1, tetris: 1, super: 2, pinball: 3, race: 3, space: 3 };
+const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, super: 2, race: 3, space: 3 };
 function canGo(gid) {
 if (!GAME.gamesOpen()) { UI.toast(GAME.hasPhone() ? 'Сначала пройди обучение!' : 'Сначала купи телефон — игры в нём!', UI.I('phone')); return false; }
 if (!DUEL(gid) && !GAME.devOK(gid)) { const d = GAME.gameDev(gid); UI.toast('Нужен: ' + DATA.DEV_NAME[d], UI.I('pc')); return false; }
@@ -17562,7 +17843,7 @@ if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy
 HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); gT = 0;
 const D = DUEL(gid);
 AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home');
-st = { gid, level: L0, start: L0, coins: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
+st = { gid, level: L0, start: L0, coins: 0, coinRem: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
 st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0;
 if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
 UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); G.init(L0); sync();
@@ -17570,7 +17851,12 @@ if (D) msg(D.name, (DATA.FRIENDS[D.fid].she ? 'соперница: ' : 'сопе
 }
 function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
 const api = {
-levelUp() { if (!st || st.over) return; const p = pay(st.gid), c = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level);  st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
+levelUp() { if (!st || st.over) return; const p = pay(st.gid), baseC = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level);
+const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
+const exact = baseC * (1 + cb) + (st.coinRem || 0);
+const c = Math.max(baseC, Math.floor(exact + 1e-6));
+st.coinRem = Math.max(0, exact - c);
+st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
 for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
 if ((st.level - 1) % 5 === 0) for (let i = 0; i < 8; i++) fx.spawn('star', rnd(30, 150), rnd(50, 100), { vx: rnd(-40, 40), vy: rnd(-50, -10), g: 120, life: 0.7, c: '#ffd23a' });
 if (G.onLevel) G.onLevel(st.level); sync(); },
@@ -17663,7 +17949,10 @@ w.querySelector('#r-again').onclick = () => { snd('click'); UI.closeModal(w); st
 w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
 }
 function duelResults() {
-const d = st.duel, Fd = DATA.FRIENDS[d.fid], coins = d.win ? 8 + 3 * d.stage : 3; GAME.duelReward(d.fid, d.win, coins);
+const d = st.duel, Fd = DATA.FRIENDS[d.fid], baseCoins = d.win ? 8 + 3 * d.stage : 3;
+const cb = (d.win && typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
+const coins = d.win ? Math.max(baseCoins, Math.round(baseCoins * (1 + cb))) : baseCoins;
+GAME.duelReward(d.fid, d.win, coins);
 const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
       <div class="bt"><button class="btn g" id="r-again">Реванш</button><button class="btn w" id="r-home">Домой</button></div>`);
@@ -17841,10 +18130,11 @@ key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowR
 };
 function setup(L) { caught = 0; need = 8 + 2 * L; api.prog(0); }
 function spawn(L) {
-const r = Math.random(), bad = Math.min(0.42, 0.1 + L * 0.03); let type = 'banana';
+const e = easeOf('catch');
+const r = Math.random(), bad = Math.min(0.42, 0.1 + L * 0.03) * (1 - e); let type = 'banana';
 if (r < bad) type = (L >= 4 && Math.random() < 0.4) ? 'bee' : 'coconut';
 else if (r < bad + 0.06) type = 'gold'; else if (L >= 3 && r < bad + 0.12) type = 'bunch';
-const v = Math.min(235, (68 + L * 8) * rnd(0.85, 1.15)) * (type === 'bee' ? 0.7 : 1); const x = rnd(8, 172);
+const v = Math.min(235, (68 + L * 8) * rnd(0.85, 1.15)) * (type === 'bee' ? 0.7 : 1) * (1 - e * 0.65); const x = rnd(8, 172);
 items.push({ type, x, x0: x, y: -14, vy: v, ph: rnd(0, 6) });
 }
 function got(it) {
@@ -17925,7 +18215,7 @@ const sy = m.y - camTop; if (sy < 140) camTop = m.y - 140;
 const h = 292 - m.y; if (h > maxH) maxH = h;
 if (!api.over_) { const pr = (maxH - base) / LH; if (pr >= 1) { base += LH; api.levelUp(); } api.prog((maxH - base) / LH); }
 fill(); plats = plats.filter((p) => p.y < camTop + Math.max(RH, curH) + 60);
-if (L >= 3 && maxH - lastBird > Math.max(260, 620 - L * 30)) { lastBird = maxH; const d = Math.random() < 0.5 ? 1 : -1; birds.push({ x: d > 0 ? -16 : RW + 16, y: camTop - rnd(10, 80), vx: d * (45 + L * 5), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']) }); }
+if (L >= 3 && maxH - lastBird > Math.max(260, 620 - L * 30)) { lastBird = maxH; const d = Math.random() < 0.5 ? 1 : -1; birds.push({ x: d > 0 ? -16 : RW + 16, y: camTop - rnd(10, 80), vx: d * (45 + L * 5) * (1 - easeOf('vine') * 0.7), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']) }); }
 for (let i = birds.length - 1; i >= 0; i--) { const b = birds[i]; b.x += b.vx * dt; if (b.x < -30 || b.x > RW + 30 || b.y > camTop + Math.max(RH, curH) + 40) { birds.splice(i, 1); continue; }
 if (!dead && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) { birds.splice(i, 1); snd('flap'); gSquish(sp, 1.26, 0.76, 0.18); for (let k = 0; k < 6; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 200, life: 0.8 }); m.vy = Math.max(m.vy, 160); api.hurt(); } }
 for (let i = golds.length - 1; i >= 0; i--) { const gd = golds[i]; if (Math.abs(gd.x - m.x) < 12 && Math.abs(gd.y - (m.y - 26 * GK(0.6))) < 20) { golds.splice(i, 1); gSquish(sp, 0.88, 1.16); api.bonus(1, gd.x, gd.y - camTop - 10); api.stars(gd.x, gd.y - camTop, '#ffd23a', 6); api.ring(gd.x, gd.y - camTop, 3, 16, '#fff080', 0.3); } else if (gd.y > camTop + 440) golds.splice(i, 1); }
@@ -17956,12 +18246,12 @@ down(x, y) { ptr = { x, y }; }, move(x, y) { if (ptr) ptr = { x, y }; }, up() { 
 key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowRight' || k === 'KeyD') keys.R = d; },
 };
 function fill() {
-const L = api.level; const maxGap = jumpH() * 0.8;
+const L = api.level, e = easeOf('vine'); const maxGap = jumpH() * 0.8;
 while (nextY > camTop - 60) {
 const gap = Math.min(maxGap, (30 + L * 3.2) * rnd(0.8, 1.2)); nextY -= gap;
-const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1); let type = 'n'; const r = Math.random();
+const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
 if (r < Math.min(0.4, 0.06 * (L - 1))) type = 'm';
-const p = { x: rnd(w / 2 + 4, RW - w / 2 - 4), y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) };
+const p = { x: rnd(w / 2 + 4, RW - w / 2 - 4), y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
 if (type === 'n' && Math.random() < 0.07) p.spring = 1; plats.push(p);
 if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b' });
 if (292 - nextY - lastGold > 700) { lastGold = 292 - nextY; golds.push({ x: p.x, y: nextY - 26 }); }
@@ -18043,12 +18333,13 @@ else if (c.cy > hi) { c.cy = hi; c.vy = -Math.abs(c.vy); }
 cols = cols.filter((c) => c.x > -30);
 const spacing = Math.max(84, 114 - L * 3.5); const last = cols[cols.length - 1];
 if (!last || last.x < RW + 20 - spacing) {
-const gap = Math.max(58, 92 - L * 3.5) + 5 * f;
+const e = easeOf('balloon');
+const gap = (Math.max(58, 92 - L * 3.5) + 5 * f) * (1 + e * 0.5);
 const prev = last ? last.cy : Math.round(ph * 0.48);
 const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), topCap + 14 + gap / 2, fy - 18 - gap / 2);
 const c = mkCol(RW + 24, cy, gap);
 if (L >= 2 && Math.random() < Math.min(0.5, 0.16 * (L - 1))) {
-c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4);
+c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4) * (1 - e * 0.7);
 }
 if (--nextGold <= 0) { c.gold = 1; nextGold = Math.round(rnd(8, 12)); }
 cols.push(c);
@@ -18150,7 +18441,7 @@ snapY: 160,
 init(L) { seq = []; for (let i = 0; i < L + 2; i++) seq.push(Math.floor(Math.random() * 4)); lit = [0, 0, 0, 0]; drumSq = [mkSpring(), mkSpring(), mkSpring(), mkSpring()]; sp = mkSpring(); phase = 'pre'; timer = 1.2; idx = 0; hitT = 0; faceT = 0; api.prog(0); },
 onLevel(L) { while (seq.length < L + 2) seq.push(Math.floor(Math.random() * 4)); phase = 'pre'; timer = 0.9; idx = 0; api.prog(0); },
 update(dt) {
-const L = api.level, iv = Math.max(0.27, 0.62 - L * 0.022);
+const L = api.level, iv = Math.max(0.27, 0.62 - L * 0.022) * (1 + easeOf('bongo') * 0.8);
 for (let i = 0; i < 4; i++) { lit[i] = Math.max(0, lit[i] - dt); gSpring(drumSq[i], 1, 1, 0, dt); }
 gSpring(sp, 1, 1, 0, dt);
 if (hitT > 0) hitT -= dt; if (faceT > 0) faceT -= dt;
@@ -18286,7 +18577,7 @@ down() { if (phase !== 'aim') return; const dy = dyOf(); if (cur >= zoneY - 1 &&
 else { phase = 'fail'; pt = 0; gSquish(sp, 1.22, 0.82); snd('nope'); api.hurt(); } },
 key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
 };
-function setup(L) { reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15); zoneH = Math.max(13, 48 - L * 2.4); cur = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; newZone(); api.prog(0); }
+function setup(L) { const e = easeOf('gym'); reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15) * (1 - e * 0.75); zoneH = Math.max(13, 48 - L * 2.4) * (1 + e * 0.9); cur = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; newZone(); api.prog(0); }
 function newZone() { zoneY = rnd(MY0() + 4, MY1() - zoneH - 4); }
 function drawBar(ctx, P, cx, y, span) {
 const L = api.level, plates = Math.min(4, 1 + Math.floor((L - 1) / 3)), half = Math.max(30, span / 2 + 16);
@@ -18843,7 +19134,7 @@ key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowDown')) g.do
 st: () => ({ phase, hx, w, top: Object.assign({}, top), placed, need, cam, chips: chips.length, streak, n: tower.length, v, perf }),
 dropAt(x) { if (phase !== 'aim') return false; swing = 0; swingV = 0; hx = clamp(x, Math.max(18, w / 2 + 4), Math.min(RW - 18, RW - w / 2 - 4)); g.down(); return true; },
 };
-function setup(L) { w = SBW; placed = 0; need = Math.min(12, 6 + Math.floor(L / 2)); v = Math.min(150, 45 + 8 * L); perf = Math.max(1, 3 - Math.floor(L / 4)); phase = 'aim'; dir = 1; hx = w / 2 + 4; pt = 0; fall = null; mood = null; moodT = 0; api.prog(0); }
+function setup(L) { const e = easeOf('stack'); w = SBW; placed = 0; need = Math.min(12, 6 + Math.floor(L / 2)); v = Math.min(150, 45 + 8 * L) * (1 - e * 0.75); perf = Math.max(1, 3 - Math.floor(L / 4)) + (e >= 0.04 ? 1 : 0); phase = 'aim'; dir = 1; hx = w / 2 + 4; pt = 0; fall = null; mood = null; moodT = 0; api.prog(0); }
 function land() {
 const x = fall.x, l = Math.max(x, top.x), r = Math.min(x + w, top.x + top.w), y = top.y - SCH;
 if (Math.abs(x - top.x) <= perf) {
@@ -18978,7 +19269,7 @@ for (const e of en) { if (!e.alive) { e.flat -= dt; continue; } if (e.x - cam > 
 const blocked = lv.obs.some((o) => (o.type === 'pit' && nx > o.x - 4 && nx < o.x + o.w + 4) || (o.type === 'pipe' && nx + 6 > o.x && nx - 6 < o.x + o.w)); if (blocked) e.vx = -e.vx; else e.x = nx;
 if (Math.abs(e.x - m.x) < (SU.MW + SU.EW) / 2 - 1 && m.h < SU.EH && m.h + SU.MH > 0) {
 if (m.vy > 0 && ph0 >= SU.EH - 7) stomp(e); else if (m.inv <= 0) { hurt('shroom'); m.kb = 0.3; m.vy = -140; m.ground = false; } } }
-for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 28 * dt; b.ph += dt; b.y = SU.BEE_Y + Math.sin(b.ph * 4.5) * 3.5;
+for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 28 * (1 - easeOf('super') * 0.7) * dt; b.ph += dt; b.y = SU.BEE_Y + Math.sin(b.ph * 4.5) * 3.5;
 if (b.alive && Math.abs(b.x - m.x) < (SU.MW + 9) / 2 && m.h + SU.MH > b.y - 4 && m.h < b.y + 4) { if (m.vy > 0 && ph0 >= b.y + 1) { b.alive = 0; stomp(b); } else if (m.inv <= 0) { hurt('bee'); b.alive = 0; for (let k = 0; k < 5; k++) fx.spawn('crumb', b.x - cam, GY - b.y, { c: '#ffd23a', sz: 2, vx: rnd(-40, 40) - v, vy: rnd(-40, 20), g: 200, life: 0.6 }); } } }
 bees = bees.filter((b) => b.alive && b.x > cam - 20);
 cam = Math.max(cam, m.x - 52); api.prog(Math.min(1, m.x / lv.flag));
@@ -19036,8 +19327,9 @@ for (const e of en) if (e.alive && e.x + SU.EW / 2 > back) c.push({ type: 'enemy
 for (const b of bees) if (b.x + 5 > back) c.push({ type: 'bee', dx: b.x - 5 - front, w: 10, h: b.y });
 c.sort((a, b) => a.dx - b.dx); return c[0] || null; }
 function setup(L) {
-lv = suGen(L, (api.seed() + L * 31) >>> 0); v = lv.v; en = []; bees = []; hop = []; used = 0; chain = 0; heldBtn = false; buf = 0; coy = 0; step = 0; mood = null; moodT = 0;
-for (const o of lv.obs) { if (o.type === 'enemy') en.push({ x: o.x + SU.EW / 2, vx: -18, alive: 1, flat: 0, step: 0 }); if (o.type === 'bee') bees.push({ x: o.x + 5, y: SU.BEE_Y, ph: o.x, alive: 1 }); }
+const e = easeOf('super');
+lv = suGen(L, (api.seed() + L * 31) >>> 0); v = lv.v * (1 - e * 0.65); en = []; bees = []; hop = []; used = 0; chain = 0; heldBtn = false; buf = 0; coy = 0; step = 0; mood = null; moodT = 0;
+for (const o of lv.obs) { if (o.type === 'enemy') en.push({ x: o.x + SU.EW / 2, vx: -18 * (1 - e * 0.7), alive: 1, flat: 0, step: 0 }); if (o.type === 'bee') bees.push({ x: o.x + 5, y: SU.BEE_Y, ph: o.x, alive: 1 }); }
 lv.obs = lv.obs.filter((o) => o.type === 'pipe' || o.type === 'pit'); for (const b of lv.blocks) { b.used = false; b.bump = 0; }
 m = { x: 30, h: 0, vy: 0, ground: true, kb: 0, inv: 0, step: 0 }; sp = mkSpring(); cam = 0; phase = 'run'; pt = 0; api.prog(0);
 if (L === api.st0) tip('Тапай — прыжок, держи — выше!');
@@ -19257,7 +19549,8 @@ else if (kind === 'time') time = a;
 },
 };
 function setup(L) {
-tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = tr.time;
+const e = easeOf('race');
+tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = Math.round(tr.time * (1 + e * 0.95) * 10) / 10;
 cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0, passed: 0 }));
 bananas = tr.bananas.map((b) => Object.assign({ taken: 0 }, b)); peels = tr.peels.map((p) => Object.assign({ hit: 0 }, p));
 z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
@@ -19315,656 +19608,6 @@ ctx.restore();
 function raPal() { return once('raPal', () => { const hz = '#cfe4ee', mixc = (a, b, t) => { const rgb = (c) => [1, 3, 5].map((o) => parseInt(c.slice(o, o + 2), 16)), A = rgb(a), B = rgb(b); const h2 = (v) => Math.round(v).toString(16).padStart(2, '0'); return '#' + h2(A[0] + (B[0] - A[0]) * t) + h2(A[1] + (B[1] - A[1]) * t) + h2(A[2] + (B[2] - A[2]) * t); };
 const P0 = [{ g: '#5fb83e', r: '#e8453c', a: '#6c6c76', l: '#f4f4f4' }, { g: '#56ab36', r: '#f4f4f4', a: '#666670', l: '#f4f4f4' }];
 const out = []; for (let b = 0; b < 6; b++) out.push(P0.map((c) => ({ g: mixc(c.g, hz, b * 0.1), r: mixc(c.r, hz, b * 0.1), a: mixc(c.a, hz, b * 0.1), l: mixc(c.l, hz, b * 0.1) }))); return out; }); }
-return g;
-}
-const MG_TIERS = [
-{ r: 7, pts: 2, c1: '#e84855', c2: '#ffd0d8', leaf: '#4fb04a', name: 'Ягодка' },
-{ r: 9, pts: 4, c1: '#c82842', c2: '#ff8ca0', leaf: '#4fb04a', name: 'Вишня' },
-{ r: 11, pts: 7, c1: '#6ea832', c2: '#c8ec78', leaf: '#8a5a2a', name: 'Киви' },
-{ r: 14, pts: 11, c1: '#ff8a28', c2: '#ffe078', leaf: '#4fb04a', name: 'Мандарин' },
-{ r: 17, pts: 16, c1: '#f2c830', c2: '#fff6b0', leaf: '#7a5230', name: 'Банан' },
-{ r: 20, pts: 22, c1: '#e63e38', c2: '#ffa090', leaf: '#4fb04a', name: 'Яблоко' },
-{ r: 23, pts: 30, c1: '#7a5236', c2: '#c4966a', leaf: '#3a2414', name: 'Кокос' },
-{ r: 27, pts: 40, c1: '#e8a228', c2: '#ffe47a', leaf: '#3ca03a', name: 'Ананас' },
-{ r: 31, pts: 55, c1: '#38963c', c2: '#ff5268', leaf: '#205824', name: 'Арбуз' },
-{ r: 35, pts: 80, c1: '#ffd23a', c2: '#ffffff', leaf: '#ff8a3a', name: 'Супер-Банан' },
-];
-function mgFruitSpr(tier) {
-return once('mgFr_' + tier, () => {
-const T = MG_TIERS[tier], r = T.r, sz = r * 2 + 4, cx = sz / 2, cy = sz / 2;
-return SPX(sz, sz, (a) => {
-a.ell(cx, cy + 0.5, r, r, IT, a.mat('fr' + tier, T.c1, 2));
-if (tier === 8) a.ell(cx, cy + 0.5, r - 3, r - 3, IT, a.mat('fr8in', '#ef4d6a'));
-if (tier === 9) a.ell(cx, cy + 0.5, r - 4, r - 4, IT, a.mat('fr9in', '#fff0a0'));
-}, (d) => {
-d.px(Math.round(cx - r * 0.4), Math.round(cy - r * 0.4), '#ffffff');
-d.px(Math.round(cx - r * 0.4) + 1, Math.round(cy - r * 0.4), '#ffffff');
-d.px(Math.round(cx - r * 0.4), Math.round(cy - r * 0.4) + 1, T.c2);
-if (tier === 1 || tier === 3 || tier === 5 || tier === 7) {
-d.hline(Math.round(cx - 2), Math.round(cx + 2), Math.round(cy - r), T.leaf);
-d.px(Math.round(cx), Math.round(cy - r - 1), T.leaf);
-}
-if (tier === 2) { d.px(Math.round(cx), Math.round(cy), '#f4f0b8'); for (let k = 0; k < 4; k++) d.px(Math.round(cx + (k % 2 ? 2 : -2)), Math.round(cy + (k < 2 ? 2 : -2)), '#241812'); }
-if (tier === 6) { d.px(Math.round(cx - 3), Math.round(cy - 2), '#2a1a10'); d.px(Math.round(cx + 3), Math.round(cy - 2), '#2a1a10'); d.px(Math.round(cx), Math.round(cy + 2), '#2a1a10'); }
-if (tier === 7) { for (let y = Math.round(cy - r + 5); y < Math.round(cy + r - 4); y += 5) d.hline(Math.round(cx - r + 5), Math.round(cx + r - 5), y, '#b87218'); }
-if (tier === 8) { for (let y = Math.round(cy - r + 4); y < Math.round(cy + r - 4); y += 6) d.px(Math.round(cx - 4 + (y % 7)), y, '#261418'); }
-if (tier === 9) { d.px(Math.round(cx - 4), Math.round(cy - 3), '#161218'); d.px(Math.round(cx + 4), Math.round(cy - 3), '#161218'); d.hline(Math.round(cx - 3), Math.round(cx + 3), Math.round(cy + 3), '#a85218'); }
-});
-});
-}
-function bgMerge(ch, boxTop, boxBot) {
-return once('bgMerge_' + ch + '_' + boxTop + '_' + boxBot, () => tile(RW, ch, (P) => {
-ROOMS.vgrad(P, 0, 0, RW, ch, ['#2b4c38', '#396446', '#284834', '#1a2e22']);
-P.ell(10, 42, 18, 8, '#1e3a28'); P.ell(170, 46, 18, 8, '#1e3a28');
-P.r(12, boxTop, 4, boxBot - boxTop + 4, '#6a3e1c'); P.vl(15, boxTop, boxBot - boxTop + 4, '#9c6230');
-P.r(164, boxTop, 4, boxBot - boxTop + 4, '#6a3e1c'); P.vl(164, boxTop, boxBot - boxTop + 4, '#9c6230');
-P.r(12, boxBot, 156, 6, '#5a3216'); P.hl(12, boxBot, 156, '#9c6230');
-P.r(16, boxTop, 148, boxBot - boxTop, '#1c1816');
-for (let y = boxTop + 16; y < boxBot; y += 22) P.hl(16, y, 148, '#231e1b');
-P.p(14, boxBot + 2, '#ffd23a'); P.p(166, boxBot + 2, '#ffd23a');
-}));
-}
-function Merge() {
-const BOXL = 16, BOXR = 164;
-let fruits, curTier, nextTier, aimX, dropCd, score, need, dangerT, combo, comboT, step, finger = false, keys = {}, mkSp = mkSpring();
-const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-const boxTop = () => (ch0() > RH ? 116 : 92);
-const boxBot = () => (ch0() > RH ? ch0() - 26 : 302);
-const dangerY = () => boxTop() + 14;
-const g = {
-snapY: 162,
-init(L) { setup(L); },
-onLevel(L) { need = score + 110 + (L - 1) * 75; api.prog(0); },
-demo() {
-const bb = boxBot();
-fruits = [
-{ x: 48, y: bb - 20, vx: 0, vy: 0, tier: 5, pop: 0 },
-{ x: 94, y: bb - 23, vx: 0, vy: 0, tier: 6, pop: 0 },
-{ x: 136, y: bb - 17, vx: 0, vy: 0, tier: 4, pop: 0 },
-{ x: 68, y: bb - 48, vx: 0, vy: 0, tier: 3, pop: 0 },
-{ x: 118, y: bb - 46, vx: 0, vy: 0, tier: 2, pop: 0 },
-];
-curTier = 3; nextTier = 4; aimX = 90;
-},
-update(dt) {
-step += dt;
-gSpring(mkSp, 1, 1, 0, dt);
-if (api.over_) return;
-if (dropCd > 0) dropCd -= dt;
-if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
-const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
-if (dir) { const r = MG_TIERS[curTier].r; aimX = clamp(aimX + dir * 135 * dt, BOXL + r + 2, BOXR - r - 2); }
-const bt = boxTop(), bb = boxBot(), dy = dangerY();
-let rem = Math.min(dt, 0.05);
-while (rem > 0) {
-const h = Math.min(rem, 1 / 60);
-rem -= h;
-const sub = h / 4;
-for (let s = 0; s < 4; s++) {
-for (const f of fruits) {
-if (f.pop > 0) f.pop = Math.max(0, f.pop - sub * 5);
-f.vy += 460 * sub;
-f.x += f.vx * sub; f.y += f.vy * sub;
-f.vx *= 0.996;
-const r = MG_TIERS[f.tier].r;
-if (f.x - r < BOXL) { f.x = BOXL + r; f.vx = Math.abs(f.vx) * 0.35; }
-if (f.x + r > BOXR) { f.x = BOXR - r; f.vx = -Math.abs(f.vx) * 0.35; }
-if (f.y + r > bb) { f.y = bb - r; f.vy = -f.vy * 0.18; f.vx *= 0.88; if (Math.abs(f.vy) < 12) f.vy = 0; }
-}
-for (let i = 0; i < fruits.length; i++) {
-const a = fruits[i]; if (a.dead) continue;
-const ra = MG_TIERS[a.tier].r;
-for (let j = i + 1; j < fruits.length; j++) {
-const b = fruits[j]; if (b.dead) continue;
-const rb = MG_TIERS[b.tier].r;
-const dx = b.x - a.x, dyy = b.y - a.y, minD = ra + rb;
-const d2 = dx * dx + dyy * dyy;
-if (d2 >= minD * minD) continue;
-if (a.tier === b.tier && a.tier < MG_TIERS.length - 1) {
-a.dead = 1; b.dead = 1;
-const nt = a.tier + 1, mx = clamp((a.x + b.x) * 0.5, BOXL + MG_TIERS[nt].r, BOXR - MG_TIERS[nt].r), my = Math.min(bb - MG_TIERS[nt].r, (a.y + b.y) * 0.5);
-fruits.push({ x: mx, y: my, vx: 0, vy: -35, tier: nt, pop: 1, age: 0 });
-combo++; comboT = 1.1;
-const pts = MG_TIERS[nt].pts * (combo >= 2 ? 2 : 1);
-score += pts;
-snd('pop');
-api.stars(mx, my, MG_TIERS[nt].c2, 6);
-api.ring(mx, my, 4, MG_TIERS[nt].r + 6, MG_TIERS[nt].c1, 0.28);
-if (combo >= 2) flt(mx, my - 12, 'x' + combo + '!');
-if (combo >= 3) { api.bonus(1, mx, my - 20); api.hitStop(0.035); }
-if (nt === MG_TIERS.length - 1) { api.bonus(3, mx, my - 16); api.shake(4); }
-api.prog(clamp((score - prevNeed(api.level)) / Math.max(1, need - prevNeed(api.level)), 0, 1));
-if (score >= need) api.levelUp();
-break;
-}
-const d = Math.max(0.01, Math.sqrt(d2));
-const ov = (minD - d) * 0.5, nx = dx / d, ny = dyy / d;
-a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
-const rvx = b.vx - a.vx, rvy = b.vy - a.vy, vn = rvx * nx + rvy * ny;
-if (vn < 0) {
-const imp = -vn * 0.55;
-a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
-}
-}
-}
-fruits = fruits.filter((f) => !f.dead);
-}
-}
-let overLine = false;
-for (const f of fruits) {
-f.age = (f.age || 0) + dt;
-if (f.age > 0.9 && f.y - MG_TIERS[f.tier].r < dy) { overLine = true; break; }
-}
-if (overLine) {
-dangerT += dt;
-if (dangerT >= 2.2) { api.hurt(); return; }
-} else {
-dangerT = Math.max(0, dangerT - dt * 2);
-}
-},
-render(ctx, P) {
-const ch = (ctx.canvas && ctx.canvas.height) || RH, bt = boxTop(), bb = boxBot(), dy = dangerY();
-ctx.drawImage(bgMerge(ch, bt, bb), 0, 0);
-mgDiffuse(ctx, 90, bt - 18, 60, 28, '#fff0b8', 0.16);
-P.r(132, bt - 46, 36, 28, '#241a16'); P.hl(132, bt - 46, 36, '#8a5a32'); P.hl(132, bt - 19, 36, '#4a2c16');
-const nSpr = mgFruitSpr(nextTier);
-ctx.drawImage(nSpr, Math.round(150 - nSpr.width / 2), Math.round(bt - 32 - nSpr.height / 2));
-const dCol = dangerT > 0.2 ? (Math.floor(step * 10) % 2 ? '#ff4a5a' : '#ffd23a') : 'rgba(255,92,108,0.45)';
-for (let x = BOXL + 4; x < BOXR - 4; x += 8) P.r(x, dy, 4, 1, dCol);
-if (dropCd <= 0 && !api.over_) {
-for (let y = bt - 6; y < bb - 8; y += 8) P.r(Math.round(aimX), y, 1, 3, 'rgba(255,244,180,0.42)');
-const cSpr = mgFruitSpr(curTier);
-ctx.drawImage(cSpr, Math.round(aimX - cSpr.width / 2), Math.round(bt - 14 - cSpr.height / 2));
-}
-const p = mp(0.42, { pose: dropCd > 0.2 ? 'up' : 'idle', eyes: { mode: 'open', look: [0, 1] }, tailMood: 'happy' }, 1);
-drawM(ctx, p, Math.round(aimX), bt - 26, mkSp);
-for (const f of fruits) {
-const sp = mgFruitSpr(f.tier);
-if (f.pop > 0.05) {
-const sc = 1 + f.pop * 0.22;
-ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = false;
-ctx.drawImage(sp, Math.round(-sp.width / 2), Math.round(-sp.height / 2));
-ctx.restore();
-} else {
-ctx.drawImage(sp, Math.round(f.x - sp.width / 2), Math.round(f.y - sp.height / 2));
-}
-}
-},
-down(x) { tip(null); finger = true; const r = MG_TIERS[curTier].r; aimX = clamp(x, BOXL + r + 2, BOXR - r - 2); },
-move(x) { if (finger) { const r = MG_TIERS[curTier].r; aimX = clamp(x, BOXL + r + 2, BOXR - r - 2); } },
-up() { if (finger) { finger = false; dropFruit(); } },
-key(k, d) {
-if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d;
-if (k === 'ArrowRight' || k === 'KeyD') keys.R = d;
-if (d && (k === 'Space' || k === 'ArrowDown')) dropFruit();
-},
-st: () => ({ score, need, fruits: fruits.length, curTier, nextTier, combo }),
-};
-function prevNeed(L) { return L <= 1 ? 0 : 110 * (L - 1) + 75 * ((L - 2) * (L - 1)) / 2; }
-function dropFruit() {
-if (api.over_ || dropCd > 0) return;
-const r = MG_TIERS[curTier].r;
-fruits.push({ x: clamp(aimX, BOXL + r + 2, BOXR - r - 2), y: boxTop() - 10, vx: rnd(-4, 4), vy: 36, tier: curTier, pop: 0, age: 0 });
-curTier = nextTier;
-nextTier = Math.floor(Math.random() * 4);
-dropCd = 0.38;
-gSquish(mkSp, 0.9, 1.12);
-snd('jump');
-}
-function setup(L) {
-fruits = []; curTier = 0; nextTier = Math.floor(Math.random() * 4);
-aimX = 90; dropCd = 0; score = 0; need = 110; dangerT = 0; combo = 0; comboT = 0; step = 0; finger = false;
-api.prog(0);
-if (L === api.st0) tip('Веди пальцем и отпусти, чтобы бросить фрукт!');
-}
-return g;
-}
-function pbFlipSpr(side, pose) {
-return once('pbFl_' + side + '_' + pose, () => SPX(36, 22, (a) => {
-const m = a.mat('pbF', '#ffd23a', 2);
-const pts = pose === 'up'
-? (side === 'L' ? [[4, 15], [29, 3], [31, 6], [6, 19]] : [[32, 15], [7, 3], [5, 6], [30, 19]])
-: pose === 'mid'
-? (side === 'L' ? [[4, 10], [31, 10], [31, 13], [4, 14]] : [[32, 10], [5, 10], [5, 13], [32, 14]])
-: (side === 'L' ? [[4, 5], [30, 15], [28, 19], [3, 9]] : [[32, 5], [6, 15], [8, 19], [33, 9]]);
-a.poly(pts, IT, m);
-}, (d) => {
-const px = side === 'L' ? 5 : 30, py = pose === 'up' ? 16 : pose === 'mid' ? 11 : 7;
-d.px(px, py, '#e8403a'); d.px(px, py + 1, '#fff6c0');
-}));
-}
-function bgPinball(ch, topY, botY) {
-return once('bgPinball_' + ch + '_' + topY + '_' + botY, () => tile(RW, ch, (P) => {
-ROOMS.vgrad(P, 0, 0, RW, ch, ['#102e24', '#164232', '#12382a', '#0c241b']);
-P.r(4, topY, 4, botY - topY, '#8a5228'); P.vl(7, topY, botY - topY, '#d49a52');
-P.r(172, topY, 4, botY - topY, '#8a5228'); P.vl(172, topY, botY - topY, '#d49a52');
-P.r(156, topY + 28, 3, botY - topY - 28, '#c88c48'); P.vl(156, topY + 28, botY - topY - 28, '#ffd27a');
-P.r(8, topY, 164, 4, '#d49a52');
-for (let k = 0; k < 16; k++) {
-P.hl(8, topY + 4 + k, 16 - k, '#5a3216');
-P.hl(156 + k, topY + 4 + k, 16 - k, '#5a3216');
-}
-const fy = botY - 28;
-P.line(8, fy - 24, 42, fy - 4, '#ffd23a');
-P.line(156, fy - 24, 124, fy - 4, '#ffd23a');
-P.r(78, topY + 78, 12, 12, '#1d5640'); P.r(81, topY + 81, 6, 6, '#287456');
-}));
-}
-function Pinball() {
-let balls, bumpers, lanes, targets, lFlip, rFlip, plunge, score, need, mult, step, bumpersHit, cheerT, keys = {}, mkSp = mkSpring();
-const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-const topY = () => (ch0() > RH ? 54 : 34);
-const botY = () => (ch0() > RH ? ch0() - 24 : 308);
-const flipY = () => botY() - 28;
-const g = {
-snapY: 162,
-init(L) { setup(L); },
-onLevel(L) { need = score + 220 + (L - 1) * 140; api.prog(0); },
-demo() {
-const ty = topY();
-balls = [
-{ x: 68, y: ty + 66, vx: 58, vy: -82, lane: false },
-{ x: 108, y: ty + 96, vx: -62, vy: 44, lane: false },
-];
-bumpers[0].lit = 0.4; bumpers[1].lit = 0.2; lFlip.on = true;
-},
-update(dt) {
-step += dt;
-gSpring(mkSp, 1, 1, 0, dt);
-if (cheerT > 0) cheerT -= dt;
-if (api.over_) return;
-lFlip.pos = clamp(lFlip.pos + (lFlip.on ? 14 : -10) * dt, 0, 1);
-rFlip.pos = clamp(rFlip.pos + (rFlip.on ? 14 : -10) * dt, 0, 1);
-for (const bm of bumpers) if (bm.lit > 0) bm.lit = Math.max(0, bm.lit - dt);
-if (plunge.pull) plunge.pow = clamp(plunge.pow + dt * 1.4, 0.15, 1);
-const ty = topY(), by = botY(), fy = flipY();
-let rem = Math.min(dt, 0.05);
-while (rem > 0) {
-const h = Math.min(rem, 1 / 60);
-rem -= h;
-const sub = h / 3;
-for (let s = 0; s < 3; s++) {
-for (let bi = balls.length - 1; bi >= 0; bi--) {
-const b = balls[bi];
-if (b.stuck) { b.x = 164; b.y = by - 14 + plunge.pow * 8; continue; }
-b.vy += 290 * sub;
-b.x += b.vx * sub; b.y += b.vy * sub;
-const spd = Math.hypot(b.vx, b.vy);
-if (spd > 310) { b.vx = b.vx / spd * 310; b.vy = b.vy / spd * 310; }
-if (b.x - 4 < 8) { b.x = 12; b.vx = Math.abs(b.vx) * 0.85; }
-if (b.y - 4 < ty + 4) { b.y = ty + 8; b.vy = Math.abs(b.vy) * 0.82; }
-if (b.lane) {
-if (b.x + 4 > 172) { b.x = 168; b.vx = -Math.abs(b.vx) * 0.8; }
-if (b.x - 4 < 159 && b.y > ty + 28) { b.x = 163; b.vx = Math.abs(b.vx) * 0.8; }
-if (b.y < ty + 28 && b.x < 156) b.lane = false;
-} else {
-if (b.x + 4 > 156) { b.x = 152; b.vx = -Math.abs(b.vx) * 0.85; }
-}
-if (b.y < ty + 20 && b.x < 24 && b.x + b.y < ty + 28) { b.vx += 95; b.vy += 60; }
-if (b.y < ty + 20 && b.x > 156 && (180 - b.x) + (b.y - ty) < 28) { b.vx -= 140; b.vy += 45; }
-if (!b.lane && b.y > fy - 24 && b.y < fy - 2) {
-if (b.x < 42) {
-const ry = fy - 24 + (b.x - 8) * (20 / 34);
-if (b.y + 4 > ry && b.vy > 0) { b.y = ry - 4; b.vy *= 0.35; b.vx += 70; }
-} else if (b.x > 124 && b.x < 156) {
-const ry = fy - 4 - (b.x - 124) * (20 / 32);
-if (b.y + 4 > ry && b.vy > 0) { b.y = ry - 4; b.vy *= 0.35; b.vx -= 70; }
-}
-}
-hitFlipper(b, 44, fy, 70, fy + (1 - lFlip.pos * 2) * 8, lFlip.on, 1);
-hitFlipper(b, 124, fy, 98, fy + (1 - rFlip.pos * 2) * 8, rFlip.on, -1);
-for (const bm of bumpers) {
-const dx = b.x - bm.x, dy = b.y - bm.y, md = bm.r + 4;
-const d2 = dx * dx + dy * dy;
-if (d2 < md * md) {
-const d = Math.max(0.1, Math.sqrt(d2)), nx = dx / d, ny = dy / d;
-b.x = bm.x + nx * (md + 1); b.y = bm.y + ny * (md + 1);
-b.vx = nx * 215; b.vy = ny * 215;
-bm.lit = 0.25; bumpersHit++;
-addScore(15 * mult, bm.x, bm.y);
-snd('pop'); api.ring(bm.x, bm.y, 4, 18, '#ffd23a', 0.24);
-cheerT = 0.5;
-}
-}
-for (const ln of lanes) {
-if (!ln.on && Math.hypot(b.x - ln.x, b.y - (ty + 18)) < 8) {
-ln.on = true; addScore(20, ln.x, ty + 18); snd('click');
-if (lanes.every((x) => x.on)) {
-lanes.forEach((x) => { x.on = false; });
-mult = Math.min(4, mult + 1);
-api.bonus(1, 82, ty + 20); flt(82, ty + 28, mult + 'x!');
-}
-}
-}
-for (const tg of targets) {
-if (!tg.down && Math.abs(b.x - tg.x) < 8 && Math.abs(b.y - tg.y) < 8) {
-tg.down = true; b.vx = -b.vx; addScore(30 * mult, tg.x, tg.y); snd('hit');
-api.stars(tg.x, tg.y, '#7fff9a', 5);
-if (targets.every((x) => x.down)) {
-targets.forEach((x) => { x.down = false; });
-api.bonus(2, 82, ty + 70); flt(82, ty + 70, 'МУЛЬТИБОЛ!');
-if (balls.length < 3) balls.push({ x: 82, y: ty + 32, vx: rnd(-90, 90), vy: 40, lane: false });
-}
-}
-}
-if (b.y > by + 8) balls.splice(bi, 1);
-}
-if (balls.length === 0 && !api.over_) {
-if (api.hurt()) return;
-spawnBall();
-}
-}
-}
-},
-render(ctx, P) {
-const ch = (ctx.canvas && ctx.canvas.height) || RH, ty = topY(), by = botY(), fy = flipY();
-ctx.drawImage(bgPinball(ch, ty, by), 0, 0);
-for (const ln of lanes) {
-if (ln.on) mgDiffuse(ctx, ln.x, ty + 18, 9, 9, '#ffd23a', 0.45);
-P.r(ln.x - 3, ty + 15, 6, 6, ln.on ? '#ffd23a' : '#265c44');
-}
-for (const tg of targets) {
-P.r(tg.x - 2, tg.y - 5, 4, 10, tg.down ? '#244836' : '#ff5c6c');
-if (!tg.down) P.p(tg.x - 1, tg.y - 3, '#ffffff');
-}
-for (const bm of bumpers) {
-const lit = bm.lit > 0;
-if (lit) mgDiffuse(ctx, bm.x, bm.y, 18, 18, '#ffe066', 0.55);
-P.circ(bm.x, bm.y, bm.r, lit ? '#ffffff' : '#e8403a');
-P.circ(bm.x, bm.y, bm.r - 3, lit ? '#ffd23a' : '#ff8a3a');
-P.p(bm.x - 2, bm.y - 2, '#ffffff');
-}
-const py0 = by - 10 + Math.round(plunge.pow * 8);
-P.r(161, py0, 8, by - py0, '#a8b0bc');
-P.r(160, py0, 10, 3, '#ffd23a');
-const lPose = lFlip.pos > 0.65 ? 'up' : lFlip.pos > 0.2 ? 'mid' : 'down';
-const rPose = rFlip.pos > 0.65 ? 'up' : rFlip.pos > 0.2 ? 'mid' : 'down';
-ctx.drawImage(pbFlipSpr('L', lPose), 39, fy - 7);
-ctx.drawImage(pbFlipSpr('R', rPose), 93, fy - 7);
-const p = mp(0.30, { pose: cheerT > 0 ? 'up' : 'idle', eyes: { mode: cheerT > 0 ? 'happy' : 'open', look: [1, 1] } }, 1);
-drawM(ctx, p, 22, ty + 40, mkSp);
-for (const b of balls) {
-const bx = Math.round(b.x), by0 = Math.round(b.y);
-drawGlow(ctx, bx, by0, 7, '#fff2b0', 0.24);
-P.circ(bx, by0, 4, '#d8e0ec'); P.p(bx - 1, by0 - 1, '#ffffff');
-}
-P.r(10, by + 2, 54, 16, lFlip.on ? '#ffd23a' : '#1e4e3a'); P.r(11, by + 3, 52, 2, '#7fff9a');
-P.r(100, by + 2, 54, 16, rFlip.on ? '#ffd23a' : '#1e4e3a'); P.r(101, by + 3, 52, 2, '#7fff9a');
-},
-down(x, y) {
-tip(null);
-const stuck = balls.find((b) => b.stuck);
-if (stuck && x > 144) { plunge.pull = true; return; }
-if (stuck && y > botY() - 60) { launchPlunger(0.92); return; }
-if (x < 88) lFlip.on = true; else rFlip.on = true;
-},
-move(x) {
-if (plunge.pull) return;
-lFlip.on = x < 88; rFlip.on = x >= 88;
-},
-up() {
-if (plunge.pull) { launchPlunger(plunge.pow); plunge.pull = false; plunge.pow = 0.2; }
-lFlip.on = false; rFlip.on = false;
-},
-key(k, d) {
-if (k === 'ArrowLeft' || k === 'KeyA' || k === 'KeyZ') lFlip.on = d;
-if (k === 'ArrowRight' || k === 'KeyD' || k === 'Slash') rFlip.on = d;
-if (k === 'Space' || k === 'ArrowDown') {
-if (d && balls.some((b) => b.stuck)) plunge.pull = true;
-else if (!d && plunge.pull) { launchPlunger(plunge.pow); plunge.pull = false; plunge.pow = 0.2; }
-}
-},
-st: () => ({ score, need, balls: balls.length, lFlip: lFlip.on, rFlip: rFlip.on, bumpersHit, targetsLeft: targets.filter((t) => !t.down).length, multiball: balls.length > 1 }),
-};
-function hitFlipper(b, x1, y1, x2, y2, active, side) {
-const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
-const t = clamp(((b.x - x1) * dx + (b.y - y1) * dy) / len2, 0, 1);
-const cx = x1 + dx * t, cy = y1 + dy * t;
-const d = Math.hypot(b.x - cx, b.y - cy);
-if (d < 6) {
-const nx = (b.x - cx) / Math.max(0.1, d), ny = (b.y - cy) / Math.max(0.1, d);
-b.x = cx + nx * 6.5; b.y = cy + ny * 6.5;
-if (active) {
-b.vy = -250 - t * 65;
-b.vx = side * (65 + t * 85);
-snd('jump');
-} else {
-b.vy = -Math.abs(b.vy) * 0.45 - 20;
-b.vx += side * 25;
-}
-}
-}
-function addScore(pts, x, y) {
-score += pts;
-api.prog(clamp((score - prevNeed(api.level)) / Math.max(1, need - prevNeed(api.level)), 0, 1));
-if (score >= need) api.levelUp();
-}
-function prevNeed(L) { return L <= 1 ? 0 : 220 * (L - 1) + 140 * ((L - 2) * (L - 1)) / 2; }
-function launchPlunger(pow) {
-for (const b of balls) if (b.stuck) { b.stuck = false; b.vy = -(280 + pow * 90); b.vx = -12; snd('whoosh'); }
-}
-function spawnBall() { balls.push({ x: 164, y: botY() - 14, vx: 0, vy: 0, lane: true, stuck: true }); }
-function setup(L) {
-const ty = topY();
-balls = []; score = 0; need = 220; mult = 1; step = 0; bumpersHit = 0; cheerT = 0;
-lFlip = { on: false, pos: 0 }; rFlip = { on: false, pos: 0 }; plunge = { pull: false, pow: 0.2 };
-bumpers = [
-{ x: 64, y: ty + 54, r: 9, lit: 0 },
-{ x: 102, y: ty + 54, r: 9, lit: 0 },
-{ x: 83, y: ty + 84, r: 10, lit: 0 },
-];
-lanes = [{ x: 56, on: false }, { x: 82, on: false }, { x: 108, on: false }];
-targets = [{ x: 14, y: ty + 78, down: false }, { x: 14, y: ty + 96, down: false }, { x: 150, y: ty + 78, down: false }, { x: 150, y: ty + 96, down: false }];
-spawnBall(); api.prog(0);
-if (L === api.st0) tip('Потяни пружину справа! Тапай левую/правую сторону для лапок.');
-}
-return g;
-}
-const TT_SHAPES = [
-{ c: '#59c1ff', m: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] },
-{ c: '#ffd23a', m: [[1,1],[1,1]] },
-{ c: '#b48cff', m: [[0,1,0],[1,1,1],[0,0,0]] },
-{ c: '#4fb04a', m: [[0,1,1],[1,1,0],[0,0,0]] },
-{ c: '#e8504a', m: [[1,1,0],[0,1,1],[0,0,0]] },
-{ c: '#3f86d8', m: [[1,0,0],[1,1,1],[0,0,0]] },
-{ c: '#ff8a3a', m: [[0,0,1],[1,1,1],[0,0,0]] },
-];
-function Tetris() {
-let board, bag, cur, nextId, dropT, lockT, lines, needLines, score, flashRows, flashT, step, cheerT, mkSp = mkSpring(), downPt = null, swiped = false;
-const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-const cell = () => (ch0() > RH ? 11 : 10);
-const ox = () => (ch0() > RH ? 12 : 14);
-const oy = () => (ch0() > RH ? 62 : 42);
-const dockY = () => oy() + 20 * cell() + 10;
-const g = {
-snapY: 148,
-init(L) { setup(L); },
-onLevel(L) { lines = 0; needLines = 6 + Math.min(6, L); api.prog(0); },
-demo() {
-for (let x = 0; x < 10; x++) if (x !== 4) board[19][x] = TT_SHAPES[x % 6].c;
-for (let x = 0; x < 7; x++) board[18][x] = TT_SHAPES[(x + 2) % 6].c;
-cur = { id: 2, m: TT_SHAPES[2].m.map((r) => r.slice()), c: TT_SHAPES[2].c, x: 3, y: 7 };
-},
-update(dt) {
-step += dt;
-gSpring(mkSp, 1, 1, 0, dt);
-if (cheerT > 0) cheerT -= dt;
-if (api.over_) return;
-if (flashT > 0) {
-flashT -= dt;
-if (flashT <= 0) {
-for (const r of flashRows) { board.splice(r, 1); board.unshift(new Array(10).fill(0)); }
-flashRows = [];
-spawnNext();
-}
-return;
-}
-const iv = Math.max(0.12, 0.72 - (api.level - 1) * 0.055);
-dropT += dt;
-if (dropT >= iv) {
-dropT = 0;
-if (!collides(cur.m, cur.x, cur.y + 1)) { cur.y++; lockT = 0; }
-}
-if (collides(cur.m, cur.x, cur.y + 1)) {
-lockT += dt;
-if (lockT >= 0.35) lockPiece();
-} else {
-lockT = 0;
-}
-},
-render(ctx, P) {
-const ch = (ctx.canvas && ctx.canvas.height) || RH, c = cell(), x0 = ox(), y0 = oy();
-P.r(0, 0, RW, ch, '#121622');
-mgDiffuse(ctx, x0 + 5 * c, y0 + 10 * c, 70, 110, '#3a68c8', 0.14);
-P.r(x0 - 3, y0 - 3, 10 * c + 6, 20 * c + 6, '#2a3246');
-P.hl(x0 - 3, y0 - 3, 10 * c + 6, '#586888');
-P.r(x0, y0, 10 * c, 20 * c, '#0c101a');
-for (let r = 0; r < 20; r++) P.hl(x0, y0 + r * c, 10 * c, '#131926');
-for (let r = 0; r < 20; r++) {
-const isFl = flashRows.includes(r);
-for (let col = 0; col < 10; col++) {
-const v = board[r][col];
-if (v) drawTile(P, x0 + col * c, y0 + r * c, c, isFl ? '#ffffff' : v);
-}
-}
-if (cur && flashT <= 0) {
-let gy = cur.y;
-while (!collides(cur.m, cur.x, gy + 1)) gy++;
-ctx.globalAlpha = 0.25;
-for (let r = 0; r < cur.m.length; r++) for (let col = 0; col < cur.m[r].length; col++) {
-if (cur.m[r][col] && gy + r >= 0) P.r(x0 + (cur.x + col) * c + 1, y0 + (gy + r) * c + 1, c - 2, c - 2, cur.c);
-}
-ctx.globalAlpha = 1;
-for (let r = 0; r < cur.m.length; r++) for (let col = 0; col < cur.m[r].length; col++) {
-if (cur.m[r][col] && cur.y + r >= 0) drawTile(P, x0 + (cur.x + col) * c, y0 + (cur.y + r) * c, c, cur.c);
-}
-}
-const sx = x0 + 10 * c + 6;
-P.r(sx, y0, 44, 42, '#1c2232'); P.hl(sx, y0, 44, '#445270');
-const nm = TT_SHAPES[nextId];
-const nc = 7, nx0 = sx + Math.round((44 - nm.m[0].length * nc) / 2), ny0 = y0 + 10;
-for (let r = 0; r < nm.m.length; r++) for (let col = 0; col < nm.m[r].length; col++) {
-if (nm.m[r][col]) drawTile(P, nx0 + col * nc, ny0 + r * nc, nc, nm.c);
-}
-const p = mp(0.32, { pose: cheerT > 0 ? 'up' : 'idle', eyes: { mode: cheerT > 0 ? 'happy' : 'open', look: [-1, 0] } }, 1);
-drawM(ctx, p, sx + 22, y0 + 112, mkSp);
-const dy = dockY();
-const keyBtn = (bx, by, bw, bh, sym, col) => {
-P.r(bx, by, bw, bh, col || '#2a3244'); P.hl(bx, by, bw, '#586888'); P.hl(bx, by + bh - 1, bw, '#141822');
-const cx = bx + Math.floor(bw / 2), cy = by + Math.floor(bh / 2);
-if (sym === 'L') { P.r(cx - 4, cy - 1, 8, 2, '#ffd23a'); P.r(cx - 2, cy - 3, 2, 6, '#ffd23a'); }
-if (sym === 'R') { P.r(cx - 4, cy - 1, 8, 2, '#ffd23a'); P.r(cx + 1, cy - 3, 2, 6, '#ffd23a'); }
-if (sym === 'D') { P.r(cx - 1, cy - 4, 2, 8, '#59c1ff'); P.r(cx - 3, cy + 1, 6, 2, '#59c1ff'); }
-if (sym === 'ROT') { P.r(cx - 3, cy - 3, 6, 2, '#7fff9a'); P.r(cx + 2, cy - 3, 2, 6, '#7fff9a'); P.r(cx - 3, cy + 2, 6, 2, '#7fff9a'); }
-if (sym === 'DROP') { P.r(cx - 10, cy - 1, 20, 2, '#ffffff'); P.r(cx - 3, cy + 2, 6, 2, '#ffd23a'); }
-};
-keyBtn(12, dy, 36, 24, 'L');
-keyBtn(52, dy, 36, 24, 'D');
-keyBtn(92, dy, 36, 24, 'R');
-keyBtn(132, dy, 36, 24, 'ROT', '#24483c');
-keyBtn(12, dy + 28, 156, 22, 'DROP', '#3c2c52');
-},
-down(x, y) {
-tip(null);
-const dy = dockY();
-if (y >= dy - 4) {
-if (y < dy + 26) {
-if (x < 50) moveX(-1);
-else if (x < 90) softDrop();
-else if (x < 130) moveX(1);
-else rotateCur();
-} else {
-hardDrop();
-}
-return;
-}
-downPt = { x, y }; swiped = false;
-},
-move(x, y) {
-if (!downPt) return;
-const dx = x - downPt.x, dy = y - downPt.y;
-if (Math.abs(dx) >= 14) { moveX(dx > 0 ? 1 : -1); downPt.x = x; swiped = true; }
-else if (dy >= 18) { softDrop(); downPt.y = y; swiped = true; }
-},
-up() { if (downPt && !swiped) rotateCur(); downPt = null; },
-key(k, d) {
-if (!d) return;
-if (k === 'ArrowLeft' || k === 'KeyA') moveX(-1);
-else if (k === 'ArrowRight' || k === 'KeyD') moveX(1);
-else if (k === 'ArrowDown' || k === 'KeyS') softDrop();
-else if (k === 'ArrowUp' || k === 'KeyW') rotateCur();
-else if (k === 'Space') hardDrop();
-},
-st: () => ({ lines, needLines, score, cur: cur ? cur.id : -1, next: nextId, boardFilled: board.reduce((s, r) => s + r.filter(Boolean).length, 0) }),
-};
-function drawTile(P, x, y, c, col) {
-P.r(x, y, c - 1, c - 1, col);
-P.hl(x, y, c - 1, PX.shade(col, 1.28));
-P.hl(x, y + c - 2, c - 1, PX.shade(col, 0.7));
-P.p(x + 1, y + 1, '#ffffff');
-}
-function collides(m, px, py) {
-for (let r = 0; r < m.length; r++) for (let col = 0; col < m[r].length; col++) {
-if (!m[r][col]) continue;
-const nx = px + col, ny = py + r;
-if (nx < 0 || nx >= 10 || ny >= 20) return true;
-if (ny >= 0 && board[ny][nx]) return true;
-}
-return false;
-}
-function moveX(dx) { if (cur && flashT <= 0 && !collides(cur.m, cur.x + dx, cur.y)) { cur.x += dx; snd('click'); } }
-function softDrop() { if (cur && flashT <= 0 && !collides(cur.m, cur.x, cur.y + 1)) { cur.y++; dropT = 0; score++; } }
-function hardDrop() {
-if (!cur || flashT > 0) return;
-while (!collides(cur.m, cur.x, cur.y + 1)) { cur.y++; score += 2; }
-snd('thunk'); api.shake(2);
-lockPiece();
-}
-function rotateCur() {
-if (!cur || flashT > 0) return;
-const n = cur.m.length, rot = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (__, c) => cur.m[n - 1 - c][r]));
-for (const k of [0, -1, 1, -2, 2]) {
-if (!collides(rot, cur.x + k, cur.y)) { cur.m = rot; cur.x += k; snd('pop'); return; }
-}
-}
-function lockPiece() {
-for (let r = 0; r < cur.m.length; r++) for (let col = 0; col < cur.m[r].length; col++) {
-if (cur.m[r][col] && cur.y + r >= 0 && cur.y + r < 20) board[cur.y + r][cur.x + col] = cur.c;
-}
-flashRows = [];
-for (let r = 0; r < 20; r++) if (board[r].every(Boolean)) flashRows.push(r);
-if (flashRows.length) {
-const n = flashRows.length;
-lines += n; score += n * n * 25; cheerT = 1.0; flashT = 0.16;
-gSquish(mkSp, 1.15, 0.86);
-snd(n >= 4 ? 'star' : 'happy');
-api.shake(n >= 4 ? 5 : 3);
-for (const r of flashRows) api.stars(ox() + 5 * cell(), oy() + r * cell(), '#ffd23a', 6);
-if (n >= 4) { api.bonus(2, 90, 120); flt(90, 120, 'ТЕТРИС! +2'); }
-api.prog(clamp(lines / Math.max(1, needLines), 0, 1));
-if (lines >= needLines) api.levelUp();
-} else {
-spawnNext();
-}
-}
-function pullBag() {
-if (!bag.length) { bag = [0, 1, 2, 3, 4, 5, 6]; for (let i = 6; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
-return bag.pop();
-}
-function spawnNext() {
-const id = nextId; nextId = pullBag();
-const sh = TT_SHAPES[id];
-cur = { id, m: sh.m.map((r) => r.slice()), c: sh.c, x: Math.floor((10 - sh.m[0].length) / 2), y: 0 };
-dropT = 0; lockT = 0;
-if (collides(cur.m, cur.x, cur.y)) api.hurt();
-}
-function setup(L) {
-board = Array.from({ length: 20 }, () => new Array(10).fill(0));
-bag = []; nextId = pullBag(); lines = 0; needLines = 6 + Math.min(6, L); score = 0;
-flashRows = []; flashT = 0; step = 0; cheerT = 0;
-spawnNext(); api.prog(0);
-if (L === api.st0) tip('Кнопки внизу или свайпы — собирай ряды!');
-}
 return g;
 }
 function spShipSpr(bank) {
@@ -20087,9 +19730,10 @@ if (boss.x < 34 || boss.x > RW - 34) boss.vx = -boss.vx;
 if (boss.hitF > 0) boss.hitF -= dt;
 boss.shootT -= dt;
 if (boss.shootT <= 0) {
-boss.shootT = Math.max(0.6, 1.3 - api.level * 0.04);
+const e = easeOf('space');
+boss.shootT = Math.max(0.6, 1.3 - api.level * 0.04) * (1 + e * 0.75);
 const fan = boss.hp < boss.maxHp * 0.5 ? [-54, -22, 0, 22, 54] : [-38, 0, 38];
-for (const bvx of fan) eBullets.push({ x: boss.x, y: boss.y + 14, vx: bvx, vy: 118 });
+for (const bvx of fan) eBullets.push({ x: boss.x, y: boss.y + 14, vx: bvx, vy: 118 * (1 - e * 0.65) });
 }
 } else if (killed < needKills) {
 spawnT -= dt;
@@ -20140,7 +19784,7 @@ e.y += e.vy * dt;
 e.shootT -= dt;
 if (e.shootT <= 0 && e.y > yMin && e.y < py - 40) {
 e.shootT = rnd(1.3, 2.3);
-eBullets.push({ x: e.x, y: e.y + 7, vx: 0, vy: 96 + api.level * 4 });
+eBullets.push({ x: e.x, y: e.y + 7, vx: 0, vy: (96 + api.level * 4) * (1 - easeOf('space') * 0.65) });
 }
 if (Math.abs(e.x - px) < 12 && Math.abs(e.y - py) < 11) {
 exps.push({ x: e.x, y: e.y, t: 0, r: 10 });
@@ -20251,9 +19895,9 @@ api.shake(4);
 return api.hurt();
 }
 function spawnEnemy(L) {
-const r = Math.random();
+const r = Math.random(), ez = easeOf('space');
 const kind = (r < 0.28 && L >= 2) ? 'cruiser' : (r < 0.62 ? 'wasp' : 'ufo');
-enemies.push({ x: rnd(18, RW - 18), y: minY() - 10, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(18, 42), vy: 18 + L * 1.7, hp: kind === 'cruiser' ? 3 : kind === 'wasp' ? 2 : 1, kind, shootT: rnd(0.8, 2.0), ph: rnd(0, 5), hitF: 0 });
+enemies.push({ x: rnd(18, RW - 18), y: minY() - 10, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(18, 42) * (1 - ez * 0.5), vy: (18 + L * 1.7) * (1 - ez * 0.65), hp: kind === 'cruiser' ? 3 : kind === 'wasp' ? 2 : 1, kind, shootT: rnd(0.8, 2.0), ph: rnd(0, 5), hitF: 0 });
 }
 function setup(L) {
 const ch = ch0();
@@ -20273,8 +19917,8 @@ if (L === api.st0) tip('Веди пальцем — стрельба автом�
 }
 return g;
 }
-const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, merge: Merge, tetris: Tetris, super: Super, pinball: Pinball, race: Race, space: Space, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-return { intro, duelIntro, coinsFor, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, space: Space, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
+return { intro, duelIntro, coinsFor, easeOf, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();
 'use strict';
 const TUT = (() => {

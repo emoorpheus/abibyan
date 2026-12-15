@@ -225,7 +225,7 @@ function startServer() {
       });
       assert.strictEqual(res.pay, 1.35, 'Super must have pay: 1.35 (boosted +35% in v92 from 1)');
       assert.strictEqual(res.hearts, 2, 'Super must have 2 hearts (was 3)');
-      assert(res.speed >= 78, 'Super level 1 speed must be >= 78 px/s, got ' + res.speed);
+      assert(res.speed >= 72, 'Super level 1 speed (with TV+router ease) must be >= 72 px/s, got ' + res.speed);
       assert(res.len >= 1550, 'Super level 1 length must be longer (>= 1550 px), got ' + res.len);
       assert(res.clearTall, 'Tall pipes must remain clearable with held jump');
       assert(res.hasPairOrBeeL1, 'Level 1 must include harder hazards (bee or paired shrooms)');
