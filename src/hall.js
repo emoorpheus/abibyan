@@ -538,28 +538,31 @@ const HALL = (() => {
       const lean = Math.round((a || 0) * 14);
       R.sprAt(ctx, spr('rack'), RACK[0] + lean, RACK[1]);
     } else {
-      // Pre-rendered 3-stage pixel-art falling chrome rack sprites (stage 1: ~30 deg, stage 2: ~60 deg, stage 3: flat on floor; pure pixel sprites)
-      const stage = f < 0.4 ? 1 : f < 0.72 ? 2 : 3;
+      // Pre-rendered 5-stage pixel-art falling chrome rack sprites (stage 1..4 tilted right, stage 5 flat on floor; pure pixel sprites)
+      const stage = f < 0.28 ? 1 : f < 0.46 ? 2 : f < 0.64 ? 3 : f < 0.82 ? 4 : 5;
       const tiltSpr = fur('hall_rack_tilt_' + stage, () => {
         const W = 58, H = 56, cv = PX.canvas(W, H), c2 = cv.getContext('2d'), P2 = Painter(c2);
         const ch = '#c8ced6', cd = '#626872', ck = '#eef4fa', cap = '#2a2c32';
         const px = 4, py = H - 3;
-        if (stage === 1) {
-          for (let k = 0; k < 44; k++) {
-            const x = px + Math.round(k * 0.48), y = py - Math.round(k * 0.88);
-            P2.r(x, y, 2, 2, ck); P2.p(x + 1, y + 1, ch);
-            P2.r(x + 6, y + 2, 2, 2, ch); P2.p(x + 7, y + 3, cd);
-            if (k > 4 && k < 38 && k % 4 === 0) { P2.r(x + 1, y + 1, 6, 1, ch); P2.p(x + 3, y + 1, ck); }
-          }
-          P2.r(px + 20, py - 40, 8, 2, ck); P2.r(px - 2, py - 2, 10, 2, cap);
-        } else if (stage === 2) {
+        if (stage < 5) {
+          const ang = [0, 0.31, 0.61, 0.92, 1.25][stage];
+          const dx = Math.sin(ang), dy = Math.cos(ang);
+          const ox = Math.max(2, Math.round(6 * dy)), oy = Math.max(1, Math.round(5 * dx));
           for (let k = 0; k < 46; k++) {
-            const x = px + Math.round(k * 0.84), y = py - Math.round(k * 0.50);
-            P2.r(x, y - 1, 2, 2, ck); P2.p(x, y, ch);
-            P2.r(x + 2, y - 5, 2, 2, ch); P2.p(x + 3, y - 4, cd);
-            if (k > 4 && k < 40 && k % 5 === 0) { P2.r(x + 1, y - 5, 2, 5, '#b8c0ca'); P2.p(x + 1, y - 3, ck); }
+            const x = px + Math.round(k * dx), y = py - Math.round(k * dy);
+            P2.r(x, y - 1, 2, 2, ck); P2.p(x + 1, y, ch);
+            P2.r(x + ox, y - oy - 1, 2, 2, ch); P2.p(x + ox + 1, y - oy, cd);
+            if (k > 5 && k < 41 && k % 5 === 0) {
+              const steps = Math.max(ox, oy);
+              for (let s = 1; s < steps; s++) {
+                const bx = x + Math.round((ox * s) / steps), by = y - Math.round((oy * s) / steps);
+                P2.p(bx, by, s === 1 ? ck : '#b4bac2');
+              }
+            }
           }
-          P2.r(px + 38, py - 27, 4, 6, ck); P2.r(px - 2, py - 4, 4, 4, cap);
+          const tx = px + Math.round(46 * dx), ty = py - Math.round(46 * dy);
+          P2.r(Math.min(tx, tx + ox), Math.min(ty, ty - oy) - 1, Math.max(2, ox + 2), Math.max(2, oy + 2), ck);
+          P2.r(px - 2, py - 2, 6, 3, cap);
         } else {
           P2.r(4, py - 3, 49, 3, ch); P2.r(4, py - 4, 49, 1, ck); P2.r(4, py - 1, 49, 1, cd);
           P2.r(6, py - 7, 46, 2, '#b4bac2'); P2.r(6, py - 7, 46, 1, ck);

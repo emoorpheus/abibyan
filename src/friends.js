@@ -201,9 +201,33 @@ const FRIENDS = (() => {
   }
 
   // ---------- chat / specials ----------
+  function pickSeqBag(store, key, len) {
+    if (len <= 1) return 0;
+    const bags = store._bags || (store._bags = {});
+    const last = store._bagLast || (store._bagLast = {});
+    let bag = bags[key];
+    if (!Array.isArray(bag) || !bag.length) {
+      bag = [];
+      for (let i = 0; i < len; i++) bag.push(i);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag.length > 1 && bag[bag.length - 1] === last[key]) {
+        [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+      }
+      bags[key] = bag;
+    }
+    const idx = bag.pop();
+    last[key] = idx;
+    return idx;
+  }
+  const pickVal = (v) => Array.isArray(v) ? pick(v) : v;
   function extend(f) { if (f.mode === 'visit') f.until = Math.min(f.since + VISIT_MAX, Math.max(f.until, t + VISIT_EXT)); }
   function chat(id) {
-    const f = F[id], L = FD[id].chat; let i; do { i = Math.floor(Math.random() * L.length); } while (L.length > 1 && i === f.lastChat); f.lastChat = i;
+    const f = F[id], L = FD[id].chat, fr = S().friends || (S().friends = {});
+    const i = pickSeqBag(fr, 'chat_' + id, L.length);
+    f.lastChat = i;
     extend(f); GAME.friendChat(id); for (let k = 0; k < 3; k++) HOME.fx.spawn('heart', (f.x + HOME.mk.x) / 2 + rnd(-10, 10), f.headY + rnd(0, 12), { vy: -20, life: 1.1, wob: 5 });
     run(id, L[i]);
   }
@@ -330,7 +354,9 @@ const FRIENDS = (() => {
     const f = F[id], r = HOME.room; if (HOMES[id].room === r || visitorId()) return false;
     f.mode = 'visit'; f.since = t; f.until = t + VISIT_LEN; S().friends.visitAt = Date.now(); GAME.save();
     const d = enterRoom(f, r), lv = GAME.friendship(id).lv, g = lv >= 1 && GAME.giftToday(id) < (lv >= 3 ? 2 : 1) && Math.random() < 0.5; if (g) S().friends[id].gn++;
-    ALBUM.moment('friend:' + id, { title: FD[id].name + ' в гостях', delay: d + 1.6, room: r }); AUDIO.play(SND[id]); run(id, [['w', d + 0.2], ...FD[id].visit, ...(g ? [() => { gift(id); return 2.4; }] : [])]); return true;
+    const vList = FD[id].visits && FD[id].visits.length ? FD[id].visits : [FD[id].visit];
+    const vScene = vList[pickSeqBag(S().friends || (S().friends = {}), 'visit_' + id, vList.length)];
+    ALBUM.moment('friend:' + id, { title: FD[id].name + ' в гостях', delay: d + 1.6, room: r }); AUDIO.play(SND[id]); run(id, [['w', d + 0.2], ...vScene, ...(g ? [() => { gift(id); return 2.4; }] : [])]); return true;
   }
   function goAway(f) {
     if (f.mode !== 'leave') return; const home = HOMES[f.id].room, out = idx(home) < idx(f.room) ? -30 : 210, sp = 60;
@@ -453,7 +479,7 @@ const FRIENDS = (() => {
     if (ROOMS.phase() === 'night') {
       D = D.filter((dl) => !dl.some(([who, text]) => /солн/i.test(text)));
     }
-    const i = ((fs.fci || 0) + 0) % Math.max(1, D.length), dl = D[i] || []; fs.fci = i + 1;
+    const i = pickSeqBag(S().friends || (S().friends = {}), 'fc_' + g.id + '_' + g.host, D.length), dl = D[i] || []; fs.fci = i + 1;
     const L = [];
     dl.forEach(([who, text, pose], k) => { L.push(() => lookEach(g), fl(who, text, pose || 'idle')); if (k === 1) L.push(babble() ? () => { AUDIO.play('giggle'); HOME.face('happy', 'smile', 1); return 0.7; } : ['a', pick(DATA.LINES.fc_peek), 'happy']); });
     g.until = Math.max(g.until, t + 25);
@@ -461,7 +487,7 @@ const FRIENDS = (() => {
   }
   function joinChat(id) { // a tap on one of them while they talk: Абибян asks to join, the friend answers, everybody's happy
     const g = guest; if (!g || g.joined) return false; g.joined = true;
-    const lines = [babble() ? () => { AUDIO.play('giggle'); HOME.hop(60); return 0.8; } : ['a', pick(DATA.LINES.fc_join), 'happy'], () => lookEach(g), fl(id, FC.join[id] || 'Ура!', 'happy'),
+    const lines = [babble() ? () => { AUDIO.play('giggle'); HOME.hop(60); return 0.8; } : ['a', pick(DATA.LINES.fc_join), 'happy'], () => lookEach(g), fl(id, pickVal(FC.join[id]) || 'Ура!', 'happy'),
       () => { for (const q of [F[g.id], F[g.host]]) { hop(q, 80); HOME.fx.spawn('heart', q.x, q.headY - 2, { vy: -18, life: 1.1, wob: 4 }); } HOME.face('happy', 'smile', 1.4); return 0.8; }];
     GAME.stat('fun', 4); AUDIO.play('happy');
     if (scene && scene.id === 'fchat') scene.q.unshift(...lines); else run('fchat', lines, () => { if (guest === g && HOME.room === g.room) g.until = Math.min(g.until, t + 1.6); });
@@ -470,7 +496,7 @@ const FRIENDS = (() => {
   function guestLeave() {
     const g = guest; if (!g || g.ph !== 'there') return; const f = F[g.id]; g.ph = 'back'; if (scene && scene.id === 'fchat') cancelScene();
     if (HOME.room !== g.room) { comeHome(); return; }
-    const d = fsay(g.id, FC.bye[g.id] || 'Пока!'); f.pose = 'happy'; f.poseUntil = t + 1; lookEach(g);
+    const d = fsay(g.id, pickVal(FC.bye[g.id]) || 'Пока!'); f.pose = 'happy'; f.poseUntil = t + 1; lookEach(g);
     later(Math.min(1.4, d + 0.2), () => {
       if (guest !== g || f.room !== g.room) return;
       const out = idx(g.from) < idx(g.room) ? -30 : 210, sp = FLY[g.id] ? 70 : 60;
@@ -1603,7 +1629,17 @@ const FRIENDS = (() => {
       if (room === 'zal') { if (asleep) drawPillow(c, P, PIL.pepper, true); else { drawPillow(c, P, PIL.carrot, false); drawPillow(c, P, PIL.pepper, false); } }
       const list = IDS.map((id) => F[id]).filter((f) => f.room === room && !f.onFur && (heroFront || f.y <= mky)).sort((a, b) => a.y - b.y);
       const zk = F.zhuk, hk = HOOK.zhuk; if (zk && hk && room === hk.room && !hanging(zk)) { const sw = Math.round(Math.sin(t * 2.2) * 1.2); chainTo(P, hk.x, hk.y, hk.x + sw, hk.y + 7); } // Round 12 #2: unhooked — a short loose bit of chain swings on the hook
-      for (const f of list) { drawFriend(c, P, f); drawMood(P, f); }
+      let boxDrawn = false;
+      for (const f of list) {
+        if (room === 'balcony' && mky >= 274 && !boxDrawn && f.y >= 274) {
+          boxDrawn = true;
+          if (typeof BALCONY !== 'undefined' && BALCONY.boxFront) BALCONY.boxFront(c);
+        }
+        drawFriend(c, P, f); drawMood(P, f);
+      }
+      if (room === 'balcony' && mky >= 274 && !boxDrawn && typeof BALCONY !== 'undefined' && BALCONY.boxFront) {
+        BALCONY.boxFront(c);
+      }
     } else if (layer === 'fur') {
       const front = IDS.map((id) => F[id]).filter((f) => f.room === room && (f.onFur || (!heroFront && f.y > mky))).sort((a, b) => a.y - b.y);
       for (const f of front) {

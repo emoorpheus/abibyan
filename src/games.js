@@ -659,6 +659,11 @@ const MINI = (() => {
           drawSunRays(ctx, ch, gT, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0 ? 0.08 : zi === 3 ? 0.14 : 0.10);
         }
         for (const p of plats) drawPlat(ctx, P, p);
+        if (!quiet) for (let m0 = 0; m0 < 5; m0++) {
+          const px0 = (m0 * 37 + Math.round(gT * (10 + m0 * 2))) % RW;
+          const py0 = (m0 * 67 + Math.round(Math.sin(gT * 2 + m0) * 14)) % Math.max(80, ch);
+          P.p(px0, py0, m0 % 2 ? '#c8f0a8' : '#ffe888');
+        }
         for (const gd of golds) { const gy0 = Math.round(gd.y - camTop + Math.sin(gT * 4 + gd.x) * 2); mgDiffuse(ctx, gd.x, gy0, 14, 14, '#ffd84a', 0.48, { core: 0.4 }); ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8); }
         for (const b of birds) drawBird(P, b);
         const rising = m.vy < 0; const p = mp(0.6, { pose: rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread', ear: rising ? 1 : -1, hatLag: rising ? 1 : -1, tailMood: rising ? 'happy' : 'alert' });
@@ -789,6 +794,12 @@ const MINI = (() => {
         const fl = 0.94 + 0.06 * Math.sin(gT * 2.4);
         mgDiffuse(ctx, 136, 48, 46, 36, '#fff8d4', 0.22 * fl, { core: 0.35 });
         drawSunRays(ctx, ch, gT, '#fff6d4', 0.12);
+        P.p(136, 48, '#ffffff'); P.p(135, 47, '#fff4b8');
+        if (!quiet) for (let wi = 0; wi < 3; wi++) {
+          const wx = ((200 - ((scroll * 1.4 + wi * 65) % 210)) + 210) % 210 - 15;
+          const wy = 72 + wi * 56;
+          ctx.globalAlpha = 0.35; P.r(Math.round(wx), wy, 7, 1, '#ffffff'); ctx.globalAlpha = 1;
+        }
         mgDiffuse(ctx, m.x, m.y, 18, 16, '#fff4c8', 0.18);
         for (let bi = 0; bi < 3; bi++) {
           const bx = ((bi * 68 - scroll * 0.22 + gT * 8) % 210 + 210) % 210 - 15;
@@ -890,12 +901,19 @@ const MINI = (() => {
         ctx.drawImage(bgBongo(ch), 0, 0);
         for (let s0 = 0; s0 < 5; s0++) ROOMS.sparkle(P, 42 + s0 * 24, 52 + dy * 0.4 + (s0 % 2) * 26, gT, s0 * 0.65, '#ffe69a', 2.8);
         mgDiffuse(ctx, 90, 32 + Math.round(dy * 0.6), 76, 26, '#ffe49c', 0.22, { bounce: [90, my + 4, 82, 20, 0.14, '#ffd480'] });
+        // pixel-stepped stage spotlight bands (no vector polygon cones)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const sw = Math.sin(gT * 1.1) * 14;
-        ctx.globalAlpha = 0.14; ctx.fillStyle = '#fff0b8'; ctx.beginPath(); ctx.moveTo(74, 0); ctx.lineTo(106, 0); ctx.lineTo(150 + sw * 0.5, my); ctx.lineTo(30 + sw * 0.5, my); ctx.fill();
-        ctx.globalAlpha = 0.07; ctx.fillStyle = '#ffd0f0'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(42, 0); ctx.lineTo(84 - sw, my); ctx.lineTo(16 - sw, my); ctx.fill();
-        ctx.fillStyle = '#a8dcff'; ctx.beginPath(); ctx.moveTo(138, 0); ctx.lineTo(158, 0); ctx.lineTo(168 + sw, my); ctx.lineTo(96 + sw, my); ctx.fill();
+        for (let y = 4; y < my; y += 3) {
+          const u = y / Math.max(1, my);
+          ctx.globalAlpha = 0.13 * (1 - u * 0.35);
+          const w0 = Math.round(28 + u * 84), cx0 = Math.round(90 + sw * 0.45 * u);
+          P.r(cx0 - (w0 >> 1), y, w0, 2, '#fff0b8');
+          ctx.globalAlpha = 0.06 * (1 - u * 0.3);
+          P.r(Math.round(32 - sw * u + u * 10), y, Math.round(18 + u * 34), 2, '#ffd0f0');
+          P.r(Math.round(142 + sw * u - u * 36), y, Math.round(18 + u * 34), 2, '#a8dcff');
+        }
         for (let m0 = 0; m0 < 6; m0++) { const mx = 36 + ((m0 * 23 + gT * 8) % 108), my0 = 36 + ((m0 * 41 + Math.sin(gT + m0) * 18) % Math.max(60, my - 48)); ctx.globalAlpha = 0.25 + 0.15 * Math.sin(gT * 2 + m0); ctx.fillStyle = '#fff4c8'; ctx.fillRect(Math.round(mx), Math.round(my0), 1, 1); }
         ctx.restore();
         P.shadow(90, my, 34 * GK(1) * sp.sx, 6, 0.3);
@@ -979,7 +997,14 @@ const MINI = (() => {
         const y0 = 64 + Math.round(dy * 0.45), y1 = 236 + dy, my = 268 + dy;
         ctx.drawImage(bgGym(ch), 0, 0);
         mgDiffuse(ctx, 90, 44 + dy, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 62, 16, 0.12, '#cfe8ff'] });
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12; ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(48, 50 + dy); ctx.lineTo(136, 50 + dy); ctx.lineTo(160, my + 8); ctx.lineTo(30, my + 8); ctx.fill(); ctx.restore();
+        // pixel-stepped fluorescent gym light beam (zero vector polygon fill)
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.11;
+        for (let y = 50 + dy; y < my + 8; y += 3) {
+          const u = (y - (50 + dy)) / Math.max(1, my - 42 - dy);
+          const lx = Math.round(48 - u * 18), rx = Math.round(136 + u * 24);
+          P.r(lx, y, rx - lx, 2, '#e8f8ff');
+        }
+        ctx.restore();
         let pose = 'liftLow', shake = 0; const p = mp(1.0, { pose }); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
         if (phase === 'lift') {
           const k = pt;
@@ -1278,7 +1303,13 @@ const MINI = (() => {
         const ch = (ctx.canvas && ctx.canvas.height) || RH, dy0 = ch > RH ? Math.round((ch - RH) * 0.6) : 0, my = 268 + dy0;
         ctx.drawImage(bgGym(ch), 0, 0);
         mgDiffuse(ctx, 90, 44 + dy0, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 68, 16, 0.12, '#cfe8ff'] });
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12; ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.moveTo(48, 50 + dy0); ctx.lineTo(136, 50 + dy0); ctx.lineTo(160, my + 8); ctx.lineTo(30, my + 8); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.11;
+        for (let y = 50 + dy0; y < my + 8; y += 3) {
+          const u = (y - (50 + dy0)) / Math.max(1, my - 42 - dy0);
+          const lx = Math.round(48 - u * 18), rx = Math.round(136 + u * 24);
+          P.r(lx, y, rx - lx, 2, '#e8f8ff');
+        }
+        ctx.restore();
         const over = api.over_, d = api.duel || {};
         meter(P, A, dy0); meter(P, B, dy0);
         // Москит pumps a tiny dumbbell
@@ -1396,7 +1427,15 @@ const MINI = (() => {
         ctx.drawImage(bgKeys(dy, ch), 0, 0);
         mgDiffuse(ctx, 90, 128 + dy, 76, 58, '#fff2c4', 0.24, { core: 0.22, bounce: [90, 224 + dy, 68, 22, 0.14, '#ffe8b0'] });
         const over = api.over_, d = api.duel || {};
-        for (let i = 0; i < B.length; i++) drawTag(ctx, P, i);
+        for (let i = 0; i < B.length; i++) {
+          drawTag(ctx, P, i);
+          if (B[i].pop > 0) {
+            const c = cell(i);
+            ctx.globalAlpha = Math.min(0.65, B[i].pop);
+            P.r(c[0] + 1, c[1] + 1, c[2] - 2, 2, '#fff8c0');
+            ctx.globalAlpha = 1;
+          }
+        }
         if (curOn && turn === 'me' && phase === 'pick' && !over) { const c = cell(cur); ctx.globalAlpha = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(gT * 8)); P.r(c[0] - 2, c[1] - 2, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] + c[3] + 1, c[2] + 4, 1, '#ffe066'); P.r(c[0] - 2, c[1] - 2, 1, c[3] + 4, '#ffe066'); P.r(c[0] + c[2] + 1, c[1] - 2, 1, c[3] + 4, '#ffe066'); ctx.globalAlpha = 1; }
         // turn marker: a bouncing arrow over whoever plays now
         if (!over && (turn === 'me' || ai.y > matB)) { const me = turn === 'me', ax = me ? 46 : Math.round(ai.x), ay = me ? 214 + dy : Math.round(ai.y) - 30; /* on the board his walk shows the turn — no arrow over the tags */ const by = ay + Math.round(Math.sin(gT * 5) * 1.4); P.r(ax - 3, by, 7, 2, '#3b2433'); P.r(ax - 2, by + 2, 5, 2, '#3b2433'); P.r(ax - 1, by + 4, 3, 2, '#3b2433'); P.r(ax - 2, by, 5, 1, '#ffd23a'); P.r(ax - 1, by + 2, 3, 1, '#ffd23a'); P.p(ax, by + 4, '#ffd23a'); }
@@ -1597,7 +1636,15 @@ const MINI = (() => {
         for (let x = 0; x < RW; x += 8) { P.line(x, bY - 1, x + 4, bY + 1, '#e8a810'); P.line(x + 4, bY + 1, x + 8, bY - 1, '#e8a810'); }
         const tx = Math.round(hx); P.r(tx - 7, bY + 4, 14, 4, '#3b2433'); P.r(tx - 6, bY + 5, 12, 2, '#5a6270');
         const cLen = hY - bY - 10, swX = Math.round(tx + Math.sin(swing) * cLen), swY = Math.round(bY + 8 + Math.cos(swing) * cLen);
-        if (phase === 'aim') { P.line(tx, bY + 8, swX, swY, '#3b3742'); P.r(swX - 2, swY - 1, 5, 3, '#3b2433'); crate(ctx, P, swX - w / 2, swY + 2, w, swing * 0.7); }
+        if (phase === 'aim') {
+          P.line(tx, bY + 8, swX, swY, '#3b3742'); P.r(swX - 2, swY - 1, 5, 3, '#3b2433');
+          if (!quiet && Math.abs((hx - w / 2) - top.x) <= perf) {
+            ctx.globalAlpha = 0.35;
+            for (let gy0 = swY + SCH + 2; gy0 < Math.round(top.y + cam) - 2; gy0 += 4) P.p(Math.round(hx), gy0, '#ffe880');
+            ctx.globalAlpha = 1;
+          }
+          crate(ctx, P, swX - w / 2, swY + 2, w, swing * 0.7);
+        }
         else { P.vl(tx, bY + 8, hY - bY - 14, '#3b3742'); P.r(tx - 2, hY - 7, 5, 3, '#3b2433'); }
         if (sawFlash > 0) { ctx.globalAlpha = Math.min(1, sawFlash * 4); P.r(Math.round(top.x) - 1, Math.round(top.y + cam) - 2, top.w + 2, 2, '#fff8c8'); ctx.globalAlpha = 1; }
         if (phase === 'drop' && fall) crate(ctx, P, fall.x, fall.y + cam, fall.w);
@@ -1796,8 +1843,12 @@ const MINI = (() => {
         for (const e of en) { const sx = e.x - cam; if (sx < -14 || sx > RW + 14) continue; if (e.alive) suShroom(ctx, sx, GY, e.step, false); else if (e.flat > 0) suShroom(ctx, sx, GY, 0, true); }
         const bee = ARTG.bee(); for (const b of bees) { const sx = b.x - cam; if (sx > -14 && sx < RW + 14) { ctx.save(); ctx.translate(Math.round(sx) + 8, 0); ctx.scale(-1, 1); ctx.drawImage(bee, 0, Math.round(GY - b.y - 7)); ctx.restore(); if (Math.sin(step * 28 + b.x) > 0) P.r(Math.round(sx) - 2, Math.round(GY - b.y - 8), 4, 1, '#ffffff'); } }
         // Абибян: run cycle / jump / fall; blinks while hurt; looks ahead
+        const air = !m.ground && phase !== 'next', f6 = Math.floor(m.step * 15) % 6;
+        if (!quiet && !air && phase === 'run' && (f6 === 1 || f6 === 4)) {
+          P.p(Math.round(m.x - cam - 5), GY, '#e8dcc0');
+        }
         if (!(m.inv > 0 && phase === 'run' && Math.floor(step * 14) % 2)) {
-          const air = !m.ground && phase !== 'next', f6 = Math.floor(m.step * 15) % 6, p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : 'rn' + f6, wdir: 1, hatDx: air ? 0 : -1, hy: !air && (f6 === 1 || f6 === 4) ? 1 : 0, tailMood: 'alert' }, 1); p.eyes = { mode: 'open', look: [1, 0] };
+          const p = mp(SU.MS, { pose: phase === 'dead' ? 'idle' : air ? (m.vy < 0 ? 'up' : 'fall') : 'idle', legs: air ? (m.vy < 0 ? 'tuck' : 'spread') : 'rn' + f6, wdir: 1, hatDx: air ? 0 : -1, hy: !air && (f6 === 1 || f6 === 4) ? 1 : 0, tailMood: 'alert' }, 1); p.eyes = { mode: 'open', look: [1, 0] };
           if (!air && phase === 'run') p.bob = Math.sin(m.step * 18) > 0.2 ? 1 : 0;
           if (phase === 'dead') { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
           else if (moodT > 0 && mood === 'hurt') { p.eyes = { mode: 'wide', look: [1, 0] }; p.mouth = 'o'; p.open = 0.67; }
@@ -2050,6 +2101,7 @@ const MINI = (() => {
           for (let k = 0; k < 4; k++) { const lx = k < 2 ? 4 + k * 6 : RW - 6 - (k - 2) * 6, ly = hz + 24 + ((Math.floor(step * 40) * 19 + k * 37) % Math.max(40, ch - hz - 32)); P.r(lx, ly, 1, 10, '#ffffff'); }
           ctx.restore();
         }
+        if (!quiet) P.r(0, hz - 1, RW, 1, '#fff0c8');
         // the clock (red and pulsing for the last five seconds, green for a moment after a banana)
         const clockY = ch > RH ? 56 : 17;
         const tS = String(Math.max(0, Math.ceil(time - 1e-6))), low = time <= 5 && phase === 'race', k = 2, w = tS.length * 4 * k - k + 12;
@@ -2135,8 +2187,36 @@ const MINI = (() => {
     return g;
   }
   // =====================================================================
-  // 11) «Космо-Абибян» (PS5 Pro) — rebuilt handcrafted pixel space shoot-'em-up
+  // 11) «Космо-Абибян» (PS5 Pro) — handcrafted pixel space shoot-'em-up
   // =====================================================================
+  function spBg(ch = RH) {
+    return once('spBg_' + ch, () => tile(RW, ch, (P) => {
+      ROOMS.vgrad(P, 0, 0, RW, ch, ['#040612', '#090b20', '#120d2a', '#060714']);
+      // Bayer-dithered deep-space nebula clouds (cached pixel-native texture)
+      for (let y = 0; y < ch; y++) for (let x = 0; x < RW; x++) {
+        const d1 = Math.hypot((x - 134) / 56, (y - 98) / 44);
+        const d2 = Math.hypot((x - 42) / 48, (y - (ch * 0.56)) / 38);
+        const bay = (((x & 1) << 1) | (y & 1));
+        if (d1 < 1.15 && ((1.15 - d1) * 4 > bay)) P.p(x, y, d1 < 0.55 ? '#3e267a' : '#23164c');
+        else if (d2 < 1.1 && ((1.1 - d2) * 3.8 > bay)) P.p(x, y, d2 < 0.5 ? '#1b4e7c' : '#122f52');
+      }
+    }));
+  }
+  function spUpSpr(kind) {
+    return once('spUp_' + kind, () => SPX(12, 12, (a) => {
+      const col = kind === 'shield' ? '#3aa8ff' : kind === 'spread' ? '#ff8432' : '#4cd874';
+      a.rbox(1, 1, 11, 11, 2.5, IT, a.mat('up_' + kind, col, 2));
+    }, (d) => {
+      d.hline(3, 8, 2, '#ffffff');
+      if (kind === 'shield') {
+        d.hline(4, 7, 4, '#ffffff'); d.hline(4, 7, 5, '#d8f4ff'); d.hline(4, 7, 6, '#d8f4ff'); d.hline(5, 6, 7, '#ffffff');
+      } else if (kind === 'spread') {
+        d.px(6, 3, '#fff6c0'); d.px(6, 5, '#ffffff'); d.px(4, 7, '#fff6c0'); d.px(6, 7, '#ffffff'); d.px(8, 7, '#fff6c0');
+      } else {
+        d.px(6, 3, '#ffffff'); d.px(5, 4, '#fff6c0'); d.px(5, 5, '#ffffff'); d.px(6, 5, '#ffffff'); d.px(6, 6, '#fff6c0'); d.px(5, 7, '#ffffff');
+      }
+    }));
+  }
   function spShipSpr(bank) {
     return once('spShip_' + bank, () => SPX(26, 28, (a) => {
       const wing = a.mat('spW', '#d83834', 2), hull = a.mat('spH', '#ffd23a', 2), cab = a.mat('spCab', '#78d8ff', 2);
@@ -2152,9 +2232,11 @@ const MINI = (() => {
       d.px(11 + wx, 10, '#8c6242'); d.px(12 + wx, 10, '#f0d0b0'); d.px(13 + wx, 10, '#f0d0b0'); d.px(14 + wx, 10, '#f0d0b0'); d.px(15 + wx, 10, '#8c6242');
       d.px(12 + wx, 11, '#161218'); d.px(14 + wx, 11, '#161218');
       d.px(11 + wx, 8, '#ffffff');
-      // White racing stripes & cyan wingtips
-      d.px(3, 19, '#59c1ff'); d.px(23, 19, '#59c1ff');
+      d.px(13 + wx, 2, '#fff8c8'); d.px(13 + wx, 3, '#fff090');
+      // White racing stripes & twin cyan wingtip cannons
+      d.px(3, 18, '#9ce8ff'); d.px(3, 19, '#59c1ff'); d.px(23, 18, '#9ce8ff'); d.px(23, 19, '#59c1ff');
       d.hline(6, 9, 18, '#fff4e0'); d.hline(17, 20, 18, '#fff4e0');
+      d.hline(11 + wx, 15 + wx, 23, '#a4aebf');
     }));
   }
   function spEnemySpr(kind, fr) {
@@ -2164,7 +2246,7 @@ const MINI = (() => {
           a.ell(9, 8, 7.5, 3.6, IT, a.mat('ufB', '#9a68e8', 2));
           a.ell(9, 5, 4.2, 3.2, IT, a.mat('ufG', '#80e0ff', 2));
         }, (d) => {
-          d.px(7, 4, '#ffffff');
+          d.px(7, 4, '#ffffff'); d.px(8, 3, '#d8f8ff');
           d.px(4, 8, fr ? '#ffd23a' : '#59c1ff'); d.px(9, 9, fr ? '#59c1ff' : '#ffd23a'); d.px(14, 8, fr ? '#ffd23a' : '#59c1ff');
         });
       }
@@ -2176,14 +2258,18 @@ const MINI = (() => {
         }, (d) => {
           d.hline(7, 13, 8, '#2a1814'); d.hline(7, 13, 11, '#2a1814');
           d.px(9, 6, '#ff3a4a'); d.px(11, 6, '#ff3a4a');
+          d.px(4, fr ? 5 : 8, '#ffffff'); d.px(16, fr ? 5 : 8, '#ffffff');
+          d.px(10, 14, '#ffd23a');
         });
       }
       return SPX(22, 18, (a) => {
         a.rbox(3, 3, 19, 15, 3, IT, a.mat('crB', '#7a4a36', 2));
         a.box(6, 1, 16, 5, IT, a.mat('crT', '#b88252', 2));
       }, (d) => {
+        d.hline(6, 15, 2, '#f0c888');
         d.px(7, 8, '#ff5c6c'); d.px(14, 8, '#ff5c6c');
         d.hline(7, 15, 12, fr ? '#ffd23a' : '#ff8a3a');
+        d.px(4, 14, '#59c1ff'); d.px(17, 14, '#59c1ff');
       });
     });
   }
@@ -2198,19 +2284,19 @@ const MINI = (() => {
     }, (d) => {
       if (flash) return;
       d.px(26, 14, '#ffffff'); d.px(27, 14, '#ffffff');
-      d.r = undefined;
       d.hline(16, 22, 10, '#ffd23a'); d.hline(34, 40, 10, '#ffd23a');
-      d.px(6, 26, '#ff8a3a'); d.px(49, 26, '#ff8a3a');
+      d.px(6, 25, '#ff8a3a'); d.px(6, 26, '#ffd23a'); d.px(49, 25, '#ff8a3a'); d.px(49, 26, '#ffd23a');
+      d.hline(12, 43, 7, phase2 ? '#d84a68' : '#a84878');
       if (phase2) { d.px(18, 19, '#1a0c14'); d.px(19, 20, '#ff8a3a'); d.px(37, 17, '#1a0c14'); d.px(36, 18, '#ffd23a'); }
     }));
   }
   function spPlanetSpr(kind) {
     return once('spPl_' + kind, () => kind === 'ring'
-      ? SPX(38, 22, (a) => { a.ell(19, 11, 8, 8, IT, a.mat('pl1', '#8e6ae8', 2)); }, (d) => { d.hline(4, 34, 11, '#ffd88a'); d.hline(7, 31, 12, '#c89852'); d.px(15, 7, '#d0b8ff'); })
-      : SPX(22, 22, (a) => { a.ell(11, 11, 9, 9, IT, a.mat('pl2', '#4a6ea8', 2)); }, (d) => { d.px(7, 8, '#2e4878'); d.px(8, 8, '#2e4878'); d.px(14, 13, '#2e4878'); d.px(8, 6, '#9ce0ff'); }));
+      ? SPX(38, 22, (a) => { a.ell(19, 11, 8, 8, IT, a.mat('pl1', '#8e6ae8', 2)); }, (d) => { d.hline(4, 34, 11, '#ffd88a'); d.hline(7, 31, 12, '#c89852'); d.px(15, 7, '#e8d8ff'); d.px(16, 6, '#ffffff'); })
+      : SPX(22, 22, (a) => { a.ell(11, 11, 9, 9, IT, a.mat('pl2', '#4a6ea8', 2)); }, (d) => { d.px(7, 8, '#2e4878'); d.px(8, 8, '#2e4878'); d.px(14, 13, '#2e4878'); d.px(8, 6, '#9ce0ff'); d.px(7, 5, '#ffffff'); }));
   }
   function Space() {
-    let px, py, vx, bank, bullets, eBullets, enemies, ups, exps, boss, stars, planets, step, fireT, spawnT, killed, needKills, shield, spreadT, rapidT, finger = null, keys = {}, shipSp = mkSpring();
+    let px, py, vx, bank, bullets, eBullets, enemies, ups, exps, boss, stars, planets, step, fireT, spawnT, killed, needKills, shield, spreadT, rapidT, muzzleT = 0, finger = null, keys = {}, shipSp = mkSpring();
     const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const minY = () => (ch0() > RH ? 64 : 40);
     const maxY = () => (ch0() > RH ? ch0() - 48 : 292);
@@ -2220,9 +2306,9 @@ const MINI = (() => {
       onLevel(L) { setup(L); api.heal(); },
       demo() {
         enemies = [
-          { x: 42, y: 92, vx: 22, vy: 20, hp: 1, kind: 'ufo', shootT: 1.5, ph: 0, hitF: 0 },
-          { x: 132, y: 108, vx: -24, vy: 24, hp: 1, kind: 'wasp', shootT: 1.5, ph: 1, hitF: 0 },
-          { x: 88, y: 74, vx: 12, vy: 16, hp: 3, kind: 'cruiser', shootT: 1.5, ph: 2, hitF: 0 },
+          { x: 42, y: 92, vx: 22, vy: 20, hp: 1, maxHp: 1, kind: 'ufo', shootT: 1.5, ph: 0, hitF: 0 },
+          { x: 132, y: 108, vx: -24, vy: 24, hp: 2, maxHp: 2, kind: 'wasp', shootT: 1.5, ph: 1, hitF: 0 },
+          { x: 88, y: 74, vx: 12, vy: 16, hp: 3, maxHp: 3, kind: 'cruiser', shootT: 1.5, ph: 2, hitF: 0 },
         ];
         bullets = [{ x: px, y: py - 24, vx: 0, vy: -240 }, { x: px - 8, y: py - 18, vx: -36, vy: -225 }, { x: px + 8, y: py - 18, vx: 36, vy: -225 }];
         ups = [{ x: 92, y: 148, vy: 36, kind: 'spread' }];
@@ -2231,6 +2317,7 @@ const MINI = (() => {
       update(dt) {
         step += dt;
         gSpring(shipSp, 1, 1, 0, dt);
+        if (muzzleT > 0) muzzleT = Math.max(0, muzzleT - dt);
         if (api.over_) return;
         const ch = ch0(), yMin = minY(), yMax = maxY();
         if (spreadT > 0) spreadT -= dt;
@@ -2238,7 +2325,7 @@ const MINI = (() => {
 
         for (const s of stars) { s.y += s.sp * dt; if (s.y > ch + 2) { s.y = -2; s.x = rnd(2, RW - 2); } }
         for (const pl of planets) { pl.y += pl.sp * dt; if (pl.y > ch + 30) { pl.y = -26; pl.x = rnd(24, RW - 24); } }
-        for (let i = exps.length - 1; i >= 0; i--) { exps[i].t += dt; if (exps[i].t >= 0.36) exps.splice(i, 1); }
+        for (let i = exps.length - 1; i >= 0; i--) { exps[i].t += dt; if (exps[i].t >= 0.42) exps.splice(i, 1); }
 
         const x0 = px;
         const dx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0), dy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0);
@@ -2250,6 +2337,7 @@ const MINI = (() => {
         fireT -= dt;
         if (fireT <= 0) {
           fireT = rapidT > 0 ? 0.11 : 0.20;
+          muzzleT = 0.06;
           bullets.push({ x: px, y: py - 14, vx: 0, vy: -245 });
           if (spreadT > 0) {
             bullets.push({ x: px - 8, y: py - 8, vx: -42, vy: -230 });
@@ -2287,7 +2375,7 @@ const MINI = (() => {
             api.stars(b.x, b.y, '#ffd23a', 3);
             if (boss.hp <= 0) {
               api.bonus(4, boss.x, boss.y); api.shake(6); api.hitStop(0.055);
-              for (let k = 0; k < 4; k++) exps.push({ x: boss.x + rnd(-16, 16), y: boss.y + rnd(-10, 10), t: -k * 0.06, r: 16 });
+              for (let k = 0; k < 5; k++) exps.push({ x: boss.x + rnd(-18, 18), y: boss.y + rnd(-12, 12), t: -k * 0.06, r: 16 });
               api.ring(boss.x, boss.y, 4, 34, '#ffd23a', 0.45);
               boss = null; killed = needKills;
             }
@@ -2313,7 +2401,8 @@ const MINI = (() => {
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
           if (e.hitF > 0) e.hitF -= dt;
-          e.x = clamp(e.x + e.vx * dt, 14, RW - 14);
+          const swoop = e.kind === 'ufo' ? Math.sin(step * 4 + e.ph) * 12 : 0;
+          e.x = clamp(e.x + (e.vx + swoop) * dt, 14, RW - 14);
           if (e.x <= 14 || e.x >= RW - 14) e.vx = -e.vx;
           e.y += e.vy * dt;
           e.shootT -= dt;
@@ -2344,6 +2433,7 @@ const MINI = (() => {
           const u = ups[i]; u.y += u.vy * dt;
           if (Math.abs(u.x - px) < 13 && Math.abs(u.y - py) < 12) {
             ups.splice(i, 1);
+            gSquish(shipSp, 0.90, 1.12);
             if (u.kind === 'gold') api.bonus(1, u.x, u.y);
             else if (u.kind === 'shield') { shield = 1; snd('happy'); flt(px, py - 16, 'ЩИТ!'); }
             else if (u.kind === 'spread') { spreadT = 8; snd('star'); flt(px, py - 16, 'ЗАЛП!'); }
@@ -2355,10 +2445,12 @@ const MINI = (() => {
       },
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH, yMin = minY();
-        ROOMS.vgrad(P, 0, 0, RW, ch, ['#050714', '#0b0c22', '#130e2c', '#070716']);
-        mgDiffuse(ctx, 136, yMin + 34, 54, 40, '#6e48d8', 0.25);
-        mgDiffuse(ctx, 38, yMin + 135, 44, 34, '#2a78c8', 0.18);
-        for (const s of stars) P.p(Math.round(s.x), Math.round(s.y), s.col);
+        ctx.drawImage(spBg(ch), 0, 0);
+        for (const s of stars) {
+          const sx0 = Math.round(s.x), sy0 = Math.round(s.y);
+          if (s.sp > 45) P.r(sx0, sy0, 1, 3, s.col);
+          else P.p(sx0, sy0, s.col);
+        }
         for (const pl of planets) {
           const sp = spPlanetSpr(pl.kind);
           ctx.drawImage(sp, Math.round(pl.x - sp.width / 2), Math.round(pl.y - sp.height / 2));
@@ -2369,8 +2461,8 @@ const MINI = (() => {
           if (u.kind === 'gold') ctx.drawImage(ARTG.gold(), ux - 7, uy - 7);
           else {
             const c = u.kind === 'shield' ? '#59c1ff' : u.kind === 'spread' ? '#ff8a3a' : '#7fff9a';
-            mgDiffuse(ctx, ux, uy, 9, 9, c, 0.34);
-            P.r(ux - 4, uy - 4, 8, 8, c); P.r(ux - 2, uy - 2, 4, 4, '#ffffff');
+            mgDiffuse(ctx, ux, uy, 10, 10, c, 0.36);
+            ctx.drawImage(spUpSpr(u.kind), ux - 6, uy - 6);
           }
         }
         for (const e of enemies) {
@@ -2378,45 +2470,82 @@ const MINI = (() => {
           const sp = spEnemySpr(e.kind, fr);
           const ex = Math.round(e.x - sp.width / 2), ey = Math.round(e.y - sp.height / 2);
           ctx.drawImage(sp, ex, ey);
-          if (e.hitF > 0) { P.r(Math.round(e.x) - 5, Math.round(e.y) - 4, 10, 8, '#ffffff'); }
+          if (e.maxHp > 1 && e.hp < e.maxHp) {
+            for (let hpI = 0; hpI < e.maxHp; hpI++) P.r(Math.round(e.x) - e.maxHp * 2 + hpI * 4, ey - 3, 3, 1, hpI < e.hp ? '#ff5c6c' : '#2a1c2a');
+          }
+          if (e.hitF > 0) P.r(Math.round(e.x) - 5, Math.round(e.y) - 4, 10, 8, '#ffffff');
         }
         if (boss) {
           const bx = Math.round(boss.x), by = Math.round(boss.y), ph2 = boss.hp < boss.maxHp * 0.5;
-          mgDiffuse(ctx, bx, by, 30, 20, '#ff4870', 0.30);
+          const charging = boss.shootT < 0.28;
+          mgDiffuse(ctx, bx, by, 30, 20, charging ? '#ffd23a' : '#ff4870', charging ? 0.42 : 0.30);
           const bsp = spBossSpr(ph2, boss.hitF > 0);
           ctx.drawImage(bsp, bx - 28, by - 17);
-          P.r(bx - 22, by - 22, 44, 3, '#22141a');
+          if (charging && boss.hitF <= 0) P.r(bx - 2, by + 11, 4, 3, '#fff6a8');
+          P.r(bx - 23, by - 23, 46, 5, '#120810');
+          P.r(bx - 22, by - 22, 44, 3, '#2c1824');
           P.r(bx - 22, by - 22, Math.round(44 * boss.hp / boss.maxHp), 3, ph2 ? '#ff8a3a' : '#ff5c6c');
         }
-        // Pixel explosions
+        // 4-stage handcrafted pixel starburst explosions
         for (const ex of exps) {
           if (ex.t < 0) continue;
-          const u = ex.t / 0.36, rad = Math.max(2, Math.round(ex.r * (0.4 + u * 0.8)));
-          mgDiffuse(ctx, ex.x, ex.y, rad * 1.6, rad * 1.6, '#ff8a3a', 0.45 * (1 - u));
-          P.circ(Math.round(ex.x), Math.round(ex.y), rad, u < 0.4 ? '#ffffff' : u < 0.75 ? '#ffd23a' : '#ff6838');
+          const u = Math.min(1, ex.t / 0.42), x0 = Math.round(ex.x), y0 = Math.round(ex.y);
+          const rad = Math.max(2, Math.round(ex.r * (0.45 + u * 0.75)));
+          mgDiffuse(ctx, x0, y0, rad * 1.5, rad * 1.5, '#ff8a3a', 0.42 * (1 - u));
+          if (u < 0.25) {
+            P.r(x0 - rad, y0 - 2, rad * 2 + 1, 5, '#ffffff');
+            P.r(x0 - 2, y0 - rad, 5, rad * 2 + 1, '#fff6a8');
+          } else if (u < 0.65) {
+            P.circ(x0, y0, Math.max(2, rad - 1), '#ff8a3a');
+            P.circ(x0, y0, Math.max(1, rad - 3), '#ffd23a');
+            for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.r(x0 + dx * rad, y0 + dy * rad, 2, 2, '#fff088');
+          } else {
+            ctx.globalAlpha = Math.max(0.15, 1 - u);
+            for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.r(x0 + dx * rad, y0 + dy * rad, 2, 2, '#9a8ca8');
+            ctx.globalAlpha = 1;
+          }
         }
+        const upBolt = spreadT > 0 || rapidT > 0;
         for (const b of bullets) {
           const bx = Math.round(b.x), by = Math.round(b.y);
-          P.r(bx - 1, by - 4, 2, 7, '#ffd23a'); P.p(bx, by - 4, '#ffffff');
+          P.r(bx - 1, by - 4, 2, 7, upBolt ? '#59c1ff' : '#ffd23a'); P.p(bx, by - 4, '#ffffff');
         }
         for (const eb of eBullets) {
+          const ex = Math.round(eb.x), ey = Math.round(eb.y);
           mgDiffuse(ctx, eb.x, eb.y, 7, 7, '#ff5ca8', 0.36);
-          P.r(Math.round(eb.x) - 2, Math.round(eb.y) - 2, 4, 4, '#ff7cc0');
-          P.p(Math.round(eb.x), Math.round(eb.y), '#ffffff');
+          P.r(ex - 2, ey - 2, 4, 4, '#6a1848');
+          P.r(ex - 1, ey - 1, 3, 3, '#ff7cc0');
+          P.p(ex, ey, '#ffffff');
         }
 
-        // Hero Banana-Starfighter (3 banking poses, Abibyan in cockpit, wing pods, thruster glow, shield dome)
+        // Hero Banana-Starfighter (3 banking poses, Abibyan in cockpit, muzzle flash, twin ion thrusters, dotted shield dome)
         const sx = Math.round(px), sy = Math.round(py), fl = Math.floor(step * 20) % 3;
         mgDiffuse(ctx, sx, sy + 14, 12, 10, '#ff9a3a', 0.38);
         P.r(sx - 3, sy + 11, 2, 3 + fl, '#ff8a3a'); P.r(sx + 1, sy + 11, 2, 4 - (fl % 2), '#ffd23a');
-        if (spreadT > 0 || rapidT > 0) {
+        if (fl === 0) P.p(sx + (bank * 2), sy + 16, '#fff6a8');
+        if (muzzleT > 0) P.r(sx + bank * 2 - 1, sy - 16, 3, 3, '#fff6c0');
+        if (upBolt) {
           P.r(sx - 11, sy + 2, 2, 6, '#59c1ff'); P.r(sx + 9, sy + 2, 2, 6, '#59c1ff');
         }
-        ctx.drawImage(spShipSpr(bank), sx - 13, sy - 14);
+        ctx.save(); ctx.translate(sx, sy); ctx.scale(shipSp.sx, shipSp.sy); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(spShipSpr(bank), -13, -14);
+        ctx.restore();
         if (shield) {
           mgDiffuse(ctx, sx, sy, 18, 18, '#59c1ff', 0.24);
-          P.hl(sx - 10, sy - 15, 20, '#59c1ff'); P.hl(sx - 10, sy + 14, 20, '#59c1ff');
-          P.vl(sx - 14, sy - 10, 20, '#59c1ff'); P.vl(sx + 13, sy - 10, 20, '#59c1ff');
+          for (let a = 0; a < 16; a++) {
+            const ang = a * Math.PI / 8 + step * 2.5;
+            P.p(Math.round(sx + Math.cos(ang) * 14), Math.round(sy + Math.sin(ang) * 15), a % 2 ? '#59c1ff' : '#d8f4ff');
+          }
+        }
+        if (!quiet && (spreadT > 0 || rapidT > 0)) {
+          let pyB = ch - 14;
+          if (spreadT > 0) {
+            P.r(6, pyB, 34, 4, '#1a1220'); P.r(7, pyB + 1, Math.round(32 * Math.min(1, spreadT / 8)), 2, '#ff8a3a');
+            pyB -= 6;
+          }
+          if (rapidT > 0) {
+            P.r(6, pyB, 34, 4, '#1a1220'); P.r(7, pyB + 1, Math.round(32 * Math.min(1, rapidT / 8)), 2, '#5eff8a');
+          }
         }
       },
       down(x, y) { tip(null); finger = { x, y: y - 18 }; },
@@ -2438,7 +2567,8 @@ const MINI = (() => {
     function spawnEnemy(L) {
       const r = Math.random(), ez = easeOf('space');
       const kind = (r < 0.28 && L >= 2) ? 'cruiser' : (r < 0.62 ? 'wasp' : 'ufo');
-      enemies.push({ x: rnd(18, RW - 18), y: minY() - 10, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(18, 42) * (1 - ez * 0.5), vy: (18 + L * 1.7) * (1 - ez * 0.65), hp: kind === 'cruiser' ? 3 : kind === 'wasp' ? 2 : 1, kind, shootT: rnd(0.8, 2.0), ph: rnd(0, 5), hitF: 0 });
+      const hp = kind === 'cruiser' ? 3 : kind === 'wasp' ? 2 : 1;
+      enemies.push({ x: rnd(18, RW - 18), y: minY() - 10, vx: (Math.random() < 0.5 ? -1 : 1) * rnd(18, 42) * (1 - ez * 0.5), vy: (18 + L * 1.7) * (1 - ez * 0.65), hp, maxHp: hp, kind, shootT: rnd(0.8, 2.0), ph: rnd(0, 5), hitF: 0 });
     }
     function setup(L) {
       const ch = ch0();

@@ -599,8 +599,9 @@ const BALCONY = (() => {
     x.drawImage(c, 0, 0, c.width, 55, 0, 0, c.width, 55); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.5; x.fillRect(9, 18, 26, 32); x.fillRect(14, 1, 16, 7);
     return (chairBack = o);
   }
+  function boxFront(ctx) { R.sprAt(ctx, spr('boxFront'), BOX[0], BOX[1]); }
   function front(ctx, P, H, t, st) {
-    R.sprAt(ctx, spr('boxFront'), BOX[0], BOX[1]);
+    if (st && st.mkY !== undefined && st.mkY < BOX[1] + BOX[3]) boxFront(ctx);
     if (st.seat > 0) { ctx.globalAlpha = Math.min(1, st.seat); ctx.drawImage(chairFront(), CHAIR[0], CHAIR[1]); ctx.globalAlpha = 1; }
   }
   function spots(it) {
@@ -613,5 +614,5 @@ const BALCONY = (() => {
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }
   R.register('balcony', { bg, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
-  return { spots, slots: treeSlotsPos, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
+  return { spots, slots: treeSlotsPos, boxFront, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
 })();

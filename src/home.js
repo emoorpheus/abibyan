@@ -988,7 +988,7 @@ const HOME = (() => {
     FRIENDS.render(c, P, 'fur');
     if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
     if (s.st.clean < 20 && !showerSt) drawStink(c);
-    ROOMS.front(c, room, H, t, { behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
+    ROOMS.front(c, room, H, t, { mkY: mk.y, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
     if (fgPar) c.restore();
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
@@ -1129,7 +1129,8 @@ const HOME = (() => {
       c.globalAlpha = 0.6;
       P.line(g.tx, g.ty, g.midX, g.midY, '#ccecff'); P.line(g.midX, g.midY, g.kx, g.ky, '#ccecff');
       c.globalAlpha = 1;
-      P.p(g.kx, g.ky, '#eef8ff'); P.p(g.kx - 1, g.ky + 1, '#8cd4ff'); P.p(g.kx, g.ky + 2, '#eef8ff');
+      P.r(g.kx - 1, g.ky, 3, 3, '#8cd4ff');
+      P.p(g.kx, g.ky, '#ffffff'); P.p(g.kx, g.ky + 1, '#eef8ff'); P.p(g.kx, g.ky + 2, '#eef8ff');
     }
     const jarAt = tr.aidPh === 'catch' ? [g.jx, g.jy] : (tr.aidTaken && tr.aidPh === 'reel') ? [g.kx, g.ky + 4] : null;
     if (jarAt) {
@@ -1228,23 +1229,32 @@ const HOME = (() => {
     }
     return t0 <= t1;
   }
-  // v108 Req #3: strict exclusion around drawn palm planter box BOX=[-4,236,82,38] (+ sprite half-width -> x<96, y<284) and desk/chair (x>112, y<284)
+  // v108 Req #3 + v121 strict planter box exclusion: BOX=[-4,236,82,38] (+ sprite half-width -> x<98, y<boxY) and desk/chair (x>112, y<284)
   function balClamp(x, y) {
-    if (x < 96 && y < 284) {
-      if (x >= 80 && y >= 248) x = 98;
-      else y = Math.min(maxWalkY(), 286);
+    const my = maxWalkY(), boxY = Math.min(my, 288);
+    if (x < 98 && y < boxY) {
+      if (x >= 84 && y >= 248) x = 98;
+      else y = boxY;
     }
-    if (x > 112 && y < 284) y = Math.min(maxWalkY(), 288);
+    if (x > 112 && y < Math.min(my, 284)) y = Math.min(my, 288);
     return [x, y];
   }
   function balRoute(x0, y0, x1, y1) {
-    const cy = balClearY();
+    const cy = balClearY(), boxY = Math.min(287, cy - 1), deskY = Math.min(283, cy - 1);
     [x1, y1] = balClamp(x1, y1);
-    const hitBox = segHitsRect(x0, y0, x1, y1, -10, 0, 95, 283);
-    const hitDesk = segHitsRect(x0, y0, x1, y1, 113, 0, 190, 283);
+    const hitBox = segHitsRect(x0, y0, x1, y1, -10, 0, 97, boxY);
+    const hitDesk = segHitsRect(x0, y0, x1, y1, 113, 0, 190, deskY);
     if (hitBox || hitDesk) {
-      const wp = [104, cy];
-      if (Math.hypot(wp[0] - x0, wp[1] - y0) > 2) return [wp, [x1, y1]];
+      const raw = [];
+      if (x0 < 98 && y0 < cy) raw.push([Math.max(20, x0), cy]);
+      raw.push([104, cy]);
+      if (x1 >= 98 && x1 <= 112 && y1 < cy) raw.push([104, y1]);
+      raw.push([x1, y1]);
+      const pts = [];
+      for (const p of raw) {
+        if (!pts.length || Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) > 2) pts.push(p);
+      }
+      if (pts.length) return pts;
     }
     return [[x1, y1]];
   }
@@ -1281,18 +1291,18 @@ const HOME = (() => {
     const fromRoom = room, d = IDS.indexOf(r) > IDS.indexOf(room) ? 1 : -1, y0 = clampW(mk.x, mk.y)[1];
     if (trip) trip = null;
     const exitY = balClearY();
-    const outPath = (fromRoom === 'balcony' && d > 0)
-      ? (mk.y < exitY - 2 ? [[Math.max(98, Math.min(mk.x, 108)), exitY], [RW + 30, exitY]] : [[RW + 30, Math.max(mk.y, exitY)]])
+    const outPath = (fromRoom === 'balcony')
+      ? (mk.y < exitY - 2 ? [[Math.max(98, Math.min(mk.x, 108)), exitY], [d > 0 ? RW + 30 : -30, exitY]] : [[d > 0 ? RW + 30 : -30, Math.max(mk.y, exitY)]])
       : [[d > 0 ? RW + 30 : -30, y0]];
     walkTrip(mk.x, mk.y, outPath, () => {
       snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); trans = { dir: d, t: 0, dur: 0.4 }; AUDIO.play('whoosh'); setRoom(r);
       const forceRight = !!(opts && opts.enterSide === 'right');
       const sx = forceRight ? RW + 24 : (d > 0 ? -30 : RW + 30);
-      const sy = (r === 'balcony' && d < 0) ? balClearY() : forceRight ? Math.max(256, y) : (fromRoom === 'balcony' ? y : y0);
+      const sy = (r === 'balcony') ? balClearY() : forceRight ? Math.max(256, y) : (fromRoom === 'balcony' ? y : y0);
       rest.x = sx; rest.y = sy; mk.x = sx; mk.y = sy;
       const inPath = forceRight
         ? [[152, Math.max(258, y)], [x, y]]
-        : (r === 'balcony' && d < 0)
+        : (r === 'balcony')
           ? balRoute(sx, sy, x, y)
           : [[x, y]];
       walkTrip(sx, sy, inPath, then);
@@ -1583,7 +1593,7 @@ const HOME = (() => {
     // Round 10 #5: the radiator knob on the floor — he picks it up, reaches up to the radiator and screws it back on
     knob: { path: [[88, 246]], dur: 1.95, wait: false, lead: 0, open: () => GAGS.knobFix() },
     // Round 14b #7: the fallen drying rack — he walks to its loose end, squats, grabs it and heaves it up (as high as his paws reach), a last push, «Фух!»
-    rack: { path: [[96, 248]], dur: 99, wait: false, lead: 0, open: () => {} },
+    rack: { path: [[82, 239]], dur: 99, wait: false, lead: 0, open: () => {} },
     // Round 10 #4: a tap on the floor — he just walks there and stays (walkTo)
     walk: { path: [[MX, GY]], dur: 0, wait: false, lead: 0, open: () => {} },
     // window closing when cold (jumps on desk->sill on balcony, on bed footboard in zal)
@@ -1621,12 +1631,18 @@ const HOME = (() => {
     if (!tr.left) { tr.left = true; tr.mx = tr.lx; tr.my = tr.ly; AUDIO.play('step'); tr.path = [[rest.x, rest.y]]; tr.i = 0; }
     tr.shY = tr.my; if (walkTick(tr, dt)) trip = null;
   }
-  const RACK_L = [-13, -52]; // the top end of the rack sprite, from its pivot (the right foot)
-  function rackEnd(f) { const rk = (ROOMS.spots('hall', S().home.items) || {}).rack || [4, 184, 26, 52], a = f * 1.42, c = Math.cos(a), sn = Math.sin(a); return [rk[0] + rk[2] + RACK_L[0] * c - RACK_L[1] * sn, rk[1] + rk[3] + (RACK_L[0] * sn + RACK_L[1] * c) * (1 - 0.55 * f * f)]; }
+  function rackEnd(f) {
+    const rk = (ROOMS.spots('hall', S().home.items) || {}).rackFolded || [4, 184, 26, 52];
+    const px = rk[0] + rk[2] - 2, py = rk[1] + rk[3];
+    const ang = Math.max(0, Math.min(1, f)) * (Math.PI * 0.48);
+    return [px + Math.sin(ang) * 47, py - 4 - Math.cos(ang) * 46];
+  }
   function rackLift() {
     if (trip || S().sleeping || room !== 'hall' || APP.scene !== 'home' || trans || mk.eat) return false;
-    tripStart('rack'); if (!trip || trip.kind !== 'rack') return false; const e = rackEnd(1); trip.path = [[Math.round(Math.min(150, e[0] + 12 + 8 * GAME.ageDef().s)), 248]];
-    const reach = 92 * GAME.ageDef().s; let fs = 1; while (fs > 0.05 && 248 - rackEnd(fs - 0.02)[1] < reach * 0.9) fs -= 0.02; trip.fs = Math.max(0.05, fs); // how far up his paws can take it
+    tripStart('rack'); if (!trip || trip.kind !== 'rack') return false;
+    const e = rackEnd(1), s = GAME.ageDef().s, standY = 239;
+    trip.path = [[Math.round(Math.max(40, Math.min(92, e[0] + 5 + 4 * s))), standY]];
+    const reach = 92 * s; let fs = 1; while (fs > 0.05 && standY - rackEnd(fs - 0.02)[1] < reach * 0.9) fs -= 0.02; trip.fs = Math.max(0.05, fs); // how far up his paws can take it
     return true;
   }
   function rackTrip(tr, dt) {
@@ -1636,7 +1652,8 @@ const HOME = (() => {
     if (tr.ph === 'grab') { if (tr.t >= 0.45) { tr.ph = 'lift'; tr.t = 0; AUDIO.play('lift'); if (!GAME.ageDef().babble) say(pick(L.g_rackUp || ['Подниму!'])); else AUDIO.play('giggle'); } return; }
     if (tr.ph === 'lift') {
       const k = Math.min(1, tr.t / LIFT), f = 1 - (1 - tr.fs) * ease(k); GAGS.rackSet(f); const e = rackEnd(f);
-      tr.mx = Math.max(24, Math.min(tr.x0, e[0] + 10 + 6 * GAME.ageDef().s)); // steps after the end as it comes up
+      tr.mx = Math.max(38, Math.min(tr.x0, Math.round(e[0] + 5 + 4 * GAME.ageDef().s))); // steps leftward right along with the rising bar
+      tr.my = 239;
       tr.fxT -= dt; if (tr.fxT <= 0) { tr.fxT = 0.45; AUDIO.play('creak'); fx.spawn('drop', mk.x + rnd(-6, 6), headTop() + 6, { c: '#bfe6ff', vx: rnd(-20, 20), vy: -30, g: 200, life: 0.5 }); }
       if (k >= 1) { tr.ph = 'push'; tr.t = 0; tr.f0 = f; AUDIO.play('jump'); }
       return;
@@ -1644,12 +1661,17 @@ const HOME = (() => {
     if (tr.ph === 'push') { const k = Math.min(1, tr.t / 0.3); if (k < 1) GAGS.rackSet(tr.f0 * (1 - k)); else { GAGS.rackSet(0, true); tr.ph = 'phew'; tr.t = 0; } return; }
     if (tr.ph === 'phew' && tr.t >= 0.9) { rest.x = tr.mx; rest.y = tr.my; trip = null; GAME.stat('fun', 2); if (!GAME.ageDef().babble) say(pick(L.g_rackDone || ['Фух!']), 'happy'); else face('happy', 'laugh', 0.8); }
   }
-  function rackPose(p, tr) { // squats and grabs the loose end, both paws on it all the way up (strained face, sweat); the push: arms up; «фух»: wipes his brow
-    const ph = tr.ph, sc = p.s || 1, hand = (dx, dy) => { const e = rackEnd(GAGS.view().rack.fall); return [(e[0] + dx - mk.x) / sc, (e[1] + dy - mk.y - mk.jy) / sc]; };
+  function rackPose(p, tr) { // squats and grabs the loose end, both paws glued on the rising rail; the push: arms left; «фух»: wipes his brow
+    const ph = tr.ph, sc = p.s || 1;
+    const hand = (dx, dy) => {
+      const e = rackEnd(GAGS.view().rack.fall);
+      const rx = (e[0] + dx - mk.x) / sc, ry = (e[1] + dy - mk.y - mk.jy) / sc;
+      return [Math.max(-34, Math.min(12, rx)), Math.max(-102, Math.min(-4, ry))];
+    };
     p.back = 0; p.pose = 'idle';
     if (ph === 'grab') { p.legs = 'tuck'; p.eyes = { mode: 'open', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.3; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
     if (ph === 'lift') { p.legs = Math.sin(tr.t * 14) > 0 ? 'walkL' : 'stand'; p.bob = Math.round(Math.sin(tr.t * 14) * 0.6); p.eyes = { mode: 'closed' }; p.mouth = 'flat'; p.sweat = 1; p.blush = 1; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
-    if (ph === 'push') { p.legs = 'stand'; p.eyes = { mode: 'wide', look: [-1, -1] }; p.mouth = 'o'; p.open = 0.5; p.armL = [-30, -96]; p.armR = [-14, -100]; return; }
+    if (ph === 'push') { p.legs = 'stand'; p.eyes = { mode: 'wide', look: [-1, -1] }; p.mouth = 'o'; p.open = 0.5; p.armL = [-26, -74]; p.armR = [-14, -78]; return; }
     p.legs = 'stand'; p.eyes = { mode: 'happy' }; p.mouth = 'smile'; p.armL = [-17, -15]; p.armR = tr.t < 0.6 ? [8, -84, 1] : [17, -15]; // wipes the brow
   }
   function vacRide() { if (trip || S().sleeping || room !== 'hall' || APP.scene !== 'home' || trans) return false; tripStart('vac'); return !!trip; }
@@ -1675,7 +1697,8 @@ const HOME = (() => {
     if (!quiet) AUDIO.play('click'); mk.act = null; cancelTool();
     if (kind === 'knob' && GAGS.view().knob.st !== 'floor') return false; // only a knob that really lies on the floor
     trip = { kind, D, ph: 'go', t: 0, i: 0, mx: mk.x, my: mk.y, path: D.path.map((q) => q.slice()), dir: 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: mk.y, fxT: 0.15, sndT: 0, left: false };
-    if (kind === 'pc') { const sp = ROOMS.spots('balcony', S().home.items) || {}; if (sp.seat) trip.path = [[sp.seat[0], GY]]; }
+    if (kind === 'pc') { const sp = ROOMS.spots('balcony', S().home.items) || {}; if (sp.seat) trip.path = mk.x < 104 ? [[104, balClearY()], [sp.seat[0], Math.max(balClearY(), 286)], [sp.seat[0], GY]] : [[sp.seat[0], GY]]; }
+    if (kind === 'heistBurrow') { trip.path = balRoute(mk.x, mk.y, 102, balClearY()).concat([[98, 272]]); }
     if (typeof con === 'function') trip.con = con;
     if (kind === 'console') trip.con = conOf(con);
     if (kind === 'knob') { const k = GAGS.view().knob; // Round 15b #4: picks it up, then climbs onto the corner of the bed (rail → footboard post) and reaches the radiator from there
@@ -1703,7 +1726,7 @@ const HOME = (() => {
       const r = con || room;
       trip.winRoom = r;
       if (r === 'balcony') {
-        trip.path = [[124, 248]];
+        trip.path = mk.x < 102 ? [[104, balClearY()], [124, 248]] : [[124, 248]];
         trip.climb = true;
         trip.hops = [[124, 172], [96, 132]];
         trip.cy = 132;
@@ -1894,6 +1917,9 @@ const HOME = (() => {
     while (left > 1e-6 && tr.i < tr.path.length) {
       const q = tr.path[tr.i], dx = q[0] - tr.mx, dy = q[1] - tr.my, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.5) tr.dir = Math.sign(dx);
       if (d <= left) { tr.mx = q[0]; tr.my = q[1]; tr.i++; left -= d; } else { tr.mx += dx / d * left; tr.my += dy / d * left; left = 0; }
+    }
+    if (room === 'balcony' && tr.kind === 'walk' && tr.mx < 96 && tr.my < Math.min(284, balClearY() - 1)) {
+      tr.my = Math.min(maxWalkY(), 286);
     }
     tr.stepPh += dt * Math.min(16, v * tr.spd / Math.max(5, 11 * ag.s)); const st = Math.floor(tr.stepPh);
     if (st !== tr.step) {
@@ -2123,7 +2149,15 @@ const HOME = (() => {
       if (bathStool !== 'held') P.shadow(q[0], q[1], 10, 2, 0.24); bathStoolArt(P, q[0], q[1]);
     }
   }
-  function tripLeave(tr) { tr.path = tr.D.path.slice(0, -1).reverse().map((q) => q.slice()).concat([[rest.x, rest.y]]); tr.i = 0; if (!tr.D.lead) tr.left = true; }
+  function tripLeave(tr) {
+    if (room === 'balcony') {
+      const pts = tr.D.path.slice(0, -1).reverse().map((q) => q.slice()).concat(balRoute(tr.mx, tr.my, rest.x, rest.y));
+      tr.path = pts;
+    } else {
+      tr.path = tr.D.path.slice(0, -1).reverse().map((q) => q.slice()).concat([[rest.x, rest.y]]);
+    }
+    tr.i = 0; if (!tr.D.lead) tr.left = true;
+  }
   function tripBusy(tr, dt) { // rummaging: rustle, food / clothes flying out, keys clacking
     if (tr.kind === 'toilet') {
       if (!tr.puk && tr.t > 1.2) {

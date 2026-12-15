@@ -11,7 +11,7 @@ for (const id of D.FOOD_ORDER) { const f = D.FOODS[id]; if (!f.nonfood) add('Х�
 ['Давай поиграем в игру!', 'Погладь меня по голове!', 'Хочу в душ ш мыльной пеной!', 'Шорви мне банан ш дерева!', 'Пощекочи мне пузико!', 'Хочу кое-что!'].forEach(add);
 const SKIP = new Set(['happy', 'sad', 'tired', 'Скуф']);
 // friends' scenes: only Абибян's own lines ('a') are voiced — friends speak in creature sounds
-for (const id in D.FRIENDS) { const F = D.FRIENDS[id]; for (const k of ['chat', 'stories']) for (const sc of F[k] || []) for (const l of sc) if (l[0] === 'a') add(l[1]); for (const k of ['spGo', 'spDone', 'visit']) for (const l of F[k] || []) if (l[0] === 'a') add(l[1]); }
+for (const id in D.FRIENDS) { const F = D.FRIENDS[id]; for (const k of ['chat', 'stories', 'visits']) for (const sc of F[k] || []) for (const l of sc) if (l[0] === 'a') add(l[1]); for (const k of ['spGo', 'spDone', 'visit']) for (const l of F[k] || []) if (l[0] === 'a') add(l[1]); }
 // Round 17: the growth party — his lines are the plain string lists of DATA.GPARTY
 for (const k in D.GPARTY) if (Array.isArray(D.GPARTY[k])) for (const l of D.GPARTY[k]) if (typeof l === 'string') add(l);
 // Round 15b: «Вылазка» with Жучок — Абибян's lines
