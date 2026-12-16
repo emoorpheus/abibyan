@@ -136,7 +136,7 @@ const AUDIO = (() => {
     sfxG = ac.createGain(); sfxG.gain.value = st.sfx ? 0.55 : 0; sfxG.connect(comp);
     voxG = ac.createGain(); voxG.gain.value = st.sfx ? 0.92 : 0; voxG.connect(master);
     voxIn = ac.createGain(); voxIn.gain.value = 1;
-    // G2-Max + P2.3: voice is already transparently mastered offline (-2.0 dBTP limiter, 120 Hz HPF, ITU-R BS.1770 mood contrast).
+    // G2-TrueClean+ (P2.5): voice is already transparently mastered offline (-2.0 dBTP limiter, 80 Hz HPF, mood contrast).
     // Bypass SFX compressor & old heavy rescue EQ so in-game playback matches the audition stand 1:1.
     let vn = voxIn;
     try {
@@ -540,7 +540,7 @@ const AUDIO = (() => {
       if (SPEECH.lines && SPEECH.lines[k]) clip('L' + k, SPEECH.lines[k][0]).catch(() => { });
     }
   }
-  // Studio G2-Max neural monkey voice (F5-Studio step_0150 / Edge-TTS -> Seed-VC 44.1kHz swa_ema500_r1_1000 + live studio takes -> P2.3 56k AAC-LC)
+  // Studio G2-TrueClean+ neural monkey voice (0 Silero v5, F5-Studio step_0150 -> Native Seed-VC 44.1kHz + real whispers + live studio takes -> P2.5 56k AAC-LC)
   const TTS_UP = 1.0, WHINE = 'э-э-э-э-э';
   const normT = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\- ]+/g, ' ').replace(/(^|\s)-+|-+(\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   function b2u(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -561,7 +561,7 @@ const AUDIO = (() => {
     return p;
   }
   function prep(buf) {
-    // G2-Max + P2.3: clips are already transparently mastered offline (-2.0 dBTP limiter, 120 Hz HPF, light glue).
+    // G2-TrueClean+ (P2.5): clips are already transparently mastered offline (-2.0 dBTP limiter, 80 Hz HPF, light glue).
     // Keep runtime prep minimal & transparent: DC removal, safety peak clamp (>0.95), onset trim, 4ms anti-click fades, lip-sync env.
     const d = buf.getChannelData(0), sr = buf.sampleRate, len = d.length;
     if (len < 64) return { buf, off: 0, env: new Float32Array([0]), gain: 1 };
