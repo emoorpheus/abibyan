@@ -169,6 +169,52 @@ const HALL = (() => {
       for (const y of [23, 24, 25]) { const o = lean(y); d.px(1 + o, y, '#424750'); d.px(2 + o, y, '#6e747e'); d.px(W - 3 + o, y, '#424750'); d.px(W - 4 + o, y, '#6e747e'); } // pivot brackets
       for (const x of [1, W - 6]) { d.hline(x, x + 4, H - 3, '#4c5058'); d.hline(x, x + 4, H - 2, '#34363c'); d.hline(x, x + 4, H - 1, '#202026'); } // sculpted rubber caps
     }),
+    // 3 native pixel intermediate fold stages (no mixel horizontal stretch)
+    rackMid1: () => SP(34, 50, () => {}, (d) => {
+      const ch = '#c8ced6', cd = '#8a9099', ck = '#eef4fa', dk = '#484e58', ft = '#26262c';
+      for (let t = 0; t <= 30; t++) {
+        const y = 17 + t, xl = Math.round(10 + t * 0.45), xr = Math.round(23 - t * 0.45);
+        d.px(xl, y, cd); d.px(xl + 1, y, ch); d.px(xr, y, cd); d.px(xr - 1, y, ch);
+      }
+      d.hline(15, 18, 31, dk); d.hline(15, 18, 32, dk);
+      for (const fx of [9, 21]) { d.hline(fx, fx + 3, 47, '#3a3a40'); d.hline(fx, fx + 3, 48, ft); }
+      d.hline(8, 25, 14, ck); d.hline(8, 25, 15, ch); d.hline(8, 25, 22, cd);
+      for (let y = 14; y <= 22; y++) { d.px(8, y, ch); d.px(9, y, cd); d.px(24, y, ch); d.px(25, y, cd); }
+      for (const ry of [17, 19, 21]) d.hline(10, 23, ry, ch);
+      for (let y = 10; y <= 21; y++) { d.px(6, y, ch); d.px(7, y, cd); d.px(26, y, ch); d.px(27, y, cd); }
+    }),
+    rackMid2: () => SP(48, 50, () => {}, (d) => {
+      const ch = '#c8ced6', cd = '#8a9099', ck = '#eef4fa', dk = '#484e58', ft = '#26262c';
+      for (let t = 0; t <= 30; t++) {
+        const y = 17 + t, xl = Math.round(13 + t * 0.68), xr = Math.round(34 - t * 0.68);
+        d.px(xl, y, cd); d.px(xl + 1, y, ch); d.px(xr, y, cd); d.px(xr - 1, y, ch);
+      }
+      d.hline(22, 25, 31, dk); d.hline(22, 25, 32, dk);
+      for (const fx of [13, 31]) { d.hline(fx, fx + 3, 47, '#3a3a40'); d.hline(fx, fx + 3, 48, ft); }
+      d.hline(11, 36, 14, ck); d.hline(11, 36, 15, ch); d.hline(11, 36, 22, cd);
+      for (let y = 14; y <= 22; y++) { d.px(11, y, ch); d.px(12, y, cd); d.px(35, y, ch); d.px(36, y, cd); }
+      for (const ry of [17, 19, 21]) d.hline(13, 34, ry, ch);
+      for (let i = 0; i <= 6; i++) {
+        const yt = Math.round(14 - i * 0.6), yb = Math.round(22 - i * 0.6);
+        d.px(11 - i, yt, ck); d.px(11 - i, yb, cd); d.px(36 + i, yt, ck); d.px(36 + i, yb, cd);
+      }
+    }),
+    rackMid3: () => SP(58, 50, () => {}, (d) => {
+      const ch = '#c8ced6', cd = '#8a9099', ck = '#eef4fa', dk = '#484e58', ft = '#26262c';
+      for (let t = 0; t <= 30; t++) {
+        const y = 17 + t, xl = Math.round(15 + t * 0.78), xr = Math.round(42 - t * 0.78);
+        d.px(xl, y, cd); d.px(xl + 1, y, ch); d.px(xr, y, cd); d.px(xr - 1, y, ch);
+      }
+      d.hline(27, 30, 31, dk); d.hline(27, 30, 32, dk);
+      for (const fx of [16, 38]) { d.hline(fx, fx + 4, 47, '#3a3a40'); d.hline(fx, fx + 4, 48, ft); }
+      d.hline(14, 43, 14, ck); d.hline(14, 43, 15, ch); d.hline(14, 43, 22, cd);
+      for (let y = 14; y <= 22; y++) { d.px(14, y, ch); d.px(15, y, cd); d.px(42, y, ch); d.px(43, y, cd); }
+      for (const ry of [17, 19, 21]) d.hline(16, 41, ry, ch);
+      for (let i = 0; i <= 11; i++) {
+        const yt = Math.round(14 - i * 0.45), yb = Math.round(22 - i * 0.45);
+        d.px(14 - i, yt, ck); d.px(14 - i, yb, cd); d.px(43 + i, yt, ck); d.px(43 + i, yb, cd);
+      }
+    }),
     // freestanding unfolded winged drying rack (66x50): crossed A-frame legs, central 5-rod deck, angled left/right wings
     rackOpen: () => SP(RACK_OPEN[2], RACK_OPEN[3], () => {}, (d) => {
       const ch = '#c8ced6', cd = '#8a9099', ck = '#eef4fa', dk = '#484e58', ft = '#26262c', fth = '#3a3a40';
@@ -229,7 +275,7 @@ const HALL = (() => {
         if (x === 0 || x === W - 1 || y === 0 || y === H - 1) { d.px(x, y, '#241614'); continue; }
         if (x === 1 || x === W - 2 || y === 1 || y === H - 2) { d.px(x, y, '#4a3028'); continue; }
         const dx = (x - W * 0.48) / (W * 0.5), dy = (y - H * 0.34) / (H * 0.55);
-        const dist = Math.hypot(dx, dy);
+        const dist = Math.hypot(dx, dy) + PX.bayer(x, y) * 0.08;
         d.px(x, y, dist < 0.38 ? '#cc4d3d' : dist < 0.65 ? '#b33834' : dist < 0.92 ? '#87262a' : dist < 1.18 ? '#5c1c23' : '#3b131a');
       }
       // lush dark-green foliage & golden-ochre leaves along bottom and sides
@@ -469,13 +515,11 @@ const HALL = (() => {
       const ry = Math.round(RACK[1] + (RACK_OPEN[1] - RACK[1]) * e);
       const wob = a ? Math.round(a * 14) : 0;
       P.shadow(rx + RACK_OPEN[2] / 2 * (0.45 + 0.55 * e), ry + RACK_OPEN[3] - 1, Math.round(13 + 19 * e), 2, 0.24 * (0.6 + 0.4 * e));
-      if (e >= 0.96) {
+      if (e >= 0.94) {
         R.sprAt(ctx, spr('rackOpen'), RACK_OPEN[0] + wob, RACK_OPEN[1]);
       } else {
-        const sp = spr('rackOpen'), dw = Math.max(RACK[2], Math.round(RACK[2] + (RACK_OPEN[2] - RACK[2]) * e));
-        ctx.save(); ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sp, rx + wob, ry, dw, RACK_OPEN[3]);
-        ctx.restore();
+        const midSp = e < 0.22 ? spr('rack') : e < 0.48 ? spr('rackMid1') : e < 0.74 ? spr('rackMid2') : spr('rackMid3');
+        R.sprAt(ctx, midSp, rx + wob, ry);
       }
       if (!ln || e < 0.75) return;
       if (ln.st === 'wet') {
@@ -486,36 +530,38 @@ const HALL = (() => {
       }
       if (ln.st === 'drying' || ln.st === 'dryReady') {
         const cols = (ln.cols && ln.cols.length) ? ln.cols : [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#66c278', '#3c8a4a']];
-        const damp = ln.st === 'drying';
-        const sw = Math.round(Math.sin((t || 0) * (damp ? 2.0 : 2.8)) * 0.8);
-        const sw2 = Math.round(Math.sin((t || 0) * (damp ? 2.0 : 2.8) + 1.3) * 0.8);
+        const damp = ln.st === 'drying', spd = damp ? 2.0 : 2.8, tt = t || 0;
+        const m1 = Math.round(Math.sin(tt * spd) * 0.85), b1 = Math.round(Math.sin(tt * spd - 0.9) * 1.35);
+        const m2 = Math.round(Math.sin(tt * spd + 1.3) * 0.85), b2 = Math.round(Math.sin(tt * spd + 0.4) * 1.35);
         const rx0 = RACK_OPEN[0] + wob, ry0 = RACK_OPEN[1];
-        // left wing garment (towel/shirt)
+        // left wing garment (pinned top, lagged mid & hem)
         const c0 = cols[0];
-        P.r(rx0 + 5 + sw, ry0 + 11, 8, 12, damp ? c0[1] : c0[0]);
-        P.r(rx0 + 5 + sw, ry0 + 11, 8, 2, c0[0]);
-        P.r(rx0 + 6 + sw, ry0 + 13, 1, 8, damp ? c0[0] : '#fff8ec');
-        // central bar 1 (shirt with sleeves)
+        P.r(rx0 + 4, ry0 + 10, 10, 4, '#3b2433'); P.r(rx0 + 4 + m1, ry0 + 14, 10, 5, '#3b2433'); P.r(rx0 + 4 + b1, ry0 + 19, 10, 5, '#3b2433');
+        P.r(rx0 + 5, ry0 + 11, 8, 3, c0[0]); P.r(rx0 + 5 + m1, ry0 + 14, 8, 5, damp ? c0[1] : c0[0]); P.r(rx0 + 5 + b1, ry0 + 19, 8, 4, damp ? c0[1] : c0[0]);
+        P.r(rx0 + 6 + m1, ry0 + 14, 1, 5, damp ? c0[0] : '#fff8ec'); P.r(rx0 + 6 + b1, ry0 + 19, 1, 3, damp ? c0[0] : '#fff8ec');
+        // central bar 1 (shirt with sleeves: pinned shoulders, lagged torso & hem)
         const c1 = cols[1 % cols.length];
-        P.r(rx0 + 20 + sw2, ry0 + 14, 11, 13, damp ? c1[1] : c1[0]);
-        P.r(rx0 + 18 + sw2, ry0 + 14, 15, 3, c1[0]);
-        P.r(rx0 + 21 + sw2, ry0 + 17, 2, 8, damp ? c1[0] : '#fff8ec');
-        // central bar 2 (pants/shorts)
+        P.r(rx0 + 17, ry0 + 13, 17, 5, '#3b2433'); P.r(rx0 + 19 + m2, ry0 + 18, 13, 5, '#3b2433'); P.r(rx0 + 19 + b2, ry0 + 23, 13, 5, '#3b2433');
+        P.r(rx0 + 18, ry0 + 14, 15, 3, c1[0]); P.r(rx0 + 20 + m2, ry0 + 17, 11, 6, damp ? c1[1] : c1[0]); P.r(rx0 + 20 + b2, ry0 + 23, 11, 4, damp ? c1[1] : c1[0]);
+        P.r(rx0 + 21 + m2, ry0 + 17, 2, 5, damp ? c1[0] : '#fff8ec'); P.r(rx0 + 21 + b2, ry0 + 22, 2, 4, damp ? c1[0] : '#fff8ec');
+        // central bar 2 (pants/shorts: pinned waist, lagged legs)
         const c2 = cols[2 % cols.length];
-        P.r(rx0 + 35 + sw, ry0 + 16, 10, 4, c2[0]);
-        P.r(rx0 + 35 + sw, ry0 + 20, 4, 10, damp ? c2[1] : c2[0]);
-        P.r(rx0 + 41 + sw, ry0 + 20, 4, 10, damp ? c2[1] : c2[0]);
+        P.r(rx0 + 34, ry0 + 15, 12, 5, '#3b2433'); P.r(rx0 + 34 + m1, ry0 + 20, 6, 5, '#3b2433'); P.r(rx0 + 40 + m1, ry0 + 20, 6, 5, '#3b2433');
+        P.r(rx0 + 34 + b1, ry0 + 25, 6, 6, '#3b2433'); P.r(rx0 + 40 + b1, ry0 + 25, 6, 6, '#3b2433');
+        P.r(rx0 + 35, ry0 + 16, 10, 4, c2[0]);
+        P.r(rx0 + 35 + m1, ry0 + 20, 4, 5, damp ? c2[1] : c2[0]); P.r(rx0 + 41 + m1, ry0 + 20, 4, 5, damp ? c2[1] : c2[0]);
+        P.r(rx0 + 35 + b1, ry0 + 25, 4, 5, damp ? c2[1] : c2[0]); P.r(rx0 + 41 + b1, ry0 + 25, 4, 5, damp ? c2[1] : c2[0]);
         // right wing garment (socks/cloth)
         const c3 = cols[3 % cols.length];
-        P.r(rx0 + 53 + sw2, ry0 + 11, 7, 10, damp ? c3[1] : c3[0]);
-        P.r(rx0 + 53 + sw2, ry0 + 11, 7, 2, c3[0]);
-        P.r(rx0 + 54 + sw2, ry0 + 13, 1, 6, damp ? c3[0] : '#fff8ec');
+        P.r(rx0 + 52, ry0 + 10, 9, 4, '#3b2433'); P.r(rx0 + 52 + m2, ry0 + 14, 9, 4, '#3b2433'); P.r(rx0 + 52 + b2, ry0 + 18, 9, 4, '#3b2433');
+        P.r(rx0 + 53, ry0 + 11, 7, 3, c3[0]); P.r(rx0 + 53 + m2, ry0 + 14, 7, 4, damp ? c3[1] : c3[0]); P.r(rx0 + 53 + b2, ry0 + 18, 7, 3, damp ? c3[1] : c3[0]);
+        P.r(rx0 + 54 + m2, ry0 + 14, 1, 5, damp ? c3[0] : '#fff8ec');
         if (damp) {
           const prog = ln.progress || 0;
           const dropRate = Math.max(0.6, 1.8 - prog * 1.1);
           for (let k = 0; k < 3; k++) {
-            const u = ((t || 0) * dropRate * 0.6 + k * 0.37) % 1;
-            const dx = rx0 + 9 + k * 21 + sw, dy = ry0 + 26 + Math.round(u * 21);
+            const u = (tt * dropRate * 0.6 + k * 0.37) % 1;
+            const dx = rx0 + 9 + k * 21 + b1, dy = ry0 + 26 + Math.round(u * 21);
             ctx.globalAlpha = 0.8 * (1 - u);
             P.p(dx, dy, '#9fd8ff');
           }
@@ -548,17 +594,13 @@ const HALL = (() => {
           const ang = [0, 0.31, 0.61, 0.92, 1.25][stage];
           const dx = Math.sin(ang), dy = Math.cos(ang);
           const ox = Math.max(2, Math.round(6 * dy)), oy = Math.max(1, Math.round(5 * dx));
-          for (let k = 0; k < 46; k++) {
+          const x1 = px + Math.round(45 * dx), y1 = py - Math.round(45 * dy);
+          P2.line(px, py, x1, y1, ck);
+          P2.line(px + ox, py - oy, x1 + ox, y1 - oy, cd);
+          for (let k = 6; k < 41; k += 5) {
             const x = px + Math.round(k * dx), y = py - Math.round(k * dy);
-            P2.r(x, y - 1, 2, 2, ck); P2.p(x + 1, y, ch);
-            P2.r(x + ox, y - oy - 1, 2, 2, ch); P2.p(x + ox + 1, y - oy, cd);
-            if (k > 5 && k < 41 && k % 5 === 0) {
-              const steps = Math.max(ox, oy);
-              for (let s = 1; s < steps; s++) {
-                const bx = x + Math.round((ox * s) / steps), by = y - Math.round((oy * s) / steps);
-                P2.p(bx, by, s === 1 ? ck : '#b4bac2');
-              }
-            }
+            P2.line(x, y, x + ox, y - oy, '#b4bac2');
+            P2.p(x + 1, y, ck);
           }
           const tx = px + Math.round(46 * dx), ty = py - Math.round(46 * dy);
           P2.r(Math.min(tx, tx + ox), Math.min(ty, ty - oy) - 1, Math.max(2, ox + 2), Math.max(2, oy + 2), ck);
@@ -621,27 +663,40 @@ const HALL = (() => {
       if (sh > 0 && sh < gh) { ctx.globalAlpha = 0.14; P.line(gx + 1, gy + sh, gx + Math.min(gw - 2, 16), gy + Math.max(1, sh - 10), '#ffffff'); ctx.globalAlpha = 1; }
     }
     frontDoor(ctx, st); rack(ctx, P, g.rack, t, ln); figs(ctx, P, g, t, H.items);
-    const ph = R.phase();
-    if (!plOn || ph === 'night') {
-      ctx.globalAlpha = !plOn && !scOn ? 0.38 : 0.20;
-      for (const [tx, ty, tw, th] of [[6, 5, 48, 14], [66, 5, 48, 14], [126, 5, 48, 14]]) P.r(tx, ty, tw, th, '#121626');
-      ctx.globalAlpha = 1;
+    const ph = R.phase(), ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : 0, starA: 0, sky: ['#12162e', '#1a2044', '#262e5a'] };
+    if (ss.dark > 0.15 || !plOn) {
+      for (const [tx, ty, tw, th] of [[6, 5, 48, 14], [66, 5, 48, 14], [126, 5, 48, 14]]) {
+        if (ss.dark > 0.15) {
+          R.vgrad(P, tx, ty, tw, th, ss.sky);
+          if (ss.starA > 0.15) {
+            ctx.globalAlpha = ss.starA * 0.85;
+            for (let s = 0; s < 5; s++) P.p(tx + 5 + ((s * 11 + tx) % (tw - 10)), ty + 2 + ((s * 7) % (th - 5)), s % 2 ? '#ffffff' : '#c8d6ff');
+            ctx.globalAlpha = 1;
+          }
+          P.r(tx + (tw >> 1), ty + 1, 1, th - 1, '#58341e');
+        }
+        if (!plOn) {
+          ctx.globalAlpha = !scOn ? 0.34 : 0.18;
+          P.r(tx, ty, tw, th, '#101424');
+          ctx.globalAlpha = 1;
+        }
+      }
     }
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
-    const ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
-    if (plOn) {
+    const ga = ph === 'night' || ph === 'evening' ? 0.065 : 0.045;
+    if (plOn && !st.inNight) {
       R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', ga * 2.1, { core: 0.45, coreCol: '#fffbe6' });
       R.diffuse(ctx, 90, 124, 88, 96, '#fff1c0', ga * 1.15, { bounce: [90, FLOOR + 22, 68, 20, ga * 0.95, '#ffeec2'] });
     }
     if (scOn) {
-      for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
+      if (!st.inNight) for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
     if ((scOn || plOn) && H.items.hall_painting) {
       R.sparkle(P, PAINTING[0] + 10, PAINTING[1] + 10, t, 0.9, '#fff8d8', 3.0);
     }
-    if (!g.vac || !g.vac.on) {
+    if (H.items.vacuum && H.items.vacuum !== 'none' && (!g.vac || !g.vac.on)) {
       const pulse = Math.sin(t * 2.4) > 0 ? '#6ad8ff' : '#3a90c0';
       P.p(DOCK[0] + (H.items.vacuum === 'mijia' ? 10 : DOCK[2] / 2), DOCK[1] + (H.items.vacuum === 'mijia' ? -3 : 5), pulse);
     }
@@ -694,7 +749,7 @@ const HALL = (() => {
     const on = it || {}, wa = null; // Round 10 #3: no wall art
     const ro = (typeof GAME !== 'undefined' && GAME.rackOpen && GAME.rackOpen()) ? true : false;
     return { wardrobe: WARD.slice(), mirror: MIRROR.slice(), rack: (ro ? RACK_OPEN : RACK).slice(), rackFolded: RACK.slice(), rackOpenRect: RACK_OPEN.slice(), sconces: SCONCES.map(([x, y]) => [x, y, 10, 18]), plafond: [68, 20, 44, 45], wallart: wa, front: FRONT.slice(),
-      etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [ETAG[0] + 1, LIPS[0] - 15, ETAG[2] - 2, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [ETAG[0] + 1, TIERS[1][1], ETAG[2] - 2, LIPS[1] - TIERS[1][1]] : null,
+      etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [ETAG[0] + 1, LIPS[0] - 15, 6, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [ETAG[0] + 1, TIERS[1][1], ETAG[2] - 2, LIPS[1] - TIERS[1][1]] : null,
       linux: on.linux && on.linux !== 'none' ? [149, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [ETAG[0] + 1, LIPS[3] - 15, ETAG[2] - 2, 15] : null, hall_painting: on.hall_painting ? PAINTING.slice() : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 6, DOCK[2] + 12, 27] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
   }
   // «Дом» thumbnails: the thing drawn where it stands, cut out of an empty room-sized canvas

@@ -259,14 +259,14 @@ const BATH = (() => {
     } : lnActive ? {
       ph: ln.st === 'washReady' ? 'ready' : 'wash',
       k: ln.progress || 0,
-      a: t * 2.4,
-      dx: ln.st === 'wash' ? Math.sin(t * 20) * 0.35 : 0,
+      a: Math.sin(t * 1.4) * 3.2 + t * 1.6,
+      dx: ln.st === 'wash' ? ((Math.floor(t * 12) % 6 === 0) ? 1 : (Math.floor(t * 12) % 6 === 3) ? -1 : 0) : 0,
       water: ln.st === 'wash' ? 0.55 : 0,
       door: 0,
       cols: ln.cols && ln.cols.length ? ln.cols : WCOL,
     } : null);
-    const spinWob = (eff && eff.ph === 'spin' && eff.k > 0.25) ? Math.round(Math.sin(t * 42) * 1.1) : 0;
-    const dx = (eff ? eff.dx : 0) + spinWob, cx = PORT[0] + dx, cy = PORT[1], run = eff && eff.ph !== 'done', WC = (eff && eff.cols && eff.cols.length) ? eff.cols : WCOL;
+    const spinWob = (eff && eff.ph === 'spin' && eff.k > 0.25 && eff.k < 0.94) ? Math.round(Math.sin(t * 42) * 1.1) : 0;
+    const dx = Math.round((eff ? eff.dx : 0) + spinWob), cx = PORT[0] + dx, cy = PORT[1], run = eff && eff.ph !== 'done', WC = (eff && eff.cols && eff.cols.length) ? eff.cols : WCOL;
     R.sprAt(ctx, spr('washer'), WASH[0] + dx, WASH[1]);
     if (run) {
       const n = eff.ph === 'load' ? 1 : eff.ph === 'fill' ? 2 : eff.ph === 'wash' ? 3 : 4;
@@ -299,8 +299,26 @@ const BATH = (() => {
       for (let i = 0; i < 4; i++) { const c = WC[i % WC.length]; P.ell(cx - 5 + i * 3, cy + 5 - (i % 2), 2.4, 1.7, c[0]); P.p(cx - 5 + i * 3, cy + 4 - (i % 2), c[1]); }
       if (Math.sin(t * 4.5) > 0.2) { P.p(cx + 4, cy - 5, '#ffffff'); P.p(cx - 2, cy - 3, '#c8f6ff'); }
     } else if (eff.ph !== 'load') {
-      for (let i = 0; i < 4; i++) { const a = eff.a + i * Math.PI / 2, r = 4.5 + (i % 2) * 1.5, c = WC[i % WC.length], x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.9 + (eff.ph === 'fill' ? 3 : 0)); P.ell(x, y, 2.4, 1.7, c[0]); P.p(x - 1, y - 1, c[1]); }
-      if (eff.ph === 'wash') for (let i = 0; i < 6; i++) { const x = cx - 7 + i * 3 + Math.round(Math.sin(t * 5 + i) * 1), y = wlBase - 1 - (i % 2) + Math.round(Math.sin(t * 7 + (x - cx) * 0.48)); if ((x - cx) ** 2 + (y - cy) ** 2 < 80) { P.p(x, y, '#ffffff'); P.p(x + 1, y, '#e8f4ff'); } }
+      const items = [];
+      for (let i = 0; i < 4; i++) {
+        const a = eff.a + i * Math.PI / 2, r = 4.5 + (i % 2) * 1.5, c = WC[i % WC.length];
+        const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.9 + (eff.ph === 'fill' ? 3 : 0));
+        items.push({ x, y, c, top: Math.sin(a) < 0 });
+      }
+      items.sort((p, q) => p.y - q.y);
+      for (const it of items) { P.ell(it.x, it.y, 2.4, 1.7, it.top ? it.c[0] : it.c[1]); P.p(it.x - 1, it.y - 1, it.top ? '#ffffff' : it.c[0]); }
+      if (eff.ph === 'wash') {
+        const foamN = Math.min(9, 4 + Math.floor((eff.k || 0.3) * 6));
+        for (let i = 0; i < foamN; i++) {
+          const x = cx - 7 + Math.round(i * (14 / Math.max(1, foamN - 1)) + Math.sin(t * 5 + i) * 0.8);
+          const y = wlBase - 1 - (i % 2) + Math.round(Math.sin(t * 7 + (x - cx) * 0.48));
+          if ((x - cx) ** 2 + (y - cy) ** 2 < 80) { P.p(x, y, '#ffffff'); P.p(x + 1, y, '#e8f4ff'); }
+        }
+        for (let b = 0; b < 3; b++) {
+          const bp = (t * 1.4 + b * 0.33) % 1, bx = cx - 4 + b * 4, by = cy + 6 - Math.round(bp * 12);
+          if ((bx - cx) ** 2 + (by - cy) ** 2 < 72) P.p(bx, by, '#d8f4ff');
+        }
+      }
     }
     P.p(cx - 6, cy - 5, '#e6f2ff'); P.p(cx - 5, cy - 6, '#e6f2ff'); P.p(cx - 4, cy - 7, '#ffffff'); // glass shine
   }
@@ -334,9 +352,13 @@ const BATH = (() => {
       ctx.globalAlpha = 1;
     } else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
     if (st && st.mkX && st.mkX > 112 && st.mkX < 176 && st.mkY && st.mkY < 260) {
-      ctx.globalAlpha = 0.18;
-      P.ell(gx + gw / 2 + Math.round((st.mkX - 150) * 0.25), gy + gh - 12, 6, 8, '#6a5244');
-      ctx.globalAlpha = 1;
+      ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
+      const rx = Math.round(gx + gw / 2 + (st.mkX - 150) * 0.25), ry = Math.round(gy + gh - 12);
+      ctx.globalAlpha = 0.20;
+      P.ell(rx, ry, 5.5, 6.5, '#96909c');
+      P.ell(rx - 5, ry - 4, 2, 2.5, '#96909c'); P.ell(rx + 5, ry - 4, 2, 2.5, '#96909c');
+      P.ell(rx, ry + 1, 3.5, 2.5, '#cbb6a8');
+      ctx.restore();
     }
     const steam = (st && st.bathSteam) || 0;
     if (steam > 0.04) {
@@ -442,7 +464,7 @@ const BATH = (() => {
         else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + pxOff, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
       }
     } // multi-beat cat rug eyes: open -> glance -> blink -> close
-    if (blOn) R.sparkle(P, CAB[0] + 14, CAB[1] + 153, t, 0.4, '#fff8c8', 2.8);
+    if (blOn && H.items.duck) R.sparkle(P, CAB[0] + 14, CAB[1] + 153, t, 0.4, '#fff8c8', 2.8);
   }
   function litSconce(ctx, P, x, y, rList, alpha) {
     P.r(x + 1, y + 2, 6, 11, '#f4e3b8');
@@ -462,7 +484,14 @@ const BATH = (() => {
       for (const x of SCX) litSconce(ctx, P, x, MIR[1] + 8, [22, 14, 7], st && st.dim ? 0.13 : 0.16);
       R.diffuse(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 28, 70, 72, '#ffe9b8', st && st.dim ? 0.24 : 0.28, { core: 0.55, coreCol: '#fff4cc', bounce: [146, FLOOR + 16, 58, 18, st && st.dim ? 0.17 : 0.20, '#ffe4a8'] });
     }
-    if (g.cat) for (const x of [141, 158]) { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + 1, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
+    if (g.cat) {
+      const blink = ((t * 0.42) % 1) > 0.93;
+      const px = st && st.mkX !== undefined ? (st.mkX < 136 ? 0 : st.mkX > 158 ? 2 : 1) : 1;
+      for (const x of [141, 158]) {
+        if (blink) { P.r(x, 247, 4, 1, '#588838'); }
+        else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + px, 246, 2, 3, '#1e1e22'); P.p(x + (px > 0 ? 0 : 2), 246, '#d8f4b8'); }
+      }
+    }
     if (H.items.washer) {
       const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
       const active = (g.wash && g.wash.ph !== 'done') || (ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady'));

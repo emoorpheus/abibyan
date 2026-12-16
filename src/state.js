@@ -14,7 +14,7 @@ const GAME = (() => {
     inv: { milk: 3, puree: 1, banana: 2 }, tried: {},
     owned: {}, ownedC: {}, clothDirt: {},
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
-    home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' } }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
+    home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' }, rackOpen: false }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
     best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
     stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
@@ -29,6 +29,7 @@ const GAME = (() => {
     // Round 5 D: once-a-day gags (day strings): the coin in the sofa, the parcel at the door, the first (burnt) pancake, the desk stash
     gags: { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} },
     oven: null, // v92: real-time oven cooking { id: 'roast', startAt, readyAt, notified }
+    laundry: null,
     // Round 16: the album moments already photographed (the photos themselves live under KEY + '_album', album.js)
     moments: {},
     tour: null, // Round 18: the weekly tournament (tour.js)
@@ -110,18 +111,18 @@ const GAME = (() => {
     if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
     if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
     if (!S.best || typeof S.best !== 'object') S.best = {};
-    for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball']) {
+    for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball', 'crypt']) {
       if (Object.prototype.hasOwnProperty.call(S.best, oldk)) delete S.best[oldk];
     }
     for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
       if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
     }
     if (S.ach && typeof S.ach === 'object') {
-      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball']) {
+      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt']) {
         if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
       }
     }
-    const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball']);
+    const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball', 'crypt']);
     if (S.tour && deadTour.has(S.tour.gid)) S.tour = null;
     if (S.tour && S.tour.res && deadTour.has(S.tour.res.gid)) S.tour.res = null;
     migrateOutfits();
@@ -214,7 +215,6 @@ const GAME = (() => {
     if (isPlainObj(cp.ach)) for (const k in cp.ach) if (cp.ach[k]) cp.ach[k] = 1;
     if (isPlainObj(cp.clothDirt)) for (const k in cp.clothDirt) if (!(cp.clothDirt[k] > 0)) delete cp.clothDirt[k];
     if (isPlainObj(cp.inv)) for (const k in cp.inv) if (!(cp.inv[k] > 0)) delete cp.inv[k];
-    if (isPlainObj(cp.gags)) delete cp.gags.where;
     if (Array.isArray(cp.outfits)) {
       for (const o of cp.outfits) if (o && isPlainObj(o.wear)) {
         for (const sl in o.wear) if (!o.wear[sl]) delete o.wear[sl];
@@ -758,7 +758,7 @@ const GAME = (() => {
     const n = Date.now(); if (S.want && n > S.want.until) { S.want = null; S.nextWant = n + 120e3; emit('want'); }
     if (!S.want && n > S.nextWant && !S.sleeping) {
       let type = WANT_TYPES[Math.floor(Math.random() * WANT_TYPES.length)]; let id = null;
-      if (type === 'food') { const pool = DATA.FOOD_ORDER.filter((f) => !DATA.FOODS[f].special && DATA.FOODS[f].lvl <= S.lvl && ageOK(DATA.FOODS[f]) && (!ageDef().babble || DATA.FOODS[f].kg < 0.3)); id = pool[Math.floor(Math.random() * pool.length)]; }
+      if (type === 'food') { const pool = DATA.FOOD_ORDER.filter((f) => !DATA.FOODS[f].special && !DATA.FOODS[f].nonfood && DATA.FOODS[f].lvl <= S.lvl && ageOK(DATA.FOODS[f]) && (!ageDef().babble || DATA.FOODS[f].kg < 0.3)); id = pool[Math.floor(Math.random() * pool.length)]; }
       if (type === 'wash' && S.st.clean > 85) type = 'pet'; if (type === 'harvest' && S.tree.n === 0) type = 'tickle';
       S.want = { type, id, until: n + 10 * 60e3, prog: 0 }; emit('want'); save();
     }

@@ -50,8 +50,8 @@ function startServer() {
     const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     const testH = fs.readFileSync(path.join(SITE_DIR, 'test.html'), 'utf8');
 
-    assert(idx.includes('const SEAL = null;'), 'SEAL must be null in site/index.html');
-    assert(!idx.includes('Текст — в docs/24-secrets.md') || idx.includes('const demo = false'), 'demo placeholder fallback must be disabled');
+    assert(!idx.includes('DASHA_SEAL') && !idx.includes('TICKET_IMG'), 'Removed ticket/seal markers must not exist in site/index.html');
+    assert(!idx.includes('docs/24-secrets.md'), 'Removed 24-secrets reference must not exist in site/index.html');
 
     const mRev = idx.match(/window\.ABI_REV = 'v36_([0-9a-f]{10})'/);
     const mCache = sw.match(/const CACHE = 'abibyan-v\d+-([0-9a-f]{10})'/);
@@ -110,24 +110,28 @@ function startServer() {
 
         const hasAchIncomplete = DATA.achList(GAME.S).some((a) => a.id === 'dasha24');
         GAME.S.ach.dasha24 = 1;
-        const hasAchEarned = DATA.achList(GAME.S).some((a) => a.id === 'dasha24');
+        const achEarned = DATA.achList(GAME.S).find((a) => a.id === 'dasha24');
         delete GAME.S.ach.dasha24;
 
         return {
-          secretsLen: DASHA.secrets().length,
-          foundN: DASHA.foundN(),
+          hasSecretsApi: typeof DASHA.secrets !== 'undefined',
+          hasFoundNApi: typeof DASHA.foundN !== 'undefined',
+          hasTicketApi: typeof DASHA.ticketModal !== 'undefined',
           tabs,
           hasPlaceholder: bodyTxt.includes('docs/24-secrets.md'),
           hasAchIncomplete,
-          hasAchEarned,
+          hasAchEarned: !!achEarned,
+          earnedVal: achEarned ? achEarned.val(Object.assign({}, GAME.S, { ach: { dasha24: 1 } })) : 0,
         };
       });
-      assert.strictEqual(r.secretsLen, 0, 'Production secrets() must be empty without SEAL');
-      assert.strictEqual(r.foundN, 0, 'foundN() must be 0 when secrets event is retired');
+      assert.strictEqual(r.hasSecretsApi, false, 'DASHA.secrets must be removed');
+      assert.strictEqual(r.hasFoundNApi, false, 'DASHA.foundN must be removed');
+      assert.strictEqual(r.hasTicketApi, false, 'DASHA.ticketModal must be removed');
       assert(!r.tabs.some((t) => t.includes('Сердечки')), 'Album must not show Сердечки tab');
       assert.strictEqual(r.hasPlaceholder, false, 'Must never expose developer placeholder text');
       assert.strictEqual(r.hasAchIncomplete, false, 'Incomplete dasha24 must not stay visible');
       assert.strictEqual(r.hasAchEarned, true, 'Already earned dasha24 gold badge must stay visible');
+      assert.strictEqual(r.earnedVal, 24, 'Earned dasha24 val must be 24');
       return r;
     });
 

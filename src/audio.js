@@ -111,7 +111,7 @@ const AUDIO = (() => {
       if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
       if (voxG) voxG.gain.value = st.sfx ? 0.92 : 0;
       if (musG) {
-        const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
+        const mv = (st.music && !quietF && !duckSrcs.size) ? 0.16 : 0;
         try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
         musG.gain.value = mv;
       }
@@ -169,7 +169,7 @@ const AUDIO = (() => {
     try { music.stop(); } catch (e) { }
     try { hush(); } catch (e) { }
     if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
-    duckF = false;
+    duckSrcs.clear();
     for (const k in live) {
       try { stop(k); } catch (e) { }
     }
@@ -217,7 +217,7 @@ const AUDIO = (() => {
     if (sfxG) sfxG.gain.value = st.sfx ? 0.55 : 0;
     if (voxG) voxG.gain.value = st.sfx ? 0.92 : 0;
     if (musG) {
-      const mv = (st.music && !quietF && !duckF) ? 0.16 : 0;
+      const mv = (st.music && !quietF && !duckSrcs.size) ? 0.16 : 0;
       try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { }
       musG.gain.value = mv;
     }
@@ -248,7 +248,7 @@ const AUDIO = (() => {
   function liveBus(name, dur) { stop(name); const t = now(), g = ac.createGain(); g.gain.setValueAtTime(1, t); g.connect(sfxG); live[name] = g; setTimeout(() => { if (live[name] === g) delete live[name]; }, dur * 1000 + 200); return g; }
   function stop(name) {
     if (name === 'hbd' && hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
-    if ((name === 'hbd' || name === 'disco') && duckF) duck(false);
+    if (name === 'hbd' || name === 'disco') duck(false, name);
     const g = live[name]; if (!g || !ac) return; delete live[name];
     try {
       const t = now(); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
@@ -367,7 +367,8 @@ const AUDIO = (() => {
     // a baby's whiny «Э-э-э-э-э!»: sawtooth voice (rising, wobbling, falling) through 'э' formants + a nasal band, pulsing like crying
     // (the fallback — Round 9 #13: VOX.whine plays his own recording)
     whine: () => {
-      if (!ac || !st.sfx) return; const t = now() + 0.02, dur = 1.3, k = (SP.rate || 1) * R(0.97, 1.04);
+      if (!ac || !st.sfx || suspended || (typeof document !== 'undefined' && document.hidden)) return;
+      const t = now() + 0.02, dur = 1.3, k = (SP.rate || 1) * R(0.97, 1.04);
       const o = ac.createOscillator(); o.type = 'sawtooth'; const fq = o.frequency;
       fq.setValueAtTime(520 * k, t); fq.linearRampToValueAtTime(640 * k, t + 0.24); fq.linearRampToValueAtTime(585 * k, t + 0.52); fq.linearRampToValueAtTime(655 * k, t + 0.8); fq.exponentialRampToValueAtTime(450 * k, t + dur);
       const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 7.5; vg.gain.value = 16 * k; vib.connect(vg); vg.connect(fq);
@@ -412,14 +413,6 @@ const AUDIO = (() => {
     },
     spWarn: () => { for (const d of [0, 0.24]) { tone(440, 0.11, { type: 'sawtooth', slide: 310, lp: 1800, vol: 0.12, delay: d }); tone(220, 0.11, { type: 'square', lp: 900, vol: 0.07, delay: d }); } },
     spLoot: (combo) => tone(740 + Math.min(12, combo || 0) * 45, 0.055, { type: 'sine', slide: 980 + Math.min(12, combo || 0) * 50, vol: 0.07 }),
-    crTear: () => tone(640, 0.05, { type: 'sine', slide: 360, vol: 0.06 }),
-    crSplat: () => { noise(0.08, { f: 900, f2: 320, q: 1.0, vol: 0.11 }); tone(220, 0.06, { type: 'triangle', slide: 110, vol: 0.08 }); },
-    crDoor: () => { tone(120, 0.12, { type: 'square', slide: 75, lp: 420, vol: 0.14 }); noise(0.09, { f: 500, f2: 180, q: 0.7, vol: 0.1 }); },
-    crRelic: () => { for (let i = 0; i < 5; i++) tone(440 * Math.pow(1.16, i), 0.11, { type: 'triangle', vol: 0.11, delay: i * 0.07 }); },
-    crKey: () => { tone(1046, 0.06, { type: 'sine', vol: 0.09 }); tone(1568, 0.09, { type: 'sine', vol: 0.08, delay: 0.05 }); },
-    crTrap: () => { tone(260, 0.28, { type: 'sawtooth', slide: 68, lp: 640, vol: 0.16 }); },
-    crBomb: () => { noise(0.42, { f: 1100, f2: 95, q: 0.65, vol: 0.28 }); tone(110, 0.34, { type: 'sawtooth', slide: 36, lp: 720, vol: 0.22 }); },
-    crBoss: () => { for (const d of [0, 0.18]) tone(196, 0.15, { type: 'sawtooth', slide: 130, lp: 920, vol: 0.14, delay: d }); },
     // ---- Round 5 D: the things in the flat ----
     window: () => { tone(1400, 0.03, { type: 'square', vol: 0.05 }); noise(0.04, { f: 2200, q: 1.5, vol: 0.1 }); tone(R(230, 260), 0.22, { type: 'sawtooth', slide: R(170, 190), lp: 800, vol: 0.035, delay: 0.05 }); },
     street: (r) => { const k = r === 'balcony' ? 1.6 : 1; noise(2.9, { f: 380, f2: 300, ft: 'lowpass', q: 0.4, vol: 0.02 * k, a: 0.6, hold: 0.8 }); noise(2.4, { f: 1100, q: 0.5, vol: 0.008 * k, a: 0.8, delay: 0.3 });
@@ -499,7 +492,7 @@ const AUDIO = (() => {
     peel: () => noise(0.3, { f: 1800, f2: 4200, q: 1.2, vol: 0.08 }),
     chime: (p) => { const pitch = typeof p === 'number' ? p : 1, f = Math.round(1100 * pitch); tone(f, 0.16, { type: 'sine', vol: 0.14 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.06, delay: 0.02 }); tone(f * 2.01, 0.18, { type: 'sine', vol: 0.04, delay: 0.03 }); },
   };
-  function stopLive() { if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; } for (const k in live) { try { stop(k); } catch (e) { } } if (duckF) duck(false); }
+  function stopLive() { if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; } for (const k in live) { try { stop(k); } catch (e) { } } if (duckSrcs.size) { duckSrcs.clear(); duck(false); } }
   function play(name, a) { if (!ac || suspended || (typeof document !== 'undefined' && document.hidden)) return; try { if (SP.ok && st.sfx && VOX[name]) { if (VOX[name](a)) return; } if (ac.state !== 'running') return; SFX[name] && SFX[name](a); } catch (e) { } }
 
   // ---------- voice: SPEECH (built by tools/tts.py) — every line pre-spoken in the monkey's voice + word/syllable bank for typed text ----------
@@ -530,7 +523,7 @@ const AUDIO = (() => {
   function voiceFetch(n = 0) { // the website: voice1.txt holds the complete G1 voice bank (no voice2.txt)
     const rev = (typeof window !== 'undefined' && window.ABI_REV) || ('v36_' + Date.now());
     const get = (f) => fetch(f + '?v=' + rev, { mode: 'cors', credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); });
-    const step = v1Done ? Promise.resolve() : get('voice1.txt').then((t) => { voiceText(t); v1Done = true; voiceDone(1); voiceDone(2); });
+    const step = v1Done ? Promise.resolve() : get('voice1.txt').then((t) => { voiceText(t); v1Done = true; voiceDone(3); });
     step.catch(() => { if (n < 4) setTimeout(() => voiceFetch(n + 1), 1500 * (n + 1)); else { SP.failed = 1; SP.pend = null; } }); // no voice files at all → the synth babble
   }
   if (typeof window !== 'undefined' && window.ABI_VOICE === 'files' && SP.ok) voiceFetch();
@@ -771,8 +764,10 @@ const AUDIO = (() => {
     clip('F' + kind + i, e[0]).then((c) => {
       if (tok === SP.tok && SP.active.length === 0 && ac && ac.state === 'running' && !suspended && st.sfx && !(typeof document !== 'undefined' && document.hidden) && now() - t0 < 0.5) {
         SP.busy = now() + vsrc(c, Math.max(now() + 0.01, t0 + 0.02), r, o);
+      } else if (tok === SP.tok && SP.active.length === 0) {
+        SP.busy = 0;
       }
-    }, () => { });
+    }, () => { if (tok === SP.tok && SP.active.length === 0) SP.busy = 0; });
     SP.busy = t0 + e[1] / r + 0.05; return true;
   }
   const VOX = {
@@ -782,7 +777,7 @@ const AUDIO = (() => {
     sad: () => free() ? fx('sad', 0.95, { lp: 4500 }) : true,
     yawn: () => { hush(); return fx('yawn', 0.9, { glide: 0.9, lp: 3200 }); },
     boop: () => free() ? fx('boop', R(1.05, 1.15)) : true,
-    whine: () => false,
+    whine: () => free() ? fx('sad', 0.96, { lp: 4200 }) : true,
   };
   function setRate(r) { SP.rate = r > 0 ? r : 1; }
   // animalese-like chatter
@@ -833,8 +828,6 @@ const AUDIO = (() => {
       mel: M('D6 . Bb5 C6 D6 . F6 .  D6 _ Bb5 . G5 . . .  Eb6 . C6 D6 Eb6 . G6 .  F6 _ Eb6 . C6 . A5 .  Bb5 . D6 F6 _ D6 Bb5 .  G5 . Bb5 D6 _ . Bb5 .  C6 Eb6 G6 Eb6 C6 . A5 .  Bb5 _ _ . . . . .') },
     super: { name: 'Супер-Абибян 8-бит', bpm: 150, key: 'C', lead: 'pulse', lv: 0.09, leg: 0.7, bass: 'octave', comp: 'arp', drum: { k: 'x...x...', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('C F G C Am F G G'),
       mel: M('E5 G5 C6 . G5 E5 C6 .  F5 A5 C6 . A5 F5 C6 .  G5 B5 D6 . B5 G5 D6 E6  C6 . G5 . C6 _ . .  A5 C6 E6 . C6 A5 E6 .  F5 A5 C6 F6 . C6 A5 .  G5 . A5 B5 D6 . B5 D6  G5 _ . . G4 . . .') },
-    crypt: { name: 'Подвал Абибяна', bpm: 136, key: 'D minor', lead: 'pulse', lv: 0.09, leg: 0.72, lp: 2400, bass: 'octave', comp: 'arp', drum: { k: 'x...x...', S: '..x...x.', h: 'x.x.x.x.' }, prog: P('Dm Bb C Dm Dm Gm A Dm'),
-      mel: M('D5 . F5 E5 D5 . A4 .  Bb4 . D5 C5 Bb4 . F4 .  G4 . Bb4 A4 G4 . E4 .  D5 _ A4 _ F4 . . .  D5 F5 A5 . G5 F5 E5 .  G5 Bb5 D6 . C6 Bb5 A5 .  A5 G5 F5 E5 D5 . C#5 .  D5 _ _ . A4 . . .') },
     space: { name: 'Космический полёт', bpm: 154, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.65, lp: 3100, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G Em Am F G E'),
       mel: M('A5 . E6 . C6 . A5 .  F5 . C6 . A5 . F5 .  G5 . D6 . B5 . G5 .  E5 G5 B5 E6 _ . . .  A5 C6 E6 A6 _ E6 C6 A5  F5 A5 C6 F6 _ C6 A5 F5  G5 B5 D6 G6 _ D6 B5 G5  E6 _ B5 _ G#5 _ E5 .') },
     race: { name: 'Гонка на полной скорости', bpm: 160, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.6, lp: 3200, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G E'),
@@ -858,7 +851,7 @@ const AUDIO = (() => {
       k: (t) => boom(t, 150, 45, 0.16, 0.7), t: (t, i) => boom(t, i % 4 < 2 ? 220 : 165, i % 4 < 2 ? 120 : 90, 0.14, 0.4), S: (t) => { nz(t, 0.12, 0.14, 'bandpass', 1800, 0.8); boom(t, 240, 160, 0.06, 0.25); },
       b: (t) => nz(t, 0.16, 0.06, 'bandpass', 3000, 0.7), r: (t, i) => { note(i % 2 ? 4200 : 3900, t, 0.12, 'sine', 0.025); nz(t, 0.08, 0.025, 'highpass', 9000); }, n: (t) => nz(t, 0.07, 0.13, 'bandpass', 2400, 0.5) };
     function sched() {
-      if (!ac || ac.state !== 'running' || suspended || !st.music || quietF || duckF || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!ac || ac.state !== 'running' || suspended || !st.music || quietF || duckSrcs.size > 0 || (typeof document !== 'undefined' && document.hidden)) return;
       if (next < ac.currentTime - 0.25) next = ac.currentTime + 0.05;
       while (next < ac.currentTime + 0.25) {
         const T = TRACKS[cur], SP = 60 / T.bpm / 2, B = T.bar || 8, s8 = step % B, bi = Math.floor(step / B), ch = T.prog[bi % T.prog.length], nx = T.prog[(bi + 1) % T.prog.length], r = ch[0];
@@ -889,14 +882,14 @@ const AUDIO = (() => {
         next += SP; step++;
       }
     }
-    function track(id) { if (!TRACKS[id]) id = 'home'; if (id === cur) return; cur = id; step = 0; if (ac) { next = ac.currentTime + 0.05; if (musG) { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = st.music && !quietF && !duckF ? 0.16 : 0; } } }
-    return { start() { if (!ac) return; if (timer) clearInterval(timer); next = ac.currentTime + 0.05; timer = setInterval(sched, 50); }, stop() { if (timer) clearInterval(timer); timer = null; }, running: () => !!timer, track, get id() { return cur; }, log };
+    function track(id) { if (!TRACKS[id]) id = 'home'; if (id === cur) return; cur = id; step = 0; if (ac) { next = ac.currentTime + 0.05; if (musG) { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = st.music && !quietF && duckSrcs.size === 0 ? 0.16 : 0; } } }
+    return { start() { if (!ac) return; if (timer) clearInterval(timer); next = ac.currentTime + 0.05; timer = setInterval(sched, 50); }, stop() { if (timer) clearInterval(timer); timer = null; next = 0; }, running: () => !!timer, track, get id() { return cur; }, log };
   })();
   function track(id) { if (!ac && st.music) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
-  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.92 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && !duckF) ? 0.16 : 0; v ? music.start() : music.stop(); } }
-  let duckF = false, quietF = false;
-  function duck(on) { duckF = !!on; if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + (on ? 0.08 : 0.3)); } catch (e) { musG.gain.value = v; } } }
-  function quiet(on) { quietF = !!on; if (on) stop('hbd'); if (ac && musG) { const v = (st.music && !quietF && !duckF) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + 0.08); } catch (e) { musG.gain.value = v; } } }
+  function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.92 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && duckSrcs.size === 0) ? 0.16 : 0; v ? music.start() : music.stop(); } }
+  const duckSrcs = new Set(); let quietF = false;
+  function duck(on, key = 'default') { if (on) duckSrcs.add(key); else duckSrcs.delete(key); const ducked = duckSrcs.size > 0; if (ac && musG) { const v = (st.music && !quietF && !ducked) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + (on ? 0.08 : 0.3)); } catch (e) { musG.gain.value = v; } } }
+  function quiet(on) { quietF = !!on; if (on) stop('hbd'); if (ac && musG) { const v = (st.music && !quietF && duckSrcs.size === 0) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + 0.08); } catch (e) { musG.gain.value = v; } } }
 
   // ---------- microphone repeat disabled per user request ----------
   const mic = {
@@ -908,5 +901,5 @@ const AUDIO = (() => {
     level: () => 0,
     get active() { return false; }
   };
-  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckF, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
+  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
 })();

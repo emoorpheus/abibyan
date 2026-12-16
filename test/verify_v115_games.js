@@ -198,16 +198,16 @@ c.save(${JSON.stringify(out)})
     if (SAVE_SHOTS) { const p = path.join(QA_DIR, 'v115_launch_phone.png'); await page.screenshot({ path: p }); launcherShots.push(p); }
     await page.evaluate(() => window.__game.UI.closeSheet());
 
-    // Switch 2 picker (2 games: Супер Абибян + Подвал Абибяна)
+    // Switch 2 direct launch (no picker for 1 game)
     const swRes = await page.evaluate(() => {
       const { UI } = window.__game;
       const w = UI.openConsolePicker('switch2');
-      const r = w.getBoundingClientRect();
-      const txt = w.textContent;
-      return { hasPicker: !!w, hasSuper: txt.includes('Супер Абибян'), hasCrypt: txt.includes('Подвал Абибяна'), overflow: r.right > window.innerWidth + 1 };
+      const m = document.querySelector('#modal');
+      const txt = m ? m.textContent : '';
+      return { wNull: w === null, hasSuper: txt.includes('Супер Абибян'), hasPinball: txt.includes('Тропический пинбол') };
     });
-    assert.strictEqual(swRes.hasPicker && swRes.hasSuper && swRes.hasCrypt, true, 'Switch 2 picker must list Супер Абибян and Подвал Абибяна');
-    assert.strictEqual(swRes.overflow, false, 'Switch 2 picker must not overflow 402px');
+    assert.strictEqual(swRes.wNull && swRes.hasSuper, true, 'Switch 2 must launch Супер Абибян directly');
+    assert.strictEqual(swRes.hasPinball, false, 'Switch 2 must not include Тропический пинбол');
     await page.waitForTimeout(120);
     if (SAVE_SHOTS) { const p = path.join(QA_DIR, 'v115_launch_sw2.png'); await page.screenshot({ path: p }); launcherShots.push(p); }
     await page.evaluate(() => window.__game.UI.closeModal());

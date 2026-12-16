@@ -190,23 +190,7 @@ const ZAL = (() => {
           else { d.px(x, y, '#4a3525'); if (y % 3 === 1) d.px(x + (ox < 0 ? -1 : 1), y, y % 2 ? leaf : leafL); }
         }
       }
-      // 3 cohesive teardrop feather clusters (left, center, right) with warm cream highlight, amber mid, mauve shadow & central quill
-      const feather = (fx, fy, h) => {
-        for (let dy = 0; dy < h; dy++) {
-          const w = dy < 2 ? 1 : dy < Math.floor(h * 0.55) ? 2 : dy < h - 2 ? 1 : 0;
-          for (let dx = -w; dx <= w; dx++) {
-            const c = dx === 0
-              ? (dy < 3 ? '#fff6e8' : '#9c7862')
-              : (dx < 0 && dy < Math.floor(h * 0.65)
-                ? (dy < 4 ? fthL : '#edd8b6')
-                : (dy > Math.floor(h * 0.6) ? '#9e7e78' : fth));
-            d.px(fx + dx, fy + dy, c);
-          }
-        }
-      };
-      feather(cx - 7, 45, 13);
-      feather(cx, 48, 15);
-      feather(cx + 7, 44, 13);
+      // feathers are rendered live in dyn() so they sway cleanly without static ghost duplicates
     }),
     commode_fan: () => SP(14, 17, () => {}, (d) => { // IMG_8179/8180: open beige Asian folding fan + dark heart mini-painting
       // open fan arc with warm upper-left rim light & 2px pleated clusters (x=1..12, y=2..12)
@@ -327,13 +311,10 @@ const ZAL = (() => {
       P.r(x + 4, y + h - 6, 16, 1, '#c8d8ff');
     } else {
       P.r(x, y, w, h, '#ececf0'); P.r(x, y, w, 3, '#d4d4dc');
-      for (let i = 0; i < 2; i++) {
-        const tx = x + 4 + i * 13, ty = y + 4, on = i === sel;
-        P.r(tx - (on ? 1 : 0), ty - (on ? 1 : 0), 9 + (on ? 2 : 0), 9 + (on ? 2 : 0), on ? '#2fc8e8' : '#b8bac8');
-        P.r(tx, ty, 9, 9, i === 0 ? '#5aa8e8' : '#261a3c');
-        if (i === 0) { P.r(tx + 2, ty + 2, 5, 3, '#e8403a'); P.r(tx + 3, ty + 5, 3, 2, '#f4e6c8'); }
-        else { P.r(tx + 2, ty + 2, 5, 5, '#120a1c'); P.p(tx + 4, ty + 4, '#ffd23a'); P.p(tx + 3, ty + 3, '#ff4870'); P.p(tx + 5, ty + 3, '#ff4870'); }
-      }
+      const tx = x + Math.floor((w - 11) / 2), ty = y + 4;
+      P.r(tx - 1, ty - 1, 13, 11, '#2fc8e8');
+      P.r(tx, ty, 11, 9, '#5aa8e8');
+      P.r(tx + 3, ty + 2, 5, 3, '#e8403a'); P.r(tx + 4, ty + 5, 3, 2, '#f4e6c8');
       for (let i = 0; i < 4; i++) P.r(x + 4 + i * 6, y + h - 5, 3, 3, '#a8a8b4');
     }
   }
@@ -377,28 +358,39 @@ const ZAL = (() => {
     P.r(7, 63, 11, 1, '#1c1d21'); P.p(8, 63, '#3c3d44');
     return cv;
   }
-  const gtrC = {};
+  const gtrC = new Map(), GTR_MAX = 36;
+  const GTR_PAL = {
+    pegOut: PX.hex('#55555e'), pegIn: PX.hex('#dcdce2'), outN: PX.hex('#5a3014'), outB: PX.hex('#24140a'),
+    bind: PX.hex('#f2dcae'), head: PX.hex('#5a3418'), nut: PX.hex('#efe4cc'), str: PX.hex('#e6dcc6'),
+    fret: PX.hex('#b8aa90'), neck: PX.hex('#3a2414'), hole: PX.hex('#1c0f08'), ros: PX.hex('#8a5428'),
+    br: PX.hex('#4a2a14'), sad: PX.hex('#efe4cc'), brD: PX.hex('#3c2210'), bStr: PX.hex('#efe3c8'),
+    topL: PX.hex('#e8a858'), topR: PX.hex('#c07a34'), topM: PX.hex('#dc9c4c'),
+  };
   function guitarSpr(deg, sc = 1) { // the wooden acoustic guitar (128×128, its body centre at 64,64), turned deg clockwise from upright (head up at 0), sc× its size in the bag (×1.25 built in)
-    const k = Math.round(deg / 5) * 5, q = Math.round(sc * 20) / 20 * GK, key = k + '_' + q; if (gtrC[key]) return gtrC[key];
-    const N = 128, O = 64, a = k * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cv = PX.canvas(N, N), P = Painter(cv.getContext('2d'));
+    const k = Math.round(deg / 5) * 5, q = Math.round(sc * 20) / 20 * GK, key = k + '_' + q;
+    const hit = gtrC.get(key); if (hit) { gtrC.delete(key); gtrC.set(key, hit); return hit; }
+    const N = 128, O = 64, a = k * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cv = PX.canvas(N, N);
+    const ctx2 = cv.getContext('2d'), img = ctx2.createImageData(N, N), u32 = new Uint32Array(img.data.buffer);
     const loc = (x, y) => { const dx = x + 0.5 - O, dy = y + 0.5 - O; return [(dx * ca + dy * sa) / q, 38 + (-dx * sa + dy * ca) / q]; };
     const m = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [u, v] = loc(x, y); m[y * N + x] = gIn(u, v) ? 1 : gPeg(u, v) ? 2 : 0; }
     const M = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : m[y * N + x]), out = (x, y) => M(x, y) && (!M(x - 1, y) || !M(x + 1, y) || !M(x, y - 1) || !M(x, y + 1));
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const q = M(x, y); if (!q) continue; const [u, v] = loc(x, y), au = Math.abs(u);
-      if (q === 2) { P.p(x, y, out(x, y) ? '#55555e' : '#dcdce2'); continue; } // tuning pegs
+      const qq = M(x, y); if (!qq) continue; const [u, v] = loc(x, y), au = Math.abs(u);
+      if (qq === 2) { u32[y * N + x] = out(x, y) ? GTR_PAL.pegOut : GTR_PAL.pegIn; continue; } // tuning pegs
       let c;
-      if (out(x, y)) c = v > 23 ? '#5a3014' : '#24140a';
-      else if (v > 24.5 && (out(x - 1, y) || out(x + 1, y) || out(x, y - 1) || out(x, y + 1))) c = '#f2dcae'; // cream binding round the top
-      else if (v < 7.4) c = '#5a3418';                                   // headstock
-      else if (v < 8.3) c = '#efe4cc';                                   // nut
-      else if (v < 24.5) c = au < 0.55 ? '#e6dcc6' : Math.floor(v) % 3 === 0 ? '#b8aa90' : '#3a2414'; // fretboard: frets, the strings down the middle
+      if (out(x, y)) c = v > 23 ? GTR_PAL.outN : GTR_PAL.outB;
+      else if (v > 24.5 && (out(x - 1, y) || out(x + 1, y) || out(x, y - 1) || out(x, y + 1))) c = GTR_PAL.bind; // cream binding round the top
+      else if (v < 7.4) c = GTR_PAL.head;                                   // headstock
+      else if (v < 8.3) c = GTR_PAL.nut;                                    // nut
+      else if (v < 24.5) c = au < 0.55 ? GTR_PAL.str : Math.floor(v) % 3 === 0 ? GTR_PAL.fret : GTR_PAL.neck; // fretboard: frets, the strings down the middle
       else { const d = Math.hypot(u, v - 30.5);
-        c = d < 2.4 ? '#1c0f08' : d < 3.3 ? '#8a5428' : Math.hypot(u - 3.2, v - 34.4) < 1.7 ? '#4a2a14' : v > 41.4 && v < 43.3 && au < 3.4 ? (v < 42.1 && au < 2.4 ? '#efe4cc' : '#3c2210')
-          : au < 0.5 && v < 41.4 ? '#efe3c8' : u < -3.6 ? '#e8a858' : u > 4.4 ? '#c07a34' : '#dc9c4c'; }
-      P.p(x, y, c);
+        c = d < 2.4 ? GTR_PAL.hole : d < 3.3 ? GTR_PAL.ros : Math.hypot(u - 3.2, v - 34.4) < 1.7 ? GTR_PAL.br : v > 41.4 && v < 43.3 && au < 3.4 ? (v < 42.1 && au < 2.4 ? GTR_PAL.sad : GTR_PAL.brD)
+          : au < 0.5 && v < 41.4 ? GTR_PAL.bStr : u < -3.6 ? GTR_PAL.topL : u > 4.4 ? GTR_PAL.topR : GTR_PAL.topM; }
+      u32[y * N + x] = c;
     }
-    return (gtrC[key] = cv);
+    ctx2.putImageData(img, 0, 0);
+    gtrC.set(key, cv); if (gtrC.size > GTR_MAX) gtrC.delete(gtrC.keys().next().value);
+    return cv;
   }
   const guitarHit = (x, y) => { const lx = Math.floor(x) - GTR[0], ly = Math.floor(y) - GTR[1]; if (ly < 0 || ly >= GH) return false; if (ly >= GS(47)) return lx >= 3 && lx < 22; for (let d = -2; d <= 2; d++) if (bagIn(lx + d, ly)) return true; return false; };
   // ---------- Round 8 #2: the round crochet mandala rug (IMG_7815 / 7816), seen from above and squashed by the view ----------
@@ -587,27 +579,26 @@ const ZAL = (() => {
     ctx.globalAlpha = 1;
   }
   const SPOTS_X = [30, 90, 150];
-  function drawZalSpots(ctx, P, on, inNight) {
+  function drawZalSpots(ctx, P, on, inNight, skipGlow) {
     for (const x of SPOTS_X) {
       if (on) {
         P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4');
-        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', inNight ? 0.24 : 0.16, { core: 0.45, coreCol: '#fffbe6' });
-        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', inNight ? 0.12 : 0.08);
-        if (inNight) R.diffuse(ctx, x, 48, 38, 36, '#ffefc0', 0.14);
+        if (!skipGlow) {
+          R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', inNight ? 0.24 : 0.09, { core: 0.45, coreCol: '#fffbe6' });
+          R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', inNight ? 0.12 : 0.045);
+          if (inNight) R.diffuse(ctx, x, 48, 38, 36, '#ffefc0', 0.14);
+        }
       } else {
         P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c');
       }
     }
-    if (on) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.065);
+    if (on && !skipGlow) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.04);
   }
-  function glow(ctx, P, t, a) { // v107 Req #6: multi-layered organic flickering hearth glow (3 incommensurate waves)
+  function glow(ctx, P, t, a) { // stepped pixel hearth glow (2 stamps, no overexposure)
     const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
     const flick = 0.86 + Math.sin(t * 7.4) * 0.08 + Math.sin(t * 13.1 + 1.4) * 0.05 + Math.sin(t * 21.3) * 0.025;
-    R.pool(ctx, cx, cy, 64, 44, '#ff6824', a * flick * 1.15);
-    R.pool(ctx, cx, cy, 38, 28, '#ff9c38', a * flick * 1.35);
-    R.pool(ctx, cx, cy + 1, 18, 14, '#fff0b0', a * flick * 1.25);
-    R.diffuse(ctx, cx, cy + 4, 48, 38, '#ff8e3a', a * flick * 0.48, { core: 0.45, coreCol: '#ffd080', bounce: [cx, FBOX[1] + FBOX[3] + 10, 44, 14, a * flick * 0.34, '#ff9c48'] });
-    R.pool(ctx, cx, FLOOR + 16, 62, 18, '#ff8e3c', a * flick * 1.2);
+    R.diffuse(ctx, cx, cy, 52, 38, '#ff7828', a * flick * 0.95, { core: 0.55, coreCol: '#ffd878', bounce: [cx, FLOOR + 16, 56, 16, a * flick * 0.85, '#ff9442'] });
+    R.pool(ctx, cx, cy + 1, 20, 14, '#fff0a8', a * flick * 0.75);
   }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
@@ -673,10 +664,10 @@ const ZAL = (() => {
   }
   function dyn(ctx, P, H, t, st) {
     const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
-    drawZalSpots(ctx, P, spOn, false);
+    drawZalSpots(ctx, P, spOn, false, !!st.inNight);
     if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
-    if (on) {
+    if (on && !st.inNight) {
       for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.diffuse(ctx, CH[0] + cx, CH[1] + y + 5, 14, 12, '#fff1c0', 0.14, { core: 0.4, coreCol: '#fffbe8' });
       R.diffuse(ctx, CH[0] + 22, CH[1] + 54, 72, 68, '#fff1b0', 0.13, { bounce: [90, GROUND + 10, 68, 18, 0.09, '#ffeec2'] });
     }
@@ -707,7 +698,7 @@ const ZAL = (() => {
     conLights(ctx, P, it, st);
     { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
-    fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
+    fire(ctx, P, t, false); const ph = R.phase(); if (!st.inNight) glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
     if (it.commode_cand && g.commodeCand) {
       const [cx, cy] = commodePos(lvl).cand;
       for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
@@ -827,10 +818,11 @@ const ZAL = (() => {
     if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
       const [cx, cy] = commodePos(tvLvl(H.items)).cand;
       for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
-        const fl = Math.sin(t * 12 + i * 1.9) > 0.15 ? 1 : 0;
+        const f4 = Math.floor(t * 9 + i * 1.9) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = f4 === 0 || f4 === 2;
         P.p(cx + ox, cy + oy, '#ff9a2a');
-        P.p(cx + ox, cy + oy - 1, fl ? '#fff2b0' : '#ffd27a');
-        if (fl) P.p(cx + ox, cy + oy - 2, '#ffb43a');
+        P.p(cx + ox, cy + oy - 1, '#ffd27a');
+        P.p(cx + ox + lean, cy + oy - 2, tall ? '#fff6c8' : '#ffb43a');
+        if (tall) P.p(cx + ox + lean, cy + oy - 3, '#fff6c8');
       }
       R.pool(ctx, cx + 6, cy + 1, 32, 26, '#ffcf6a', 0.28 + Math.sin(t * 7) * 0.03);
     }
@@ -852,7 +844,7 @@ const ZAL = (() => {
   function spots(it) {
     const kn = (() => { try { return GAGS.view().knob || { st: 'on' }; } catch (e) { return { st: 'on' }; } })(), open = curtainK() < 0.5; // (GAGS may still be in its TDZ at boot)
     const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos(lvl);
-    return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 12], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] + 2, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
+    return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 2], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] + 2, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
       dreamcatcher: it.dreamcatcher ? [DREAM[0], DREAM[1], 28, 64] : null,
       commode_fan: it.commode_fan ? [cp.fan[0], cp.fan[1], 14, 17] : null,
       commode_cand: it.commode_cand ? [cp.cand[0], cp.cand[1], 13, 21] : null,

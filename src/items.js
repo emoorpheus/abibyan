@@ -113,11 +113,11 @@ const ART = (() => {
       a.ell(8, 12.8, 6.4, 2.2, IT, a.mat('bun', '#e2a14a'), { flat: 0.7 });
     }, (d) => { [[5, 4], [8, 3], [10, 5], [6, 6], [11, 3]].forEach(([x, y]) => d.px(x, y, '#fff3d0')); d.px(4, 5, '#ffd08a'); d.px(5, 5, '#ffd08a'); }),
     cake: () => SP(16, 16, (a) => {
-      a.box(7.4, 1.2, 8.8, 5.6, IT, a.mat('candle', '#6fb7ff'));
-      a.box(1.6, 6, 14.4, 15, IT, a.mat('cakeP', '#f5a3c0'));
-      a.ellU([[3, 6.6, 1.6, 1.7], [5.6, 6.8, 1.5, 2.1], [8, 6.6, 1.6, 1.7], [10.4, 6.9, 1.5, 2.3], [13, 6.6, 1.6, 1.8], [8, 6, 6.6, 1.2]], IT, a.mat('creamW', '#fff6ea'));
-      a.ell(4.4, 5.2, 1.4, 1.3, IT, a.mat('straw', '#e83a4a')); a.ell(11.6, 5.2, 1.4, 1.3, IT, a.mat('straw', '#e83a4a'));
-    }, (d) => { d.px(8, 0, '#ffe14d'); d.px(7, 0, '#ff9a3a'); d.px(8, -1, '#ffe14d'); for (let x = 2; x <= 13; x++) { d.pxk(x, 11, '#fff6ea', 1 << 20); d.pxk(x, 12, '#c8507a', 1 << 20); } }),
+      a.box(7.4, 2.2, 8.8, 6.6, IT, a.mat('candle', '#6fb7ff'));
+      a.box(1.8, 7.0, 14.2, 14.8, IT, a.mat('cakeP', '#f5a3c0'));
+      a.ellU([[3.2, 7.4, 1.5, 1.5], [5.6, 7.6, 1.5, 1.9], [8, 7.4, 1.5, 1.5], [10.4, 7.7, 1.5, 2.0], [12.8, 7.4, 1.5, 1.6], [8, 6.8, 6.2, 1.2]], IT, a.mat('creamW', '#fff6ea'));
+      a.ell(4.5, 6.0, 1.3, 1.2, IT, a.mat('straw', '#e83a4a')); a.ell(11.5, 6.0, 1.3, 1.2, IT, a.mat('straw', '#e83a4a'));
+    }, (d) => { d.px(8, 0, '#ffe14d'); d.px(7, 1, '#ff9a3a'); d.px(8, 1, '#fff6c8'); for (let x = 2; x <= 13; x++) { d.pxk(x, 11, '#fff6ea', 1 << 20); d.pxk(x, 12, '#c8507a', 1 << 20); } }),
     energy: () => SP(16, 16, (a) => {
       a.rbox(4, 2.4, 12, 15, 1.2, IT, a.mat('can', '#266ec8'));
       a.box(4.6, 1.1, 11.4, 2.7, IT, a.mat('canTop', '#d2dae4'));
@@ -165,12 +165,15 @@ const ART = (() => {
       a.ell(8.6, 3.6, 3.1, 2, IT, a.mat('leafS', '#6cc24a'));
     }, (d) => { d.px(3, 4, '#c4f29a'); d.px(8, 3, '#c4f29a'); d.px(9, 3, '#c4f29a'); }),
     tasks: () => SP(12, 12, (a) => {
-      a.rbox(1.4, 1.6, 10.6, 11.8, 1, IT, a.mat('board', '#c8884a'));
-      a.box(2.6, 2.8, 9.4, 10.8, IT, a.mat('paper', '#fffaf0'));
-      a.rbox(4, 0.4, 8, 2.8, 0.6, IT, a.mat('clipM', '#a7adb8'));
-    }, (d) => { for (const y of [4, 6, 8]) { d.px(3, y + 1, '#3fbf5a'); d.px(4, y + 2 - 1, '#3fbf5a'); d.hline(6, 8, y + 1, '#9a8a7a'); } d.px(3, 10, '#3fbf5a'); }),
+      a.rbox(1.8, 1.8, 10.2, 11.2, 1, IT, a.mat('board', '#c8884a'));
+      a.box(2.8, 3.0, 9.2, 10.2, IT, a.mat('paper', '#fffaf0'));
+      a.rbox(4.2, 0.8, 7.8, 2.8, 0.6, IT, a.mat('clipM', '#a7adb8'));
+    }, (d) => { for (const y of [4, 6, 8]) { d.px(3, y + 1, '#3fbf5a'); d.px(4, y + 1, '#3fbf5a'); d.hline(6, 8, y + 1, '#9a8a7a'); } d.px(3, 10, '#3fbf5a'); }),
     coin: () => SP(12, 12, (a) => { a.ell(6, 6, 5.5, 5.5, IT, a.mat('gold', '#f2bf33'), { flat: 0.74 }); a.ell(6, 6, 3.7, 3.7, IT, a.mat('gold', '#f2bf33'), { edge: 1, flat: 0.62 }); }, (d) => { [[5, 4], [6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [5, 8], [7, 8]].forEach(([x, y]) => d.px(x, y, '#fff2a8')); d.px(2, 4, '#fff6c0'); d.px(3, 3, '#fff6c0'); d.px(2, 5, '#fff6c0'); }),
-    food: () => food('banana'),
+    food: () => SP(12, 12, (a) => {
+      a.tube(curve([[2, 4], [3.6, 10.6], [8.6, 9.4], [10.2, 3.6]], 10, (t) => 0.8 + 1.3 * Math.sin(Math.PI * Math.min(1, t * 1.08))), IT, a.mat('banana', '#f4cc3a'));
+      a.tube([[10, 4, 0.75], [10.5, 2, 0.65]], IT, a.mat('bstem', '#86622e'));
+    }, (d) => { d.px(5, 8, '#fff1a6'); d.px(6, 9, '#fff1a6'); }),
     fun: () => SP(12, 12, (a) => { a.ell(6, 6, 5.2, 5.2, IT, a.mat('ballY', '#ffd23a')); }, (d) => {
       const m = 1 << 20;
       for (let y = 1; y <= 10; y++) for (let x = 1; x <= 10; x++) {
@@ -187,13 +190,12 @@ const ART = (() => {
     clean: () => SP(12, 12, (a) => { a.ell(4.6, 7, 3.6, 3.6, IT, a.mat('bub', '#bfe9ff')); a.ell(8.6, 4.4, 2.8, 2.8, IT, a.mat('bub', '#bfe9ff')); a.ell(9, 9.2, 1.8, 1.8, IT, a.mat('bub', '#bfe9ff')); }, (d) => { d.px(3, 5, '#ffffff'); d.px(4, 5, '#ffffff'); d.px(8, 3, '#ffffff'); d.px(8, 8, '#ffffff'); }),
     // Round 6 E: the phone, the computer, «Банановая башня»
     phone: () => SP(12, 12, (a) => { a.rbox(3, 0.6, 9, 11.4, 1.2, IT, a.mat('phB', '#2e2e38')); }, (d) => { for (let y = 2; y <= 8; y++) for (let x = 4; x <= 7; x++) d.px(x, y, y < 4 ? '#8cd8ff' : '#59c1ff'); d.px(5, 5, '#ffd23a'); d.px(6, 6, '#ffd23a'); d.px(5, 10, '#8a8a98'); d.px(6, 10, '#8a8a98'); }),
-    pc: () => SP(12, 12, (a) => { a.box(0.6, 1, 11.4, 8.4, IT, a.mat('pcB', '#3a3f4a')); a.box(5, 8.2, 7, 10.6, IT, a.mat('pcS', '#5a606c')); a.box(2.6, 10.2, 9.4, 11.6, IT, a.mat('pcS', '#5a606c')); }, (d) => { for (let y = 2; y <= 7; y++) for (let x = 2; x <= 9; x++) d.px(x, y, y < 4 ? '#7fd0ff' : '#3f86d8'); d.px(3, 5, '#3fdc7a'); d.px(4, 5, '#3fdc7a'); d.px(6, 4, '#ffd23a'); }),
+    pc: () => SP(12, 12, (a) => { a.box(1.2, 1.4, 10.8, 8.2, IT, a.mat('pcB', '#3a3f4a')); a.box(5, 8.2, 7, 10.2, IT, a.mat('pcS', '#5a606c')); a.box(3.0, 9.8, 9.0, 11.2, IT, a.mat('pcS', '#5a606c')); }, (d) => { for (let y = 2; y <= 7; y++) for (let x = 2; x <= 9; x++) d.px(x, y, y < 4 ? '#7fd0ff' : '#3f86d8'); d.px(3, 5, '#3fdc7a'); d.px(4, 5, '#3fdc7a'); d.px(6, 4, '#ffd23a'); }),
     stack: () => SP(12, 12, (a) => { const w = a.mat('crt', '#c8893a'); a.box(1.4, 8, 10.6, 11.6, IT, w); a.box(2.6, 4.4, 10, 8, IT, w); a.box(3.4, 0.8, 8.6, 4.4, IT, w); }, (d) => { for (const [x, y] of [[3, 9], [7, 9], [4, 5], [8, 5], [5, 1], [6, 1]]) { d.px(x, y, '#ffd23a'); } d.px(2, 10, '#a86a28'); d.px(9, 6, '#a86a28'); }),
     // Round 7 #6: the console games — «Супер Абибян» (a red spotted mushroom), «Космо-Абибян» (a rocket) and «Банановые гонки» (a yellow race car)
     rocket: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [9.4, 6.2], [8.4, 9.4], [3.6, 9.4], [2.6, 6.2]], IT, a.mat('rkB', '#ffd23a')); a.poly([[2.6, 6.4], [0.8, 9.4], [3.4, 9]], IT, a.mat('rkW', '#e8403a')); a.poly([[9.4, 6.4], [11.2, 9.4], [8.6, 9]], IT, a.mat('rkW', '#e8403a')); a.ell(6, 5.4, 2.0, 2.0, IT, a.mat('rkG', '#59c1ff')); }, (d) => { d.px(4, 5, '#a4abb6'); d.px(7, 5, '#a4abb6'); d.px(5, 4, '#848c98'); d.px(6, 4, '#848c98'); d.px(5, 5, '#2b242c'); d.px(6, 5, '#2b242c'); d.px(5, 6, '#e0b898'); d.px(6, 6, '#e0b898'); d.px(5, 10, '#ff8a3a'); d.px(6, 10, '#fff2a8'); d.px(6, 11, '#ff5c6c'); }),
-    crypt: () => SP(12, 12, (a) => { a.rbox(1, 1, 11, 11, 2, IT, a.mat('crF', '#584c68')); a.rbox(3, 3, 9, 9, 1, IT, a.mat('crH', '#181024')); }, (d) => { d.hline(3, 8, 2, '#9a8cb0'); d.px(5, 5, '#ffd23a'); d.px(6, 5, '#ffd23a'); d.px(5, 6, '#ffb830'); d.px(6, 6, '#ffb830'); d.px(5, 7, '#ffd23a'); d.px(4, 4, '#ff4870'); d.px(7, 4, '#ff4870'); }),
     shroom: () => SP(12, 12, (a) => { a.ell(6, 5.2, 5.6, 4.6, IT, a.mat('shrC', '#e8403a'), { clip: (x, y) => y <= 6.6 }); a.rbox(3.6, 6, 8.4, 11.6, 1.4, IT, a.mat('shrS', '#f4e6c8')); }, (d) => { for (const [x, y] of [[3, 3], [4, 3], [8, 2], [9, 3], [6, 5], [2, 5]]) d.px(x, y, '#ffffff'); d.px(5, 8, '#2a1a10'); d.px(7, 8, '#2a1a10'); }),
-    car: () => SP(12, 12, (a) => { const b = a.mat('carY', '#ffd23a'); a.rbox(0.4, 5, 11.6, 9.4, 1.4, IT, b); a.rbox(3, 2.2, 9, 5.6, 1.2, IT, b); a.ell(3.2, 9.4, 1.9, 1.9, IT, a.mat('tyre', '#2e2e38')); a.ell(8.8, 9.4, 1.9, 1.9, IT, a.mat('tyre', '#2e2e38')); }, (d) => { d.hline(4, 5, 3, '#8cd8ff'); d.hline(7, 8, 3, '#8cd8ff'); d.px(11, 6, '#ff5c6c'); d.px(1, 6, '#fff6c0'); d.hline(3, 9, 7, '#e8403a'); }),
+    car: () => SP(12, 12, (a) => { const b = a.mat('carY', '#ffd23a'); a.rbox(1.2, 5, 10.8, 9.2, 1.4, IT, b); a.rbox(3.2, 2.4, 8.8, 5.4, 1.2, IT, b); a.ell(3.4, 9.2, 1.7, 1.7, IT, a.mat('tyre', '#2e2e38')); a.ell(8.6, 9.2, 1.7, 1.7, IT, a.mat('tyre', '#2e2e38')); }, (d) => { d.hline(4, 5, 3, '#8cd8ff'); d.hline(7, 8, 3, '#8cd8ff'); d.px(10, 6, '#ff5c6c'); d.px(2, 6, '#fff6c0'); d.hline(3, 9, 7, '#e8403a'); }),
     shop: () => SP(12, 12, (a) => { a.tube([[3.6, 4.6, 0.7], [4, 1.6, 0.7], [8, 1.6, 0.7], [8.4, 4.6, 0.7]], IT, a.mat('handle', '#8a5a2a')); a.box(1.4, 4, 10.6, 11.4, IT, a.mat('bag', '#ff8a3a')); }, (d) => { d.px(5, 7, '#ffe6c8'); d.px(6, 7, '#ffe6c8'); d.px(6, 8, '#ffe6c8'); d.px(5, 9, '#ffe6c8'); d.px(6, 9, '#ffe6c8'); }),
     shirt: () => SP(12, 12, (a) => { a.poly([[3.6, 1], [8.4, 1], [11.6, 3.6], [10.2, 6], [9, 5.4], [9, 11.4], [3, 11.4], [3, 5.4], [1.8, 6], [0.4, 3.6]], IT, a.mat('shirtB', '#4f8fe8')); }, (d) => { d.px(5, 2, '#2d5fb0'); d.px(6, 3, '#2d5fb0'); d.px(7, 2, '#2d5fb0'); d.px(5, 6, '#ffe14d'); d.px(6, 6, '#ffe14d'); d.px(7, 7, '#ffe14d'); }),
     game: () => SP(12, 12, (a) => { a.ellU([[3.4, 6.8, 3, 3.4], [8.6, 6.8, 3, 3.4], [6, 6, 4, 2.4]], IT, a.mat('pad', '#7c5ab8')); }, (d) => { d.px(2, 6, '#ffffff'); d.px(3, 5, '#ffffff'); d.px(3, 6, '#ffffff'); d.px(4, 6, '#ffffff'); d.px(3, 7, '#ffffff'); d.px(9, 5, '#ff5c6c'); d.px(8, 7, '#ffe14d'); }),
@@ -228,7 +230,7 @@ const ART = (() => {
       d.px(6, 2, '#dad4de'); d.px(3, 7, '#ffffff');
     }),
     drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 11, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 10; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
-    barbell: () => SP(12, 12, (a) => { a.tube([[0.5, 6, 0.6], [11.5, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.2, 2, 3.6, 10, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.4, 2, 10.8, 10, 1, IT, a.mat('plate', '#3b3742')); }, null),
+    barbell: () => SP(12, 12, (a) => { a.tube([[1.2, 6, 0.6], [10.8, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.6, 2.2, 3.8, 9.8, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.2, 2.2, 10.4, 9.8, 1, IT, a.mat('plate', '#3b3742')); }, null),
     calendar: () => SP(12, 12, (a) => {
       a.rbox(1, 2.2, 11, 11.4, 1, IT, a.mat('calP', '#fff9ee'));
       a.box(1, 2.2, 11, 4.8, IT, a.mat('calR', '#e8504a'));
@@ -241,6 +243,14 @@ const ART = (() => {
       }
     }),
     note: () => SP(12, 12, (a) => { a.ell(3.6, 9.4, 2.6, 2, IT, a.mat('noteC', '#6a5ad4')); a.box(5.2, 1, 6.6, 9.4, IT, a.mat('noteC', '#6a5ad4')); a.tube([[6, 1.4, 0.8], [9.6, 3.4, 0.8], [9.8, 5.4, 0.7]], IT, a.mat('noteC', '#6a5ad4')); }, (d) => { d.px(3, 8, '#c8c4ff'); d.px(5, 2, '#c8c4ff'); d.px(8, 2, '#c8c4ff'); }),
+    cake: () => SP(12, 12, (a) => {
+      a.box(1.5, 7.2, 10.5, 11.4, IT, a.mat('cakeB', '#ff8fb6'));
+      a.box(2.5, 4.4, 9.5, 7.6, IT, a.mat('cakeT', '#fff4e2'));
+      a.box(5.4, 1.8, 6.6, 4.4, IT, a.mat('cakeC', '#7ad0ff'));
+    }, (d) => {
+      d.px(6, 0, '#ff8a2a'); d.px(6, 1, '#fff4a8');
+      d.hline(3, 8, 5, '#ff8fb6'); d.px(4, 9, '#ffd04a'); d.px(7, 9, '#ffffff');
+    }),
   };
   function icon(id) { return get('i_' + id, ICON_ART[id] || ICON_ART.star); }
   const urlCache = {};

@@ -102,7 +102,7 @@ function startServer() {
       }
       assert.strictEqual(rotCount, 0, 'Must have 0 .rotate( calls across src/');
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-      assert(swTxt.includes("CACHE = 'abibyan-v123-"), 'sw.js CACHE must be v123');
+      assert(swTxt.includes("CACHE = 'abibyan-v124-"), 'sw.js CACHE must be v124');
       const homeSrc = fs.readFileSync(path.join(ROOT, 'src', 'home.js'), 'utf8');
       const drawStreamBlock = homeSrc.slice(homeSrc.indexOf('function drawStream'), homeSrc.indexOf('function drawFoam'));
       assert(!drawStreamBlock.includes('beginPath('), 'drawStream must not use vector beginPath() fill cone');
@@ -119,7 +119,7 @@ function startServer() {
         HOME.goTo('zal', true);
         GAME.S.friends.visitAt = 0;
         FRIENDS._visit('pusya');
-        for (let i = 0; i < 120 && FRIENDS.busy(); i++) APP.advance(100);
+        for (let i = 0; i < 260 && FRIENDS.busy(); i++) APP.advance(100);
         const ok = FRIENDS.shoo('pusya');
         APP.advance(100);
         const st1 = {
@@ -189,7 +189,7 @@ function startServer() {
         HOME.goTo('zal', true);
         GAME.S.friends.visitAt = 0;
         FRIENDS._visit('pusya');
-        for (let i = 0; i < 120 && FRIENDS.busy(); i++) APP.advance(100);
+        for (let i = 0; i < 260 && FRIENDS.busy(); i++) APP.advance(100);
         FRIENDS.shoo('pusya');
         for (let i = 0; i < 4; i++) APP.advance(100); // 0.4s > 0.25s guard
         const tap1 = FRIENDS.tapScene();

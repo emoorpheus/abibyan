@@ -14,7 +14,7 @@ const BALCONY = (() => {
     const cy = TREE_Y[s];
     return [[20, cy + 6], [27, cy + 12], [14, cy + 10], [22, cy + 18], [31, cy + 20]];
   }
-  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [24, 146], TEL = [104, 98], FLO = [78, 112], FEED = [110, 36], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN_TOP = [80, 0], LANTERN_BOT = [80, 139]; // Round 7 #5: the sill basket + table lamp are gone; v110: bottom lantern raised right below windowsill
+  const SLOTS = treeSlotsPos(4), MONTY = [48, 256], HAM = [20, 174], TEL = [104, 98], FLO = [78, 112], FEED = [110, 36], LAVA = [158, 96], RADIO = [52, 114], WHITEBOX = [136, 112], LANTERN_TOP = [80, 0], LANTERN_BOT = [80, 139]; // Round 7 #5: the sill basket + table lamp are gone; v110: bottom lantern raised right below windowsill
   const PCS = { old: { at: [124, 132], scr: [132, 137, 26, 19] }, laptop: { at: [128, 148], scr: [134, 150, 26, 16] }, tower: { at: [116, 130], scr: [137, 132, 38, 22] } };
   const pcLvl = (it) => (PCS[it.pc] ? it.pc : null); // Round 6 E: null = no computer yet (an empty desk)
   // ---------- sprites ----------
@@ -253,14 +253,16 @@ const BALCONY = (() => {
       P.r(x, top, w, y1 - top, near); P.r(x, top, w, 1, ssn === 'winter' ? snowC : nearHi); P.r(x, top + 1, 2, y1 - top - 1, PX.shade(near, 1.07));
       P.r(x + w - 2, top + 1, 2, y1 - top - 1, nearD); // shaded right wall
       if (k % 2 === 0 && w >= 16) { P.r(x + 2, top - 2, 5, 2, near); P.r(x + 2, top - 2, 5, 1, ssn === 'winter' ? snowC : nearHi); }
-      for (let wy = top + 4; wy < y1 - 3; wy += 4) for (let wx = x + 3; wx < x + w - 4; wx += 4) {
+      else if (k % 3 === 1 && w >= 18) { P.vl(x + (w >> 1), top - 4, 4, nearD); P.p(x + (w >> 1), top - 4, lit ? '#ff7060' : nearHi); }
+      const winStepX = k % 3 === 0 ? 5 : 4, winW = k % 3 === 0 ? 3 : 2;
+      for (let wy = top + 4; wy < y1 - 3; wy += 4) for (let wx = x + 3; wx < x + w - 4; wx += winStepX) {
         const h = hash(wx, wy, 9);
         if (lit) {
           const on = h < lit;
-          P.r(wx, wy, 2, 2, on ? (h < lit * 0.35 ? '#fff0a8' : win) : PX.shade(near, 1.18));
+          P.r(wx, wy, winW, 2, on ? (h < lit * 0.35 ? '#fff0a8' : win) : PX.shade(near, 1.18));
         } else {
-          if (h > 0.86) continue; // subtle gaps so facade doesn't look like a raw uniform dot grid
-          P.r(wx, wy, 2, 2, h < 0.28 ? win : PX.shade(near, 1.12));
+          if (h > 0.80) continue;
+          P.r(wx, wy, winW, 2, h < 0.28 ? win : PX.shade(near, 1.12));
           P.p(wx + 1, wy + 1, nearD);
         }
       }
@@ -330,19 +332,14 @@ const BALCONY = (() => {
     if (it.flowers) R.sprAt(ctx, spr('flowers'), FLO[0], SILL - 20);
     if (it.radio) R.sprAt(ctx, spr('radio'), RADIO[0], RADIO[1]);
     if (it.telescope) R.sprAt(ctx, spr('telescope'), TEL[0], TEL[1]);
-    tulle(ctx, P);
+    // tulle drawn once in dyn() so tulleStir never doubles over static tulle
     if (it.whitebox) R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]);
     if (it.lava) R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
     boards(P, 0, SILL + 6, RW, FLOOR - SILL - 6, '#7b4a2e', 7);
     ctx.globalAlpha = 0.3; P.r(0, SILL + 6, RW, 4, '#2a1408'); ctx.globalAlpha = 1;
     P.r(0, FLOOR - 5, RW, 5, '#4e2a18'); P.r(0, FLOOR - 5, RW, 1, '#6e4428');
     floor(ctx, P, curH);
-    // palm in the planter box (Монти lives in the soil) - scales with growth stage
-    const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
-    R.sprAt(ctx, fur('tree_' + stg, () => R.FUR.tree(stg)), TREE[0], TREE[1]);
-    soil(P);
-    ctx.globalAlpha = 0.28; P.r(0, BOX[1] + 38, 78, 2, '#1a0c06'); P.r(78, BOX[1] + 12, 2, 28, '#1a0c06'); ctx.globalAlpha = 1;
-    // the gnome and the hammock are live (dyn): they bounce / swing when tapped
+    // palm & flamingo are live in dyn() for breeze sway, watering bounce, soil darkening & neck sway
     // desk, computer, chair
     P.shadow(DESK[0] + 35, FLOOR + 12, 34, 4, 0.22);
     P.shadow(DESK[0] + 4, FLOOR + 10, 5, 2, 0.30); P.shadow(DESK[0] + 66, FLOOR + 10, 5, 2, 0.30);
@@ -352,15 +349,14 @@ const BALCONY = (() => {
     P.shadow(150, 264, 22, 3, 0.24);
     for (const [wx, wy] of [[131, 261], [169, 261], [140, 264], [160, 264]]) P.shadow(wx, wy, 3.5, 1.4, 0.32);
     R.sprAt(ctx, spr('chair'), CHAIR[0], CHAIR[1]);
-    if (it.flamingo) { P.shadow(167, 300, 9, 2, 0.22); P.shadow(167, 300, 4, 1.2, 0.34); R.sprAt(ctx, fur('flamingo', R.FUR.flamingo), 156, 250); }
   }
-  let layer = null, layerKey = '';
+  let layer = null, layerKey = '', cvRef = null;
   function roomLayer(H, ph) {
-    const curCv = typeof cv !== 'undefined' ? cv : (typeof document !== 'undefined' ? document.getElementById('cv') : null);
+    const curCv = typeof cv !== 'undefined' ? cv : (cvRef || (cvRef = (typeof document !== 'undefined' ? document.getElementById('cv') : null)));
     const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
     const H_total = ((curCv && curCv.height) || RH) - ty;
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
-    const key = JSON.stringify(H.items) + '|' + ph + '|t' + stg + '|' + H_total; if (layer && key === layerKey) return layer;
+    const key = (R.itemsKey ? R.itemsKey(H.items) : JSON.stringify(H.items)) + '|' + ph + '|t' + stg + '|' + H_total; if (layer && key === layerKey) return layer;
     const c = PX.canvas(RW, H_total), x = c.getContext('2d'); drawRoom(x, Painter(x), H, ph, H_total); layer = c; layerKey = key; return c;
   }
   // ---------- builders ----------
@@ -374,8 +370,9 @@ const BALCONY = (() => {
       for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12); }
       if ((typeof ROOMS !== 'undefined' && ROOMS.calSeason && (ROOMS.calSeason() === 'spring' || ROOMS.calSeason() === 'summer'))) {
         for (let b = 0; b < 2; b++) {
-          const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3), wg = Math.round(Math.sin(t * (10 + b * 2) + b) > 0 ? 1 : 0);
-          P.p(bx, by, '#4a4e5c'); P.p(bx - 1, by - wg, '#4a4e5c'); P.p(bx + 1, by - wg, '#4a4e5c');
+          const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3);
+          const wf = Math.floor(t * (10 + b * 2) + b) & 3, wy = [-1, 0, 1, 0][wf];
+          P.p(bx, by, '#4a4e5c'); P.p(bx - 1, by + wy, '#4a4e5c'); P.p(bx + 1, by + wy, '#4a4e5c');
         }
       }
       ctx.restore(); }
@@ -395,42 +392,72 @@ const BALCONY = (() => {
     }
     if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
     if (it.feeder) {
-      const cyc = 1.7, idx = Math.floor(t / cyc) % 3, nx = (idx + 1) % 3, pf = t % cyc, moveK = pf < 0.28 ? pf / 0.28 : 0;
-      const eMove = moveK > 0 ? (1 - Math.cos(moveK * Math.PI)) * 0.5 : 0;
-      const peck = pf > 0.65 && pf < 0.85 ? Math.sin(((pf - 0.65) / 0.2) * Math.PI) : 0;
+      const cyc = 2.0, idx = Math.floor(t / cyc) % 3, nx = (idx + 1) % 3, pf = (t % cyc) / cyc;
+      let moveK = 0, crouch = 0, hopLift = 0, peck = 0;
+      if (pf < 0.08) { crouch = 1; }
+      else if (pf < 0.30) { moveK = (pf - 0.08) / 0.22; hopLift = Math.round(Math.sin(moveK * Math.PI) * 3); }
+      else { moveK = 1; }
+      if (pf >= 0.56 && pf < 0.84) {
+        const sub = pf < 0.70 ? (pf - 0.56) / 0.14 : (pf - 0.70) / 0.14;
+        peck = Math.sin(sub * Math.PI);
+      }
+      const eMove = moveK > 0 && moveK < 1 ? (1 - Math.cos(moveK * Math.PI)) * 0.5 : moveK;
       const bx = Math.round(FEED[0] + 2 + (idx + (nx - idx) * eMove) * 5);
-      const by = Math.round(FEED[1] + 21 - Math.sin(moveK * Math.PI) * 3 + peck * 0.8);
-      const tailDip = Math.round(Math.sin(t * 7) * 0.5);
-      P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2, '#6a4a30'); P.p(bx - 1, by - 2 + (peck > 0.4 ? 1 : 0), '#e8a030'); P.p(bx + 1, by - 2, '#1a1010'); P.p(bx + 4, by - 1 + tailDip, '#5a3a24');
+      const by = Math.round(FEED[1] + 21 + crouch - hopLift + (peck > 0.35 ? 1 : 0));
+      const tb = (pf >= 0.30 && pf < 0.56) ? [0, -1, -2, -1][Math.floor(t * 9) & 3] : (pf >= 0.84 ? ((Math.floor(t * 8) & 1) ? -1 : 0) : 0);
+      P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2 + (peck > 0.45 ? 1 : 0), '#6a4a30');
+      if (hopLift >= 2) P.p(bx + 2, by - 2, '#6a4a30');
+      P.p(bx - 1, by - 2 + (peck > 0.35 ? 1 : 0), '#e8a030'); P.p(bx + 1, by - 2 + (peck > 0.55 ? 1 : 0), '#1a1010');
+      P.p(bx + 4, by - 1 + tb, '#5a3a24');
+      if (peck > 0.6) { P.p(bx - 2, by - 1, '#f4d890'); P.p(bx - 1, by - 3, '#d8a860'); }
     }
     const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
     if (wb > 0) sashOpen(ctx, P, wb, wh);
     ctx.drawImage(roomLayer(H, ph), 0, 0);
-    if (wb <= 0) sashBar(P, SASH[1][0], SASH[1][1], wh); else tulleStir(ctx, P, wb, g.gust || 0, t);
+    const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
+    const swP = [-1, 0, 1, 0][Math.floor(t * 1.1) & 3];
+    const bY = st.palmBounce > 0 ? -Math.round(Math.sin(st.palmBounce * Math.PI * 3) * st.palmBounce * 2) : 0;
+    R.sprAt(ctx, fur('tree_' + stg + '_s' + swP, () => R.FUR.tree(stg, swP)), TREE[0], TREE[1] + bY);
+    soil(P);
+    if (st.palmWet > 0) {
+      ctx.globalAlpha = 0.42 * st.palmWet; P.r(BOX[0] + 6, BOX[1] + 2, BOX[2] - 12, 8, '#1a0c04'); ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = 0.28; P.r(0, BOX[1] + 38, 78, 2, '#1a0c06'); P.r(78, BOX[1] + 12, 2, 28, '#1a0c06'); ctx.globalAlpha = 1;
+    if (it.flamingo) {
+      const fBlink = ((t * 0.22) % 1) > 0.94, fPh = fBlink ? 3 : [0, 1, 0, 2][Math.floor(t * 1.0) & 3];
+      P.shadow(167, 300, 9, 2, 0.22); P.shadow(167, 300, 4, 1.2, 0.34);
+      R.sprAt(ctx, fur('flamingo_' + fPh, () => R.FUR.flamingo(fPh)), 156, 250);
+    }
+    if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P); } else tulleStir(ctx, P, wb, g.gust || 0, t);
     if (it.gnome) {
       const gn = g.gnome || 0, gImg = fur('gnome', R.FUR.gnome), gx = -1, gy = BOX[1] - 22;
       if (gn > 0.01) {
-        const sq = gn > 0.7 ? 1 - (gn - 0.7) * 0.4 : 1 + gn * 0.08, sx = 2 - sq, sy = sq, hopY = Math.round(gn * 5);
-        ctx.save(); ctx.imageSmoothingEnabled = false;
-        ctx.translate(gx + gImg.width / 2, BOX[1] - hopY); ctx.scale(sx, sy);
-        ctx.drawImage(gImg, -gImg.width / 2, -gImg.height);
-        ctx.restore();
+        const u = Math.min(1, gn), c = 1.7, eb = 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+        const hopY = Math.round(eb * 6), peekX = Math.round(Math.sin(u * Math.PI) * 2);
+        R.sprAt(ctx, gImg, gx + peekX, gy - hopY);
       } else { R.sprAt(ctx, gImg, gx, gy); }
     }
-    if (it.hammock) { const hAmp = g.ham || 0, sw = Math.sin(t * 7.2) * hAmp * 0.14 + Math.sin(t * 1.1) * 0.015, sag = Math.round(Math.abs(Math.sin(t * 7.2)) * hAmp * 2); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(1, 0, sw, 1, -sw * HAM[1], sag); ctx.drawImage(spr('hammock'), HAM[0], HAM[1]); ctx.restore(); }
+    if (it.hammock) {
+      const hAmp = g.ham || 0, swAmt = Math.sin(t * 7.2) * hAmp * 6 + Math.sin(t * 1.1) * 0.9, sag = Math.abs(Math.sin(t * 7.2)) * hAmp * 2.5;
+      const hm = spr('hammock'), hw = hm.width, hh = hm.height;
+      for (let sy = 0; sy < hh; sy += 2) {
+        const sh = Math.min(2, hh - sy), frac = sy / hh;
+        const dx = Math.round(swAmt * frac), dy = Math.round(sag * Math.sin(frac * Math.PI));
+        ctx.drawImage(hm, 0, sy, hw, sh, HAM[0] + dx, HAM[1] + sy + dy, hw, sh);
+      }
+    }
     // Round 11 #3: the drawer block (and its «stash» drawer) is gone
     // bananas on the palm (scaled to treeStage and treeMax)
     const ts = st.treeSlots;
-    const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
     const maxN = typeof GAME !== 'undefined' && GAME.treeMax ? GAME.treeMax() : 5;
     for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); if (ph !== 'night') R.sparkle(P, x - 7 + sw, y + 11, t, k * 0.6, '#fff6a8', 2.6); }
     if (lvl) {
       pcScreen(ctx, P, lvl, t);
       const [px, py, pw, ph0] = PCS[lvl].scr;
-      R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
+      if (!st.inNight) R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
     }
-    if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
+    if (it.lava) lava(ctx, P, t, !!st.balLamp, st.inNight ? 'day' : ph);
     if (it.telescope) {
       if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
       else R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
@@ -482,7 +509,11 @@ const BALCONY = (() => {
     const sub = R.subPhase ? R.subPhase() : ph;
     if (sub === 'sunset' || sub === 'morning') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sub === 'sunset' ? 0.16 : 0.10;
-      P.r(0, SILL - 1, RW, 2, sub === 'sunset' ? '#ffb46e' : '#ffe4bc');
+      const rimCol = sub === 'sunset' ? '#ffb46e' : '#ffe4bc';
+      for (let sx = 46; sx < RW; sx++) {
+        if ((it.radio && sx >= RADIO[0] && sx < RADIO[0] + 26) || (it.flowers && sx >= FLO[0] && sx < FLO[0] + 30) || (it.telescope && sx >= TEL[0] && sx < TEL[0] + 26) || (it.whitebox && sx >= WHITEBOX[0] && sx < WHITEBOX[0] + 18) || (it.lava && sx >= LAVA[0] && sx < LAVA[0] + 14)) continue;
+        P.p(sx, SILL, rimCol);
+      }
       ctx.restore();
     }
   }
@@ -497,8 +528,8 @@ const BALCONY = (() => {
     const glowK = Math.min(1, dkAmt * 1.6);
     if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.46 * flk * glowK, { core: 0.56, coreCol: '#fff6d0' });
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.33 * flk * glowK, { bounce: [90, FLOOR + 12, 82, 40, 0.44 * flk * glowK, '#ffdfa0'] });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.56 * flk * glowK, { core: 0.58, coreCol: '#fff6d0' });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.44 * flk * glowK, { bounce: [90, FLOOR + 12, 88, 52, 0.68 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
       R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 58, 50, '#ffe49c', 0.38 * flk * glowK, { core: 0.48, coreCol: '#fff6d0' });
@@ -608,8 +639,8 @@ const BALCONY = (() => {
     it = it || {}; const lvl = pcLvl(it), c = lvl ? spr(lvl) : null, at = lvl ? PCS[lvl].at : null;
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const curSlots = treeSlotsPos(stg);
-    return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 48, Math.max(40, 144 - TREE_Y[stg])], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
-      lantern: [74, 0, 32, 38], lanternBot: [74, 137, 32, 38],
+    return { pc: lvl ? [at[0], at[1], c.width, c.height] : null, screen: lvl ? PCS[lvl].scr.slice() : null, palm: [0, TREE_Y[stg], 44, Math.max(32, Math.min(76, 172 - TREE_Y[stg]))], box: [BOX[0], BOX[1], BOX[2], BOX[3]], slots: curSlots.map((s) => s.slice()),
+      lantern: [74, 0, 32, 38], lanternBot: [80, 137, 20, 35],
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0] - 2, FEED[1] - 2, 22, 30], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }

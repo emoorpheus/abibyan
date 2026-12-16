@@ -9,7 +9,7 @@ const PX = (() => {
   };
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const bayer = (x, y) => B4[((y & 3) << 2) | (x & 3)] / 16 - 0.47;
-  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return c; }
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; return c; }
   function hsl(hexc) {
     const n = parseInt(hexc.slice(1), 16); let r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
@@ -23,19 +23,27 @@ const PX = (() => {
     let r, g, b; if (s === 0) r = g = b = l; else { const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; r = f(p, q, h + 1 / 3); g = f(p, q, h); b = f(p, q, h - 1 / 3); }
     const t = (v) => Math.round(v * 255).toString(16).padStart(2, '0'); return '#' + t(r) + t(g) + t(b);
   }
-  // 6-step ramp: [outline, dark2, dark1, base, light1, light2] with hue shifting
+  // 6-step ramp: [outline, dark2, dark1, base, light1, light2] with smooth hue shifting
   function ramp(base) {
     const [h, s, l] = hsl(base);
-    const coolH = h + (h > 60 && h < 240 ? 12 : -14); const warmH = h + (h > 60 && h < 240 ? -10 : 10);
-    return [fromHsl(coolH + 8, Math.min(1, s * 0.9 + 0.08), l * 0.28), fromHsl(coolH, Math.min(1, s * 1.05), l * 0.62), fromHsl(coolH * 0.5 + h * 0.5, s, l * 0.81), base,
-      fromHsl(warmH * 0.5 + h * 0.5, s * 0.95, Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(warmH, s * 0.85, Math.min(0.985, l + (1 - l) * 0.55))];
+    if (s < 0.08) {
+      return [fromHsl(235, 0.10, l * 0.28), fromHsl(235, 0.06, l * 0.62), fromHsl(235, 0.04, l * 0.81), base,
+        fromHsl(52, s * 0.6, Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(52, s * 0.4, Math.min(0.985, l + (1 - l) * 0.55))];
+    }
+    const shift = (h0, tgt, amt) => { const d = ((tgt - h0 + 540) % 360) - 180; return (h0 + d * amt + 360) % 360; };
+    const coolH = shift(h, 245, 0.22), warmH = shift(h, 52, 0.18);
+    return [fromHsl(shift(h, 245, 0.30), Math.min(1, s * 0.92 + 0.06), l * 0.28), fromHsl(coolH, Math.min(1, s * 1.04), l * 0.62), fromHsl(shift(h, 245, 0.11), s, l * 0.81), base,
+      fromHsl(shift(h, 52, 0.09), Math.min(1, s * 0.96), Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(warmH, Math.min(1, s * 0.90), Math.min(0.985, l + (1 - l) * 0.55))];
   }
   function shade(hexc, k) { const [h, s, l] = hsl(hexc); return fromHsl(h, s, Math.max(0, Math.min(1, l * k))); }
   return { hex, hash, bayer, canvas, hsl, fromHsl, ramp, shade };
 })();
 
 // ===== Immediate-mode pixel painter for scene art (integer coordinates) =====
+const _painters = new WeakMap();
 function Painter(ctx) {
+  const hit = _painters.get(ctx);
+  if (hit) return hit;
   const P = {
     ctx,
     r(x, y, w, h, c) { if (w <= 0 || h <= 0) return; ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
@@ -71,5 +79,6 @@ function Painter(ctx) {
       for (let j = 0; j < rows.length; j++) { const row = rows[j]; for (let i = 0; i < row.length; i++) { const ch = row[i]; const c = pal[ch]; if (c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x) + i * sc, Math.round(y) + j * sc, sc, sc); } } }
     },
   };
+  _painters.set(ctx, P);
   return P;
 }

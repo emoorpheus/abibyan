@@ -162,5 +162,5 @@ const DUCKS = (() => {
     HOME.fx.spawn('note', d.x + 2, d.y - d.h - 4, { vy: -22, vx: (Math.random() - 0.5) * 16, life: 0.9 }); // Round 10 #2: a little «кря» note pops up
     if (!GAME.ageDef().babble && Math.random() < 0.7) HOME.say(DATA.LINES.ducks[Math.floor(Math.random() * DATA.LINES.ducks.length)], 'happy');
   }
-  return { LINE, ROUTE, KIND, sprite, st, pos, update, moved, render, renderGlow, startFrame, at, tap, info: () => ({ room: st().room, x: st().x, dir: st().dir, hop: hop ? hop.id : null }), _place: (room, x, dir) => { Object.assign(st(), { room, x, dir }); }, _hop: (h) => { hop = h; } };
+  return { LINE, ROUTE, KIND, sprite, st, pos, update, moved, render, renderGlow, startFrame, at, tap, active: () => HOME.room === st().room, info: () => ({ room: st().room, x: st().x, dir: st().dir, hop: hop ? hop.id : null }), _place: (room, x, dir) => { Object.assign(st(), { room, x, dir }); }, _hop: (h) => { hop = h; } };
 })();

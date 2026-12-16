@@ -1,7 +1,7 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 123
+APP_VER = 124
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
-_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*DASHA_SEAL*/', '/*TICKET_IMG*/')
+_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
                          'return', 'case', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'new', 'else', 'do'))
 def strip_js(code):
@@ -153,25 +153,7 @@ assert '/*PRIO_FX*/{}' in js
 js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
 js = js.replace('/*PRIO_FX*/{}', json.dumps(prio_fx, ensure_ascii=False), 1)
 print('priority voice: %d lines, %d fx embedded (zero-latency)' % (len(prio_lines), len(prio_fx)))
-# Round 22: pictures for «24 секрета» — assets/secrets/<n>.jpg|png|webp go into the game as data: URLs (keep each under ~200 KB)
-_sec = root / 'assets' / 'secrets'; _img = {}
-if _sec.is_dir():
-    for f in sorted(_sec.iterdir()):
-        m = re.match(r'^(\d+)\.(jpe?g|png|webp)$', f.name, re.I)
-        if m: _img[int(m.group(1))] = 'data:image/%s;base64,' % ('jpeg' if m.group(2).lower() in ('jpg', 'jpeg') else m.group(2).lower()) + base64.b64encode(f.read_bytes()).decode()
-# ... and their texts from docs/24-secrets.md (tools/secrets_md.py)
-import sys; sys.path.insert(0, str(root / 'tools')); import secrets_md, secret_box
-_txt = secrets_md.parse(root / 'docs' / '24-secrets.md')
-# Round 26: texts + pictures go in only as a cipher that her phrase opens (tools/secret_box.py; the phrase file is outside the repo).
-# No notes → null (no question in the game); notes but no phrase → stop here, before anything is written.
-_seal = None
-if _txt or _img:
-    _ph = secret_box.read_phrase()
-    if not _ph: sys.exit('build.py: есть записки, но нет фразы — впиши «вопрос: …» и «ответ: …» в %s (файл вне репозитория, chmod 600)' % secret_box.phrase_path())
-    _seal = dict(secret_box.seal({'t': _txt, 'i': _img}, _ph), n=sorted(k for k in _txt if k != 'final'), fin='final' in _txt)
-assert js.count('/*DASHA_SEAL*/null') == 1; js = js.replace('/*DASHA_SEAL*/null', json.dumps(_seal, ensure_ascii=False).replace('</', '<\\/'), 1)
 subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
-print('secrets: %d texts%s, %d pictures%s' % (len([k for k in _txt if k != 'final']), ' + the final note' if 'final' in _txt else '', len(_img), ' — locked with her phrase (question: «%s»)' % _seal['q'] if _seal else ''))
 # Round 19: the voice bank (src/speech.js + src/voice_rec.js) as plain text after the first frame — group 1: lines, reactions, his
 # recordings; group 2: words, syllables. '@section' then 'key\tbase64\tnumber…' (a reaction: one line per variant). Blocks ≤ 256 KB.
 def voice_chunks(S, secs, cap=262144, skip=None):
@@ -324,7 +306,7 @@ if (/^https?:$/.test(location.protocol)) {{
 ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
 preloads = f'<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
 html_site = html.replace('</head>', preloads + '</head>', 1)
-html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1/voice2.txt; ticket_clean.png loaded lazily
+html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1.txt
 assert "ABI_VOICE = 'files'" in html_site
 html = html.replace('</script></body></html>', '</script>\n' + vblocks + '</body></html>', 1); assert 'class="vb"' in html
 (root / 'dist').mkdir(exist_ok=True)  # Round 26: a fresh clone (or a copy of the repo) has no dist/ yet

@@ -74,6 +74,5 @@ step v119 node test/verify_v119_wave2.js
 step v120 node test/verify_v120_wave3.js
 step v121 node test/verify_v121_wave4.js
 step v122 node test/verify_v122_space_arcade.js
-step v123 node test/verify_v123_crypt_roguelite.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

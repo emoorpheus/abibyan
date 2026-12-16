@@ -13,7 +13,12 @@ const ROOMS = (() => {
       for (let i = 0; i < w; i++) { P.ctx.fillStyle = (fr > bay(x + i, y + j) + 0.5) ? cols[k + 1] : cols[k]; P.ctx.fillRect(x + i, y + j, 1, 1); } }
   }
   function tile(w, h, fn) { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d')), w, h); return c; }
-  function fillPattern(ctx, tl, x, y, w, h, ox = 0, oy = 0) { ctx.save(); ctx.translate(ox, oy); const p = ctx.createPattern(tl, 'repeat'); ctx.fillStyle = p; ctx.fillRect(x - ox, y - oy, w, h); ctx.restore(); }
+  const patMap = new WeakMap();
+  function fillPattern(ctx, tl, x, y, w, h, ox = 0, oy = 0) {
+    let m = patMap.get(ctx); if (!m) { m = new WeakMap(); patMap.set(ctx, m); }
+    let p = m.get(tl); if (!p) { p = ctx.createPattern(tl, 'repeat'); m.set(tl, p); }
+    ctx.save(); ctx.translate(ox, oy); ctx.fillStyle = p; ctx.fillRect(x - ox, y - oy, w, h); ctx.restore();
+  }
   const sprAt = (ctx, cv, x, y) => ctx.drawImage(cv, Math.round(x), Math.round(y));
   // furniture against the wall casts a crisp silhouette shadow on it (light from the top-left, like the sprite shading)
   const silh = new WeakMap();
@@ -43,16 +48,30 @@ const ROOMS = (() => {
   }
   // ---------- sky & continuous 24h day/night cycle (v107 Req #10) ----------
   const SKY = { day: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], morning: ['#7d9fdc', '#c3b6dc', '#f4c4c0', '#ffe0b4'], evening: ['#3e4a8f', '#8a6aa8', '#e8848a', '#ffbe7a'], night: ['#0e1430', '#172250', '#223066', '#33437c'] };
-  let clockOverride = null;
-  function setClock(h) { clockOverride = (h === null || h === undefined || !Number.isFinite(Number(h))) ? null : (((Number(h) % 24) + 24) % 24); }
-  function dayTime(d = new Date()) {
-    if (clockOverride !== null) return clockOverride;
-    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  let clockOverride = null, _clkMs = -1, _clkHr = 12, _clkSeason = 'spring', _skyKey = '', _skyObj = null;
+  function syncClock() {
+    const now = Date.now();
+    if (now - _clkMs >= 1000 || _clkMs < 0) {
+      _clkMs = now;
+      const d = new Date(now);
+      _clkHr = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+      const m = d.getMonth();
+      _clkSeason = (m === 11 || m <= 1) ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
+    }
   }
-  function calSeason(d = new Date()) { const m = d.getMonth(); return (m === 11 || m <= 1) ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
+  function setClock(h) { clockOverride = (h === null || h === undefined || !Number.isFinite(Number(h))) ? null : (((Number(h) % 24) + 24) % 24); _skyKey = ''; _skyObj = null; }
+  function dayTime(d) {
+    if (clockOverride !== null) return clockOverride;
+    if (d) return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    syncClock(); return _clkHr;
+  }
+  function calSeason(d) {
+    if (d) { const m = d.getMonth(); return (m === 11 || m <= 1) ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; }
+    syncClock(); return _clkSeason;
+  }
   const DAYLIGHT = { winter: [7.5, 9.5, 15.5, 18.0], spring: [6.0, 8.5, 18.5, 21.0], summer: [4.5, 7.5, 20.5, 22.5], autumn: [6.5, 9.0, 17.0, 19.5] };
   const lerp = (a, b, t) => a + (b - a) * t;
-  const parseHex = (h) => { const n = parseInt(String(h || '#ffffff').replace('#', ''), 16) || 0xffffff; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const parseHex = (h) => { const n = parseInt(String(h || '#ffffff').replace('#', ''), 16); const v = Number.isNaN(n) ? 0xffffff : n; return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
   const toHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const lerpHex = (a, b, t) => { const A = parseHex(a), B = parseHex(b); return toHex(lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)); };
   const SKY_KEYS = [
@@ -68,7 +87,21 @@ const ROOMS = (() => {
     { h: 24.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.03, patchA: 0.05, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
   ];
   function skyState(h) {
-    const hr = h !== undefined ? (((Number(h) % 24) + 24) % 24) : dayTime();
+    if (h === undefined && clockOverride === null) syncClock();
+    const sk = h !== undefined ? 'h:' + Number(h).toFixed(4) : (clockOverride !== null ? 'o:' + clockOverride.toFixed(4) : 't:' + _clkMs + ':' + _clkSeason);
+    if (sk === _skyKey && _skyObj) return _skyObj;
+    const rawHr = h !== undefined ? (((Number(h) % 24) + 24) % 24) : dayTime();
+    let hr = rawHr;
+    if (h === undefined && clockOverride === null) {
+      const [m0, d0, e0, n0] = DAYLIGHT[calSeason()] || DAYLIGHT.spring;
+      if (rawHr >= m0 && rawHr < d0) hr = 6.0 + ((rawHr - m0) / (d0 - m0)) * 2.5;
+      else if (rawHr >= d0 && rawHr < e0) hr = 8.5 + ((rawHr - d0) / (e0 - d0)) * 10.0;
+      else if (rawHr >= e0 && rawHr < n0) hr = 18.5 + ((rawHr - e0) / (n0 - e0)) * 2.5;
+      else {
+        const nSpan = (24 - n0) + m0, el = rawHr >= n0 ? (rawHr - n0) : (24 - n0 + rawHr);
+        hr = (21.0 + (el / Math.max(0.1, nSpan)) * 9.0) % 24;
+      }
+    }
     let a = SKY_KEYS[0], b = SKY_KEYS[SKY_KEYS.length - 1];
     for (let i = 0; i < SKY_KEYS.length - 1; i++) {
       if (hr >= SKY_KEYS[i].h && hr <= SKY_KEYS[i + 1].h) { a = SKY_KEYS[i]; b = SKY_KEYS[i + 1]; break; }
@@ -77,8 +110,9 @@ const ROOMS = (() => {
     const u = (hr - a.h) / span, k = u * u * (3 - 2 * u);
     const sunProg = Math.max(0, Math.min(1, (hr - 5.5) / 14.0));
     const moonProg = hr >= 19.5 ? (hr - 19.5) / 10.5 : (hr + 4.5) / 10.5;
-    const sky = [0, 1, 2, 3].map((i) => lerpHex(a.sky[i], b.sky[i], k));
-    return {
+    const sky = [lerpHex(a.sky[0], b.sky[0], k), lerpHex(a.sky[1], b.sky[1], k), lerpHex(a.sky[2], b.sky[2], k), lerpHex(a.sky[3], b.sky[3], k)];
+    _skyKey = sk;
+    return (_skyObj = {
       h: hr, sky,
       beamCol: lerpHex(a.beamCol, b.beamCol, k),
       beamA: lerp(a.beamA, b.beamA, k),
@@ -94,14 +128,14 @@ const ROOMS = (() => {
       sunY: 0.68 - Math.sin(sunProg * Math.PI) * 0.50,
       moonX: 0.18 + 0.64 * Math.max(0, Math.min(1, moonProg)),
       moonY: 0.54 - Math.sin(Math.max(0, Math.min(1, moonProg)) * Math.PI) * 0.34,
-    };
+    });
   }
-  function phase(d = new Date()) {
+  function phase(d) {
     const h = dayTime(d);
     const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
     return h >= m0 && h < d0 ? 'morning' : h >= d0 && h < e0 ? 'day' : h >= e0 && h < n0 ? 'evening' : 'night';
   }
-  function subPhase(d = new Date()) {
+  function subPhase(d) {
     const h = dayTime(d);
     const [m0, d0, e0, n0] = DAYLIGHT[calSeason(d)] || DAYLIGHT.spring;
     if (h >= m0 && h < d0) return 'morning';
@@ -122,75 +156,93 @@ const ROOMS = (() => {
     if (rgbCache[hex]) return rgbCache[hex];
     let h = String(hex || '#ffffff').replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    const n = parseInt(h, 16) || 0xffffff;
+    const raw = parseInt(h, 16); const n = Number.isNaN(raw) ? 0xffffff : raw;
     return (rgbCache[hex] = ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255));
   }
   const rgba = (hex, a) => 'rgba(' + hexRgb(hex) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
-  function pool(ctx, x, y, rx, ry, col, a) {
+  const lightCache = new Map();
+  const MAX_LIGHT_CACHE = 240;
+  function lightStamp(kind, rxi, ryi, hex) {
+    const k = kind + '|' + rxi + '|' + ryi + '|' + hex;
+    let c = lightCache.get(k);
+    if (c) { lightCache.delete(k); lightCache.set(k, c); return c; }
+    const w = rxi * 2 + 1, h = ryi * 2 + 1;
+    c = PX.canvas(w, h);
+    const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
+    const rgb = hexRgb(hex).split(',').map((v) => v | 0);
+    const ALPHAS = [0, 56, 132, 224];
+    for (let py = 0; py < h; py++) {
+      const dy = (py - ryi) / ryi, dy2 = dy * dy;
+      for (let px = 0; px < w; px++) {
+        const dx = (px - rxi) / rxi, dist2 = dx * dx + dy2;
+        if (dist2 > 1) continue;
+        const dist = Math.sqrt(dist2);
+        const f = kind === 'diffuse' ? Math.pow(1 - dist, 1.55) : Math.pow(1 - dist, 1.35);
+        const lv = f * 3 + (PX.bayer(px, py) + 0.47);
+        const st = lv < 0.65 ? 0 : lv < 1.55 ? 1 : lv < 2.45 ? 2 : 3;
+        const a = ALPHAS[st];
+        if (!a) continue;
+        const i = (py * w + px) * 4;
+        d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = a;
+      }
+    }
+    x.putImageData(id, 0, 0);
+    lightCache.set(k, c);
+    while (lightCache.size > MAX_LIGHT_CACHE) lightCache.delete(lightCache.keys().next().value);
+    return c;
+  }
+  function pool(ctx, x, y, rx, ry, col, a, blend) {
     if (a <= 0.004 || rx <= 0 || ry <= 0) return;
-    const cx = Math.round(x), cy = Math.round(y), r = Math.max(2, rx), sy = Math.max(0.1, ry / r);
+    const rxi = Math.min(140, Math.max(2, Math.round(rx / 2) * 2));
+    const ryi = Math.min(140, Math.max(2, Math.round(ry / 2) * 2));
+    const st = lightStamp('pool', rxi, ryi, col);
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.translate(cx, cy);
-    ctx.scale(1, sy);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    g.addColorStop(0, rgba(col, a * 0.88));
-    g.addColorStop(0.35, rgba(col, a * 0.5));
-    g.addColorStop(0.7, rgba(col, a * 0.16));
-    g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalCompositeOperation = blend || 'lighter';
+    ctx.globalAlpha = Math.max(0, Math.min(1, a));
+    ctx.drawImage(st, Math.round(x) - rxi, Math.round(y) - ryi);
     ctx.restore();
   }
   function diffuse(ctx, x, y, rx, ry, col, a, opts) {
     if (a <= 0.004 || rx <= 0 || ry <= 0) return;
-    const o = opts || {}, cx = Math.round(x), cy = Math.round(y), r = Math.max(2, rx), sy = Math.max(0.1, ry / r);
+    const o = opts || {}, cx = Math.round(x), cy = Math.round(y);
+    const rxi = Math.min(140, Math.max(2, Math.round(rx / 2) * 2));
+    const ryi = Math.min(140, Math.max(2, Math.round(ry / 2) * 2));
+    const st = lightStamp('diffuse', rxi, ryi, col);
     ctx.save();
+    ctx.imageSmoothingEnabled = false;
     ctx.globalCompositeOperation = o.blend || 'lighter';
-    ctx.translate(cx, cy);
-    ctx.scale(1, sy);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    g.addColorStop(0, rgba(col, a * 0.92));
-    g.addColorStop(0.22, rgba(col, a * 0.62));
-    g.addColorStop(0.5, rgba(col, a * 0.28));
-    g.addColorStop(0.78, rgba(col, a * 0.08));
-    g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = Math.max(0, Math.min(1, a));
+    ctx.drawImage(st, cx - rxi, cy - ryi);
     ctx.restore();
-    if (o.core) pool(ctx, cx, cy, Math.max(3, rx * 0.34), Math.max(3, ry * 0.34), o.coreCol || col, a * o.core);
+    if (o.core) pool(ctx, cx, cy, Math.max(2, rx * 0.34), Math.max(2, ry * 0.34), o.coreCol || col, a * o.core, o.blend);
     if (o.bounce) {
       const b = o.bounce;
-      pool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : a * 0.45);
+      pool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : a * 0.45, o.blend);
     }
   }
   function cone(ctx, x0, y0, w0, x1, y1, w1, col, a) {
     if (a <= 0.004 || y1 <= y0) return;
+    const ys = Math.round(y0), ye = Math.round(y1), span = Math.max(1, ye - ys);
+    const rgb = 'rgb(' + hexRgb(col) + ')';
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, rgba(col, a * 0.68));
-    g.addColorStop(0.45, rgba(col, a * 0.36));
-    g.addColorStop(0.8, rgba(col, a * 0.12));
-    g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(x0 - w0 / 2, y0);
-    ctx.lineTo(x0 + w0 / 2, y0);
-    ctx.lineTo(x1 + w1 / 2, y1);
-    ctx.lineTo(x1 - w1 / 2, y1);
-    ctx.closePath(); ctx.fill();
-    const g2 = ctx.createLinearGradient(0, y0, 0, y1);
-    g2.addColorStop(0, rgba(col, a * 0.45));
-    g2.addColorStop(0.55, rgba(col, a * 0.18));
-    g2.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g2;
-    ctx.beginPath();
-    ctx.moveTo(x0 - w0 * 0.28, y0);
-    ctx.lineTo(x0 + w0 * 0.28, y0);
-    ctx.lineTo(x1 + w1 * 0.28, y1);
-    ctx.lineTo(x1 - w1 * 0.28, y1);
-    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = rgb;
+    for (let y = ys; y <= ye; y++) {
+      const u = (y - ys) / span;
+      const cx = x0 + (x1 - x0) * u, hw = (w0 + (w1 - w0) * u) * 0.5;
+      const f = Math.pow(1 - u, 1.25);
+      const step = f > 0.72 ? 3 : f > 0.44 ? 2 : f > 0.16 ? 1 : 0;
+      const al = [0.12, 0.28, 0.48, 0.72][step] * a;
+      const xl = Math.round(cx - hw), xw = Math.max(1, Math.round(hw * 2));
+      ctx.globalAlpha = al;
+      ctx.fillRect(xl, y, xw, 1);
+      if (u < 0.78) {
+        const cw = Math.max(1, Math.round(hw * 0.56));
+        ctx.globalAlpha = al * 0.55;
+        ctx.fillRect(Math.round(cx - cw * 0.5), y, cw, 1);
+      }
+    }
     ctx.restore();
   }
   function drawSky(ctx, P, x, y, w, h, ph, big) {
@@ -297,15 +349,16 @@ const ROOMS = (() => {
       d.hline(1, 24, 1, '#483e56'); d.px(3, 3, '#9a8ec0'); d.px(4, 3, '#9a8ec0'); d.px(3, 4, '#9a8ec0');
     }),
     nightlight: () => SP(16, 16, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.2 : 7.4; pts.push([8 + Math.cos(an) * r, 8.6 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }, (d) => { d.px(7, 8, '#7a5a12'); d.px(9, 8, '#7a5a12'); d.px(8, 10, '#a8781a'); }),
-    // yard / balcony palm tree with growth stages (0..4)
-    tree: (stg = 4) => SP(100, 186, (a) => {
+    // yard / balcony palm tree with growth stages (0..4) + optional 3-phase breeze sway
+    tree: (stg = 4, sw = 0) => SP(100, 186, (a) => {
       const bark = a.mat('bark', '#8f6c44', 2), lf = a.mat('palm', '#4fa043'), lf2 = a.mat('palm2', '#69bb4d'), lfD = a.mat('palmD', '#2e7230');
       const heights = [148, 126, 104, 82, 62];
       const s = Math.min(4, Math.max(0, stg | 0));
       const topY = heights[s];
       const midY1 = 186 - (186 - topY) * 0.35, midY2 = 186 - (186 - topY) * 0.7;
       a.tube([[40, 186, 7.4], [37, midY1, 6.6], [33, midY2, 5.6], [33, topY, 5]], IT, bark);
-      const leaf = (pts, m) => a.tube(ART.curve(pts, 18, (t) => 0.9 + 7.4 * Math.sin(Math.PI * Math.pow(t, 0.8))), ITC, m);
+      const sx = sw * 1.5, sy = Math.abs(sw) * 0.6;
+      const leaf = (pts, m) => a.tube(ART.curve([pts[0], [pts[1][0] + sx * 0.5, pts[1][1] + sy * 0.4], [pts[2][0] + sx, pts[2][1] + sy]], 18, (t) => 0.9 + 7.4 * Math.sin(Math.PI * Math.pow(t, 0.8))), ITC, m);
       const cy = topY - 4;
       if (s === 0) {
         leaf([[33, cy], [14, cy - 16], [-2, cy + 2]], lfD);
@@ -353,15 +406,18 @@ const ROOMS = (() => {
     }),
     hammock: () => SP(130, 60, (a) => { const wd = a.mat('woodD', '#6b4426', 2); a.box(120, 0, 126, 60, IT, wd); const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push([4 + t * 118, 10 + Math.sin(Math.PI * t) * 26, 2.6 + Math.sin(Math.PI * t) * 1.6]); } a.tube(pts, IT, a.mat('hamm', '#e8504a', 3)); }, (d) => { for (let x = 8; x < 120; x += 5) { const t = (x - 4) / 118; const y = Math.round(10 + Math.sin(Math.PI * t) * 26); d.pxk(x, y, '#ffd23a', 1 << IT); d.pxk(x, y + 1, '#ffd23a', 1 << IT); } }),
     gnome: () => SP(20, 30, (a) => { a.ellU([[10, 22, 7, 7], [10, 28, 8, 2]], IT, a.mat('gnB', '#4f78c8')); a.ell(10, 16, 6.6, 5, ITC, a.mat('beard', '#f4f4f0')); a.ell(10, 11, 4.4, 3.6, IT, a.mat('skin', '#f0c0a0')); a.poly([[4, 10], [16, 10], [12, 0], [9, 1]], ITC, a.mat('gnH', '#e8403a')); }, (d) => { d.px(8, 11, '#2a1a10'); d.px(12, 11, '#2a1a10'); d.px(10, 13, '#f29086'); d.px(7, 12, '#f4a8a0'); d.px(13, 12, '#f4a8a0'); d.px(9, 4, '#ff7a6e'); d.px(10, 3, '#ff988a'); d.hline(5, 14, 23, '#2c2228'); d.px(9, 23, '#ffd23a'); d.px(10, 23, '#ffd23a'); for (const x of [7, 10, 13]) d.px(x, 18, '#dcd6cc'); }),
-    flamingo: () => SP(22, 50, (a) => {
+    flamingo: (ph = 0) => SP(22, 50, (a) => {
       const pk = a.mat('flam', '#f47aa8'), pkL = a.mat('flamL', '#ffa6c4'), leg = a.mat('leg', '#df5a84');
+      const hx = ph === 1 ? 1 : ph === 2 ? -1 : 0, hy = ph === 1 || ph === 2 ? 0.5 : 0;
       a.tube([[11, 34, 0.55], [11, 50, 0.55]], IT, leg); a.tube([[13, 34, 0.55], [14, 43, 0.55], [11.5, 44, 0.55]], IT, leg);
       a.ell(12.5, 30, 8, 5.2, IT, pk); a.ell(13.5, 29.5, 5.4, 3, ITC, pkL);
-      a.tube(ART.curve([[6, 28], [2.5, 14], [10, 8], [7, 2.5]], 12, () => 1.45), IT, pk);
-      a.ell(7.2, 3.2, 2.7, 2.4, IT, pk); a.tube([[5, 3.2, 1.1], [2.5, 6.2, 0.6]], IT, a.mat('beakF', '#2a2228'));
+      a.tube(ART.curve([[6, 28], [2.5 + hx * 0.4, 14], [10 + hx * 0.8, 8 + hy], [7 + hx, 2.5 + hy]], 12, () => 1.45), IT, pk);
+      a.ell(7.2 + hx, 3.2 + hy, 2.7, 2.4, IT, pk); a.tube([[5 + hx, 3.2 + hy, 1.1], [2.5 + hx, 6.2 + hy, 0.6]], IT, a.mat('beakF', '#2a2228'));
     }, (d) => {
-      d.px(8, 2, '#1a1014'); d.px(7, 2, '#ffffff');
-      d.px(4, 3, '#ffd8e4'); d.px(5, 4, '#ffd8e4'); // white beak base
+      const hx = ph === 1 ? 1 : ph === 2 ? -1 : 0;
+      if (ph === 3) { d.px(7 + hx, 3, '#a0305a'); d.px(8 + hx, 3, '#a0305a'); }
+      else { d.px(8 + hx, 2, '#1a1014'); d.px(7 + hx, 2, '#ffffff'); }
+      d.px(4 + hx, 3, '#ffd8e4'); d.px(5 + hx, 4, '#ffd8e4'); // white beak base
       d.hline(10, 16, 27, '#ffd0e0'); d.hline(12, 17, 29, '#f0689a'); d.hline(11, 16, 31, '#c83e72'); // feathered wing layers
       d.px(11, 41, '#ff98b6'); // knee joint highlight
     }),
@@ -418,11 +474,12 @@ const ROOMS = (() => {
     ctx.globalAlpha = 1;
   }
 
+  function itemsKey(it) { if (!it) return ''; let s = ''; for (const k in it) { const v = it[k]; if (v) s += k + ':' + v + ','; } return s; }
   function build(room, H, curH) {
     const H_total = curH || (typeof cv !== 'undefined' && cv && cv.height) || RH;
     const ph = phase();
     const bucket = Math.floor(dayTime() * 6);
-    const key = room + '|' + JSON.stringify(H.items) + '|' + ph + '|' + bucket + '|' + calSeason() + (EXT[room].key ? '|' + EXT[room].key(H) : '') + '|' + H_total;
+    const key = room + '|' + itemsKey(H.items) + '|' + ph + '|' + bucket + '|' + calSeason() + (EXT[room].key ? '|' + EXT[room].key(H) : '') + '|' + H_total;
     if (cache.bgKey && cache.bgKey[room] === key) return cache.bg[room];
     cache.bgKey = cache.bgKey || {}; cache.bg = cache.bg || {};
     const c = PX.canvas(RW, H_total), ctx = c.getContext('2d'), P = Painter(ctx);
@@ -543,7 +600,7 @@ const ROOMS = (() => {
     const key = 'ns2_' + Math.round(dk * 20) + '_' + totalH;
     return get(key, () => {
       const c = PX.canvas(1, totalH), ctx = c.getContext('2d');
-      const cols = ['#3b3f79', '#3f447e', '#444a86', '#4a508e'].map((hex) => lerpHex('#ffffff', hex, dk));
+      const cols = ['#2e3364', '#292e5a', '#242950', '#1f2446'].map((hex) => lerpHex('#ffffff', hex, dk));
       const n = cols.length - 1;
       for (let y = 0; y < totalH; y++) {
         const u = totalH > 1 ? (y / (totalH - 1)) * n : 0;
@@ -600,5 +657,5 @@ const ROOMS = (() => {
     }
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();

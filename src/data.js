@@ -134,7 +134,7 @@ const DATA = (() => {
 
     // tech:
     soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 800, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
-    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игры «Супер Абибян» и «Подвал Абибяна»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
+    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1600, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
     ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2400, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
   };
   // things that were replaced by newer ones in real life: bought step by step (step 1 is what the flat starts with)
@@ -251,7 +251,6 @@ const DATA = (() => {
     { id: 'gym', dev: 'laptop', age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },
     { id: 'stack', dev: 'tower', age: 'kid', name: 'Банановая башня', icon: 'stack', iconKind: 'i', desc: 'Кран носит ящики с бананами. Тапай — ящик падает на башню. Что свисает — отпиливается!' },
     { id: 'super', dev: 'switch2', pay: 1.35, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
-    { id: 'crypt', dev: 'switch2', pay: 1.8, name: 'Подвал Абибяна', icon: 'crypt', iconKind: 'i', desc: 'Рогалик в духе Isaac! Исследуй комнаты подвала, собирай синергии реликвий из мира Абибяна и побеждай боссов этажей!' },
     { id: 'race', dev: 'ps5', pay: 3.6, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
     { id: 'space', dev: 'ps5', pay: 3.4, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Абибян за штурвалом звёздного истребителя! Лови цветные капсулы пушек, вкусняшки и круши 4 уникальных боссов!' },
   ];
@@ -289,7 +288,6 @@ const DATA = (() => {
     { id: 'g_gym', name: 'Качок', desc: '10 уровень в «Качалке»', goal: 10, val: (s) => s.best.gym, coins: 40, tier: 'gold' },
     { id: 'g_stack', name: 'Прораб', desc: '10 уровень в «Банановой башне»', goal: 10, val: (s) => s.best.stack || 0, coins: 50, tier: 'gold' },
     { id: 'g_super', name: 'Супер-прыгун', desc: '10 уровень в «Супер Абибяне»', goal: 10, val: (s) => s.best.super || 0, coins: 60, tier: 'gold' },
-    { id: 'g_crypt', name: 'Кладоискатель', desc: '5 этаж в «Подвале Абибяна»', goal: 5, val: (s) => s.best.crypt || 0, coins: 65, tier: 'gold' },
     { id: 'g_race', name: 'Гонщик', desc: '10 уровень в «Банановых гонках»', goal: 10, val: (s) => s.best.race || 0, coins: 70, tier: 'gold' },
     { id: 'g_space', name: 'Космонавт', desc: '10 уровень в «Космо-Абибяне»', goal: 10, val: (s) => s.best.space || 0, coins: 70, tier: 'gold' },
 
@@ -345,7 +343,7 @@ const DATA = (() => {
     { id: 'party', name: 'Все в сборе', desc: 'Устрой вечеринку «Все вместе»', goal: 1, val: (s) => s.stats.parties || 0, coins: 35, tier: 'gold' },
     { id: 'bestie', name: 'Не разлей вода', desc: 'Стань лучшим другом для кого-нибудь', goal: 1, val: (s) => FIDS.some((k) => s.friends && s.friends[k] && (s.friends[k].lv || 0) >= 3) ? 1 : 0, coins: 50, tier: 'gold' },
     { id: 'champ', name: 'Чемпион недели', desc: 'Займи 1-е место в турнире недели', goal: 1, val: (s) => (s.tour && s.tour.wins) || 0, coins: 50, tier: 'gold' },
-    { id: 'dasha24', name: '24 секрета', desc: 'Найди все 24 спрятанных сердечка Дашулика', goal: 24, val: (s) => Object.keys((s.dasha && s.dasha.found) || {}).length, coins: 50, cond: (s) => !!(s && s.ach && s.ach.dasha24), tier: 'gold' },
+    { id: 'dasha24', name: '24 секрета', desc: 'Найди все 24 спрятанных сердечка Дашулика', goal: 24, val: (s) => (s && s.ach && s.ach.dasha24) ? 24 : 0, coins: 50, cond: (s) => !!(s && s.ach && s.ach.dasha24), tier: 'gold' },
   ];
   const achList = (s) => ACH.filter((a) => !a.cond || a.cond(s));
   const visibleAchs = (s) => {
@@ -2603,10 +2601,6 @@ const DATA = (() => {
     dKnock: ['Кто там?', 'Открой меня!'], dWake: ['Ой! Шегодня же праздник!'], dGoZal: ['Пойдём в зал, там шюрприз!'],
     dWow: ['Ура! Вше пришли поздравить Дашулика!'], dWish: ['Загадай желание и задуй швечки!'], dHarder: ['Подуй шильнее!'], dAlmost: ['Ещё чуть-чуть!'],
     dYay: ['Ура! Желание обязательно шбудетшя!'], dGifts: ['Оштавшиешя кушочки я положил в холодильник!'], dPhoto: ['Праздничное фото! Вше в кадр!'],
-    dSecrets: ['А ещё я шпрятал шердечки ш шекретами. Найдёшь?'], dHeart: ['Ой, шердечко!', 'Нашла!'], dAllHearts: ['Ты нашла вше шердечки!'],
-    dNext: ['Я шпрятал шледующее шердечко! Ищи!', 'А шледующее шердечко я шпрятал в другом меште! Ищи!'],
-    dHot: ['Тепло-тепло! Оно где-то здешь!', 'Горячо! Шердечко в этой комнате!'], dCold: ['Холодно! Поищи в другой комнате!', 'Холодно-холодно! Шердечко не здешь!'],
-    dRoom: ['Загляни в зал!', 'Загляни на кухню!', 'Загляни в ванную!', 'Загляни в прихожую!', 'Загляни на балкон!'], // zal, kitchen, bath, hall, balcony (dasha.js)
     dBye: ['Это лучший день рождения!'],
     // Round 14: his day by himself (ROUTINE)
     rt_exGo: ['Утро! Пойду на зарядку!', 'Доброе утро! Пора на зарядку!'], rt_ex: ['Раз-два! Раз-два!', 'И раз, и два, и три!'], rt_exDone: ['Ух, бодрячком!', 'Зарядка шделана!'],
@@ -2712,51 +2706,9 @@ const DATA = (() => {
     ['Ласка', 'Гладь голову, щекочи пузо, жми на нос.'], ['Рост', 'Кнопка с ростком: задания дня и этапы. Малыш растёт от заботы — до 100 очков в день.'],
   ];
   // Round 22 «Подарок для Дашулика»: the game is a 24th-birthday present. The first start is a gift box; on her birthday (or on her first
-  // visit within GRACE days after it) the zal is decorated and the friends throw a party with a cake of AGE candles she blows out into the
-  // microphone; «24 секрета» — hearts with his notes hidden around the flat, one at a time (texts: docs/24-secrets.md → text below).
+  // visit within GRACE days after it) the zal is decorated and the friends throw a party with a cake of AGE candles she blows out.
   const DASHA = {
     name: 'Дашулик', m: 11, d: 21, year0: 2026, age0: 24, grace: 4, coins: 0, cakes: 2,
-    // heart spots, scene coords
-    // Round 23: ONE heart at a time — №1, then №2 … (a number with no text is skipped), each next one in another room, harder and harder.
-    // A spot: x, y = the middle of the 7×6 heart; how it hides — clip [x0, y0, x1, y1]: only this part shows (the rest is behind something);
-    // behind: 'leaf' | 'dark' | 'light' | 'grey' — the room's own pixels of that kind cover it (leaves, folds, bars, a rug); dark 0..1 — in
-    // shadow; a 0..1 — behind glass. The room's front things (the balcony planter) cover it by themselves. Never where Абибян stands
-    // (x 72…113, y 210…275), where a friend sits at home, or under the HUD / the bottom bar of a small phone (y < 44, y > 274) —
-    // test/r23.js measures it all. Round 24 «посложнее»: every spot a bit more in shadow — at most 60 % of a plain heart shows
-    // (was 73 %), 41 % on average (was 52 %), the last six ≈ 31 % (test/r24.js «harder»).
-    spots: {
-      mantel: { room: 'zal', w: 'на камине, за статуэткой', x: 150, y: 174, clip: [147, 0, 151, 320], dark: 0.2 },
-      curtain: { room: 'zal', w: 'за шторой', x: 69, y: 150, clip: [0, 0, 70, 320], dark: 0.35 },
-      underbed: { room: 'zal', w: 'под кроватью', x: 30, y: 232, dark: 0.66 },
-      headboard: { room: 'zal', w: 'за спинкой кровати', x: 40, y: 123, clip: [0, 0, 180, 122], dark: 0.1 },
-      radiator: { room: 'zal', w: 'за батареей', x: 100, y: 172, behind: 'light', dark: 0.4 },
-      fridge: { room: 'kitchen', w: 'на холодильнике', x: 160, y: 84, clip: [0, 0, 180, 84], dark: 0.15 },
-      cupboard: { room: 'kitchen', w: 'в шкафчике за стеклом', x: 101, y: 88, a: 0.45 },
-      table: { room: 'kitchen', w: 'под столом', x: 138, y: 238, dark: 0.72 },
-      oven: { room: 'kitchen', w: 'в духовке', x: 101, y: 197, a: 0.35 },
-      fridgegap: { room: 'kitchen', w: 'за холодильником', x: 179, y: 150, clip: [178, 0, 180, 320], dark: 0.6 },
-      rack: { room: 'hall', w: 'на этажерке', x: 146, y: 149, clip: [0, 0, 180, 149], dark: 0.35 },
-      mirror: { room: 'hall', w: 'за зеркалом', x: 60, y: 124, clip: [0, 0, 180, 124], dark: 0.38 },
-      dryer: { room: 'hall', w: 'в сушилке', x: 17, y: 205, behind: 'light', dark: 0.25 },
-      underrack: { room: 'hall', w: 'под этажеркой', x: 158, y: 224, dark: 0.7 },
-      sconce: { room: 'hall', w: 'за светильником на стене', x: 68, y: 76, clip: [69, 0, 180, 320], dark: 0.33 },
-      cabinet: { room: 'bath', w: 'на зеркальном шкафчике', x: 152, y: 82, clip: [0, 0, 180, 82], dark: 0.18 },
-      shower: { room: 'bath', w: 'в душевой кабине', x: 64, y: 182, a: 0.4 },
-      toilet: { room: 'bath', w: 'за унитазом', x: 32, y: 196, clip: [0, 0, 180, 195], dark: 0.1 },
-      rug: { room: 'bath', w: 'под ковриком-котиком', x: 174, y: 248, behind: 'light' },
-      sink: { room: 'bath', w: 'под раковиной', x: 172, y: 184, dark: 0.8 },
-      desk: { room: 'balcony', w: 'на столе за креслом', x: 139, y: 169, clip: [0, 0, 140, 320], dark: 0.22 },
-      planter: { room: 'balcony', w: 'в ящике с цветами', x: 10, y: 243, clip: [0, 0, 180, 243], dark: 0.3 },
-      underdesk: { room: 'balcony', w: 'под столом', x: 124, y: 230, dark: 0.72 },
-      palm: { room: 'balcony', w: 'в пальме', x: 31, y: 80, behind: 'leaf', dark: 0.15 },
-    },
-    // the 24 secrets in the order she finds them (one at a time). text '' = not hidden (skipped); img = an optional picture.
-    // Fill in from docs/24-secrets.md (build.py puts the texts in).
-    secrets: [
-      'mantel', 'fridge', 'rack', 'cabinet', 'desk', 'cupboard', 'curtain', 'shower', 'mirror', 'planter', 'table', 'toilet',
-      'underbed', 'dryer', 'oven', 'underdesk', 'sink', 'headboard', 'underrack', 'fridgegap', 'rug', 'palm', 'radiator', 'sconce',
-    ].map((spot, i) => ({ n: i + 1, spot, text: '', img: '' })),
-    final: '', // a last note shown when all the hearts are found ('' = just his line)
     party: { // the friends at her party (they speak in their own sounds, the text is in the bubble)
       surprise: { pusya: 'Мур! Сюрприз! С днём рождения, Дашулик!', monty: 'Бу-бу! С днём рождения, Дашулик!', mosq: 'З-з-з! Поздравляем! Ура-а-а!', zhuk: 'Жу-жу! С днём рождения! Я принёс шарик!' },
       cheer: { pusya: 'Мур-р! Все свечки задула!', monty: 'Бу-бу! Вот это сила!', mosq: 'З-з-з! Ура! Ура!', zhuk: 'Жу-жу! Желание сбудется!' },

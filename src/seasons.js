@@ -215,10 +215,10 @@ const SEASONS = (() => {
           for (let d = 0; d < 2; d++) {
             const dx = x0 + ((tt * (11 + d * 4) + d * 48) % (w + 24)) - 12;
             const dy = y0 + 16 + d * 18 + Math.round(Math.sin(tt * 2.6 + d * 2.1) * 2.5);
-            const wf = Math.floor(tt * 10 + d * 2) & 1;
+            const wf = Math.floor(tt * 10 + d * 2) & 3, wy = [-1, 0, 1, 0][wf];
             P.r(Math.round(dx) - 1, dy, 3, 1, '#3a4a5e');
-            P.p(Math.round(dx) - 2, dy - (wf ? 1 : 0), '#566a82');
-            P.p(Math.round(dx) + 2, dy - (wf ? 1 : 0), '#566a82');
+            P.p(Math.round(dx) - 2, dy + wy, '#566a82');
+            P.p(Math.round(dx) + 2, dy + wy, '#566a82');
           }
           ctx.globalAlpha = 1;
         } else {
@@ -316,7 +316,7 @@ const SEASONS = (() => {
     const mSeason = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? CAL_NAME[ROOMS.calSeason(new Date(y, m, 15))] : '';
 
     // Daily status
-    const todayKey = typeof GAME !== 'undefined' && GAME.dayKey ? GAME.dayKey() : '';
+    const todayKey = typeof GAME !== 'undefined' && GAME.dayStr ? GAME.dayStr() : '';
     const dailyGot = !!(s && s.daily && s.daily.last === todayKey && todayKey);
     const streak = (s && s.daily && s.daily.streak) || 0;
     const care = Math.floor((s && s.grow && s.grow.today) || 0);
@@ -388,5 +388,5 @@ const SEASONS = (() => {
       b.onclick = () => { AUDIO.play('click'); state.dir = 0; state.sel = +b.dataset.day; onChange(); };
     });
   }
-  return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, schedule, dayEvents, calendarHtml, calendarBind, info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
+  return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, schedule, dayEvents, calendarHtml, calendarBind, active: () => !!cur(), info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
 })();

@@ -124,7 +124,7 @@ const MONKEY = (() => {
     const cx = (x0 + x1 + 1) / 2, hw = Math.max(1, (x1 - x0 + 1) / 2);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (o.clip && !o.clip((x + 0.5 - OX) / S, (y + 0.5 - OY) / S)) continue;
-      const nx = (x + 0.5 - cx) / hw * 0.85; const v = lit(nx, -0.15) + (o.vb || 0) - ((y - y0) / Math.max(1, y1 - y0)) * (o.vgrad || 0);
+      const nx = (x + 0.5 - cx) / hw * 0.85; const v = (o.flat !== undefined ? o.flat : lit(nx, -0.15)) + (o.vb || 0) - ((y - y0) / Math.max(1, y1 - y0)) * (o.vgrad || 0);
       put(y * W + x, z, kind, mat, v, (y - y0) / Math.max(1, y1 - y0), nx, 0, (x - cx) / S, (y - y0) / S);
     }
     return z;
@@ -561,14 +561,14 @@ const MONKEY = (() => {
     if (!back) {
     if (top) { curSlot = SL.top; clothDecals(top, bc, br, ec, er, hem, bob, f); curSlot = 0; }
     curSlot = SL.neck;
-    if (cl.neck === 'chain') { const cy0 = -49.2 + bob; for (let x = Math.round(-8.5 - 2.5 * f); x <= Math.round(8.5 + 2.5 * f); x++) { const yy = cy0 + 0.045 * x * x * (1 - f * 0.3); const px = toPX(x), py = toPY(yy); dpx(px, py - 1, hx('#3b2410'), 0); dpx(px, py, (x & 1) ? hx('#ffe88a') : hx('#d89c1c'), 0); if (S > 0.8) dpx(px, py + 1, hx('#6b4408'), 0); } const pxc = toPX(0), pyc = toPY(cy0 + 3); for (let dx = -2; dx <= 2; dx++) dpx(pxc + dx, pyc + 3, hx('#3b2410'), 0); [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a + b) & 1 ? hx('#ffe88a') : hx('#e8b830'), 0)); }
+    if (cl.neck === 'chain') { const cy0 = -49.2 + bob; for (let x = Math.round(-8.5 - 2.5 * f); x <= Math.round(8.5 + 2.5 * f); x += 0.5) { const yy = cy0 + 0.045 * x * x * (1 - f * 0.3); const px = toPX(x), py = toPY(yy); dpx(px, py - 1, hx('#3b2410'), 0); dpx(px, py, (Math.round(x) & 1) ? hx('#ffe88a') : hx('#d89c1c'), 0); if (S > 0.8) dpx(px, py + 1, hx('#6b4408'), 0); } const pxc = toPX(0), pyc = toPY(cy0 + 3); for (let dx = -2; dx <= 2; dx++) dpx(pxc + dx, pyc + 3, hx('#3b2410'), 0); [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a + b) & 1 ? hx('#ffe88a') : hx('#e8b830'), 0)); }
     if (cl.neck === 'diamond_chain') {
       const cy0 = -49.2 + bob;
-      for (let x = Math.round(-9 - 2.5 * f); x <= Math.round(9 + 2.5 * f); x++) {
+      for (let x = Math.round(-9 - 2.5 * f); x <= Math.round(9 + 2.5 * f); x += 0.5) {
         const yy = cy0 + 0.045 * x * x * (1 - f * 0.3);
         const px = toPX(x), py = toPY(yy);
         dpx(px, py - 1, hx('#24344c'), 0);
-        dpx(px, py, (x & 1) ? hx('#ffffff') : hx('#c0d4ea'), 0);
+        dpx(px, py, (Math.round(x) & 1) ? hx('#ffffff') : hx('#c0d4ea'), 0);
         if (S > 0.8) dpx(px, py + 1, hx('#24344c'), 0);
       }
       const pxc = toPX(0), pyc = toPY(cy0 + 3.2);
@@ -602,7 +602,7 @@ const MONKEY = (() => {
     }
     if (top && top.open) { // Round 17: the jacket's zip edges and the collar
       curSlot = SL.top;
-      const CB = bit(K.BODY, K.BELLY), y0 = toPY(-49 + bob), y1 = toPY(hem - 0.5), sv = hx('#c8ccd4'), dk = mats[M.leather].ramp[0];
+      const CB = bit(K.BODY, K.BELLY), y0 = toPY(-49 + bob), y1 = toPY(hem - 0.5), sv = top.cyber ? hx('#00e0f8') : hx('#c8ccd4'), dk = top.cyber ? hx('#1a2234') : mats[M.leather].ramp[0];
       for (let y = y0 + 1; y <= y1; y++) { const my2 = (y + 0.5 - OY) / S, hw2 = (1.8 + Math.max(0, my2 - (-50 + bob)) * 0.09) * S; dpx(Math.floor(OX - hw2) - 1, y, (y & 1) ? sv : dk, CB); dpx(Math.ceil(OX + hw2), y, (y & 1) ? sv : dk, CB); }
       for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3 * S); a++) dpx(OX + sd * (Math.round(3.4 * S) + a) - (sd > 0 ? 1 : 0), y0 + a, dk, CB);
     }
@@ -629,7 +629,7 @@ const MONKEY = (() => {
     if (!lid && mode === 'open' && f >= 0.72 && age >= 1 && !ee.noSkuf) lid = [-0.25, 0];
     for (const sd of [-1, 1]) drawEye(OX + sd * ex * S + (sd > 0 ? 0 : 0), OY + eyY * S, eR, sd, { mode, look: ee.look, lid, brow: ee.brow });
     const mw = (11.6 + 1.6 * f) * (SM ? 0.84 : 1), mouth = p.mouth || 'smile', open = p.open || 0, vis = p.vis || 0;
-    const MY = (mx) => OY + (ym + (mouth === 'frown' ? 1.6 - 2.6 * (1 - (mx / mw) ** 2) : -1.3 + 2.5 * (1 - (mx / (mw)) ** 2))) * S;
+    const MY = (mx) => OY + (ym + ((mouth === 'frown' || mouth === 'sad') ? 1.6 - 2.6 * (1 - (mx / mw) ** 2) : -1.3 + 2.5 * (1 - (mx / (mw)) ** 2))) * S;
     if (f >= 0.72 && age >= 1 && !p.noStubble) { for (let y = toPY(ym - 2.5); y <= toPY(ym + 5); y++) for (let x = toPX(-mw - 1); x <= toPX(mw + 1); x++) if (PX.hash(x - OX, y - OY, 3) < 0.2) dpx(x, y, R[2], FACE_ONLY); }
     if (mouth === 'talk' && p.vis !== undefined) {
       if (vis === 0) lineCurve(OX - 4.5 * S, OX + 4.5 * S - 1, () => OY + (ym + 0.5) * S, C.line, FACE_ONLY);
@@ -676,135 +676,151 @@ const MONKEY = (() => {
   function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
   function drawHatParts(hat, hc, hr, t, back) {
-    if (!hat) return; const top = hc[1] - hr[1]; const hw = hr[0];
-    if (hat === 'cap') { ell(0, top + 5.5, hw * 0.84, 8.2, K.HAT, M.red, { clip: (mx, my) => my <= top + 6.5 }); ell(-1, top + 6.8, hw * 0.92, 2.6, K.HAT, M.red, { vb: -0.06, clip: (mx, my) => my >= top + 5.2 }); }
+    if (!hat) return; const hx = hc[0], top = hc[1] - hr[1], hw = hr[0];
+    if (hat === 'cap') { ell(hx, top + 5.5, hw * 0.84, 8.2, K.HAT, M.red, { clip: (mx, my) => my <= top + 6.5 }); if (!back) ell(hx - 1, top + 6.8, hw * 0.92, 2.6, K.HAT, M.red, { vb: -0.06, clip: (mx, my) => my >= top + 5.2 }); }
     else if (hat === 'ushanka') {
-      ell(0, top + 5, hw * 0.98, 9, K.HAT, M.brownfur, { clip: (mx, my) => my <= top + 7, sp: { n: 14, a: 1.0, seed: 3 } });
-      tube([[-hw * 0.95, top + 11, 3.4], [hw * 0.95, top + 11, 3.4]], K.HAT, M.sheep, { edge: 1, jit: 0.8 });
-      tube([[-hw - 0.5, top + 11, 4.2], [-hw - 1.5, top + 22, 3.8]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 5 });
-      tube([[hw + 0.5, top + 11, 4.2], [hw + 1.5, top + 22, 3.8]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 6 });
+      ell(hx, top + 5, hw * 0.98, 9, K.HAT, M.brownfur, { clip: (mx, my) => my <= top + 7, sp: { n: 14, a: 1.0, seed: 3 } });
+      tube([[hx - hw * 0.95, top + 11, 3.4], [hx + hw * 0.95, top + 11, 3.4]], K.HAT, M.sheep, { edge: 1, jit: 0.8 });
+      tube([[hx - hw - 0.5, top + 11, 4.2], [hx - hw - 1.5, top + 22, 3.8]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 5 });
+      tube([[hx + hw + 0.5, top + 11, 4.2], [hx + hw + 1.5, top + 22, 3.8]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 6 });
     }
     else if (hat === 'crown') {
       const z0 = top + 7; const pts = [[-0.62, 0], [-0.62, -10], [-0.4, -4.5], [-0.2, -12], [0, -5.5], [0.2, -12], [0.4, -4.5], [0.62, -10], [0.62, 0]];
-      polyPart(pts.map(([a, b]) => [a * hw * 1.05, z0 + b]), K.HAT, M.gold);
+      polyPart(pts.map(([a, b]) => [hx + a * hw * 1.05, z0 + b]), K.HAT, M.gold);
     }
-    else if (hat === 'cowboy') { box(-hw * 0.62, top - 7, hw * 0.62, top + 4, K.HAT, M.tan, { clip: (mx, my) => !(my < top - 5 && Math.abs(mx) < 2.5) && !(my < top - 6 && Math.abs(mx) > hw * 0.5) }); ell(0, top + 4.6, hw * 1.5, 3.4, K.HAT, M.tan, { vb: 0.05 }); }
-    else if (hat === 'propeller') { ell(0, top + 5.5, hw * 0.86, 8.4, K.HAT, M.yellow, { clip: (mx, my) => my <= top + 8 }); }
-    else if (hat === 'tophat') { box(-hw * 0.56, top - 13, hw * 0.56, top + 4, K.HAT, M.black); ell(0, top + 4.3, hw * 1.08, 2.7, K.HAT, M.black, { vb: 0.05 }); }
+    else if (hat === 'cowboy') { box(hx - hw * 0.62, top - 7, hx + hw * 0.62, top + 4, K.HAT, M.tan, { clip: (mx, my) => !(my < top - 5 && Math.abs(mx - hx) < 2.5) && !(my < top - 6 && Math.abs(mx - hx) > hw * 0.5) }); ell(hx, top + 4.6, hw * 1.5, 3.4, K.HAT, M.tan, { vb: 0.05 }); }
+    else if (hat === 'propeller') { ell(hx, top + 5.5, hw * 0.86, 8.4, K.HAT, M.yellow, { clip: (mx, my) => my <= top + 8 }); }
+    else if (hat === 'tophat') { box(hx - hw * 0.56, top - 13, hx + hw * 0.56, top + 4, K.HAT, M.black); ell(hx, top + 4.3, hw * 1.08, 2.7, K.HAT, M.black, { vb: 0.05 }); }
     else if (hat === 'nightcap') {
-      ell(0, top + 5.8, hw * 0.9, 8.6, K.HAT, M.navy, { clip: (mx, my) => my <= top + 8 });
-      tube([[-3, top - 0.5, 6.2], [6, top - 6.5, 4.6], [14, top - 7.5, 3.4], [20, top - 3, 2.4], [22, top + 2, 1.8]], K.HAT, M.navy);
-      tube([[-hw * 0.94, top + 8.2, 2.6], [0, top + 7.2, 2.8], [hw * 0.94, top + 8.2, 2.6]], K.HAT, M.sheep, { edge: 1, jit: 0.7 });
-      ell(22.5, top + 4.6, 3.6, 3.6, K.HAT, M.sheep, { sp: { n: 10, a: 0.8, seed: 9 } });
+      ell(hx, top + 5.8, hw * 0.9, 8.6, K.HAT, M.navy, { clip: (mx, my) => my <= top + 8 });
+      tube([[hx - 3, top - 0.5, 6.2], [hx + 6, top - 6.5, 4.6], [hx + 14, top - 7.5, 3.4], [hx + 20, top - 3, 2.4], [hx + 22, top + 2, 1.8]], K.HAT, M.navy);
+      tube([[hx - hw * 0.94, top + 8.2, 2.6], [hx, top + 7.2, 2.8], [hx + hw * 0.94, top + 8.2, 2.6]], K.HAT, M.sheep, { edge: 1, jit: 0.7 });
+      ell(hx + 22.5, top + 4.6, 3.6, 3.6, K.HAT, M.sheep, { sp: { n: 10, a: 0.8, seed: 9 } });
     }
     // Round 17: the stage gifts — a baby bonnet with a frill and ties, a soft panama, headphones, a felt fedora
     else if (hat === 'bonnet') {
-      const fl = (mx) => top + 8.6 + Math.pow(Math.min(1, Math.abs(mx) / hw), 2) * 12;
-      ell(0, top + 9, hw * 1.08, 13, K.HAT, M.babyblue, { clip: (mx, my) => my <= fl(mx) });
-      tube([-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [k * hw * 0.98, fl(k * hw * 0.98) - 0.5, 2.0]), K.HAT, M.white, { edge: 1, jit: 0.4 });
-      for (const sd of [-1, 1]) tube([[sd * hw * 0.92, fl(hw * 0.92) + 1.2, 0.95], [sd * hw * 0.95, hc[1] + 5.5, 0.85], [sd * hw * 0.42, hc[1] + hr[1] + 0.8, 0.8], [0, hc[1] + hr[1] + 1.8, 0.8]], K.HAT, M.babyblue);
-      ell(-2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue); ell(2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue);
+      const fl = (mx) => back ? top + 15 : top + 8.6 + Math.pow(Math.min(1, Math.abs(mx - hx) / hw), 2) * 12;
+      ell(hx, top + 9, hw * 1.08, 13, K.HAT, M.babyblue, { clip: (mx, my) => my <= fl(mx) });
+      tube([-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [hx + k * hw * 0.98, fl(hx + k * hw * 0.98) - 0.5, 2.0]), K.HAT, M.white, { edge: 1, jit: 0.4 });
+      if (!back) {
+        for (const sd of [-1, 1]) tube([[hx + sd * hw * 0.92, fl(hx + hw * 0.92) + 1.2, 0.95], [hx + sd * hw * 0.95, hc[1] + 5.5, 0.85], [hx + sd * hw * 0.42, hc[1] + hr[1] + 0.8, 0.8], [hx, hc[1] + hr[1] + 1.8, 0.8]], K.HAT, M.babyblue);
+        ell(hx - 2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue); ell(hx + 2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue);
+      }
     }
     else if (hat === 'panama') {
-      ell(0, top + 5.5, hw * 0.86, 8.4, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 8 });
-      tube([[-hw * 0.86, top + 7.4, 1.4], [0, top + 6.4, 1.5], [hw * 0.86, top + 7.4, 1.4]], K.HAT, M.navy);
-      ell(0, top + 9, hw * 1.34, 3, K.HAT, M.khaki, { vb: 0.06, clip: (mx, my) => my >= top + 7.4 });
+      ell(hx, top + 5.5, hw * 0.86, 8.4, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 8 });
+      tube([[hx - hw * 0.86, top + 7.4, 1.4], [hx, top + 6.4, 1.5], [hx + hw * 0.86, top + 7.4, 1.4]], K.HAT, M.navy);
+      ell(hx, top + 9, hw * 1.34, 3, K.HAT, M.khaki, { vb: 0.06, clip: (mx, my) => my >= top + 7.4 });
     }
     else if (hat === 'headphones') {
-      tube([[-hw - 1.2, top + 13, 2.0], [-hw * 0.9, top + 6, 2.0], [-hw * 0.55, top + 0.6, 2.1], [0, top - 1.4, 2.2], [hw * 0.55, top + 0.6, 2.1], [hw * 0.9, top + 6, 2.0], [hw + 1.2, top + 13, 2.0]], K.HAT, M.black);
-      for (const sd of [-1, 1]) { ell(sd * (hw + 0.8), hc[1] + 1.2, 4.4, 5.6, K.HAT, M.red, { side: sd }); ell(sd * (hw + 2.6), hc[1] + 1.2, 1.6, 3.4, K.HAT, M.black, { side: sd }); }
+      tube([[hx - hw - 1.2, top + 13, 2.0], [hx - hw * 0.9, top + 6, 2.0], [hx - hw * 0.55, top + 0.6, 2.1], [hx, top - 1.4, 2.2], [hx + hw * 0.55, top + 0.6, 2.1], [hx + hw * 0.9, top + 6, 2.0], [hx + hw + 1.2, top + 13, 2.0]], K.HAT, M.black);
+      for (const sd of [-1, 1]) { ell(hx + sd * (hw + 0.8), hc[1] + 1.2, 4.4, 5.6, K.HAT, M.red, { side: sd }); ell(hx + sd * (hw + 2.6), hc[1] + 1.2, 1.6, 3.4, K.HAT, M.black, { side: sd }); }
     }
     else if (hat === 'fedora') {
-      box(-hw * 0.64, top - 6, hw * 0.64, top + 4, K.HAT, M.felt, { clip: (mx, my) => !(my < top - 4 && Math.abs(mx) < 2.2) && !(my < top - 5 && Math.abs(mx) > hw * 0.52) });
-      box(-hw * 0.64, top + 0.6, hw * 0.64, top + 3.4, K.HAT, M.black);
-      ell(0, top + 4.6, hw * 1.32, 2.8, K.HAT, M.felt, { vb: 0.05 });
+      box(hx - hw * 0.64, top - 6, hx + hw * 0.64, top + 4, K.HAT, M.felt, { clip: (mx, my) => !(my < top - 4 && Math.abs(mx - hx) < 2.2) && !(my < top - 5 && Math.abs(mx - hx) > hw * 0.52) });
+      box(hx - hw * 0.64, top + 0.6, hx + hw * 0.64, top + 3.4, K.HAT, M.black);
+      ell(hx, top + 4.6, hw * 1.32, 2.8, K.HAT, M.felt, { vb: 0.05 });
     }
-    else if (hat === 'headband') { tube([[-hw * 0.98, top + 10.5, 2.3], [0, top + 8.6, 2.4], [hw * 0.98, top + 10.5, 2.3]], K.HAT, M.red); tube([[hw * 0.9, top + 10.5, 1.6], [hw + 5, top + 15, 1.4]], K.HAT, M.red); tube([[hw * 0.9, top + 10.8, 1.5], [hw + 3, top + 17, 1.3]], K.HAT, M.red); }
+    else if (hat === 'headband') { tube([[hx - hw * 0.98, top + 10.5, 2.3], [hx, top + 8.6, 2.4], [hx + hw * 0.98, top + 10.5, 2.3]], K.HAT, M.red); tube([[hx + hw * 0.9, top + 10.5, 1.6], [hx + hw + 5, top + 15, 1.4]], K.HAT, M.red); tube([[hx + hw * 0.9, top + 10.8, 1.5], [hx + hw + 3, top + 17, 1.3]], K.HAT, M.red); }
     else if (hat === 'halo') {
       const z0 = top - 8;
-      tube([[-hw * 0.72, z0, 1.6], [0, z0 - 2.4, 1.8], [hw * 0.72, z0, 1.6], [0, z0 + 2.2, 1.8], [-hw * 0.72, z0, 1.6]], K.HAT, M.gold, { vb: 0.14 });
+      tube([[hx - hw * 0.72, z0, 1.6], [hx, z0 - 2.4, 1.8], [hx + hw * 0.72, z0, 1.6], [hx, z0 + 2.2, 1.8], [hx - hw * 0.72, z0, 1.6]], K.HAT, M.gold, { vb: 0.14 });
     }
     else if (hat === 'viking') {
-      ell(0, top + 5, hw * 0.94, 9, K.HAT, M.iron || M.silver, { clip: (mx, my) => my <= top + 8 });
-      tube([[-hw * 0.94, top + 7.5, 1.8], [0, top + 6.5, 2.0], [hw * 0.94, top + 7.5, 1.8]], K.HAT, M.gold);
-      tube([[-hw * 0.75, top + 4, 2.4], [-hw * 1.15, top - 2, 2.0], [-hw * 1.35, top - 11, 1.2], [-hw * 1.25, top - 16, 0.6]], K.HAT, M.white);
-      tube([[hw * 0.75, top + 4, 2.4], [hw * 1.15, top - 2, 2.0], [hw * 1.35, top - 11, 1.2], [hw * 1.25, top - 16, 0.6]], K.HAT, M.white);
+      ell(hx, top + 5, hw * 0.94, 9, K.HAT, M.iron || M.silver, { clip: (mx, my) => my <= top + 8 });
+      tube([[hx - hw * 0.94, top + 7.5, 1.8], [hx, top + 6.5, 2.0], [hx + hw * 0.94, top + 7.5, 1.8]], K.HAT, M.gold);
+      tube([[hx - hw * 0.75, top + 4, 2.4], [hx - hw * 1.15, top - 2, 2.0], [hx - hw * 1.35, top - 11, 1.2], [hx - hw * 1.25, top - 16, 0.6]], K.HAT, M.white);
+      tube([[hx + hw * 0.75, top + 4, 2.4], [hx + hw * 1.15, top - 2, 2.0], [hx + hw * 1.35, top - 11, 1.2], [hx + hw * 1.25, top - 16, 0.6]], K.HAT, M.white);
     }
     else if (hat === 'sombrero') {
-      ell(0, top - 2, hw * 0.65, 11, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 6 });
-      ell(0, top + 7, hw * 1.55, 3.8, K.HAT, M.khaki);
-      tube([[-hw * 1.55, top + 8.5, 1.2], [0, top + 8.5, 1.4], [hw * 1.55, top + 8.5, 1.2]], K.HAT, M.red);
+      ell(hx, top - 2, hw * 0.65, 11, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 6 });
+      ell(hx, top + 7, hw * 1.55, 3.8, K.HAT, M.khaki);
+      tube([[hx - hw * 1.55, top + 8.5, 1.2], [hx, top + 8.5, 1.4], [hx + hw * 1.55, top + 8.5, 1.2]], K.HAT, M.red);
     }
     else if (hat === 'beret') {
-      ell(2, top + 4, hw * 1.12, 6.5, K.HAT, M.black);
-      tube([[2, top - 2.5, 0.8], [2, top - 5, 0.6]], K.HAT, M.black);
+      ell(hx + 2, top + 4, hw * 1.12, 6.5, K.HAT, M.black);
+      tube([[hx + 2, top - 2.5, 0.8], [hx + 2, top - 5, 0.6]], K.HAT, M.black);
     }
     else if (hat === 'party_hat') {
-      polyPart([[0, top - 16], [-hw * 0.52, top + 6], [hw * 0.52, top + 6]], K.HAT, M.pink);
-      ell(0, top - 17, 2.2, 2.2, K.HAT, M.yellow);
+      polyPart([[hx, top - 16], [hx - hw * 0.52, top + 6], [hx + hw * 0.52, top + 6]], K.HAT, M.pink);
+      ell(hx, top - 17, 2.2, 2.2, K.HAT, M.yellow);
     }
     else if (hat === 'bday_hat') {
-      polyPart([[0, top - 18], [-hw * 0.52, top + 5.5], [hw * 0.52, top + 5.5]], K.HAT, M.yellow);
-      ell(0, top + 6.8, hw * 0.72, 3.4, K.HAT, M.white, { vb: 0.05 });
-      ell(0, top - 19.5, 3.0, 3.0, K.HAT, M.mint, { sp: { n: 8, a: 0.6, seed: 15 } });
+      polyPart([[hx, top - 18], [hx - hw * 0.52, top + 5.5], [hx + hw * 0.52, top + 5.5]], K.HAT, M.yellow);
+      ell(hx, top + 6.8, hw * 0.72, 3.4, K.HAT, M.white, { vb: 0.05 });
+      ell(hx, top - 19.5, 3.0, 3.0, K.HAT, M.mint, { sp: { n: 8, a: 0.6, seed: 15 } });
       if (!back) {
         for (const sd of [-1, 1]) {
-          tube([[sd * hw * 0.90, top + 8.5, 0.85], [sd * hw * 0.95, hc[1] + 5.5, 0.75], [sd * hw * 0.42, hc[1] + hr[1] + 1.2, 0.7], [0, hc[1] + hr[1] + 1.6, 0.7]], K.HAT, M.yellow);
+          tube([[hx + sd * hw * 0.90, top + 8.5, 0.85], [hx + sd * hw * 0.95, hc[1] + 5.5, 0.75], [hx + sd * hw * 0.42, hc[1] + hr[1] + 1.2, 0.7], [hx, hc[1] + hr[1] + 1.6, 0.7]], K.HAT, M.yellow);
         }
-        ell(0, hc[1] + hr[1] + 1.8, 1.5, 1.2, K.HAT, M.yellow);
+        ell(hx, hc[1] + hr[1] + 1.8, 1.5, 1.2, K.HAT, M.yellow);
       }
     }
   }
-  function polyPart(pts, kind, mat) {
-    const z = newZ(kind, 1); const P = pts.map(([a, b]) => [OX + a * S, OY + b * S]);
+  function polyPart(pts, kind, mat, o = {}) {
+    const z = newZ(kind, o.edge !== undefined ? o.edge : 1); const P = pts.map(([a, b]) => [OX + a * S, OY + b * S]);
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) {
       const qx = x + 0.5, qy = y + 0.5; let inside = false;
       for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if (((yi > qy) !== (yj > qy)) && qx < (xj - xi) * (qy - yi) / (yj - yi) + xi) inside = !inside; }
       if (!inside) continue; const nx = (qx - (x0 + x1) / 2) / ((x1 - x0) / 2 + 0.01) * 0.8;
-      put(y * W + x, z, kind, mat, lit(nx, -0.2) + 0.05, (qy - y0) / (y1 - y0 + 0.01), nx, 0, (qx - OX) / S, (qy - OY) / S);
+      put(y * W + x, z, kind, mat, (o.flat !== undefined ? o.flat : lit(nx, -0.2) + 0.05) + (o.vb || 0), (qy - y0) / (y1 - y0 + 0.01), nx, 0, (qx - OX) / S, (qy - OY) / S);
     }
   }
   function drawHatDecals(hat, hc, hr, t, back) {
-    if (!hat) return; const top = hc[1] - hr[1], hw = hr[0]; const HB = bit(K.HAT);
-    if (hat === 'cap' && !back) { const bx = toPX(0), by = toPY(top - 2.4); dpx(bx, by, hx('#ffffff'), HB); dpx(bx - 1, by, hx('#ffffff'), HB); 
-      // banana logo
-      const lx = toPX(-2), ly = toPY(top + 2); [[0, 1], [1, 2], [2, 2], [3, 2], [4, 1], [3, 1]].forEach(([a, b]) => dpx(lx + a, ly + b, hx('#ffe14d'), HB)); }
-    if (hat === 'crown') { const y = toPY(top + 4.5); [[-0.4, '#3fb6ff'], [0, '#ff4d6d'], [0.4, '#3fdc7a']].forEach(([a, c]) => { const x = toPX(a * hw); dpx(x, y, hx(c), HB); dpx(x - 1, y, hx(c), HB); dpx(x, y - 1, hx('#ffffff'), HB); }); for (let x = toPX(-0.6 * hw); x <= toPX(0.6 * hw); x++) dpx(x, toPY(top + 6.4), hx('#9c6a0c'), HB); }
-    if (hat === 'nightcap') { [[-6, 2], [3, -2], [9, -5], [-1, 5]].forEach(([a, b]) => { const x = toPX(a), y = toPY(top + b); dpx(x, y, hx('#ffe14d'), HB); }); }
-    if (hat === 'cowboy') { for (let x = toPX(-hw * 0.6); x <= toPX(hw * 0.6) - 1; x++) { dpx(x, toPY(top + 1.6), hx('#4a2a14'), HB); dpx(x, toPY(top + 2.6), hx('#5c3418'), HB); } }
-    if (hat === 'tophat') { for (let x = toPX(-hw * 0.55); x <= toPX(hw * 0.55) - 1; x++) { dpx(x, toPY(top + 0.5), hx('#c23a3a'), HB); dpx(x, toPY(top + 1.6), hx('#8f2424'), HB); } }
+    if (!hat) return; const hcx = hc[0], top = hc[1] - hr[1], hw = hr[0]; const HB = bit(K.HAT);
+    if (hat === 'cap') {
+      if (!back) { const bx = toPX(hcx), by = toPY(top - 2.4); dpx(bx, by, hx('#ffffff'), HB); dpx(bx - 1, by, hx('#ffffff'), HB);
+        const lx = toPX(hcx - 2), ly = toPY(top + 2); [[0, 1], [1, 2], [2, 2], [3, 2], [4, 1], [3, 1]].forEach(([a, b]) => dpx(lx + a, ly + b, hx('#ffe14d'), HB)); }
+      else { for (let x = toPX(hcx - 2.5); x <= toPX(hcx + 2.5); x++) dpx(x, toPY(top + 5.5), hx('#241822'), HB); }
+    }
+    if (hat === 'crown' && !back) { const y = toPY(top + 4.5); [[-0.4, '#3fb6ff'], [0, '#ff4d6d'], [0.4, '#3fdc7a']].forEach(([a, c]) => { const x = toPX(hcx + a * hw); dpx(x, y, hx(c), HB); dpx(x - 1, y, hx(c), HB); dpx(x, y - 1, hx('#ffffff'), HB); }); for (let x = toPX(hcx - 0.6 * hw); x <= toPX(hcx + 0.6 * hw); x++) dpx(x, toPY(top + 6.4), hx('#9c6a0c'), HB); }
+    if (hat === 'nightcap') { [[-6, 2], [3, -2], [9, -5], [-1, 5]].forEach(([a, b]) => { const x = toPX(hcx + a), y = toPY(top + b); dpx(x, y, hx('#ffe14d'), HB); }); }
+    if (hat === 'cowboy') { for (let x = toPX(hcx - hw * 0.6); x <= toPX(hcx + hw * 0.6) - 1; x++) { dpx(x, toPY(top + 1.6), hx('#4a2a14'), HB); dpx(x, toPY(top + 2.6), hx('#5c3418'), HB); } }
+    if (hat === 'tophat') { for (let x = toPX(hcx - hw * 0.55); x <= toPX(hcx + hw * 0.55) - 1; x++) { dpx(x, toPY(top + 0.5), hx('#c23a3a'), HB); dpx(x, toPY(top + 1.6), hx('#8f2424'), HB); } }
     if (hat === 'propeller') {
       // segments
-      for (let y = toPY(top - 3); y <= toPY(top + 8); y++) for (let x = toPX(-hw); x <= toPX(hw); x++) { const i = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || gk[i] !== K.HAT) continue; const mx = (x + 0.5 - OX) / S; const seg = Math.floor((mx + hw) / (hw * 0.5)); const cols = [M.red, M.sky, M.green, M.red]; if (seg & 1) gcol[i] = mats[cols[seg]].ramp[gq[i] || 3]; }
-      const sx = toPX(0), sy = toPY(top - 3.2); dpx(sx, sy, hx('#3a3540'), 0); dpx(sx, sy - 1, hx('#3a3540'), 0); dpx(sx - 1, sy - 1, hx('#3a3540'), 0);
-      const ph = Math.floor(t * 12) % 4; const span = [6, 3, 1, 3][ph] * Math.max(1, S * 1.1); const by = sy - 2;
-      for (let a = -Math.round(span); a <= Math.round(span); a++) { dpx(sx + a, by, a < 0 ? hx('#ff4d6d') : hx('#3fb6ff'), 0); if (S > 0.8 && Math.abs(a) > 1) dpx(sx + a, by - 1, a < 0 ? hx('#b52a45') : hx('#1f7fc1'), 0); }
+      for (let y = toPY(top - 3); y <= toPY(top + 8); y++) for (let x = toPX(hcx - hw); x <= toPX(hcx + hw); x++) { const i = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || gk[i] !== K.HAT) continue; const mx = (x + 0.5 - OX) / S - hcx; const seg = Math.floor((mx + hw) / (hw * 0.5)); const cols = [M.red, M.sky, M.green, M.red]; if (seg & 1) gcol[i] = mats[cols[seg]].ramp[gq[i] || 3]; }
+      const sx = toPX(hcx), sy = toPY(top - 3.2); dpx(sx, sy, hx('#3a3540'), 0); dpx(sx, sy - 1, hx('#3a3540'), 0); dpx(sx - 1, sy - 1, hx('#3a3540'), 0);
+      const ph = Math.floor(t * 12) % 4, span = Math.round([6, 3, 1, 3][ph] * Math.max(1, S * 1.1)), by = sy - 2;
+      const lCol = ph === 3 ? '#3fb6ff' : '#ff4d6d', lDk = ph === 3 ? '#1f7fc1' : '#b52a45';
+      const rCol = ph === 3 ? '#ff4d6d' : '#3fb6ff', rDk = ph === 3 ? '#b52a45' : '#1f7fc1';
+      if (ph === 2) {
+        dpx(sx - 2, by, hx('#e8f4ff'), 0); dpx(sx + 2, by, hx('#e8f4ff'), 0);
+        dpx(sx - 1, by, hx('#ff4d6d'), 0); dpx(sx + 1, by, hx('#3fb6ff'), 0);
+      } else {
+        for (let a = -span; a <= span; a++) {
+          if (a === 0) continue;
+          dpx(sx + a, by, a < 0 ? hx(lCol) : hx(rCol), 0);
+          if (S > 0.8 && Math.abs(a) > 1) dpx(sx + a, by - 1, a < 0 ? hx(lDk) : hx(rDk), 0);
+        }
+        if (ph === 1 || ph === 3) { dpx(sx - span, by, hx('#ffffff'), 0); dpx(sx + span, by, hx('#ffffff'), 0); }
+      }
       dpx(sx, by, hx('#ffe14d'), 0);
     }
     if (hat === 'halo') {
       const z0 = toPY(top - 8);
-      dpx(toPX(0), z0 - 2, hx('#ffffff'), 0);
-      dpx(toPX(-hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
-      dpx(toPX(hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
-      dpx(toPX(-hw * 0.82), z0, hx('#fff6c8'), 0);
-      dpx(toPX(hw * 0.82), z0, hx('#fff6c8'), 0);
+      dpx(toPX(hcx), z0 - 2, hx('#ffffff'), 0);
+      dpx(toPX(hcx - hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
+      dpx(toPX(hcx + hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
+      dpx(toPX(hcx - hw * 0.82), z0, hx('#fff6c8'), 0);
+      dpx(toPX(hcx + hw * 0.82), z0, hx('#fff6c8'), 0);
     }
     if (hat === 'sombrero' && !back) {
       const y0 = toPY(top + 7);
-      for (let x = toPX(-hw * 1.3); x <= toPX(hw * 1.3); x += 3) {
+      for (let x = toPX(hcx - hw * 1.3); x <= toPX(hcx + hw * 1.3); x += 3) {
         dpx(x, y0, hx('#3fb6ff'), HB);
         dpx(x + 1, y0, hx('#ff4d6d'), HB);
       }
     }
     if (hat === 'party_hat' && !back) {
       [[-2, -8], [2, -4], [-1, 0], [3, 2]].forEach(([a, b]) => {
-        dpx(toPX(a), toPY(top + b), hx('#ffffff'), HB);
+        dpx(toPX(hcx + a), toPY(top + b), hx('#ffffff'), HB);
       });
     }
     if (hat === 'bday_hat' && !back) {
       const yRuff = toPY(top + 7.4);
-      for (let x = toPX(-hw * 0.7); x <= toPX(hw * 0.7); x += 2) {
+      for (let x = toPX(hcx - hw * 0.7); x <= toPX(hcx + hw * 0.7); x += 2) {
         dpx(x, yRuff + (Math.abs(x) % 2 ? 1 : 0), hx('#ffffff'), HB);
         dpx(x, yRuff + 1, hx('#e8e4dc'), HB);
       }
@@ -814,7 +830,7 @@ const MONKEY = (() => {
         [hw * 0.12, top + 4.8, '#8edbd5'],
         [hw * 0.35, top + 4.0, '#fcaec4']
       ].forEach(([mx, my, col]) => {
-        const px = toPX(mx), py = toPY(my);
+        const px = toPX(hcx + mx), py = toPY(my);
         dpx(px, py, hx(col), HB);
         dpx(px + 1, py, hx(col), HB);
         dpx(px, py - 1, hx('#ffffff'), HB);
@@ -823,10 +839,10 @@ const MONKEY = (() => {
         const y = toPY(my);
         const span = ((my - (top - 18)) / 23.5) * hw * 0.48;
         for (let mx = -span; mx <= span; mx += 2) {
-          dpx(toPX(mx), y, hx('#fff9a6'), HB);
+          dpx(toPX(hcx + mx), y, hx('#fff9a6'), HB);
         }
       }
-      const ppx = toPX(0), ppy = toPY(top - 19.5);
+      const ppx = toPX(hcx), ppy = toPY(top - 19.5);
       dpx(ppx - 1, ppy - 1, hx('#bcf3ef'), HB);
       dpx(ppx, ppy - 1, hx('#ffffff'), HB);
       dpx(ppx + 1, ppy + 1, hx('#58aba5'), HB);
@@ -878,12 +894,14 @@ const MONKEY = (() => {
     const cy = OY + eyY * S; const ex = 5;
     if (g === 'cyber_visor') {
       const vw = 11.5 * S, vh = 3.6 * S;
-      for (let y = Math.floor(cy - vh); y <= Math.ceil(cy + vh); y++) {
-        for (let x = Math.floor(OX - vw); x <= Math.ceil(OX + vw); x++) {
-          const rx = (x - OX) / vw, ry = (y - cy) / vh;
-          if (rx * rx + ry * ry <= 1.0) {
+      for (let y = Math.floor(cy - vh - 1); y <= Math.ceil(cy + vh + 1); y++) {
+        for (let x = Math.floor(OX - vw - 1); x <= Math.ceil(OX + vw + 1); x++) {
+          const rx = (x - OX) / vw, ry = (y - cy) / vh, d2 = rx * rx + ry * ry;
+          if (d2 <= 1.0) {
             const col = ry < -0.4 ? hx('#ffffff') : ry > 0.4 ? hx('#00a8cc') : hx('#00f0ff');
             dpx(x, y, col, ok);
+          } else if (d2 <= 1.24) {
+            dpx(x, y, hx('#181422'), ok);
           }
         }
       }
@@ -891,10 +909,11 @@ const MONKEY = (() => {
     }
     if (g === 'monocle') {
       const r = 4.2 * S, cx = OX + 5 * S;
-      for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r); y++) {
-        for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r); x++) {
+      for (let y = Math.floor(cy - r - 1.5); y <= Math.ceil(cy + r + 1); y++) {
+        for (let x = Math.floor(cx - r - 1.5); x <= Math.ceil(cx + r + 1); x++) {
           const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-          if (d <= r && d > r - 1) dpx(x, y, d > r - 0.4 ? hx('#7a5212') : hx('#f2c83a'), ok);
+          if (d <= r + 0.6 && d > r) dpx(x, y, hx('#5a3a10'), ok);
+          else if (d <= r && d > r - 1) dpx(x, y, d > r - 0.4 ? hx('#7a5212') : hx('#f2c83a'), ok);
           else if (d <= r - 1 && d > r - 2 && (x - cx < -0.5 && y - cy < -0.5)) dpx(x, y, hx('#e8f8ff'), ok);
         }
       }
@@ -917,8 +936,10 @@ const MONKEY = (() => {
             if (dd <= 0.82) {
               const col = ry < -0.2 ? hx('#2f6464') : hx('#1a383a');
               dpx(x, y, col, ok);
-            } else if (dd <= 1.06) {
+            } else if (dd <= 1.02) {
               dpx(x, y, hx('#f0c43a'), ok);
+            } else if (dd <= 1.24) {
+              dpx(x, y, hx('#5a3a10'), ok);
             }
           }
         }
@@ -997,7 +1018,7 @@ const MONKEY = (() => {
   }
   // ---------- generic shaded sprite builder (items, icons, furniture) ----------
   const hcache = {}; const hc = (c) => hcache[c] || (hcache[c] = PX.hex(c));
-  const API = { ell, ellU, tube, box, rbox, poly: (pts, kind, mat) => polyPart(pts, kind, mat), bez, M, K,
+  const API = { ell, ellU, tube, box, rbox, poly: (pts, kind, mat, o) => polyPart(pts, kind, mat, o), bez, M, K,
     mat: (name, base, tex = 0) => cmat(name, base, tex), matR: (name, cols, tex = 0) => defMat(name, cols, tex) };
   const DAPI = { px: (x, y, c) => dpx(x, y, hc(c), 0), pxk: (x, y, c, mask) => dpx(x, y, hc(c), mask), on: (x, y) => x >= 0 && y >= 0 && x < W && y < H && gk[(y | 0) * W + (x | 0)] !== 0,
     shade: (x, y, k) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (!gk[i] || gk[i] === 31) return; const q = Math.max(0, Math.min(5, gq[i] + k)); gcol[i] = mats[gm[i]].ramp[q]; },

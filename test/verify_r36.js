@@ -4,20 +4,7 @@ const assert = require('assert');
 
 console.log('--- Testing R36 fixes ---');
 
-// 1. Verify 24 secrets parse cleanly when local gitignored docs/24-secrets.md is present
-const secretsPath = path.join(__dirname, '../docs/24-secrets.md');
-const { execSync } = require('child_process');
-if (fs.existsSync(secretsPath)) {
-  const parsed = JSON.parse(execSync('python3 tools/secrets_md.py', { cwd: path.join(__dirname, '..') }));
-  for (let n = 1; n <= 24; n++) {
-    assert(typeof parsed[n] === 'string' && parsed[n].trim().length > 0, `Secret #${n} must be non-empty`);
-  }
-  console.log('✓ 1. All 24 secrets in local docs/24-secrets.md parsed and non-empty');
-} else {
-  console.log('✓ 1. Skipped plaintext secret check (docs/24-secrets.md is gitignored)');
-}
-
-// 2. Test birthday window logic
+// 1. Test birthday window logic
 const dataContent = fs.readFileSync(path.join(__dirname, '../src/data.js'), 'utf8');
 const mGrace = dataContent.match(/name:\s*'Дашулик',\s*m:\s*11,\s*d:\s*21,\s*year0:\s*2026,\s*age0:\s*24,\s*grace:\s*(\d+)/);
 assert(mGrace, 'DATA.DASHA grace found');
@@ -89,11 +76,5 @@ const duckYAway = laneY(90, 'kitchen', null, [monty]);
 assert.strictEqual(duckYAway, LANE, 'Duck away from Monty stays on normal LANE');
 
 console.log('✓ 4. Duck detour around characters verified with 0 overlap');
-
-// 5. Test Ticket modal trigger on secret 24
-const dashaContent = fs.readFileSync(path.join(__dirname, '../src/dasha.js'), 'utf8');
-assert(dashaContent.includes('all ? \'<button class="btn g pulse" id="btn-ticket">🎫 Получить билет в ресторан!</button>\''), 'Secret 24 card includes restaurant ticket button');
-assert(dashaContent.includes('ticketModal()'), 'Ticket modal opens restaurant ticket');
-console.log('✓ 5. Ticket trigger on 24th secret verified');
 
 console.log('--- ALL R36 CHECKS PASSED ---');

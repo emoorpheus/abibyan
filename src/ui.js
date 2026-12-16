@@ -174,20 +174,25 @@ const UI = (() => {
     function pos(x, y) {
       const u = APP.lay.ux || APP.lay.u || 2, half = ((b._w || 0) * 1.04) / 2 / u, pad = 4;
       const cx = Math.max(half + pad, Math.min(180 - half - pad, x));
-      b.style.left = UX(cx); b.style.top = UY(y);
-      b.style.setProperty('--tx', UX(Math.max(-(half - 5), Math.min(half - 5, x - cx))));
+      const cxQ = Math.round(cx * 2) / 2, yQ = Math.round(y * 2) / 2;
+      const txQ = Math.round(Math.max(-(half - 5), Math.min(half - 5, x - cx)) * 2) / 2;
+      if (b._lx !== cxQ) { b._lx = cxQ; b.style.setProperty('--bx', UX(cxQ)); }
+      if (b._ly !== yQ) { b._ly = yQ; b.style.setProperty('--by', UY(yQ)); }
+      if (b._ltx !== txQ) { b._ltx = txQ; b.style.setProperty('--tx', UX(txQ)); }
     }
     return {
       show(text, x, y, dur = 2600) {
         if (!b) { b = el('div', cls, '<div class="bi notch"></div>'); fx.appendChild(b); }
-        b.firstChild.textContent = text; b.classList.remove('hidden'); b.style.animation = 'none';
-        b.style.left = '50%'; b.style.transform = 'translate(-50%,-100%)';
+        if (b.firstChild.textContent !== text) b.firstChild.textContent = text;
+        if (b._hidden !== false) { b._hidden = false; b.classList.remove('hidden'); }
+        b.style.animation = 'none';
+        b.style.transform = 'none';
         b._w = Math.ceil(b.getBoundingClientRect().width || b.offsetWidth);
-        b.style.transform = ''; pos(x, y); b.style.animation = ''; until = performance.now() + dur;
+        b.style.transform = ''; b._lx = b._ly = b._ltx = null; pos(x, y); b.style.animation = ''; until = performance.now() + dur;
       },
-      tick(x, y) { if (!b) return false; if (performance.now() > until) { b.classList.add('hidden'); return false; } pos(x, y); return !b.classList.contains('hidden'); },
-      hide() { if (b) b.classList.add('hidden'); until = 0; },
-      get text() { return b && !b.classList.contains('hidden') ? b.firstChild.textContent : ''; },
+      tick(x, y) { if (!b) return false; if (performance.now() > until) { if (b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); } return false; } pos(x, y); return b._hidden !== true; },
+      hide() { if (b && b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); } until = 0; },
+      get text() { return b && b._hidden !== true ? b.firstChild.textContent : ''; },
     };
   }
   const MB = mkBubble('bubble'), FB = mkBubble('bubble fb');
@@ -195,10 +200,14 @@ const UI = (() => {
   const fbubble = (text, x, y, dur) => FB.show(text, x, y, dur), fbubbleTick = (x, y) => FB.tick(x, y), fhideBubble = () => FB.hide();
   let wantEl = null;
   function want(w, x, y, side) {
-    if (!w) { if (wantEl) wantEl.classList.add('hidden'); return; }
+    if (!w) { if (wantEl && wantEl._shown !== false) { wantEl._shown = false; wantEl.classList.add('hidden'); } return; }
     if (!wantEl) { wantEl = el('div', 'want'); view.insertBefore(wantEl, fx); /* Round 6: under #fx — speech bubbles stay on top */ wantEl.onclick = () => { click(); const w2 = S().want; if (w2) toast(wantText(w2) + ' Награда: 3 монеты', wantIcon(w2)); }; }
     const icon = wantIcon(w), key = w.type + (w.id || '') + (w.prog || 0); if (wantEl._k !== key) { wantEl._k = key; wantEl.innerHTML = '<div class="wi notch">' + im(icon) + ((w.type === 'pet' || w.type === 'tickle') ? `<span class="pr">${w.prog || 0}/${w.type === 'pet' ? 5 : 3}</span>` : '') + '</div>'; }
-    wantEl.classList.remove('hidden'); wantEl.classList.toggle('l', side === 1); wantEl.classList.toggle('c', side === 2); wantEl.style.left = UX(x); wantEl.style.top = UY(y);
+    if (wantEl._shown !== true) { wantEl._shown = true; wantEl.classList.remove('hidden'); }
+    if (wantEl._side !== side) { wantEl._side = side; wantEl.classList.toggle('l', side === 1); wantEl.classList.toggle('c', side === 2); }
+    const xQ = Math.round(x * 2) / 2, yQ = Math.round(y * 2) / 2;
+    if (wantEl._lx !== xQ) { wantEl._lx = xQ; wantEl.style.setProperty('--wx', UX(xQ)); }
+    if (wantEl._ly !== yQ) { wantEl._ly = yQ; wantEl.style.setProperty('--wy', UY(yQ)); }
   }
   const wantIcon = (w) => w.type === 'food' ? F(w.id) : I({ play: 'game', pet: 'heart', wash: 'soap', harvest: 'tree', tickle: 'fun' }[w.type] || 'star');
   const wantText = (w) => w.type === 'food' ? `${S().name} хочет: ${DATA.FOODS[w.id].name.toLowerCase()}!` : { play: 'Хочет поиграть в мини-игру!', pet: 'Хочет, чтобы его погладили по голове (5 раз).', wash: 'Хочет помыться с мылом!', harvest: 'Хочет банан прямо с пальмы на балконе!', tickle: 'Хочет, чтобы его пощекотали за пузико (3 раза).' }[w.type];
@@ -208,7 +217,7 @@ const UI = (() => {
   function openSheet(kind, title, tabs, tab, render) {
     sheetKind = kind; sheetTab = tab; HOME.setPreview(true);
     sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${esc(title)}</div><div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
-      ${tabs ? `<div class="tabs${tabs.length >= 4 ? ' many' : ''}">${tabs.map((t) => `<button class="tab notch ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.icon ? im(t.icon) : ''}${t.name}</button>`).join('')}</div>` : ''}<div class="sh-body" id="sh-body"></div>`;
+      ${tabs ? `<div class="tabs${(kind === 'wardrobe' || tabs.length >= 7) ? ' grid-tabs' : tabs.length >= 4 ? ' many' : ''}">${tabs.map((t) => `<button class="tab notch ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.icon ? im(t.icon) : ''}${t.name}</button>`).join('')}</div>` : ''}<div class="sh-body" id="sh-body"></div>`;
     sheet.classList.add('open'); root.classList.add('sheeting'); if (!APP.lay.ct) hud.classList.add('hidden'); bar.classList.add('hidden'); if (wantEl) wantEl.style.visibility = 'hidden';
     $('#sh-x').onclick = () => { click(); closeSheet(); };
     sheet.querySelectorAll('.tab').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetTab = b.dataset.t; sheet.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b)); HOME.setPreview(true); render(sheetTab); pulseTab($('#sh-body')); });
@@ -233,12 +242,12 @@ const UI = (() => {
     return `<div class="card notch rc-${r} ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
   function bindTech(body) {
     body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
-      c.onclick = (e) => { const s = S(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id]) HOME.goTo(D.room, true); return; }
+      c.onclick = (e) => { const s = S(); const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id] && !hi) HOME.goTo(D.room, true); return; }
         if (D.need && !GAME.hasUp(D.need)) { AUDIO.play('nope'); toast('Сначала купи телевизор', I('lock')); return; }
-        if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); }; });
+        if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (!hi) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); }; });
   }
   function bindUps(body) {
-    body.querySelectorAll('[data-up]').forEach((c) => c.onclick = (e) => { const k = c.dataset.up, U = DATA.UPGRADES[k]; HOME.goTo(U.room, true); if (!e.target.closest('[data-buy]')) { click(); return; }
+    body.querySelectorAll('[data-up]').forEach((c) => c.onclick = (e) => { const k = c.dataset.up, U = DATA.UPGRADES[k]; const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (!hi) HOME.goTo(U.room, true); if (!e.target.closest('[data-buy]')) { click(); return; }
       const nx = GAME.upgradeInfo(k).next; if (nx && GAME.upgrade(k)) { AUDIO.play('buy'); toast('Обновка: ' + nx.name, upIcon(k, nx.v), 'gold'); HOME.celebrate(); rerender(); justPop(`.card[data-up="${k}"]`); refresh(); } else AUDIO.play('nope'); });
   }
   // Round 6 E: tab «Техника» — the phone (the mini-games live in it), the computer and the TV
@@ -272,12 +281,12 @@ const UI = (() => {
         const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub && k !== 'tv' && k !== 'pc').map(upCard).join('');
         body.innerHTML = `<div class="tabs subs">${subs.map(([id, n]) => `<button class="tab notch ${id === sheetSub ? 'on' : ''}" data-s="${id}">${n}</button>`).join('')}</div>
           <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], pl = own && GAME.placed(id), lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk), r = rarId('decor', id); return `<div class="card notch rc-${r} ${pl ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${pl ? 'on' : own ? 'off' : ''}">${esc(pt)}</div>` : ''}${own ? `<button class="btn sm ${pl ? 'w' : 'g'}" data-buy="1">${pl ? (D.fixed || D.kind !== 'item' ? 'Стоит' : 'Убрать') : 'Поставить'}</button>` : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
-                body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
+                body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (hi) { AUDIO.play('nope'); return; } AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
         bindUps(body);
         body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
-          c.onclick = (e) => { const b = e.target.closest('[data-buy]'); if (!b) { click(); if (D.room) HOME.goTo(D.room, true); return; }
+          c.onclick = (e) => { const b = e.target.closest('[data-buy]'); const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (!b) { click(); if (D.room && !hi) HOME.goTo(D.room, true); return; }
             if (s.owned[id]) { if (GAME.placed(id) && (D.fixed || D.kind !== 'item')) return; GAME.place(id); AUDIO.play('pop'); }
-            else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); } else { AUDIO.play('nope'); return; }
+            else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room && !hi) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); } else { AUDIO.play('nope'); return; }
             rerender(); justPop(`.card[data-id="${id}"]`); refresh(); }; });
       }
     });
@@ -459,7 +468,7 @@ const UI = (() => {
             else { HOME.tryOn(id); GAME.tryCloth(); HOME.act('twirl'); }
             rerender(); refresh(); return;
           }
-          if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); HOME.act('twirl'); announceNewSets(prev); }
+          if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); if (!S().sleeping) HOME.act('twirl'); announceNewSets(prev); }
           else if (!GAME.ageOK(C)) { AUDIO.play('nope'); ageToast(C, C.name); return; }
           else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); announceNewSets(prev); } else { AUDIO.play('nope'); return; }
           rerender(); refresh(); }; });
@@ -584,7 +593,7 @@ const UI = (() => {
   // and «Приколы»: the gag map by room (found → a colour picture + its name, a tap takes him there; not yet → a dark «?»)
   function openAlbum(tab) {
     const tabs = [{ id: 'photos', name: 'Фото', icon: I('camera') }, { id: 'gags', name: 'Приколы', icon: I('star') }];
-    if (DASHA.heartsOn() || DASHA.foundN() > 0) tabs.push({ id: 'hearts', name: 'Сердечки', icon: I('heart') }); else if (tab === 'hearts') tab = 'photos'; // Round 22: «24 секрета»
+    if (tab !== 'photos' && tab !== 'gags') tab = 'photos';
     openSheet('album', 'Альбом', tabs, tab || 'photos', (t) => {
       const body = $('#sh-body'), s = S();
       if (t === 'photos') {
@@ -594,7 +603,6 @@ const UI = (() => {
           <div class="hint">${L.length ? `Фото: ${L.length} из ${ALBUM.MAX}. ` : 'Пока пусто. '}Яркие моменты ${esc(s.name)} снимает сам: первый танец, новый этап роста, гости, «Все вместе», вылазка с Жучком.</div>`;
         $('#alb-shot').onclick = () => { click(); closeSheet(); HOME.photo(); };
         body.querySelectorAll('.ph').forEach((c) => c.onclick = () => { click(); const e = L.find((x) => x.id === c.dataset.id); if (e) bigPhoto(e); });
-      } else if (t === 'hearts') { body.innerHTML = DASHA.albumHtml(); DASHA.albumBind(body);
       } else {
         const M = GAGS.map(), R = DATA.ROOMS.filter((r) => M[r.id]); let n = 0, tot = 0;
         const rows = R.map((r) => { let k = 0; const cells = M[r.id].map((g) => { const f = GAGS.found(r.id, g.id); k += f ? 1 : 0;
@@ -614,7 +622,9 @@ const UI = (() => {
   }
   // ---- modals ----
   function modal(html, opts = {}) {
-    const w = el('div', '', ''); w.id = 'modal'; w.dataset.dismiss = opts.dismiss ? '1' : ''; w.innerHTML = `<div class="mbox notch2">${html}</div>`; modalEl.appendChild(w); modalStack.push(w);
+    const prev = modalStack[modalStack.length - 1];
+    if (prev) prev.removeAttribute('id');
+    const w = el('div', 'modal-ov', ''); w.id = 'modal'; w.dataset.dismiss = opts.dismiss ? '1' : ''; w.dataset.room = opts.room || ''; w.innerHTML = `<div class="mbox notch2">${html}</div>`; modalEl.appendChild(w); modalStack.push(w);
     const openTime = performance.now();
     w.dataset.opened = String(openTime);
     let boxDown = false;
@@ -636,11 +646,21 @@ const UI = (() => {
     }));
     return w;
   }
-  function closeModal(w) { w = w || modalStack[modalStack.length - 1]; if (!w) return; w.remove(); modalStack = modalStack.filter((x) => x !== w); }
+  function closeModal(w) {
+    w = w || modalStack[modalStack.length - 1]; if (!w) return;
+    w.remove(); modalStack = modalStack.filter((x) => x !== w);
+    const top = modalStack[modalStack.length - 1];
+    if (top) top.id = 'modal';
+  }
+  function closeRoomModals(fromRoom) {
+    if (!fromRoom) return;
+    const list = modalStack.filter((w) => w.dataset.room === fromRoom);
+    for (const w of list) closeModal(w);
+  }
   function dismissModal() { const w = modalStack[modalStack.length - 1]; if (w && w.dataset.dismiss === '1') { closeModal(w); return true; } return false; }
   const hasModal = () => modalStack.length > 0;
   // a game / duel takes the whole screen: nothing from the house (sheets, cards, bubbles) may stay on top of it
-  function reset() { closeSheet(); while (modalStack.length) closeModal(); hideBubble(); clearFloats(); }
+  function reset() { closeSheet(); while (modalStack.length) closeModal(); if (toasts) toasts.innerHTML = ''; hideBubble(); fhideBubble(); clearFloats(); }
   // Round 20: iPhone / iPad (iPadOS says «Mac» but has touch), installed to the home screen, opened as a website (not a file)
   let platC = null;
   function plat() { if (platC) return platC; const n = navigator, ua = n.userAgent || ''; const ios = /iPad|iPhone|iPod/.test(ua) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
@@ -649,16 +669,26 @@ const UI = (() => {
   function openSettings() {
     const s = S();
     const w = modal(`<h2>Настройки</h2>
-      <div class="toggle"><span>Звуки</span><button class="btn sm ${s.settings.sfx ? 'g' : 'w'}" id="t-sfx">${s.settings.sfx ? 'Вкл' : 'Выкл'}</button></div>
-      <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
-      <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
-      <div class="bt"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
-      <p style="font-size:${U(6.5)};opacity:.75;margin-bottom:0">Перенос прогресса на другое устройство:</p><div class="bt"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
-      <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
-      ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
-      ${GAME.storageOK ? '' : `<p style="font-size:${U(6.5)};color:#b83a3a">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
-      ${plat().ios ? `<p style="font-size:${U(6)};opacity:.75;margin:0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-      <div style="text-align:center;font-size:${U(6)};opacity:.5;margin:${U(2)} 0 ${U(1)}">Версия 123 · Подвал Абибяна, Космо-Абибян, мини-игры и диалоги</div>
+      <div class="set-sec">
+        <div class="set-h">Звук и игра</div>
+        <div class="toggle"><span>Звуки</span><button class="btn sm ${s.settings.sfx ? 'g' : 'w'}" id="t-sfx">${s.settings.sfx ? 'Вкл' : 'Выкл'}</button></div>
+        <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
+        <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
+      </div>
+      <div class="set-sec">
+        <div class="set-h">Сейв и данные</div>
+        <p style="font-size:${U(6.2)};opacity:.78;margin:0 0 ${U(1.2)}">Перенос прогресса на другое устройство:</p>
+        <div class="bt" style="margin-top:0"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
+        <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
+        ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
+        ${GAME.storageOK ? '' : `<p style="font-size:${U(6.2)};color:#b83a3a;margin:${U(1.4)} 0 0">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
+      </div>
+      <div class="set-sec">
+        <div class="set-h">Об игре</div>
+        <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
+        ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
+        <div class="set-ver">Версия 124 · Космо-Абибян, мини-игры, диалоги, сушилка и балкон</div>
+      </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
     tg('t-sfx', 'sfx'); tg('t-mus', 'music');
@@ -765,8 +795,11 @@ const UI = (() => {
     if (pasteBtn) pasteBtn.onclick = () => {
       click();
       if (navigator.clipboard && navigator.clipboard.readText) {
-        navigator.clipboard.readText().then((t) => { if (t) { ta.value = t; toast('Вставлено!'); } else ta.focus(); }, () => ta.focus());
-      } else { ta.focus(); }
+        navigator.clipboard.readText().then((t) => {
+          if (t) { ta.value = t; toast('Вставлено!'); }
+          else { toast('Нажми и удержи поле ниже → «Вставить»'); ta.focus(); }
+        }, () => { toast('Нажми и удержи поле ниже → «Вставить»'); ta.focus(); });
+      } else { toast('Нажми и удержи поле ниже → «Вставить»'); ta.focus(); }
     };
     $('#im-ok', w).onclick = () => { click(); applyRaw(ta.value); };
   }
@@ -894,25 +927,35 @@ const UI = (() => {
     const r = heistEl._r || {};
     if (r.ttl && r.ttl.textContent !== st.title) r.ttl.textContent = st.title;
     const lvT = 'Ур. ' + st.lvl; if (r.lvl && r.lvl.textContent !== lvT) r.lvl.textContent = lvT;
-    const tmT = Math.max(0, st.timeLeft || 0).toFixed(1) + 'с'; if (r.tm && r.tm.textContent !== tmT) { r.tm.textContent = tmT; r.tm.classList.toggle('low', (st.timeLeft || 0) < 3.5); }
-    if (r.st) { if (r.st.textContent !== st.status) r.st.textContent = st.status; r.st.className = 'hi-status ' + (st.statusCls || 'ok'); }
+    const tmT = Math.max(0, st.timeLeft || 0).toFixed(1) + 'с';
+    if (r.tm && r.tm.textContent !== tmT) { r.tm.textContent = tmT; const low = (st.timeLeft || 0) < 3.5; if (r._tmLow !== low) { r._tmLow = low; r.tm.classList.toggle('low', low); } }
+    if (r.st) {
+      if (r.st.textContent !== st.status) r.st.textContent = st.status;
+      const stCls = 'hi-status ' + (st.statusCls || 'ok');
+      if (r._stCls !== stCls) { r._stCls = stCls; r.st.className = stCls; }
+    }
     if (r.pLbl && r.pLbl.textContent !== (st.progLabel || 'Добыча')) r.pLbl.textContent = st.progLabel || 'Добыча';
     if (r.pVal) { const pv = Math.round((st.prog || 0) * 100) + '%'; if (r.pVal.textContent !== pv) r.pVal.textContent = pv; }
-    if (r.pFill) r.pFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, st.prog || 0)).toFixed(3) + ')';
+    if (r.pFill) { const pf = 'scaleX(' + Math.max(0, Math.min(1, st.prog || 0)).toFixed(3) + ')'; if (r._pT !== pf) { r._pT = pf; r.pFill.style.transform = pf; } }
     if (r.rLbl && r.rLbl.textContent !== (st.riskLabel || '')) r.rLbl.textContent = st.riskLabel || '';
     if (st.mode === 'aim') {
-      if (r.zone && st.zone) { r.zone.style.left = (st.zone[0] * 100).toFixed(1) + '%'; r.zone.style.width = ((st.zone[1] - st.zone[0]) * 100).toFixed(1) + '%'; }
-      if (r.cur) r.cur.style.left = Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1) + '%';
-      if (r.rVal) r.rVal.textContent = (st.triesLeft || 0) + ' поп.';
+      if (r.zone && st.zone) {
+        const zL = (st.zone[0] * 100).toFixed(1) + '%', zW = ((st.zone[1] - st.zone[0]) * 100).toFixed(1) + '%';
+        if (r._zL !== zL) { r._zL = zL; r.zone.style.left = zL; }
+        if (r._zW !== zW) { r._zW = zW; r.zone.style.width = zW; }
+      }
+      if (r.cur) { const cL = Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1) + '%'; if (r._cL !== cL) { r._cL = cL; r.cur.style.left = cL; } }
+      if (r.rVal) { const rv = (st.triesLeft || 0) + ' поп.'; if (r.rVal.textContent !== rv) r.rVal.textContent = rv; }
     } else {
-      if (r.rFill) r.rFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, st.risk || 0)).toFixed(3) + ')';
-      if (r.rVal) r.rVal.textContent = Math.round((st.risk || 0) * 100) + '%';
+      if (r.rFill) { const rf = 'scaleX(' + Math.max(0, Math.min(1, st.risk || 0)).toFixed(3) + ')'; if (r._rT !== rf) { r._rT = rf; r.rFill.style.transform = rf; } }
+      if (r.rVal) { const rv = Math.round((st.risk || 0) * 100) + '%'; if (r.rVal.textContent !== rv) r.rVal.textContent = rv; }
     }
     if (r.btn) {
       if (r.btn.textContent !== st.btnText) r.btn.textContent = st.btnText;
-      r.btn.className = 'btn hi-btn ' + (st.btnCls || 'g');
+      const bCls = 'btn hi-btn ' + (st.btnCls || 'g');
+      if (r._bCls !== bCls) { r._bCls = bCls; r.btn.className = bCls; }
     }
   }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', '', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, want, wantText, wantIcon, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, closeRoomModals, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

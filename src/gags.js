@@ -26,7 +26,7 @@ const GAGS = (() => {
   const fxs = (...a) => HOME.fx.spawn(...a);
   const ag = () => GAME.ageDef().s;
   let t = 0, last = null, nHit = 0, timers = [], force = {};
-  const later = (d, fn) => timers.push({ at: t + d, fn });
+  const later = (d, fn, keep) => timers.push({ at: t + d, fn, room: typeof HOME !== 'undefined' ? HOME.room : '', keep: !!keep });
 
   // ---------- what the rooms draw ----------
   const V = { win: { zal: 0, balcony: 0 }, winH: { zal: 0, balcony: 0 }, gust: 0, cook: null, cab: null, drawer: null, candles: false, commodeCand: false, commodeClock: 0, commodeFan: 0, whitebox: 0, clock: -1, gondola: -1, chair: 0,
@@ -267,7 +267,7 @@ const GAGS = (() => {
   function cookGo() { // he is at the stove (the walk-to trip waits while we cook)
     const s = S(); if (!(s.inv.milk > 0) || cook) return; s.inv.milk--; if (!s.inv.milk) delete s.inv.milk; GAME.emit('inv');
     const g = G(), d = today(), burnt = g.blin !== d; g.blin = d; GAME.save();
-    cook = { ph: 'heat', t: 0, n: 0, burnt, head: false, spread: 0, done: 0, glow: 0, lump: false, smokeT: 0, first: true };
+    cook = { ph: 'heat', t: 0, n: 0, burnt, head: false, spread: 0, done: 0, glow: 0, lump: false, smokeT: 0, first: true, spentMilk: true };
     sfx('hob'); line('g_cook', 'happy');
   }
   function cookPh(c, ph) { c.ph = ph; c.t = 0; }
@@ -298,6 +298,7 @@ const GAGS = (() => {
   function cookEnd(ok) {
     if (!cook) return; const c = cook; cook = null; AUDIO.stop('fry');
     if (ok) { sfx('switch'); line('g_pancakes', 'happy'); GAME.stat('fun', 4); GAME.care(2, 'cook'); GAME.addXP(2); GAME.checkAch(); GAME.save(); }
+    else if (c.spentMilk && c.n === 0) { const s = S(); s.inv.milk = (s.inv.milk || 0) + 1; GAME.emit('inv'); GAME.save(); }
   }
   function cookView() {
     const c = cook; if (!c) return null; const k = Math.min(1, c.t / CP[c.ph]);
@@ -443,24 +444,44 @@ const GAGS = (() => {
     }
     else if (w.ph === 'fill') { if (k >= 1) { next('wash'); if (inB) sfx('wash'); } }
     else if (w.ph === 'wash') {
-      w.a += dt * 2.4 * w.dir; if (Math.floor(w.t / 1.25) % 2 !== (w.dir > 0 ? 0 : 1)) w.dir = -w.dir;
-      w.dx = Math.sin(t * 22) * 0.35;
+      const rev = Math.sin(w.t * 1.9);
+      w.a += dt * 3.0 * rev;
+      const r4 = Math.floor(t * 14) & 3;
+      w.dx = Math.abs(rev) > 0.55 ? (r4 === 0 ? 1 : r4 === 2 ? -1 : 0) : 0;
       if (inB && Math.random() < dt * 2.4) fxs('bubble', 158 + rnd(-8, 8), 186, { r: Math.floor(rnd(0, 2)), vy: rnd(-20, -10), vx: rnd(-6, 6), wob: 4, life: 1.1 });
       if (inB) HOME.lookAt(158, 204, 0.3);
       if (!w.dizzy && w.t > 2 && inB && !zzz() && !HOME.trip) { w.dizzy = true; HOME.mk.dizzy = 2.4; sfx('whoosh'); later(0.25, () => line('g_dizzyWash')); }
       if (k >= 1) { next('spin'); if (inB) sfx('spin'); }
     } else if (w.ph === 'spin') {
-      w.a += dt * (6 + 34 * k); w.dx = Math.round(Math.sin(t * 46) * (k < 0.85 ? 1 : 0.4)); w.walk = -Math.min(2, Math.floor(k * 3));
+      if (k < 0.18) {
+        w.a += dt * (4 + 20 * (k / 0.18));
+        w.dx = (Math.floor(t * 18) & 3) === 0 ? 1 : 0;
+      } else if (k < 0.78) {
+        w.a += dt * 38;
+        w.dx = (Math.floor(t * 42) & 1) ? 1 : -1;
+        w.walk = -Math.min(2, Math.floor((k - 0.18) * 4));
+      } else if (k < 0.94) {
+        const bk = 1 - (k - 0.78) / 0.16, r4 = Math.floor(t * 24) & 3;
+        w.a += dt * (8 + 30 * bk);
+        w.dx = r4 === 0 ? 1 : r4 === 2 ? -1 : 0;
+      } else {
+        w.a += dt * 3;
+        w.dx = 0;
+      }
       if (inB && Math.random() < dt * 5) fxs('bubble', 158 + rnd(-10, 10), 190, { r: Math.floor(rnd(0, 3)), vy: rnd(-26, -12), vx: rnd(-8, 8), wob: 4, life: 1.4 });
       if (k >= 1) { next('done'); w.dx = 0; washDone(inB); }
-    } else if (w.ph === 'done') { w.walk = Math.round(w.walk * (1 - k)); if (k >= 1) { wash = null; if (inB) sfx('thunk'); } }
+    } else if (w.ph === 'done') { w.dx = k < 0.35 ? ((Math.floor(k * 20) & 1) ? 1 : -1) : 0; w.walk = Math.round(w.walk * (1 - k)); if (k >= 1) { wash = null; if (inB) sfx('thunk'); } }
   }
   function washDone(inB) {
     const s = S(), hadDirty = !!(wash && wash.dirty && wash.dirty.length);
     if (hadDirty && GAME.washClothes) { GAME.washClothes(); GAME.stat('fun', 4); GAME.stat('clean', 6); GAME.care(3, 'wash'); GAME.addXP(3); }
     else { GAME.stat('fun', 3); GAME.care(1, 'wash'); }
     s.stats.washes = (s.stats.washes || 0) + 1; GAME.checkAch(); GAME.save();
-    if (!inB) return; sfx('washDone');
+    if (!inB) {
+      if (hadDirty) UI.toast('Вещи постираны в машинке!', UI.I('clean'), 'gold');
+      return;
+    }
+    sfx('washDone');
     if (hadDirty) {
       for (let i = 0; i < 6; i++) fxs('spark', HOME.mk.x + rnd(-20, 20), HOME.mk.y - rnd(20, 85), { life: rnd(0.5, 0.9) });
       UI.toast('Вещи постираны в машинке!', UI.I('clean'), 'gold');
@@ -596,7 +617,7 @@ const GAGS = (() => {
   function parcelTick(dt) {
     V.front = frontWant ? Math.min(1, V.front + dt / 0.28) : Math.max(0, V.front - dt / 0.24);
     const p = parcel; if (!p) return; p.t += dt;
-    if (p.st === 'in') { const k = Math.min(1, p.t / 0.7), e = 1 - Math.pow(1 - k, 3); p.x = 90 - 42 * e; p.y = 244 + 10 * e - Math.sin(k * Math.PI) * 3; if (k >= 1) { p.st = 'wait'; p.t = 0; p.y = 254; fxs('spark', p.x, p.y - 8, { life: 0.5, vy: -10 }); } }
+    if (p.st === 'in') { const k = Math.min(1, p.t / 0.7), e = 1 - Math.pow(1 - k, 3), tx = (GAME.rackOpen && GAME.rackOpen()) ? 86 : 48; p.x = 90 + (tx - 90) * e; p.y = 244 + 10 * e - Math.sin(k * Math.PI) * 3; if (k >= 1) { p.st = 'wait'; p.t = 0; p.y = 254; fxs('spark', p.x, p.y - 8, { life: 0.5, vy: -10 }); } }
     else if (p.st === 'done' && p.t > 1.35) parcel = null;
   }
   function drawParcel(c, P) {
@@ -826,26 +847,26 @@ const GAGS = (() => {
     zal: [
       ['pigeon', () => (pig && pig.st === 'sit' ? [pig.x - 7, pig.y - 10, 14, 11] : null), () => { pigeonOff(); if (HOME.react) HOME.react(106, 120, 'startle'); line('g_shoo'); }, 1],
       ['bed', (sp) => sp.bed, (sp) => { sfx('pop'); for (let i = 0; i < 7; i++) fxs('crumb', sp.bed[0] + 30 + rnd(-14, 14), sp.bed[1] + 40, { c: '#ffffff', sz: 2, vx: rnd(-25, 25), vy: rnd(-50, -20), g: 30, wob: 6, life: 2 }); if (!zzz()) { if (HOME.react) HOME.react(sp.bed[0] + 36, sp.bed[1] + 34, 'cozy'); const needCurt = HOME.zalCanSleep && !HOME.zalCanSleep(); UI.toast((needCurt ? 'Выключи весь свет и закрой шторы — и ' : 'Выключи весь свет — и ') + S().name + ' уснёт', UI.I('moon')); } }, 1],
+      ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), () => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); HOME.face('open', 'o', 0.6); } }, 1],
+      ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), () => { sfx('valve'); if (HOME.react) HOME.react(88, 160, 'wow'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }, 1],
       ['curtains', (sp) => sp.curtainL, () => curtainTap()], ['curtains', (sp) => sp.curtainR, () => curtainTap()],
       ['window', (sp) => (V.curtain > 0 ? null : sp.window), () => winTap('zal')],
       ['knob', (sp) => (V.knob.st === 'floor' ? sp.knobFloor : null), () => { HOME.tripStart('knob'); }, 1],
-      ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), () => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); HOME.face('open', 'o', 0.6); } }],
-      ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), () => { sfx('valve'); if (HOME.react) HOME.react(88, 160, 'wow'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }],
       ['radiator', (sp) => (V.curtain > 0.5 ? null : sp.radiator), (sp) => { knobTap(); const a = anim.knock && anim.knock.t < 6; sfx('knock'); V.rad.v += 42; HOME.face('open', 'o', 1.2, { pose: 'ear' }); fxs('ring', C(sp.radiator)[0], C(sp.radiator)[1], { r0: 2, r1: 10, life: 0.35 });
         if (a) later(0.5, () => { sfx('knockAngry'); V.rad.v -= 62; line('g_angry'); }); else later(0.9, () => { sfx('knockBack'); V.rad.v -= 52; line('g_neigh'); }); play('knock', 6); }],
       ['rug', (sp) => sp.rug, () => { if (zzz() || (HOME.mk.act && HOME.mk.act.name === 'jig') ) return; const R = ZAL.RUG, cx = R[0] + R[2] / 2, cy = Math.min(272, R[1] + R[3] / 2); HOME.walkTo(cx, cy, () => { if (zzz() || HOME.room !== 'zal') return; sfx('spring'); HOME.act('jig'); }); }],
       ['dreamcatcher', (sp, it) => (it.dreamcatcher ? sp.dreamcatcher : null), (sp) => { sfx('star'); if (ZAL.dreamTap) ZAL.dreamTap(); if (HOME.react) HOME.react(sp.dreamcatcher[0] + 14, sp.dreamcatcher[1] + 24, 'admire'); for (let i = 0; i < 4; i++) fxs('spark', sp.dreamcatcher[0] + 14 + rnd(-7, 7), sp.dreamcatcher[1] + 44 + rnd(-5, 8), { life: 0.7, vy: 8 }); line('g_dreamcatcher', 'happy'); }],
       ['commode_fan', (sp, it) => (it.commode_fan ? sp.commode_fan : null), (sp) => { play('commodeFan', 1.8); sfx('whoosh'); sfx('rustle'); if (HOME.react) HOME.react(sp.commode_fan[0] + 6, sp.commode_fan[1] + 8, 'cozy'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_fan[0] + 2, sp.commode_fan[1] + 4 + i * 3, { vx: rnd(-18, -8), vy: rnd(-3, 2), r0: 1, r1: 3, c: '#f4f0e8', life: 0.7, alpha: 0.65 }); line('g_commode_fan', 'happy'); }, 1],
-      ['commode_cand', (sp, it) => (it.commode_cand ? sp.commode_cand : null), (sp) => { V.commodeCand = !V.commodeCand; if (V.commodeCand) { sfx('match'); if (HOME.react) HOME.react(sp.commode_cand[0] + 6, sp.commode_cand[1] + 4, 'happy'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_cand[0] + 6 + rnd(-5, 5), sp.commode_cand[1] + 1, { life: 0.6, vy: -10 }); line('g_commode_cand', 'happy'); } else { sfx('blow'); if (HOME.react) HOME.react(sp.commode_cand[0] + 6, sp.commode_cand[1] + 4, 'blow'); for (let i = 0; i < 3; i++) fxs('puff', sp.commode_cand[0] + 3 + i * 3, sp.commode_cand[1] + 1, { c: '#c8c4cc', r0: 1, r1: 3.5, vy: -12, life: 1.0, alpha: 0.6 }); line('g_wish', 'happy'); } }, 1],
+      ['commode_cand', (sp, it) => (it.commode_cand ? sp.commode_cand : null), (sp) => { V.commodeCand = !V.commodeCand; if (V.commodeCand) { sfx('match'); if (HOME.react) HOME.react(sp.commode_cand[0] + 6, sp.commode_cand[1] + 4, 'happy'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_cand[0] + 6 + rnd(-5, 5), sp.commode_cand[1] + 1, { life: 0.6, vy: -10 }); line('g_commode_cand', 'happy'); } else { sfx('blow'); if (HOME.react) HOME.react(sp.commode_cand[0] + 6, sp.commode_cand[1] + 4, 'blow'); for (let i = 0; i < 5; i++) fxs('puff', sp.commode_cand[0] + 1 + i * 2.5, sp.commode_cand[1] + 1 - (i & 1), { c: i % 2 ? '#d4d0d8' : '#b8b4c0', r0: 1, r1: 3.5, vx: rnd(-3, 3), vy: -10 - i * 1.4, life: 0.9 + i * 0.08, alpha: 0.55 }); line('g_wish', 'happy'); } }, 1],
       ['commode_clock', (sp, it) => (it.commode_clock ? sp.commode_clock : null), (sp) => { play('commodeClock', 3.0); sfx('boop'); if (HOME.react) HOME.react(sp.commode_clock[0] + 6, sp.commode_clock[1] + 6, 'happy'); fxs('note', sp.commode_clock[0] + 6, sp.commode_clock[1] + 1, { vy: -14, life: 1.0, c: 1 }); fxs('note', sp.commode_clock[0] + 9, sp.commode_clock[1] + 3, { vy: -16, life: 1.1, c: 2 }); line('g_commode_clock', 'happy'); }, 1],
       ['commode_jewel', (sp, it) => (it.commode_jewel ? sp.commode_jewel : null), (sp) => { sfx('clink'); sfx('star'); if (HOME.react) HOME.react(sp.commode_jewel[0] + 6, sp.commode_jewel[1] + 8, 'admire'); for (let i = 0; i < 4; i++) fxs('spark', sp.commode_jewel[0] + 6 + rnd(-4, 4), sp.commode_jewel[1] + 6 + rnd(-3, 4), { life: 0.65, vy: -8 }); line('g_commode_jewel', 'happy'); }, 1],
     ],
     hall: [
       ['parcel', () => (parcel && parcel.st === 'wait' ? [parcel.x - 11, parcel.y - 13, 22, 16] : null), () => parcelOpen(), 1],
-      ['bell', (sp) => sp.front, () => bell(), 1],
       ['rack', (sp) => (V.rack.fall > 0.5 ? [24, 214, 62, 26] : (GAME.rackOpen && GAME.rackOpen() ? sp.rackOpenRect : sp.rackFolded)), () => rackTap(), 1],
+      ['bell', (sp) => sp.front, () => bell(), 1],
       ['plafond', (sp) => sp.plafond, () => { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } if (HOME.react) HOME.react(90, 40, 'wow'); }],
-      ['router', (sp) => sp.router, (sp) => { if (ak('router') >= 0) return; play('router', 2.8); sfx('beep'); later(0.5, () => sfx('modem')); later(0.6, () => line('g_router', 'happy')); if (HOME.react) HOME.react(C(sp.router)[0], C(sp.router)[1], 'switch'); }],
+      ['router', (sp) => sp.router, (sp) => { if (ak('router') >= 0) return; play('router', 2.8); sfx('beep'); later(0.5, () => sfx('modem')); later(0.6, () => line('g_router', 'happy')); if (HOME.react) HOME.react(C(sp.router)[0], C(sp.router)[1], 'switch'); }, 1],
       ['linux', (sp) => sp.linux, (sp) => { if (ak('linux') >= 0) return; const isMini = S().home.items.linux === 'minipc'; play('linux', 3); sfx('boot'); later(0.6, () => line(isMini ? 'g_minipc' : 'g_linux', 'happy')); if (HOME.react) HOME.react(C(sp.linux)[0], C(sp.linux)[1], 'wow'); }],
       ['hornet', (sp) => sp.hornet, (sp, it, x) => figTap(1, x)],
       ['toys', (sp) => sp.toys, (sp, it, x) => figTap(2, x)],
@@ -869,8 +890,8 @@ const GAGS = (() => {
     bath: [
       ['washer', (sp) => sp.washer, () => washTap()],
       ['duck', (sp, it) => (it.duck ? sp.duck : null), (sp) => { sfx('squeak'); const [dx, dy] = sp.duck; if (HOME.react) HOME.react(dx + 9, dy + 6, 'happy'); fxs('ring', dx + 9, dy + 9, { r0: 2, r1: 9, life: 0.35 }); fxs('note', dx + 9, dy - 2, { vy: -14, life: 1, c: 1 }); for (let i = 0; i < 3; i++) fxs('drop', dx + 9 + rnd(-4, 4), dy + 6, { vx: rnd(-18, 18), vy: rnd(-26, -12), g: 180, life: 0.4, c: '#c8ecff' }); line('g_duck', 'happy'); }],
-      ['sconce', (sp) => sp.sconceL, () => bscTap()], ['sconce', (sp) => sp.sconceR, () => bscTap()],
-      ['sink', (sp, it) => (it && it.washer ? [135, 158, 46, 18] : [135, 158, 46, 70]), (sp, it) => sinkTap(sp, it || {})],
+      ['sconce', (sp) => sp.sconceL, () => bscTap(), 1], ['sconce', (sp) => sp.sconceR, () => bscTap(), 1],
+      ['sink', (sp, it) => (it && it.washer ? [135, 152, 45, 24] : [135, 152, 45, 76]), (sp, it) => sinkTap(sp, it || {})],
       ['rail', (sp) => sp.rail, (sp) => { play('rail', 5); sfx('switch'); sfx('hum'); if (HOME.react) HOME.react(C(sp.rail)[0], C(sp.rail)[1], 'cozy'); later(1.2, () => line('g_warm', 'happy')); }],
       ['aid', (sp) => sp.aid, (sp) => { play('aid', 1.4); sfx('rustle'); if (HOME.react) HOME.react(C(sp.aid)[0], C(sp.aid)[1], 'wow'); V.bandaid = { t: 0, dur: 0.48, x0: C(sp.aid)[0], y0: C(sp.aid)[1] }; later(0.5, () => { V.bandaid = null; plaster = 9; sfx('pop'); line('g_aid'); }); }],
       ['cat', (sp) => sp.catrug, (sp) => { play('cat', 1.6); sfx('mew'); if (HOME.react) HOME.react(C(sp.catrug)[0], C(sp.catrug)[1], 'happy'); later(0.5, () => line('g_cat')); }],
@@ -944,10 +965,15 @@ const GAGS = (() => {
       return;
     }
     if (isOpen) {
-      if (GAME.setRackOpen) GAME.setRackOpen(false);
-      anim.rack = { t: 0, dur: 0.5, wob: true };
-      sfx('clank');
-      UI.toast('Сушилка сложена к стене', UI.I('clean'));
+      const foldDone = () => {
+        if (GAME.setRackOpen) GAME.setRackOpen(false);
+        anim.rack = { t: 0, dur: 0.5, wob: true };
+        sfx('clank');
+        for (let i = 0; i < 3; i++) fxs('puff', 16 + i * 10, 246, { c: '#dfd3c0', r0: 1, r1: 2.5, vx: rnd(-8, 8), vy: rnd(-7, -2), life: 0.35, alpha: 0.5 });
+        UI.toast('Сушилка сложена к стене', UI.I('clean'));
+      };
+      if (!zzz() && HOME.tripStart) HOME.tripStart('rackFold', foldDone, true);
+      else foldDone();
       return;
     }
     if (anim.rack && anim.rack.wob && anim.rack.t < 4) { anim.rack = { t: 0, dur: 0.45, down: true }; later(0.4, () => { sfx('clank'); sfx('crack'); line('g_rack'); }); return; }
@@ -955,7 +981,7 @@ const GAGS = (() => {
   }
   function cabTap(i) {
     if (i < 0) return; anim.cab = { t: 0, dur: 2.4, i }; sfx('creak');
-    if (i === 0) { if (HOME.react) HOME.react(78, 86, 'startle'); later(0.35, () => { const sp = spots('kitchen') || {}, cb = (sp.cabs || [[70, 70]])[0], ct = sp.counter ? sp.counter[1] : 164; sfx('clank'); fxs('fn', cb[0] + 10, cb[1] + 14, { vx: 10, vy: 10, g: 340, life: 1.6, floor: ct - 2, fn: (c, P, p, x, y) => { const s = p.vy !== 0 ? Math.floor(p.age * 10) % 2 : 0; P.r(x - 3, y - (s ? 2 : 0), 7, s ? 4 : 1, '#c2c8d0'); P.p(x, y - 1 - (s ? 2 : 0), '#8a9099'); } }); later(0.4, () => sfx('clank')); line('g_lid'); }); }
+    if (i === 0) { if (HOME.react) HOME.react(78, 86, 'startle'); later(0.35, () => { const sp = spots('kitchen') || {}, cb = (sp.cabs || [[70, 70]])[0], ct = sp.counter ? sp.counter[1] : 164; sfx('clank'); fxs('fn', cb[0] + 10, cb[1] + 14, { vx: 10, vy: 10, g: 340, life: 1.6, floor: ct - 2, fn: (c, P, p, x, y) => { const f4 = p.vy !== 0 ? (Math.floor(p.age * 14) & 3) : 0; const rat = (p.vy === 0 && p.age < 1.35) ? Math.round(Math.sin(p.age * 36) * Math.max(0, 1 - (p.age - 0.5) / 0.85)) : 0; const rx = x + rat; if (f4 === 0) { P.r(rx - 3, y, 7, 1, '#c2c8d0'); P.p(rx, y - 1, '#8a9099'); P.p(rx - 2, y, '#eef4fa'); } else if (f4 === 2) { P.r(rx - 1, y - 3, 2, 7, '#c2c8d0'); P.p(rx + 1, y, '#8a9099'); } else { const d = f4 === 1 ? 1 : -1; P.line(rx - 3, y - d, rx + 3, y + d, '#c2c8d0'); P.p(rx + d, y - 1, '#8a9099'); P.p(rx - 1, y, '#eef4fa'); } } }); later(0.4, () => sfx('clank')); line('g_lid'); }); }
     else if (i === 1) { sfx('clink'); if (HOME.react) HOME.react(102, 86, 'admire'); later(0.4, () => line('g_china', 'happy')); }
     else { if (HOME.react) HOME.react(124, 86, 'happy'); later(0.4, () => { sfx('chomp'); GAME.stat('food', 2); fxs('crumb', HOME.mk.x, HOME.headTop() + 30, { c: '#d8a860', vx: 10, vy: -20, g: 200, life: 0.6 }); line('g_cookie', 'happy'); }); }
   }
@@ -1019,7 +1045,7 @@ const GAGS = (() => {
       line('g_ovenWait', 'happy');
       return;
     }
-    const w = UI.modal(`<h2>Духовка</h2><img class="px" style="width:56px;height:56px;display:block;margin:8px auto" src="${UI.F('roast')}" alt=""><p>Поставить <b>Жаркое</b> в духовку?<br><span style="opacity:.78">Запекается 25 минут в реальном времени — даже когда телефон заблокирован. Никогда не подгорит!</span></p><div class="bt"><button class="btn g" id="ov-go">Поставить</button><button class="btn w" data-close>Позже</button></div>`, { dismiss: true });
+    const w = UI.modal(`<h2>Духовка</h2><img class="px" style="width:56px;height:56px;display:block;margin:8px auto" src="${UI.F('roast')}" alt=""><p>Поставить <b>Жаркое</b> в духовку?<br><span style="opacity:.78">Запекается 25 минут в реальном времени — даже когда телефон заблокирован. Никогда не подгорит!</span></p><div class="bt"><button class="btn g" id="ov-go">Поставить</button><button class="btn w" data-close>Позже</button></div>`, { dismiss: true, room: 'kitchen' });
     const go = w.querySelector('#ov-go');
     if (go) go.onclick = () => {
       UI.closeModal(w);
@@ -1071,7 +1097,7 @@ const GAGS = (() => {
     V.cook = cookView(); V.wash = washView(); V.sinkWash = sinkWashView(); V.washThrow = wash ? wash.throwAt : -9;
   }
   function leave(from) { // he left the room: the pancakes stop (hob off), little flyers go
-    timers = []; UI.fhideBubble();
+    timers = timers.filter((q) => q.keep || q.room !== from); UI.fhideBubble();
     if (WIN[from] && WIN[from].want === 1) WIN[from].said = false;
     if (from === 'kitchen' && cook) cookEnd(false);
     if (from === 'zal') {
@@ -1085,6 +1111,7 @@ const GAGS = (() => {
       if (parcelPending) { parcelPending = false; G().parcel = ''; GAME.save(); }
       if (parcel) {
         if (parcel.st === 'open') { parcel.st = 'wait'; parcel.t = 0; }
+        else if (parcel.st === 'in') { G().parcel = ''; GAME.save(); parcel = null; }
         else if (parcel.st !== 'wait') parcel = null;
       }
       frontWant = 0; if (vac) { vac = null; AUDIO.stop('vacuum'); }
@@ -1111,7 +1138,8 @@ const GAGS = (() => {
   function cookPose() { return cook ? cook.ph : null; }
   function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
-  return { hit, update, draw, leave, info, ids, map, found, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
+  const active = () => !!(cook || wash || sinkWash || vac || pig || moth || fly || parcel || Object.keys(anim).length > 0);
+  return { hit, update, draw, leave, info, ids, map, found, active, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
     _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0, rot: 0, vrot: 0, bounces: 0 }); V.rad = { vib: 0, v: 0 }; V.bandaid = null; for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; parcelPending = false; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) Object.assign(WIN[r], { want: 0, _t: 0, pos: 0, vel: 0, h: 0 }); V.win.zal = V.win.balcony = 0; V.winH.zal = V.winH.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.commodeFan = 0; V.whitebox = 0; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0, open: 0 }; V.bsc = true; last = null;
       curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },

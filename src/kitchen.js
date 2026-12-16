@@ -7,7 +7,7 @@ const KITCHEN = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
   // Round 14b #9: the unit is lower (counter top 164, was 140; the upper cabinets came down with it)
   const CEIL = 27, MURAL = 64, CAB = [68, 136], UP = [68, 106], CTR = 164, KET = [114, CTR - 26, 22, 26], MW = [68, CTR - 16, 26, 16], FRIDGE = [138, 84, 38, 142], SOFA = [-4, 176, 72, 58], TABLE = [114, 206], CHAIR = [152, 198], CHAIR2 = [126, 192];
-  const WALL_CLOCK = [143, 44, 28, 28], FRIEND_MENU = [90, 44, 24, 20];
+  const WALL_CLOCK = [143, 44, 28, 28], FRIEND_MENU = [116, 44, 24, 20];
   const STOOL = [8, 252, 20, 26]; // Round 14b #8: the wooden step stool lives on the floor by the sofa (x, feet y, w, h)
   const WD = '#4a2a19', WD_L = '#64391f', WD_D = '#2e1a0f';
   // Round 5 D: the stove sits between the microwave and the kettle (a glass-ceramic hob in the counter + a frying pan), the oven is the
@@ -27,8 +27,12 @@ const KITCHEN = (() => {
         else if (r > 9.4) d.px(x, y, y < 13 ? '#4d3223' : '#2f1c14');
         else if (r > 8.8) d.px(x, y, '#8f7d64');
         else {
-          const cr = (x * 7 + y * 13) % 11 === 0;
-          d.px(x, y, r > 7.6 ? '#ddd1b6' : cr ? '#dfd3b8' : '#efe6d0');
+          d.px(x, y, '#f2e8d4');
+          if (y < 10) d.px(x, y, '#dfd2ba');
+          if (r > 7.8) {
+            const dx = Math.abs(x - cx), dy = Math.abs(y - cy);
+            if (dx < 0.7 || dy < 0.7) d.px(x, y, '#6e4e2a');
+          }
         }
       }
       // Roman numerals / cardinal ticks (XII, III, VI, IX) + 8 hour dots + inner minute ring
@@ -249,9 +253,7 @@ const KITCHEN = (() => {
       const gold = k % 4 === 0 && x >= 18 && x <= 42;
       P.r(x, y, 2 + (k % 4), 1, gold ? '#f6d482' : k % 3 === 0 ? '#dfb676' : k % 2 ? '#a2ae8c' : '#404e3a');
     }
-    // crisp moored gondola with golden bow ornament & tiny warm lantern
-    for (let x = 24; x < 41; x++) { const y = 160 + Math.round(Math.pow((x - 32.5) / 8.5, 2) * -2.2); P.r(x, y, 1, 2, '#1a1416'); }
-    P.r(38, 152, 1, 7, '#1a1416'); P.r(37, 151, 3, 1, '#d8b05a'); P.r(29, 158, 4, 2, '#c84244'); P.p(25, 157, '#ffe082');
+    // static moored gondola moved to dyn() so live gondola never collides with it
     // warm sunlit haze at top + crisp corner shadow next to beige plaster wall
     P.ctx.globalAlpha = 0.14; P.r(0, y0, W, 44, '#fff4d8'); P.ctx.globalAlpha = 0.24; P.r(W - 3, y0, 3, y1 - y0, '#3a2030'); P.ctx.globalAlpha = 1;
   }
@@ -340,27 +342,44 @@ const KITCHEN = (() => {
   function microLive(ctx, P, t, m) {
     const [x0, y0] = MW;
     if (m && m.ph === 'run') {
-      const humY = Math.round(Math.sin(t * 36) * 0.4);
+      const vib = Math.floor(t * 16) & 3;
+      const humY = vib === 1 ? -1 : 0, humX = vib === 3 ? 1 : 0;
       const pulse = 0.85 + 0.15 * Math.sin(t * 7);
-      ctx.globalAlpha = 0.88 * pulse; P.r(x0 + 3, y0 + 3 + humY, 14, 10, '#ffcf6a'); ctx.globalAlpha = 1;
-      P.r(x0 + 3, y0 + 3 + humY, 14, 1, '#ffe7a8');
-      // rotating glass turntable + orbiting pixel mug
-      const ang = t * 3.8, sw = Math.round(Math.sin(ang) * 3.6), front = Math.cos(ang) > 0;
-      P.ell(x0 + 10, y0 + 11 + humY, 5.5, 1.3, '#e8c070');
-      P.p(x0 + 10 + Math.round(Math.sin(ang + 1.5) * 4), y0 + 11 + humY, '#fff2c8');
-      P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 4, front ? '#d45840' : '#a83e2c');
-      P.r(x0 + 8 + sw, y0 + 7 + humY + (front ? 1 : 0), 5, 1, '#f09064');
-      R.pool(ctx, x0 + 10, y0 + 8, 16, 12, '#ffb040', 0.16 * pulse);
+      const warm = Math.min(1, 0.65 + (m.t || 0) * 0.12) * pulse;
+      if (humY) P.r(x0, y0 + humY, 27, 1, '#262630');
+      ctx.globalAlpha = 0.88 * warm; P.r(x0 + 3 + humX, y0 + 3 + humY, 14, 10, '#ffcf6a'); ctx.globalAlpha = 1;
+      P.r(x0 + 3 + humX, y0 + 3 + humY, 14, 1, '#ffe7a8');
+      // rotating glass turntable + orbiting pixel mug with 4-quadrant handle
+      const ang = t * 4.2, sw = Math.round(Math.sin(ang) * 3.6), front = Math.cos(ang) > 0;
+      P.ell(x0 + 10 + humX, y0 + 11 + humY, 5.5, 1.3, '#e8c070');
+      P.p(x0 + 10 + humX + Math.round(Math.sin(ang + 1.5) * 4), y0 + 11 + humY, '#fff2c8');
+      const mx = x0 + 8 + humX + sw, my = y0 + 7 + humY + (front ? 1 : 0);
+      P.r(mx, my, 5, 4, front ? '#d45840' : '#a83e2c');
+      P.r(mx, my, 5, 1, '#f09064');
+      const hSide = Math.cos(ang + 1.2);
+      if (hSide > 0.35) P.r(mx + 5, my + 1, 1, 2, '#f09064');
+      else if (hSide < -0.35) P.r(mx - 1, my + 1, 1, 2, '#d45840');
+      else if (front) P.p(mx + 2, my + 2, '#ffe0c0');
+      R.pool(ctx, x0 + 10, y0 + 8, 16, 12, '#ffb040', 0.18 * warm);
+      const dotPh = Math.floor(t * 8) & 3;
       const ledA = 0.45 + 0.55 * Math.sin(t * 6.5);
-      ctx.globalAlpha = ledA; P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0'); ctx.globalAlpha = 1;
+      ctx.globalAlpha = ledA; P.r(x0 + 20, y0 + 3, 5, 1, '#7dffb0');
+      P.p(x0 + 20 + dotPh, y0 + 5, '#7dffb0'); ctx.globalAlpha = 1;
       // vent heat ripple
       const hp = (t * 0.9) % 1;
       ctx.globalAlpha = 0.35 * (1 - hp); P.r(x0 + 5 + Math.round(Math.sin(hp * 8) * 1.5), y0 - 2 - Math.round(hp * 8), 3, 1, '#ffe6b8'); ctx.globalAlpha = 1;
     } else if (m && m.ph === 'ding') {
-      const bounce = m.t < 0.25 ? -Math.round(Math.sin(m.t / 0.25 * Math.PI) * 1.5) : 0;
+      const bounce = m.t < 0.28 ? -Math.round(Math.sin((m.t / 0.28) * Math.PI) * 2) : 0;
       const onA = 0.5 + 0.5 * Math.sin(m.t * 14); ctx.globalAlpha = onA; P.r(x0 + 20, y0 + 3 + bounce, 5, 1, '#b6ffd4'); ctx.globalAlpha = 1;
-      if (m.t < 0.35) { const rk = m.t / 0.35; ctx.globalAlpha = 0.5 * (1 - rk); P.circ(x0 + 10, y0 + 8, 6 + rk * 12, '#ffe898'); ctx.globalAlpha = 1; }
-      for (let j = 0; j < 2; j++) { const ph = (t * 0.6 + j * 0.5) % 1; ctx.globalAlpha = 0.45 * (1 - ph) * Math.max(0, 1 - m.t / 1.6); P.circ(x0 + 8 + j * 5 + Math.sin(ph * 6) * 2, y0 - 1 - ph * 14, 1.4 + ph * 2, '#ffffff'); }
+      if (m.t < 0.38) {
+        const rk = m.t / 0.38, rad = Math.round(4 + rk * 9);
+        R.pool(ctx, x0 + 10, y0 + 8, 14, 10, '#ffe898', 0.28 * (1 - rk));
+        ctx.globalAlpha = 0.85 * (1 - rk);
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) P.r(x0 + 10 + dx * rad, y0 + 8 + dy * Math.round(rad * 0.7), 2, 1, '#fff6c8');
+        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.p(x0 + 10 + dx * Math.round(rad * 0.7), y0 + 8 + dy * Math.round(rad * 0.5), '#ffd27a');
+        ctx.globalAlpha = 1;
+      }
+      for (let j = 0; j < 3; j++) { const ph = (t * 0.65 + j * 0.33) % 1; ctx.globalAlpha = 0.45 * (1 - ph) * Math.max(0, 1 - m.t / 1.6); P.r(x0 + 6 + j * 4 + Math.round(Math.sin(ph * 6 + j) * 1.5), y0 - 1 - Math.round(ph * 14), 2, 1, '#ffffff'); }
       ctx.globalAlpha = 1;
     }
   }
@@ -393,13 +412,14 @@ const KITCHEN = (() => {
     if (e > 0.35) {
       const drop = mouseK >= 0 ? Math.sin(Math.min(1, mouseK) * Math.PI) * 11 * Math.abs(Math.cos(mouseK * Math.PI * 2.5)) : 0;
       const sway = mouseK >= 0 ? Math.round(Math.sin(mouseK * Math.PI * 5) * 2.5) : 0;
-      const mx = ix + 5 + sway, my = Math.round(y0 + 7 + drop), wig = Math.floor(t * 4) % 2;
+      const mx = ix + 5 + sway, my = Math.round(y0 + 7 + drop), tw = Math.floor(t * 5) & 3;
+      const tx1 = [0, 1, 0, -1][tw], tx2 = [-1, 0, 1, 0][tw], wh = ((t * 0.35) % 1) > 0.92 ? -1 : 0;
       P.line(ix + 5, y0 + 4, mx, my, '#16161a');
-      if (mouseK < 0) { P.p(ix + 4, y0 + 11 + wig, '#16161a'); P.p(ix + 3, y0 + 12, '#16161a'); }
+      if (mouseK < 0) { P.p(ix + 4 + tx1, y0 + 11, '#16161a'); P.p(ix + 3 + tx2, y0 + 12, '#16161a'); }
       P.ell(mx, my + 1, 3.8, 2.5, '#3b3d42'); P.r(mx - 2, my, 5, 2, '#4e5158'); // plush charcoal body
       P.p(mx - 2, my - 1, '#4b4e56'); P.p(mx + 1, my - 1, '#4b4e56'); // felt ears
       P.p(mx - 1, my + 1, '#0e0e12'); P.p(mx + 2, my + 1, '#0e0e12'); // bead eyes
-      P.p(mx - 3, my + 2, '#e8e4dc'); P.p(mx + 3, my + 2, '#e8e4dc'); // white whiskers
+      P.p(mx - 3, my + 2 + wh, '#e8e4dc'); P.p(mx + 3, my + 2 + wh, '#e8e4dc'); // white whiskers
     }
     if (e > 0.3) {
       ctx.globalAlpha = 0.22 * e;
@@ -473,8 +493,18 @@ const KITCHEN = (() => {
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.1 + Math.sin(t * 9) * 0.02; for (const r of [9, 6, 3]) P.circ(126, 202, r, '#ffcf6a'); ctx.restore();
   }
+  let clkCacheMs = -1, clkH = 0, clkM = 0, clkS = 0, clkMs = 0;
+  function nowHMS() {
+    const n = Date.now();
+    if (n - clkCacheMs >= 1000 || clkCacheMs < 0) {
+      clkCacheMs = n;
+      const d = new Date(n);
+      clkH = d.getHours() % 12; clkM = d.getMinutes(); clkS = d.getSeconds(); clkMs = d.getMilliseconds();
+    }
+  }
   function clockLive(ctx, P, t, k) { // hands: real time; tapped — they whirl round and the cuckoo pops out of its little door
-    const d = new Date(), cx = 146 + 11, cy = 56 + 11; let hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2, mA = d.getMinutes() / 60 * Math.PI * 2;
+    nowHMS();
+    const cx = 146 + 11, cy = 56 + 11; let hA = (clkH + clkM / 60) / 12 * Math.PI * 2, mA = clkM / 60 * Math.PI * 2;
     if (k >= 0) { const e = Math.sin(Math.min(1, k * 1.4) * Math.PI / 2); hA += e * Math.PI * 2; mA += e * Math.PI * 12; }
     P.line(cx, cy, cx + Math.sin(hA) * 4, cy - Math.cos(hA) * 4, '#3b2433'); P.line(cx, cy, cx + Math.sin(mA) * 6, cy - Math.cos(mA) * 6, '#3b2433');
     if (k > 0.45 && k < 0.95) { const o = Math.min(1, (k - 0.45) * 8, (0.95 - k) * 8), by = 56 - Math.round(7 * o); P.r(cx - 3, 53, 7, 4, '#2a1a10'); P.r(cx - 2, by, 5, 4, '#c8903a'); P.p(cx - 3, by + 1, '#ffb040'); P.p(cx - 1, by, '#1a1010'); P.r(cx + 1, by + 1, 3, 2, '#a8702a'); }
@@ -497,10 +527,13 @@ const KITCHEN = (() => {
       clockV += (-36 * clockAng - 3.6 * clockV) * hC;
       clockAng = Math.max(-0.5, Math.min(0.5, clockAng + clockV * hC));
     }
-    const d = new Date(), cx = WALL_CLOCK[0] + 13.5, cy = WALL_CLOCK[1] + 13.5;
-    let hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2;
-    let mA = (d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2;
-    const sA = (d.getSeconds() + d.getMilliseconds() / 1000) / 60 * Math.PI * 2;
+    const subMs = wallClockTapT > 0 ? (Date.now() % 1000) : clkMs;
+    if (wallClockTapT <= 0) nowHMS();
+    const sLive = wallClockTapT > 0 ? (Math.floor(Date.now() / 1000) % 60) : clkS;
+    const cx = WALL_CLOCK[0] + 13.5, cy = WALL_CLOCK[1] + 13.5;
+    let hA = (clkH + clkM / 60) / 12 * Math.PI * 2;
+    let mA = (clkM + sLive / 60) / 60 * Math.PI * 2;
+    const sA = (sLive + subMs / 1000) / 60 * Math.PI * 2;
     if (wallClockTapT > 0 || Math.abs(clockAng) > 0.01) {
       wallClockTapT = Math.max(0, wallClockTapT - dtC);
       hA += clockAng * 0.6; mA += clockAng * 1.8;
@@ -509,8 +542,9 @@ const KITCHEN = (() => {
     P.line(cx, cy, cx + Math.sin(mA) * 6.6, cy - Math.cos(mA) * 6.6, '#1a1614');
     P.line(cx, cy, cx + Math.sin(sA) * 7.2, cy - Math.cos(sA) * 7.2, '#b84238');
     P.p(13 + WALL_CLOCK[0], 13 + WALL_CLOCK[1], '#d4a64a');
-    // subtle brass pendulum bob ticking smoothly under clock
+    // subtle brass pendulum bob ticking smoothly under clock with connecting rod
     const pb = Math.round(Math.sin(t * Math.PI) * 2.2 + clockAng * 5);
+    P.vl(Math.round(cx + pb * 0.5), WALL_CLOCK[1] + 25, 2, '#9c7834');
     P.p(Math.round(cx + pb), WALL_CLOCK[1] + 27, '#d4a64a');
   }
   function ovenLive(ctx, P, t, ov, anim) {
@@ -588,23 +622,28 @@ const KITCHEN = (() => {
       ctx.globalAlpha = 1;
     }
     if (it.friendMenu) {
-      R.sparkle(P, 53, 86, t, 0.5, '#fff6c8', 2.8);
+      R.sparkle(P, FRIEND_MENU[0] + 12, FRIEND_MENU[1] + 10, t, 0.5, '#fff6c8', 2.8);
     }
-    gondolaLive(ctx, P, t, g.gondola === undefined ? -1 : g.gondola);
+    if (g.gondola === undefined || g.gondola < 0) {
+      for (let x = 24; x < 41; x++) { const y = 160 + Math.round(Math.pow((x - 32.5) / 8.5, 2) * -2.2); P.r(x, y, 1, 2, '#1a1416'); }
+      P.r(38, 152, 1, 7, '#1a1416'); P.r(37, 151, 3, 1, '#d8b05a'); P.r(29, 158, 4, 2, '#c84244'); P.p(25, 157, '#ffe082');
+    } else {
+      gondolaLive(ctx, P, t, g.gondola);
+    }
     R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round((g.chair || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (it.candles) { candles(P); candlesLive(ctx, P, t, !!g.candles); }
     { const cx = CHAIR[0] + Math.round(st.chairDx || 0); P.shadow(cx + 11, CHAIR[1] + 52, 12, 2, 0.25); R.sprAt(ctx, spr('chair'), cx, CHAIR[1]); }
     if (it.clock) clockLive(ctx, P, t, g.clock === undefined ? -1 : g.clock);
     if (it.wall_clock) wallClockLive(ctx, P, t);
     if (st.lamp === false) {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
-    } else {
+    } else if (!st.inNight) {
       for (const x of [30, 90, 150]) {
-        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.16, { core: 0.4, coreCol: '#fffbe6' });
-        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.08);
+        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.08, { core: 0.35, coreCol: '#fffbe6' });
+        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.04);
       }
-      R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.065);
+      R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.035);
     }
-    if (it.lamp && st.kitchenFloorLamp) {
+    if (!st.inNight && it.lamp && st.kitchenFloorLamp) {
       R.diffuse(ctx, 62, FLOOR - 76, 36, 30, '#ffe9a0', 0.22, { core: 0.45, coreCol: '#fff8d4', bounce: [62, FLOOR + 12, 38, 14, 0.11, '#ffe498'] });
     }
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
@@ -644,9 +683,9 @@ const KITCHEN = (() => {
     }
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.44 * fk);
-      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 68, 62, '#d8f2ff', 0.32 * fk);
-      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 60, 20, '#bce6ff', 0.24 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.62 * fk);
+      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 72, 66, '#d8f2ff', 0.50 * fk);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 68, 28, '#bce6ff', 0.44 * fk);
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
         ctx.globalAlpha = 0.22 * (1 - phM) * fk;
@@ -668,8 +707,8 @@ const KITCHEN = (() => {
   function spots(it) {
     return { fridge: FRIDGE.slice(), sofa: SOFA.slice(), table: [TABLE[0], TABLE[1], 46, 44], chair: [CHAIR[0], CHAIR[1], 22, 52], kettle: it && it.kettle ? KET.slice() : null, micro: it && it.micro ? MW.slice() : null,
       counter: [CAB[0], CTR, CAB[1] - CAB[0], FLOOR - CTR], stool: STOOL.slice(), stoolAt: [PAN[0] - 14, FLOOR + 8], // Round 14b #8: the step stool (its home on the floor; where it stands at the counter)
-      stove: [PAN[0] - 2, PAN[1] - 2, PAN[2] + 4, 18], pan: PAN.slice(), oven: OVEN.slice(), magnets: it && it.magnets ? [142, 105, 21, 39] : null, cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
-      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], wall_clock: it && it.wall_clock ? WALL_CLOCK.slice() : null, friendMenu: it && it.friendMenu ? FRIEND_MENU.slice() : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 20, 96], ceilingLight: [0, 0, 180, 54], light: [0, 0, 145, 65], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
+      stove: [PAN[0] - 2, PAN[1] - 2, PAN[2] + 4, 18], pan: PAN.slice(), oven: OVEN.slice(), magnets: it && it.magnets ? [142, 104, 16, 20] : null, cactus: [MW[0] + 6, cactusY(it), 14, 22], cabs: CABS.map((r) => r.slice()), cabL: CABS[0].slice(), cabR: CABS[2].slice(),
+      drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it && it.candles ? CANDLES.slice() : null, clock: [146, 56, 22, 22], wall_clock: it && it.wall_clock ? WALL_CLOCK.slice() : null, friendMenu: it && it.friendMenu ? FRIEND_MENU.slice() : null, mural: [0, CEIL + 7, MURAL, 140], sofaGap: [4, 198, 16, 16], chair2: [CHAIR2[0], CHAIR2[1], 22, 52], disco: [91, CEIL + 16, 18, 18], lamp: [50, FLOOR - 96, 18, 34], ceilingLight: [0, 0, 180, 38], light: [0, 0, 145, 38], pusya: [34, 207], visit: [148, 280], visitFly: [128, 276, 90], party: { monty: [146, 282], mosq: [124, 276, 96], zhuk: [30, 290] } };
   }
   // when he walks behind the table to the fridge, the table and chairs are drawn again over him
   function front(ctx, P, H, t, st) { if (st.behind) { R.sprAt(ctx, spr('chair'), CHAIR2[0], CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (H.items.candles) { candles(P); candlesLive(ctx, P, t, !!(st.g && st.g.candles)); } R.sprAt(ctx, spr('chair'), CHAIR[0] + Math.round(st.chairDx || 0), CHAIR[1]); } }

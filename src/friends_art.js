@@ -13,8 +13,7 @@ const FART = (() => {
     if (decal && (pad || sc !== 1)) dec = (d) => {
       const done = new Set(), F = Math.floor;
       const each = (x, y, fn) => { x += pad; if (sc === 1) return fn(F(x), F(y)); if (sc < 1) return fn(F((x + 0.5) * sc), F((y + 0.5) * sc));
-        const x0 = F(F(x) * sc), x1 = Math.max(x0, Math.ceil((F(x) + 1) * sc) - 1), y0 = F(F(y) * sc), y1 = Math.max(y0, Math.ceil((F(y) + 1) * sc) - 1);
-        for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) fn(xx, yy); };
+        fn(Math.round(x * sc), Math.round(y * sc)); };
       const px = (x, y, c) => each(x, y, (X, Y) => d.px(X, Y, c)), pxk = (x, y, c, m) => each(x, y, (X, Y) => d.pxk(X, Y, c, m));
       decal({ px, pxk, on: (x, y) => { let r = false; each(x, y, (X, Y) => { r = r || d.on(X, Y); }); return r; },
         shade: (x, y, k) => each(x, y, (X, Y) => { const i = Y * 4096 + X; if (done.has(i)) return; done.add(i); d.shade(X, Y, k); }), col: d.col,
@@ -55,7 +54,7 @@ const FART = (() => {
   }
   function pusya(o = {}) {
     const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? (fr & 1) : (p === 'sulky' || p === 'sad' ? -1 : 0)), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? (f ? -0.8 : 0) : 0) - st * 0.8;
+    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? [0, 1, 0, -1][fr] : (p === 'idle' || p === 'happy') && fr === 2 ? 1 : (p === 'sulky' || p === 'sad' ? -1 : 0)), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? [0, -0.6, -1.1, -0.5][fr] : 0) - st * 0.8;
     const lid = o.lid !== undefined ? o.lid : (p === 'sulky' || p === 'sad' ? 0.35 : 0);
     const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
     const lx = 3.5 * fz, tx = 4 * fz;
@@ -77,7 +76,7 @@ const FART = (() => {
         else if (dir < 0) { L = [[19, 27], [7, 35 + lLift]]; R = [[25, 27], [13, 35 + rLift]]; }
         else { L[1] = [16.5, 39.5 + lLift]; R[1] = [25.5, 39.5 + rLift]; }
       }
-      if (p === 'wash' || p === 'groom') R[1] = [23 + (p === 'groom' && f ? 2 : 1), 22.5 - (p === 'groom' && f ? 1 : 0)];
+      if (p === 'wash' || p === 'groom') R[1] = p === 'groom' ? [[23, 23], [24, 21.5], [22.5, 20.5], [21.5, 22]][fr] : [24, 22.5];
       if (p === 'arch') { L[1] = [13.5, 41]; R[1] = [28.5, 41]; }
       if (p === 'sniff') { L[1] = [16, 33 - f * 2]; R[1] = [26, 33 + f * 2]; }
       if (p === 'nuzzle') { L[1] = [16.5, 36]; R[1] = [25.5, 36]; }
@@ -94,7 +93,7 @@ const FART = (() => {
       const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' || p === 'arch' ? 'happy' : (p === 'wash' || p === 'groom' || p === 'sleep' || p === 'drowsy') ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
       catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid });
       // pink nose + tiny mouth
-      const ny = Math.round(y + 4.5 - (p === 'sniff' && f ? 1 : 0)); d.pxk(20, ny, '#f095a8', FM); d.pxk(21, ny, '#f7b3c0', FM); d.pxk(22, ny, '#f095a8', FM); d.pxk(21, ny + 1, '#c96b80', FM);
+      const ny = Math.round(y + 4.5 + (p === 'sniff' ? [0, -1, -1, 0][fr] : 0)); d.pxk(20, ny, '#f095a8', FM); d.pxk(21, ny, '#f7b3c0', FM); d.pxk(22, ny, '#f095a8', FM); d.pxk(21, ny + 1, '#c96b80', FM);
       const m = o.mouth || (p === 'talk' && f ? 'open' : p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' ? 'smile' : '');
       if (m === 'open') { d.pxk(20, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 2, '#4a1a26', FM); d.pxk(22, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 3, '#c96b80', FM); }
       else if (m === 'smile') { d.pxk(19, ny + 2, '#050407', FM); d.pxk(20, ny + 3, '#050407', FM); d.pxk(22, ny + 3, '#050407', FM); d.pxk(23, ny + 2, '#050407', FM); d.pxk(21, ny + 2, '#050407', FM); }
@@ -108,10 +107,10 @@ const FART = (() => {
   function monty(o = {}) {
     const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
     const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0);
-    const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + f * 0.45) : p === 'walk' ? (f ? -0.9 : 0.4) : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
+    const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + [0, 0.3, 0.55, 0.3][fr]) : p === 'walk' ? [-0.9, 0.3, -0.9, 0.3][fr] : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
     const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
     const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
-    const lFY = p === 'walk' && f ? -2 : 0, rFY = p === 'walk' && !f ? -2 : 0;
+    const lFY = p === 'walk' ? [-2.2, -0.6, 0, 0][fr] : 0, rFY = p === 'walk' ? [0, 0, -2.2, -0.6][fr] : 0;
     return get(key, 50, 40, 25, 39, (a) => {
       const or = a.mat('montyFur', '#e08d2c', 4), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
       a.ell(16 - fx2, 35.5 + lFY, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5 + rFY, 6.8, 3.6, K.FOOT, or);
@@ -120,11 +119,11 @@ const FART = (() => {
       a.ell(25, 26.6 + b + 0.6 * fz, 13.6 + 4.5 * fz, 9.6 + 1.6 * fz, K.BELLY, wh, { flat: 0.82 }); // Round 8: a big round tummy
       // stubby arms with black claw tips; 'up' poses for the bongo duel; 'eat' holds cake; 'clap'/'dig'/'brushPaws'/'bellyPat'
       const arm = o.arm || (p === 'talk' && f ? 'wave' : '');
-      const aL = arm === 'L' || arm === 'both' || (arm === 'dig' && !f) || (p === 'brushPaws' && !f) ? -6 : p === 'happy' ? -5 : p === 'walk' ? (f ? -4 : 1) : p === 'peekPop' ? -3 : 0;
-      const aR = arm === 'R' || arm === 'both' || arm === 'wave' || (arm === 'dig' && f) || (p === 'brushPaws' && f) ? -6 : p === 'happy' ? -5 : p === 'walk' ? (f ? 1 : -4) : p === 'peekPop' ? -3 : 0;
+      const aL = arm === 'L' || arm === 'both' ? -6 : (arm === 'dig' || p === 'brushPaws') ? [-6, -3, 0, -3][fr] : p === 'happy' ? -5 : p === 'walk' ? [-4.5, -1, 1.5, -1][fr] : p === 'peekPop' ? -3 : 0;
+      const aR = arm === 'R' || arm === 'both' || arm === 'wave' ? -6 : (arm === 'dig' || p === 'brushPaws') ? [0, -3, -6, -3][fr] : p === 'happy' ? -5 : p === 'walk' ? [1.5, -1, -4.5, -1][fr] : p === 'peekPop' ? -3 : 0;
       if (p === 'eat' || arm === 'clap' || p === 'bellyPat' || p === 'sleep' || p === 'drowsy' || p === 'sulky' || p === 'sad') {
-        const cx = arm === 'clap' ? (f ? 15 : 19) : p === 'bellyPat' ? (f ? 16 : 19) : (p === 'sulky' || p === 'sad') ? 18.5 : (p === 'sleep' || p === 'drowsy') ? 16 : 17, cxR = 50 - cx;
-        const py = p === 'bellyPat' ? (f ? 26 : 24) : (p === 'sleep' || p === 'drowsy') ? 25.5 : (p === 'sulky' || p === 'sad') ? 24 : 23;
+        const cx = arm === 'clap' ? [19, 17, 15, 17][fr] : p === 'bellyPat' ? [19, 17.5, 16, 17.5][fr] : (p === 'sulky' || p === 'sad') ? 18.5 : (p === 'sleep' || p === 'drowsy') ? 16 : 17, cxR = 50 - cx;
+        const py = p === 'bellyPat' ? [24, 25, 26, 25][fr] : (p === 'sleep' || p === 'drowsy') ? 25.5 : (p === 'sulky' || p === 'sad') ? 24 : 23;
         a.ell(cx, py + b, 4.4, 3.5, K.ARM, or); a.ell(cx + 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
         a.ell(cxR, py + b, 4.4, 3.5, K.ARM, or); a.ell(cxR - 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
       } else {
@@ -148,8 +147,8 @@ const FART = (() => {
       const ty = Math.round(19 + y);
       if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); for (let yy = ty; yy <= ty + 1; yy++) d.px(x, yy, '#ffffff'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); d.px(24, ty, '#cfc8bc'); d.px(25, ty + 1, '#e8e2d8'); }
       else { for (let x = 23; x <= 26; x++) d.px(x, ty, '#5a2a1a'); d.px(24, ty + 1, '#5a2a1a'); d.px(25, ty + 1, '#5a2a1a'); }
-      // whiskers (long, drooping black threads); twitch when he mumbles or idles; perk on happy, droop on sulky
-      const w = (p === 'talk' || (p === 'idle' && f)) ? (f ? 1 : -1) : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
+      // whiskers (long, drooping black threads); 4-phase twitch when he mumbles or idles; perk on happy, droop on sulky
+      const w = (p === 'talk' || p === 'idle') ? [0, 1, 0, -1][fr] : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
       line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - (w >> 1), W);
       line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - (w >> 1), W);
       if (o.blush || p === 'happy' || p === 'eat' || p === 'bellyPat') { d.pxk(12, Math.round(15 + y), '#f0a0a0', FM); d.pxk(13, Math.round(15 + y), '#f0a0a0', FM); d.pxk(36, Math.round(15 + y), '#f0a0a0', FM); d.pxk(37, Math.round(15 + y), '#f0a0a0', FM); }
@@ -197,12 +196,29 @@ const FART = (() => {
     }
     if (ant) { at(5, 0, '.'); at(19, 0, '.'); at(5 + (ant === 2 ? 1 : -1), 0, 'k'); at(19 - (ant === 2 ? 1 : -1), 0, 'k'); }
     if (p === 'talk' && f) { at(11, 9, 'M'); at(13, 9, 'M'); }
-    // 4-phase wing flutter
+    // 4-phase wing flutter (full consistent outline across all phases)
     if (wg > 0 && p !== 'lift') {
-      for (let y = 4; y <= 11; y++) for (let x = 0; x <= 7; x++) if (g[y][x] === 'W' || g[y][x] === 'V') both(x, y, '.');
-      if (wg === 1) { for (let x = 1; x <= 6; x++) both(x, 7, 'V'); for (let x = 0; x <= 7; x++) both(x, 8, x === 0 || x >= 6 ? 'V' : 'W'); for (let x = 2; x <= 6; x++) both(x, 9, 'V'); }
-      else if (wg === 2) { for (let x = 1; x <= 6; x++) both(x, 8, x === 6 ? 'V' : 'W'); for (let x = 0; x <= 7; x++) both(x, 9, x === 0 || x >= 6 ? 'V' : 'W'); for (let x = 1; x <= 6; x++) both(x, 10, 'V'); }
-      else { for (let x = 2; x <= 6; x++) both(x, 10, 'V'); for (let x = 1; x <= 6; x++) both(x, 11, x === 1 ? 'V' : 'W'); }
+      for (let y = 4; y <= 11; y++) for (let x = 0; x <= 7; x++) if (g[y][x] === 'W' || g[y][x] === 'V' || g[y][x] === 'v' || g[y][x] === 'O') both(x, y, '.');
+      if (wg === 1) {
+        for (let x = 1; x <= 6; x++) both(x, 7, 'V');
+        for (let x = 0; x <= 7; x++) both(x, 8, (x === 0 || x === 7) ? 'O' : x === 6 ? 'V' : 'W');
+        for (let x = 1; x <= 6; x++) both(x, 9, (x === 1 || x === 6) ? 'v' : 'V');
+        both(0, 7, 'V');
+      } else if (wg === 2) {
+        for (let x = 1; x <= 6; x++) both(x, 8, (x === 1 || x === 6) ? 'V' : 'W');
+        for (let x = 0; x <= 7; x++) both(x, 9, (x === 0 || x === 7) ? 'O' : x === 6 ? 'V' : 'W');
+        for (let x = 1; x <= 6; x++) both(x, 10, (x === 1 || x === 6) ? 'v' : 'V');
+        both(0, 10, 'V');
+      } else {
+        for (let x = 2; x <= 6; x++) both(x, 9, 'V');
+        for (let x = 1; x <= 6; x++) both(x, 10, (x === 1 || x === 6) ? 'O' : 'W');
+        for (let x = 2; x <= 6; x++) both(x, 11, 'v');
+      }
+    }
+    const legLag = [0, -1, 0, 1][wg];
+    if (legLag !== 0 && p !== 'lift') {
+      both(3, 22, '.'); both(4, 22, '.'); both(6, 23, '.'); both(7, 23, '.');
+      both(3 + legLag, 22, 'k'); both(4 + legLag, 22, 'k'); both(6 + legLag, 23, 'k'); both(7 + legLag, 23, 'k');
     }
     if (tr && p !== 'bite') { at(12, 24, '.'); at(12, 25, '.'); at(12 - tr, 24, 'n'); at(12 - tr, 25, 'N'); }
     // pumping the dumbbell: the front legs go up
@@ -212,23 +228,24 @@ const FART = (() => {
     if (p === 'buzzShake') { for (const [x, y] of [[0, 7], [24, 7], [0, 10], [24, 10]]) at(x, y, 'V'); }
     // the bite: the proboscis swings out to the shoulder
     if (p === 'bite') { for (const y in QBODY) if (+y >= 10) at(12, +y, QBODY[y]); for (const [x, y] of [[13, 10], [14, 11], [15, 12], [16, 13], [17, 13], [18, 13]]) at(x, y, 'n'); at(19, 13, 'N'); }
-    // well fed: a wider middle (Round 9: 4 centre columns at full fat — the 25 px Москит must gain ≥ 12 %; the antennae stay apart)
-    if (fz) { const n = Math.round(fz * 4); g.forEach((r, y) => { const c = r[12], fill = y <= 2 ? '.' : y === 9 ? 'n' : 'nNp'.includes(c) ? (QBODY[y] || 'b') : c; r.splice(13, 0, ...Array(n >> 1).fill(fill)); r.splice(12, 0, ...Array(n - (n >> 1)).fill(fill)); }); } // the nose stays in the middle
+    // well fed: a wider middle; keep eye bridge 1px crisp on eye rows (4..7)
+    if (fz) { const n = Math.round(fz * 4); g.forEach((r, y) => { if (y >= 4 && y <= 7) { const lw = Math.floor(n / 2), rw = n - lw; for (let i = 0; i < lw; i++) r.splice(10, 0, 'w'); for (let i = 0; i < rw; i++) r.splice(15 + lw, 0, 'w'); return; } const c = r[12], fill = y <= 2 ? '.' : y === 9 ? 'n' : 'nNp'.includes(c) ? (QBODY[y] || 'b') : c; r.splice(13, 0, ...Array(n >> 1).fill(fill)); r.splice(12, 0, ...Array(n - (n >> 1)).fill(fill)); }); } // the nose stays in the middle
     const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
     g.forEach((r, y) => r.forEach((c, i) => { if (QC[c]) { x.fillStyle = QC[c]; x.fillRect(i, y, 1, 1); } }));
     const m = Math.floor(w / 2), e = { cv, w, h, ox: m, oy: h - 1, key, head: [m, 1], mouth: [m, 9], sting: [m, 13], fly: 1, small: 1 };
     cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().value); return e;
   }
   function mosq(o = {}) {
-    const p = o.pose || 'idle', f = o.f ? 1 : 0;
+    const p = o.pose || 'idle', fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
     if (!(o.k > 1)) return mosqPx(o, p, f, fatQ(o));
     const fz = fatQ(o), eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' ? 'happy' : 'open');
-    const key = 'mosq|' + p + '|' + f + '|' + eyes + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
+    const key = 'mosq|' + p + '|' + fr + '|' + eyes + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
+    const wgY = [14, 18, 22, 18][fr], wgTipY = [8.5, 15, 22, 15][fr];
     return get(key, 48, 50, 24, 49, (a) => {
       const br = a.mat('mosqFur', '#8f5b30', 1), hd = a.mat('mosqHead', '#9e6a3a', 1), or = a.mat('mosqChest', '#ec7a2a', 1), bk = a.mat('mosqBlack', '#1f1c22'), wg = a.mat('mosqWing', '#efe2c0'), wh = a.mat('mosqEye', '#f7f3ea'), pr = a.mat('mosqNose', '#f2dcaa');
-      // wings (flap frames)
-      if (!f) { a.tube([[19 - wx, 22, 1.3], [12 - wx, 14, 4.4], [6.5 - wx, 8.5, 2.2]], K.EAR, wg); a.tube([[29 + wx, 22, 1.3], [36 + wx, 14, 4.4], [41.5 + wx, 8.5, 2.2]], K.EAR, wg); }
-      else { a.tube([[19 - wx, 23, 1.3], [11 - wx, 21, 4.4], [4.5 - wx, 21.5, 2.2]], K.EAR, wg); a.tube([[29 + wx, 23, 1.3], [37 + wx, 21, 4.4], [43.5 + wx, 21.5, 2.2]], K.EAR, wg); }
+      // 4-phase wings
+      a.tube([[19 - wx, 22, 1.3], [12 - wx, wgY, 4.4], [5.5 - wx, wgTipY, 2.2]], K.EAR, wg);
+      a.tube([[29 + wx, 22, 1.3], [36 + wx, wgY, 4.4], [42.5 + wx, wgTipY, 2.2]], K.EAR, wg);
       // legs: black ropes with knots
       const legs = p === 'lift' ? [[[19, 25], [12, 21], [10, 16]], [[19, 27], [11, 29], [9, 35]], [[20, 29], [15, 35], [14, 41]]] : [[[19, 25], [12, 27], [9, 33]], [[19, 27], [13, 32], [12, 39]], [[20, 29], [17, 36], [17, 43]]];
       for (const L of legs) for (const sd of [1, -1]) { const P = L.map(([x, y]) => [sd > 0 ? x - lgx : 48 - x + lgx, y, 0.6]); a.tube(P, K.LEG, bk); const e = P[P.length - 1]; a.ell(e[0], e[1] + 0.5, 1.1, 1.1, K.FOOT, bk); }
@@ -247,7 +264,7 @@ const FART = (() => {
       // abdomen rings
       const rw = Math.round(3 * fz), vw = Math.round(wx); for (const yy of [31, 34, 37, 40]) for (let x = 20 - rw; x <= 29 + rw; x++) d.pxk(x, yy + ((x === 20 - rw || x === 29 + rw) ? -1 : 0), '#5e3818', 1 << K.BODY);
       // wing veins
-      const WG = 1 << K.EAR; if (!f) { line(d, 18 - vw, 20, 9 - vw, 11, '#cbb88e', WG); line(d, 30 + vw, 20, 39 + vw, 11, '#cbb88e', WG); } else { line(d, 18 - vw, 22, 7 - vw, 21, '#cbb88e', WG); line(d, 30 + vw, 22, 41 + vw, 21, '#cbb88e', WG); }
+      const WG = 1 << K.EAR; line(d, 18 - vw, 20 + (fr & 1), 8 - vw, wgTipY + 2, '#cbb88e', WG); line(d, 30 + vw, 20 + (fr & 1), 40 + vw, wgTipY + 2, '#cbb88e', WG);
       // proboscis seam
       if (p !== 'bite') { for (let yy = 18; yy <= 46; yy++) d.pxk(24, yy, '#f2dcaa', 1 << K.NOSE); for (let yy = 19; yy < 39; yy += 2) d.pxk(25, yy, '#c8a474', 1 << K.NOSE); } // the lit ridge of the long nose
       if (p === 'talk' && f) { d.pxk(22, 18, '#5a2a1a', bit(K.HEAD)); d.pxk(26, 18, '#5a2a1a', bit(K.HEAD)); }
@@ -294,20 +311,28 @@ const FART = (() => {
       }
     } else {
       for (const sd of [-1, 1]) if (armUp(sd)) {
-        const X = (x) => (sd < 0 ? x : MX(x)); at(X(0), 9, '.'); at(X(0), 10, '.');
+        const X = (x) => (sd < 0 ? x : MX(x)); at(X(0), 9, '.'); at(X(0), 10, '.'); at(X(1), 9, '.');
         for (const [x, y] of [[1, 9], [0, 8], [0, 7], [0, 6], [0, 5]]) at(X(x), y, 'k');
       }
     }
-    // 4-phase wing flutter
+    // 4-phase wing flutter (clear all resting wing pixels including row 13)
     if (wg > 0) for (const sd of [-1, 1]) {
       const X = (x) => (sd < 0 ? x : MX(x));
-      for (const [x, y] of [[1, 11], [2, 12], [3, 12], [2, 13]]) at(X(x), y, '.');
+      for (const [x, y] of [[1, 11], [2, 11], [1, 12], [2, 12], [3, 12], [2, 13], [3, 13]]) at(X(x), y, '.');
       if (wg === 1) { for (const [x, y] of [[0, 9], [1, 9], [1, 10]]) at(X(x), y, 'B'); }
       else if (wg === 2) { for (const [x, y] of [[0, 8], [1, 8], [0, 7]]) at(X(x), y, 'B'); }
       else { for (const [x, y] of [[0, 10], [1, 10], [1, 11]]) at(X(x), y, 'B'); }
     }
-    // walking: 4-phase foot cycle (left up -> planted -> right up -> planted)
-    if (p === 'walk' && (fr === 0 || fr === 2)) { const sd = fr === 0 ? -1 : 1, X = (x) => (sd < 0 ? x : MX(x)); for (const x of [3, 4, 5]) { at(X(x), 15, '.'); at(X(x), 14, 'k'); } }
+    // walking: 4-phase foot cycle (left up -> planted -> right up -> planted) + antennae/arm bounce
+    if (p === 'walk' && (fr === 0 || fr === 2)) {
+      const sd = fr === 0 ? -1 : 1, X = (x) => (sd < 0 ? x : MX(x));
+      for (const x of [3, 4, 5]) { at(X(x), 15, '.'); at(X(x), 14, 'k'); }
+      if (!armUp(sd)) { at(X(0), 9, '.'); at(X(0), 8, 'l'); }
+    }
+    if (p === 'walk' || p === 'happy' || p === 'fly' || p === 'spinHop') {
+      const ab = [0, 1, 0, -1][fr];
+      if (ab !== 0) { at(2, 0, '.'); at(10, 0, '.'); at(2 + ab, 0, 'k'); at(10 - ab, 0, 'k'); }
+    }
     // well fed: more fluff in the middle (the centre column doubled; the antennae and the feet move apart)
     if (fz) { const n = Math.round(fz * 2); g.forEach((r, y) => { for (let i = 0; i < n; i++) { if (y <= 1) r.splice(i % 2 ? 6 : 7, 0, '.'); else r.splice(6, 0, y >= 14 ? '.' : r[6]); } }); }
     const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
@@ -316,18 +341,25 @@ const FART = (() => {
     cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().value); return e;
   }
   function zhuk(o = {}) {
-    const p = o.pose || 'idle', f = o.f ? 1 : 0, k = o.k || 1, fz = fatQ(o);
+    const p = o.pose || 'idle', fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0, k = o.k || 1, fz = fatQ(o);
     if (k === 1) return zhukPx(o, p, f, fz);
-    const key = 'zhuk|' + p + '|' + f + '|' + (o.look ? o.look.join(',') : '') + '|' + fz + '|' + k, wx = 1.6 * fz;
+    const key = 'zhuk|' + p + '|' + fr + '|' + (o.look ? o.look.join(',') : '') + '|' + fz + '|' + k, wx = 1.6 * fz;
     const W = 24, H = 24, X = 12;
     return get(key, W * k, H * k, X * k, H * k - 1, (a) => {
       const fur = a.matR('zhukFurR', ['#5a3a1e', '#8a6238', '#b48450', '#d8ae74', '#e4be86', '#f0d4a4'], 1), fur2 = a.matR('zhukRollR', ['#5a3a1e', '#7a5430', '#a87a48', '#cca06a', '#d8ae74', '#e6c290'], 1), felt = a.matR('zhukFeltR', ['#3a2010', '#5a3418', '#6e4420', '#8a5428', '#9a6430', '#b07840'], 4), bk = a.mat('zhukCord', '#1d1b20'), wh = a.mat('zhukEye', '#f7f4ec');
       const E = (x, y, rx, ry, kind, m, op) => a.ell(x * k, y * k, rx * k, ry * k, kind, m, op), T = (pts, kind, m) => a.tube(pts.map(([x, y, r]) => [x * k, y * k, r * k]), kind, m);
-      // felt wings (spread when he flutters / is happy-flapping)
-      const open = p === 'fly' || (p === 'happy' && f);
-      for (const sd of [-1, 1]) { const mx = (x) => X + sd * (x - X); T(open ? [[mx(10.2), 11, 0.8], [mx(6.2 - wx), 8.6, 2.2], [mx(3.2 - wx), 8.8, 0.8]] : [[mx(10), 11.4, 0.8], [mx(7.4 - wx), 14.4, 2.3], [mx(7.8 - wx), 18.4, 0.8]], K.EAR, felt); }
-      // cord legs + round feet
-      const lg = p === 'walk' ? (f ? [-0.8, 0] : [0, -0.8]) : [0, 0];
+      // felt wings (4-phase flutter when flying / happy)
+      const wPh = (p === 'fly' || p === 'happy') ? fr : 0;
+      for (const sd of [-1, 1]) {
+        const mx = (x) => X + sd * (x - X);
+        const wPts = wPh === 0 ? [[mx(10), 11.4, 0.8], [mx(7.4 - wx), 14.4, 2.3], [mx(7.8 - wx), 18.4, 0.8]]
+          : wPh === 1 ? [[mx(10.1), 11.2, 0.8], [mx(6.6 - wx), 11.4, 2.2], [mx(4.6 - wx), 13.0, 0.8]]
+          : wPh === 2 ? [[mx(10.2), 11, 0.8], [mx(6.2 - wx), 8.6, 2.2], [mx(3.2 - wx), 8.8, 0.8]]
+          : [[mx(10.1), 11.2, 0.8], [mx(6.8 - wx), 11.8, 2.2], [mx(5.0 - wx), 14.2, 0.8]];
+        T(wPts, K.EAR, felt);
+      }
+      // cord legs + round feet (4-phase step)
+      const lg = p === 'walk' ? [[-0.9, 0], [-0.3, 0], [0, -0.9], [0, -0.3]][fr] : [0, 0];
       for (const [sd, i] of [[-1, 0], [1, 1]]) { const x0 = X + sd * 1.5, x1 = X + sd * 1.9, y1 = 20.3 + lg[i]; T([[x0, 17.6, 0.45], [x1, y1, 0.45]], K.LEG, bk); E(x1 + sd * 0.3, y1 + 1, 1.3, 0.9, K.FOOT, bk); }
       // cord arms with knotted ends
       for (const sd of [-1, 1]) {
@@ -365,8 +397,8 @@ const FART = (() => {
   // ================= bed pillows: carrot (shy) & pepper (confident) =================
   // sq: 0 rest, 1 squashed, 2 squeezed, -1 stretched; mood: idle|shy|hide|sleep|wink|proud
   function carrot(o = {}) {
-    const sq = o.sq || 0, m = o.mood || 'idle', lean = o.lie ? 1 : 0, f = o.f ? 1 : 0, k = o.k || 1; // k: re-rasterized size (never canvas-scaled)
-    const key = 'carrot|' + sq + '|' + m + '|' + lean + '|' + f + '|' + k;
+    const sq = o.sq || 0, m = o.mood || 'idle', lean = o.lie ? 1 : 0, fr = (o.f | 0) & 3, bl = o.blink ? 1 : 0, k = o.k || 1; // k: re-rasterized size (never canvas-scaled)
+    const key = 'carrot|' + sq + '|' + m + '|' + lean + '|' + fr + '|' + bl + '|' + k;
     const H0 = 66, W = Math.ceil((lean ? 66 : 26) * k), H = Math.ceil((lean ? 30 : H0) * k);
     const ky = 1 - 0.07 * sq, kx = 1 + 0.06 * sq; // squash keeps volume-ish
     // standing: tip at the bottom; lying (hugged in bed): transposed, leaves left, tip right
@@ -376,7 +408,7 @@ const FART = (() => {
       const og = a.mat('carrotOr', '#f08b3a'), lf = a.mat('carrotLeaf', '#62c871');
       const leafT = m === 'hide' ? [[[14, 22], [6, 26], [2, 34]], [[13, 21], [9, 28], [8, 37]], [[13, 21], [17, 28], [18, 36]], [[12, 22], [20, 26], [24, 32]]]
         : [[[11, 21], [5, 14], [1, 9]], [[12, 20], [9, 10], [8, 2]], [[14, 20], [16, 10], [18, 3]], [[15, 21], [21, 14], [25, 10]]];
-      const wob = (m === 'shy' && f) ? 1 : 0;
+      const wob = m === 'shy' ? [0, 1.3, 0, -1.3][fr] : 0;
       const leaves = () => leafT.forEach((L, i) => { const pts = L.map(([x, y], j) => { const q = P(x + (j ? wob * (i % 2 ? 1 : -1) : 0), y); return [q[0], q[1], (j === 0 ? 2.1 : j === 1 ? 1.8 : 1.4) * k]; }); a.tube(pts, K.EAR, lf); const e = pts[2], mid = pts[1]; a.ell(e[0] + (i < 2 ? -1 : 1) * k, e[1] + 1.5 * k, 1.2 * k, 1.2 * k, K.EAR, lf); a.ell(mid[0] + (i < 2 ? -1.6 : 1.6) * k, mid[1] - k, 1.1 * k, 1.1 * k, K.EAR, lf); });
       if (m !== 'hide') leaves();
       const pts = [[13, 25, 8.4], [13.2, 38, 7.6], [13.4, 50, 5.4], [13.6, 59, 2.6], [13.6, 63.5, 1]].map(([x, y, r]) => { const q = P(x, y); return [q[0], q[1], r * (lean ? 1 : kx) * k]; });
@@ -388,12 +420,15 @@ const FART = (() => {
       // soft vertical pile lines (velour): thin streaks along the body
       for (let y = 32; y < 60; y += 5) for (let u = 0; u < 2; u += 1 / k) { at(9, y + u, '#d8722a', 1); at(17, y + 2 + u, '#f6a056', 1); }
       if (m === 'hide') return;
-      if (m === 'shy' || m === 'sleep') { for (const ex of [10, 16]) { at(ex - 1, 35, E); at(ex, 35.6, E); at(ex + 1, 35, E); } }
+      if (m === 'shy' || m === 'sleep' || (m === 'idle' && bl)) { for (const ex of [10, 16]) { at(ex - 1, 35, E); at(ex, 35.6, E); at(ex + 1, 35, E); } }
       else { for (const ex of [10, 16]) { at(ex, 34, E); at(ex, 35, E); if (k >= 1.5) at(ex - 0.2, 33.7, '#ffffff', 1); } if (k < 1.5) at(10, 33.6, '#5a3020'); }
       // smile
       if (m === 'shy') { at(12, 39.5, E); at(13, 40, E); at(14, 39.5, E); } else if (m !== 'sleep') { at(10, 38.4, E); at(11, 39.4, E); at(12, 39.8, E); at(13, 39.8, E); at(14, 39.8, E); at(15, 39.4, E); at(16, 38.4, E); }
       else { at(12, 39.2, E); at(13, 39.2, E); at(14, 39.2, E); }
-      if (m === 'shy' || o.blush) { at(7.5, 37.5, '#f2687a'); at(8.5, 37.5, '#f58a96'); at(18, 37.5, '#f2687a'); at(19, 37.5, '#f58a96'); }
+      if (m === 'shy' || o.blush) {
+        const bHi = m === 'shy' && (fr === 1 || fr === 3) ? '#ff8090' : '#f2687a';
+        at(7.5, 37.5, bHi); at(8.5, 37.5, '#f58a96'); at(18, 37.5, bHi); at(19, 37.5, '#f58a96');
+      }
     }, { head: [13, 2] });
   }
   function pepper(o = {}) {
@@ -418,7 +453,7 @@ const FART = (() => {
       // satin highlight streak along the body
       if (k < 1.5) for (let y = 26; y < 48; y += 3) at(9, y, '#f0645a'); else for (let y = 26; y < 48; y += 1 / k) { at(9, y, '#f0645a', 2); if (y > 29 && y < 44) at(9.8, y, '#f68a80', 1); }
       // eyes: small ovals; wink = closed right eye
-      at(10, 30, E); at(10, 31, E); if (k < 1.5) at(10, 29.2, '#4a1010');
+      if (m !== 'sleep') { at(10, 30, E); at(10, 31, E); if (k < 1.5) at(10, 29.2, '#4a1010'); }
       if (m === 'wink') { at(16, 30.6, E); at(17, 30, E); at(15, 30, E); } else if (m === 'sleep') { at(9.4, 30.6, '#e04a40'); at(15, 30.6, E); at(16, 30.9, E); at(17, 30.6, E); } else { at(16, 30, E); at(16, 31, E); if (k < 1.5) at(16, 29.2, '#4a1010'); else at(15.8, 29.7, '#ffffff', 1); }
       if (k >= 1.5 && m !== 'sleep') at(9.8, 29.7, '#ffffff', 1);
       if (m === 'sleep') { at(9, 30.6, E); at(10, 30.9, E); at(11, 30.6, E); }
