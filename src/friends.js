@@ -1419,13 +1419,12 @@ const FRIENDS = (() => {
       if (f.pose === 'loop' && t < f.poseUntil) tr = Math.cos(t * 6.5) * 0.25;
       else if (f.pose === 'buzzShake' && t < f.poseUntil) tr = Math.sin(t * 36) * 0.09;
       else tr = Math.cos(t * 1.9) * 0.055 + (f.look ? f.look[0] * 0.035 : 0);
-    } else if (f.id === 'pusya' || f.id === 'monty') {
-      const br = Math.sin(t * (f.nap ? 1.5 : 2.15) + (f.id === 'monty' ? 1.35 : 0));
+    } else if (f.id === 'pusya') {
+      const br = Math.sin(t * (f.nap ? 1.5 : 2.15));
       const amp = f.nap ? 0.036 : 0.025;
       tx = 1 + br * amp; ty = 1 - br * amp;
-      if (f.id === 'monty' && f.pose === 'think') tr = 0.045;
-      if (f.id === 'pusya' && f.pose === 'nuzzle' && t < f.poseUntil) tr = Math.sin(t * 7) * 0.07;
-      if (f.id === 'pusya' && f.pose === 'arch' && t < f.poseUntil) { tx = 0.94; ty = 1.07; }
+      if (f.pose === 'nuzzle' && t < f.poseUntil) tr = Math.sin(t * 7) * 0.07;
+      if (f.pose === 'arch' && t < f.poseUntil) { tx = 0.94; ty = 1.07; }
     }
     stepFriendSpring(f, tx, ty, tr, dt);
     f.earT -= dt; if (f.earT <= 0) { f.ear = f.ear ? 0 : pick([-1, 1]); f.earT = f.ear ? 0.25 : rnd(2.2, 5.2); }
@@ -1524,8 +1523,8 @@ const FRIENDS = (() => {
     }
     if (f.nap && !talking) { o.pose = 'idle'; o.eyes = 'closed'; o.look = null; } // Round 15b #3: Пуся napping on her sofa
     if (f.id === 'monty') {
-      o.breath = Math.floor(t * 3.2) % 4;
-      o.nose = pose === 'peekPop' ? (1 + fr) : ((Math.floor(t * 5) % 8 === 0) ? 1 : 0);
+      o.breath = Math.floor(t * (f.nap || pose === 'drowsy' ? 1.0 : 1.4)) % 4;
+      o.nose = pose === 'peekPop' ? (1 + (fr & 1)) : 0;
       o.eyes = f.nap || pose === 'drowsy' ? 'sleep' : (pose === 'happy' || pose === 'bellyPat' ? 'happy' : (pose === 'peek' || pose === 'peekPop') ? 'peek' : 'squint');
       if (pose === 'clap' || pose === 'dig') o.arm = pose;
       else if (pose === 'talk' && fr) o.arm = 'wave';

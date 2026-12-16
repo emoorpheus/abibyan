@@ -13,7 +13,8 @@ const FART = (() => {
     if (decal && (pad || sc !== 1)) dec = (d) => {
       const done = new Set(), F = Math.floor;
       const each = (x, y, fn) => { x += pad; if (sc === 1) return fn(F(x), F(y)); if (sc < 1) return fn(F((x + 0.5) * sc), F((y + 0.5) * sc));
-        fn(Math.round(x * sc), Math.round(y * sc)); };
+        const x0 = F(F(x) * sc), x1 = Math.max(x0, Math.ceil((F(x) + 1) * sc) - 1), y0 = F(F(y) * sc), y1 = Math.max(y0, Math.ceil((F(y) + 1) * sc) - 1);
+        for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) fn(xx, yy); };
       const px = (x, y, c) => each(x, y, (X, Y) => d.px(X, Y, c)), pxk = (x, y, c, m) => each(x, y, (X, Y) => d.pxk(X, Y, c, m));
       decal({ px, pxk, on: (x, y) => { let r = false; each(x, y, (X, Y) => { r = r || d.on(X, Y); }); return r; },
         shade: (x, y, k) => each(x, y, (X, Y) => { const i = Y * 4096 + X; if (done.has(i)) return; done.add(i); d.shade(X, Y, k); }), col: d.col,
@@ -107,8 +108,9 @@ const FART = (() => {
   function monty(o = {}) {
     const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
     const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'idle' || p === 'talk') ? fr : 0);
-    const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + [0, 0.3, 0.55, 0.3][fr]) : p === 'walk' ? [-0.9, 0.3, -0.9, 0.3][fr] : p === 'peekPop' ? -0.9 : [0, 0.35, 0.7, 0.35][br % 4];
+    const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + [0, 0, 0.85, 0.85][fr]) : p === 'walk' ? [-0.9, 0.3, -0.9, 0.3][fr] : p === 'peekPop' ? -0.9 : [0, 0, 0.85, 0.85][br % 4];
     const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
+    const nyOff = nose === 1 ? -0.8 : nose === 2 ? -0.4 : 0;
     const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
     const lFY = p === 'walk' ? [-2.2, -0.6, 0, 0][fr] : 0, rFY = p === 'walk' ? [0, 0, -2.2, -0.6][fr] : 0;
     return get(key, 50, 40, 25, 39, (a) => {
@@ -131,7 +133,7 @@ const FART = (() => {
         a.ell(42 + ax, 23 + aR + b, 4.4, 3.5, K.ARM, or); a.ell(45.6 + ax, 23.6 + aR + b, 2.1, 2, K.HAND, bk);
       }
       a.ellU([[18.6, 18 + b, 7.6, 4.7], [31.4, 18 + b, 7.6, 4.7]], K.FACE, wh);
-      a.ell(25, 13.2 + b - (nose === 1 ? 0.8 : nose === 2 ? 0.4 : 0), 4.6 + (nose === 3 ? 0.4 : 0), 3.8, K.NOSE, bk);
+      a.ell(25, 13.2 + b + nyOff, 4.6 + (nose === 3 ? 0.4 : 0), 3.8, K.NOSE, bk);
     }, (d) => {
       const y = b, FM = bit(K.FACE, K.BODY, K.NOSE, K.BELLY), LN = '#2b1608';
       // eyes: squint | peek | happy | sleep
@@ -142,13 +144,13 @@ const FART = (() => {
       if (p === 'sulky' || p === 'sad') { line(d, 15, 7 + y, 19, 8.5 + y, LN, FM); line(d, 35, 7 + y, 31, 8.5 + y, LN, FM); }
       else if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
       // nose shine
-      d.px(23, Math.round(11 + y), '#ffffff'); d.px(24, Math.round(11 + y), '#9a98a4'); d.px(23, Math.round(12 + y), '#6a6874');
-      // buck teeth: hidden mid-mumble
-      const ty = Math.round(19 + y);
-      if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); for (let yy = ty; yy <= ty + 1; yy++) d.px(x, yy, '#ffffff'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); d.px(24, ty, '#cfc8bc'); d.px(25, ty + 1, '#e8e2d8'); }
+      d.px(23, Math.round(11 + y + nyOff), '#ffffff'); d.px(24, Math.round(11 + y + nyOff), '#9a98a4'); d.px(23, Math.round(12 + y + nyOff), '#6a6874');
+      // buck teeth: clean symmetrical teeth below muzzle gap, hidden mid-mumble
+      const ty = Math.round(20 + y);
+      if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); d.px(x, ty, '#ffffff'); d.px(x, ty + 1, '#ede6da'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); }
       else { for (let x = 23; x <= 26; x++) d.px(x, ty, '#5a2a1a'); d.px(24, ty + 1, '#5a2a1a'); d.px(25, ty + 1, '#5a2a1a'); }
-      // whiskers (long, drooping black threads); 4-phase twitch when he mumbles or idles; perk on happy, droop on sulky
-      const w = (p === 'talk' || p === 'idle') ? [0, 1, 0, -1][fr] : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
+      // whiskers (long, drooping black threads); twitch only on talk/peekPop, calm in idle
+      const w = p === 'talk' ? [0, 1, 0, -1][fr] : p === 'peekPop' ? (f ? -1 : 0) : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
       line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - (w >> 1), W);
       line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - (w >> 1), W);
       if (o.blush || p === 'happy' || p === 'eat' || p === 'bellyPat') { d.pxk(12, Math.round(15 + y), '#f0a0a0', FM); d.pxk(13, Math.round(15 + y), '#f0a0a0', FM); d.pxk(36, Math.round(15 + y), '#f0a0a0', FM); d.pxk(37, Math.round(15 + y), '#f0a0a0', FM); }
