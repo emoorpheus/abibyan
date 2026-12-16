@@ -1333,8 +1333,9 @@ const FRIENDS = (() => {
     const p = party; if (!p) return;
     if (p.cake && !p.cake.dasha) drawCake(P, p.cake); // Round 22: her cake is drawn by dasha.js
     if (p.lights > 0.01) {
-      const L = p.lights; c.save(); c.globalAlpha = 0.36 * L; c.fillStyle = '#1a0a30'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
-      for (let i = 0; i < 4; i++) ROOMS.pool(c, 90 + Math.sin(t * 1.3 + i * 1.7) * 72, 170 + Math.cos(t * 0.9 + i * 2.3) * 80, 24, 16, SPOTC[i], 0.28 * L);
+      const L = p.lights; c.save(); c.globalAlpha = 0.36 * L; c.fillStyle = '#1a0a30'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) { c.globalAlpha = 0.26 * L; P.ell(90 + Math.sin(t * 1.3 + i * 1.7) * 72, 170 + Math.cos(t * 0.9 + i * 2.3) * 80, 24, 16, SPOTC[i]); }
+      c.restore();
     }
     if (p.ball > 0.02) {
       // the mirror ball hangs left of the middle (the zal chandelier and the kitchen's own disco ball are in the middle)

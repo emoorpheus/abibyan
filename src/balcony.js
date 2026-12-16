@@ -455,9 +455,9 @@ const BALCONY = (() => {
     if (lvl) {
       pcScreen(ctx, P, lvl, t);
       const [px, py, pw, ph0] = PCS[lvl].scr;
-      if (!st.inNight) R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
+      R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
     }
-    if (it.lava) lava(ctx, P, t, !!st.balLamp, st.inNight ? 'day' : ph);
+    if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
     if (it.telescope) {
       if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
       else R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
@@ -528,8 +528,8 @@ const BALCONY = (() => {
     const glowK = Math.min(1, dkAmt * 1.6);
     if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.56 * flk * glowK, { core: 0.58, coreCol: '#fff6d0' });
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.44 * flk * glowK, { bounce: [90, FLOOR + 12, 88, 52, 0.68 * flk * glowK, '#ffdfa0'] });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.46 * flk * glowK, { core: 0.56, coreCol: '#fff6d0' });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.33 * flk * glowK, { bounce: [90, FLOOR + 12, 82, 40, 0.44 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
       R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 58, 50, '#ffe49c', 0.38 * flk * glowK, { core: 0.48, coreCol: '#fff6d0' });

@@ -579,26 +579,27 @@ const ZAL = (() => {
     ctx.globalAlpha = 1;
   }
   const SPOTS_X = [30, 90, 150];
-  function drawZalSpots(ctx, P, on, inNight, skipGlow) {
+  function drawZalSpots(ctx, P, on, inNight) {
     for (const x of SPOTS_X) {
       if (on) {
         P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4');
-        if (!skipGlow) {
-          R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', inNight ? 0.24 : 0.09, { core: 0.45, coreCol: '#fffbe6' });
-          R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', inNight ? 0.12 : 0.045);
-          if (inNight) R.diffuse(ctx, x, 48, 38, 36, '#ffefc0', 0.14);
-        }
+        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', inNight ? 0.24 : 0.16, { core: 0.45, coreCol: '#fffbe6' });
+        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', inNight ? 0.12 : 0.08);
+        if (inNight) R.diffuse(ctx, x, 48, 38, 36, '#ffefc0', 0.14);
       } else {
         P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c');
       }
     }
-    if (on && !skipGlow) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.04);
+    if (on) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.065);
   }
-  function glow(ctx, P, t, a) { // stepped pixel hearth glow (2 stamps, no overexposure)
+  function glow(ctx, P, t, a) { // v107 Req #6: multi-layered organic flickering hearth glow (3 incommensurate waves)
     const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
     const flick = 0.86 + Math.sin(t * 7.4) * 0.08 + Math.sin(t * 13.1 + 1.4) * 0.05 + Math.sin(t * 21.3) * 0.025;
-    R.diffuse(ctx, cx, cy, 52, 38, '#ff7828', a * flick * 0.95, { core: 0.55, coreCol: '#ffd878', bounce: [cx, FLOOR + 16, 56, 16, a * flick * 0.85, '#ff9442'] });
-    R.pool(ctx, cx, cy + 1, 20, 14, '#fff0a8', a * flick * 0.75);
+    R.pool(ctx, cx, cy, 64, 44, '#ff6824', a * flick * 1.15);
+    R.pool(ctx, cx, cy, 38, 28, '#ff9c38', a * flick * 1.35);
+    R.pool(ctx, cx, cy + 1, 18, 14, '#fff0b0', a * flick * 1.25);
+    R.diffuse(ctx, cx, cy + 4, 48, 38, '#ff8e3a', a * flick * 0.48, { core: 0.45, coreCol: '#ffd080', bounce: [cx, FBOX[1] + FBOX[3] + 10, 44, 14, a * flick * 0.34, '#ff9c48'] });
+    R.pool(ctx, cx, FLOOR + 16, 62, 18, '#ff8e3c', a * flick * 1.2);
   }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
@@ -664,10 +665,10 @@ const ZAL = (() => {
   }
   function dyn(ctx, P, H, t, st) {
     const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
-    drawZalSpots(ctx, P, spOn, false, !!st.inNight);
+    drawZalSpots(ctx, P, spOn, false);
     if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
-    if (on && !st.inNight) {
+    if (on) {
       for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.diffuse(ctx, CH[0] + cx, CH[1] + y + 5, 14, 12, '#fff1c0', 0.14, { core: 0.4, coreCol: '#fffbe8' });
       R.diffuse(ctx, CH[0] + 22, CH[1] + 54, 72, 68, '#fff1b0', 0.13, { bounce: [90, GROUND + 10, 68, 18, 0.09, '#ffeec2'] });
     }
@@ -698,7 +699,7 @@ const ZAL = (() => {
     conLights(ctx, P, it, st);
     { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
-    fire(ctx, P, t, false); const ph = R.phase(); if (!st.inNight) glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
+    fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
     if (it.commode_cand && g.commodeCand) {
       const [cx, cy] = commodePos(lvl).cand;
       for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {

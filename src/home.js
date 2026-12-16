@@ -718,28 +718,50 @@ const HOME = (() => {
     if (tool) toolTick(dt);
     thingsTick(dt);
     if (watering) {
-      watering.t += dt;
       const s = Math.min(4, Math.max(0, (watering.stg !== undefined ? watering.stg : (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4)) | 0));
-      const TREE_Y = [140, 118, 96, 74, 54];
-      const holdActive = watering.hold && trip && trip.kind === 'waterPalm';
-      const canPos = holdActive ? [Math.round(mk.x - 16 * ag.s), Math.round(mk.y + mk.jy - 42 * ag.s)] : [62, TREE_Y[s] - 10];
-      const spoutX = canPos[0] - 14, spoutY = canPos[1] + 6;
-      lookAt(48, TREE_Y[s], 0.4);
-      if (watering.t > 0.25 && watering.t < 1.85) {
-        watering.acc = (watering.acc || 0) + dt;
-        while (watering.acc >= 0.032) {
-          watering.acc -= 0.032;
-          const splashSoil = Math.random() < 0.35;
-          fx.spawn('drop', spoutX + rnd(-2, 2), spoutY, {
-            vx: rnd(-18, -4), vy: rnd(20, 46), g: 360, life: 1.2,
-            floor: splashSoil ? 236 + rnd(-2, 4) : TREE_Y[s] + 16 + rnd(0, 30)
-          });
-          if (Math.random() < 0.32) {
-            fx.spawn('spark', 44 + rnd(-10, 10), TREE_Y[s] + rnd(6, 22), { vx: rnd(-4, 4), vy: rnd(-14, -6), life: 0.45, c: '#d8f4ff' });
+      if (watering.hold && (!trip || trip.kind !== 'waterPalm')) {
+        watering = null;
+      } else if (watering.hold) {
+        if (trip.ph === 'go') {
+          watering.t = 0;
+          lookAt(26, 224, 0.3);
+        } else if (trip.ph === 'do') {
+          watering.t = trip.t;
+          lookAt(26, 224, 0.4);
+          if (watering.t > 0.28 && watering.t < 1.92) {
+            const cg = waterCanGeom(mk.sp);
+            watering.acc = (watering.acc || 0) + dt;
+            while (watering.acc >= 0.032) {
+              watering.acc -= 0.032;
+              fx.spawn('drop', cg.spoutX + rnd(-1, 1), cg.spoutY, {
+                vx: rnd(-14, -3), vy: rnd(14, 34), g: 320, life: 0.9,
+                floor: 239 + rnd(-2, 3)
+              });
+              if (Math.random() < 0.35) {
+                fx.spawn('spark', 24 + rnd(-8, 8), 232 + rnd(-10, 6), { vx: rnd(-4, 4), vy: rnd(-14, -6), life: 0.45, c: '#d8f4ff' });
+              }
+            }
           }
         }
+      } else {
+        watering.t += dt;
+        lookAt(26, 224, 0.4);
+        if (watering.t > 0.25 && watering.t < 1.85) {
+          const cg = waterCanGeom(mk.sp);
+          watering.acc = (watering.acc || 0) + dt;
+          while (watering.acc >= 0.032) {
+            watering.acc -= 0.032;
+            fx.spawn('drop', cg.spoutX + rnd(-1, 1), cg.spoutY, {
+              vx: rnd(-14, -3), vy: rnd(14, 34), g: 320, life: 0.9,
+              floor: 239 + rnd(-2, 3)
+            });
+            if (Math.random() < 0.32) {
+              fx.spawn('spark', 24 + rnd(-8, 8), 232 + rnd(-10, 6), { vx: rnd(-4, 4), vy: rnd(-14, -6), life: 0.45, c: '#d8f4ff' });
+            }
+          }
+        }
+        if (watering.t > 2.3) watering = null;
       }
-      if (watering.t > 2.3) watering = null;
     }
     for (const b of foam) if (b.k < 1) b.k = Math.min(1, b.k + dt * 7);
     if (room === 'balcony') { syncTree(); fallTick(dt); }
@@ -974,7 +996,7 @@ const HOME = (() => {
     }
     const pp = params(), sp = mk.sp = SPR.get(pp), lDark = roomDarkFactor(room);
     const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? Math.min(1, trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? Math.max(0, 1 - trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
-    ROOMS.dyn(c, room, H, t, { lDark, inNight: lDark > 0.02, me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 });
+    ROOMS.dyn(c, room, H, t, { lDark, me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 });
     if (room === 'balcony') drawYardBack(c);
     const fgPar = trans ? Math.round(trans.dir * (1 - (1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3))) * 14) : 0;
     if (fgPar) { c.save(); c.translate(fgPar, 0); }
@@ -1014,6 +1036,7 @@ const HOME = (() => {
     if (phoneOn()) drawPhone(c, sp);
     if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(c, sp);
     if (trip && trip.kind === 'guitar') drawGuitar(c, sp, x0, y0, true);
+    if (watering) drawCan(c, sp);
     if (foam.length) drawFoam(c, mk.x + dx, mk.y + mk.jy);
     if (showerSt) drawStream(c);
     FRIENDS.render(c, P, 'fur');
@@ -1032,7 +1055,6 @@ const HOME = (() => {
     if (s.st.clean < 30 && !showerSt) drawFlies(c);
     if (mk.dizzy > 0) { const hy = headTop() + 2; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; c.drawImage(FX.G.star, Math.round(mk.x + Math.cos(a) * 18 - 3), Math.round(hy + Math.sin(a) * 4 - 3)); } }
     fx.draw(c, P, 0);
-    if (watering) drawCan(c);
     if (tool) drawTool(c);
     } finally {
       c.restore();
@@ -1084,25 +1106,38 @@ const HOME = (() => {
   const canSprs = [null, null, null, null, null], banRots = [null, null, null, null];
   function getCanSpr(ph) {
     if (canSprs[ph]) return canSprs[ph];
-    const dy = [-0, -1, -2, -2, -3][ph], sy = [13, 10, 8, 6, 4][ph], by = [4, 4, 5, 5, 6][ph];
+    const dy = [0, 1, 1, 2, 2][ph], sy = [5, 8, 10, 12, 14][ph], by = [6, 7, 8, 9, 10][ph];
     return (canSprs[ph] = MONKEY.sprite(26, 18, (a) => {
       const m = a.mat('can', '#5fae45');
-      a.rbox(5, by, 19, 16, 2, a.K.IT, m);
-      a.tube([[6, 12, 1.5], [1, sy, 1.1]], a.K.IT, m);
-      a.tube([[9, 5 + dy, 1.1], [14, 1 + dy, 1.1], [19, 5 + dy, 1.1]], a.K.IT, a.mat('canH', '#3d7a33'));
-    }, (d) => { d.hline(7, 17, by + 3, '#8fd36c'); }));
+      a.rbox(6, by, 19, Math.min(17, by + 10), 2, a.K.IT, m);
+      a.tube([[7, by + 5, 1.4], [2, sy, 1.1]], a.K.IT, m);
+      a.tube([[11, by, 1.0], [16, by - 4 + dy, 1.0], [21, by + 2, 1.0]], a.K.IT, a.mat('canH', '#3d7a33'));
+    }, (d) => {
+      d.hline(8, 17, by + 2, '#8fd36c');
+      d.px(1, sy, '#a8e482');
+      d.px(1, sy + 1, '#3d7a33');
+    }));
   }
-  function drawCan(c) {
-    const s = Math.min(4, Math.max(0, (watering && watering.stg !== undefined ? watering.stg : (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4)) | 0));
-    const TREE_Y = [140, 118, 96, 74, 54];
-    const holdActive = watering.hold && trip && trip.kind === 'waterPalm';
+  function waterCanGeom(sp) {
     const agS = GAME.ageDef().s;
-    const cx = holdActive ? Math.round(mk.x - 16 * agS) : 62;
-    const cy = holdActive ? Math.round(mk.y + mk.jy - 42 * agS) : (TREE_Y[s] - 10);
-    const k = watering.t;
+    const holdActive = !!(watering && watering.hold && trip && trip.kind === 'waterPalm');
+    const k = watering ? watering.t : 0;
     const tilt = holdActive && trip.ph === 'go' ? 0 : (k < 0.32 ? k / 0.32 : k > 1.9 ? Math.max(0, 1 - (k - 1.9) / 0.4) : 1);
     const ph = Math.min(4, Math.max(0, Math.floor(tilt * 4.99)));
-    c.drawImage(getCanSpr(ph), cx - 13, cy - 9);
+    let drawX = 24, drawY = 214;
+    if (holdActive) {
+      if (trip.ph === 'back') return null;
+      const hl = (sp && sp.handL) || { x: -24 * agS, y: -52 * agS };
+      drawX = Math.round(mk.x + hl.x - 18);
+      drawY = Math.round(mk.y + mk.jy + hl.y - 7);
+    }
+    const sy = [5, 8, 10, 12, 14][ph];
+    return { drawX, drawY, ph, spoutX: drawX + 1, spoutY: drawY + sy };
+  }
+  function drawCan(c, sp) {
+    const cg = waterCanGeom(sp || mk.sp);
+    if (!cg) return;
+    c.drawImage(getCanSpr(cg.ph), cg.drawX, cg.drawY);
   }
   function drawTool(c) { const im = tool.img; const x = Math.round(tool.x - im.width / 2), y = Math.round(tool.y + tool.dy - im.height / 2); if (!tool.back) P.shadow(tool.x, tool.y + tool.dy + 10, 6, 2, 0.15); c.globalAlpha = tool.back ? Math.max(0, 1 - tool.back.t) : 1; c.drawImage(im, x, y); c.globalAlpha = 1; }
   function getBanRot(im, q) {
@@ -1780,6 +1815,11 @@ const HOME = (() => {
         trip.D = Object.assign({}, D, { dur: 1.35, lead: 2 * HOP_T, open: () => { if (!trip.winClosed && typeof GAGS !== 'undefined' && GAGS.winClose) { trip.winClosed = true; GAGS.winClose('zal'); } } });
       }
     }
+    if (kind === 'waterPalm') {
+      const agS = GAME.ageDef().s, wx = Math.round(46 + 22 * agS), wy = Math.round(276 + 5 * agS), cy = balClearY();
+      trip.path = (mk.x > 106 && mk.y < cy) ? [[104, cy], [wx, wy]] : [[wx, wy]];
+    }
+    return true;
   }
   // ---------- Round 6 E: the phone (HUD button) and the computer ----------
   // he takes the phone out (holds it in both hands, looks down at it) and the games sheet opens on «В телефоне»; he keeps it while the sheet is open
@@ -1815,7 +1855,7 @@ const HOME = (() => {
   }
   function drawPhone(c, sp) { // the back of a black phone in his hands, the screen glow on his face
     const hl = sp.handL, hr = sp.handR; const x = Math.round(mk.x + (hl && hr ? (hl.x + hr.x) / 2 : 0)), y = Math.round(mk.y + mk.jy + (hr ? hr.y : -40));
-    ROOMS.pool(c, x, y - 9, 9, 6, '#7cd0ff', 0.16);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16; c.fillStyle = '#7cd0ff'; c.beginPath(); c.ellipse(x, y - 9, 9, 6, 0, 0, Math.PI * 2); c.fill(); c.restore();
     P.r(x - 4, y - 8, 9, 13, '#16161c'); P.r(x - 3, y - 7, 7, 11, '#34343e'); P.r(x - 3, y - 7, 7, 1, '#4a4a56'); P.r(x - 2, y - 6, 2, 2, '#0c0c10'); P.p(x - 2, y - 6, '#5a6a8a'); P.p(x + 2, y - 2, '#4a4a56');
     c.fillStyle = '#a8e4ff'; c.globalAlpha = 0.8; c.fillRect(x - 4, y - 9, 9, 1); c.globalAlpha = 1;
   }
@@ -2033,9 +2073,11 @@ const HOME = (() => {
     if (tr.kind === 'rack') { rackTrip(tr, dt); return; }
     if (tr.kind === 'parcel') { parcelTripTick(tr, dt); return; }
     if (tr.kind === 'waterPalm') {
-      if (tr.ph === 'go') { tr.shY = tr.my; if (walkTick(tr, dt)) { tr.ph = 'do'; tr.t = 0; squish(0.94, 1.07); } return; }
+      if (tr.ph === 'go') { tr.shY = tr.my; if (walkTick(tr, dt)) { tr.ph = 'do'; tr.t = 0; squish(0.94, 1.07); AUDIO.play('water'); } return; }
       if (tr.ph === 'do') {
         if (watering) watering.t = tr.t;
+        if (tr.t >= 0.55 && !tr.snd2) { tr.snd2 = 1; AUDIO.play('water'); }
+        if (tr.t >= 1.15 && !tr.snd3) { tr.snd3 = 1; AUDIO.play('water'); }
         if (tr.t >= 0.45 && !tr.bounced) { tr.bounced = 1; th.palmBounce = 1; }
         if (tr.t >= tr.D.dur) { watering = null; tr.ph = 'back'; tr.t = 0; tripLeave(tr); }
         return;
@@ -2364,15 +2406,17 @@ const HOME = (() => {
       return;
     }
     if (tr.kind === 'waterPalm') {
-      p.back = 0; p.legs = 'stand'; p.eyes = { mode: 'happy', look: [-1, -1] }; p.mouth = 'smile';
       if (ph === 'do') {
+        p.back = 0; p.legs = 'stand'; p.eyes = { mode: 'happy', look: [-1, 0] }; p.mouth = 'smile';
         const k = tr.t, lift = k < 0.32 ? k / 0.32 : k > 1.9 ? Math.max(0, 1 - (k - 1.9) / 0.4) : 1;
-        p.armL = [Math.round(-16 - 10 * lift), Math.round(-36 - 14 * lift)];
-        p.armR = [16, -24];
-      } else {
+        p.armL = [Math.round(-20 - 8 * lift), Math.round(-44 - 18 * lift)];
+        p.armR = [14, -22];
+        return;
+      }
+      if (ph === 'go') {
+        p.eyes = { mode: 'happy', look: [-1, 0] };
         p.armL = [-18, -32];
       }
-      return;
     }
     if (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackUnfold' || tr.kind === 'rackFold' || tr.kind === 'rackHang' || tr.kind === 'rackCollect') {
       const k = Math.min(1, tr.t / (tr.D.dur || 0.6));
@@ -2683,8 +2727,10 @@ const HOME = (() => {
     }
     const stg = GAME.treeStage();
     watering = { t: 0, stg, hold: false, acc: 0 }; th.palmWet = 1; th.palmBounce = 0;
-    if (!s.sleeping && !trip && !showerSt && !tool && tripStart('waterPalm', null, true)) watering.hold = true;
-    AUDIO.play('water'); later(0.5, () => AUDIO.play('water')); later(1.1, () => AUDIO.play('water'));
+    if (!s.sleeping && !showerSt && !tool && (!trip || trip.kind === 'walk') && tripStart('waterPalm', null, true)) watering.hold = true;
+    if (!watering.hold) {
+      AUDIO.play('water'); later(0.5, () => AUDIO.play('water')); later(1.1, () => AUDIO.play('water'));
+    }
     const names = ['Саженец', 'Молодая пальма', 'Подросшая пальма', 'Пышная пальма', 'Взрослая пальма'];
     if (res === 'grew') {
       AUDIO.play('star');

@@ -636,14 +636,14 @@ const KITCHEN = (() => {
     if (it.wall_clock) wallClockLive(ctx, P, t);
     if (st.lamp === false) {
       for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
-    } else if (!st.inNight) {
+    } else {
       for (const x of [30, 90, 150]) {
-        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.08, { core: 0.35, coreCol: '#fffbe6' });
-        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.04);
+        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.16, { core: 0.4, coreCol: '#fffbe6' });
+        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.08);
       }
-      R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.035);
+      R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.065);
     }
-    if (!st.inNight && it.lamp && st.kitchenFloorLamp) {
+    if (it.lamp && st.kitchenFloorLamp) {
       R.diffuse(ctx, 62, FLOOR - 76, 36, 30, '#ffe9a0', 0.22, { core: 0.45, coreCol: '#fff8d4', bounce: [62, FLOOR + 12, 38, 14, 0.11, '#ffe498'] });
     }
     if (it.disco) { P.vl(100, CEIL + 7, 10, '#6b6b78'); R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
@@ -683,9 +683,9 @@ const KITCHEN = (() => {
     }
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.62 * fk);
-      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 72, 66, '#d8f2ff', 0.50 * fk);
-      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 68, 28, '#bce6ff', 0.44 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.44 * fk);
+      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 68, 62, '#d8f2ff', 0.32 * fk);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 60, 20, '#bce6ff', 0.24 * fk);
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
         ctx.globalAlpha = 0.22 * (1 - phM) * fk;

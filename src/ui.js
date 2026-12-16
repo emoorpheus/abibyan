@@ -681,13 +681,13 @@ const UI = (() => {
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
         <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
         ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
-        ${GAME.storageOK ? '' : `<p style="font-size:${U(6.2)};color:#b83a3a;margin:${U(1.4)} 0 0">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
+        ${GAME.storageOK ? '' : `<p class="err-tx" style="font-size:${U(6.2)};margin:${U(1.4)} 0 0">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
       </div>
       <div class="set-sec">
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 124 · Космо-Абибян, мини-игры, диалоги, сушилка и балкон</div>
+        <div class="set-ver">Версия 125 · Космо-Абибян, мини-игры, диалоги, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -776,7 +776,7 @@ const UI = (() => {
       <input type="file" id="im-file" accept=".txt,.json,.abibyan,text/plain,application/json" style="display:none">
       <div class="bt" style="margin-bottom:${U(2)}"><button class="btn g" id="im-pick" style="width:100%">📂 Выбрать файл сохранения</button></div>
       <textarea id="im-code" spellcheck="false" placeholder="Или вставь код: ABIBYAN2:… или ABIBYAN1:…" style="height:${U(22)}"></textarea>
-      <p id="im-err" style="font-size:${U(6.5)};color:#b83a3a;display:none">Файл или код не подошёл — проверь, что он выбран целиком.</p>
+      <p id="im-err" class="err-tx" style="font-size:${U(6.5)};display:none">Файл или код не подошёл — проверь, что он выбран целиком.</p>
       <div class="bt"><button class="btn" id="im-paste">📋 Вставить</button><button class="btn g" id="im-ok">Загрузить код</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
     const errEl = $('#im-err', w), inpFile = $('#im-file', w), ta = $('#im-code', w);
     const applyRaw = async (raw) => {

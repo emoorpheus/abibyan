@@ -683,13 +683,13 @@ const HALL = (() => {
       }
     }
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
-    const ga = ph === 'night' || ph === 'evening' ? 0.065 : 0.045;
-    if (plOn && !st.inNight) {
+    const ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+    if (plOn) {
       R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', ga * 2.1, { core: 0.45, coreCol: '#fffbe6' });
       R.diffuse(ctx, 90, 124, 88, 96, '#fff1c0', ga * 1.15, { bounce: [90, FLOOR + 22, 68, 20, ga * 0.95, '#ffeec2'] });
     }
     if (scOn) {
-      if (!st.inNight) for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
+      for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }

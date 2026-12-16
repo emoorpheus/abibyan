@@ -102,7 +102,6 @@ const MINI = (() => {
   }
   function drawGlow(ctx, x, y, r, col, a) {
     if (a <= 0.01) return;
-    if (typeof ROOMS !== 'undefined' && ROOMS.pool) { ROOMS.pool(ctx, x, y, r, r, col, a); return; }
     const gx = Math.round(x), gy = Math.round(y);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1260,8 +1259,11 @@ const MINI = (() => {
         ctx.drawImage(bgBongo(ch), 0, 0);
         for (let s0 = 0; s0 < 5; s0++) ROOMS.sparkle(P, 42 + s0 * 24, 52 + dy * 0.4 + (s0 % 2) * 26, gT, s0 * 0.65, '#ffe69a', 2.8);
         mgDiffuse(ctx, 90, 32 + Math.round(dy * 0.6), 76, 26, '#ffe49c', 0.22, { bounce: [90, my + 4, 82, 20, 0.14, '#ffd480'] });
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const sw = Math.sin(gT * 1.2) * 8;
-        for (const cx of [MXA, MXF]) ROOMS.cone(ctx, cx, 0, 28, cx + sw, my, 88, '#fff2c0', 0.16);
+        ctx.globalAlpha = 0.14; ctx.fillStyle = '#fff2c0';
+        for (const cx of [MXA, MXF]) { ctx.beginPath(); ctx.moveTo(cx - 14, 0); ctx.lineTo(cx + 14, 0); ctx.lineTo(cx + 44 + sw, my); ctx.lineTo(cx - 44 + sw, my); ctx.fill(); }
+        ctx.restore();
         const myTurn = phase === 'pin' || phase === 'padd', over = api.over_, d = api.duel || {};
         // turn marker: a bouncing arrow over whoever plays now
         if (!over && phase !== 'pre') { const ax = myTurn ? MXA : MXF, ay = (myTurn ? 156 : 186) + dy + Math.round(Math.sin(gT * 5) * 1.4); P.r(ax - 3, ay, 7, 2, '#3b2433'); P.r(ax - 2, ay + 2, 5, 2, '#3b2433'); P.r(ax - 1, ay + 4, 3, 2, '#3b2433'); P.r(ax - 2, ay, 5, 1, '#ffd23a'); P.r(ax - 1, ay + 2, 3, 1, '#ffd23a'); P.p(ax, ay + 4, '#ffd23a'); }

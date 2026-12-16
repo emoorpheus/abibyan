@@ -160,89 +160,71 @@ const ROOMS = (() => {
     return (rgbCache[hex] = ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255));
   }
   const rgba = (hex, a) => 'rgba(' + hexRgb(hex) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
-  const lightCache = new Map();
-  const MAX_LIGHT_CACHE = 240;
-  function lightStamp(kind, rxi, ryi, hex) {
-    const k = kind + '|' + rxi + '|' + ryi + '|' + hex;
-    let c = lightCache.get(k);
-    if (c) { lightCache.delete(k); lightCache.set(k, c); return c; }
-    const w = rxi * 2 + 1, h = ryi * 2 + 1;
-    c = PX.canvas(w, h);
-    const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
-    const rgb = hexRgb(hex).split(',').map((v) => v | 0);
-    const ALPHAS = [0, 56, 132, 224];
-    for (let py = 0; py < h; py++) {
-      const dy = (py - ryi) / ryi, dy2 = dy * dy;
-      for (let px = 0; px < w; px++) {
-        const dx = (px - rxi) / rxi, dist2 = dx * dx + dy2;
-        if (dist2 > 1) continue;
-        const dist = Math.sqrt(dist2);
-        const f = kind === 'diffuse' ? Math.pow(1 - dist, 1.55) : Math.pow(1 - dist, 1.35);
-        const lv = f * 3 + (PX.bayer(px, py) + 0.47);
-        const st = lv < 0.65 ? 0 : lv < 1.55 ? 1 : lv < 2.45 ? 2 : 3;
-        const a = ALPHAS[st];
-        if (!a) continue;
-        const i = (py * w + px) * 4;
-        d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = a;
-      }
-    }
-    x.putImageData(id, 0, 0);
-    lightCache.set(k, c);
-    while (lightCache.size > MAX_LIGHT_CACHE) lightCache.delete(lightCache.keys().next().value);
-    return c;
-  }
-  function pool(ctx, x, y, rx, ry, col, a, blend) {
+  function pool(ctx, x, y, rx, ry, col, a) {
     if (a <= 0.004 || rx <= 0 || ry <= 0) return;
-    const rxi = Math.min(140, Math.max(2, Math.round(rx / 2) * 2));
-    const ryi = Math.min(140, Math.max(2, Math.round(ry / 2) * 2));
-    const st = lightStamp('pool', rxi, ryi, col);
+    const cx = Math.round(x), cy = Math.round(y), r = Math.max(2, rx), sy = Math.max(0.1, ry / r);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.globalCompositeOperation = blend || 'lighter';
-    ctx.globalAlpha = Math.max(0, Math.min(1, a));
-    ctx.drawImage(st, Math.round(x) - rxi, Math.round(y) - ryi);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(cx, cy);
+    ctx.scale(1, sy);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, rgba(col, a * 0.88));
+    g.addColorStop(0.35, rgba(col, a * 0.5));
+    g.addColorStop(0.7, rgba(col, a * 0.16));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   function diffuse(ctx, x, y, rx, ry, col, a, opts) {
     if (a <= 0.004 || rx <= 0 || ry <= 0) return;
-    const o = opts || {}, cx = Math.round(x), cy = Math.round(y);
-    const rxi = Math.min(140, Math.max(2, Math.round(rx / 2) * 2));
-    const ryi = Math.min(140, Math.max(2, Math.round(ry / 2) * 2));
-    const st = lightStamp('diffuse', rxi, ryi, col);
+    const o = opts || {}, cx = Math.round(x), cy = Math.round(y), r = Math.max(2, rx), sy = Math.max(0.1, ry / r);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
     ctx.globalCompositeOperation = o.blend || 'lighter';
-    ctx.globalAlpha = Math.max(0, Math.min(1, a));
-    ctx.drawImage(st, cx - rxi, cy - ryi);
+    ctx.translate(cx, cy);
+    ctx.scale(1, sy);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, rgba(col, a * 0.92));
+    g.addColorStop(0.22, rgba(col, a * 0.62));
+    g.addColorStop(0.5, rgba(col, a * 0.28));
+    g.addColorStop(0.78, rgba(col, a * 0.08));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    if (o.core) pool(ctx, cx, cy, Math.max(2, rx * 0.34), Math.max(2, ry * 0.34), o.coreCol || col, a * o.core, o.blend);
+    if (o.core) pool(ctx, cx, cy, Math.max(3, rx * 0.34), Math.max(3, ry * 0.34), o.coreCol || col, a * o.core);
     if (o.bounce) {
       const b = o.bounce;
-      pool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : a * 0.45, o.blend);
+      pool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : a * 0.45);
     }
   }
   function cone(ctx, x0, y0, w0, x1, y1, w1, col, a) {
     if (a <= 0.004 || y1 <= y0) return;
-    const ys = Math.round(y0), ye = Math.round(y1), span = Math.max(1, ye - ys);
-    const rgb = 'rgb(' + hexRgb(col) + ')';
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = rgb;
-    for (let y = ys; y <= ye; y++) {
-      const u = (y - ys) / span;
-      const cx = x0 + (x1 - x0) * u, hw = (w0 + (w1 - w0) * u) * 0.5;
-      const f = Math.pow(1 - u, 1.25);
-      const step = f > 0.72 ? 3 : f > 0.44 ? 2 : f > 0.16 ? 1 : 0;
-      const al = [0.12, 0.28, 0.48, 0.72][step] * a;
-      const xl = Math.round(cx - hw), xw = Math.max(1, Math.round(hw * 2));
-      ctx.globalAlpha = al;
-      ctx.fillRect(xl, y, xw, 1);
-      if (u < 0.78) {
-        const cw = Math.max(1, Math.round(hw * 0.56));
-        ctx.globalAlpha = al * 0.55;
-        ctx.fillRect(Math.round(cx - cw * 0.5), y, cw, 1);
-      }
-    }
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, rgba(col, a * 0.68));
+    g.addColorStop(0.45, rgba(col, a * 0.36));
+    g.addColorStop(0.8, rgba(col, a * 0.12));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x0 - w0 / 2, y0);
+    ctx.lineTo(x0 + w0 / 2, y0);
+    ctx.lineTo(x1 + w1 / 2, y1);
+    ctx.lineTo(x1 - w1 / 2, y1);
+    ctx.closePath(); ctx.fill();
+    const g2 = ctx.createLinearGradient(0, y0, 0, y1);
+    g2.addColorStop(0, rgba(col, a * 0.45));
+    g2.addColorStop(0.55, rgba(col, a * 0.18));
+    g2.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.moveTo(x0 - w0 * 0.28, y0);
+    ctx.lineTo(x0 + w0 * 0.28, y0);
+    ctx.lineTo(x1 + w1 * 0.28, y1);
+    ctx.lineTo(x1 - w1 * 0.28, y1);
+    ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   function drawSky(ctx, P, x, y, w, h, ph, big) {
@@ -600,7 +582,7 @@ const ROOMS = (() => {
     const key = 'ns2_' + Math.round(dk * 20) + '_' + totalH;
     return get(key, () => {
       const c = PX.canvas(1, totalH), ctx = c.getContext('2d');
-      const cols = ['#2e3364', '#292e5a', '#242950', '#1f2446'].map((hex) => lerpHex('#ffffff', hex, dk));
+      const cols = ['#3b3f79', '#3f447e', '#444a86', '#4a508e'].map((hex) => lerpHex('#ffffff', hex, dk));
       const n = cols.length - 1;
       for (let y = 0; y < totalH; y++) {
         const u = totalH > 1 ? (y / (totalH - 1)) * n : 0;
