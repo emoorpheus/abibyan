@@ -67,8 +67,8 @@ const DASHA = (() => {
       bdayGreeting = true;
       later(5.0, () => { bdayGreeting = false; });
     }
-    HOME.say(pick(b ? LN().dBday : LN().dHello), 'happy');
-    if (b) later(2.8, () => { if (!partyOn()) HOME.say(pick(LN().dBday2), 'happy'); });
+    const d1 = HOME.say(pick(b ? LN().dBday : LN().dHello), 'happy') || 2.8;
+    if (b) later(Math.max(3.3, d1 + 0.45), () => { if (!partyOn()) HOME.say(pick(LN().dBday2), 'happy'); });
     later(0.6, () => { gift = null; });
   }
   // the box (pre-drawn once): pink paper with white dots, a gold ribbon and bow, a cream tag with a heart

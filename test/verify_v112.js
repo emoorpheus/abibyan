@@ -360,7 +360,7 @@ out.save(sys.argv[1])
         GAME.S.friends.pusya.fp = 25;
         GAME.S.friends.visitAt = 0;
         const visited = FRIENDS._visit('pusya');
-        for (let i = 0; i < 120 && FRIENDS.busy(); i++) APP.advance(100);
+        for (let i = 0; i < 220 && FRIENDS.busy(); i++) APP.advance(100);
         FRIENDS.card('pusya');
         const btn = document.querySelector('#fr-shoo');
         const hasBtnVisit = !!btn;
@@ -380,7 +380,7 @@ out.save(sys.argv[1])
           HOME.goTo('zal', true);
           GAME.S.friends.visitAt = 0;
           FRIENDS._visit('pusya');
-          for (let i = 0; i < 120 && FRIENDS.busy(); i++) APP.advance(100);
+          for (let i = 0; i < 220 && FRIENDS.busy(); i++) APP.advance(100);
           const ok = FRIENDS.shoo('pusya');
           const info = FRIENDS._lastShoo();
           return { ok, excuse: info && info.excuse };

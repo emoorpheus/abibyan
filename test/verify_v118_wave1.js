@@ -68,7 +68,7 @@ function rgbLum(str) {
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
       const cssTxt = fs.readFileSync(path.join(ROOT, 'src', 'style.css'), 'utf8');
       assert.strictEqual(rotCount, 0, 'Expected 0 .rotate( calls in src/');
-      assert(swTxt.includes("CACHE = 'abibyan-v128-"), 'sw.js CACHE must be v128');
+      assert(swTxt.includes("CACHE = 'abibyan-v129-"), 'sw.js CACHE must be v129');
       assert(cssTxt.includes('.pbar i{display:block;width:100%;height:100%;background:var(--grn);transform-origin:left center;transition:transform'), '.pbar i must transition transform');
       assert(cssTxt.includes('.mbox .fbar i{display:block;width:100%;height:100%;background:#f06c98;box-shadow:inset 0 -1px 0 #cc4672;transform-origin:left center;transition:transform'), '.fbar i must transition transform');
       return { rotCount, swV118: true };

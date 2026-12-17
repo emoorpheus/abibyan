@@ -1,5 +1,5 @@
-const CACHE = 'abibyan-v128-5a48e8edb8';
-const VOICE_CACHE = 'abibyan-voice-485bb8e0aa';
+const CACHE = 'abibyan-v129-aa3edca950';
+const VOICE_CACHE = 'abibyan-voice-ff336939a0';
 const CORE = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const cleanHtml = (res) => (res && res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
 const offlinePage = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#1d1622;color:#fff4e2;font-family:sans-serif;text-align:center;padding:40px"><h3>Нет связи</h3><p>Проверь интернет и нажми «Обновить».</p><button onclick="location.reload()" style="padding:10px 18px;font-weight:700">Обновить</button></body>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -12,12 +12,15 @@ self.addEventListener('fetch', (e) => {
   if (u.pathname.endsWith('/test.html') || u.pathname.endsWith('/fresh.html')) return;
   if (u.pathname.endsWith('/voice1.txt')) {
     e.respondWith(
-      caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
+      caches.open(VOICE_CACHE).then((vc) => vc.match(r).then((cached) => {
         if (cached) return cached;
         return fetch(r).then((res) => {
-          if (res && res.status === 200 && !res.redirected) { const copy = res.clone(); vc.put(r, copy).catch(() => {}); }
+          if (res && res.status === 200 && !res.redirected) {
+            const copy = res.clone();
+            vc.keys().then((ks) => Promise.all(ks.filter((k) => k.url !== r.url).map((k) => vc.delete(k)))).then(() => vc.put(r, copy)).catch(() => {});
+          }
           return res;
-        });
+        }).catch(() => vc.match(r, { ignoreSearch: true }).then((c) => c || new Response('', { status: 503 })));
       })).catch(() => new Response('', { status: 503 }))
     );
     return;

@@ -687,7 +687,7 @@ const UI = (() => {
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 128 · Озвучка G2-TrueClean+ (P2.5), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 129 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -855,7 +855,7 @@ const UI = (() => {
   function askName(first) {
     const s = S(); const w = modal(`${first ? `<img class="px hero" src="${HOME.portrait()}" alt="">` : ''}<h2>${first ? 'Привет! Это твоя обезьянка' : 'Новое имя'}</h2><p>Как его зовут?</p><input type="text" id="nm" maxlength="14" value="${esc(s.name)}" autocomplete="off"><button class="btn g" id="nm-ok">Готово</button>`);
     const inp = $('#nm', w); try { inp.focus(); inp.select(); } catch (e) { } setTimeout(() => { try { if (document.activeElement !== inp) { inp.focus(); inp.select(); } } catch (e) { } }, 50);
-    const ok = () => { const v = inp.value.trim().slice(0, 14); s.name = v || 'Абибян'; s.named = true; GAME.save(true); closeModal(w); refresh(); AUDIO.init(); AUDIO.play('happy'); if (first) { HOME.say(`Ура! Я ${s.name}!`, 'happy'); setTimeout(() => APP.afterIntro(), 900); } };
+    const ok = () => { const v = inp.value.trim().slice(0, 14); s.name = v || 'Абибян'; s.named = true; GAME.save(true); closeModal(w); refresh(); AUDIO.init(); AUDIO.play('happy'); if (first) { HOME.say(`Ура! Я ${s.name}!`, 'happy'); setTimeout(() => APP.afterIntro(), 1500); } };
     $('#nm-ok', w).onclick = ok; inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
   }
   function help() {

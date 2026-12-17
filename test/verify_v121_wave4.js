@@ -104,7 +104,7 @@ function startServer() {
       }
       assert.strictEqual(rotCount, 0, 'Must have 0 .rotate( calls across src/');
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-      assert(swTxt.includes("CACHE = 'abibyan-v128-"), 'sw.js CACHE must be v128');
+      assert(swTxt.includes("CACHE = 'abibyan-v129-"), 'sw.js CACHE must be v129');
       const gSrc = fs.readFileSync(path.join(ROOT, 'src', 'games.js'), 'utf8');
       const bongoRender = gSrc.slice(gSrc.indexOf('function Bongo()'), gSrc.indexOf('function bgGym'));
       assert(!bongoRender.includes('beginPath('), 'Bongo must not use vector beginPath() spotlight cones');

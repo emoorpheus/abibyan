@@ -301,7 +301,7 @@ const FRIENDS = (() => {
           });
           const backX = HOME.mk.x + (f.x <= HOME.mk.x ? -26 : 26);
           walkTo(f, backX, GY + 2, 75, 0);
-          return 1.2;
+          return 2.6;
         },
         ...Fd.spDone,
         back
@@ -1473,7 +1473,7 @@ const FRIENDS = (() => {
       const tx = HOME.mk.x, ty = HOME.headTop() + 18, T = 0.55, gGrav = 260, fx0 = f.x, fy0 = f.headY - 4;
       HOME.fx.spawn('img', fx0, fy0, { img: ART.food(g), vx: (tx - fx0) / T, vy: (ty - fy0 - 0.5 * gGrav * T * T) / T, g: gGrav, life: T + 0.1 });
       later(0.18, () => HOME.fx.spawn('spark', (fx0 + tx) / 2, Math.min(fy0, ty) - 10, { life: 0.45 }));
-      later(1.8, () => monkeySay(pick(DATA.LINES.fGift), 'happy'));
+      later(0.7, () => monkeySay(pick(DATA.LINES.fGift), 'happy'));
     }
     AUDIO.play('coin'); UI.toast(`${Fd.short || Fd.name} ${Fd.she ? 'принесла' : 'принёс'} гостинец: ${DATA.FOODS[g].name}`, UI.F(g), 'gold'); return g;
   }

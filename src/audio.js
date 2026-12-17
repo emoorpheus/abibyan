@@ -557,7 +557,7 @@ const AUDIO = (() => {
         if (pr && pr.then) pr.then(ok, bad);
       } catch (e) { bad(e); }
     });
-    SP.cache.set(id, p); if (SP.cache.size > 70) SP.cache.delete(SP.cache.keys().next().value);
+    SP.cache.set(id, p); if (SP.cache.size > 180) SP.cache.delete(SP.cache.keys().next().value);
     return p;
   }
   function prep(buf) {
@@ -577,14 +577,12 @@ const AUDIO = (() => {
       const a = Math.abs(v);
       if (a > mx) mx = a;
     }
-    let i0 = 0; const th = Math.max(0.0025, mx * 0.02);
-    while (i0 < len && Math.abs(d[i0]) < th) i0++;
+    let i0 = 0; const th = Math.max(0.0008, mx * 0.003), maxI0 = Math.min(len, Math.round(sr * 0.045));
+    while (i0 < maxI0 && Math.abs(d[i0]) < th) i0++;
     const fIn = Math.min(Math.floor(len / 4), Math.round(sr * 0.004));
     const fIn0 = Math.max(0, i0 - Math.round(sr * 0.004));
     for (let i = 0; i < fIn0; i++) d[i] = 0;
     for (let i = 0; i < fIn && fIn0 + i < len; i++) d[fIn0 + i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / Math.max(1, fIn));
-    const fOut = Math.min(Math.floor(len / 4), Math.round(sr * 0.004));
-    for (let i = 0; i < fOut; i++) d[len - 1 - i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / Math.max(1, fOut));
 
     const W = Math.round(sr * 0.025), n = Math.max(1, Math.ceil((len - i0) / W)), env = new Float32Array(n); let em = 1e-4;
     for (let j = 0; j < n; j++) { let q = 0; const a = i0 + j * W, b = Math.min(len, a + W); for (let x = a; x < b; x++) q += d[x] * d[x]; env[j] = Math.sqrt(q / Math.max(1, b - a)); if (env[j] > em) em = env[j]; }
@@ -594,20 +592,26 @@ const AUDIO = (() => {
   }
   // play a decoded clip at a pitch/speed rate (optional glide to rate*glide); returns wall-clock seconds
   function vsrc(c, when, rate, o = {}) {
-    const len = Math.max(0.02, Math.min(c.buf.duration - c.off, o.len || 99)), gl = o.glide || 1, wall = len / (rate * (1 + gl) / 2);
+    const avail = Math.max(0.02, c.buf.duration - (c.off || 0));
+    const clipped = !!(o.cut || (o.len && o.len < avail - 0.005));
+    const len = clipped ? Math.max(0.02, Math.min(avail, o.len)) : avail;
+    const gl = o.glide || 1, wall = len / (rate * (1 + gl) / 2);
     const src = ac.createBufferSource(); src.buffer = c.buf;
     const tStart = Math.max(ac.currentTime, when), tEnd = tStart + wall;
     try {
       src.playbackRate.setValueAtTime(rate, tStart);
       if (gl !== 1) src.playbackRate.linearRampToValueAtTime(rate * gl, tEnd);
     } catch (e) { try { src.playbackRate.value = rate; } catch (e2) {} }
-    const g = ac.createGain(), v = 0.95 * (o.vol || 1) * (c.gain || 1), fa = Math.min(o.cut ? 0.02 : 0.01, wall / 3);
-    const attackEnd = tStart + Math.min(0.012, wall * 0.28), fadeStart = Math.max(attackEnd, tEnd - fa);
+    const g = ac.createGain(), v = 0.95 * (o.vol || 1) * (c.gain || 1);
+    const attackEnd = tStart + Math.min(0.008, wall * 0.25);
     try {
       g.gain.setValueAtTime(0.0001, tStart);
       g.gain.linearRampToValueAtTime(v, attackEnd);
-      g.gain.setValueAtTime(v, fadeStart);
-      g.gain.linearRampToValueAtTime(0.0001, tEnd);
+      if (clipped) {
+        const fa = Math.min(o.cut ? 0.02 : 0.01, wall / 3), fadeStart = Math.max(attackEnd, tEnd - fa);
+        g.gain.setValueAtTime(v, fadeStart);
+        g.gain.linearRampToValueAtTime(0.0001, tEnd);
+      }
     } catch (e) { try { g.gain.value = v; } catch (e2) {} }
     let node = src; const nodes = [src, g];
     if (o.lp) {
@@ -619,7 +623,7 @@ const AUDIO = (() => {
     const off = Math.max(0, Math.min(Math.max(0, c.buf.duration - 0.02), c.off || 0));
     try {
       src.start(tStart, off);
-      src.stop(tEnd + 0.03);
+      if (clipped) src.stop(tEnd + 0.03);
     } catch (e) { try { src.start(0); } catch (e2) {} }
     const rec = { src, g };
     SP.active.push(rec);
@@ -727,7 +731,7 @@ const AUDIO = (() => {
       const d = voice(text, base);
       return d ? { dur: d } : null;
     }
-    const tok = ++SP.tok, t0 = now(), res = { dur: t + 0.08, lag: 0.06, env: null };
+    const tok = ++SP.tok, t0 = now(), res = { dur: t + 0.18, lag: 0.06, env: null };
     res.env = (x) => { x -= res.lag; for (const it of items) if (x >= it.t0 && x < it.t0 + it.wall) { if (!it.c) return 0.3; const k = Math.floor((x - it.t0) / it.wall * it.len / 0.025); return it.c.env[Math.min(it.c.env.length - 1, k)] || 0; } return 0; };
     Promise.all(items.map((it) => clip(it.s.id, it.s.e[0]).then((c) => { it.c = c; }, () => { }))).then(() => {
       if (tok !== SP.tok || suspended || !st.sfx || (typeof document !== 'undefined' && document.hidden)) return;
@@ -737,16 +741,19 @@ const AUDIO = (() => {
       }
       const s0 = Math.max(t0 + 0.06, now() + 0.015);
       res.lag = s0 - t0;
-      let playedAny = false;
+      let playedAny = false, actualT = 0;
       for (const it of items) if (it.c) {
-        vsrc(it.c, s0 + it.t0, it.r, { len: it.len, glide: it.glide, lp, cut: it.s.cut });
+        const w = vsrc(it.c, s0 + it.t0, it.r, { len: it.s.len || (it.s.cut ? it.len : 0), glide: it.glide, lp, cut: it.s.cut });
+        actualT = Math.max(actualT, it.t0 + w);
         SP.played++;
         playedAny = true;
       }
       if (!playedAny) {
         voice(text, base);
+      } else {
+        res.dur = (s0 - t0) + actualT + 0.05;
+        SP.busy = s0 + actualT;
       }
-      SP.busy = s0 + t;
     }).catch(() => {
       voice(text, base);
     });

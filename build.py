@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 128
+APP_VER = 129
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -380,12 +380,15 @@ self.addEventListener('fetch', (e) => {
   if (u.pathname.endsWith('/test.html') || u.pathname.endsWith('/fresh.html')) return;
   if (u.pathname.endsWith('/voice1.txt')) {
     e.respondWith(
-      caches.open(VOICE_CACHE).then((vc) => vc.match(r, { ignoreSearch: true }).then((cached) => {
+      caches.open(VOICE_CACHE).then((vc) => vc.match(r).then((cached) => {
         if (cached) return cached;
         return fetch(r).then((res) => {
-          if (res && res.status === 200 && !res.redirected) { const copy = res.clone(); vc.put(r, copy).catch(() => {}); }
+          if (res && res.status === 200 && !res.redirected) {
+            const copy = res.clone();
+            vc.keys().then((ks) => Promise.all(ks.filter((k) => k.url !== r.url).map((k) => vc.delete(k)))).then(() => vc.put(r, copy)).catch(() => {});
+          }
           return res;
-        });
+        }).catch(() => vc.match(r, { ignoreSearch: true }).then((c) => c || new Response('', { status: 503 })));
       })).catch(() => new Response('', { status: 503 }))
     );
     return;
