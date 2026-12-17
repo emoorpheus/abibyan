@@ -630,17 +630,22 @@ const BALCONY = (() => {
       else P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
     }
   }
+  let tulleRow = null, tulleW = 0;
   function tulleStir(ctx, P, wb, gust, t) { // the right sash's tulle + rod sway in the draught
-    const [x0, x1] = SASH[2], A = wb * (1.5 + 2.5 * gust);
-    for (let y = 33; y < 130; y++) {
-      const sw = Math.round(A * Math.sin(y / 10 + t * 2.4));
-      for (let x = x0 - 2; x < x1 + 2; x++) {
-        const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5;
-        ctx.globalAlpha = 0.26 + f * 0.22;
-        P.p(x + sw, y, '#ffffff');
+    const [x0, x1] = SASH[2], w = x1 - x0 + 4, A = wb * (1.5 + 2.5 * gust);
+    if (!tulleRow || tulleW !== w) {
+      tulleW = w; tulleRow = PX.canvas(w, 1);
+      const tx = tulleRow.getContext('2d');
+      for (let i = 0; i < w; i++) {
+        const f = Math.sin((i - 2) / 3.2) * 0.5 + 0.5;
+        tx.fillStyle = `rgba(255,255,255,${(0.26 + f * 0.22).toFixed(3)})`;
+        tx.fillRect(i, 0, 1, 1);
       }
     }
-    ctx.globalAlpha = 1;
+    for (let y = 33; y < 130; y++) {
+      const sw = Math.round(A * Math.sin(y / 10 + t * 2.4));
+      ctx.drawImage(tulleRow, x0 - 2 + sw, y);
+    }
     P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
   const pcBgC = {};

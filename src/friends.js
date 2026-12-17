@@ -1419,6 +1419,8 @@ const FRIENDS = (() => {
       if (f.pose === 'loop' && t < f.poseUntil) tr = Math.cos(t * 6.5) * 0.25;
       else if (f.pose === 'buzzShake' && t < f.poseUntil) tr = Math.sin(t * 36) * 0.09;
       else tr = Math.cos(t * 1.9) * 0.055 + (f.look ? f.look[0] * 0.035 : 0);
+    } else if (f.id === 'monty') {
+      if (f.pose === 'think' && t < f.poseUntil) tr = 0.045;
     } else if (f.id === 'pusya') {
       const br = Math.sin(t * (f.nap ? 1.5 : 2.15));
       const amp = f.nap ? 0.036 : 0.025;
@@ -1432,7 +1434,7 @@ const FRIENDS = (() => {
     if (!scene || scene.id !== f.id) {
       f.idleT -= dt;
       if (f.idleT <= 0 && !f.path && t > f.poseUntil) {
-        f.idleT = rnd(5.5, 11.0);
+        f.idleT = f.id === 'monty' ? rnd(3.5, 7.0) : rnd(5.5, 11.0);
         const P = { pusya: ['groom', 'arch', 'sniff', 'nuzzle', 'happy', 'knead', 'idle'], monty: ['peekPop', 'brushPaws', 'bellyPat', 'drowsy', 'think', 'dig', 'happy', 'idle'], mosq: ['loop', 'checkup', 'buzzShake', 'groomAnt', 'happy', 'idle'], zhuk: ['flip', 'hover', 'scheme', 'brush', 'happy', 'idle'] }[f.id] || ['idle'];
         f.pose = pick(P); f.poseUntil = t + rnd(1.4, 2.4);
         if (f.id === 'pusya' && (f.pose === 'happy' || f.pose === 'knead' || f.pose === 'nuzzle')) squishF(f, 1.07, 0.94, rnd(-0.03, 0.03));
@@ -1511,7 +1513,7 @@ const FRIENDS = (() => {
     if (pose === 'knead') fr = Math.floor(t * 7) & 3;
     if (f.path && !FLY[f.id]) fr = Math.floor(f.path.t * 10) & 3;
     if (FLY[f.id]) fr = Math.floor(t * 24 + f.x * 0.1) & 3;
-    if (f.id === 'zhuk' && f.path && pose === 'idle') pose = 'walk';
+    if ((f.id === 'zhuk' || f.id === 'monty') && f.path && pose === 'idle') pose = 'walk';
     const o = { pose, f: fr, fat: (S().friends[f.id] || {}).fat || 0 };
     if (pose === 'knead') { o.look = [Math.sign(HOME.mk.x - f.x) || (f.x <= HOME.mk.x ? 1 : -1), 0]; }
     else if (f.id !== 'monty') { o.look = (f.look && t < f.lookUntil) ? f.look : (Math.abs(HOME.mk.x - f.x) > 24 ? [Math.sign(HOME.mk.x - f.x), 0] : null); }
@@ -1523,11 +1525,14 @@ const FRIENDS = (() => {
     }
     if (f.nap && !talking) { o.pose = 'idle'; o.eyes = 'closed'; o.look = null; } // Round 15b #3: Пуся napping on her sofa
     if (f.id === 'monty') {
-      o.breath = Math.floor(t * (f.nap || pose === 'drowsy' ? 1.0 : 1.4)) % 4;
-      o.nose = pose === 'peekPop' ? (1 + (fr & 1)) : 0;
+      if (pose === 'dig' || pose === 'brushPaws' || pose === 'clap') o.f = Math.floor(t * 7.5) & 3;
+      else if (pose === 'bellyPat' || pose === 'peekPop' || pose === 'walk' || pose === 'happy') o.f = Math.floor(t * 5.5) & 3;
+      if (f.nap && !talking) o.pose = 'sleep';
+      o.breath = Math.floor(t * (f.nap || pose === 'drowsy' ? 1.2 : 2.4)) % 4;
+      o.nose = pose === 'peekPop' ? (1 + (o.f & 1)) : (!f.nap && (Math.floor(t * 2.5) % 10 === 0) ? 1 : 0);
       o.eyes = f.nap || pose === 'drowsy' ? 'sleep' : (pose === 'happy' || pose === 'bellyPat' ? 'happy' : (pose === 'peek' || pose === 'peekPop') ? 'peek' : 'squint');
       if (pose === 'clap' || pose === 'dig') o.arm = pose;
-      else if (pose === 'talk' && fr) o.arm = 'wave';
+      else if (pose === 'talk' && (o.f === 1 || o.f === 2)) o.arm = 'wave';
     }
     if (f.id === 'mosq') {
       o.wing = Math.floor(t * (pose === 'buzzShake' || pose === 'loop' ? 32 : 24)) % 4;
@@ -1810,6 +1815,6 @@ const FRIENDS = (() => {
     return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
   }
-  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, canShoo, shoo, _lastShoo: () => lastShoo, busy: () => !!scene, moving: () => IDS.some((id) => F[id].room === (typeof HOME !== 'undefined' ? HOME.room : '') && (F[id].path || (F[id].sqT || 0) > 0)), sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistLightCheck, heistCoins, heistEnergy, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
+  return { behindTable, levelUp, boxes, _gift: gift, party: (o) => startParty(o), _party: (o) => startParty(Object.assign({ force: true }, o)), _endParty: endParty, _tryParty: tryParty, partyOn: () => !!party, partyKind: () => (party ? party.kind : null), dashaParty: (b) => startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings, canShoo, shoo, _lastShoo: () => lastShoo, busy: () => !!scene, moving: () => IDS.some((id) => { const f = F[id]; return f.room === (typeof HOME !== 'undefined' ? HOME.room : '') && (!!f.path || f.jy < 0 || f.vy !== 0 || t < f.talkUntil || (f.pose && f.pose !== 'idle' && t < f.poseUntil) || Math.abs(f.vsx || 0) > 0.08 || Math.abs(f.vsy || 0) > 0.08 || Math.abs(f.vrot || 0) > 0.04); }), sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => startHeist(src || 'api'), heistOK, heistLeft, heistLightCheck, heistCoins, heistEnergy, heistInteractive, heistFor, heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: heistAction, outingMosq: startMosqOuting, outingMonty: startMontyOuting, mosqOutOK, montyOutOK, mosqOutLeft, montyOutLeft, PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, leaveRoom, onLeaveHome,
     _joke: joke, _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: stagePhoto, _photoReady: photoReady, CALL, _reset: () => { party = null; guest = null; heist = null; hGame = null; heistMoving = false; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); cancelScene(); timers = []; for (const id of IDS) goHome(F[id]); }, _skip: (s) => { t += s; }, _setPose: (id, pose, dur = 2) => { if (F[id]) { F[id].pose = pose; F[id].poseUntil = t + dur; } }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

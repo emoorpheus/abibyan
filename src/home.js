@@ -47,6 +47,21 @@ const FX = (() => {
     star: glyph(['..y..', '.ywy.', 'yyyyy', '.yyy.', '.y.y.'], { y: '#ffd23a', w: '#fff6b8' }),
     bub: [2, 3, 4].map((r) => { const c = PX.canvas(2 * r + 3, 2 * r + 3), x = c.getContext('2d'), P = Painter(x); x.globalAlpha = 0.35; P.circ(r + 1.5, r + 1.5, r, '#e8f6ff'); x.globalAlpha = 1; for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; P.p(r + 1.5 + Math.cos(t) * r - 0.5, r + 1.5 + Math.sin(t) * r - 0.5, '#8ccaf2'); } P.p(r, r - 1, '#ffffff'); return c; }),
   };
+  const starC = new Map(), sparkC = new Map();
+  const starG = (col) => {
+    if (!col || col === '#ffd23a') return G.star;
+    let g = starC.get(col); if (g) return g;
+    g = glyph(['..y..', '.ywy.', 'yyyyy', '.yyy.', '.y.y.'], { y: col, w: '#ffffff' });
+    starC.set(col, g); if (starC.size > 32) starC.delete(starC.keys().next().value);
+    return g;
+  };
+  const sparkG = (col) => {
+    if (!col || col === '#ffe066') return G.spark;
+    let g = sparkC.get(col); if (g) return g;
+    g = glyph(['..y..', '..y..', 'yywyy', '..y..', '..y..'], { y: col, w: '#ffffff' }, null);
+    sparkC.set(col, g); if (sparkC.size > 32) sparkC.delete(sparkC.keys().next().value);
+    return g;
+  };
   function make() {
     const list = [];
     function spawn(type, x, y, o) { const p = Object.assign({ type, x, y, vx: 0, vy: 0, g: 0, life: 1, age: 0, seed: Math.random() * 10 }, o); list.push(p); if (list.length > 300) list.shift(); return p; }
@@ -66,16 +81,45 @@ const FX = (() => {
         const x = Math.round(p.x), y = Math.round(p.y);
         switch (p.type) {
           case 'heart': ctx.drawImage(G.heart, x - 4, y - 4); break;
-          case 'z': ctx.drawImage(k < 0.3 ? G.zS : G.z, x - 3, y - 3); break;
-          case 'note': ctx.drawImage(G.note[p.c || 0], x - 3, y - 4); break;
-          case 'spark': if ((Math.floor(p.age * 14 + p.seed) % 3) !== 0) ctx.drawImage(G.spark, x - 2, y - 2); break;
-          case 'star': ctx.drawImage(G.star, x - 3, y - 3); break;
+          case 'z': { const zg = k < 0.3 ? G.zS : G.z; ctx.drawImage(zg, x - (zg.width >> 1), y - (zg.height >> 1)); break; }
+          case 'note': ctx.drawImage(G.note[p.c | 0] || G.note[0], x - 3, y - 4); break;
+          case 'spark': if ((Math.floor(p.age * 14 + p.seed) % 3) !== 0) ctx.drawImage(sparkG(p.c), x - 3, y - 3); break;
+          case 'star': ctx.drawImage(starG(p.c), x - 3, y - 3); break;
           case 'crumb': P.r(x, y, p.sz || 1, p.sz || 1, p.c); break;
           case 'drop': P.p(x, y - 1, '#e8f8ff'); P.p(x, y, p.c || '#6cc0f4'); if (p.long) P.p(x, y - 2, '#bfe6ff'); break;
-          case 'bubble': ctx.drawImage(G.bub[p.r || 0], x - (p.r || 0) - 2, y - (p.r || 0) - 2); break;
+          case 'bubble': { const bi = Math.max(0, Math.min(2, p.r | 0)); ctx.drawImage(G.bub[bi], x - bi - 2, y - bi - 2); break; }
           case 'confetti': { const f4 = Math.floor(p.age * 11 + p.seed) & 3; if (f4 === 0) P.r(x, y, 2, 1, p.c); else if (f4 === 1) { P.p(x, y, p.c); P.p(x + 1, y + 1, p.c); } else if (f4 === 2) P.r(x, y, 1, 2, p.c); else P.p(x, y, '#ffffff'); break; }
           case 'puff': P.circ(x, y, (p.r0 || 2) + k * ((p.r1 || 6) - (p.r0 || 2)), p.c || '#ffffff'); break;
-          case 'ring': { const r = (p.r0 || 2) + k * ((p.r1 || 10) - (p.r0 || 2)); for (let q = 0; q < 24; q++) { const t = q / 24 * Math.PI * 2; P.p(x + Math.cos(t) * r, y + Math.sin(t) * r * (p.sy || 1), p.c || '#ffffff'); } break; }
+          case 'ring': {
+            const r = (p.r0 || 2) + k * ((p.r1 || 10) - (p.r0 || 2)), col = p.c || '#ffffff', sy = p.sy || 1;
+            if (Math.abs(sy - 1) < 0.01) {
+              const ir = Math.max(1, Math.round(r));
+              let cx = 0, cy = ir, d = 1 - ir;
+              const pts = (px, py) => {
+                P.p(x + px, y + py, col); if (px) P.p(x - px, y + py, col);
+                if (py) { P.p(x + px, y - py, col); if (px) P.p(x - px, y - py, col); }
+                if (px !== py) {
+                  P.p(x + py, y + px, col); if (py) P.p(x - py, y + px, col);
+                  if (px) { P.p(x + py, y - px, col); if (py) P.p(x - py, y - px, col); }
+                }
+              };
+              while (cx <= cy) {
+                pts(cx, cy);
+                if (d < 0) d += 2 * cx + 3;
+                else { d += 2 * (cx - cy) + 5; cy--; }
+                cx++;
+              }
+            } else {
+              const steps = Math.max(16, Math.min(240, Math.ceil(Math.PI * 2 * Math.max(r, r * sy))));
+              let lx = -9999, ly = -9999, fx0 = -9999, fy0 = -9999;
+              for (let q = 0; q < steps; q++) {
+                const t = q / steps * Math.PI * 2, ix = Math.round(x + Math.cos(t) * r), iy = Math.round(y + Math.sin(t) * r * sy);
+                if (q === 0) { fx0 = ix; fy0 = iy; }
+                if ((ix !== lx || iy !== ly) && (q < steps - 1 || ix !== fx0 || iy !== fy0)) { P.p(ix, iy, col); lx = ix; ly = iy; }
+              }
+            }
+            break;
+          }
           case 'leaf': P.r(x, y, 2, 1, p.c || '#4f9a4a'); P.p(x + 1, y + 1, '#2f6a32'); break;
           case 'img': ctx.drawImage(p.img, Math.round(x - p.img.width / 2), Math.round(y - p.img.height / 2)); break;
           case 'fn': p.fn(ctx, P, p, x, y, k); break; // a one-off drawer (gags: the falling pot lid, a paper plane…)
