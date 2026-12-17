@@ -9,7 +9,7 @@ const PX = (() => {
   };
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const bayer = (x, y) => B4[((y & 3) << 2) | (x & 3)] / 16 - 0.47;
-  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; return c; }
+  function canvas(w, h, read) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', read ? { willReadFrequently: true } : undefined); x.imageSmoothingEnabled = false; return c; }
   function hsl(hexc) {
     const n = parseInt(hexc.slice(1), 16); let r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;

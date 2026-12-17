@@ -60,7 +60,7 @@ c.save(${JSON.stringify(out)})
     assert.strictEqual(rotCount, 0, 'Zero .rotate( calls allowed in src/');
 
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v129-"), 'sw.js CACHE must be v129');
+    assert(swTxt.includes("CACHE = 'abibyan-v130-"), 'sw.js CACHE must be v130');
     const vcMatch = swTxt.match(/VOICE_CACHE = '([^']+)'/);
     assert(vcMatch && vcMatch[1] !== 'abibyan-voice-797b758536', 'VOICE_CACHE must update for new G1 clips');
 

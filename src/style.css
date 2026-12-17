@@ -595,8 +595,9 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .out-b.bad{background:#ffe2e0;border-color:#e0a4a0;color:#982820;font-weight:700}
 .out-tip{font-size:5.4u;line-height:1.2}
 /* interactive heist overlay — OLED stealth dark */
-#heist-ui{position:fixed;left:50%;bottom:max(12u,calc(env(safe-area-inset-bottom,0px) + 18px),38px);transform:translateX(-50%);width:min(calc(100% - 16px),172u);padding:3u 3.5u;background:rgba(24,20,34,.95);color:#f4e8d6;border:2px solid #8a7284;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,236,210,.14),inset 0 -3px 0 rgba(10,8,18,.75),0 4px 14px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2u;z-index:65;pointer-events:auto!important;animation:heistIn .18s cubic-bezier(.22,1.18,.36,1)}
+#heist-ui{position:fixed;left:50%;bottom:max(12u,calc(env(safe-area-inset-bottom,0px) + 18px),38px);transform:translateX(-50%);width:min(calc(100% - 16px),172u);padding:3u 3.5u;background:rgba(24,20,34,.95);color:#f4e8d6;border:2px solid #8a7284;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,236,210,.14),inset 0 -3px 0 rgba(10,8,18,.75),0 4px 14px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2u;z-index:65;pointer-events:auto!important}
 .mode-stretch #heist-ui{bottom:max(calc(env(safe-area-inset-bottom,0px) + 12px),38px)}
+#heist-ui.enter{animation:heistIn .18s cubic-bezier(.22,1.18,.36,1)}
 #heist-ui.danger{animation:heistShake .2s ease-in-out infinite;border-color:#c85a5a}
 @keyframes heistIn{from{opacity:0;transform:translate(-50%,6u) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes heistShake{0%,100%{transform:translate(-50%,0)}25%{transform:translate(calc(-50% - 1.2u),0)}75%{transform:translate(calc(-50% + 1.2u),0)}}
@@ -683,6 +684,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #ui.hud-dark:not(.ingame) .cal-pill{background:#2a2134;border-color:#4a3a56;color:#e2d4cc}
 #ui.hud-dark:not(.ingame) .cal-pill.act{background:#1e3825;border-color:#468c4e;color:#c2f4b8}
 #ui.hud-dark:not(.ingame) .cal-d{background:#1f182a;color:#e8dcd0}
+#ui.hud-dark:not(.ingame) .cal-d.empty{background:transparent;border-color:transparent}
 #ui.hud-dark:not(.ingame) .cal-d.has{background:#30261c;border-color:#6c5434}
 #ui.hud-dark:not(.ingame) .cal-d.today{background:#664c1a!important;border-color:#a67e2c!important;color:#fff4cc!important}
 #ui.hud-dark:not(.ingame) .cal-day-info,#ui.hud-dark:not(.ingame) .cal-cd{background:#2a2134;border-color:#4a3a56;color:#e2d4cc}

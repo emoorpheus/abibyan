@@ -179,8 +179,7 @@ const SEASONS = (() => {
     const n = Math.max(14, Math.round(w * h / (big ? 150 : 62))), fx = (k, sp, ph0) => x0 + (((k * 0.618034 + 0.13) % 1 * (w + 10) + ph0 + tt * sp) % (w + 10) + w + 10) % (w + 10) - 5, fy = (k, sp) => y0 + (((k * 0.754878 + 0.31) % 1 * (h + 10) + tt * sp) % (h + 10)) - 5; // golden-ratio scatter
     if (mode === 'halloween') {
       if (ph === 'evening' || ph === 'night') {
-        ctx.globalAlpha = 0.24; P.r(x0, y0, w, h, '#4a2a6a'); ctx.globalAlpha = 1;
-        const mx = x0 + w * 0.72, my = y0 + (big ? 14 : 8); P.circ(mx, my, big ? 6 : 4, '#fff2c8'); P.circ(mx + (big ? 2 : 1.5), my - 1, big ? 5 : 3.4, '#8a6aa8');
+        ctx.globalAlpha = 0.16; P.r(x0, y0, w, h, '#2c1846'); ctx.globalAlpha = 1;
         const bx = x0 + ((tt * 14) % (w + 30)) - 15, by = y0 + (big ? 22 : 12) + Math.sin(tt * 3) * 3, w4 = Math.floor(tt * 10) & 3, wg = [1, 0, -1, 0][w4];
         P.r(bx - 1, by, 3, 2, '#1a1020'); P.p(bx - 2 - Math.abs(wg), by - wg, '#1a1020'); P.p(bx - 3, by - (wg > 0 ? 1 : 0), '#1a1020'); P.p(bx + 2 + Math.abs(wg), by - wg, '#1a1020'); P.p(bx + 3, by - (wg > 0 ? 1 : 0), '#1a1020');
       }
@@ -188,18 +187,25 @@ const SEASONS = (() => {
     } else if (mode === 'autumn') {
       for (let k = 0; k < Math.round(n * 0.7); k++) { const x = fx(k, 8 + (k % 3) * 4, Math.sin(tt * 1.5 + k) * 4), y = fy(k, 11 + (k % 4) * 3), c = LEAF[k % LEAF.length], fl = Math.sin(tt * 4.2 + k * 1.1); P.r(x, y, fl > 0 ? 2 : 1, fl < 0 ? 2 : 1, c); if (k % 2 && fl > 0.3) P.p(x + 2, y + 1, c); }
     } else if (mode === 'newyear' || mode === 'winter') {
-      ctx.globalAlpha = ph === 'night' ? 0.14 : 0.2; P.r(x0, y0, w, h, '#2a3a6a'); ctx.globalAlpha = 1;
+      if (ph === 'night' || ph === 'evening') { ctx.globalAlpha = ph === 'night' ? 0.10 : 0.06; P.r(x0, y0, w, h, '#203058'); ctx.globalAlpha = 1; }
       for (let k = 0; k < n * (mode === 'newyear' ? 1.3 : 1.0); k++) { const x = fx(k, 3 + (k % 3), Math.sin(tt * 1.3 + k * 1.7) * 3), y = fy(k, 9 + (k % 5) * 3); if (k % 4 === 0) { P.p(x, y, '#ffffff'); P.p(x - 1, y, '#ffffff'); P.p(x + 1, y, '#ffffff'); P.p(x, y - 1, '#ffffff'); P.p(x, y + 1, '#ffffff'); } else P.r(x, y, k % 3 ? 1 : 2, k % 3 ? 1 : 2, '#ffffff'); }
-      if (room === 'zal') for (const q of ZPANES().slice(2)) { P.r(q[0], q[1] + q[3] - 3, q[2], 3, '#ffffff'); P.hl(q[0] + 2, q[1] + q[3] - 4, q[2] - 5, '#ffffff'); }
+      const snHi = ph === 'night' ? '#8ea6cc' : '#eef6ff', snLo = ph === 'night' ? '#5e769c' : '#a8c4e0';
+      if (room === 'zal') {
+        for (const q of ZPANES().slice(2)) { P.r(q[0], q[1] + q[3] - 3, q[2], 3, snLo); P.r(q[0], q[1] + q[3] - 3, q[2], 2, snHi); P.hl(q[0] + 2, q[1] + q[3] - 4, q[2] - 5, snHi); }
+      } else {
+        for (const sx of [x0 + 4, x0 + 62, x0 + 122]) { P.r(sx, y0 + h - 3, 54, 3, snLo); P.r(sx, y0 + h - 3, 54, 2, snHi); P.hl(sx + 4, y0 + h - 4, 46, snHi); }
+      }
     } else if (mode === 'spring') {
       if (ph !== 'night') { ctx.globalAlpha = 0.12; P.r(x0, y0, w, h, '#ffe0f0'); ctx.globalAlpha = 1; }
-      const bx = x0 + 1, by = y0 + 5; P.line(bx - 2, by + 6, bx + 11, by, '#6a4a3a'); P.line(bx + 5, by + 3, bx + 8, by + 8, '#6a4a3a');
+      const bx = big ? x0 + 5 : x0 + 1, by = big ? y0 + 8 : y0 + 5;
+      P.line(bx - 2, by + 6, bx + 11, by, ph === 'night' ? '#3a2824' : '#6a4a3a'); P.line(bx + 5, by + 3, bx + 8, by + 8, ph === 'night' ? '#3a2824' : '#6a4a3a');
+      const pA = ph === 'night' ? 0.55 : 1; ctx.globalAlpha = pA;
       for (const [dx, dy] of [[2, 4], [6, 1], [10, -1], [8, 7], [4, 6]]) { P.p(bx + dx, by + dy, '#ff9cc8'); P.p(bx + dx + 1, by + dy, '#ffd0e4'); P.p(bx + dx, by + dy + 1, '#ff9cc8'); }
       for (let k = 0; k < n * 0.8; k++) { const x = fx(k, 12 + (k % 3) * 6, Math.sin(tt * 2.2 + k) * 5), y = fy(k, 7 + (k % 4) * 3), c = PET[k % PET.length], phP = Math.sin(tt * 5 + k * 1.4); P.r(x, y, phP > 0 ? 2 : 1, 1, c); if (phP > 0.35) P.p(x, y + 1, c); }
+      ctx.globalAlpha = 1;
     } else if (mode === 'summer') {
       if (ph !== 'night') {
         if (big) {
-          // Canonical sun is already drawn by ROOMS.drawSky — add subtle summer haze, sun-motes & gliding swallows/dragonflies
           ctx.globalAlpha = 0.08; P.r(x0, y0, w, h, '#ffe680');
           ctx.globalAlpha = 0.22;
           for (let k = 0; k < 3; k++) {
@@ -222,11 +228,12 @@ const SEASONS = (() => {
           }
           ctx.globalAlpha = 1;
         } else {
-          ctx.globalAlpha = 0.14; P.r(x0, y0, w, h, '#ffe680'); ctx.globalAlpha = 1;
-          const sx = x0 + w * 0.72, sy = y0 + 9, R = 5;
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.24 + Math.sin(tt * 3) * 0.06; P.circ(sx, sy, R + 3, '#ffd040'); ctx.restore();
-          P.circ(sx, sy, R, '#ffd23a'); P.circ(sx - 1, sy - 1, R - 2, '#fff08a');
-          ctx.globalAlpha = 0.28; for (let k = 0; k < 2; k++) { const y = y0 + h * (0.6 + k * 0.16); for (let x = x0; x < x0 + w; x += 3) P.p(x, y, '#fff6d0'); } ctx.globalAlpha = 1;
+          ctx.globalAlpha = 0.10; P.r(x0, y0, w, h, '#ffe680');
+          ctx.globalAlpha = 0.28;
+          for (let k = 0; k < 2; k++) { const y = y0 + h * (0.62 + k * 0.16) + Math.round(Math.sin(tt * 1.8 + k) * 1); for (let x = x0 + (k & 1); x < x0 + w; x += 3) P.p(x, y, '#fff6d0'); }
+          ctx.globalAlpha = 0.45;
+          for (let k = 0; k < 3; k++) { const mx = fx(k, 3 + k, Math.sin(tt * 1.4 + k) * 2), my = y0 + 14 + ((k * 13) % Math.max(10, h - 18)); if (Math.sin(tt * 3 + k * 1.7) > -0.2) P.p(mx, my, '#fffbe0'); }
+          ctx.globalAlpha = 1;
         }
       }
     } else if (mode === 'bday') {
@@ -238,26 +245,55 @@ const SEASONS = (() => {
   // ---------- the thing on the zal windowsill (bottom centre: x 100, y 128) ----------
   const SILL = [100, 128];
   const RECT = { halloween: [89, 114, 22, 14], newyear: [90, 96, 20, 32], spring: [91, 102, 18, 26], summer: [91, 104, 18, 24], bday: [84, 76, 32, 52] };
-  const PUMP = ['....gg....', '....g.....', '.ooOooOoo.', 'oOoooooOoo', 'oOyyoOyyOo', 'oOyyoOyyOo', 'oOooooooOo', 'oOyoyyoyOo', 'oOoyyyyoOo', '.ooOooOoo.', '..oooooo..'];
+  const PUMP18 = [
+    '.......ggg........',
+    '.......gg.........',
+    '...ooOOoooOOoo....',
+    '..oOOooOOoooOOo...',
+    '.oOoooOoooOoooOo..',
+    '.oOoYYoOooYoYYoO..',
+    '.oOoooOoooOoooOo..',
+    '.oOooooYooYoooOo..',
+    '.oOoYoYYYYYoYoOo..',
+    '..oOOoooooooOOo...',
+    '...ooOOoooOOoo....',
+    '.....ooooooo......',
+  ];
+  const fanBlades = {};
+  function getFanBlade(f4) {
+    if (fanBlades[f4]) return fanBlades[f4];
+    const c = PX.canvas(13, 13), P = Painter(c.getContext('2d')), a0 = (f4 / 4) * (Math.PI * 2 / 3);
+    for (let k = 0; k < 3; k++) {
+      const a = a0 + k * Math.PI * 2 / 3;
+      for (let r = 1.5; r <= 5.2; r += 0.5) {
+        const bx = Math.round(6 + Math.cos(a) * r), by = Math.round(6 + Math.sin(a) * r);
+        P.p(bx, by, '#59a8e8');
+        if (r > 2.2) P.p(Math.round(6 + Math.cos(a + 0.34) * r), Math.round(6 + Math.sin(a + 0.34) * r), '#8ac8ff');
+      }
+    }
+    return (fanBlades[f4] = c);
+  }
   function decor(ctx, P, id, x, y, tt) { // x, y: bottom centre
     tt = tt === undefined ? t : tt;
     if (id === 'halloween') {
       const j = V.jump > 0 ? Math.round(Math.sin((0.6 - V.jump) / 0.6 * Math.PI) * 4) : 0, fl = 0.75 + Math.sin(tt * 9) * 0.15 + Math.sin(tt * 23) * 0.1;
       const glow = fl > 0.8 ? '#ffe070' : '#ffc040';
       P.shadow(x, y - 1, 10, 2, 0.25);
-      P.map(x - 10, y - 11 - j, PUMP.map((r) => r.replace(/./g, (c) => c + c)), { g: '#4a7a2a', o: '#e8781e', O: '#c05a14', y: glow }, 1);
-      P.r(x - 7, y - 9 - j, 3, 1, '#f8a040'); P.r(x - 9, y - 7 - j, 1, 3, '#f8a040'); // shine
-      if (fl > 0.8) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.1; P.circ(x, y - 6 - j, 11, '#ff9a30'); ctx.restore(); } // the candle inside
+      P.map(x - 9, y - 12 - j, PUMP18, { g: '#4a7a2a', o: '#e8781e', O: '#b85012', Y: glow }, 1);
+      P.r(x - 6, y - 9 - j, 2, 1, '#f8a040'); P.p(x - 7, y - 7 - j, '#f8a040');
+      if (fl > 0.78) ROOMS.pool(ctx, x, y - 6 - j, 14, 12, '#ff9a30', 0.14);
       if (V.ghost >= 0) { const k = V.ghost / 1.8, gy = y - 16 - k * 34 + Math.sin(tt * 5) * 1.2, gx = x + Math.sin(k * 9) * 4, wv = Math.sin(tt * 9); ctx.globalAlpha = Math.max(0, 1 - k * 0.9); P.map(Math.round(gx - 5), Math.round(gy - 10), ['..wwwwww..', '.wwwwwwww.', 'wwkwwwkwww', 'wwkwwwkwww', 'wwwwwwwwww', 'wwwwkkwwww', 'wwwwkkwwww', 'wwwwwwwwww', wv > 0.3 ? 'ww.ww.ww.w' : wv < -0.3 ? 'w.ww.ww.ww' : '.ww.ww.ww.', wv > 0 ? 'w...w...w.' : '..w...w...'], { w: '#f4f4ff', k: '#2a2040' }, 1); ctx.globalAlpha = 1; }
     } else if (id === 'newyear') {
+      P.shadow(x, y - 1, 6, 1.5, 0.22);
       P.r(x - 4, y - 6, 9, 6, '#c8343a'); P.r(x - 4, y - 6, 9, 1, '#e8545a'); P.r(x - 4, y - 1, 9, 1, '#8a1e24'); P.r(x - 1, y - 8, 3, 2, '#6a3a20'); // pot + trunk
       for (const [b, top, bot] of [[8, -16, -8], [6, -21, -14], [4, -26, -19]]) for (let yy = top; yy <= bot; yy++) { const k = (yy - top) / (bot - top), hw = Math.round(1 + (b - 1) * k); P.r(x - hw, y + yy, hw * 2 + 1, 1, yy === bot ? '#1f6a30' : '#2e8a3e'); P.p(x - hw, y + yy, '#3fa44e'); P.p(x + hw, y + yy, '#1f6a30'); }
       const starTw = 0.75 + 0.25 * Math.sin(tt * 3.6);
       P.r(x - 1, y - 29, 3, 3, starTw > 0.7 ? '#ffe866' : '#ffd23a'); P.p(x, y - 30, '#fff4a0'); P.p(x - 2, y - 28, '#ffd23a'); P.p(x + 2, y - 28, '#ffd23a'); // star
       const L = [[-5, -9], [3, -11], [-2, -13], [5, -9], [-3, -16], [2, -17], [-1, -20], [1, -23], [-6, -10], [4, -14]], C = ['#ff4a5a', '#ffd23a', '#59c1ff', '#ff8cf0'];
       L.forEach(([dx, dy], i) => { const on = V.lights > 0 ? Math.sin(tt * 16 + i * 1.3) > -0.2 : Math.sin(tt * 3.2 + i * 1.1) > -0.4; if (on) P.p(x + dx, y + dy, C[i % 4]); });
-      if (V.lights > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18; P.circ(x, y - 14, 13, '#fff0a0'); ctx.restore(); }
+      if (V.lights > 0) ROOMS.pool(ctx, x, y - 14, 15, 15, '#fff0a0', 0.22);
     } else if (id === 'spring') {
+      P.shadow(x, y - 1, 6.5, 1.5, 0.22);
       const sw = V.bird >= 0 ? Math.sin(tt * 10) * 1.2 : Math.sin(tt * 1.6) * 0.6;
       P.r(x - 5, y - 7, 11, 7, '#c8643a'); P.r(x - 6, y - 8, 13, 2, '#e07a4a'); P.r(x - 4, y - 1, 9, 1, '#8a3a1e');
       const F = [[-4, -20, '#e84a5a', '#ff7a8a'], [0, -24, '#ff8cc0', '#ffc0dc'], [4, -19, '#ffd23a', '#fff07a']];
@@ -266,18 +302,36 @@ const SEASONS = (() => {
       if (V.bird >= 0) { const k = V.bird, land = k > 0.7 && k < 2.6, uIn = Math.min(1, k / 0.7), uOut = Math.max(0, (k - 2.6) / 0.6), eIn = 1 - Math.pow(1 - uIn, 2), eOut = uOut * uOut, bx = land ? x + 10 : k <= 0.7 ? x + 52 - 42 * eIn : x + 10 - 44 * eOut, by = land ? y - 3 : k <= 0.7 ? y - 3 - 28 * (1 - eIn) - Math.sin(uIn * Math.PI) * 8 : y - 3 - 34 * eOut - Math.sin(uOut * Math.PI) * 6, hop = land ? Math.round(Math.max(0, Math.sin(k * 9)) * 1.4) : 0, wg = !land ? [1, 0, -1, 0][Math.floor(k * 14) & 3] : 0, tailDip = land && Math.sin(k * 6) > 0.5 ? 1 : 0;
         P.ell(bx, by - hop - 2, 3, 2.2, '#5a8ad8'); P.r(bx - 1, by - hop - 1, 3, 1, '#ffd0a0'); P.p(bx - 3, by - hop - 3, '#3a6ab8'); P.p(bx - 3, by - hop - 4, '#1a1020'); P.p(bx - 4, by - hop - 3, '#f0a030'); P.p(bx + 3, by - hop - 2 + tailDip, '#3a6ab8'); P.p(bx + 1, by - hop - 4 - Math.max(0, wg), '#3a6ab8'); }
     } else if (id === 'summer') {
-      const sp = 9 + (V.fast > 0 ? 25 * (V.fast / 2.2) : 0), a0 = tt * sp, cx = x, cy = y - 15;
+      P.shadow(x, y - 1, 6, 1.5, 0.22);
+      const sp = 9 + (V.fast > 0 ? 25 * (V.fast / 2.2) : 0), f4 = Math.floor(tt * sp * 1.4) & 3, cx = x, cy = y - 15;
       P.r(x - 5, y - 2, 11, 2, '#8a8e98'); P.r(x - 5, y - 2, 11, 1, '#b8bcc6'); P.r(x - 1, y - 8, 2, 6, '#9aa0aa'); P.p(x + 2, y - 2, V.fast > 0 ? '#ff4a5a' : '#4ad06a');
       P.circ(cx, cy, 7, '#7a808c'); P.circ(cx, cy, 6, '#dfe6f0');
-      for (let k = 0; k < 3; k++) { const a = a0 + k * Math.PI * 2 / 3; for (let r = 1; r <= 5; r++) { const ww = r > 2 ? 1 : 0; P.p(cx + Math.cos(a) * r, cy + Math.sin(a) * r, '#59a8e8'); if (ww) P.p(cx + Math.cos(a + 0.35) * r, cy + Math.sin(a + 0.35) * r, '#8ac8ff'); } }
-      for (let k = -6; k <= 6; k += 3) { P.p(cx + k, cy - 6 + Math.abs(k) * 0.3, '#b8bec8'); P.p(cx + k, cy + 6 - Math.abs(k) * 0.3, '#b8bec8'); }
+      ctx.drawImage(getFanBlade(f4), cx - 6, cy - 6);
       P.circ(cx, cy, 1.5, '#4a505c'); P.p(cx, cy, '#c8ccd6');
       if (V.fast > 0) { ctx.globalAlpha = 0.6; for (let k = 0; k < 4; k++) { const ly = cy - 5 + k * 3, lx = cx - 10 - ((tt * 50 + k * 7) % 18); P.hl(lx - 4, ly, 4, '#e8f6ff'); } ctx.globalAlpha = 1; }
     } else if (id === 'bday') {
+      P.shadow(x + 4, y - 1, 10, 1.5, 0.22);
       P.r(x + 6, y - 7, 9, 7, '#ff6ab0'); P.r(x + 6, y - 7, 9, 1, '#ff9ad0'); P.r(x + 9, y - 7, 2, 7, '#ffd23a'); P.r(x + 6, y - 4, 9, 1, '#ffd23a'); P.p(x + 8, y - 9, '#ffd23a'); P.p(x + 11, y - 9, '#ffd23a'); P.p(x + 9, y - 8, '#ffd23a'); P.p(x + 10, y - 8, '#ffd23a'); // a present
       const B = [[-8, -36, '#ff4a5a', '#ff9aa4'], [0, -44, '#ffd23a', '#fff0a0'], [7, -34, '#4a9aff', '#a8d0ff']];
       B.forEach(([dx, dy, c, hl], i) => { if (V.popped === i) return; const recoil = V.popped >= 0 && V.popT > 3.5 ? Math.sin((4 - V.popT) * 28) * (i < V.popped ? -3 : 3) * ((V.popT - 3.5) / 0.5) : 0, bx = x + dx + recoil + Math.sin(tt * 1.4 + i * 2) * 1.5, by = y + dy + Math.sin(tt * 1.9 + i) * 1.2; P.line(x - 2, y - 1, bx, by + 7, '#e8e4dc'); P.ell(bx, by, 5, 6, c); P.p(bx - 2, by - 3, hl); P.p(bx - 2, by - 2, hl); P.p(bx - 1, by - 3, hl); P.r(bx - 1, by + 6, 2, 1, c); });
       P.r(x - 4, y - 2, 4, 2, '#d8d4cc'); // the weight the strings are tied to
+    }
+  }
+  function night(ctx, P, room, tt) {
+    const id = cur(); if (!id || room !== 'zal') return;
+    tt = tt === undefined ? t : tt;
+    const [x, y] = SILL;
+    if (id === 'halloween') {
+      const j = V.jump > 0 ? Math.round(Math.sin((0.6 - V.jump) / 0.6 * Math.PI) * 4) : 0, fl = 0.75 + Math.sin(tt * 9) * 0.15 + Math.sin(tt * 23) * 0.1;
+      const glow = fl > 0.8 ? '#ffe880' : '#ffca4a';
+      P.map(x - 9, y - 12 - j, PUMP18, { Y: glow }, 1);
+      ROOMS.pool(ctx, x, y - 6 - j, 22, 18, '#ff9a30', 0.28 + (fl - 0.75) * 0.25);
+    } else if (id === 'newyear') {
+      const starTw = 0.75 + 0.25 * Math.sin(tt * 3.6);
+      P.r(x - 1, y - 29, 3, 3, starTw > 0.7 ? '#ffe866' : '#ffd23a'); P.p(x, y - 30, '#fff4a0'); P.p(x - 2, y - 28, '#ffd23a'); P.p(x + 2, y - 28, '#ffd23a');
+      const L = [[-5, -9], [3, -11], [-2, -13], [5, -9], [-3, -16], [2, -17], [-1, -20], [1, -23], [-6, -10], [4, -14]], C = ['#ff4a5a', '#ffd23a', '#59c1ff', '#ff8cf0'];
+      L.forEach(([dx, dy], i) => { const on = V.lights > 0 ? Math.sin(tt * 16 + i * 1.3) > -0.2 : Math.sin(tt * 3.2 + i * 1.1) > -0.4; if (on) P.p(x + dx, y + dy, C[i % 4]); });
+      ROOMS.pool(ctx, x, y - 16, 22, 24, '#ffd884', V.lights > 0 ? 0.34 : 0.18);
     }
   }
   function draw(ctx, P, room) { // zal only (from ZAL.dyn, between the window and what stands in front of it)
@@ -316,7 +370,7 @@ const SEASONS = (() => {
     const mSeason = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? CAL_NAME[ROOMS.calSeason(new Date(y, m, 15))] : '';
 
     // Daily status
-    const todayKey = typeof GAME !== 'undefined' && GAME.dayStr ? GAME.dayStr() : '';
+    const todayKey = typeof GAME !== 'undefined' && GAME.dayStr ? GAME.dayStr(now) : '';
     const dailyGot = !!(s && s.daily && s.daily.last === todayKey && todayKey);
     const streak = (s && s.daily && s.daily.streak) || 0;
     const care = Math.floor((s && s.grow && s.grow.today) || 0);
@@ -388,5 +442,6 @@ const SEASONS = (() => {
       b.onclick = () => { AUDIO.play('click'); state.dir = 0; state.sel = +b.dataset.day; onChange(); };
     });
   }
-  return { LIST, at, left, check, set, cur, update, sky, draw, spots, hit, gag, sheet, thumb, schedule, dayEvents, calendarHtml, calendarBind, active: () => !!cur(), info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
+  const busy = () => !!(V.jump > 0 || V.ghost >= 0 || V.lights > 0 || V.bird >= 0 || V.fast > 0 || V.popped >= 0);
+  return { LIST, at, left, check, set, cur, update, sky, draw, night, spots, hit, gag, sheet, thumb, schedule, dayEvents, calendarHtml, calendarBind, active: () => !!cur(), busy, info: () => ({ id: cur(), gag: last, saved: S().season ? S().season.id : null }), _V: V };
 })();

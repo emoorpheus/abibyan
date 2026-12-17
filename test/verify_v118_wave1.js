@@ -68,7 +68,7 @@ function rgbLum(str) {
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
       const cssTxt = fs.readFileSync(path.join(ROOT, 'src', 'style.css'), 'utf8');
       assert.strictEqual(rotCount, 0, 'Expected 0 .rotate( calls in src/');
-      assert(swTxt.includes("CACHE = 'abibyan-v129-"), 'sw.js CACHE must be v129');
+      assert(swTxt.includes("CACHE = 'abibyan-v130-"), 'sw.js CACHE must be v130');
       assert(cssTxt.includes('.pbar i{display:block;width:100%;height:100%;background:var(--grn);transform-origin:left center;transition:transform'), '.pbar i must transition transform');
       assert(cssTxt.includes('.mbox .fbar i{display:block;width:100%;height:100%;background:#f06c98;box-shadow:inset 0 -1px 0 #cc4672;transform-origin:left center;transition:transform'), '.fbar i must transition transform');
       return { rotCount, swV118: true };
@@ -281,10 +281,10 @@ function rgbLum(str) {
         APP.advance(120);
         const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
         const ty = HOME.topY();
-        // Microwave standby clock at MW[0]+20=88, MW[1]+5=153
-        const pMw = ctx.getImageData(88, ty + 153, 3, 1).data;
-        // Kettle standby ruby dot at KET[0]+16=130, KET[1]+22=160
-        const pKt = ctx.getImageData(130, ty + 160, 1, 1).data;
+        // Microwave standby clock at MW[0]+20=88, MW[1]+3=151 (inside black display bezel)
+        const pMw = ctx.getImageData(88, ty + 151, 3, 1).data;
+        // Kettle standby ruby dot at KET[0]+10=124, KET[1]+24=162 (on power base)
+        const pKt = ctx.getImageData(124, ty + 162, 1, 1).data;
         return {
           mwG: Math.max(pMw[1], pMw[5], pMw[9]),
           ktR: pKt[0],

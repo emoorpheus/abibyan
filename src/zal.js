@@ -15,7 +15,7 @@ const ZAL = (() => {
     hiper: { at: [136, 113], w: 36, sh: 19, wall: 1, label: [['HIPER', '#eceef2']] },
     tcl: { at: [135, 112], w: 38, sh: 20, wall: 1, label: [['TCL', '#ec3c46']] },
     digma: { at: [132, 110], w: 44, sh: 23, wall: 1, label: [['DIGMA', '#eceef2']] },
-    dexp: { at: [129, 108], w: 48, sh: 26, wall: 1, label: [['DEXP', '#eceef2']] },
+    dexp: { at: [129, 107], w: 48, sh: 26, wall: 1, label: [['DEXP', '#eceef2']] },
     lg: { at: [126, 104], w: 54, sh: 29, wall: 1, label: [['LG', '#e0283c']] },
   };
   const CHIN = 7; // bottom bezel height (5-px letters + 1 px above/below)
@@ -369,7 +369,7 @@ const ZAL = (() => {
   function guitarSpr(deg, sc = 1) { // the wooden acoustic guitar (128×128, its body centre at 64,64), turned deg clockwise from upright (head up at 0), sc× its size in the bag (×1.25 built in)
     const k = Math.round(deg / 5) * 5, q = Math.round(sc * 20) / 20 * GK, key = k + '_' + q;
     const hit = gtrC.get(key); if (hit) { gtrC.delete(key); gtrC.set(key, hit); return hit; }
-    const N = 128, O = 64, a = k * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cv = PX.canvas(N, N);
+    const N = 128, O = 64, a = k * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cv = PX.canvas(N, N, true);
     const ctx2 = cv.getContext('2d'), img = ctx2.createImageData(N, N), u32 = new Uint32Array(img.data.buffer);
     const loc = (x, y) => { const dx = x + 0.5 - O, dy = y + 0.5 - O; return [(dx * ca + dy * sa) / q, 38 + (-dx * sa + dy * ca) / q]; };
     const m = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [u, v] = loc(x, y); m[y * N + x] = gIn(u, v) ? 1 : gPeg(u, v) ? 2 : 0; }
@@ -427,7 +427,10 @@ const ZAL = (() => {
   }
   // ---------- painted (flat) parts ----------
   function ceiling(P) {
-    P.r(0, 0, RW, CEIL, '#e9e3dc'); R.dither(P, 0, 1, RW, 9, '#ddd6cf', '#e9e3dc', 0.5);
+    const tall = typeof HOME !== 'undefined' && HOME.topY && HOME.topY() > 0;
+    P.r(0, 0, RW, CEIL, '#e9e3dc');
+    if (tall) { P.ctx.globalAlpha = 0.06; P.r(0, CEIL - 3, RW, 3, '#3a2030'); P.ctx.globalAlpha = 1; }
+    else R.dither(P, 0, 1, RW, 9, '#ddd6cf', '#e9e3dc', 0.5);
     const M = [['#f2ede6', 1], ['#ffffff', 2], ['#ddd4c8', 1], ['#f8f4ee', 2], ['#cfc4b6', 1], ['#efe8de', 2], ['#c5b29a', 1]];
     let y = CEIL; for (const [c, h] of M) { P.r(0, y, RW, h, c); y += h; }
     P.ctx.globalAlpha = 0.12; P.r(0, y, RW, 6, '#3a2030'); P.ctx.globalAlpha = 1;
@@ -450,17 +453,16 @@ const ZAL = (() => {
     const [gx, gy, gw, gh] = GLASS;
     R.drawSky(ctx, P, gx, gy, gw, gh, ph, false); R.glassShine(P, gx, gy, gw, gh);
     const F = '#f6f4f0', FD = '#d6d2ca';
-    P.ctx.globalAlpha = 0.16; P.r(gx - 1, gy + gh + 4, gw + 8, 3, '#3a2030'); P.ctx.globalAlpha = 1;
     P.r(gx - 4, gy - 4, gw + 8, 4, F); P.r(gx - 4, gy + gh, gw + 8, 4, F); P.r(gx - 4, gy, 4, gh, F); P.r(gx + gw, gy, 4, gh, F);
     P.r(gx + gw / 2 - 1, gy, 2, gh, F); P.r(gx, gy + 18, gw, 2, F);
     P.r(gx - 4, gy + gh + 3, gw + 8, 1, FD); P.r(gx + gw + 3, gy - 4, 1, gh + 8, FD); P.r(gx + gw / 2, gy, 1, gh, FD); P.r(gx, gy + 19, gw, 1, FD);
     P.r(gx + gw / 2 - 3, gy + 34, 1, 5, '#c8c4bc'); P.r(gx + gw / 2 + 2, gy + 34, 1, 5, '#c8c4bc');                                  // handles
     P.r(gx - 6, gy + gh + 4, gw + 12, 3, '#f2efe9'); P.r(gx - 6, gy + gh + 4, gw + 12, 1, '#ffffff'); P.r(gx - 6, gy + gh + 6, gw + 12, 1, '#cfc8bc'); // sill
+    P.ctx.globalAlpha = 0.16; P.r(gx - 5, gy + gh + 7, gw + 10, 3, '#3a2030'); P.ctx.globalAlpha = 1;
     // white tulle with a little embroidered pattern, gathered to the sides
     ctx.globalAlpha = 0.5;
     for (const [x0, w] of [[gx - 4, 9], [gx + gw - 5, 9]]) for (let y = gy - 6; y < gy + gh + 4; y++) for (let i = 0; i < w; i++) { const fold = (i + (y >> 3)) % 3 === 0; P.p(x0 + i, y, fold ? '#e8e6f0' : '#ffffff'); }
     ctx.globalAlpha = 0.8; for (let y = gy; y < gy + gh; y += 7) for (const x of [gx - 1, gx + 2, gx + gw - 2, gx + gw + 1]) P.p(x, y + (x & 1) * 3, '#c9c4d6'); ctx.globalAlpha = 1;
-    drapes(P, closedK());
   }
   // floor-length dark purple drapes on a rod: c = 0 tied back (the photo), 1 = drawn shut — both halves meet in the middle and hang
   // straight down to the floor. Every row's edges move only outwards / to the middle, so a closing drape always covers the tied one.
@@ -470,11 +472,11 @@ const ZAL = (() => {
     const drape = (side, xo, xi, tieO, tieI, botO, botI) => {
       const outC = side < 0 ? gx - OUT : gx + gw + OUT, inC = mid;
       for (let y = top; y < bot; y++) { const u = y < tie ? (y - top) / (tie - top) : (y - tie) / (bot - tie), a = y < tie ? [xo, xi] : [tieO, tieI], b = y < tie ? [tieO, tieI] : [botO, botI];
-        const e = y < tie ? u * u : Math.sqrt(u), o0 = a[0] + (b[0] - a[0]) * e, i0 = a[1] + (b[1] - a[1]) * e;
+        const e = y < tie ? (1 - (1 - u) * (1 - u)) : Math.sqrt(u), o0 = a[0] + (b[0] - a[0]) * e, i0 = a[1] + (b[1] - a[1]) * e;
         const x0 = Math.round(o0 + (outC - o0) * c), x1 = Math.round(i0 + (inC - i0) * c), L = Math.min(x0, x1), W = Math.abs(x1 - x0);
         const yLit = y < gy + 36 ? 0.14 : y > FLOOR - 28 ? -0.18 : 0;
         const freq = c > 0.3 ? 3.5 : 2.3, phShift = (1 - c) * Math.sin(y / 13) * 0.45 + c * Math.sin(y / 24) * 0.35;
-        P.ctx.globalAlpha = 0.20; P.r(side < 0 ? L - 2 : L + W + 1, y, 2, 1, '#1a0f20'); P.ctx.globalAlpha = 1;
+        P.ctx.globalAlpha = 0.20; P.r(L + W + 1, y, 2, 1, '#1a0f20'); P.ctx.globalAlpha = 1;
         for (let i = 0; i <= W; i++) {
           const uW = W > 0 ? i / W : 0;
           const wave = Math.cos((uW * freq + phShift) * Math.PI * 2) * 0.5 + 0.5;
@@ -525,6 +527,8 @@ const ZAL = (() => {
     R.drawFloor(ctx, P, 'cork', FLOOR, curH);
     const shut = closedK() >= 1;
     windowArt(ctx, P, ph);
+    if (!shut) R.sunbeam(ctx, P, 'zal', ph);
+    drapes(P, closedK());
     if (!shut) R.wallAt(ctx, spr('radiator'), GLASS[0] - 1, 158, 2);
     if (it.poster) R.wallAt(ctx, fur('poster', R.FUR.poster), 141, 48, 1);
     if (it.dreamcatcher) R.wallAt(ctx, spr('dreamcatcher'), DREAM[0], DREAM[1], 1);
@@ -533,16 +537,16 @@ const ZAL = (() => {
     ctx.globalAlpha = 0.28; P.r(FIRE[0] + 2, FLOOR, 50, 2, '#1a0f18'); ctx.globalAlpha = 1;
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
     const tv = TV[lvl]; if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
+    consoles(ctx, P, it, lvl);
     commodeDraw(ctx, it, lvl);
-    soundbar(ctx, it, lvl); consoles(ctx, P, it, lvl);
-    if (it.nightlight && !shut) R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] + 2, GLASS[1] + GLASS[3] - 12);
+    soundbar(ctx, it, lvl);
+    if (it.nightlight && !shut) { P.shadow(GLASS[0] + 2, GLASS[1] + GLASS[3] - 2, 5, 1.2, 0.22); R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] - 4, GLASS[1] + GLASS[3] - 12); }
     // bed: headboard on the wall, then the bed itself
     R.wallAt(ctx, spr('head'), HEAD[0], HEAD[1], 2);
     P.shadow(44, FLOOR + 8, 50, 4, 0.30);
     for (const lx of [3, 77, 83, 91]) P.shadow(lx, FLOOR + 10, 4.5, 1.5, 0.28);
     R.wallAt(ctx, spr('bed'), BED[0], BED[1], 3);
     P.shadow(RUG[0] + RUG[2] / 2, RUG[1] + RUG[3] - 3, RUG[2] / 2 - 2, 4, 0.14); ctx.drawImage(rugSpr(), RUG[0], RUG[1]); // Round 8 #2: the crochet mandala, always there
-    if (!shut) R.sunbeam(ctx, P, 'zal', ph);
   }
   function curtainsMoving(ctx, P, H, c) { // halfway: the drapes over the (open) background, then what stands in front of them again
     const it = H.items, lvl = tvLvl(it), tv = TV[lvl];
@@ -592,14 +596,10 @@ const ZAL = (() => {
     }
     if (on) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.065);
   }
-  function glow(ctx, P, t, a) { // v107 Req #6: multi-layered organic flickering hearth glow (3 incommensurate waves)
+  function glow(ctx, P, t, a) { // balanced multi-wave flickering hearth glow (keeps flame hue distinct, zero footboard blowout)
     const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
-    const flick = 0.86 + Math.sin(t * 7.4) * 0.08 + Math.sin(t * 13.1 + 1.4) * 0.05 + Math.sin(t * 21.3) * 0.025;
-    R.pool(ctx, cx, cy, 64, 44, '#ff6824', a * flick * 1.15);
-    R.pool(ctx, cx, cy, 38, 28, '#ff9c38', a * flick * 1.35);
-    R.pool(ctx, cx, cy + 1, 18, 14, '#fff0b0', a * flick * 1.25);
-    R.diffuse(ctx, cx, cy + 4, 48, 38, '#ff8e3a', a * flick * 0.48, { core: 0.45, coreCol: '#ffd080', bounce: [cx, FBOX[1] + FBOX[3] + 10, 44, 14, a * flick * 0.34, '#ff9c48'] });
-    R.pool(ctx, cx, FLOOR + 16, 62, 18, '#ff8e3c', a * flick * 1.2);
+    const flick = 0.88 + Math.sin(t * 7.4) * 0.07 + Math.sin(t * 13.1 + 1.4) * 0.04 + Math.sin(t * 21.3) * 0.02;
+    R.diffuse(ctx, cx, cy, 48, 34, '#ff7e2c', a * flick * 0.95, { core: 0.38, coreCol: '#ffd884', bounce: [cx, FLOOR + 14, 46, 14, a * flick * 0.55, '#ff9038'] });
   }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
@@ -663,6 +663,33 @@ const ZAL = (() => {
       P.r(KNOB.R[0] + 1 + rx, KNOB.R[1] + 4, 3, 3, '#7e848e'); P.r(KNOB.R[0] + 2 + rx, KNOB.R[1] + 4, 1, 2, '#33363d'); // the bare spindle
     }
   }
+  function drawCandFlames(ctx, P, lvl, t, bright) {
+    const [cx, cy] = commodePos(lvl).cand;
+    for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
+      const f4 = Math.floor(t * 9 + i * 1.7) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = (f4 === 0 || f4 === 2);
+      P.p(cx + ox, cy + oy, bright ? '#ff9a2a' : '#ff8e2a');
+      P.p(cx + ox + (f4 === 1 ? 1 : 0), cy + oy - 1, tall ? '#fff6c8' : '#ffd27a');
+      if (tall) P.p(cx + ox + lean, cy + oy - 2, f4 === 0 ? '#fff6c8' : '#ffb43a');
+    }
+    R.pool(ctx, cx + 6, cy + 1, bright ? 30 : 15, bright ? 24 : 12, '#ffcf6a', (bright ? 0.28 : 0.18) + Math.sin(t * 8) * 0.025);
+  }
+  function drawClockLed(ctx, P, lvl, g, t) {
+    const cp = commodePos(lvl), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
+    P.r(lx, ly, 5, 3, '#0a0c10');
+    if (g.commodeClock > 0) {
+      for (let k = 0; k < 3; k++) { const h = Math.max(1, Math.min(3, Math.round(2 + Math.sin(t * 9 + k * 1.6)))); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
+    } else {
+      for (let k = 0; k < 3; k++) { const a = k === 1 ? (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.1))) : 0.85; ctx.globalAlpha = a; P.p(lx + k * 2, ly + 1, c); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function drawSbLed(ctx, P, it, lvl, st) {
+    const q = it.soundbar && sbAt(lvl);
+    if (!q) return;
+    const on = !!(st && st.sbOn);
+    P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52');
+    if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; }
+  }
   function dyn(ctx, P, H, t, st) {
     const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
     drawZalSpots(ctx, P, spOn, false);
@@ -673,7 +700,6 @@ const ZAL = (() => {
       R.diffuse(ctx, CH[0] + 22, CH[1] + 54, 72, 68, '#fff1b0', 0.13, { bounce: [90, GROUND + 10, 68, 18, 0.09, '#ffeec2'] });
     }
     const g = st.g || {}, ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
-    if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS); // Round 10 #8: the event's weather behind the glass
     const kn = g.knob || { st: 'on' }, radDx = Math.round((g.rad && g.rad.vib) || 0);
     if (radDx && !(g.curtain >= 0.5)) P.r(82 + radDx, 166, 36, 1, '#d8d4cc');
     if (!(g.curtain >= 0.5)) knobs(P, kn, t, radDx);
@@ -685,6 +711,7 @@ const ZAL = (() => {
       for (let y = GLASS[1]; y < GLASS[1] + GLASS[3]; y += 4) { const sw = Math.round(Math.sin(y / 14 + t * 1.4) * 0.9); P.r(GLASS[0] + sw, y, 2, 2, '#ffffff'); P.r(GLASS[0] + GLASS[2] - 2 - sw, y, 2, 2, '#ffffff'); }
       ctx.globalAlpha = 1;
     }
+    if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS); // after casement so open window never erases weather
     if (ssn) SEASONS.draw(ctx, P, 'zal'); // … and its thing on the windowsill
     if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
     if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); P.shadow(GTR[0] + 7, GTR[1] + GH, 4, 1.4, 0.28); P.shadow(GTR[0] + 19, GTR[1] + GH, 4, 1.4, 0.28); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
@@ -697,30 +724,14 @@ const ZAL = (() => {
       if (st.tvGame && st.tvOn !== false) conMenu(P, tv.scr, st.con, t);
     }
     conLights(ctx, P, it, st);
-    { const q = it.soundbar && sbAt(lvl); if (q) { const on = !!st.sbOn; P.p(q[0] + SB_W - 4, q[1] + 3, on ? '#ffffff' : '#4a4a52'); if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; } } }
+    drawSbLed(ctx, P, it, lvl, st);
     if (it.poster && g.poster > 0) posterPeel(P, g.poster);
     fire(ctx, P, t, false); const ph = R.phase(); glow(ctx, P, t, ph === 'evening' || ph === 'night' ? 0.04 : 0.018);
-    if (it.commode_cand && g.commodeCand) {
-      const [cx, cy] = commodePos(lvl).cand;
-      for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
-        const f4 = Math.floor(t * 9 + i * 1.7) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = (f4 === 0 || f4 === 2);
-        P.p(cx + ox, cy + oy, '#ff8e2a');
-        P.p(cx + ox + (f4 === 1 ? 1 : 0), cy + oy - 1, tall ? '#fff6c8' : '#ffd27a');
-        if (tall) P.p(cx + ox + lean, cy + oy - 2, f4 === 0 ? '#fff6c8' : '#ffb43a');
-      }
-      R.pool(ctx, cx + 6, cy + 1, 15, 12, '#ffcf6a', 0.18 + Math.sin(t * 8) * 0.025);
-    }
+    if (it.commode_cand && g.commodeCand) drawCandFlames(ctx, P, lvl, t, false);
     if (it.commode_clock) {
-      const cp = commodePos(lvl), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
-      P.r(lx, ly, 5, 3, '#0a0c10');
-      if (g.commodeClock > 0) {
-        for (let k = 0; k < 3; k++) { const h = Math.max(1, Math.min(3, Math.round(2 + Math.sin(t * 9 + k * 1.6)))); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
-      } else {
-        for (let k = 0; k < 3; k++) { const a = k === 1 ? (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.1))) : 0.85; ctx.globalAlpha = a; P.p(lx + k * 2, ly + 1, c); }
-        ctx.globalAlpha = 1;
-      }
-      const kx = Math.round(cp.clock[0] + 5 + Math.sin(t * 1.9) * 2.5), ky = Math.round(cp.clock[1] + 11 + Math.cos(t * 3.8) * 0.8);
-      P.p(kx, ky, '#ff7a3a'); P.p(kx + (Math.cos(t * 1.9) > 0 ? -1 : 1), ky, '#ffd2a0');
+      drawClockLed(ctx, P, lvl, g, t);
+      const cp = commodePos(lvl);
+      R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
     }
     if (it.commode_jewel) {
       const [jx, jy] = commodePos(lvl).jewel;
@@ -782,19 +793,26 @@ const ZAL = (() => {
     } else if (spOn) {
       drawZalSpots(ctx, P, true, true);
     }
-    // Req #9: Subtle silvery-blue nighttime moonlight when both room lights are OFF, window is OPEN, and curtains are OPEN
+    // Silvery-blue nighttime moonlight when both room lights are OFF and curtains are OPEN (brighter when window is open)
     const ph = R.phase(), g = (st && st.g) || {}, wz = (g.win && g.win.zal) || 0, curt = g.curtain || 0;
-    if (ph === 'night' && !chOn && !spOn && wz > 0.05 && curt < 0.5) {
-      const mk = Math.min(1, wz) * Math.max(0, 1 - curt * 2);
-      R.pool(ctx, GLASS[0] + GLASS[2] * 0.65, GLASS[1] + GLASS[3] * 0.62, 34, 42, '#b8d6ff', 0.13 * mk);
-      R.pool(ctx, GLASS[0] + 6, FLOOR + 18, 42, 15, '#a8c8f8', 0.095 * mk);
-      ctx.globalAlpha = 0.24 * mk;
-      for (let i = 0; i < 3; i++) {
-        const mx = Math.round(GLASS[0] + 8 + ((t * 1.4 + i * 7) % (GLASS[2] - 10)));
-        const my = Math.round(GLASS[1] + 22 + i * 14 + Math.sin(t * 1.1 + i * 2) * 2);
-        P.p(mx, my, '#dceaff');
+    const ss = R.skyState ? R.skyState() : { moonVis: ph === 'night' ? 1 : 0 };
+    if (ph === 'night' && !chOn && !spOn && curt < 0.5 && ss.moonVis > 0.3) {
+      const ck = Math.max(0, 1 - curt * 2) * ss.moonVis;
+      if (wz > 0.05) {
+        const mk = Math.min(1, wz) * ck;
+        R.pool(ctx, GLASS[0] + GLASS[2] * 0.65, GLASS[1] + GLASS[3] * 0.62, 34, 42, '#b8d6ff', 0.16 * mk);
+        R.pool(ctx, GLASS[0] + 6, FLOOR + 18, 42, 15, '#a8c8f8', 0.12 * mk);
+        ctx.globalAlpha = 0.24 * mk;
+        for (let i = 0; i < 3; i++) {
+          const mx = Math.round(GLASS[0] + 8 + ((t * 1.4 + i * 7) % (GLASS[2] - 10)));
+          const my = Math.round(GLASS[1] + 22 + i * 14 + Math.sin(t * 1.1 + i * 2) * 2);
+          P.p(mx, my, '#dceaff');
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        R.pool(ctx, GLASS[0] + GLASS[2] * 0.6, GLASS[1] + GLASS[3] * 0.62, 30, 38, '#b8d6ff', 0.045 * ck);
+        R.pool(ctx, GLASS[0] + 6, FLOOR + 18, 36, 13, '#a8c8f8', 0.035 * ck);
       }
-      ctx.globalAlpha = 1;
     }
     // Req #10: Soft flickering TV screen glow at night (or dim/dark zal) matching active channel tone
     const lvl = tvLvl(H.items), tv = TV[lvl];
@@ -815,24 +833,14 @@ const ZAL = (() => {
       if (sb) { ctx.globalAlpha = 0.36 * tvFl * k; P.r(sb[0] + 4, sb[1], SB_W - 8, 1, cHi); ctx.globalAlpha = 1; }
       ctx.globalAlpha = 0.22 * tvFl * k; P.r(PANEL, tv.scr[1] + 2, 1, tv.scr[3] - 4, cLo); ctx.globalAlpha = 1;
     }
+    if (H.items.garland) R.garland(ctx, P, t, 30, g.garland || 0);
+    conLights(ctx, P, H.items, st || {});
+    drawSbLed(ctx, P, H.items, lvl, st);
     fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
-    if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) {
-      const [cx, cy] = commodePos(tvLvl(H.items)).cand;
-      for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
-        const f4 = Math.floor(t * 9 + i * 1.9) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = f4 === 0 || f4 === 2;
-        P.p(cx + ox, cy + oy, '#ff9a2a');
-        P.p(cx + ox, cy + oy - 1, '#ffd27a');
-        P.p(cx + ox + lean, cy + oy - 2, tall ? '#fff6c8' : '#ffb43a');
-        if (tall) P.p(cx + ox + lean, cy + oy - 3, '#fff6c8');
-      }
-      R.pool(ctx, cx + 6, cy + 1, 32, 26, '#ffcf6a', 0.28 + Math.sin(t * 7) * 0.03);
-    }
-    if (H.items.commode_clock) {
-      const [lx, ly] = commodePos(tvLvl(H.items)).led, c = '#5ae4ff', dot = Math.sin(t * 3.1) > -0.25;
-      P.r(lx, ly, 5, 3, '#0a0c10');
-      for (let k = 0; k < 3; k++) if (k !== 1 || dot) P.p(lx + k * 2, ly + 1, c);
-    }
-    if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] + 2, y = GLASS[1] + GLASS[3] - 12; R.pool(ctx, x + 8, y + 8, 28, 26, '#ffd27a', 0.2 + Math.sin(t * 2) * 0.03); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
+    if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) drawCandFlames(ctx, P, lvl, t, true);
+    if (H.items.commode_clock) drawClockLed(ctx, P, lvl, g, t);
+    if (H.items.nightlight && curtainK() < 0.5) { const x = GLASS[0] - 4, y = GLASS[1] + GLASS[3] - 12; R.pool(ctx, x + 8, y + 8, 28, 26, '#ffd27a', 0.2 + Math.sin(t * 2) * 0.03); ctx.drawImage(fur('nightlight', R.FUR.nightlight), x, y); }
+    if (typeof SEASONS !== 'undefined' && SEASONS.night && curtainK() < 0.5) SEASONS.night(ctx, P, 'zal', t);
   }
   // blanket pulled up to the chest when he sleeps (drawn over the monkey), then the footboard / rail stay in front
   function bedFront(ctx, H, cx) {
@@ -845,7 +853,7 @@ const ZAL = (() => {
   function spots(it) {
     const kn = (() => { try { return GAGS.view().knob || { st: 'on' }; } catch (e) { return { st: 'on' }; } })(), open = curtainK() < 0.5; // (GAGS may still be in its TDZ at boot)
     const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos(lvl);
-    return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 2], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] + 2, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
+    return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 2], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] - 4, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
       dreamcatcher: it.dreamcatcher ? [DREAM[0], DREAM[1], 28, 64] : null,
       commode_fan: it.commode_fan ? [cp.fan[0], cp.fan[1], 14, 17] : null,
       commode_cand: it.commode_cand ? [cp.cand[0], cp.cand[1], 13, 21] : null,
@@ -854,6 +862,6 @@ const ZAL = (() => {
       curtainL: curtainK() > 0.5 ? [GLASS[0] - 20, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] - 20, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14],
       curtainR: curtainK() > 0.5 ? [GLASS[0] + 14, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] + GLASS[2] - 2, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14], sleep: SLEEP.slice(), visit: [146, 273], party: { pusya: [32, 277], monty: [144, 275], mosq: [120, 274, 84], zhuk: [66, 283] } };
   }
-  R.register('zal', { bg, floor: (ctx, P, H) => R.drawFloor(ctx, P, 'cork', FLOOR, H), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: { guitar: () => guitarSpr(38, 0.62), tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'), dreamcatcher: () => spr('dreamcatcher'), commode_fan: () => spr('commode_fan'), commode_cand: () => spr('commode_cand'), commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel') } });
+  R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: { guitar: () => guitarSpr(38, 0.62), tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'), dreamcatcher: () => spr('dreamcatcher'), commode_fan: () => spr('commode_fan'), commode_cand: () => spr('commode_cand'), commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel') } });
   return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr, dreamTap };
 })();

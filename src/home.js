@@ -1,22 +1,34 @@
 'use strict';
 // ===== Shared monkey sprite cache: LRU + compose budget per frame =====
 const SPR = (() => {
-  const cache = new Map(), MAX = 420, lastBy = {}; let budget = 3;
+  const cache = new Map(), MAX = 420, lastBy = {}; let budget = 3, hits = 0, misses = 0;
+  const q2 = (v) => Math.round((+v || 0) * 2) / 2;
+  const q4 = (v) => Math.round((+v || 0) * 4) / 4;
+  const qA = (a) => (a ? a.map((v, i) => (i < 2 ? q2(v) : v)) : null);
   const J = (a) => (a ? a.join(',') : '');
+  function quant(p) {
+    const qp = Object.assign({}, p, {
+      s: p.s === undefined ? 1 : Math.round(p.s * 100) / 100, f: Math.round((+p.f || 0) * 50) / 50, bob: q2(p.bob), tail: q4(p.tail), open: q4(p.open), t: q4(p.t),
+      hx: q2(p.hx), hy: q2(p.hy), hatLag: q2(p.hatLag), hatDx: q2(p.hatDx),
+    });
+    if (p.armL) qp.armL = qA(p.armL);
+    if (p.armR) qp.armR = qA(p.armR);
+    return qp;
+  }
   function key(p) {
     const e = p.eyes || {}, c = p.cloth || {}, cd = p.cDirt;
     return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${p.tailMood || ''}|${e.mode || ''}|${J(e.look)}|${J(e.lid)}|${e.brow || ''}|${e.noSkuf ? 1 : 0}|${p.mouth || ''}|${p.open || 0}|${p.vis || 0}|${c.hat || ''}.${c.glasses || ''}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}|${p.t || 0}|${p.noStubble ? 1 : 0}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.hy || 0}|${p.ear || 0}|${p.hatLag || 0}|${p.hatDx || 0}|${p.back ? 1 : 0}|${p.wdir || 0}`;
   }
   function get(p, ch = 'main', force) {
-    const k = key(p); let e = cache.get(k);
-    if (e) { cache.delete(k); cache.set(k, e); return (lastBy[ch] = e); }
-    const last = lastBy[ch]; if (budget <= 0 && !force && last && last.s === p.s) return last;
-    budget--; e = MONKEY.compose(p); e.key = k; cache.set(k, e); while (cache.size > MAX) cache.delete(cache.keys().next().value);
+    const qp = quant(p), k = key(qp); let e = cache.get(k);
+    if (e) { hits++; cache.delete(k); cache.set(k, e); return (lastBy[ch] = e); }
+    const last = lastBy[ch]; if (budget <= 0 && !force && last && last.s === qp.s) return last;
+    misses++; budget--; e = MONKEY.compose(qp); e.key = k; cache.set(k, e); while (cache.size > MAX) cache.delete(cache.keys().next().value);
     return (lastBy[ch] = e);
   }
   function mask(e) { if (!e.mask) { const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data, m = new Uint8Array(e.w * e.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 0 ? 1 : 0; e.mask = m; } return e.mask; }
   function hit(e, lx, ly) { const x = Math.floor(lx), y = Math.floor(ly); if (!e || x < 0 || y < 0 || x >= e.w || y >= e.h) return false; return mask(e)[y * e.w + x] === 1; }
-  return { get, mask, hit, frame() { budget = 2; }, clear() { cache.clear(); } };
+  return { get, mask, hit, frame() { budget = 2; }, clear() { cache.clear(); }, stats: () => ({ hits, misses, rate: hits + misses ? hits / (hits + misses) : 0 }), resetStats: () => { hits = 0; misses = 0; } };
 })();
 
 // ===== Particles & tiny glyphs (shared) =====
@@ -243,7 +255,7 @@ const HOME = (() => {
         p.eyes = { mode: 'happy' };
         p.mouth = 'smile';
         p.blush = 1;
-        p.hx = Math.sin(k * Math.PI * 6) * 1.5;
+        p.hx = Math.round(Math.sin(k * Math.PI * 6) * 3) / 2;
       }
     },
     sad: { dur: 1.9, pose: (k, p) => {
@@ -376,14 +388,14 @@ const HOME = (() => {
   // ---------- room management ----------
   const CEIL_COLS = {
     zal: () => (roomLightMode('zal') === 'dark' ? '#373a66' : '#eee6d8'),
-    kitchen: () => (kitchenLamp === false ? '#353866' : '#ece7e0'),
+    kitchen: () => (kitchenLamp === false ? '#14162c' : '#ece7e0'),
     hall: () => {
       const m = roomLightMode('hall');
       return m === 'dark' ? '#0e090a' : m === 'dim' ? '#20130f' : '#42281a';
     },
     bath: () => {
       const m = roomLightMode('bath');
-      return m === 'dark' ? '#373b6c' : m === 'dim' ? '#7c7d9c' : '#e8e4de';
+      return m === 'dark' ? '#141730' : m === 'dim' ? '#383a56' : '#e8e4de';
     },
     balcony: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
@@ -404,15 +416,15 @@ const HOME = (() => {
     },
     kitchen: () => {
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
-      if (kitchenLamp === false) return { rgb: '38,40,74', pill: 'rgba(34,36,68,.86)', ceil: '#353866', hdr: '#2d3058', topA: 0.42 };
+      if (kitchenLamp === false) return { rgb: '20,22,44', pill: 'rgba(24,26,52,.88)', ceil: '#14162c', hdr: '#111326', topA: 0.44 };
       return ph === 'night'
         ? { rgb: '30,28,46', pill: 'rgba(38,36,56,.82)', ceil: '#2b293f', hdr: '#27253a', topA: 0.36 }
         : { rgb: '66,46,28', pill: 'rgba(84,56,34,.80)', ceil: '#573f2a', hdr: '#4b3624', topA: 0.28 };
     },
     bath: () => {
       const m = roomLightMode('bath');
-      if (m === 'dark') return { rgb: '40,44,82', pill: 'rgba(34,38,72,.86)', ceil: '#373b6c', hdr: '#2e325c', topA: 0.42 };
-      if (m === 'dim') return { rgb: '88,90,126', pill: 'rgba(72,74,108,.84)', ceil: '#7c7d9c', hdr: '#686a8c', topA: 0.36 };
+      if (m === 'dark') return { rgb: '20,23,48', pill: 'rgba(24,27,54,.88)', ceil: '#141730', hdr: '#111428', topA: 0.44 };
+      if (m === 'dim') return { rgb: '56,58,86', pill: 'rgba(48,50,76,.86)', ceil: '#383a56', hdr: '#2e3048', topA: 0.36 };
       const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : 'day';
       return ph === 'night'
         ? { rgb: '26,34,52', pill: 'rgba(36,48,70,.84)', ceil: '#253147', hdr: '#212c40', topA: 0.36 }
@@ -623,7 +635,7 @@ const HOME = (() => {
     { const x = trip && trip.mx !== undefined ? trip.mx : mk.x, y = trip && trip.my !== undefined ? trip.my : mk.y; if (x !== lastMX || y !== lastMY) { movedT = t; lastMX = x; lastMY = y; } } // Round 20: he walks → lively()
     AUDIO.setRate(ag.voice * (GAME.isSkuf() ? 0.92 : 1));
     if (ag.legend && !s.sleeping && room !== 'zal' && Math.random() < dt * 0.6) fx.spawn('spark', mk.x + rnd(-26, 26), mk.y - rnd(20, 110), { life: 0.7, vy: -6 });
-    if (s.sleeping && room === 'zal' && Math.random() < dt * 1.1) fx.spawn('puff', rnd(18, 72), rnd(145, 220), { c: '#ffe8a8', r0: 0.8, r1: 1.4, vx: rnd(-3, 3), vy: rnd(-7, -2), life: 1.6, alpha: 0.28 });
+    if (s.sleeping && room === 'zal' && Math.random() < dt * 1.1) fx.spawn('puff', rnd(18, 72), rnd(145, 220), { c: '#ffe8a8', r0: 0.8, r1: 1.4, vx: rnd(-3, 3), vy: rnd(-7, -2), life: 1.6, alpha: 0.28, ambient: 1 });
     for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     if (trans) { trans.t += dt; if (trans.t >= trans.dur) trans = null; }
     const shopHome = preview && UI.sheetKind === 'shop' && UI.sheetTab === 'home';
@@ -921,14 +933,30 @@ const HOME = (() => {
             const dh = Math.min(stripH, curH - fy);
             ctx.drawImage(fl.cv, 0, sy, RW, dh, 0, fy, RW, dh);
           }
+          const extDk = roomDarkFactor(room);
+          ROOMS.ambient(ctx, room, extDk, curH, curH - cy);
+          if (extDk > 0.02 && ROOMS.nightStrip) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'multiply';
+            ROOMS.fillPattern(ctx, ROOMS.nightStrip(extDk, cy), 0, curH - cy, RW, cy, 0, curH - cy);
+            ctx.restore();
+          }
         }
       }
       ctx.drawImage(off, 0, -cy);
+      const hdrH = curHeaderY();
+      if (hdrH > 0 && !trans && cy > 0) {
+        ctx.drawImage(off, 0, 0, RW, hdrH, 0, 0, RW, hdrH);
+        if (cy > topY() - hdrH) {
+          ctx.save();
+          for (let fy = 0; fy < 12; fy++) {
+            ctx.globalAlpha = 0.85 * (1 - fy / 12);
+            ctx.drawImage(off, 0, 0, RW, 1, 0, hdrH + fy, RW, 1);
+          }
+          ctx.restore();
+        }
+      }
     }
-    const hdrH = curHeaderY();
-    const gift = typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn();
-    if (hdrH > 0 && gift) drawTopPanel(ctx, hdrH);
-    else if (hdrH > 0 && !trans && Math.round(camY) > 0) ctx.drawImage(off, 0, 0, RW, hdrH, 0, 0, RW, hdrH);
     if (flash > 0) {
       const f = Math.min(1, flash), fe = f * f;
       ctx.globalAlpha = fe;
@@ -969,7 +997,7 @@ const HOME = (() => {
     c.drawImage(bgCv, 0, 0);
     if (pad > 0) {
       if (room === 'kitchen') {
-        c.fillStyle = '#e6e0d9'; c.fillRect(0, -pad, RW, pad);
+        c.fillStyle = '#ece7e0'; c.fillRect(0, -pad, RW, pad);
       } else if (room === 'bath') {
         c.fillStyle = '#efebe6'; c.fillRect(0, -pad, RW, pad);
       } else if (room === 'hall') {
@@ -1047,7 +1075,18 @@ const HOME = (() => {
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
     if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
     ROOMS.ambient(c, room, lDark, roomH, -pad);
-    if (lDark > 0.02) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark, mkX: mk.x });
+    if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : null, dim: lDark < 0.72, dark: lDark, mkX: mk.x });
+    if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath')) {
+      const fadeEnd = room === 'bath' ? 4 : 8;
+      const og = c.createLinearGradient(0, -pad, 0, fadeEnd);
+      og.addColorStop(0, curRoomTheme(room).ceil);
+      og.addColorStop(1, 'rgba(0,0,0,0)');
+      c.save();
+      c.globalAlpha = Math.min(0.95, lDark * 0.92);
+      c.fillStyle = og;
+      c.fillRect(0, -pad, RW, pad + fadeEnd);
+      c.restore();
+    }
     if (lDark >= 0.72 && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRodGlow(c, P, sp);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
@@ -1742,7 +1781,7 @@ const HOME = (() => {
     const hand = (dx, dy) => {
       const e = rackEnd(GAGS.view().rack.fall);
       const rx = (e[0] + dx - mk.x) / sc, ry = (e[1] + dy - mk.y - mk.jy) / sc;
-      return [Math.max(-34, Math.min(12, rx)), Math.max(-102, Math.min(-4, ry))];
+      return [Math.round(Math.max(-34, Math.min(12, rx)) * 2) / 2, Math.round(Math.max(-102, Math.min(-4, ry)) * 2) / 2];
     };
     p.back = 0; p.pose = 'idle';
     if (ph === 'grab') { p.legs = 'tuck'; p.eyes = { mode: 'open', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.3; p.armL = hand(-1, 0); p.armR = hand(1, 1); return; }
@@ -2388,21 +2427,21 @@ const HOME = (() => {
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
       if (ph === 'back' && tr.t < tr.D.lead) {
         back(); p.legs = tr.t >= tr.D.lead * 0.4 ? 'tuck' : 'stand';
-        if (tr.t < 0.25 && tr.mode === 'paws') { const sh = Math.sin(tr.t * 42) * 8; p.armL = [-16 + sh, -42]; p.armR = [16 - sh, -42]; }
+        if (tr.t < 0.25 && tr.mode === 'paws') { const sh = Math.round(Math.sin(tr.t * 42) * 8); p.armL = [-16 + sh, -42]; p.armR = [16 - sh, -42]; }
         return;
       }
       back(); p.legs = 'stand'; if (ph === 'back') return;
       const sc = p.s || 1;
       if (!tr.tapOn) {
         p.bob = 0;
-        p.armL = [(143 - mk.x) / sc, Math.max(-68, (170 - mk.y) / sc)];
-        p.armR = [(161 - mk.x) / sc, Math.max(-72, (164 - mk.y) / sc)];
+        p.armL = [Math.round((143 - mk.x) / sc), Math.round(Math.max(-68, (170 - mk.y) / sc))];
+        p.armR = [Math.round((161 - mk.x) / sc), Math.round(Math.max(-72, (164 - mk.y) / sc))];
         return;
       }
       const fast = tr.mode === 'wash' ? 9.5 : 6.8, sph = tr.t * fast;
       p.bob = Math.round(Math.sin(sph) * 0.6);
-      p.armL = [(144 + Math.cos(sph) * 3.2 - mk.x) / sc, Math.max(-68, (167 + Math.sin(sph * 2) * 2.2 - mk.y) / sc)];
-      p.armR = [(159 - Math.cos(sph) * 3.2 - mk.x) / sc, Math.max(-68, (167 - Math.sin(sph * 2) * 2.2 - mk.y) / sc)];
+      p.armL = [Math.round((144 + Math.cos(sph) * 3.2 - mk.x) / sc), Math.round(Math.max(-68, (167 + Math.sin(sph * 2) * 2.2 - mk.y) / sc))];
+      p.armR = [Math.round((159 - Math.cos(sph) * 3.2 - mk.x) / sc), Math.round(Math.max(-68, (167 - Math.sin(sph * 2) * 2.2 - mk.y) / sc))];
       return;
     }
     if (tr.kind === 'waterPalm') {
@@ -2443,7 +2482,7 @@ const HOME = (() => {
       p.back = 0; p.legs = 'stand';
       if (ph === 'do') {
         if (tr.pPh === 'antic') { p.armL = [-24, -52]; p.armR = [24, -52]; p.eyes = { mode: 'happy', look: [-1, 1] }; p.mouth = 'smile'; p.bob = 1; }
-        else if (tr.pPh === 'rip') { const w = Math.sin(tr.t * 28) * 4; p.armL = [-18 + w, -38]; p.armR = [10 - w, -40]; p.eyes = { mode: 'open', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.35; }
+        else if (tr.pPh === 'rip') { const w = Math.round(Math.sin(tr.t * 28) * 4); p.armL = [-18 + w, -38]; p.armR = [10 - w, -40]; p.eyes = { mode: 'open', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.35; }
         else if (tr.pPh === 'peek') { p.armL = [-18, -32]; p.armR = [14, -32]; p.eyes = { mode: 'wide', look: [-1, 1] }; p.mouth = 'o'; p.open = 0.4; }
         else if (tr.pPh === 'reveal') { p.armL = [-20, -90]; p.armR = [20, -90]; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.open = 0.55; }
       }
@@ -3160,7 +3199,8 @@ const HOME = (() => {
   function pause() { cancelTool(); if (press && press.held) FRIENDS.release(press.fr.id); press = null; if (mic.on) micStop(); }
   return {
     // Round 20 (battery): something moves on its own → main.js draws at full 60 fps (a room slide, a walk, a jump, the camera, guests)
-    lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || camY !== camT || flash > 0.05 || !!trip || !!showerSt || !!watering || !!tool || !!mk.act || !!mk.eat || (typeof FRIENDS !== 'undefined' && FRIENDS.busy()) || (typeof GAGS !== 'undefined' && GAGS.active && GAGS.active()) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) || (typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) || (typeof SEASONS !== 'undefined' && SEASONS.active && SEASONS.active()),
+    lively: () => !!trans || t - movedT < 0.25 || mk.jy < 0 || mk.dizzy > 0 || camY !== camT || flash > 0.05 || !!trip || !!showerSt || !!watering || !!tool || !!mk.act || !!mk.eat || fx.list.some((p) => p.type !== 'z' && !p.ambient) || falling.length > 0 || (!!th.kettle && th.kettle !== 'off') || (!!th.micro && th.micro !== 'off') || (!!th.radio && th.radio !== 'off') || (room === 'bath' && typeof GAME !== 'undefined' && GAME.laundryInfo && GAME.laundryInfo().st === 'wash') || Math.abs(mk.vsx || 0) > 0.12 || Math.abs(mk.vsy || 0) > 0.12 || Math.abs(mk.vrot || 0) > 0.06 || (typeof FRIENDS !== 'undefined' && (FRIENDS.busy() || (FRIENDS.moving && FRIENDS.moving()))) || (typeof GAGS !== 'undefined' && GAGS.active && GAGS.active()) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) || (typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) || (typeof SEASONS !== 'undefined' && SEASONS.busy && SEASONS.busy()),
+    SPR,
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
     say, sayBubble, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
     micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,

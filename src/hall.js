@@ -333,11 +333,11 @@ const HALL = (() => {
     R.cornice(P, 25);
   }
   function walls(P) {
-    R.plaster(P, 0, CEIL + 7, RW, FLOOR - CEIL - 7, '#e6d1b4', '#dcc5a6', '#efdcc2', 77);
+    R.plaster(P, 0, 35, RW, FLOOR - 35, '#e6d1b4', '#dcc5a6', '#efdcc2', 77);
     P.r(0, FLOOR - 6, RW, 6, '#5a2f17'); P.r(0, FLOOR - 6, RW, 1, '#7a4527'); P.r(0, FLOOR - 1, RW, 1, '#2e1a10');
   }
-  function floor(ctx, P, H = R.RH) { // Round 25: H — further down (FILL)
-    R.drawFloor(ctx, P, 'cork', FLOOR, H);
+  function floor(ctx, P, H = R.RH, noVig) { // Round 25: H — further down (FILL)
+    R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig);
     // grey stone entrance tiles in perspective (with crisp tile grout, subtle mineral grain & metal transition strip)
     for (let y = FLOOR; y < FLOOR + 23; y++) {
       const k = y - FLOOR, w = 26 + k * 0.9, xL = Math.round(90 - w), xW = Math.round(w * 2);
@@ -444,16 +444,38 @@ const HALL = (() => {
     const [dx, dy, dw, dh] = DOCK; P.r(dx + 1, dy, dw - 2, 1, '#2a2b30'); P.r(dx, dy + 1, dw, dh - 3, '#1e1f23'); P.r(dx + 1, dy + 1, 2, dh - 4, '#33353a'); P.r(dx + 4, dy + 3, dw - 8, 1, '#8a8e96');
     P.r(dx - 1, dy + dh - 2, dw + 2, 2, '#26272b'); P.p(dx + dw / 2, dy + 5, '#e8f4ff');
   }
+  function routerLeds(ctx, P, rk, t, glow) {
+    const [rx, ry] = ROUTER;
+    for (let i = 0; i < 3; i++) {
+      const pulse = Math.sin(t * (14 + i * 2) + i) > 0;
+      const on = rk >= 0 ? (rk > 0.25 && pulse) : i === 0 || Math.sin(t * (2.5 + i * 0.9) + i) > -0.35;
+      P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a');
+    }
+    P.p(rx + 15, ry + 5, rk >= 0 && rk < 0.25 ? '#26302a' : '#3a8aff');
+    if (glow) {
+      R.pool(ctx, rx + 6, ry + 5, 5, 4, '#5aa8ff', 0.14);
+      R.pool(ctx, rx + 15, ry + 5, 4, 4, '#3a8aff', 0.12);
+    }
+  }
   function router(ctx, P, rk, t) { // GL.iNet (IMG_7819 / 7820): a wide black body with the vent grille, four tall antennas, the logo, a blue light
     const [rx, ry] = ROUTER;
     for (const [x, h, lean] of [[1, 13, -1], [6, 12, 0], [13, 12, 0], [18, 13, 1]]) { for (let j = 0; j < h; j++) P.p(rx + x + (lean && j > h - 4 ? lean : 0), ry - j - 1, j > h - 2 ? '#4e525c' : '#24262c'); P.p(rx + x, ry - 2, '#5a5e68'); }
     P.r(rx + 1, ry, 18, 1, '#4a4e58'); P.r(rx, ry + 1, 20, 6, '#202228'); P.r(rx, ry + 7, 20, 1, '#0e0e10'); P.r(rx + 1, ry + 1, 18, 1, '#343740');
     for (let x = rx + 7; x < rx + 13; x += 2) P.r(x, ry + 2, 1, 3, '#0c0c0e'); // the vent grille
     P.r(rx + 8, ry + 5, 4, 1, '#c8c8cc'); // «GL·iNet»
-    // its LEDs: a calm blink; after a tap they go dark (reboot), then flash and Wi-Fi arcs pulse over the antennas
-    for (let i = 0; i < 3; i++) { const pulse = Math.sin(t * (14 + i * 2) + i) > 0, on = rk >= 0 ? (rk > 0.25 && pulse) : i === 0 || Math.sin(t * (2.5 + i * 0.9) + i) > -0.35; P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a'); }
-    P.p(rx + 15, ry + 5, rk >= 0 && rk < 0.25 ? '#26302a' : '#3a8aff');
+    routerLeds(ctx, P, rk, t, false);
     if (rk > 0.25) for (let k = 0; k < 3; k++) { const ph = (t * 2 + k / 3) % 1, r = 2 + Math.round(ph * 6); ctx.globalAlpha = 1 - ph; for (let a = -3; a <= 3; a++) P.p(rx + 10 + Math.round(a / 3 * r), ry - 15 - Math.round(Math.cos(a / 3 * 1.1) * r * 0.5), '#5ac8ff'); ctx.globalAlpha = 1; }
+  }
+  function linuxLed(ctx, P, isMini, lk, t, glow) {
+    const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8;
+    const pulse = Math.sin(t * 12) > 0;
+    if (isMini) {
+      P.p(lx + 17, ly + 2, lk >= 0 ? (pulse ? '#ffffff' : '#40b8ff') : '#b8eeff');
+      P.p(lx + 17, ly + 3, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
+    } else {
+      P.p(lx + 13, ly + 5, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
+    }
+    if (glow) R.pool(ctx, isMini ? lx + 17 : lx + 13, isMini ? ly + 2 : ly + 5, 4, 4, '#4ea8ff', 0.14);
   }
   function figs(ctx, P, g, t, it) { // the Hornets, the figurines and the toys (in dyn so the tapped one can hops), the router over the Hornets, the Linux box LED + Tux
     const sel = g.fig;
@@ -466,26 +488,22 @@ const HALL = (() => {
     if (!it.linux || it.linux === 'none') return;
     const isMini = it.linux === 'minipc';
     const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
+    linuxLed(ctx, P, isMini, lk, t, false);
     if (isMini) {
-      const pulse = Math.sin(t * 12) > 0;
-      P.p(lx + 17, ly + 2, lk >= 0 ? (pulse ? '#ffffff' : '#40b8ff') : '#b8eeff');
-      P.p(lx + 17, ly + 3, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
       if (lk >= 0) {
         const raw = Math.min(1, lk * 5, (1 - lk) * 5), up = Math.round((raw + Math.sin(raw * Math.PI) * 0.22) * 7), c = pmap('tux');
         if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 21, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 * Math.min(1, lk * 6); P.circ(lx + 17, ly + 3, 4, '#6ee0ff'); ctx.restore();
+        R.pool(ctx, lx + 17, ly + 3, 5, 4, '#6ee0ff', 0.28 * Math.min(1, lk * 6));
       }
       return;
     }
-    // Linux box: the blue LED; on a tap the swirl glows and Tux pops up from behind it
-    P.p(lx + 13, ly + 5, lk >= 0 ? (Math.sin(t * 12) > 0 ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
     if (lk >= 0) { const raw = Math.min(1, lk * 5, (1 - lk) * 5), up = Math.round((raw + Math.sin(raw * Math.PI) * 0.22) * 7), c = pmap('tux'); if (up > 0) { ctx.save(); ctx.beginPath(); ctx.rect(lx, ly - 12, 19, 10); ctx.clip(); R.sprAt(ctx, c, lx + 12, ly - 2 - up); ctx.restore(); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * Math.min(1, lk * 6); P.r(lx + 2, ly - 1, 15, 4, '#e8782a'); ctx.restore(); }
   }
   // ---------- builders ----------
   function bg(ctx, P, H, ph, curH = R.RH) {
     const it = H.items;
-    ceiling(P); walls(P); floor(ctx, P, curH);
+    walls(P); ceiling(P); floor(ctx, P, curH);
     for (const [x, y, soft] of SCONCES) R.wallAt(ctx, spr('sconce', soft), x, y, 2);
     P.shadow(17, FLOOR + 2, 20, 3, 0.25); R.wallAt(ctx, spr('ward'), WARD[0], WARD[1], 3);
     P.shadow(MIRROR[0] + MIRROR[2] / 2, FLOOR + 1, MIRROR[2] / 2 + 1, 2, 0.25); R.wallAt(ctx, spr('mirror'), MIRROR[0], MIRROR[1], 3);
@@ -658,25 +676,26 @@ const HALL = (() => {
     {
       const [gx, gy, gw, gh] = GLASS;
       P.r(gx, gy, gw, 1, '#eef8ff'); P.r(gx, gy, 1, gh, '#d6e6f2');
-      if (scOn) { ctx.globalAlpha = 0.22; P.r(gx, gy + 8, 2, 22, '#ffd898'); P.r(gx + gw - 2, gy + 8, 2, 22, '#eedcff'); ctx.globalAlpha = 1; }
+      if (scOn) { ctx.globalAlpha = 0.14; P.r(gx, gy + 8, 2, 22, '#eedcff'); ctx.globalAlpha = 0.24; P.r(gx + gw - 2, gy + 8, 2, 22, '#ffd898'); ctx.globalAlpha = 1; }
       const sh = ((t * 14) % (gh + 50)) - 20;
       if (sh > 0 && sh < gh) { ctx.globalAlpha = 0.14; P.line(gx + 1, gy + sh, gx + Math.min(gw - 2, 16), gy + Math.max(1, sh - 10), '#ffffff'); ctx.globalAlpha = 1; }
     }
     frontDoor(ctx, st); rack(ctx, P, g.rack, t, ln); figs(ctx, P, g, t, H.items);
-    const ph = R.phase(), ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : 0, starA: 0, sky: ['#12162e', '#1a2044', '#262e5a'] };
-    if (ss.dark > 0.15 || !plOn) {
+    const ph = R.phase(), ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : 0, starA: 0 };
+    if (ss.dark > 0.08 || !plOn) {
+      const u = Math.max(0, Math.min(1, (ss.dark - 0.1) / 0.8));
+      const dkT = u * u * (3 - 2 * u) * 0.48;
       for (const [tx, ty, tw, th] of [[6, 5, 48, 14], [66, 5, 48, 14], [126, 5, 48, 14]]) {
-        if (ss.dark > 0.15) {
-          R.vgrad(P, tx, ty, tw, th, ss.sky);
+        if (dkT > 0.01) {
+          ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = dkT; ctx.fillStyle = '#182048'; ctx.fillRect(tx, ty, tw, th); ctx.restore();
           if (ss.starA > 0.15) {
-            ctx.globalAlpha = ss.starA * 0.85;
+            ctx.globalAlpha = ss.starA * 0.75;
             for (let s = 0; s < 5; s++) P.p(tx + 5 + ((s * 11 + tx) % (tw - 10)), ty + 2 + ((s * 7) % (th - 5)), s % 2 ? '#ffffff' : '#c8d6ff');
             ctx.globalAlpha = 1;
           }
-          P.r(tx + (tw >> 1), ty + 1, 1, th - 1, '#58341e');
         }
         if (!plOn) {
-          ctx.globalAlpha = !scOn ? 0.34 : 0.18;
+          ctx.globalAlpha = !scOn ? 0.38 : 0.22;
           P.r(tx, ty, tw, th, '#101424');
           ctx.globalAlpha = 1;
         }
@@ -711,9 +730,7 @@ const HALL = (() => {
     }
     if (st && st.sconces !== false) {
       for (const [x, y, soft] of SCONCES) {
-        P.r(x + 2, y + 4, 6, 11, soft ? '#f3f0e8' : '#f5d690');
-        P.r(x + 2, y + 9, 6, 1, '#5a3a20');
-        P.p(x + 5, y + 6, soft ? '#ffffff' : '#fff4cc'); P.p(x + 4, y + 7, soft ? '#ffffff' : '#fff4cc');
+        R.sprAt(ctx, spr('sconce', soft), x, y);
         if (soft) {
           R.diffuse(ctx, x + 5, 128, 68, 98, '#f2dcff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#eedcff'] });
           R.diffuse(ctx, x + 5, y + 8, 30, 32, '#fbf0ff', 0.26, { core: 0.45 });
@@ -724,24 +741,14 @@ const HALL = (() => {
       }
       R.pool(ctx, 90, 212, 64, 52, '#ffe8d2', 0.12);
     }
-    if (it.router) {
-      const [rx, ry] = ROUTER, rk = g.router === undefined ? -1 : g.router;
-      for (let i = 0; i < 3; i++) { const on = rk >= 0 ? (rk > 0.25 && Math.sin(t * (11 + i * 3)) > 0) : i === 0 || Math.sin(t * (3.1 + i * 2.7) + i * 1.9) > -0.2; if (on) P.p(rx + 3 + i * 2, ry + 5, i === 0 ? '#5aa8ff' : '#5aff7a'); }
-      if (!(rk >= 0 && rk < 0.25)) P.p(rx + 15, ry + 5, '#3a8aff');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.08; P.circ(rx + 6, ry + 5, 4, '#5aa8ff'); P.circ(rx + 15, ry + 5, 3, '#3a8aff'); ctx.restore();
-    }
-    if (it.linux && it.linux !== 'none') {
-      const isMini = it.linux === 'minipc';
-      const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
-      const px = isMini ? lx + 17 : lx + 13, py = isMini ? ly + 2 : ly + 5;
-      P.p(px, py, lk >= 0 ? (Math.sin(t * 17) > 0 ? '#7ad8ff' : '#2a6aff') : (Math.sin(t * 2.3) > -0.4 ? '#6ad4ff' : '#3a7acc'));
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.09; P.circ(px, py, 3, '#3a8aff'); ctx.restore();
-    }
+    if (it.router) routerLeds(ctx, P, g.router === undefined ? -1 : g.router, t, true);
+    if (it.linux && it.linux !== 'none') linuxLed(ctx, P, it.linux === 'minipc', g.linux, t, true);
     if (it.vacuum && it.vacuum !== 'none') {
       const isMijia = it.vacuum === 'mijia';
-      const vx = DOCK[0] + DOCK[2] / 2, vy = isMijia ? DOCK[1] - 3 : DOCK[1] + 5;
-      P.p(vx, vy, isMijia ? '#6ad8ff' : '#e8f4ff');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07; P.circ(vx, vy, 3, '#6ad8ff'); ctx.restore();
+      const vx = DOCK[0] + (isMijia ? 10 : DOCK[2] / 2), vy = isMijia ? DOCK[1] - 3 : DOCK[1] + 5;
+      const pulse = Math.sin(t * 2.4) > 0 ? '#6ad8ff' : '#3a90c0';
+      P.p(vx, vy, isMijia ? pulse : '#e8f4ff');
+      R.pool(ctx, vx, vy, 4, 4, '#6ad8ff', 0.14);
     }
   }
   function front() { } // Round 10 #3: no ficus in the hall any more
@@ -753,11 +760,11 @@ const HALL = (() => {
       linux: on.linux && on.linux !== 'none' ? [149, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [ETAG[0] + 1, LIPS[3] - 15, ETAG[2] - 2, 15] : null, hall_painting: on.hall_painting ? PAINTING.slice() : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 6, DOCK[2] + 12, 27] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
   }
   // «Дом» thumbnails: the thing drawn where it stands, cut out of an empty room-sized canvas
-  const cut = (r, fn) => { const c = PX.canvas(r[2], r[3]), x = c.getContext('2d'); x.translate(-r[0], -r[1]); fn(x, Painter(x)); return c; };
+  const cut = (r, fn) => { const c = PX.canvas(r[2], r[3], true), x = c.getContext('2d'); x.translate(-r[0], -r[1]); fn(x, Painter(x)); return c; };
   const figCut = (tier, only) => { // the figures of one purchase packed side by side (two rows if they don't fit 32 px), feet on a line
     const ms = FIGS[tier].filter((f) => figOn(tier, f, only)).map((f) => pmap(f[1], f[5])), wid = (a) => a.reduce((s, m) => s + m.width + 1, -1);
     const rows = wid(ms) <= 32 ? [ms] : [ms.slice(0, Math.ceil(ms.length / 2)), ms.slice(Math.ceil(ms.length / 2))], hs = rows.map((r) => Math.max(...r.map((m) => m.height)));
-    const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0)), x = c.getContext('2d');
+    const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0), true), x = c.getContext('2d');
     rows.forEach((r, j) => { let px = Math.floor((c.width - wid(r)) / 2); const by = j ? c.height : hs[0]; for (const m of r) { x.drawImage(m, px, by - m.height); px += m.width + 1; } }); return c; };
   R.register('hall', { bg, floor, dyn, front, night, spots, thumbs: {
     router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([144, LIPS[2] - 12, 30, 26], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),

@@ -34,7 +34,7 @@ const UI = (() => {
   function trim(cv) { // cut a canvas down to its opaque pixels (so a thing drawn in a bigger box fills its thumbnail)
     const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 < 0) return cv; const c = PX.canvas(x1 - x0 + 1, y1 - y0 + 1); c.getContext('2d').drawImage(cv, -x0, -y0); return c;
+    if (x1 < 0) return cv; const c = PX.canvas(x1 - x0 + 1, y1 - y0 + 1, true); c.getContext('2d').drawImage(cv, -x0, -y0); return c;
   }
   const DECOR_THUMB = {
     lamp: () => ROOMS.FUR.lamp(), disco: () => ROOMS.FUR.disco(),
@@ -687,7 +687,7 @@ const UI = (() => {
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 129 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 130 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -887,12 +887,17 @@ const UI = (() => {
     if (!heistEl) return;
     if (!st) {
       heistActKey = '';
-      if (!heistEl.classList.contains('hidden')) { heistEl.classList.add('hidden'); heistEl.innerHTML = ''; }
+      if (!heistEl.classList.contains('hidden')) { heistEl.classList.add('hidden'); heistEl.classList.remove('enter', 'danger'); heistEl.innerHTML = ''; }
       if (bar && typeof APP !== 'undefined' && APP.scene === 'home' && !sheetKind) bar.classList.remove('hidden');
       return;
     }
     if (bar && !bar.classList.contains('hidden')) bar.classList.add('hidden');
+    const wasHidden = heistEl.classList.contains('hidden');
     heistEl.classList.remove('hidden');
+    if (wasHidden) {
+      heistEl.classList.add('enter');
+      heistEl.addEventListener('animationend', (e) => { if (e.animationName === 'heistIn') heistEl.classList.remove('enter'); }, { once: true });
+    }
     heistEl.classList.toggle('danger', !!st.danger);
     const key = st.target + '|' + (st.mode || '') + '|' + (st.btnMode || '');
     if (heistActKey !== key) {

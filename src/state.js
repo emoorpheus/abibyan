@@ -514,7 +514,7 @@ const GAME = (() => {
   function setKg(kg) { const k = kgK(); const before = form().name; S.kg = Math.max(DATA.KG0 * k, Math.min((DATA.KG1 + 4) * k, kg)); S.stats.maxKg = Math.max(S.stats.maxKg, S.kg); if (adult()) S.stats.maxKgA = Math.max(S.stats.maxKgA || 0, S.kg); const after = form().name; if (before !== after) emit('stage', { before, after, up: fat() > 0 }); checkAch(); }
   function fat() { return DATA.fat(S.kg, kgK()); }
   // ---- growth from care (capped per day so it takes many days) ----
-  const dayStr = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const dayStr = (d = new Date()) => { const dt = d instanceof Date ? d : new Date(); return dt.getFullYear() + '-' + (dt.getMonth() + 1) + '-' + dt.getDate(); };
   function dayRoll() { const d = dayStr(new Date()), G = S.grow; if (G.day !== d) { G.day = d; G.today = 0; G.src = {}; G.capped = 0; } }
   function care(n, src) {
     if (!(n > 0)) return 0; dayRoll(); const G = S.grow, cap = DATA.GROW.caps[src];

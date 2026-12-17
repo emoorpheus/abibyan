@@ -235,29 +235,39 @@ const BALCONY = (() => {
   const spr = (k, ...a) => fur('balc_' + k + a.join('_'), () => S[k](...a));
   // ---------- outside: sky + city ----------
   const CITY = { day: ['#b6c9dc', '#8fa3b8', '#dce8f4', '#6d8198'], morning: ['#cbb8d0', '#9f8eb0', '#f4dce0', '#7c6c8e'], evening: ['#8e6e90', '#5a4468', '#ffd27a', '#3f2e4e'], night: ['#1e2850', '#121832', '#ffd27a', '#0a0e20'] };
-  function city(P, ph) {
-    const ssn = R.calSeason ? R.calSeason() : 'summer';
-    const [far, near, win, nearD] = CITY[ph] || CITY.day, lit = ph === 'night' ? 0.45 : ph === 'evening' ? 0.25 : 0, y1 = GL[1] + GL[3];
-    const farHi = PX.shade(far, 1.08), nearHi = PX.shade(near, 1.14), snowC = ph === 'night' ? '#8ca0c0' : '#eef5fc';
-    // far skyline layer with varied roof caps & radio spire
+  const lerpH = (a, b, t) => {
+    const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const A = p(a), B = p(b);
+    return '#' + [0, 1, 2].map((i) => Math.max(0, Math.min(255, Math.round(A[i] + (B[i] - A[i]) * t))).toString(16).padStart(2, '0')).join('');
+  };
+  let cityCv = null, cityKey = '';
+  function getCityLayer(ss, ssn) {
+    const dk = Math.max(0, Math.min(1, ss.dark || 0));
+    const q = Math.round(dk * 16), isMorn = ss.sunVis > 0.15 && (ss.h || 12) < 9.5 ? 1 : 0;
+    const key = q + '|' + isMorn + '|' + ssn;
+    if (cityCv && cityKey === key) return cityCv;
+    const c = PX.canvas(RW, GL[1] + GL[3]), P = Painter(c.getContext('2d'));
+    const t = q / 16, mid = isMorn ? CITY.morning : CITY.evening;
+    const pal = [0, 1, 2, 3].map((i) => t < 0.45 ? lerpH(CITY.day[i], mid[i], t / 0.45) : lerpH(mid[i], CITY.night[i], (t - 0.45) / 0.55));
+    const [far, near, win, nearD] = pal, lit = Math.max(0, (t - 0.32) / 0.68) * 0.45, y1 = GL[1] + GL[3];
+    const farHi = PX.shade(far, 1.08), nearHi = PX.shade(near, 1.14), snowC = t > 0.55 ? '#8ca0c0' : '#eef5fc';
     for (let x = 0, k = 0; x < RW; k++) {
       const w = 10 + Math.floor(hash(k, 1, 5) * 14), top = 80 + Math.floor(hash(k, 2, 5) * 18);
       P.r(x, top, w, y1 - top, far); P.r(x, top, w, 1, ssn === 'winter' ? snowC : farHi); P.r(x, top, 1, y1 - top, farHi);
-      if (k % 3 === 1 && w >= 12) { P.r(x + 3, top - 3, w - 6, 3, far); if (ssn === 'winter') P.r(x + 3, top - 3, w - 6, 1, snowC); } // rooftop penthouse
+      if (k % 3 === 1 && w >= 12) { P.r(x + 3, top - 3, w - 6, 3, far); if (ssn === 'winter') P.r(x + 3, top - 3, w - 6, 1, snowC); }
       x += w;
     }
-    P.r(118, 55, 2, 31, far); P.r(117, 69, 4, 2, far); P.p(118, 54, ph === 'night' ? '#ff5c6c' : farHi);
-    // near skyline layer with directional side shading, parapets & organic window clusters
+    P.r(118, 55, 2, 31, far); P.r(117, 69, 4, 2, far); P.p(118, 54, t > 0.5 ? '#ff5c6c' : farHi);
     for (let x = -4, k = 0; x < RW; k++) {
       const w = 14 + Math.floor(hash(k, 3, 6) * 18), top = 95 + Math.floor(hash(k, 4, 6) * 17);
       P.r(x, top, w, y1 - top, near); P.r(x, top, w, 1, ssn === 'winter' ? snowC : nearHi); P.r(x, top + 1, 2, y1 - top - 1, PX.shade(near, 1.07));
-      P.r(x + w - 2, top + 1, 2, y1 - top - 1, nearD); // shaded right wall
+      P.r(x + w - 2, top + 1, 2, y1 - top - 1, nearD);
       if (k % 2 === 0 && w >= 16) { P.r(x + 2, top - 2, 5, 2, near); P.r(x + 2, top - 2, 5, 1, ssn === 'winter' ? snowC : nearHi); }
-      else if (k % 3 === 1 && w >= 18) { P.vl(x + (w >> 1), top - 4, 4, nearD); P.p(x + (w >> 1), top - 4, lit ? '#ff7060' : nearHi); }
+      else if (k % 3 === 1 && w >= 18) { P.vl(x + (w >> 1), top - 4, 4, nearD); P.p(x + (w >> 1), top - 4, lit > 0.1 ? '#ff7060' : nearHi); }
       const winStepX = k % 3 === 0 ? 5 : 4, winW = k % 3 === 0 ? 3 : 2;
       for (let wy = top + 4; wy < y1 - 3; wy += 4) for (let wx = x + 3; wx < x + w - 4; wx += winStepX) {
         const h = hash(wx, wy, 9);
-        if (lit) {
+        if (lit > 0.08) {
           const on = h < lit;
           P.r(wx, wy, winW, 2, on ? (h < lit * 0.35 ? '#fff0a8' : win) : PX.shade(near, 1.18));
         } else {
@@ -268,8 +278,8 @@ const BALCONY = (() => {
       }
       x += w + 1;
     }
-    // soft atmospheric horizon haze separating city from indoor window sill
-    P.ctx.globalAlpha = ph === 'night' ? 0.12 : 0.16; P.r(0, y1 - 12, RW, 12, ph === 'night' ? '#2c3a6e' : ssn === 'autumn' ? '#f8ece0' : '#f4f8fc'); P.ctx.globalAlpha = 1;
+    P.ctx.globalAlpha = 0.12 + 0.04 * (1 - t); P.r(0, y1 - 12, RW, 12, t > 0.55 ? '#2c3a6e' : ssn === 'autumn' ? '#f8ece0' : '#f4f8fc'); P.ctx.globalAlpha = 1;
+    cityCv = c; cityKey = key; return c;
   }
   // ---------- the room (glass left transparent) ----------
   function boards(P, x, y, w, h, base, seed) { // horizontal tongue-and-groove lining
@@ -297,7 +307,7 @@ const BALCONY = (() => {
     ctx.globalAlpha = 0.5; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, '#ffffff'); ctx.globalAlpha = 1;
     P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
-  function floor(ctx, P, H = RH) { // warm travertine ceramic courses with clean staggered masonry joints (zero jagged diagonal lines) + baseboard AO
+  function floor(ctx, P, H = RH, noVig) { // warm travertine ceramic courses with clean staggered masonry joints (zero jagged diagonal lines) + baseboard AO
     P.r(0, FLOOR, RW, H - FLOOR, '#d8cbb2');
     let y = FLOOR, dy = 6, band = 0;
     const TONES = ['#ded4bc', '#d7cab0', '#e3d8c2'];
@@ -316,7 +326,7 @@ const BALCONY = (() => {
     for (let k = 0; k < 28; k++) { const sx = Math.floor(hash(k, 1, 44) * (RW - 3)), sy = FLOOR + 4 + Math.floor(hash(k, 2, 44) * (H - FLOOR - 6)); P.r(sx, sy, 2, 1, k % 2 ? '#c9ba9e' : '#e6dcc8'); }
     ctx.globalAlpha = 0.30; P.r(0, FLOOR, RW, 1, '#2a1408'); ctx.globalAlpha = 0.20; P.r(0, FLOOR + 1, RW, 1, '#2a1408');
     for (let j = 2; j < 12; j++) { ctx.globalAlpha = 0.2 * (1 - j / 12); P.r(0, FLOOR + j, RW, 1, '#2a1408'); } ctx.globalAlpha = 1;
-    for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
+    if (!noVig) { for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1; }
   }
   function soil(P) { // top of the planter box: dark soil + Монти's burrow
     const [x, y, w] = BOX; P.r(x, y, w, 10, '#4a3020'); P.r(x, y, w, 1, '#6a4a32');
@@ -332,9 +342,7 @@ const BALCONY = (() => {
     if (it.flowers) R.sprAt(ctx, spr('flowers'), FLO[0], SILL - 20);
     if (it.radio) R.sprAt(ctx, spr('radio'), RADIO[0], RADIO[1]);
     if (it.telescope) R.sprAt(ctx, spr('telescope'), TEL[0], TEL[1]);
-    // tulle drawn once in dyn() so tulleStir never doubles over static tulle
-    if (it.whitebox) R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]);
-    if (it.lava) R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
+    // tulle, whitebox & lava drawn in dyn() so Z-order stays strictly tulle -> sill props -> lava blobs
     boards(P, 0, SILL + 6, RW, FLOOR - SILL - 6, '#7b4a2e', 7);
     ctx.globalAlpha = 0.3; P.r(0, SILL + 6, RW, 4, '#2a1408'); ctx.globalAlpha = 1;
     P.r(0, FLOOR - 5, RW, 5, '#4e2a18'); P.r(0, FLOOR - 5, RW, 1, '#6e4428');
@@ -360,15 +368,20 @@ const BALCONY = (() => {
     const c = PX.canvas(RW, H_total), x = c.getContext('2d'); drawRoom(x, Painter(x), H, ph, H_total); layer = c; layerKey = key; return c;
   }
   // ---------- builders ----------
-  function bg(ctx, P, H, ph) { // what is behind the glass (the room itself is drawn by dyn on top of the drifting clouds)
-    R.drawSky(ctx, P, GL[0], GL[1], GL[2], GL[3], ph, true); city(P, ph);
-    if (H.items.feeder) R.sprAt(ctx, spr('feeder'), FEED[0], FEED[1]);
+  function bg(ctx, P, H, ph) { // what is behind the glass (city, feeder & room are drawn by dyn on top of drifting clouds)
+    R.drawSky(ctx, P, GL[0], GL[1], GL[2], GL[3], ph, true);
   }
+  const popDy = (st, key) => {
+    const v = (st && (st[key] || st.balLanternPop)) || 0;
+    return v > 0 ? Math.round(Math.sin((v / 0.35) * Math.PI)) : 0;
+  };
   function dyn(ctx, P, H, t, st) {
     const it = H.items, ph = R.phase(), lvl = pcLvl(it);
+    const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0, sunVis: 0, ambA: 0 };
+    const ssn = R.calSeason ? R.calSeason() : 'summer';
     if (ph !== 'night') { ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2], 50); ctx.clip(); ctx.globalAlpha = 0.92;
-      for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12); }
-      if ((typeof ROOMS !== 'undefined' && ROOMS.calSeason && (ROOMS.calSeason() === 'spring' || ROOMS.calSeason() === 'summer'))) {
+      for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12, ss); }
+      if (ssn === 'spring' || ssn === 'summer') {
         for (let b = 0; b < 2; b++) {
           const bx = GL[0] + ((t * (8 + b * 2.5) + b * 54) % (GL[2] + 28)) - 14, by = GL[1] + 15 + b * 9 + Math.round(Math.sin(t * 2.4 + b * 1.9) * 3);
           const wf = Math.floor(t * (10 + b * 2) + b) & 3, wy = [-1, 0, 1, 0][wf];
@@ -390,8 +403,11 @@ const BALCONY = (() => {
       ctx.restore();
       ctx.globalAlpha = 1;
     }
+    ctx.drawImage(getCityLayer(ss, ssn), 0, 0);
+    if (ss.dark > 0.25 && Math.sin(t * 2.8) > 0.1) { P.p(118, 54, '#ff4858'); }
     if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
     if (it.feeder) {
+      R.sprAt(ctx, spr('feeder'), FEED[0], FEED[1]);
       const cyc = 2.0, idx = Math.floor(t / cyc) % 3, nx = (idx + 1) % 3, pf = (t % cyc) / cyc;
       let moveK = 0, crouch = 0, hopLift = 0, peck = 0;
       if (pf < 0.08) { crouch = 1; }
@@ -429,6 +445,8 @@ const BALCONY = (() => {
       R.sprAt(ctx, fur('flamingo_' + fPh, () => R.FUR.flamingo(fPh)), 156, 250);
     }
     if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P); } else tulleStir(ctx, P, wb, g.gust || 0, t);
+    if (it.whitebox) R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]);
+    if (it.lava) R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
     if (it.gnome) {
       const gn = g.gnome || 0, gImg = fur('gnome', R.FUR.gnome), gx = -1, gy = BOX[1] - 22;
       if (gn > 0.01) {
@@ -457,7 +475,7 @@ const BALCONY = (() => {
       const [px, py, pw, ph0] = PCS[lvl].scr;
       R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
     }
-    if (it.lava) lava(ctx, P, t, !!st.balLamp, ph);
+    if (it.lava) lava(ctx, P, t, !!st.balLamp, ph, (st.lDark || 0) > 0.02);
     if (it.telescope) {
       if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
       else R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
@@ -487,30 +505,22 @@ const BALCONY = (() => {
     } else if (it.whitebox) {
       R.sparkle(P, WHITEBOX[0] + 7, WHITEBOX[1] + 5, t, 0.3, '#ffffff', 3.0);
     }
-    // Vintage balcony lanterns: independent top & bottom split lighting (like Zal)
+    // Vintage balcony lanterns: independent top & bottom split lighting (post-ambient night glow runs in night())
     const topOn = st.balTop !== undefined ? !!st.balTop : st.balLantern !== false;
     const botOn = st.balBot !== undefined ? !!st.balBot : topOn;
-    const topDy = (st.balTopPop || st.balLanternPop || 0) > 0 ? Math.round(Math.sin(((st.balTopPop || st.balLanternPop) / 0.35) * Math.PI)) : 0;
-    const botDy = (st.balBotPop || st.balLanternPop || 0) > 0 ? Math.round(Math.sin(((st.balBotPop || st.balLanternPop) / 0.35) * Math.PI)) : 0;
-    const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
+    const topDy = popDy(st, 'balTopPop'), botDy = popDy(st, 'balBotPop');
     R.sprAt(ctx, spr('lantern', topOn ? 1 : 0), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
     R.sprAt(ctx, spr('lantern', botOn ? 1 : 0), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
-    if (ss.dark > 0.15) {
-      if (topOn && botOn) {
-        const k = Math.min(1, ss.dark);
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 44, 34, '#ffe49c', (0.14 + 0.22 * k) * flk, { core: 0.45, coreCol: '#fff4c8' });
-        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 48, 36, '#ffe49c', (0.14 + 0.24 * k) * flk, { core: 0.45, coreCol: '#fff4c8', bounce: [90, 246, 88, 28, (0.07 + 0.15 * k) * flk, '#ffd278'] });
-      }
-    } else {
+    if (ss.dark <= 0.15) {
       if (topOn) R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 16, 12, '#ffe49c', 0.07 * flk);
       if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 16, 12, '#ffe49c', 0.07 * flk);
     }
-    const sub = R.subPhase ? R.subPhase() : ph;
-    if (sub === 'sunset' || sub === 'morning') {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = sub === 'sunset' ? 0.16 : 0.10;
-      const rimCol = sub === 'sunset' ? '#ffb46e' : '#ffe4bc';
-      for (let sx = 46; sx < RW; sx++) {
+    const rimA = Math.min(0.18, (ss.sunVis || 0) * (ss.ambA || 0) * 0.65);
+    if (rimA > 0.015) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = rimA;
+      const rimCol = ss.dark > 0.16 ? '#ffb46e' : '#ffe4bc';
+      for (let sx = 4; sx < RW - 4; sx++) {
         if ((it.radio && sx >= RADIO[0] && sx < RADIO[0] + 26) || (it.flowers && sx >= FLO[0] && sx < FLO[0] + 30) || (it.telescope && sx >= TEL[0] && sx < TEL[0] + 26) || (it.whitebox && sx >= WHITEBOX[0] && sx < WHITEBOX[0] + 18) || (it.lava && sx >= LAVA[0] && sx < LAVA[0] + 14)) continue;
         P.p(sx, SILL, rimCol);
       }
@@ -518,22 +528,29 @@ const BALCONY = (() => {
     }
   }
   function night(ctx, P, H, t, st, curH = RH) {
-    // Called when either or both balcony lanterns are OFF in evening ('dim') or night ('dark').
-    // Split dual lighting (like Zal): active single lantern glows localized area; OFF lantern stays dark with 0 ghost glow.
     const it = H.items || {}, lvl = pcLvl(it), g = (st && st.g) || {}, wb = (g.win && g.win.balcony) || 0, ph = R.phase();
     const topOn = st && st.balTop !== undefined ? !!st.balTop : !!(st && st.balLantern);
     const botOn = st && st.balBot !== undefined ? !!st.balBot : !!(st && st.balLantern);
+    const topDy = popDy(st, 'balTopPop'), botDy = popDy(st, 'balBotPop');
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
-    const dkAmt = (st && typeof st.dark === 'number') ? st.dark : 1;
+    const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
+    const dkAmt = (st && typeof st.dark === 'number' && st.dark > 0.01) ? st.dark : ss.dark;
     const glowK = Math.min(1, dkAmt * 1.6);
-    if (topOn && !botOn) {
-      R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1]);
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20, 58, 50, '#ffe49c', 0.46 * flk * glowK, { core: 0.56, coreCol: '#fff6d0' });
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 62, 80, 62, '#ffd68c', 0.33 * flk * glowK, { bounce: [90, FLOOR + 12, 82, 40, 0.44 * flk * glowK, '#ffdfa0'] });
+    if (topOn && botOn && ss.dark > 0.15) {
+      R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
+      R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
+      const k = Math.min(1, ss.dark);
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 56, 46, '#ffe49c', (0.16 + 0.24 * k) * flk, { core: 0.48, coreCol: '#fff4c8' });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 72 + topDy, 86, 56, '#ffd68c', (0.10 + 0.14 * k) * flk);
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 64, 54, '#ffe49c', (0.16 + 0.26 * k) * flk, { core: 0.48, coreCol: '#fff4c8', bounce: [90, FLOOR + 22, 92, 34, (0.12 + 0.24 * k) * flk, '#ffd278'] });
+    } else if (topOn && !botOn) {
+      R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 58, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 78 + topDy, 84, 72, '#ffd68c', 0.34 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.16 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
-      R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1]);
-      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20, 58, 50, '#ffe49c', 0.38 * flk * glowK, { core: 0.48, coreCol: '#fff6d0' });
-      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 53, 78, 60, '#ffd68c', 0.22 * flk * glowK, { bounce: [90, FLOOR + 26, 84, 24, 0.22 * flk * glowK, '#ffdfa0'] });
+      R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 60, 52, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
+      R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 50 + botDy, 82, 62, '#ffd68c', 0.32 * flk * glowK, { bounce: [90, FLOOR + 22, 86, 32, 0.34 * flk * glowK, '#ffdfa0'] });
     }
     if (ph === 'night' && !st.dim && wb > 0.05) {
       R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
@@ -563,22 +580,34 @@ const BALCONY = (() => {
       R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
       R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
     }
-    if (it.lava && st && st.balLamp) {
-      R.pool(ctx, LAVA[0] + 7, LAVA[1] + 16, 44, 40, '#ff7ad0', 0.28);
+    if (it.lava && st && st.balLamp && (st.dark || 0) > 0.02) {
+      R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
+      lava(ctx, P, t, true, ph, false);
     }
-    if (it.radio) {
-      P.p(RADIO[0] + 4, RADIO[1] + 8, '#48c070');
+    if (it.radio && (st.dark || 0) > 0.02) {
+      P.p(RADIO[0] + 22, RADIO[1] + 15, '#48c070');
+      if (st && st.radio) {
+        const sw = Math.sin(t * 5.2);
+        P.r(RADIO[0] + 17, RADIO[1] + 6, 6, 2, '#ffd23a');
+        P.p(RADIO[0] + 19 + Math.round((sw + 1) * 1.5), RADIO[1] + 10, '#ff5a3a');
+        R.pool(ctx, RADIO[0] + 20, RADIO[1] + 7, 10, 7, '#ffd23a', 0.22);
+      }
     }
   }
   // the lava lamp: three wax blobs rise and sink in the capsule (only while it is on — off they rest at the bottom, the glass is dark)
-  function lava(ctx, P, t, on, ph) {
+  function lava(ctx, P, t, on, ph, skipPool) {
     const [x0, y0] = LAVA, half = (y) => 3 + (y - 6) * 0.17; // capsule half-width at row y (sprite coords)
     if (!on) { ctx.globalAlpha = 0.45; for (let y = 7; y < 24; y++) P.r(x0 + 7 - Math.floor(half(y)), y0 + y, Math.floor(half(y)) * 2, 1, '#2a1838'); ctx.globalAlpha = 1; P.ell(x0 + 7, y0 + 22, 3.5, 1.6, '#8a4a2a'); return; }
-    R.pool(ctx, x0 + 7, y0 + 16, 42, 38, '#ff7ad0', ph === 'night' ? 0.26 : ph === 'evening' ? 0.2 : 0.11);
+    if (!skipPool) R.pool(ctx, x0 + 7, y0 + 16, 42, 38, '#ff7ad0', ph === 'night' ? 0.26 : ph === 'evening' ? 0.2 : 0.11);
+    ctx.save();
+    ctx.beginPath();
+    for (let y = 7; y < 24; y++) { const hw = Math.floor(half(y)); ctx.rect(x0 + 7 - hw, y0 + y, hw * 2, 1); }
+    ctx.clip();
     for (let k = 0; k < 5; k++) { const vy = Math.cos(t * (0.52 + k * 0.14) + k * 1.8), y = 15 + Math.sin(t * (0.52 + k * 0.14) + k * 1.8) * 7.5, x = 7 + Math.sin(t * 0.75 + k * 1.5) * Math.max(0, half(y) - 3), r = 1.4 + (k === 1 ? 0.7 : 0) + Math.sin(t * 1.2 + k) * 0.3;
       const sx = r * (1 - Math.abs(vy) * 0.16), sy = r * (1.22 + Math.abs(vy) * 0.22);
       P.ell(x0 + x, y0 + y, sx, sy, k % 2 ? '#ff84b8' : '#ff9a3a'); P.p(Math.round(x0 + x - 0.5), Math.round(y0 + y - r * 0.6), '#ffd890'); }
     P.ell(x0 + 7, y0 + 22.5, 4, 1.4, '#ff8a3a');
+    ctx.restore();
   }
   // ---------- Round 5 D: the middle sash opens outward (hinged on the left; ~150° → it ends up outside, behind the left sash) ----------
   function sashOpen(ctx, P, wb, wh) {
@@ -595,10 +624,18 @@ const BALCONY = (() => {
       else P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
     }
   }
-  function tulleStir(ctx, P, wb, gust, t) { // the right sash's tulle stirs in the draught
-    const [x0, x1] = SASH[2], A = wb * (1.5 + 2.5 * gust); ctx.globalAlpha = 0.22;
-    for (let i = 0; i < 6; i++) for (let y = 33; y < 130; y++) P.p(x0 + 2 + i * 9 + Math.round(A * Math.sin(y / 10 + t * 2.4 + i)), y, '#ffffff');
+  function tulleStir(ctx, P, wb, gust, t) { // the right sash's tulle + rod sway in the draught
+    const [x0, x1] = SASH[2], A = wb * (1.5 + 2.5 * gust);
+    for (let y = 33; y < 130; y++) {
+      const sw = Math.round(A * Math.sin(y / 10 + t * 2.4));
+      for (let x = x0 - 2; x < x1 + 2; x++) {
+        const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5;
+        ctx.globalAlpha = 0.26 + f * 0.22;
+        P.p(x + sw, y, '#ffffff');
+      }
+    }
     ctx.globalAlpha = 1;
+    P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
   const pcBgC = {};
   function pcBg(lvl, w, h, cols) {
@@ -608,6 +645,7 @@ const BALCONY = (() => {
   }
   function pcScreen(ctx, P, lvl, t) { // the screen is always on: DOS text (old), a desktop (laptop), a running game (tower)
     const [x, y, w, h] = PCS[lvl].scr;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
     if (lvl === 'old') { P.r(x, y, w, h, '#0e1a12'); const n = Math.floor(t * 2); for (let j = 0; j < 4; j++) { const len = 4 + Math.floor(hash(j + n, 1, 3) * (w - 8)); P.r(x + 2, y + 2 + j * 4, len, 1, '#3fdc7a'); } if (Math.sin(t * 6) > 0) P.r(x + 2, y + 18, 3, 1, '#9affb0'); }
     else if (lvl === 'laptop') { ctx.drawImage(pcBg(lvl, w, h, ['#2e5fae', '#59a1e8']), x, y); for (let j = 0; j < 3; j++) P.r(x + 2, y + 2 + j * 5, 3, 3, ['#ffd23a', '#f4f4f0', '#3fdc7a'][j]); P.r(x + 9, y + 3, 14, 9, '#f4f4f0'); P.r(x + 9, y + 3, 14, 2, '#3a3a44'); P.r(x + 11, y + 7, 6 + Math.floor(t * 3) % 6, 1, '#59a1e8'); P.r(x, y + h - 2, w, 2, '#1e2a44'); }
     else {
@@ -622,6 +660,7 @@ const BALCONY = (() => {
       P.r(x + w - 7, y + 2, 5, 2, '#ffd23a'); P.p(x + w - 6, y + 2, '#fff6a8');
     }
     ctx.globalAlpha = 0.25; P.r(x + 1, y + 1, Math.floor(w * 0.4), 1, '#ffffff'); ctx.globalAlpha = 1;
+    ctx.restore();
   }
   // sitting at the PC (walk-to trip): the chair back is in front of him — black frame opaque, the mesh see-through
   let chairBack = null;

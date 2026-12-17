@@ -86,7 +86,7 @@ const BATH = (() => {
         // soft reflection of the shower cabin column across the room
         for (let y = 14; y < 50; y++) { d.px(12, y, '#647282'); d.px(22, y, '#647282'); } d.hline(12, 22, 14, '#647282');
       }),
-    sconce: () => SP(8, 16, (a) => { a.box(3, 0, 5, 16, IT, a.mat('chrome', '#c2c8d0')); a.rbox(0, 2, 8, 14, 2, IT, a.mat('bSc', '#f6ead0', 3)); }, (d) => { for (let y = 4; y < 13; y += 2) d.hline(1, 6, y, '#e0cfaa'); }),
+    sconce: (on = 1) => SP(8, 16, (a) => { a.box(3, 0, 5, 16, IT, a.mat('chrome', '#c2c8d0')); a.rbox(0, 2, 8, 14, 2, IT, a.mat('bSc' + (on ? '1' : '0'), on ? '#f6ead0' : '#9ca4ae', 3)); }, (d) => { for (let y = 4; y < 13; y += 2) d.hline(1, 6, y, on ? '#e0cfaa' : '#808892'); }),
     wc: () => SP(WC[2], WC[3], (a) => { // wall-hung porcelain toilet seen from the side (ceramic bowl; wooden lid drawn in dyn so it hinges smoothly)
       const wh = a.mat('bWc', '#f2f3f4');
       a.rbox(0, 10, 10, 39, 1.5, IT, wh, { flat: 0.72 });
@@ -150,7 +150,7 @@ const BATH = (() => {
   const spr = (k, ...a) => fur('bath_' + k + a.join('_'), () => S[k](...a));
   // ---------- painted parts ----------
   function ceiling(P) { // warm plaster ceiling with the oval angel fresco (clustered clouds, sculpted molding, celestial gold & blue sky, cherubs, robes)
-    R.vgrad(P, 0, 0, RW, CEIL, ['#ebe5dc', '#f2ede6']);
+    R.vgrad(P, 0, 0, RW, CEIL, ['#efebe6', '#f2ede6']);
     const cx = 90, cy = 13, rx = 78, ry = 11.5;
     for (let y = 0; y < CEIL; y++) for (let x = 0; x < RW; x++) {
       const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
@@ -168,30 +168,29 @@ const BATH = (() => {
     P.ell(117, 10, 6, 2, '#eef0f2'); P.ell(121, 8, 3, 1.5, '#ffffff');                                                                             // a big wing
     for (const [x, y] of [[50, 10], [76, 8], [132, 15], [92, 11]]) { P.ell(x, y + 1, 3.4, 2.2, '#efbe9c'); P.circ(x - 2, y - 1, 1.8, '#f6d2b4'); P.p(x - 3, y - 2, '#c89a3a'); P.ell(x + 2, y - 2, 2, 1.2, '#ffffff'); }  // cherubs
     for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#fbfaf8'); P.p(x, 20, '#c8c0b4'); }
-    R.cornice(P, CEIL);
   }
   function tiles(P) { // big beige "marble" tiles with soft veins + the floral border
-    const y0 = CEIL + 7; P.r(0, y0, RW, FLOOR - y0, '#dccdb2');
+    const y0 = CEIL + 10; P.r(0, y0, RW, FLOOR - y0, '#dccdb2');
     for (let y = y0; y < FLOOR; y++) for (let x = 0; x < RW; x++) { const n = hash(x >> 2, y >> 2, 21), v = Math.abs(Math.sin((x + y * 0.6) / 9 + hash(x >> 4, y >> 4, 22) * 6)); if (v < 0.05) P.p(x, y, '#c9b896'); else if (n > 0.9) P.p(x, y, '#e6d9c2'); }
     for (let y = y0 + 22; y < FLOOR; y += 30) P.r(0, y, RW, 1, '#c4b294'); for (let x = 0; x < RW; x += 30) P.r(x, y0, 1, FLOOR - y0, '#c4b294');
     P.r(0, BORDER, RW, 7, '#6a4632'); P.r(0, BORDER, RW, 1, '#8a6448'); P.r(0, BORDER + 6, RW, 1, '#4a2e20');
     for (let x = 2; x < RW; x += 6) { P.p(x, BORDER + 3, '#e8a0a8'); P.p(x + 1, BORDER + 2, '#f2c6b0'); P.p(x + 1, BORDER + 4, '#c97a7a'); P.p(x + 3, BORDER + 3, '#9ab07a'); }
   }
-  function floor(ctx, P, H = RH) { // Round 25: H — further down (FILL)
+  function floor(ctx, P, H = RH, noVig) { // Round 25: H — further down (FILL)
     P.r(0, FLOOR, RW, H - FLOOR, '#d9c6a4');
     for (let y = FLOOR; y < H; y++) for (let x = 0; x < RW; x++) { const n = hash(x >> 1, y >> 1, 33); if (n > 0.93) P.p(x, y, '#e8d8bc'); else if (n < 0.04) P.p(x, y, '#c8b28c'); }
     for (let y = FLOOR + 22; y < H; y += 30) P.r(0, y, RW, 1, '#bba684'); for (let x = 10; x < RW; x += 40) P.r(x, FLOOR, 1, H - FLOOR, '#bba684');
     ctx.globalAlpha = 0.30; P.r(0, FLOOR, RW, 1, '#2a1620'); ctx.globalAlpha = 0.18; P.r(0, FLOOR + 1, RW, 1, '#2a1620');
     for (let j = 2; j < 14; j++) { ctx.globalAlpha = 0.2 * (1 - j / 14); P.r(0, FLOOR + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
-    for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1;
+    if (!noVig) { for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1; }
   }
   // ---------- builders ----------
   function bg(ctx, P, H, ph, curH = RH) {
     const it = H.items;
-    ceiling(P); tiles(P); floor(ctx, P, curH);
+    ceiling(P); tiles(P); R.cornice(P, CEIL); floor(ctx, P, curH);
     R.wallAt(ctx, spr('rail'), RAIL[0], RAIL[1], 2);
-    R.wallAt(ctx, spr('mirror'), MIR[0], MIR[1], 2); for (const x of SCX) R.wallAt(ctx, spr('sconce'), x, MIR[1] + 8, 1);
-    for (const x of TOP_SCX) R.wallAt(ctx, spr('sconce'), x, TOP_SCY, 1);
+    R.wallAt(ctx, spr('mirror'), MIR[0], MIR[1], 2); for (const x of SCX) R.wallAt(ctx, spr('sconce', 1), x, MIR[1] + 8, 1);
+    for (const x of TOP_SCX) R.wallAt(ctx, spr('sconce', 1), x, TOP_SCY, 1);
     P.shadow(CAB[0] + CAB[2] / 2, FLOOR + 6, 44, 4, 0.28); R.wallAt(ctx, spr('cabin'), CAB[0], CAB[1], 2, FLOOR + 6);
     if (it.duck) R.sprAt(ctx, fur('duck', () => UI_DUCK()), CAB[0] + 8, CAB[1] + 150);
     if (it.washer) P.shadow(158, FLOOR + 2, 22, 3, 0.28); else siphon(P); // Round 9 #2: the washer is bought — till then the sink's chrome trap shows under the counter
@@ -244,29 +243,27 @@ const BATH = (() => {
   }
   // ---------- live parts (Round 5 D: GAGS.view() → st.g) ----------
   const WCOL = [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12'], ['#e9e2d6', '#c4baa8']];
-  function washer(ctx, P, w, t, ln, wc) { // the drum through the porthole: sloshing water, tumbling clothes, suds; real-time wash/ready states; the door swings open to load/unload
+  function washerEff(w, ln, t, wc) {
     const wcDoor = wc && wc > 0.05 ? Math.min(1, wc * 1.8) : 0;
     const lnActive = ln && ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady');
-    const eff = w || (wcDoor > 0 ? {
-      ph: 'load',
-      k: wc,
-      a: 0,
-      dx: 0,
-      water: 0,
-      door: wcDoor,
-      inCount: wc < 0.55 ? 4 : 0,
+    return w || (wcDoor > 0 ? {
+      ph: 'load', k: wc, a: 0, dx: 0, water: 0, door: wcDoor, inCount: wc < 0.55 ? 4 : 0,
       cols: ln && ln.cols && ln.cols.length ? ln.cols : WCOL,
     } : lnActive ? {
-      ph: ln.st === 'washReady' ? 'ready' : 'wash',
-      k: ln.progress || 0,
+      ph: ln.st === 'washReady' ? 'ready' : 'wash', k: ln.progress || 0,
       a: Math.sin(t * 1.4) * 3.2 + t * 1.6,
       dx: ln.st === 'wash' ? ((Math.floor(t * 12) % 6 === 0) ? 1 : (Math.floor(t * 12) % 6 === 3) ? -1 : 0) : 0,
-      water: ln.st === 'wash' ? 0.55 : 0,
-      door: 0,
+      water: ln.st === 'wash' ? 0.55 : 0, door: 0,
       cols: ln.cols && ln.cols.length ? ln.cols : WCOL,
     } : null);
+  }
+  function washerDx(eff, t) {
     const spinWob = (eff && eff.ph === 'spin' && eff.k > 0.25 && eff.k < 0.94) ? Math.round(Math.sin(t * 42) * 1.1) : 0;
-    const dx = Math.round((eff ? eff.dx : 0) + spinWob), cx = PORT[0] + dx, cy = PORT[1], run = eff && eff.ph !== 'done', WC = (eff && eff.cols && eff.cols.length) ? eff.cols : WCOL;
+    return Math.round((eff ? eff.dx : 0) + spinWob);
+  }
+  function washer(ctx, P, w, t, ln, wc) { // the drum through the porthole: sloshing water, tumbling clothes, suds; real-time wash/ready states; the door swings open to load/unload
+    const eff = washerEff(w, ln, t, wc);
+    const dx = washerDx(eff, t), cx = PORT[0] + dx, cy = PORT[1], run = eff && eff.ph !== 'done', WC = (eff && eff.cols && eff.cols.length) ? eff.cols : WCOL;
     R.sprAt(ctx, spr('washer'), WASH[0] + dx, WASH[1]);
     if (run) {
       const n = eff.ph === 'load' ? 1 : eff.ph === 'fill' ? 2 : eff.ph === 'wash' ? 3 : 4;
@@ -329,16 +326,34 @@ const BATH = (() => {
     ctx.globalAlpha = 0.3 * k; for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { const y = y0 - 2 - j * 2 - ((t * 10) % 2), x = x0 + 3 + i * 5 + Math.round(Math.sin(t * 4 + j * 0.9 + i) * 1.2); P.p(x, Math.round(y), '#fff4e8'); }
     ctx.globalAlpha = 1;
   }
-  function drawSconceOff(P, x, y) {
-    P.r(x + 1, y + 3, 6, 11, '#cfc4ae');
-    for (let yy = y + 4; yy < y + 13; yy += 2) P.r(x + 1, yy, 6, 1, '#beb29a');
+  function drawCatEyes(P, g, t, st, inNight) {
+    if (!g.cat) return;
+    if (inNight) {
+      const blink = ((t * 0.42) % 1) > 0.93;
+      const px = st && st.mkX !== undefined ? (st.mkX < 136 ? 0 : st.mkX > 158 ? 2 : 1) : 1;
+      for (const x of [141, 158]) {
+        if (blink) P.r(x, 247, 4, 1, '#588838');
+        else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + px, 246, 2, 3, '#1e1e22'); P.p(x + (px > 0 ? 0 : 2), 246, '#d8f4b8'); }
+      }
+      return;
+    }
+    const ck = g.cat, blink = ck > 0.68 && ck < 0.85, pxOff = ck < 0.15 ? 1 : Math.round(1.5 + Math.sin((ck - 0.15) / 0.53 * Math.PI * 2) * 0.9);
+    for (const x of [141, 158]) {
+      if (blink) P.r(x, 247, 4, 1, '#8ac85a');
+      else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + pxOff, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
+    }
   }
   function dyn(ctx, P, H, t, st) {
     const g = (st && st.g) || {};
     const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
     const blOn = !st || st.bathLight !== false;
-    if (blOn) { for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14); }
-    else for (const x of TOP_SCX) drawSconceOff(P, x, TOP_SCY);
+    if (blOn) {
+      for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14);
+      for (const x of [12, 168]) R.pool(ctx, x, 24, 12, 10, '#fff2c8', 0.10);
+    } else {
+      for (const x of TOP_SCX) R.sprAt(ctx, spr('sconce', 0), x, TOP_SCY);
+      for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#7a746c'); P.p(x, 20, '#5a544c'); }
+    }
     // Bath mirror depth: subtle bevel highlight, sconce rim reflections, reflection hint & shower steam fog
     const gx = MIR[0] + 3, gy = MIR[1] + 3, gw = MIR[2] - 6, gh = MIR[3] - 6;
     P.r(gx, gy, gw, 1, '#e8f4fc'); P.r(gx, gy, 1, gh, '#d8e8f4');
@@ -350,7 +365,7 @@ const BATH = (() => {
       const shOff = Math.floor((t * 9) % (gh + 14)) - 7;
       if (shOff > 1 && shOff < gh - 3) { ctx.globalAlpha = 0.14; P.line(gx + 2, gy + shOff, gx + Math.min(gw - 2, 12), gy + Math.max(1, shOff - 6), '#ffffff'); }
       ctx.globalAlpha = 1;
-    } else for (const x of SCX) drawSconceOff(P, x, MIR[1] + 8); // the shades go dull when off
+    } else for (const x of SCX) R.sprAt(ctx, spr('sconce', 0), x, MIR[1] + 8); // clean off sconce sprite
     if (st && st.mkX && st.mkX > 112 && st.mkX < 176 && st.mkY && st.mkY < 260) {
       ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
       const rx = Math.round(gx + gw / 2 + (st.mkX - 150) * 0.25), ry = Math.round(gy + gh - 12);
@@ -457,47 +472,34 @@ const BATH = (() => {
         P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff');
       }
     }
-    if (g.cat > 0) {
-      const ck = g.cat, blink = ck > 0.68 && ck < 0.85, pxOff = ck < 0.15 ? 1 : Math.round(1.5 + Math.sin((ck - 0.15) / 0.53 * Math.PI * 2) * 0.9);
-      for (const x of [141, 158]) {
-        if (blink) { P.r(x, 247, 4, 1, '#8ac85a'); }
-        else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + pxOff, 246, 2, 3, '#1e1e22'); P.p(x, 246, '#d8f4b8'); }
-      }
-    } // multi-beat cat rug eyes: open -> glance -> blink -> close
+    drawCatEyes(P, g, t, st, false);
     if (blOn && H.items.duck) R.sparkle(P, CAB[0] + 14, CAB[1] + 153, t, 0.4, '#fff8c8', 2.8);
   }
   function litSconce(ctx, P, x, y, rList, alpha) {
-    P.r(x + 1, y + 2, 6, 11, '#f4e3b8');
-    for (let yy = y + 4; yy < y + 12; yy += 2) P.r(x + 1, yy, 6, 1, '#dfc896');
+    R.sprAt(ctx, spr('sconce', 1), x, y);
     R.diffuse(ctx, x + 4, y + 8, (rList[0] || 14) * 1.15, (rList[0] || 14) * 1.05, '#ffe9a8', alpha * 1.85, { core: 0.45, coreCol: '#fff8d8' });
   }
   function night(ctx, P, H, t, st) { // dim/dark: whichever lamp group stays on glows through dimness; completely dark keeps cat eyes & washer LED
     const g = (st && st.g) || {};
     if (st && st.bathLight !== false) {
       for (const x of TOP_SCX) {
-        litSconce(ctx, P, x, TOP_SCY, [24, 15, 8], 0.14);
-        R.diffuse(ctx, x + 4, TOP_SCY + 30, 60, 64, '#ffe9b8', 0.18);
+        litSconce(ctx, P, x, TOP_SCY, [20, 14, 8], 0.14);
+        R.diffuse(ctx, x - (x > 90 ? 12 : 0) + 4, TOP_SCY + 34, 44, 42, '#ffe9b8', 0.18);
       }
-      R.diffuse(ctx, 90, 124, 86, 76, '#ffebb8', 0.13, { bounce: [90, FLOOR + 18, 76, 22, 0.12, '#ffe4a8'] });
+      for (const x of [12, 168]) R.pool(ctx, x, 24, 14, 12, '#fff2c8', 0.14);
+      R.diffuse(ctx, 84, 124, 84, 74, '#ffebb8', 0.14, { bounce: [90, FLOOR + 18, 76, 22, 0.12, '#ffe4a8'] });
     }
     if (g.bsc !== false) {
       for (const x of SCX) litSconce(ctx, P, x, MIR[1] + 8, [22, 14, 7], st && st.dim ? 0.13 : 0.16);
       R.diffuse(ctx, MIR[0] + MIR[2] / 2, MIR[1] + 28, 70, 72, '#ffe9b8', st && st.dim ? 0.24 : 0.28, { core: 0.55, coreCol: '#fff4cc', bounce: [146, FLOOR + 16, 58, 18, st && st.dim ? 0.17 : 0.20, '#ffe4a8'] });
     }
-    if (g.cat) {
-      const blink = ((t * 0.42) % 1) > 0.93;
-      const px = st && st.mkX !== undefined ? (st.mkX < 136 ? 0 : st.mkX > 158 ? 2 : 1) : 1;
-      for (const x of [141, 158]) {
-        if (blink) { P.r(x, 247, 4, 1, '#588838'); }
-        else { P.r(x, 246, 4, 3, '#8ac85a'); P.r(x + px, 246, 2, 3, '#1e1e22'); P.p(x + (px > 0 ? 0 : 2), 246, '#d8f4b8'); }
-      }
-    }
+    drawCatEyes(P, g, t, st, true);
     if (H.items.washer) {
       const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
-      const active = (g.wash && g.wash.ph !== 'done') || (ln.mode === 'washer' && (ln.st === 'wash' || ln.st === 'washReady'));
-      if (active) {
-        const cx = PORT[0] + ((g.wash && g.wash.dx) || 0);
-        const phName = g.wash ? g.wash.ph : (ln.st === 'washReady' ? 'ready' : 'wash');
+      const eff = washerEff(g.wash, ln, t, st && st.washCollect);
+      const cx = PORT[0] + washerDx(eff, t);
+      if (eff && eff.ph !== 'done') {
+        const phName = eff.ph;
         const n = phName === 'load' ? 1 : phName === 'fill' ? 2 : phName === 'wash' ? 3 : 4;
         const ledC = phName === 'ready' ? (Math.sin(t * 8) > 0 ? '#8effa4' : '#3fdc7a') : '#7af09a';
         for (let i = 0; i < n; i++) P.r(cx + 4 + i * 3, 179, 2, 2, ledC);
@@ -505,7 +507,7 @@ const BATH = (() => {
         P.p(cx - 8, 181, phName === 'ready' ? '#6aff88' : '#ffb040');
         ctx.globalAlpha = 1;
       } else {
-        P.p(PORT[0] - 8, 181, '#3c8868');
+        P.p(cx - 8, 181, '#3c8868');
       }
     }
   }
