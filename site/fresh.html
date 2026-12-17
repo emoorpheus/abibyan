@@ -740,7 +740,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_b287ef6791';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_95d4ce6d01';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261112_clean1", "key": "martyn_tamagotchi_fresh_v1"};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -11836,10 +11836,17 @@ else if (p === 'think') { d.pxk(19, Math.round(8.4 + y), LN, FM); d.pxk(20, Math
 d.px(27, Math.round(13.2 + y + nyM), '#ffffff'); d.px(28, Math.round(13.2 + y + nyM), '#9a98a4'); d.px(27, Math.round(14.2 + y + nyM), '#6a6874');
 const ty = Math.round(24 + y);
 if (!(p === 'talk' && f)) {
-for (let x = 27; x <= 32; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); }
-for (const tx of [27, 28, 31, 32]) { d.px(tx, ty, '#ffffff'); d.px(tx, ty + 1, '#ede6da'); }
-d.px(29, ty, '#7a6a5a'); d.px(29, ty + 1, '#7a6a5a'); d.px(30, ty, '#7a6a5a'); d.px(30, ty + 1, '#7a6a5a');
-d.px(26, ty, '#7a6a5a'); d.px(26, ty + 1, '#7a6a5a'); d.px(33, ty, '#7a6a5a'); d.px(33, ty + 1, '#7a6a5a');
+for (let x = 27; x <= 32; x++) {
+d.px(x, ty - 1, '#7a6a5a');
+d.px(x, ty, '#ffffff');
+d.px(x, ty + 1, '#ffffff');
+d.px(x, ty + 2, '#ede6da');
+d.px(x, ty + 3, '#7a6a5a');
+}
+for (let dy = 0; dy <= 2; dy++) {
+d.px(26, ty + dy, '#7a6a5a');
+d.px(33, ty + dy, '#7a6a5a');
+}
 } else {
 for (let x = 28; x <= 31; x++) d.px(x, ty, '#5a2a1a');
 d.px(29, ty + 1, '#5a2a1a'); d.px(30, ty + 1, '#5a2a1a');

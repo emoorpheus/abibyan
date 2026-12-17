@@ -152,13 +152,20 @@ const FART = (() => {
       else if (p === 'think') { d.pxk(19, Math.round(8.4 + y), LN, FM); d.pxk(20, Math.round(7.8 + y), LN, FM); d.pxk(40, Math.round(7.8 + y), LN, FM); d.pxk(41, Math.round(8.4 + y), LN, FM); }
       // nose shine
       d.px(27, Math.round(13.2 + y + nyM), '#ffffff'); d.px(28, Math.round(13.2 + y + nyM), '#9a98a4'); d.px(27, Math.round(14.2 + y + nyM), '#6a6874');
-      // buck teeth: two crisp separated incisors with 1px center seam
+      // single big buck tooth below muzzle gap, hidden mid-mumble
       const ty = Math.round(24 + y);
       if (!(p === 'talk' && f)) {
-        for (let x = 27; x <= 32; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); }
-        for (const tx of [27, 28, 31, 32]) { d.px(tx, ty, '#ffffff'); d.px(tx, ty + 1, '#ede6da'); }
-        d.px(29, ty, '#7a6a5a'); d.px(29, ty + 1, '#7a6a5a'); d.px(30, ty, '#7a6a5a'); d.px(30, ty + 1, '#7a6a5a');
-        d.px(26, ty, '#7a6a5a'); d.px(26, ty + 1, '#7a6a5a'); d.px(33, ty, '#7a6a5a'); d.px(33, ty + 1, '#7a6a5a');
+        for (let x = 27; x <= 32; x++) {
+          d.px(x, ty - 1, '#7a6a5a');
+          d.px(x, ty, '#ffffff');
+          d.px(x, ty + 1, '#ffffff');
+          d.px(x, ty + 2, '#ede6da');
+          d.px(x, ty + 3, '#7a6a5a');
+        }
+        for (let dy = 0; dy <= 2; dy++) {
+          d.px(26, ty + dy, '#7a6a5a');
+          d.px(33, ty + dy, '#7a6a5a');
+        }
       } else {
         for (let x = 28; x <= 31; x++) d.px(x, ty, '#5a2a1a');
         d.px(29, ty + 1, '#5a2a1a'); d.px(30, ty + 1, '#5a2a1a');
