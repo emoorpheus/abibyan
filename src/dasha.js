@@ -279,12 +279,12 @@ const DASHA = (() => {
     const B = blow, m = mic; if (!B || B.mode !== 'mic' || !m) return;
     const x = m.buf; if (m.an.getFloatTimeDomainData) m.an.getFloatTimeDomainData(x); else { const u = new Uint8Array(x.length); m.an.getByteTimeDomainData(u); for (let i = 0; i < x.length; i++) x[i] = (u[i] - 128) / 128; }
     let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length);
-    B.floor += (rms - B.floor) * Math.min(1, dt * (rms < B.floor ? 4 : 0.05));
+    B.floor += (rms - B.floor) * (1 - Math.exp(-(rms < B.floor ? 4 : 0.05) * dt));
     const thr = Math.max(0.03, Math.min(0.12, B.floor * 4)), loud = rms > thr, per = loud ? period(x, m.sr) : 0, on = loud && per < 0.45;
     B.run = on ? B.run + dt : 0; B.lvl = Math.max(Math.min(1, rms * 5), B.lvl - dt * 1.5);
     if (rms > 0.012) B.heard = t;
     const k = on ? Math.min(1, (rms - thr) / 0.2) : 0;
-    for (const q of cake.C) if (q.lit) q.lean += ((on ? 1.2 + 1.4 * k : B.lvl * 1.2) * Math.sin(q.ph + t * 3) * 0.3 + (on ? 1.6 + k : 0) - q.lean) * Math.min(1, dt * 10);
+    for (const q of cake.C) if (q.lit) q.lean += ((on ? 1.2 + 1.4 * k : B.lvl * 1.2) * Math.sin(q.ph + t * 3) * 0.3 + (on ? 1.6 + k : 0) - q.lean) * (1 - Math.exp(-10 * dt));
     if (on && B.run >= 0.12) { B.acc += dt * (5 + 25 * k); if (k < 0.12) B.weakT += dt; while (B.acc >= 1 && lit()) { B.acc -= 1; outOne(); } }
     const lv = panel() && panel().querySelector('.lv i'); if (lv) lv.style.transform = 'scaleX(' + Math.max(0, Math.min(1, B.lvl)).toFixed(4) + ')';
     if (t - m.t0 > 8 && t - B.heard > 8 && B.hint !== 'deaf') { B.hint = 'deaf'; blow.hint = 'Потуши свечки пальцем — нажимай на огонёк!'; render(); }
@@ -344,8 +344,8 @@ const DASHA = (() => {
   function update(dt) {
     t += dt; for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     giftTick(dt);
-    if (cake) { cake.k = Math.min(1, cake.k + dt * 1.8); const want = lit() && blow ? 0.5 : lit() && cake.k < 1 ? 0.5 * cake.k : 0; cake.dim += (want - cake.dim) * Math.min(1, dt * (want ? 2 : 1.2));
-      for (const q of cake.C) if (q.lit && (!blow || blow.mode !== 'mic')) q.lean *= Math.max(0, 1 - dt * 3); }
+    if (cake) { cake.k = Math.min(1, cake.k + dt * 1.8); const want = lit() && blow ? 0.5 : lit() && cake.k < 1 ? 0.5 * cake.k : 0; cake.dim += (want - cake.dim) * (1 - Math.exp(-(want ? 2 : 1.2) * dt));
+      for (const q of cake.C) if (q.lit && (!blow || blow.mode !== 'mic')) q.lean *= Math.exp(-3 * dt); }
     micTick(dt);
     const on = partyOn(); if (on !== partyWas) { partyWas = on; $ui().classList.toggle('bday', on); if (!on && cake) cakeOut(); if (!on && blow) abort(); }
   }

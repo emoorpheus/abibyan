@@ -16,15 +16,11 @@ const UI = (() => {
   // ---- tiny painter icons ----
   const picon = (w, h, fn) => { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d'))); return c.toDataURL(); };
   const ARR = {
-    L: picon(7, 11, (P) => { for (let i = 0; i < 6; i++) { P.r(5 - i, 5 - i, 1 + i * 0 + 1, 1 + i * 2, '#3b2433'); } P.r(1, 5, 6, 1, '#3b2433'); for (let i = 0; i < 6; i++) P.r(6 - i, 5 - i, 1, 1 + i * 2, '#3b2433'); }),
-    R: picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(i, 5 - i, 1, 1 + i * 2, '#3b2433'); }),
-    l: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 4 - i, 1, i * 2 + 1 - 1 + 1, '#3b2433'); }),
-    r: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(i, 4 - i, 1, i * 2 + 1, '#3b2433'); }),
+    L: picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(i, 5 - i, 1, 1 + i * 2, '#3b2433'); }),
+    R: picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(6 - i, 5 - i, 1, 1 + i * 2, '#3b2433'); }),
+    l: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); }),
+    r: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); }),
   };
-  ARR.L = picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(i, 5 - i, 1, 1 + i * 2, '#3b2433'); });
-  ARR.R = picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(6 - i, 5 - i, 1, 1 + i * 2, '#3b2433'); });
-  ARR.l = picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); });
-  ARR.r = picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); });
   // ---- thumbnails for decor & clothes (LRU capped at 160 entries) ----
   const thumbs = new Map(), THUMB_MAX = 160;
   function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
@@ -120,8 +116,15 @@ const UI = (() => {
       <div id="toasts" class="np"></div>
       <div id="sheet"></div>
       <div id="modalw"></div>
-      <div id="rot-lock"><div class="rot-card notch2"><b>📱 Поверни телефон вертикально</b><p>«Мой Абибян» создан для вертикального экрана</p></div></div>`;
+      <div id="rot-lock"><div class="rot-card notch2"><b>${im(I('phone'))} Поверни телефон вертикально</b><p>«Мой Абибян» создан для вертикального экрана</p></div></div>`;
     hud = $('#hud'); bar = $('#bar'); view = $('#view'); sheet = $('#sheet'); toasts = $('#toasts'); fx = $('#fx'); roomt = $('#roomt'); ghud = $('#ghud'); modalEl = $('#modalw');
+    hudR = {
+      coins: $('#h-coins'), coinsSpan: $('#h-coins span'), lvl: $('#h-lvl'), lvlB: $('#h-lvl b'),
+      xp: $('#h-xp'), xpI: $('#h-xp i'), name: $('#h-name'), kgSpan: $('#h-kg span'),
+      grow: $('#h-grow'), growB: $('#h-grow .gb b'), growBadge: $('#h-grow .badge'),
+      updDot: $('#upd-dot'), stats: {},
+    };
+    ['food', 'fun', 'energy', 'clean'].forEach((k) => { const e = $('#s-' + k); hudR.stats[k] = { el: e, f: e.firstChild, col: '', low: null }; });
     $('#h-shop').onclick = () => { click(); openShop('food'); };
     $('#h-phone').onclick = () => { click(); HOME.phone(); };
     $('#h-ach').onclick = () => { click(); openAch(); };
@@ -136,7 +139,7 @@ const UI = (() => {
   }
   let updNotified = false;
   function onUpdateReady() {
-    const dot = $('#upd-dot');
+    const dot = (hudR && hudR.updDot) || $('#upd-dot');
     if (dot) dot.classList.remove('hidden');
     if (!updNotified && typeof APP !== 'undefined' && APP.scene === 'home' && !hasModal()) {
       updNotified = true;
@@ -145,28 +148,73 @@ const UI = (() => {
   }
   const click = () => AUDIO.play('click');
   // HUD reward feedback (skill: maximizing-game-feel — counters tick up, the pill pops; spending gives a small nudge)
-  let coinShown = null, coinTw = null, lastLvl = null, lastXp = null; const lastSt = {};
-  const replay = (el, cls) => { el.classList.remove('up', 'down', 'gain'); void el.offsetWidth; el.classList.add(cls); };
+  let hudR = null, shCoinsSpan = null, gHudR = null;
+  let coinShown = null, coinTw = null, lastLvl = null, lastXp = null, lastXpRatio = '', lastName = '', lastKg = ''; const lastSt = {};
+  function restartCls(el, cls, group) {
+    if (!el) return;
+    if (group) el.classList.remove(...group);
+    else el.classList.remove(cls);
+    el._rcTok = (el._rcTok || 0) + 1;
+    const tok = el._rcTok;
+    requestAnimationFrame(() => { if (el._rcTok === tok) el.classList.add(cls); });
+  }
+  const replay = (el, cls) => restartCls(el, cls, ['up', 'down', 'gain']);
   function coinsTo(v) {
-    const el = $('#h-coins span'); if (coinShown === null || document.hidden) { coinShown = v; coinTw = null; el.textContent = v; return; }
+    const el = (hudR && hudR.coinsSpan) || $('#h-coins span');
+    if (coinShown === null || document.hidden) { coinShown = v; coinTw = null; if (el) el.textContent = v; return; }
     if (coinTw ? coinTw.to === v : coinShown === v) return;
-    const from = coinShown, dur = Math.min(700, 260 + Math.abs(v - from) * 10), tw = coinTw = { to: v, t0: performance.now() };
-    replay($('#h-coins'), v > from ? 'up' : 'down');
-    const step = (now) => { if (coinTw !== tw) return; const k = Math.min(1, (now - tw.t0) / dur), e = 1 - Math.pow(1 - k, 3); coinShown = Math.round(from + (v - from) * e); el.textContent = coinShown; if (k < 1) requestAnimationFrame(step); else coinTw = null; };
-    requestAnimationFrame(step); setTimeout(() => { if (coinTw === tw) { coinTw = null; coinShown = v; el.textContent = v; } }, dur + 400); // fallback if rAF is throttled
+    const from = coinShown, dur = Math.min(700, 260 + Math.abs(v - from) * 10);
+    const tw = coinTw = { to: v, t0: performance.now(), last: 0 };
+    replay((hudR && hudR.coins) || $('#h-coins'), v > from ? 'up' : 'down');
+    const step = (now) => {
+      if (coinTw !== tw) return;
+      const k = Math.min(1, (now - tw.t0) / dur);
+      if (k < 1 && tw.last && now - tw.last < 30) { requestAnimationFrame(step); return; }
+      tw.last = now;
+      const e = 1 - Math.pow(1 - k, 3);
+      coinShown = Math.round(from + (v - from) * e);
+      if (el) el.textContent = coinShown;
+      if (k < 1) requestAnimationFrame(step);
+      else coinTw = null;
+    };
+    requestAnimationFrame(step);
+    setTimeout(() => { if (coinTw === tw) { coinTw = null; coinShown = v; if (el) el.textContent = v; } }, dur + 400);
   }
   function refresh() {
-    const s = S(); if (!hud) return;
+    const s = S(); if (!hud || !hudR) return;
     if (typeof TUT !== 'undefined') TUT.check();
-    coinsTo(s.coins); $('#h-lvl b').textContent = s.lvl; $('#h-xp i').style.transform = 'scaleX(' + Math.max(0, Math.min(1, s.xp / DATA.xpNeed(s.lvl))).toFixed(4) + ')';
-    if (lastLvl !== null && s.lvl > lastLvl) replay($('#h-lvl'), 'up');
-    if (lastXp !== null && (s.xp > lastXp || s.lvl > lastLvl)) replay($('#h-xp'), 'gain');
+    coinsTo(s.coins);
+    const lvlT = String(s.lvl);
+    if (hudR.lvlB.textContent !== lvlT) hudR.lvlB.textContent = lvlT;
+    const xpR = Math.max(0, Math.min(1, s.xp / DATA.xpNeed(s.lvl))).toFixed(4);
+    if (lastXpRatio !== xpR) { lastXpRatio = xpR; hudR.xpI.style.transform = 'scaleX(' + xpR + ')'; }
+    if (lastLvl !== null && s.lvl > lastLvl) replay(hudR.lvl, 'up');
+    if (lastXp !== null && (s.xp > lastXp || s.lvl > lastLvl)) replay(hudR.xp, 'gain');
     lastLvl = s.lvl; lastXp = s.xp;
-    $('#h-name').textContent = s.name; $('#h-kg span').textContent = s.kg.toFixed(1).replace('.', ',') + ' кг';
-    for (const k of ['food', 'fun', 'energy', 'clean']) { const v = s.st[k], e = $('#s-' + k); if (lastSt[k] !== undefined && v - lastSt[k] >= 2.5) replay(e, 'gain'); lastSt[k] = v; const f = e.firstChild; f.style.transform = 'scaleY(' + (Math.round(v / 100 * 17) / 17).toFixed(3) + ')'; f.style.background = v > 60 ? '#6cc24a' : v > 30 ? '#ffd04a' : '#ef5a5a'; e.classList.toggle('low', v < 18); }
-    { const G = s.grow, A = GAME.ageDef(), nx = GAME.nextAge(), k = nx ? Math.max(0, Math.min(1, (G.pts - A.pts) / (nx.pts - A.pts))) : 1; const g = $('#h-grow');
-      g.querySelector('.gb b').style.transform = 'scaleX(' + (k > 0 && k < 1 ? Math.max(1, Math.round(k * 12)) / 12 : k).toFixed(4) + ')'; const n = GAME.tasksReady(), b = g.querySelector('.badge'); if (b._n !== n) { b._n = n; b.textContent = n; b.classList.toggle('hidden', !n); } }
-    if (sheetKind) { const c = $('#sh-coins span'); if (c) c.textContent = s.coins; }
+    if (lastName !== s.name) { lastName = s.name; hudR.name.textContent = s.name; }
+    const kgT = s.kg.toFixed(1).replace('.', ',') + ' кг';
+    if (lastKg !== kgT) { lastKg = kgT; hudR.kgSpan.textContent = kgT; }
+    for (const k of ['food', 'fun', 'energy', 'clean']) {
+      const v = s.st[k], st = hudR.stats[k];
+      if (lastSt[k] !== undefined && v - lastSt[k] >= 2.5) replay(st.el, 'gain');
+      lastSt[k] = v;
+      const sc = (Math.round(v / 100 * 17) / 17).toFixed(3);
+      if (st.sc !== sc) { st.sc = sc; st.f.style.transform = 'scaleY(' + sc + ')'; }
+      const col = v > 60 ? '#6cc24a' : v > 30 ? '#ffd04a' : '#ef5a5a';
+      if (st.col !== col) { st.col = col; st.f.style.background = col; }
+      const low = v < 18;
+      if (st.low !== low) { st.low = low; st.el.classList.toggle('low', low); }
+    }
+    { const G = s.grow, A = GAME.ageDef(), nx = GAME.nextAge(), k = nx ? Math.max(0, Math.min(1, (G.pts - A.pts) / (nx.pts - A.pts))) : 1;
+      const gR = (k > 0 && k < 1 ? Math.max(1, Math.round(k * 12)) / 12 : k).toFixed(4);
+      if (hudR.growR !== gR) { hudR.growR = gR; hudR.growB.style.transform = 'scaleX(' + gR + ')'; }
+      const n = GAME.tasksReady(), b = hudR.growBadge;
+      if (b._n !== n) { b._n = n; b.textContent = n; b.classList.toggle('hidden', !n); }
+    }
+    if (sheetKind && shCoinsSpan) {
+      const cT = String(s.coins);
+      if (shCoinsSpan.textContent !== cT) shCoinsSpan.textContent = cT;
+    }
   }
   // ---- bottom bar per room ----
   let barRoom = null, carIdx = 0;
@@ -206,11 +254,12 @@ const UI = (() => {
   function clearFloats() { if (!fx) return; fx.querySelectorAll('.float').forEach((f) => f.remove()); }
   // speech bubbles: the monkey's (.bubble) + one for friends/pillows (.bubble.fb), each follows its speaker
   function mkBubble(cls) {
-    let b = null, until = 0;
+    let b = null, until = 0, minBottomVirt = 46;
     function pos(x, y) {
       const u = APP.lay.ux || APP.lay.u || 2, half = ((b._w || 0) * 1.04) / 2 / u, pad = 4;
       const cx = Math.max(half + pad, Math.min(180 - half - pad, x));
-      const cxQ = Math.round(cx * 2) / 2, yQ = Math.round(y * 2) / 2;
+      const cy = Math.max(minBottomVirt, y);
+      const cxQ = Math.round(cx * 2) / 2, yQ = Math.round(cy * 2) / 2;
       const txQ = Math.round(Math.max(-(half - 5), Math.min(half - 5, x - cx)) * 2) / 2;
       if (b._lx !== cxQ) { b._lx = cxQ; b.style.setProperty('--bx', UX(cxQ)); }
       if (b._ly !== yQ) { b._ly = yQ; b.style.setProperty('--by', UY(yQ)); }
@@ -219,11 +268,20 @@ const UI = (() => {
     return {
       show(text, x, y, dur = 2600) {
         if (!b) { b = el('div', cls, '<div class="bi notch"></div>'); fx.appendChild(b); }
-        if (b.firstChild.textContent !== text) b.firstChild.textContent = text;
+        const changed = b.firstChild.textContent !== text;
+        if (changed) b.firstChild.textContent = text;
         if (b._hidden !== false) { b._hidden = false; b.classList.remove('hidden'); }
         b.style.animation = 'none';
         b.style.transform = 'none';
-        b._w = Math.ceil(b.getBoundingClientRect().width || b.offsetWidth);
+        if (changed || !b._w) {
+          const rect = b.getBoundingClientRect();
+          b._w = Math.ceil(rect.width || b.offsetWidth);
+          b._h = Math.ceil(rect.height || 26);
+        }
+        const uy = APP.lay.uy || APP.lay.u || 2;
+        const viewTop = view ? Math.ceil(view.getBoundingClientRect().top) : 0;
+        const hudB = hud ? Math.max(62, Math.ceil(hud.getBoundingClientRect().bottom)) : 62;
+        minBottomVirt = (Math.max(0, hudB - viewTop) + 4 + (b._h || 26)) / uy;
         b.style.transform = ''; b._lx = b._ly = b._ltx = null; pos(x, y); b.style.animation = ''; until = performance.now() + dur;
       },
       tick(x, y) { if (!b) return false; if (performance.now() > until) { if (b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); } return false; } pos(x, y); return b._hidden !== true; },
@@ -242,25 +300,25 @@ const UI = (() => {
     if (wantEl._shown !== true) { wantEl._shown = true; wantEl.classList.remove('hidden'); }
     if (wantEl._side !== side) { wantEl._side = side; wantEl.classList.toggle('l', side === 1); wantEl.classList.toggle('c', side === 2); }
     const xQ = Math.round(x * 2) / 2, yQ = Math.round(y * 2) / 2;
-    if (wantEl._lx !== xQ) { wantEl._lx = xQ; wantEl.style.setProperty('--wx', UX(xQ)); }
-    if (wantEl._ly !== yQ) { wantEl._ly = yQ; wantEl.style.setProperty('--wy', UY(yQ)); }
+    if (wantEl._lx !== xQ || wantEl._ly !== yQ) { wantEl._lx = xQ; wantEl._ly = yQ; wantEl.style.transform = `translate3d(${UX(xQ)},${UY(yQ)},0)`; }
   }
   const wantIcon = (w) => w.type === 'food' ? F(w.id) : I({ play: 'game', pet: 'heart', wash: 'soap', harvest: 'tree', tickle: 'fun' }[w.type] || 'star');
   const wantText = (w) => w.type === 'food' ? `${S().name} хочет: ${DATA.FOODS[w.id].name.toLowerCase()}!` : { play: 'Хочет поиграть в мини-игру!', pet: 'Хочет, чтобы его погладили по голове (5 раз).', wash: 'Хочет помыться с мылом!', harvest: 'Хочет банан прямо с пальмы на балконе!', tickle: 'Хочет, чтобы его пощекотали за пузико (3 раза).' }[w.type];
   // ---- sheets ----
-  function pulseTab(b) { if (!b) return; b.classList.remove('tab-in'); void b.offsetWidth; b.classList.add('tab-in'); }
-  function justPop(sel, cls = 'just-bought') { const e = sel ? $(sel, sheet) : null; if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  function pulseTab(b) { restartCls(b, 'tab-in'); }
+  function justPop(sel, cls = 'just-bought') { const e = sel ? $(sel, sheet) : null; if (e) restartCls(e, cls); }
   function openSheet(kind, title, tabs, tab, render) {
     sheetKind = kind; sheetTab = tab; HOME.setPreview(true);
     sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${esc(title)}</div><div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
       ${tabs ? `<div class="tabs${(kind === 'wardrobe' || tabs.length >= 7) ? ' grid-tabs' : tabs.length >= 4 ? ' many' : ''}">${tabs.map((t) => `<button class="tab notch ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.icon ? im(t.icon) : ''}${t.name}</button>`).join('')}</div>` : ''}<div class="sh-body" id="sh-body"></div>`;
+    shCoinsSpan = $('#sh-coins span', sheet);
     sheet.classList.add('open'); root.classList.add('sheeting'); if (!APP.lay.ct) hud.classList.add('hidden'); bar.classList.add('hidden'); if (wantEl) wantEl.style.visibility = 'hidden';
     $('#sh-x').onclick = () => { click(); closeSheet(); };
     sheet.querySelectorAll('.tab').forEach((b) => b.onclick = () => { AUDIO.play('tab'); sheetTab = b.dataset.t; sheet.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b)); HOME.setPreview(true); render(sheetTab); pulseTab($('#sh-body')); });
     sheet._render = render; render(tab); pulseTab($('#sh-body'));
   }
   function rerender() { if (sheetKind && sheet._render) { const b = $('#sh-body'), st = b ? b.scrollTop : 0; sheet._render(sheetTab); const b2 = $('#sh-body'); if (b2) b2.scrollTop = st; } }
-  function closeSheet() { if (!sheetKind) return; sheetKind = null; sheet.classList.remove('open'); root.classList.remove('sheeting'); HOME.setPreview(false); HOME.clearTry(); if (APP.scene === 'home') { hud.classList.remove('hidden'); bar.classList.remove('hidden'); } if (wantEl) wantEl.style.visibility = ''; setBar(barRoom); }
+  function closeSheet() { if (!sheetKind) return; sheetKind = null; shCoinsSpan = null; sheet.classList.remove('open'); root.classList.remove('sheeting'); HOME.setPreview(false); HOME.clearTry(); if (APP.scene === 'home') { hud.classList.remove('hidden'); bar.classList.remove('hidden'); } if (wantEl) wantEl.style.visibility = ''; setBar(barRoom); }
   // locked by growth stage («с Детёныша») or by level
   const lockTag = (o, al) => al ? `<div class="lock age">${im(I('sprout'))}<b>${DATA.AGES[o.age].name}</b></div>` : (S().lvl < o.lvl ? `<div class="lock">${im(I('lock'))}<b>ур. ${o.lvl}</b></div>` : '');
   const ageToast = (o, name) => toast(`${name} — когда ${S().name} вырастет до этапа «${DATA.AGES[o.age].name}»`, I('sprout'));
@@ -724,9 +782,9 @@ const UI = (() => {
       </div>
       <div class="set-sec">
         <div class="set-h">Об игре</div>
-        <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
+        <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 132 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 133 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -761,8 +819,8 @@ const UI = (() => {
     const w = modal(`<h2>Перенос сохранения</h2>
       <p>Удобнее всего отправить файл (через AirDrop, Telegram или «Файлы») — так ничего не обрежется. Фотоальбом в файл не входит.</p>
       <div class="bt" style="flex-direction:column;gap:${U(2)}">
-        <button class="btn g" id="ex-file-share" disabled>📤 Отправить файл…</button>
-        <button class="btn" id="ex-file-dl" disabled>💾 Скачать файл (.txt)</button>
+        <button class="btn g" id="ex-file-share" disabled>${im(I('phone'))}Отправить файл…</button>
+        <button class="btn" id="ex-file-dl" disabled>${im(I('tasks'))}Скачать файл (.txt)</button>
       </div>
       <details style="margin-top:${U(2)};text-align:left">
         <summary style="font-size:${U(6.5)};opacity:.8;cursor:pointer" id="ex-sum">Или скопировать короткий код…</summary>
@@ -791,7 +849,7 @@ const UI = (() => {
       if (sum) sum.textContent = `Или короткий код (${code.length} симв.)…`;
       const canFileShare = !!(file && typeof navigator !== 'undefined' && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] })));
       bShare.disabled = false; bDl.disabled = false; bCopy.disabled = false;
-      bShare.textContent = canFileShare ? '📤 Отправить файл (AirDrop / Telegram)' : '📤 Поделиться кодом';
+      bShare.innerHTML = im(I('phone')) + (canFileShare ? 'Отправить файл (AirDrop / Telegram)' : 'Поделиться кодом');
       bShare.onclick = () => {
         click();
         if (canFileShare) {
@@ -813,10 +871,10 @@ const UI = (() => {
     const w = modal(`<h2>Загрузить прогресс</h2>
       <p>Выбери файл сохранения (.txt) или вставь код. Текущий прогресс на этом устройстве заменится.</p>
       <input type="file" id="im-file" accept=".txt,.json,.abibyan,text/plain,application/json" style="display:none">
-      <div class="bt" style="margin-bottom:${U(2)}"><button class="btn g" id="im-pick" style="width:100%">📂 Выбрать файл сохранения</button></div>
+      <div class="bt" style="margin-bottom:${U(2)}"><button class="btn g" id="im-pick" style="width:100%">${im(I('tasks'))}Выбрать файл сохранения</button></div>
       <textarea id="im-code" spellcheck="false" placeholder="Или вставь код: ABIBYAN2:… или ABIBYAN1:…" style="height:${U(22)}"></textarea>
       <p id="im-err" class="err-tx" style="font-size:${U(6.5)};display:none">Файл или код не подошёл — проверь, что он выбран целиком.</p>
-      <div class="bt"><button class="btn" id="im-paste">📋 Вставить</button><button class="btn g" id="im-ok">Загрузить код</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
+      <div class="bt"><button class="btn" id="im-paste">${im(I('tasks'))}Вставить</button><button class="btn g" id="im-ok">Загрузить код</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
     const errEl = $('#im-err', w), inpFile = $('#im-file', w), ta = $('#im-code', w);
     const applyRaw = async (raw) => {
       errEl.style.display = 'none';
@@ -909,17 +967,43 @@ const UI = (() => {
   function gameHud(on, o = {}) {
     const oh = $('#ghint'); if (oh) oh.remove(); gtip(null);
     ghud.classList.toggle('hidden', !on); root.classList.toggle('ingame', !!on); homeVisible(!on); if (wantEl) wantEl.style.display = on ? 'none' : '';
-    if (!on) { ghud.innerHTML = ''; return; }
+    if (!on) { ghud.innerHTML = ''; gHudR = null; return; }
     ghud.innerHTML = `<button class="ibtn notch" id="g-pause" aria-label="Пауза"><span style="font-size:${U(8)}">II</span></button><div class="pill notch" id="g-lvl">Ур. 1</div><div class="prog notch"><i id="g-prog"></i></div><div class="hearts" id="g-hearts"></div><div class="pill notch" id="g-coins">${im(I('coin'))}<span>0</span></div>`;
     if (o.duel) ghud.innerHTML = `<button class="ibtn notch" id="g-pause" aria-label="Пауза"><span style="font-size:${U(8)}">II</span></button><div class="duel"><div class="pill notch me"><span class="nm">${esc(o.duel.a)}</span><b id="g-me">0</b></div><span class="vs">:</span><div class="pill notch fr"><b id="g-fr">0</b><span class="nm">${esc(o.duel.f)}</span></div></div>`;
-    $('#g-pause').onclick = () => { click(); MINI.pause(); };
+    gHudR = { me: $('#g-me', ghud), fr: $('#g-fr', ghud), lvl: $('#g-lvl', ghud), prog: $('#g-prog', ghud), coinsSpan: $('#g-coins span', ghud), hearts: $('#g-hearts', ghud) };
+    $('#g-pause', ghud).onclick = () => { click(); MINI.pause(); };
     if (o.hint) { const h = el('div', 'np', esc('Управление: ' + o.hint)); h.id = 'ghint'; root.appendChild(h); }
   }
   const setT = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }; // Round 19: the game HUD touches the DOM only when a value changed
-  function gameHudSet(o) { if (o.duel) { const a = $('#g-me'), b = $('#g-fr'); if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); } if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); } return; } if (!$('#g-lvl')) return; if (o.level !== undefined) { const lv = $('#g-lvl'), nt = 'Ур. ' + o.level; if (lv && lv.textContent !== nt) { lv.textContent = nt; lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); } } if (o.prog !== undefined) { const p = $('#g-prog'), sc = Math.max(0, Math.min(1, o.prog)).toFixed(4); if (p && p._w !== sc) { p._w = sc; p.style.transform = 'scaleX(' + sc + ')'; } } if (o.coins !== undefined) { const cs = $('#g-coins span'), ct = '+' + o.coins; if (cs && cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); } } if (o.hearts !== undefined) { const h = $('#g-hearts'); if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; } } }
-  function bump(e) { e.parentNode.classList.remove('bump'); void e.parentNode.offsetWidth; e.parentNode.classList.add('bump'); }
+  function gameHudSet(o) {
+    if (!gHudR) return;
+    if (o.duel) {
+      const a = gHudR.me, b = gHudR.fr;
+      if (a && a.textContent !== String(o.duel.me)) { a.textContent = o.duel.me; bump(a); }
+      if (b && b.textContent !== String(o.duel.fr)) { b.textContent = o.duel.fr; bump(b); }
+      return;
+    }
+    if (!gHudR.lvl) return;
+    if (o.level !== undefined) {
+      const lv = gHudR.lvl, nt = 'Ур. ' + o.level;
+      if (lv.textContent !== nt) { lv.textContent = nt; restartCls(lv, 'bump'); }
+    }
+    if (o.prog !== undefined && gHudR.prog) {
+      const p = gHudR.prog, sc = Math.max(0, Math.min(1, o.prog)).toFixed(4);
+      if (p._w !== sc) { p._w = sc; p.style.transform = 'scaleX(' + sc + ')'; }
+    }
+    if (o.coins !== undefined && gHudR.coinsSpan) {
+      const cs = gHudR.coinsSpan, ct = '+' + o.coins;
+      if (cs.textContent !== ct) { cs.textContent = ct; if (o.coins > 0) bump(cs); }
+    }
+    if (o.hearts !== undefined && gHudR.hearts) {
+      const h = gHudR.hearts;
+      if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; }
+    }
+  }
+  function bump(e) { restartCls(e && e.parentNode, 'bump'); }
   function gtip(text) { let e = $('#gtip'); if (!text) { if (e) e.remove(); return; } if (!e) { e = el('div', 'np'); e.id = 'gtip'; view.appendChild(e); } e.innerHTML = `<span class="gt-in">${esc(text)}</span>`; }
-  function coinLoss() { const e = $('#h-coins'); if (e) { e.classList.remove('loss'); void e.offsetWidth; e.classList.add('loss'); setTimeout(() => e.classList.remove('loss'), 420); } }
+  function coinLoss() { const e = (hudR && hudR.coins) || $('#h-coins'); if (e) { restartCls(e, 'loss'); clearTimeout(e._lossT); e._lossT = setTimeout(() => e.classList.remove('loss'), 420); } }
   let heistEl = null, heistActKey = '';
   function setHeistHud(st, handlers) {
     if (!heistEl) heistEl = $('#heist-ui');
@@ -988,7 +1072,7 @@ const UI = (() => {
         if (r._zL !== zL) { r._zL = zL; r.zone.style.left = zL; }
         if (r._zW !== zW) { r._zW = zW; r.zone.style.width = zW; }
       }
-      if (r.cur) { const cL = Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1) + '%'; if (r._cL !== cL) { r._cL = cL; r.cur.style.left = cL; } }
+      if (r.cur) { const cT = `translate3d(${Math.max(0, Math.min(100, (st.cursor || 0) * 100)).toFixed(1)}%,0,0)`; if (r._cL !== cT) { r._cL = cT; r.cur.style.transform = cT; } }
       if (r.rVal) { const rv = (st.triesLeft || 0) + ' поп.'; if (r.rVal.textContent !== rv) r.rVal.textContent = rv; }
     } else {
       if (r.rFill) { const rf = 'scaleX(' + Math.max(0, Math.min(1, st.risk || 0)).toFixed(3) + ')'; if (r._rT !== rf) { r._rT = rf; r.rFill.style.transform = rf; } }

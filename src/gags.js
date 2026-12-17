@@ -608,14 +608,15 @@ const GAGS = (() => {
   function parcelOpen() {
     const p = parcel; if (!p || p.st !== 'wait') return;
     if (!zzz() && HOME.parcelTrip && HOME.parcelTrip(p, () => parcelFinish(p))) {
-      p.st = 'open'; p.t = 0; sfx('rustle');
+      p.st = 'walk'; p.t = 0;
       return;
     }
     p.st = 'open'; p.t = 0; sfx('rustle');
     parcelFinish(p);
   }
   function parcelTick(dt) {
-    V.front = frontWant ? Math.min(1, V.front + dt / 0.28) : Math.max(0, V.front - dt / 0.24);
+    V.frontT = frontWant ? Math.min(0.28, (V.frontT || 0) + dt) : Math.max(0, (V.frontT || 0) - dt * (0.28 / 0.24));
+    const fu = (V.frontT || 0) / 0.28; V.front = fu * fu * (3 - 2 * fu);
     const p = parcel; if (!p) return; p.t += dt;
     if (p.st === 'in') { const k = Math.min(1, p.t / 0.7), e = 1 - Math.pow(1 - k, 3), tx = (GAME.rackOpen && GAME.rackOpen()) ? 86 : 48; p.x = 90 + (tx - 90) * e; p.y = 244 + 10 * e - Math.sin(k * Math.PI) * 3; if (k >= 1) { p.st = 'wait'; p.t = 0; p.y = 254; fxs('spark', p.x, p.y - 8, { life: 0.5, vy: -10 }); } }
     else if (p.st === 'done' && p.t > 1.35) parcel = null;
@@ -650,7 +651,7 @@ const GAGS = (() => {
   let moth = null, fly = null, plaster = 0;
   function drawMoth(c, P) {
     if (!moth) return;
-    const a = moth.t * 3.1, pause = Math.sin(moth.t * 1.9) > 0.72 ? 0.35 : 1, out = Math.max(0, moth.t - 5) * 60;
+    const a = moth.t * 3.1, ms = Math.sin(moth.t * 1.9), su = Math.max(0, Math.min(1, (ms - 0.52) / 0.34)), pause = 1 - 0.65 * (su * su * (3 - 2 * su)), out = Math.max(0, moth.t - 5) * 60;
     const x = Math.round(90 + Math.cos(a) * 15 * pause + Math.sin(a * 0.6) * 5 + out);
     const y = Math.round(40 + Math.sin(a * 1.7) * 6 + Math.cos(a * 2.3) * 2 - out * 0.6);
     const f3 = Math.floor(moth.t * 14) % 3, wy = f3 === 0 ? -2 : f3 === 1 ? -1 : 0, wx = f3 === 2 ? 1 : 2;
@@ -737,9 +738,11 @@ const GAGS = (() => {
   }
   function curtainGo(w) { curt.want = w; curt.said = false; sfx('curtain'); if (!zzz()) HOME.lookAt(100, 110, 1.6); }
   function curtainTick(dt) {
+    const prevT = curt.t;
     curt.t = curt.want ? Math.min(1, curt.t + dt / 1.0) : Math.max(0, curt.t - dt / 0.9);
     const u = curt.t;
     V.curtain = u * u * (3 - 2 * u);
+    if (curt.t !== prevT && here('zal') && HOME.syncHud) HOME.syncHud();
     if (!curt.want && curt.t <= 0.45 && here('zal') && S().sleeping && HOME.onCurtainSleep) HOME.onCurtainSleep(false);
     if (!curt.said && (curt.t >= 1 || curt.t <= 0)) {
       curt.said = true;
@@ -771,7 +774,7 @@ const GAGS = (() => {
     const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; o.lean = 0; return; }
     const baseSpd = S().home.items.vacuum === 'mijia' ? 64 : VAC_V;
     v.t += dt;
-    v.lean = (v.lean || 0) * Math.max(0, 1 - dt * 5);
+    v.lean = (v.lean || 0) * Math.exp(-5 * dt);
     if (v.turnT > 0) {
       v.turnT = Math.max(0, v.turnT - dt);
       Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx, lean: v.lean });
@@ -847,8 +850,8 @@ const GAGS = (() => {
     zal: [
       ['pigeon', () => (pig && pig.st === 'sit' ? [pig.x - 7, pig.y - 10, 14, 11] : null), () => { pigeonOff(); if (HOME.react) HOME.react(106, 120, 'startle'); line('g_shoo'); }, 1],
       ['bed', (sp) => sp.bed, (sp) => { sfx('pop'); for (let i = 0; i < 7; i++) fxs('crumb', sp.bed[0] + 30 + rnd(-14, 14), sp.bed[1] + 40, { c: '#ffffff', sz: 2, vx: rnd(-25, 25), vy: rnd(-50, -20), g: 30, wob: 6, life: 2 }); if (!zzz()) { if (HOME.react) HOME.react(sp.bed[0] + 36, sp.bed[1] + 34, 'cozy'); const needCurt = HOME.zalCanSleep && !HOME.zalCanSleep(); UI.toast((needCurt ? 'Выключи весь свет и закрой шторы — и ' : 'Выключи весь свет — и ') + S().name + ' уснёт', UI.I('moon')); } }, 1],
-      ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), () => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); HOME.face('open', 'o', 0.6); } }, 1],
-      ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), () => { sfx('valve'); if (HOME.react) HOME.react(88, 160, 'wow'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }, 1],
+      ['valveR', (sp) => (V.curtain > 0.5 ? null : sp.knobR), (sp) => { knobTap(); if (V.knob.st !== 'fall') { sfx('valve'); fxs('spark', sp.knobR[0] + 3, sp.knobR[1] + 3, { life: 0.45, vy: -8 }); HOME.face('open', 'o', 0.6); } }, 1],
+      ['valve', (sp) => (V.curtain > 0.5 ? null : sp.knobL), (sp) => { sfx('valve'); fxs('spark', sp.knobL[0] + 3, sp.knobL[1] + 3, { life: 0.45, vy: -8 }); if (HOME.react) HOME.react(88, 160, 'wow'); play('valveL', 0.5); later(0.3, () => line('g_valve')); }, 1],
       ['curtains', (sp) => sp.curtainL, () => curtainTap()], ['curtains', (sp) => sp.curtainR, () => curtainTap()],
       ['window', (sp) => (V.curtain > 0 ? null : sp.window), () => winTap('zal')],
       ['knob', (sp) => (V.knob.st === 'floor' ? sp.knobFloor : null), () => { HOME.tripStart('knob'); }, 1],
@@ -866,8 +869,8 @@ const GAGS = (() => {
       ['rack', (sp) => (V.rack.fall > 0.5 ? [24, 214, 62, 26] : (GAME.rackOpen && GAME.rackOpen() ? sp.rackOpenRect : sp.rackFolded)), () => rackTap(), 1],
       ['bell', (sp) => sp.front, () => bell(), 1],
       ['plafond', (sp) => sp.plafond, () => { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } if (HOME.react) HOME.react(90, 40, 'wow'); }],
-      ['router', (sp) => sp.router, (sp) => { if (ak('router') >= 0) return; play('router', 2.8); sfx('beep'); later(0.5, () => sfx('modem')); later(0.6, () => line('g_router', 'happy')); if (HOME.react) HOME.react(C(sp.router)[0], C(sp.router)[1], 'switch'); }, 1],
-      ['linux', (sp) => sp.linux, (sp) => { if (ak('linux') >= 0) return; const isMini = S().home.items.linux === 'minipc'; play('linux', 3); sfx('boot'); later(0.6, () => line(isMini ? 'g_minipc' : 'g_linux', 'happy')); if (HOME.react) HOME.react(C(sp.linux)[0], C(sp.linux)[1], 'wow'); }],
+      ['router', (sp) => sp.router, (sp) => { if (ak('router') >= 0) return; play('router', 2.8); sfx('beep'); fxs('spark', sp.router[0] + 10, sp.router[1] + 2, { life: 0.45, vy: -8 }); later(0.5, () => sfx('modem')); later(0.6, () => line('g_router', 'happy')); if (HOME.react) HOME.react(C(sp.router)[0], C(sp.router)[1], 'switch'); }, 1],
+      ['linux', (sp) => sp.linux, (sp) => { if (ak('linux') >= 0) return; const isMini = S().home.items.linux === 'minipc'; play('linux', 3); sfx('boot'); fxs('spark', sp.linux[0] + 10, sp.linux[1] + 2, { life: 0.45, vy: -8 }); later(0.6, () => line(isMini ? 'g_minipc' : 'g_linux', 'happy')); if (HOME.react) HOME.react(C(sp.linux)[0], C(sp.linux)[1], 'wow'); }],
       ['hornet', (sp) => sp.hornet, (sp, it, x) => figTap(1, x)],
       ['toys', (sp) => sp.toys, (sp, it, x) => figTap(2, x)],
       ['figs', (sp) => sp.figs, (sp, it, x) => figTap(4, x)],
@@ -895,7 +898,7 @@ const GAGS = (() => {
       ['rail', (sp) => sp.rail, (sp) => { play('rail', 5); sfx('switch'); sfx('hum'); if (HOME.react) HOME.react(C(sp.rail)[0], C(sp.rail)[1], 'cozy'); later(1.2, () => line('g_warm', 'happy')); }],
       ['aid', (sp) => sp.aid, (sp) => { play('aid', 1.4); sfx('rustle'); if (HOME.react) HOME.react(C(sp.aid)[0], C(sp.aid)[1], 'wow'); V.bandaid = { t: 0, dur: 0.48, x0: C(sp.aid)[0], y0: C(sp.aid)[1] }; later(0.5, () => { V.bandaid = null; plaster = 9; sfx('pop'); line('g_aid'); }); }],
       ['cat', (sp) => sp.catrug, (sp) => { play('cat', 1.6); sfx('mew'); if (HOME.react) HOME.react(C(sp.catrug)[0], C(sp.catrug)[1], 'happy'); later(0.5, () => line('g_cat')); }],
-      ['bathmat', (sp, it) => (it.bathmat ? sp.bathmat : null), () => { sfx('rustle'); if (!zzz()) { HOME.hop(60); later(0.35, () => HOME.hop(60)); } line('g_feet', 'happy'); }],
+      ['bathmat', (sp, it) => (it.bathmat ? sp.bathmat : null), (sp) => { sfx('rustle'); fxs('spark', sp.bathmat[0] + sp.bathmat[2] / 2, sp.bathmat[1] + 4, { life: 0.45, vy: -8 }); if (!zzz()) { HOME.hop(60); later(0.35, () => HOME.hop(60)); } line('g_feet', 'happy'); }],
       ['fresco', (sp) => sp.fresco, () => { sfx('choir'); if (HOME.react) HOME.react(90, 10, 'admire'); for (let i = 0; i < 8; i++) fxs('spark', rnd(20, 160), rnd(4, 24), { life: rnd(0.6, 1.2), vy: rnd(4, 10) }); later(0.6, () => line('g_angels', 'happy')); }],
     ],
     balcony: [
@@ -909,7 +912,7 @@ const GAGS = (() => {
       ['dig', (sp) => sp.soil, (sp) => { sfx('dig'); const [x, y] = C(sp.soil); if (HOME.react) HOME.react(x, y, 'wow'); for (let i = 0; i < 6; i++) fxs('crumb', x + rnd(-4, 4), y, { c: i % 2 ? '#5a3c28' : '#3a2416', sz: 2, vx: rnd(-30, 30), vy: rnd(-70, -30), g: 260, life: 0.9, floor: y + 4 }); later(0.6, () => line('g_dig')); }],
     ],
   };
-  function bscTap() { V.bsc = !V.bsc; sfx('switch'); if (HOME.syncHud) HOME.syncHud(); if (!V.bsc && !zzz()) HOME.face('open', 'o', 0.6); }
+  function bscTap() { V.bsc = !V.bsc; sfx('switch'); fxs('spark', 130, 88, { life: 0.45, vy: -8 }); fxs('spark', 174, 88, { life: 0.45, vy: -8 }); if (HOME.syncHud) HOME.syncHud(); if (!V.bsc && !zzz()) HOME.face('open', 'o', 0.6); }
   function rackTap() {
     const r = V.rack;
     const ln = GAME.laundryInfo ? GAME.laundryInfo() : { st: 'idle' };
@@ -1029,9 +1032,13 @@ const GAGS = (() => {
       if (!id) return;
       sfx('ding'); later(0.14, () => sfx('star'));
       const sp = spots('kitchen') || {}, r = sp.oven || [92, 173, 20, 59];
-      const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
-      fxs('img', r[0] + 10, r[1] + 6, { img: ART.food(id), vx: 0, vy: -65, g: 100, life: 1.1 });
-      UI.float(r[0] + 10, r[1] + ty - 14 - HOME.camY, '+1', UI.F(id));
+      const launchRoast = () => {
+        const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+        fxs('img', r[0] + 10, r[1] + 22, { img: ART.food(id), vx: 0, vy: -68, g: 100, life: 1.1 });
+        UI.float(r[0] + 10, r[1] + ty - 14 - HOME.camY, '+1', UI.F(id));
+      };
+      if (HOME.takeOvenAnim) HOME.takeOvenAnim(launchRoast);
+      else launchRoast();
       UI.toast('Жаркое готово! Положили в холодильник', UI.F(id), 'gold', 3800);
       if (UI.carUpdate) UI.carUpdate();
       line('g_ovenReady', 'happy');
@@ -1110,7 +1117,7 @@ const GAGS = (() => {
       if (V.rack && V.rack.held) rackSet(0, true);
       if (parcelPending) { parcelPending = false; G().parcel = ''; GAME.save(); }
       if (parcel) {
-        if (parcel.st === 'open') { parcel.st = 'wait'; parcel.t = 0; }
+        if (parcel.st === 'open' || parcel.st === 'walk') { parcel.st = 'wait'; parcel.t = 0; }
         else if (parcel.st === 'in') { G().parcel = ''; GAME.save(); parcel = null; }
         else if (parcel.st !== 'wait') parcel = null;
       }

@@ -23,7 +23,7 @@ const FART = (() => {
     const W = Math.ceil((w + 2 * pad) * sc), H = Math.ceil(h * sc), R = Math.round;
     const cv = MONKEY.sprite(W, H, draw, dec, { ox: pad * sc, s: sc });
     const m = Object.assign({}, meta || {}); for (const k of ['head', 'mouth']) if (m[k]) m[k] = [R((m[k][0] + pad) * sc), R(m[k][1] * sc)];
-    e = Object.assign({ cv, w: W, h: H, ox: R((ax + pad) * sc), oy: R(ay * sc), key, sc }, m); cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().value);
+    e = Object.assign({ cv, w: W, h: H, ox: R((ax + pad) * sc), oy: R(ay * sc), key, sc, _obb: cv._obb }, m); cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().value);
     return e;
   }
   const fatQ = (o) => Math.max(0, Math.min(1, Math.round((o.fat || 0) * 4) / 4)); // fed friends get chubbier in 4 steps
@@ -55,17 +55,19 @@ const FART = (() => {
   }
   function pusya(o = {}) {
     const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? [0, 1, 0, -1][fr] : (p === 'idle' || p === 'happy') && fr === 2 ? 1 : (p === 'sulky' || p === 'sad' ? -1 : 0)), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? [0, -0.6, -1.1, -0.5][fr] : 0) - st * 0.8;
+    const br = o.breath !== undefined ? [0, 0.35, 0.7, 0.35][o.breath & 3] : 0;
+    const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle' || p === 'happy') ? fr : 0), ear = o.ear !== undefined ? o.ear : (p === 'sniff' ? [0, 1, 0, -1][fr] : (p === 'idle' || p === 'happy') && fr === 2 ? 1 : (p === 'sulky' || p === 'sad' ? -1 : 0)), kn = o.knead !== undefined ? o.knead : fr, st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.6 : 0), b = (o.breath !== undefined ? br : ((p === 'idle' || p === 'talk') ? [0, 0.35, 0.7, 0.35][fr] : p === 'sniff' ? [0, -0.6, -1.1, -0.5][fr] : p === 'walk' ? (fr & 1 ? -0.7 : 0) : 0)) - st * 0.8;
     const lid = o.lid !== undefined ? o.lid : (p === 'sulky' || p === 'sad' ? 0.35 : 0);
-    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
+    const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + (o.breath | 0) + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
     const lx = 3.5 * fz, tx = 4 * fz;
     return get(key, 42, 46, 21, 43, (a) => {
       const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
       // tail curls up the right side (6-phase traveling wave)
       const tPh = tail * Math.PI / 3, sw1 = Math.sin(tPh) * 1.4, sw2 = Math.sin(tPh - 1.1) * 1.9;
       a.tube([[30 + tx, 39, 2.6], [36 + tx + sw1 * 0.5, 35, 2.6], [38.5 + tx + sw1, 28, 2.4], [37 + tx + sw2, 21, 2.2], [34.5 + tx + sw2 * 1.1, 18 - st * 1.2, 2]], K.TAIL, fur);
-      a.ell(12 - lx, 36, 7, 6.5, K.LEG, fur); a.ell(30 + lx, 36, 7, 6.5, K.LEG, fur);
-      a.ellU([[21, 32 - 0.4 * fz - st * 0.7, 11 + 6 * fz, 10 + 1.4 * fz], [21, 26 - st * 0.9, 8.5 + 2.8 * fz, 7 + 0.5 * fz]], K.BODY, fur, { vb: 0.05 });
+      const wL = p === 'walk' ? [-1.5, 0, 1.5, 0][fr] : 0, wR = p === 'walk' ? [1.5, 0, -1.5, 0][fr] : 0;
+      a.ell(12 - lx + wL, 36 - (p === 'walk' && fr === 2 ? 1 : 0), 7, 6.5, K.LEG, fur); a.ell(30 + lx + wR, 36 - (p === 'walk' && fr === 0 ? 1 : 0), 7, 6.5, K.LEG, fur);
+      a.ellU([[21, 32 - 0.4 * fz - st * 0.7 - br * 0.5, 11 + 6 * fz, 10 + 1.4 * fz], [21, 26 - st * 0.9 - br * 0.6, 8.5 + 2.8 * fz, 7 + 0.5 * fz]], K.BODY, fur, { vb: 0.05 });
       a.tube([[13.5 - 2 * fz, 24.6 - st * 0.5, 1.7], [21, 26.6 - st * 0.5, 1.8], [28.5 + 2 * fz, 24.6 - st * 0.5, 1.7]], K.ACC, red);
       a.ell(21, 28.6 - st * 0.5, 1.7, 1.7, K.ACC, tag);
       // front legs / paws by pose
@@ -83,6 +85,7 @@ const FART = (() => {
       if (p === 'sniff') { L[1] = [16, 33 - f * 2]; R[1] = [26, 33 + f * 2]; }
       if (p === 'nuzzle') { L[1] = [16.5, 36]; R[1] = [25.5, 36]; }
       if (p === 'catch') { L[1] = [12, 18]; R[1] = [30, 18]; }
+      if (p === 'walk') { L[1] = [16 - 1.5 * fz + wR, 39.5 - (fr === 0 ? 2 : 0)]; R[1] = [26 + 1.5 * fz + wL, 39.5 - (fr === 2 ? 2 : 0)]; }
       if (p === 'eat') { L[1] = [17, 25]; R[1] = [25, 25]; }
       a.tube([[L[0][0], L[0][1], 2.7], [L[1][0], L[1][1] - 1, 2.6]], K.ARM, fur); a.ell(L[1][0], L[1][1], 3.3, 2.5, K.HAND, fur);
       if (!isGroom) { a.tube([[R[0][0], R[0][1], 2.7], [R[1][0], R[1][1] - 1, 2.6]], K.ARM, fur); a.ell(R[1][0], R[1][1], 3.3, 2.5, K.HAND, fur); }
@@ -97,10 +100,12 @@ const FART = (() => {
       catEye(d, 14.6, y + 0.2, 4.9, -1, { eyes, look: o.look, lid }); catEye(d, 27.4, y + 0.2, 4.9, 1, { eyes, look: o.look, lid });
       // pink nose + tiny mouth
       const ny = Math.round(y + 4.5 + (p === 'sniff' ? [0, -1, -1, 0][fr] : 0)); d.pxk(20, ny, '#f095a8', FM); d.pxk(21, ny, '#f7b3c0', FM); d.pxk(22, ny, '#f095a8', FM); d.pxk(21, ny + 1, '#c96b80', FM);
-      const m = o.mouth || (p === 'talk' && f ? 'open' : p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' ? 'smile' : '');
+      const m = o.mouth || (p === 'talk' && f ? 'open' : p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' ? 'smile' : p === 'sulky' || p === 'sad' ? 'frown' : '');
       if (m === 'open') { d.pxk(20, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 2, '#4a1a26', FM); d.pxk(22, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 3, '#c96b80', FM); }
       else if (m === 'smile') { d.pxk(19, ny + 2, '#050407', FM); d.pxk(20, ny + 3, '#050407', FM); d.pxk(22, ny + 3, '#050407', FM); d.pxk(23, ny + 2, '#050407', FM); d.pxk(21, ny + 2, '#050407', FM); }
+      else if (m === 'frown') { d.pxk(19, ny + 3, '#050407', FM); d.pxk(20, ny + 2, '#050407', FM); d.pxk(21, ny + 2, '#050407', FM); d.pxk(22, ny + 2, '#050407', FM); d.pxk(23, ny + 3, '#050407', FM); }
       else { d.pxk(20, ny + 2, '#050407', FM); d.pxk(22, ny + 2, '#050407', FM); }
+      if (p === 'sulky' || p === 'sad') { d.pxk(12, Math.round(y - 3), '#050407', FM); d.pxk(13, Math.round(y - 2), '#050407', FM); d.pxk(29, Math.round(y - 3), '#050407', FM); d.pxk(28, Math.round(y - 2), '#050407', FM); }
       if (o.blush || p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle') { for (const bx of [10, 30]) { d.pxk(bx, Math.round(y + 4), '#7a3a4e', FM); d.pxk(bx + 1, Math.round(y + 4), '#8c4458', FM); } }
       if (p === 'wash' || p === 'groom') { d.pxk(21, ny + 2, '#d0687e', FM | (1 << K.HAND)); d.pxk(22, ny + 2, '#e07f92', FM | (1 << K.HAND)); d.pxk(22, ny + 3, '#e07f92', 1 << K.HAND); d.pxk(23, ny + 3, '#d0687e', 1 << K.HAND); }
     }, { head: [21, 3], mouth: [21, 20] }, 2 + (fz ? 4 : 0), o.big ? 1 : 0.85);
@@ -304,6 +309,7 @@ const FART = (() => {
       // proboscis seam
       if (p !== 'bite') { for (let yy = 18; yy <= 46; yy++) d.pxk(24, yy, '#f2dcaa', 1 << K.NOSE); for (let yy = 19; yy < 39; yy += 2) d.pxk(25, yy, '#c8a474', 1 << K.NOSE); } // the lit ridge of the long nose
       if (p === 'talk' && f) { d.pxk(22, 18, '#5a2a1a', bit(K.HEAD)); d.pxk(26, 18, '#5a2a1a', bit(K.HEAD)); }
+      if (p === 'sulky' || p === 'sad') { const HM = bit(K.HEAD); d.pxk(17, 9, '#1a1012', HM); d.pxk(18, 9, '#1a1012', HM); d.pxk(19, 10, '#1a1012', HM); d.pxk(30, 9, '#1a1012', HM); d.pxk(29, 9, '#1a1012', HM); d.pxk(28, 10, '#1a1012', HM); }
     }, { head: [24, 2], mouth: [24, 18], fly: 1 }, fz ? 4 : 0);
   }
 
@@ -493,8 +499,8 @@ const FART = (() => {
     }, { head: [13, 2] });
   }
   function pepper(o = {}) {
-    const sq = o.sq || 0, m = o.mood || 'idle', f = o.f ? 1 : 0, k = o.k || 1, lean = o.lie ? 1 : 0;
-    const key = 'pepper|' + sq + '|' + m + '|' + f + '|' + k + '|' + lean;
+    const sq = o.sq || 0, m = o.mood || 'idle', f = o.f ? 1 : 0, blk = o.blink ? 1 : 0, k = o.k || 1, lean = o.lie ? 1 : 0;
+    const key = 'pepper|' + sq + '|' + m + '|' + f + '|' + blk + '|' + k + '|' + lean;
     const W = Math.ceil((lean ? 74 : 32) * k), H = Math.ceil((lean ? 34 : 66) * k), ky = 1 - 0.07 * sq, kx = 1 + 0.06 * sq, BX = 14, BY = 65;
     // lying on the bed (like the carrot): transposed — stem/face toward the headboard (left), tip curls down at the right
     const T = lean ? (x, y) => [y + 2, x + 3] : (x, y) => [x + 1, y];
@@ -513,11 +519,12 @@ const FART = (() => {
       const at = (x, y, c, s = bs) => { const q = P(x, y), x0 = Math.round(q[0] - (s - 1) / 2), y0 = Math.round(q[1] - (s - 1) / 2); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) d.pxk(x0 + i, y0 + j, c, BD); };
       // satin highlight streak along the body
       if (k < 1.5) for (let y = 26; y < 48; y += 3) { if (m === 'sleep' && y === 29) continue; at(9, y, '#f0645a'); } else for (let y = 26; y < 48; y += 1 / k) { at(9, y, '#f0645a', 2); if (y > 29 && y < 44) at(9.8, y, '#f68a80', 1); }
-      // eyes: small ovals; wink = closed right eye
-      if (m !== 'sleep') { at(10, 30, E); at(10, 31, E); if (k < 1.5) at(10, 29.2, '#4a1010'); }
-      if (m === 'wink') { at(16, 30.6, E); at(17, 30, E); at(15, 30, E); } else if (m === 'sleep') { at(15, 30.6, E); at(16, 30.9, E); at(17, 30.6, E); } else { at(16, 30, E); at(16, 31, E); if (k < 1.5) at(16, 29.2, '#4a1010'); else at(15.8, 29.7, '#ffffff', 1); }
-      if (k >= 1.5 && m !== 'sleep') at(9.8, 29.7, '#ffffff', 1);
-      if (m === 'sleep') { at(9, 30.6, E); at(10, 30.9, E); at(11, 30.6, E); }
+      // eyes: small ovals; wink = closed right eye; blink/sleep = both closed
+      const pSleep = m === 'sleep' || blk;
+      if (!pSleep) { at(10, 30, E); at(10, 31, E); if (k < 1.5) at(10, 29.2, '#4a1010'); }
+      if (m === 'wink' && !blk) { at(16, 30.6, E); at(17, 30, E); at(15, 30, E); } else if (pSleep) { at(15, 30.6, E); at(16, 30.9, E); at(17, 30.6, E); } else { at(16, 30, E); at(16, 31, E); if (k < 1.5) at(16, 29.2, '#4a1010'); else at(15.8, 29.7, '#ffffff', 1); }
+      if (k >= 1.5 && !pSleep) at(9.8, 29.7, '#ffffff', 1);
+      if (pSleep) { at(9, 30.6, E); at(10, 30.9, E); at(11, 30.6, E); }
       // confident brows
       const by = m === 'proud' || m === 'wink' ? 26.6 : 27.4; at(9, by + 0.5, E); at(10, by, E); at(11, by, E); at(15, by, E); at(16, by, E); at(17, by - 0.6, E);
       // little "<" nose and a smirk + cheek lines (embroidered, like the real pillow)

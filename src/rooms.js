@@ -537,7 +537,9 @@ const ROOMS = (() => {
       P.r(x, y + h - 5, w, 5, '#46963a'); P.r(x, y + h - 5, w, 1, '#8ce068');
       const bx = x + w / 2 + Math.sin(t * 2.8) * (w * 0.24), by = y + h * 0.58 + Math.abs(Math.sin(t * 5.6)) * -5;
       P.ell(bx, by, 4, 2.4, '#f4cc3a'); P.r(Math.round(bx - 2), Math.round(by - 1), 3, 1, '#fff4a8'); P.p(bx - 3, by - 1, '#7a5218');
-      if (Math.sin(t * 7) > 0.3) P.p(bx + 4, by - 3, '#ffffff');
+      const sp3 = Math.floor(t * 7) % 3;
+      if (sp3 === 0) P.p(bx + 4, by - 3, '#ffffff');
+      else if (sp3 === 1) P.p(bx + 4, by - 3, '#fff6a8');
     }
     else if (ch === 1) {
       // animated cozy pixel aquarium: deep water gradient, swaying seaweed, rising bubbles, 2 swimming fish
@@ -554,9 +556,9 @@ const ROOMS = (() => {
       const f1x = x + ((Math.floor(t * 7)) % (w - 6)) + 2, f1y = y + Math.floor(h * 0.36 + Math.sin(t * 2.6) * 2);
       P.r(f1x, f1y, 4, 2, '#ff8e3a'); P.p(f1x - 1, f1y + (f1tail > 0 ? 1 : 0), '#ffc24a'); P.p(f1x - 1, f1y + (f1tail < 0 ? 0 : 1), f1tail === 0 ? '#ff8e3a' : '#ffc24a'); P.p(f1x + 3, f1y, '#16161c');
       if (f1ph === 2 && f1x + 5 < x + w) P.p(f1x + 5, f1y - 1, '#c8f0ff');
-      const f2ph = Math.floor(t * 7 + 1.5) % 4, f2tail = [-1, 0, 1, 0][f2ph];
+      const f2ph = Math.floor(t * 7 + 1.5) & 3, f2tail = [-1, 0, 1, 0][f2ph];
       const f2x = x + w - 5 - ((Math.floor(t * 5 + 9)) % (w - 6)), f2y = y + Math.floor(h * 0.62 + Math.cos(t * 2.1) * 1.6);
-      P.r(f2x, f2y, 3, 2, '#ff6ea8'); P.p(f2x + 3, f2y + (f2tail > 0 ? 1 : 0), '#ffd0e6'); P.p(f2x, f2y, '#16161c');
+      P.r(f2x, f2y, 3, 2, '#ff6ea8'); P.p(f2x + 3, f2y + f2tail, '#ffd0e6'); P.p(f2x, f2y, '#16161c');
     }
     else {
       // calm cozy pixel night cityscape (replaces harsh static noise)
@@ -567,7 +569,8 @@ const ROOMS = (() => {
       for (let k = 0; k < 6; k++) {
         const sx = x + 3 + Math.floor(hash(k, 1, 19) * Math.max(4, w - 12));
         const sy = y + 2 + Math.floor(hash(k, 2, 19) * Math.max(4, skyH - 2));
-        if (Math.sin(t * 2.5 + k * 1.9) > -0.3) P.p(sx, sy, k % 2 ? '#c8dcff' : '#fff6cc');
+        const s3 = Math.floor(t * 2.5 + k * 1.9) % 3;
+        P.p(sx, sy, s3 === 0 ? '#607098' : s3 === 1 ? '#a8b8d8' : '#ffffff');
       }
       const su = (t % 4.5) / 0.55;
       if (su < 1) {
@@ -580,7 +583,7 @@ const ROOMS = (() => {
         const bx = x + i * bw, ww = i === bH.length - 1 ? Math.max(1, x + w - bx) : bw;
         const bh = Math.min(h - 4, bH[i]);
         P.r(bx, y + h - bh, ww, bh, '#0c1026');
-        if (bh >= 6 && ww >= 3 && Math.sin(t * 0.6 + i * 2.1) > -0.5) {
+        if (bh >= 6 && ww >= 3 && Math.floor(t * 0.45 + i * 1.7) % 4 !== 0) {
           P.p(bx + 1, y + h - bh + 2, i % 2 ? '#ffd068' : '#ffaa44');
           if (bh >= 9) P.p(bx + 1, y + h - bh + 5, '#ffd068');
         }
@@ -593,10 +596,10 @@ const ROOMS = (() => {
   // the garland; Round 5 D: tap → modes 0 twinkle · 1 chase (a bright group runs along) · 2 all flash together · 3 off
   function garland(ctx, P, t, y0, mode = 0) {
     for (let x = 0; x < RW; x++) { const y = y0 + 4 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6; P.p(x, Math.round(y), '#3a5a3a'); }
-    const head = Math.floor(t * 10) % 18, all = Math.floor(t * 2.5) % 2 === 0;
+    const head = Math.floor(t * 10) % 18, all4 = Math.floor(t * 3.5) & 3;
     for (let k = 0; k < 18; k++) { const x = 5 + k * 10, y = y0 + 6 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6, c = TV_COLS[k % 5];
-      const on = mode === 0 ? (Math.floor(t * 3) + k) % 3 !== 0 : mode === 1 ? (k - head + 18) % 18 < 5 : mode === 2 ? all : false, big = on && mode !== 0;
-      if (on) { ctx.globalAlpha = big ? 0.4 : 0.3; P.circ(x, y + 1, big ? 5 : 3.5, c); ctx.globalAlpha = 1; }
+      const on = mode === 0 ? (Math.floor(t * 3) + k) % 3 !== 0 : mode === 1 ? (k - head + 18) % 18 < 5 : mode === 2 ? all4 > 0 : false, big = on && mode !== 0;
+      if (on) { ctx.globalAlpha = mode === 2 ? [0, 0.16, 0.34, 0.46][all4] : big ? 0.4 : 0.3; P.circ(x, y + 1, big ? 5 : 3.5, c); ctx.globalAlpha = 1; }
       P.r(x - 1, y, 3, 3, on ? c : PX.shade(c, mode === 3 ? 0.4 : 0.55)); if (on) P.p(x - 1, y, '#ffffff'); }
   }
   function steam(ctx, P, x, y, t, col = '#ffffff') { for (let k = 0; k < 3; k++) { const ph = (t * 0.5 + k / 3) % 1; ctx.globalAlpha = 0.55 * (1 - ph); P.circ(x + Math.sin(ph * 6 + k) * 3, y - ph * 22, 1.5 + ph * 2.5, col); } ctx.globalAlpha = 1; }

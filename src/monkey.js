@@ -1146,6 +1146,12 @@ const MONKEY = (() => {
     draw(API); shadePass(); edgePass(); if (!o.noOutline) outlinePass();
     if (decal) decal(DAPI);
     const cv = PX.canvas(W, H); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H), 0, 0);
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) if ((gcol[row + x] >>> 24) > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    cv._obb = x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1];
     return cv;
   }
   return { compose, sprite, POSES, CLOTHES, K, M };

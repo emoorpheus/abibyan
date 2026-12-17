@@ -345,9 +345,9 @@ const BALCONY = (() => {
     boards(P, 0, 0, RW, CEIL, '#5a3422', 3); if (ty <= 0) for (let j = 0; j < 8; j++) { ctx.globalAlpha = 0.3 * (1 - j / 8); P.r(0, j, RW, 1, '#1a0c06'); } ctx.globalAlpha = 1;
     P.r(0, CEIL, RW, 1, '#3a2014'); boards(P, 0, CEIL + 1, RW, 5, '#7b4a2e', 4); P.r(0, 27, RW, 1, '#4e2a18');
     windowFrame(ctx, P);
-    if (it.flowers) R.sprAt(ctx, spr('flowers'), FLO[0], SILL - 20);
-    if (it.radio) R.sprAt(ctx, spr('radio'), RADIO[0], RADIO[1]);
-    if (it.telescope) R.sprAt(ctx, spr('telescope'), TEL[0], TEL[1]);
+    if (it.flowers) { P.shadow(FLO[0] + 15, SILL + 2, 15.5, 1.5, 0.26); R.sprAt(ctx, spr('flowers'), FLO[0], SILL - 20); }
+    if (it.radio) { P.shadow(RADIO[0] + 13, SILL + 1, 13.5, 1.4, 0.26); R.sprAt(ctx, spr('radio'), RADIO[0], RADIO[1]); }
+    if (it.telescope) { for (const fx of [109, 117, 125]) P.shadow(fx, SILL + 1, 2.5, 1, 0.28); R.sprAt(ctx, spr('telescope'), TEL[0], TEL[1]); }
     // tulle, whitebox & lava drawn in dyn() so Z-order stays strictly tulle -> sill props -> lava blobs
     boards(P, 0, SILL + 6, RW, FLOOR - SILL - 6, '#7b4a2e', 7);
     ctx.globalAlpha = 0.3; P.r(0, SILL + 6, RW, 4, '#2a1408'); ctx.globalAlpha = 1;
@@ -410,7 +410,7 @@ const BALCONY = (() => {
       ctx.globalAlpha = 1;
     }
     ctx.drawImage(getCityLayer(ss, ssn), 0, 0);
-    if (ss.dark > 0.25 && Math.sin(t * 2.8) > 0.1) { P.p(118, 54, '#ff4858'); }
+    if (ss.dark > 0.25) P.p(118, 54, ['#7a222a', '#b8323e', '#ff4858', '#b8323e'][Math.floor(t * 4) & 3]);
     if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
     if (it.feeder) {
       R.sprAt(ctx, spr('feeder'), FEED[0], FEED[1]);
@@ -426,7 +426,7 @@ const BALCONY = (() => {
       const eMove = moveK > 0 && moveK < 1 ? (1 - Math.cos(moveK * Math.PI)) * 0.5 : moveK;
       const bx = Math.round(FEED[0] + 2 + (idx + (nx - idx) * eMove) * 5);
       const by = Math.round(FEED[1] + 21 + crouch - hopLift + (peck > 0.35 ? 1 : 0));
-      const tb = (pf >= 0.30 && pf < 0.56) ? [0, -1, -2, -1][Math.floor(t * 9) & 3] : (pf >= 0.84 ? ((Math.floor(t * 8) & 1) ? -1 : 0) : 0);
+      const tb = (pf >= 0.30 && pf < 0.56) ? [0, -1, -2, -1][Math.floor(t * 9) & 3] : (pf >= 0.84 ? [0, -1, 0, 1][Math.floor(t * 8) & 3] : 0);
       P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2 + (peck > 0.45 ? 1 : 0), '#6a4a30');
       if (hopLift >= 2) P.p(bx + 2, by - 2, '#6a4a30');
       P.p(bx - 1, by - 2 + (peck > 0.35 ? 1 : 0), '#e8a030'); P.p(bx + 1, by - 2 + (peck > 0.55 ? 1 : 0), '#1a1010');
@@ -451,8 +451,8 @@ const BALCONY = (() => {
       R.sprAt(ctx, fur('flamingo_' + fPh, () => R.FUR.flamingo(fPh)), 156, 250);
     }
     if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P); } else tulleStir(ctx, P, wb, g.gust || 0, t);
-    if (it.whitebox) R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]);
-    if (it.lava) R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
+    if (it.whitebox) { P.shadow(WHITEBOX[0] + 9, SILL + 1, 8, 1.3, 0.26); R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]); }
+    if (it.lava) { P.shadow(LAVA[0] + 7, SILL + 1, 7.5, 1.3, 0.26); R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]); }
     if (it.gnome) {
       const gn = g.gnome || 0, gImg = fur('gnome', R.FUR.gnome), gx = -1, gy = BOX[1] - 22;
       if (gn > 0.01) {
@@ -463,6 +463,8 @@ const BALCONY = (() => {
     }
     if (it.hammock) {
       const hAmp = g.ham || 0, swAmt = Math.sin(t * 7.2) * hAmp * 6 + Math.sin(t * 1.1) * 0.9, sag = Math.abs(Math.sin(t * 7.2)) * hAmp * 2.5;
+      P.shadow(HAM[0] + 43 + Math.round(swAmt * 0.6), FLOOR + 6, 36, 3.5, 0.14);
+      P.shadow(HAM[0] + 2, HAM[1] + 4, 2.5, 3, 0.22); P.shadow(HAM[0] + 84, HAM[1] + 4, 2.5, 3, 0.22);
       const hm = spr('hammock'), hw = hm.width, hh = hm.height;
       for (let sy = 0; sy < hh; sy += 2) {
         const sh = Math.min(2, hh - sy), frac = sy / hh;
@@ -515,8 +517,11 @@ const BALCONY = (() => {
     const topOn = st.balTop !== undefined ? !!st.balTop : st.balLantern !== false;
     const botOn = st.balBot !== undefined ? !!st.balBot : topOn;
     const topDy = popDy(st, 'balTopPop'), botDy = popDy(st, 'balBotPop');
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, RW, 32); ctx.clip();
+    R.wallAt(ctx, spr('lantern', topOn ? 1 : 0), LANTERN_TOP[0], LANTERN_TOP[1] + topDy, 2);
+    ctx.restore();
     R.sprAt(ctx, spr('lantern', topOn ? 1 : 0), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
-    R.sprAt(ctx, spr('lantern', botOn ? 1 : 0), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
+    R.wallAt(ctx, spr('lantern', botOn ? 1 : 0), LANTERN_BOT[0], LANTERN_BOT[1] + botDy, 2);
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
     if (ss.dark <= 0.15) {
       if (topOn) R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 16, 12, '#ffe49c', 0.07 * flk);

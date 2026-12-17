@@ -5,13 +5,34 @@
 // shop + wardrobe, tasks, achievements): «Дальше» on every tour step, and each one also passes by itself when he does the thing.
 // «Пропустить обучение» on every step: the first tap asks «Точно пропустить?» (back after 3 s), the second one skips it all. =====
 const TUT = (() => {
-  let el = null, cur = -1, curRoom = null, base = null, hiEl = null, gifted = false, sure = 0, lastTuth = -1;
+  let el = null, uiEl = null, ro = null, shown = null, cur = -1, curRoom = null, base = null, hiEl = null, gifted = false, sure = 0, lastTuth = -1;
   const S = () => GAME.S, esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const step = () => (GAME.tutDone() ? null : DATA.TUT[S().tut]);
   const room = () => (typeof HOME !== 'undefined' ? HOME.room : null);
   const at = (D) => (typeof D.at === 'function' ? D.at(room()) : D.at) || null;
   const gagsSeen = () => Object.keys((S().gags && S().gags.seen) || {}).length;
-  function ensure() { if (!el) { const r = document.getElementById('ui'); if (!r) return null; el = document.createElement('div'); el.id = 'tut'; el.className = 'notch hidden'; r.appendChild(el); } return el; }
+  function syncTuth(h) {
+    if (!uiEl || !shown || h <= 0) return;
+    if (h !== lastTuth) { lastTuth = h; uiEl.style.setProperty('--tuth', h + 'px'); }
+  }
+  function ensure() {
+    if (!uiEl) uiEl = document.getElementById('ui');
+    if (!el) {
+      if (!uiEl) return null;
+      el = document.createElement('div'); el.id = 'tut'; el.className = 'notch hidden'; uiEl.appendChild(el);
+      if (typeof ResizeObserver !== 'undefined' && !ro) {
+        ro = new ResizeObserver((entries) => {
+          for (let i = 0; i < entries.length; i++) {
+            const bbs = entries[i].borderBoxSize;
+            const h = (bbs && bbs[0] && bbs[0].blockSize) || el.getBoundingClientRect().height;
+            syncTuth(Math.round(h));
+          }
+        });
+        ro.observe(el);
+      }
+    }
+    return el;
+  }
   function glow(sel) { const e = sel ? document.querySelector(sel) : null; if (e === hiEl) return; if (hiEl) hiEl.classList.remove('tut-hi'); hiEl = e; if (e) e.classList.add('tut-hi'); }
   function render(i) {
     const D = DATA.TUT[i], e = ensure(); if (!e) return;
@@ -27,7 +48,7 @@ const TUT = (() => {
   }
   function check() {
     const e = ensure(); if (!e) return; const s = S(), D = step();
-    if (!D) { if (cur !== -2) { cur = -2; e.classList.add('hidden'); glow(null); const ui = document.getElementById('ui'); if (ui) ui.classList.remove('tutting'); } return; }
+    if (!D) { if (cur !== -2) { cur = -2; shown = false; lastTuth = -1; e.classList.add('hidden'); glow(null); if (uiEl) uiEl.classList.remove('tutting'); } return; }
     if (D.id === 'pet' && base && s.stats.petted > base.petted) { GAME.tutSet(s.tut + 1); return check(); }
     if (D.id === 'phone' && s.phone) { AUDIO.play('star'); GAME.tutSet(s.tut + 1); return check(); }
     if (base && cur === s.tut && D.auto) { // the tour step passes by itself once he has done it
@@ -40,11 +61,12 @@ const TUT = (() => {
       gifted = true; const n = DATA.PHONE.price - s.coins; GAME.addCoins(n, 'gift'); UI.toast(`Подарок на телефон: +${n}`, UI.I('coin'), 'gold');
     }
     const show = APP.scene === 'home' && !UI.hasModal() && !DASHA.busy(); // Round 22: not over her gift box / her party / boot
-    e.classList.toggle('hidden', !show); const ui = document.getElementById('ui');
-    if (ui) {
-      ui.classList.toggle('tutting', show);
-      if (show) { const h = e.offsetHeight; if (h !== lastTuth) { lastTuth = h; ui.style.setProperty('--tuth', h + 'px'); } }
-      else lastTuth = -1;
+    if (shown !== show) {
+      shown = show;
+      e.classList.toggle('hidden', !show);
+      if (uiEl) uiEl.classList.toggle('tutting', show);
+      if (!show) lastTuth = -1;
+      else if (!ro) requestAnimationFrame(() => { if (el && shown) syncTuth(Math.round(el.getBoundingClientRect().height)); });
     }
     const a = at(D), ae = a && document.querySelector(a), inHud = !!(ae && ae.closest('#hud')); // HUD buttons stay visible above a sheet
     glow(show && (!UI.sheetKind || inHud) ? a : null);

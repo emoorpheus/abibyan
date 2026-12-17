@@ -394,11 +394,15 @@ const HALL = (() => {
     for (const x of [ex, ex + ew - 2]) { P.r(x, top + 1, 2, FLOOR - top + 1, POLE); P.r(x, top + 1, 1, FLOOR - top + 1, POLE_L); P.r(x - 1, FLOOR, 4, 2, '#2e3133'); P.r(x, top, 2, 1, POLE_L); }
     // tier 3: the Linux TV box (old) or silver aluminum Mini PC (IMG_1072 upgrade) + LED & cables
     if (it.linux && it.linux !== 'none') {
+      P.shadow(160, LIPS[2] + 1, 10, 1, 0.3);
       if (it.linux === 'minipc') miniPc(P);
       else linuxBox(P);
     }
     // floor: robot vacuum dock under the bottom tray (basic black tower or Xiaomi Mijia Pro silver station IMG_1073)
-    if (it.vacuum && it.vacuum !== 'none') dock(P, it.vacuum === 'mijia');
+    if (it.vacuum && it.vacuum !== 'none') {
+      P.shadow(DOCK[0] + DOCK[2] / 2, DOCK[1] + (it.vacuum === 'mijia' ? 17 : DOCK[3]), 12, 1, 0.32);
+      dock(P, it.vacuum === 'mijia');
+    }
   }
   function miniPc(P) {
     const lx = 150, ly = LIPS[2] - 9;
@@ -446,10 +450,12 @@ const HALL = (() => {
   }
   function routerLeds(ctx, P, rk, t, glow) {
     const [rx, ry] = ROUTER;
+    const ph0 = Math.floor(t * 6);
     for (let i = 0; i < 3; i++) {
-      const pulse = Math.sin(t * (14 + i * 2) + i) > 0;
-      const on = rk >= 0 ? (rk > 0.25 && pulse) : i === 0 || Math.sin(t * (2.5 + i * 0.9) + i) > -0.35;
-      P.p(rx + 3 + i * 2, ry + 5, on ? (i === 0 ? '#5aa8ff' : '#5aff7a') : '#26302a');
+      const ph = (ph0 + i) % 4;
+      const br = rk >= 0 ? (rk > 0.25 ? (ph === 0 ? 2 : ph === 2 ? 0 : 1) : 0) : (i === 0 ? (ph === 2 ? 1 : 2) : (ph === 0 ? 2 : ph === 1 || ph === 3 ? 1 : 0));
+      const col = br === 2 ? (i === 0 ? '#5aa8ff' : '#5aff7a') : br === 1 ? (i === 0 ? '#3c6ea8' : '#3a9c4e') : '#26302a';
+      P.p(rx + 3 + i * 2, ry + 5, col);
     }
     P.p(rx + 15, ry + 5, rk >= 0 && rk < 0.25 ? '#26302a' : '#3a8aff');
     if (glow) {
@@ -468,12 +474,14 @@ const HALL = (() => {
   }
   function linuxLed(ctx, P, isMini, lk, t, glow) {
     const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8;
-    const pulse = Math.sin(t * 12) > 0;
+    const lPh = Math.floor(t * 5) % 4;
+    const c1 = lPh === 0 ? '#ffffff' : lPh === 2 ? '#40b8ff' : '#96dcff';
+    const c2 = lPh === 0 ? '#7ad8ff' : lPh === 2 ? '#2a6aff' : '#4e9eff';
     if (isMini) {
-      P.p(lx + 17, ly + 2, lk >= 0 ? (pulse ? '#ffffff' : '#40b8ff') : '#b8eeff');
-      P.p(lx + 17, ly + 3, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#5aa8ff');
+      P.p(lx + 17, ly + 2, lk >= 0 ? c1 : '#b8eeff');
+      P.p(lx + 17, ly + 3, lk >= 0 ? c2 : '#5aa8ff');
     } else {
-      P.p(lx + 13, ly + 5, lk >= 0 ? (pulse ? '#7ad8ff' : '#2a6aff') : '#2a6aff');
+      P.p(lx + 13, ly + 5, lk >= 0 ? c2 : '#2a6aff');
     }
     if (glow) R.pool(ctx, isMini ? lx + 17 : lx + 13, isMini ? ly + 2 : ly + 5, 4, 4, '#4ea8ff', 0.14);
   }
@@ -483,8 +491,9 @@ const HALL = (() => {
       const [id, map, x, row, , flip] = f; if (!figOn(tier, f, it)) continue;
       const c = pmap(map, flip), up = sel && sel.id === id ? 1 + Math.round(Math.abs(Math.sin(sel.k * Math.PI * 4)) * 4) : 0;
       if (up) P.shadow(x + c.width / 2, figFoot(tier, row) + 1, c.width / 2, 1, 0.3);
+      else P.shadow(x + c.width / 2, figFoot(tier, row) + 1, Math.max(3, Math.floor(c.width / 2) - 1), 1, 0.28);
       R.sprAt(ctx, c, x, figFoot(tier, row) - c.height + 1 - up);
-    } if (tier === 1 && it.router) router(ctx, P, g.router, t); }
+    } if (tier === 1 && it.router) { P.shadow(ROUTER[0] + 10, ROUTER[1] + 8, 10, 1, 0.26); router(ctx, P, g.router, t); } }
     if (!it.linux || it.linux === 'none') return;
     const isMini = it.linux === 'minipc';
     const lx = isMini ? 150 : 151, ly = isMini ? LIPS[2] - 9 : LIPS[2] - 8, lk = g.linux;
@@ -716,7 +725,8 @@ const HALL = (() => {
       R.sparkle(P, PAINTING[0] + 10, PAINTING[1] + 10, t, 0.9, '#fff8d8', 3.0);
     }
     if (H.items.vacuum && H.items.vacuum !== 'none' && (!g.vac || !g.vac.on)) {
-      const pulse = Math.sin(t * 2.4) > 0 ? '#6ad8ff' : '#3a90c0';
+      const ph = Math.floor(t * 2.5) % 4;
+      const pulse = ph === 0 ? '#7ae2ff' : (ph === 1 || ph === 3) ? '#50b0de' : '#2e688c';
       P.p(DOCK[0] + (H.items.vacuum === 'mijia' ? 10 : DOCK[2] / 2), DOCK[1] + (H.items.vacuum === 'mijia' ? -3 : 5), pulse);
     }
   }
@@ -746,7 +756,8 @@ const HALL = (() => {
     if (it.vacuum && it.vacuum !== 'none') {
       const isMijia = it.vacuum === 'mijia';
       const vx = DOCK[0] + (isMijia ? 10 : DOCK[2] / 2), vy = isMijia ? DOCK[1] - 3 : DOCK[1] + 5;
-      const pulse = Math.sin(t * 2.4) > 0 ? '#6ad8ff' : '#3a90c0';
+      const ph = Math.floor(t * 2.5) % 4;
+      const pulse = ph === 0 ? '#7ae2ff' : (ph === 1 || ph === 3) ? '#50b0de' : '#2e688c';
       P.p(vx, vy, isMijia ? pulse : '#e8f4ff');
       R.pool(ctx, vx, vy, 4, 4, '#6ad8ff', 0.14);
     }

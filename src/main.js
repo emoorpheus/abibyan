@@ -223,9 +223,14 @@ const APP = (() => {
     const s = GAME.S, G = s.grow; if (!G.party || scene !== 'home' || UI.hasModal() || UI.sheetOpen || s.sleeping || HOME.inTrans() || DASHA.busy()) return;
     if (FRIENDS.growParty(G.party)) { G.party = 0; GAME.save(true); }
   }
+  let growWait = 0, growStg = -1;
   function growCheck() {
-    const G = GAME.S.grow; if (scene !== 'home' || UI.hasModal() || !(G.seen < G.stage)) return;
-    G.seen = G.stage; GAME.save(true); if (UI.sheetOpen) UI.closeSheet(); G.party = G.stage; GAME.save(true); UI.growUp(G.stage); HOME.growFx(); UI.refresh(); // Round 17: the growth party comes once the card is closed
+    const G = GAME.S.grow; if (growWait > 0 || scene !== 'home' || UI.hasModal() || !(G.seen < G.stage)) return;
+    const stg = G.stage;
+    G.seen = stg; G.party = stg; GAME.save(true);
+    if (UI.sheetOpen) UI.closeSheet();
+    HOME.growFx(); UI.refresh();
+    growStg = stg; growWait = 1.1;
   }
   // babies (babble stages) greet with a whiny «Э-э-э», the older ones with a line
   const greet = () => {
@@ -304,6 +309,13 @@ const APP = (() => {
     try { FILL.draw(dt, scene, cv); } catch (e) { console.error(e); } // Round 25
     if (typeof window !== 'undefined') window.__appFirstFrame = true;
     if (typeof TUT !== 'undefined') TUT.tick(dt); // Round 13: «Точно пропустить?» times out
+    if (growWait > 0) {
+      growWait -= dt;
+      if (growWait <= 0) {
+        const stg = growStg; growWait = 0; growStg = -1;
+        if (scene === 'home' && !UI.hasModal()) UI.growUp(stg);
+      }
+    }
     hudAcc += dt; if (hudAcc > 0.3) { hudAcc = 0; UI.refresh(); if (scene === 'home') { growCheck(); growParty(); TOUR.check(); iosTip(); DASHA.check(); } }
     saveAcc += dt; if (saveAcc > 8) { saveAcc = 0; GAME.save(); }
   }

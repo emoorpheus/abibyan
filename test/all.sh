@@ -77,5 +77,6 @@ step v122 node test/verify_v122_space_arcade.js
 step v130 node test/verify_v130_wave1.js
 step v131 node test/verify_v131_wave2.js
 step v132 node test/verify_v132_wave3.js
+step v133 node test/verify_v133_wave4.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

@@ -514,11 +514,11 @@ const ZAL = (() => {
     return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
   }
   function commodeDraw(ctx, it, lvl) {
-    const pos = commodePos(lvl);
-    if (it.commode_fan) R.sprAt(ctx, spr('commode_fan'), pos.fan[0], pos.fan[1]);
-    if (it.commode_cand) R.sprAt(ctx, spr('commode_cand'), pos.cand[0], pos.cand[1]);
-    if (it.commode_clock) R.sprAt(ctx, spr('commode_clock'), pos.clock[0], pos.clock[1]);
-    if (it.commode_jewel) R.sprAt(ctx, spr('commode_jewel'), pos.jewel[0], pos.jewel[1]);
+    const pos = commodePos(lvl), P = Painter(ctx);
+    if (it.commode_fan) { P.shadow(pos.fan[0] + 7, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_fan'), pos.fan[0], pos.fan[1]); }
+    if (it.commode_cand) { P.shadow(pos.cand[0] + 6.5, FIRE[1] + 1, 6, 1.3, 0.26); R.sprAt(ctx, spr('commode_cand'), pos.cand[0], pos.cand[1]); }
+    if (it.commode_clock) { P.shadow(pos.clock[0] + 6, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_clock'), pos.clock[0], pos.clock[1]); }
+    if (it.commode_jewel) { P.shadow(pos.jewel[0] + 6.5, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_jewel'), pos.jewel[0], pos.jewel[1]); }
   }
   // ---------- builders ----------
   function bg(ctx, P, H, ph, curH = R.RH) {
@@ -761,11 +761,17 @@ const ZAL = (() => {
       const sw2 = Math.round(dreamAng * 5 + Math.sin(t * 2.1 - 0.9) * 1.1);
       const sw3 = Math.round(dreamAng * 5.2 + Math.sin(t * 2.6 - 1.7) * 1.1);
       const drawFeather = (fx, fy, sw, beadC, tipC) => {
-        P.line(fx, fy - 12, fx + sw, fy - 2, '#b8a890');
+        const cx = fx + sw, a0 = ctx.globalAlpha;
+        ctx.globalAlpha = a0 * 0.22;
+        P.r(fx + 1, fy - 11, 1, 10, '#3a2030');
+        P.r(cx, fy - 1, 3, 6, '#3a2030');
+        P.p(cx + 1, fy + 5, '#3a2030');
+        ctx.globalAlpha = a0;
+        P.line(fx, fy - 12, cx, fy - 2, '#b8a890');
         P.p(fx + Math.round(sw * 0.5), fy - 7, beadC);
-        P.r(fx + sw - 1, fy - 2, 3, 6, '#f5eee0');
-        P.r(fx + sw - 1, fy + 2, 3, 2, tipC);
-        P.p(fx + sw, fy + 4, '#fff8ec');
+        P.r(cx - 1, fy - 2, 3, 6, '#f5eee0');
+        P.r(cx - 1, fy + 2, 3, 2, tipC);
+        P.p(cx, fy + 4, '#fff8ec');
       };
       ctx.globalAlpha = dreamSwayT > 0 ? 0.92 : 0.72;
       drawFeather(DREAM[0] + 14, DREAM[1] + 60, sw1, '#c8644a', '#d88a68');

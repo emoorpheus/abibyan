@@ -46,7 +46,7 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  await check('1. Static invariants: 0 .rotate( in src/, sw.js v132', async () => {
+  await check('1. Static invariants: 0 .rotate( in src/, sw.js v133', async () => {
     const srcDir = path.join(ROOT, 'src');
     const rotHits = [];
     for (const f of fs.readdirSync(srcDir)) {
@@ -56,8 +56,8 @@ function startServer() {
     }
     assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/*.js');
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v132-"), 'sw.js CACHE must be v132');
-    return { rotHits: 0, sw: 'v132' };
+    assert(swTxt.includes("CACHE = 'abibyan-v133-"), 'sw.js CACHE must be v133');
+    return { rotHits: 0, sw: 'v133' };
   });
 
   const { srv, url } = await startServer();
