@@ -41,7 +41,7 @@ function startServer() {
     assert.strictEqual(rotCount, 0, 'Zero .rotate( calls allowed in src/');
 
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v130-"), 'sw.js CACHE must be v130');
+    assert(swTxt.includes("CACHE = 'abibyan-v131-"), 'sw.js CACHE must be v131');
 
     const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();

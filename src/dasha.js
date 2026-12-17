@@ -57,7 +57,9 @@ const DASHA = (() => {
     GAME.save(true);
     $ui().classList.remove('gifting'); const w = document.getElementById('gift'); if (w) w.remove();
     AUDIO.init(); AUDIO.play('tada'); later(0.08, () => AUDIO.play('pop'));
-    const lid = art().lid; HOME.fx.spawn('img', 90, BOX.y + 8, { img: lid, vx: pick([-1, 1]) * rnd(40, 70), vy: -260, g: 620, life: 1.1 });
+    const A = art(), lidBow = PX.canvas(52, 22), lx = lidBow.getContext('2d');
+    lx.drawImage(A.bow, 11, 0); lx.drawImage(A.lid, 0, 10);
+    HOME.fx.spawn('img', 90, BOX.y + 3, { img: lidBow, vx: pick([-1, 1]) * rnd(40, 70), vy: -260, g: 620, life: 1.1 });
     for (let k = 0; k < 14; k++) HOME.fx.spawn('puff', 90 + rnd(-26, 26), 250 + rnd(-14, 20), { c: '#ffffff', r0: 2, r1: 8, life: 0.55, alpha: 0.85 });
     for (let k = 0; k < 10; k++) HOME.fx.spawn('heart', 90 + rnd(-30, 30), 236 + rnd(-10, 20), { vy: -rnd(20, 40), vx: rnd(-20, 20), life: 1.3, wob: 4, fadeIn: k * 0.03 });
     HOME.celebrate(); HOME.hop(280); HOME.flashOn(0.35);
@@ -103,15 +105,15 @@ const DASHA = (() => {
     for (let r = 0; r < H; r++) { const sr = Math.min(B.height - 1, Math.floor(r * B.height / H)), off = Math.round(shear * (1 - r / H)); c.drawImage(B, 0, sr, W, 1, x0 + off, y0 + r, W, 1); }
     if (!g.open) {
       const hb = Math.sin(g.t * (4 + Math.min(4, (g.taps || 0) * 1.2))) * (0.04 + Math.min(0.06, (g.taps || 0) * 0.015));
-      const lx = cx - 26 + Math.round(shear), lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2.5, g.lid * 0.4 + Math.abs(hb) * 8)), ly = y0 - 11 - Math.round(g.lid + Math.max(0, hb) * 10) + lidTilt;
-      c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 13 + Math.round(rib));
-      c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
+      const sh = Math.round(shear), lx = cx - 26 + sh, lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2.5, g.lid * 0.4 + Math.abs(hb) * 8)), ly = y0 - 11 - Math.round(g.lid + Math.max(0, hb) * 10) + lidTilt;
       if (g.lid > 2.5) {
-        P.r(cx - 22, ly + 11, 44, 2, '#2a1424');
-        const ey = ly + 9, blink = (g.t % 2.3) > 2.15, gx = Math.round(Math.sin(g.t * 3.1) * 1.1);
-        if (blink) { P.r(cx - 7, ey + 1, 3, 1, INK); P.r(cx + 4, ey + 1, 3, 1, INK); }
-        else { P.r(cx - 7, ey, 3, 2, '#fff'); P.r(cx + 4, ey, 3, 2, '#fff'); P.p(cx - 6 + gx, ey + 1, INK); P.p(cx + 5 + gx, ey + 1, INK); }
+        P.r(cx - 22 + sh, ly + 11, 44, Math.max(2, y0 - ly - 10), '#2a1424');
+        const ey = Math.min(y0 - 2, ly + 12), blink = (g.t % 2.3) > 2.15, gx = Math.round(Math.sin(g.t * 3.1) * 1.1);
+        if (blink) { P.r(cx - 7 + sh, ey + 1, 3, 1, INK); P.r(cx + 4 + sh, ey + 1, 3, 1, INK); }
+        else { P.r(cx - 7 + sh, ey, 3, 2, '#fff'); P.r(cx + 4 + sh, ey, 3, 2, '#fff'); P.p(cx - 6 + sh + gx, ey + 1, INK); P.p(cx + 5 + sh + gx, ey + 1, INK); }
       }
+      c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 10 + Math.round(rib));
+      c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
     }
     c.restore();
   }
@@ -185,13 +187,13 @@ const DASHA = (() => {
   // the cake: two tiers (pink and cream), «24» in icing, the candles in two rows on top
   const CK = { x: 90, base: 309 };
   let cake = null; // { n, age, C: [{x, y, lit, ph, lean, col}], k (slide-in), dim, glow }
-  const CANDLE = ['#ff7aa8', '#7ad0ff', '#ffd04a', '#9ee07a', '#c9a0ff', '#ffffff'];
+  const CANDLE = ['#ff7aa8', '#7ad0ff', '#ffd04a', '#9ee07a', '#c9a0ff', '#9ce4ff'];
   function cakeIn(b) {
     const defB = force || bday() || { age: C().age0, y: new Date().getFullYear() };
     b = (b && Number.isFinite(b.age)) ? b : defB;
     const n = b.age, Cs = [], front = Math.ceil(n / 2), back = n - front;
-    const row = (k, y, off) => { const w = Math.min(42, (k - 1) * 3.6); for (let i = 0; i < k; i++) Cs.push({ x: Math.round(CK.x - w / 2 + (k > 1 ? i * w / (k - 1) : 0) + off), y, lit: 1, ph: Math.random() * 6, lean: 0, col: CANDLE[Cs.length % CANDLE.length] }); };
-    row(front, 275, 0); row(back, 271, 1.8);
+    const row = (k, y, off, backRow) => { const w = Math.min(40, (k - 1) * 3.5); for (let i = 0; i < k; i++) Cs.push({ x: Math.round(CK.x - w / 2 + (k > 1 ? i * w / (k - 1) : 0) + off), y, back: backRow, lit: 1, ph: Math.random() * 6, lean: 0, col: CANDLE[Cs.length % CANDLE.length] }); };
+    row(front, 275, 0, 0); row(back, 273, 1.4, 1);
     Cs.sort((a, b2) => a.y - b2.y);
     cake = { n, age: b.age, y: b.y, C: Cs, k: 0, dim: 0 }; AUDIO.play('pop'); later(0.25, () => AUDIO.play('twinkle'));
     for (let k = 0; k < 16; k++) HOME.fx.spawn('spark', CK.x + rnd(-30, 30), 284 + rnd(-14, 16), { vy: -22, life: 0.9 });
@@ -213,13 +215,14 @@ const DASHA = (() => {
     P.r(b0, bt, bw, 3, '#ffdbe8');
     P.r(b0, bt, 12, 2, '#fff0f6');
     for (let i = 0; i < bw; i += 5) {
+      if (b0 + i >= x - 11 && b0 + i <= x + 9) continue;
       const d = 2 + ((i * 7) % 4);
       P.r(b0 + i, bt + 3, 3, d, '#ffdbe8');
       P.p(b0 + i + 1, bt + 3 + d, '#ffeef5');
       P.p(b0 + i + 1, bt + 4 + d, '#c84b7a');
     }
-    for (let i = 0; i < 7; i++) P.p(b0 + 4 + i * 8, bt + 11, i % 2 ? '#ffffff' : '#ffd04a');
-    const ds = String(k.age).split(''); ds.forEach((d, i) => { const g = DIG3[+d], dx = x - ds.length * 4 + 1 + i * 8; for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (g[r * 3 + q] === '1') P.r(dx + q * 2, bt + 4 + r * 2, 2, 2, '#7a2040'); });
+    for (let i = 0; i < 7; i++) { const sx = b0 + 4 + i * 8; if (sx < x - 10 || sx > x + 9) P.p(sx, bt + 11, i % 2 ? '#ffffff' : '#ffd04a'); }
+    const ds = String(k.age).split(''); ds.forEach((d, i) => { const g = DIG3[+d], dx = x - ds.length * 4 + 1 + i * 8; for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (g[r * 3 + q] === '1') { P.r(dx + q * 2 + 1, bt + 4 + r * 2 + 1, 2, 2, '#fff6fa'); P.r(dx + q * 2, bt + 4 + r * 2, 2, 2, '#7a2040'); } });
     // top tier (warm cream + cylindrical shading + tiny strawberries on ledge)
     const t0 = x - 23, tw = 46, th = 12, tt = bt - th;
     P.r(t0 - 1, tt - 1, tw + 2, th + 1, '#8c6248');
@@ -231,16 +234,16 @@ const DASHA = (() => {
     for (let i = 1; i < tw - 1; i += 4) { const d = 1 + ((i * 5) % 3); P.r(t0 + i, tt + 3, 2, d, '#ff8fb6'); P.p(t0 + i, tt + 3 + d, '#d8648e'); }
     for (let i = 0; i < 9; i++) P.p(t0 + 3 + ((i * 11) % (tw - 5)), tt + 7 + (i % 3), ['#ff4f86', '#7ad0ff', '#ffd04a', '#9ee07a'][i % 4]);
     for (const sx of [b0 + 4, b0 + bw - 6]) { P.r(sx, bt - 3, 3, 3, '#e83a4a'); P.p(sx, bt - 3, '#ff9aa4'); P.p(sx + 1, bt - 4, '#5fb043'); }
-    // candles: pre-sorted back row first; crisp multi-tone flame
-    for (const q of k.C) { const cx = q.x, cy = q.y + oy; P.r(cx - 1, cy + 2, 2, 6, q.col); P.p(cx - 1, cy + 4, '#ffffff'); P.p(cx, cy + 6, 'rgba(40,16,30,0.25)'); P.p(cx - 1 + (cx & 1), cy + 1, '#5c243a');
+    // candles: pre-sorted back row first; crisp multi-tone flame + base contrast
+    for (const q of k.C) { const cx = q.x, cy = q.y + oy, ch = q.back ? 7 : 6; P.r(cx - 1, cy + 2, 2, ch, q.col); P.r(cx, cy + 2, 1, ch, 'rgba(40,16,30,0.26)'); P.p(cx - 1, cy + 4, '#ffffff'); P.p(cx - 1 + (cx & 1), cy + 1, '#5c243a');
       if (q.lit) { const f = Math.floor(t * 12 + q.ph) % 3, ln = Math.round(clamp(q.lean, -2, 2)), hgt = 3 + (f === 1 ? 1 : 0) - (Math.abs(q.lean) > 1.4 ? 1 : 0);
         P.r(cx - 1 + ln, cy + 1 - hgt, 2, hgt, '#ffb02a'); P.p(cx - 1 + ln + (f === 2 ? 1 : 0), cy - hgt, '#ff7a1a'); P.p(cx - 1 + ln, cy, '#fffce0'); } }
   }
   function drawLight(c, P) { // the room dims while the candles burn; a warm glow around them
     const k = cake; if (!k || k.dim < 0.01) return;
     c.save(); c.globalAlpha = k.dim; c.fillStyle = '#140a24'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
-    const n = lit(); if (!n) return; const a = (0.16 + 0.34 * n / k.n) * Math.min(1, k.dim / 0.5);
-    c.save(); c.globalCompositeOperation = 'lighter'; const gx = CK.x, gy = 268, R = 46 + 10 * n / k.n + Math.sin(t * 9) * 1.5;
+    const n = lit(); if (!n) return; const e = 1 - Math.pow(1 - Math.min(1, k.k), 3), oy = Math.round((1 - e) * 46), a = (0.06 + 0.28 * n / k.n) * Math.min(1, k.dim / 0.5);
+    c.save(); c.globalCompositeOperation = 'lighter'; const gx = CK.x, gy = 268 + oy, R = 24 + 26 * n / k.n + Math.sin(t * 9) * 1.2;
     const g = c.createRadialGradient(gx, gy, 2, gx, gy, R); g.addColorStop(0, `rgba(255,190,90,${a})`); g.addColorStop(0.5, `rgba(255,140,60,${a * 0.45})`); g.addColorStop(1, 'rgba(255,120,40,0)');
     c.fillStyle = g; c.fillRect(gx - R, gy - R, R * 2, R * 2); c.restore();
   }
@@ -362,7 +365,7 @@ const DASHA = (() => {
     if (layer === 'back') { if (room === 'zal' && decor()) drawDecor(c, P); return; }
     if (layer === 'top') {
       if (gift) { const k = gift.open ? Math.max(0, 1 - (t - gift.open) / 0.5) : 1; c.save(); c.globalAlpha = 0.5 * k; c.fillStyle = '#140a24'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
-        if (k > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(90, 248, 4, 90, 248, 70); g.addColorStop(0, `rgba(255,210,150,${0.42 * k})`); g.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = g; c.fillRect(0, 160, 180, 160); c.restore(); }
+        if (k > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(90, 248, 4, 90, 248, 70); g.addColorStop(0, `rgba(255,210,150,${0.42 * k})`); g.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = g; c.fillRect(0, 160, 180, Math.max(160, ((c.canvas && c.canvas.height) || 320) - 160)); c.restore(); }
         drawGift(c, P); }
       if (cake && room === 'zal') { drawLight(c, P); drawCake(c, P); }
     }

@@ -865,7 +865,8 @@ const HOME = (() => {
     const ty = topY();
     AUDIO.play('whine'); if (!o || !o.noAct) act('whine'); UI.bubble('Э-э-э-э-э!', mk.x, headTop() + ty - 12 - camY, 1900); bubbleOn = true;
   }
-  function headTop() { const sp = mk.sp; let y = mk.y + mk.jy + (sp ? sp.head.y - sp.head.ry : -100); const h = clothes().hat; if (h === 'tophat') y -= 14; else if (h === 'cowboy' || h === 'crown' || h === 'propeller') y -= 8; else if (h) y -= 3; return y; }
+  const HAT_TOP = { bday_hat: 24, party_hat: 20, viking: 18, tophat: 14, sombrero: 14, halo: 13, nightcap: 12, cowboy: 8, crown: 8, propeller: 8, fedora: 7, beret: 6 };
+  function headTop() { const sp = mk.sp; let y = mk.y + mk.jy + (sp ? sp.head.y - sp.head.ry : -100); const h = clothes().hat; if (h) { const hs = sp ? sp.head.ry / 15 : GAME.ageDef().s; y -= Math.round((HAT_TOP[h] || 5) * hs); } return y; }
   function mouthPos() { const sp = mk.sp; return { x: mk.x, y: mk.y + mk.jy + (sp ? sp.mouth.y : -67) + 1 }; }
   function lookAt(x, y, dur) { const sp = mk.sp; const hy = mk.y + (sp ? sp.head.y : -80); const dx = x - mk.x, dy = y - hy; mk.look = [Math.abs(dx) < 10 ? 0 : Math.sign(dx), dy > 14 ? 1 : dy < -22 ? -1 : 0]; mk.lookUntil = t + dur; }
   function positionUI() {
@@ -1087,7 +1088,7 @@ const HOME = (() => {
       c.fillRect(0, -pad, RW, pad + fadeEnd);
       c.restore();
     }
-    if (lDark >= 0.72 && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
+    if (roomLightMode(room) === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRodGlow(c, P, sp);
     FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
@@ -1140,8 +1141,22 @@ const HOME = (() => {
     for (const b of foam) { const r = b.r * b.k, x = ox + b.x, y = oy + b.y; P.circ(x, y, r + 1, '#9cc6e4'); P.circ(x, y, r, '#eef8ff'); if (r > 2) P.circ(x - 0.6, y - 0.6, r - 1.2, '#ffffff'); }
     for (const b of foam) { if (b.r > 3 && b.k >= 1) P.p(ox + b.x - 1, oy + b.y - 2, '#ffffff'); }
   }
-  function drawStink(c) { c.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const bx = mk.x - 16 + i * 16, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < 10; j++) { const y = mk.y - 70 - ph * 30 - j; P.p(bx + Math.sin((y + t * 20) / 3) * 1.5, y, j < 5 ? '#9ac05a' : '#b8d878'); } } c.globalAlpha = 1; }
-  function drawFlies(c) { const n = S().st.clean < 15 ? 3 : 2; for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (26 + i * 5)), y = Math.round(mk.y - 60 + Math.sin(a * 2.1) * 22); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w4 = Math.floor(t * 28 + i) & 3, wy = [-2, -1, 0, -1][w4]; c.globalAlpha = w4 & 1 ? 0.55 : 0.8; P.p(x, y + wy, '#e8f4ff'); P.p(x + 1, y + wy, '#e8f4ff'); c.globalAlpha = 1; } }
+  function drawStink(c) {
+    const sp = mk.sp, sc = sp ? sp.s : GAME.ageDef().s, ht = headTop(), hPx = Math.max(24, mk.y + mk.jy - ht);
+    const span = Math.max(7, Math.round((sp ? Math.max(sp.body.rx, sp.head.rx) : 14 * sc) * 0.95));
+    const baseY = ht + Math.round(hPx * 0.25), rise = Math.round(hPx * 0.52), wLen = Math.max(6, Math.round(hPx * 0.20));
+    c.globalAlpha = 0.55;
+    for (let i = 0; i < 3; i++) { const bx = mk.x + (i - 1) * span, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < wLen; j++) { const y = baseY - ph * rise - j; P.p(bx + Math.sin((y + t * 20) / 3) * 1.4, y, j < (wLen >> 1) ? '#9ac05a' : '#b8d878'); } }
+    c.globalAlpha = 1;
+  }
+  function drawFlies(c) {
+    const sp = mk.sp, sc = sp ? sp.s : GAME.ageDef().s, ht = headTop(), hPx = Math.max(24, mk.y + mk.jy - ht);
+    const cy = mk.y + mk.jy + (sp ? (sp.head.y + sp.body.y) * 0.5 : -hPx * 0.52);
+    const rxBase = Math.max(12, Math.round((sp ? Math.max(sp.body.rx, sp.head.rx) : 14 * sc) + 7));
+    const ry = Math.max(10, Math.round(hPx * 0.48));
+    const n = S().st.clean < 15 ? 3 : 2;
+    for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (rxBase + i * 3)), y = Math.round(cy + Math.sin(a * 2.1) * ry); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w4 = Math.floor(t * 28 + i) & 3, wy = [-2, -1, 0, -1][w4]; c.globalAlpha = w4 & 1 ? 0.55 : 0.8; P.p(x, y + wy, '#e8f4ff'); P.p(x + 1, y + wy, '#e8f4ff'); c.globalAlpha = 1; }
+  }
   const canSprs = [null, null, null, null, null], banRots = [null, null, null, null];
   function getCanSpr(ph) {
     if (canSprs[ph]) return canSprs[ph];

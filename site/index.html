@@ -730,7 +730,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .bdirty-warn{font-size:calc(var(--u)*5.6);font-weight:700;color:#7a3e1a;background:#fbe4cf;border:1px solid #d49662;border-radius:2px;padding:calc(var(--u)*0.8) calc(var(--u)*1.8)}
 .outfit-tags span.rar{background:#2c2131;padding:calc(var(--u)*0.45) calc(var(--u)*1.3);border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.8)}
 a.btn{text-decoration:none}
-</style><link rel="preload" href="voice1.txt?v=v36_734d09dfc1" as="fetch" crossorigin>
+</style><link rel="preload" href="voice1.txt?v=v36_b287ef6791" as="fetch" crossorigin>
 </head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
@@ -741,7 +741,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_734d09dfc1';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_b287ef6791';</script>
 <script>
 (function(){
   var shown = false;
@@ -803,16 +803,46 @@ const t = (v) => Math.round(v * 255).toString(16).padStart(2, '0'); return '#' +
 }
 function ramp(base) {
 const [h, s, l] = hsl(base);
+const c0 = (1 - Math.abs(2 * l - 1)) * s;
+const dl1 = l < 0.25 ? 0.14 : 0.28, dl2 = l < 0.25 ? 0.26 : 0.55;
+const l4 = Math.max(l, Math.min(0.985, l + (1 - l) * dl1));
+const l5 = Math.max(l4, Math.min(0.995, l + (1 - l) * dl2));
 if (s < 0.08) {
-return [fromHsl(235, 0.10, l * 0.28), fromHsl(235, 0.06, l * 0.62), fromHsl(235, 0.04, l * 0.81), base,
-fromHsl(52, s * 0.6, Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(52, s * 0.4, Math.min(0.985, l + (1 - l) * 0.55))];
+const sOut = l < 0.25 ? 0.05 : 0.10, sD2 = l < 0.25 ? 0.04 : 0.06, sD1 = l < 0.25 ? 0.03 : 0.04;
+return [fromHsl(235, sOut, l * 0.28), fromHsl(235, sD2, l * 0.62), fromHsl(235, sD1, l * 0.81), base,
+fromHsl(52, s * 0.6, l4), fromHsl(52, s * 0.4, l5)];
 }
-const shift = (h0, tgt, amt) => { const d = ((tgt - h0 + 540) % 360) - 180; return (h0 + d * amt + 360) % 360; };
-const coolH = shift(h, 245, 0.22), warmH = shift(h, 52, 0.18);
-return [fromHsl(shift(h, 245, 0.30), Math.min(1, s * 0.92 + 0.06), l * 0.28), fromHsl(coolH, Math.min(1, s * 1.04), l * 0.62), fromHsl(shift(h, 245, 0.11), s, l * 0.81), base,
-fromHsl(shift(h, 52, 0.09), Math.min(1, s * 0.96), Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(warmH, Math.min(1, s * 0.90), Math.min(0.985, l + (1 - l) * 0.55))];
+const shiftC = (h0, tgt, amt, maxDeg = 20) => {
+const d = ((tgt - h0 + 540) % 360) - 180;
+const step = Math.max(-maxDeg, Math.min(maxDeg, d * amt));
+return (h0 + step + 360) % 360;
+};
+if (l > 0.85 && c0 < 0.16) {
+const hSh = shiftC(h, 30, 0.25, 16);
+return [fromHsl(hSh, Math.min(0.32, c0 * 2.0 + 0.08), l * 0.28), fromHsl(hSh, Math.min(0.34, c0 * 2.1 + 0.08), l * 0.64),
+fromHsl(hSh, Math.min(0.30, c0 * 1.9 + 0.06), l * 0.82), base,
+fromHsl(shiftC(h, 50, 0.15, 12), Math.min(1, s * 0.80), l4), fromHsl(shiftC(h, 52, 0.22, 16), Math.min(1, s * 0.65), l5)];
 }
-function shade(hexc, k) { const [h, s, l] = hsl(hexc); return fromHsl(h, s, Math.max(0, Math.min(1, l * k))); }
+const warmAmber = h >= 18 && h <= 72;
+const hOut = warmAmber ? Math.max(14, h - Math.min(20, (h - 14) * 0.55 + 6)) : shiftC(h, 245, 0.30, 20);
+const hD2 = warmAmber ? Math.max(14, h - Math.min(16, (h - 14) * 0.42 + 4)) : shiftC(h, 245, 0.22, 20);
+const hD1 = warmAmber ? Math.max(14, h - Math.min(10, (h - 14) * 0.25 + 2)) : shiftC(h, 245, 0.11, 20);
+const effS = Math.min(s, Math.max(0.20, c0 * 1.45 + 0.14));
+const sOut = l < 0.25 ? Math.min(0.55, effS * 0.85) : Math.min(1, effS * 0.92 + 0.06);
+const sD2 = l < 0.25 ? Math.min(0.65, effS * 0.95) : Math.min(1, effS * 1.04);
+return [fromHsl(hOut, sOut, l * 0.28), fromHsl(hD2, sD2, l * 0.62), fromHsl(hD1, effS, l * 0.81), base,
+fromHsl(shiftC(h, 52, 0.09, 14), Math.min(1, s * 0.96), l4), fromHsl(shiftC(h, 52, 0.18, 18), Math.min(1, s * 0.90), l5)];
+}
+function shade(hexc, k) {
+const [h, s, l] = hsl(hexc);
+const nl = Math.max(0, Math.min(1, l * k));
+if (s < 0.08 || k === 1) return fromHsl(h, s, nl);
+const tgt = k < 1 ? (h >= 20 && h <= 72 ? 26 : 245) : 52;
+const d = ((tgt - h + 540) % 360) - 180;
+const maxDeg = k < 1 ? 12 : 10;
+const nh = (h + Math.max(-maxDeg, Math.min(maxDeg, d * Math.min(0.35, Math.abs(1 - k) * 0.5))) + 360) % 360;
+return fromHsl(nh, s, nl);
+}
 return { hex, hash, bayer, canvas, hsl, fromHsl, ramp, shade };
 })();
 const _painters = new WeakMap();
@@ -826,6 +856,7 @@ p(x, y, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1)
 hl(x, y, w, c) { P.r(x, y, w, 1, c); },
 vl(x, y, h, c) { P.r(x, y, 1, h, c); },
 ell(cx, cy, rx, ry, c) {
+if (rx <= 0 || ry <= 0) return;
 ctx.fillStyle = c; const y0 = Math.round(cy - ry), y1 = Math.round(cy + ry);
 for (let y = y0; y < y1; y++) { const dy = (y + 0.5 - cy) / ry; const hw = rx * Math.sqrt(Math.max(0, 1 - dy * dy)); const xa = Math.round(cx - hw), xb = Math.round(cx + hw); if (xb > xa) ctx.fillRect(xa, y, xb - xa, 1); }
 },
@@ -839,12 +870,13 @@ box(x, y, w, h, cols, o = {}) {
 const [ol, dk, bs, lt] = cols; P.r(x, y, w, h, ol); P.r(x + 1, y + 1, w - 2, h - 2, bs);
 if (lt) { P.r(x + 1, y + 1, w - 2, 1, lt); if (!o.noSideHi) P.r(x + 1, y + 1, 1, h - 2, lt); }
 if (dk) { P.r(x + 1, y + h - 2, w - 2, 1, dk); if (!o.noSideHi) P.r(x + w - 2, y + 1, 1, h - 2, dk); }
-if (o.round) { P.r(x, y, 1, 1, 'rgba(0,0,0,0)'); ctx.clearRect(x, y, 1, 1); ctx.clearRect(x + w - 1, y, 1, 1); ctx.clearRect(x, y + h - 1, 1, 1); ctx.clearRect(x + w - 1, y + h - 1, 1, 1); }
+if (o.round && w >= 4 && h >= 4) { ctx.clearRect(x, y, 1, 1); ctx.clearRect(x + w - 1, y, 1, 1); ctx.clearRect(x, y + h - 1, 1, 1); ctx.clearRect(x + w - 1, y + h - 1, 1, 1); P.p(x + 1, y + 1, ol); P.p(x + w - 2, y + 1, ol); P.p(x + 1, y + h - 2, ol); P.p(x + w - 2, y + h - 2, ol); }
 },
 rbox(x, y, w, h, cols) {
+if (w < 4 || h < 4) { P.r(x, y, w, h, cols[0]); return; }
 const [ol, dk, bs, lt] = cols; P.r(x + 1, y, w - 2, h, ol); P.r(x, y + 1, w, h - 2, ol); P.r(x + 1, y + 1, w - 2, h - 2, bs);
-if (lt) { P.r(x + 2, y + 1, w - 4, 1, lt); P.r(x + 1, y + 2, 1, h - 4, lt); }
-if (dk) { P.r(x + 2, y + h - 2, w - 4, 1, dk); P.r(x + w - 2, y + 2, 1, h - 4, dk); }
+if (lt) { P.r(x + 2, y + 1, w - 4, 1, lt); P.r(x + 1, y + 2, 1, h - 4, lt); P.p(x + 1, y + 1, lt); }
+if (dk) { P.r(x + 2, y + h - 2, w - 4, 1, dk); P.r(x + w - 2, y + 2, 1, h - 4, dk); P.p(x + w - 2, y + h - 2, dk); }
 },
 shadow(cx, cy, rx, ry, a = 0.22) { ctx.globalAlpha = a; P.ell(cx, cy, rx, ry, '#1a1020'); ctx.globalAlpha = 1; },
 map(x, y, rows, pal, sc = 1) {
@@ -859,9 +891,9 @@ const MONKEY = (() => {
 const K = { TAIL: 1, LEG: 2, FOOT: 3, BODY: 4, BELLY: 5, ARM: 6, HAND: 7, EAR: 8, HEAD: 9, FACE: 10, NOSE: 11, HOOD: 12, HAT: 13, ACC: 14, TUFT: 15, IT: 20, ITC: 21, ITR: 22 };
 const SL = { top: 1, bottom: 2, feet: 3, hat: 4, neck: 5, glasses: 6 };
 const bit = (...ks) => ks.reduce((a, k) => a | (1 << k), 0);
-const mats = []; const M = {};
+const mats = [], extM = {}; const M = {};
 function defMat(name, cols, fur = 0) { if (M[name] !== undefined) return M[name]; M[name] = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur, tex: fur }); return M[name]; }
-const cmat = (name, base, fur = 0) => defMat(name, PX.ramp(base), fur);
+const cmat = (name, base, fur = 0) => (M[name] !== undefined ? M[name] : defMat(name, PX.ramp(base), fur));
 defMat('none', Array(6).fill('#ff00ff'));
 defMat('fur', ['#2a2228', '#4f464c', '#6a6166', '#867d80', '#a49a9b', '#c2b8b6'], 1);
 defMat('furL', ['#2a2228', '#5a5157', '#756c70', '#91888a', '#aea4a4', '#cbc1be'], 1);
@@ -932,7 +964,7 @@ let best = 9, bnx = 0, bny = 0, bvb = 0;
 for (const e of E) { const nx = (x + 0.5 - e[0]) / e[2], ny = (y + 0.5 - e[1]) / e[3]; const d = nx * nx + ny * ny; if (d <= 1 && d - e[4] < best) { best = d - e[4]; bnx = nx; bny = ny; bvb = e[4]; } }
 if (best === 9) continue;
 let v = lit(bnx, bny) + (o.vb || 0);
-put(y * W + x, z, kind, mat, v, bny * 0.5 + 0.5, bnx, o.side || 0, (x + 0.5 - OX) / S, (y + 0.5 - OY) / S);
+put(y * W + x, z, kind, mat, v, bny * 0.5 + 0.5, bnx, o.side || 0, (x + 0.5 - E[0][0]) / S, (y + 0.5 - E[0][1]) / S);
 }
 return z;
 }
@@ -1054,33 +1086,34 @@ const C = { eyeP: hx('#140b0a'), eyeI: hx('#3a2318'), eyeL: hx('#6e4630'), eyeH:
 const FACE_OK = bit(K.FACE, K.HEAD, K.NOSE, K.TUFT, 31), FACE_ONLY = bit(K.FACE);
 function drawEye(cx, cy, r, side, e) {
 const mode = e.mode || 'open';
-if (r < 2.3 && (mode === 'open' || mode === 'wide')) {
+const rr = mode === 'wide' ? r * 1.12 : r;
+if (r < 1.85 && mode === 'open') {
 const lx = e.look ? Math.round(e.look[0] * 0.7) : 0, ly = e.look ? Math.round(e.look[1] * 0.5) : 0;
 const x0 = Math.round(cx - 1) + lx, y0 = Math.round(cy - 1.5) + ly; const lidOn = e.lid && e.lid[0] > -0.55;
 for (let yy = 0; yy < 3; yy++) for (let xx = 0; xx < 2; xx++) dpx(x0 + xx, y0 + yy, (yy === 0 && lidOn) ? C.line : (yy === 2 && xx === 1 ? C.eyeI : C.eyeP), FACE_OK);
 if (!lidOn) dpx(x0, y0, C.eyeH, FACE_OK); else dpx(x0, y0 + 1, C.eyeI, FACE_OK);
-return;
-}
-if (mode === 'half') {
+} else if (r < 1.85 && mode === 'wide') {
+const x0 = Math.round(cx - 1), y0 = Math.round(cy - 1);
+for (let yy = 0; yy < 3; yy++) for (let xx = 0; xx < 3; xx++) dpx(x0 + xx, y0 + yy, (xx === 1 && yy === 1) ? C.eyeP : C.eyeI, FACE_OK);
+dpx(x0, y0, C.eyeH, FACE_OK);
+} else if (mode === 'half') {
 const yy = Math.round(cy + 0.1 * r);
 for (let x = Math.round(cx - r); x <= Math.round(cx + r) - 1; x++) {
 const dx = (x + 0.5 - cx) / r;
 const y = Math.round(yy + (1 - dx * dx) * 0.25 * r);
 dpx(x, y, C.line, FACE_OK);
 }
-if (r >= 2.2) dpx(Math.round(cx + side * r * 0.9), yy, C.line, FACE_OK);
-return;
-}
-if (mode === 'closed' || mode === 'happy' || mode === 'sleep') {
+if (r >= 2.0) dpx(Math.round(cx + side * r * 0.9), yy, C.line, FACE_OK);
+} else if (mode === 'closed' || mode === 'happy' || mode === 'sleep') {
 const sgn = mode === 'happy' ? -1 : 1; let py = null;
 for (let x = Math.round(cx - r); x <= Math.round(cx + r) - 1; x++) {
 const dx = (x + 0.5 - cx) / r; const y = Math.round(cy + (mode === 'happy' ? 0.5 * r : 0.15 * r) + sgn * (1 - dx * dx) * 0.55 * r - (mode === 'happy' ? 0.5 * r : 0));
 dpx(x, y, C.line, FACE_OK); if (py !== null && Math.abs(py - y) > 1) for (let yy = Math.min(py, y) + 1; yy < Math.max(py, y); yy++) dpx(x, yy, C.line, FACE_OK); py = y;
 }
-return;
-}
-if (mode === 'dizzy') { const R = Math.max(1.5, r * 0.85); for (let t = -R; t <= R; t += 0.5) { dpx(cx + t, cy + t, C.line, FACE_OK); dpx(cx + t, cy - t, C.line, FACE_OK); } return; }
-const rr = mode === 'wide' ? r * 1.12 : r; const lx = (e.look ? e.look[0] : 0) * Math.max(0.6, r * 0.28), ly = (e.look ? e.look[1] : 0) * Math.max(0.5, r * 0.22);
+} else if (mode === 'dizzy') {
+const R = Math.max(1.5, r * 0.85); for (let t = -R; t <= R; t += 0.5) { dpx(cx + t, cy + t, C.line, FACE_OK); dpx(cx + t, cy - t, C.line, FACE_OK); }
+} else {
+const lx = (e.look ? e.look[0] : 0) * Math.max(0.6, r * 0.28), ly = (e.look ? e.look[1] : 0) * Math.max(0.5, r * 0.22);
 const pr = rr * (mode === 'wide' ? 0.42 : 0.7);
 for (let y = Math.floor(cy - rr - 1); y <= Math.ceil(cy + rr); y++) for (let x = Math.floor(cx - rr - 1); x <= Math.ceil(cx + rr); x++) {
 const dx = x + 0.5 - cx, dy = y + 0.5 - cy; const d = Math.hypot(dx, dy); if (d > rr) continue;
@@ -1090,11 +1123,12 @@ else if (d > rr * 0.55 && (dx * 0.6 + dy * 0.8) / d > 0.5) col = C.eyeL;
 if (e.lid) { const sx = dx * side; const lidY = e.lid[0] * rr + e.lid[1] * sx; if (dy < lidY - 1) col = mats[M.skin].ramp[3]; else if (dy < lidY) col = C.line; }
 dpx(x, y, col, FACE_OK);
 }
-const hl = !e.lid || e.lid[0] < -0.55;
+const hl = !e.lid || e.lid[0] < -0.15;
 if (hl) {
 const hx0 = Math.round(cx - rr * 0.42 + lx * 0.5 - 0.5), hy0 = Math.round(cy - rr * 0.45 + ly * 0.5 - 0.5);
-dpx(hx0, hy0, C.eyeH, FACE_OK); if (r >= 2.6) { dpx(hx0 + 1, hy0, C.eyeH, FACE_OK); dpx(hx0, hy0 + 1, C.eyeH, FACE_OK); }
-if (r >= 2.6) dpx(Math.round(cx + rr * 0.35), Math.round(cy + rr * 0.3), C.eyeH2, FACE_OK);
+dpx(hx0, hy0, C.eyeH, FACE_OK); if (r >= 2.0) { dpx(hx0 + 1, hy0, C.eyeH, FACE_OK); dpx(hx0, hy0 + 1, C.eyeH, FACE_OK); }
+if (r >= 2.4) dpx(Math.round(cx + rr * 0.35), Math.round(cy + rr * 0.3), C.eyeH2, FACE_OK);
+}
 }
 if (e.brow) {
 const bw = Math.max(1.5, r * 0.85), by0 = cy - rr - 1.6;
@@ -1125,17 +1159,17 @@ hold: { l: [-7, -40, 1], r: [7, -40, 1] }, think: { l: [-17, -15], r: [5, -54, 1
 const CLOTHES = {
 tshirt: { slot: 'top', mat: 'red', sl: 0.4, print: 'banana' }, tank: { slot: 'top', mat: 'white', sl: 0, tank: 1 },
 hoodie: { slot: 'top', mat: 'green', sl: 0.86, hood: 1, pocket: 1 }, sailor: { slot: 'top', mat: 'white', sl: 0.62, stripes: 'navy' },
-hawaii: { slot: 'top', mat: 'teal', sl: 0.36, flowers: 1 }, tux: { slot: 'top', mat: 'black', sl: 0.88, tux: 1 },
+hawaii: { slot: 'top', mat: 'teal', sl: 0.36, flowers: 1 }, tux: { slot: 'top', mat: 'black', sl: 0.88, tux: 1, long: 1 },
 foncor_hoodie: { slot: 'top', mat: 'black', sl: 0.86, hood: 1, pocket: 1, foncor: 1 },
-cyber_jacket: { slot: 'top', mat: 'black', sl: 0.88, open: 1, cyber: 1 },
-kimono: { slot: 'top', mat: 'maroon', sl: 0.72, kimono: 1 },
-royal_robe: { slot: 'top', mat: 'royal', sl: 0.88, robe: 1 },
-sweats: { slot: 'bottom', mat: 'navy2', full: 1, lampas: 1 }, shorts: { slot: 'bottom', mat: 'denim', full: 0 },
+cyber_jacket: { slot: 'top', mat: 'black', sl: 0.88, open: 1, cyber: 1, long: 1 },
+kimono: { slot: 'top', mat: 'maroon', sl: 0.72, kimono: 1, long: 1 },
+royal_robe: { slot: 'top', mat: 'royal', sl: 0.88, robe: 1, long: 1 },
+sweats: { slot: 'bottom', mat: 'navy2', full: 1, lampas: 'white' }, shorts: { slot: 'bottom', mat: 'denim', full: 0 },
 cargo: { slot: 'bottom', mat: 'khaki', full: 1 },
-royal_pants: { slot: 'bottom', mat: 'royal', full: 1, lampas: 1 },
+royal_pants: { slot: 'bottom', mat: 'royal', full: 1, lampas: 'gold' },
 slippers: { slot: 'feet', mat: 'maroon' }, sneakers: { slot: 'feet', mat: 'white', sole: 'red' },
-leather: { slot: 'top', mat: 'leather', sl: 0.88, open: 1 }, keds: { slot: 'feet', mat: 'blue', sole: 'white', toe: 1 },
-cyber_boots: { slot: 'feet', mat: 'black', sole: 'neon', toe: 1 },
+leather: { slot: 'top', mat: 'leather', sl: 0.88, open: 1 }, keds: { slot: 'feet', mat: 'blue', sole: 'white', toe: '#f4f2ee' },
+cyber_boots: { slot: 'feet', mat: 'black', sole: 'neon', toe: '#00f0ff' },
 golden_boots: { slot: 'feet', mat: 'gold', sole: 'yellow' },
 };
 const MOPL = [[-112, 0.86, 3.3], [-95, 0.9, 3.8], [-78, 0.9, 4.2], [-61, 0.9, 4.5], [-44, 0.88, 4.7], [-27, 0.86, 4.6], [-10, 0.87, 4.9],
@@ -1151,12 +1185,12 @@ const r = r0 * (0.74 + 0.26 * AGEH);
 const jx = (PX.hash(i, 1, 91) - 0.5) * 1.2, jy = (PX.hash(i, 2, 91) - 0.5) * 1.0;
 const [x, y] = pt(ad, fr); ell(x + jx, y + jy, r * (1.04 + 0.1 * PX.hash(i, 3, 91)), r * (0.92 + 0.1 * PX.hash(i, 4, 91)), K.TUFT, M.fur, { edge: 0, sp: { n: 7, a: 0.7, seed: 50 + i } });
 }
-if (S < 0.62 || AGEH < 0.45) return;
+if (S < 0.50 || AGEH < 0.45) return;
 for (let i = 0; i < WISP.length; i++) {
 const [ad, len, bend] = WISP[i]; if (hat && Math.abs(ad) < 72) continue; if (AGEH < 0.9 && i % 3 === 0) continue;
-if (S < 0.8 && (i & 1)) continue;
+if (S < 0.52 && (i & 1)) continue;
 const a = ad * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), px = -dy, py = dx;
-const [x0, y0] = pt(ad, 1.12); const r0 = S < 0.8 ? 1.25 : 1.05;
+const [x0, y0] = pt(ad, 1.12); const r0 = S < 0.65 ? 1.25 : 1.05;
 tube([[x0 - dx * 1.5, y0 - dy * 1.5, r0], [x0 + dx * len * 0.5 + px * bend, y0 + dy * len * 0.5 + py * bend, r0 * 0.8], [x0 + dx * len + px * bend * 0.3, y0 + dy * len + py * bend * 0.3 + 0.6, 0.55]], K.TUFT, M.fur, { edge: 0, seed: 71 + i });
 }
 }
@@ -1167,7 +1201,7 @@ for (let i = 0; i < FRL.length; i++) {
 const [x, r] = FRL[i]; if (AGEH < 0.3 ? Math.abs(x) > 4.5 : AGEH < 0.6 && (i & 1)) continue; const y = top(x) - 1.4 + (PX.hash(i, 5, 93) - 0.5) * 0.8;
 ell(x, y, r * 1.08, r * 0.92, K.TUFT, M.fur, { edge: 0, vb: -0.04 });
 }
-if (S < 0.8 || AGEH < 0.6) return;
+if (S < 0.52 || AGEH < 0.6) return;
 tube([[-2.2, top(-2.2) - 1.2, 1.05], [-1.2, top(-1.2) + 1.6, 0.8], [-1.9, top(-1.9) + 3.1, 0.5]], K.TUFT, M.fur, { edge: 0, seed: 81 });
 tube([[6.6, top(6.6) - 1.0, 1.0], [7.6, top(7.6) + 1.2, 0.75], [8.6, top(8.6) + 2.2, 0.5]], K.TUFT, M.fur, { edge: 0, seed: 82 });
 }
@@ -1199,7 +1233,7 @@ const bc = [0, -35 + 2 * f + bob * 0.5], br = [10.4 + 14.1 * f, 16.2 + 3.5 * f];
 const ec = [0, -28.5 + 3.2 * f + bob * 0.4], er = [5 + 16.5 * f, 6 + 12 * f];
 const shY = -47 + bob, shX = 8.8 + 8.7 * f;
 const hipX = 5 + 5 * f, ankX = 8 + 6 * f;
-const SM = s * kh < 0.8; const ym = -55.6 + bob - (SM ? 1.3 : 0);
+const SM = s * kh < 0.50; const ym = -55.6 + bob - (SM ? 1.3 : 0);
 const fatX = 11 * f;
 const back = !!p.back;
 const tp = p.tail || 0, tm = p.tailMood || 'idle';
@@ -1268,7 +1302,8 @@ tube(pts, K.ARM, M.fur, { jit: 1.15, seed: 31 + side, side });
 ell(hand[0], hand[1] + (hand[1] > shY ? 1.2 : -1.0), 4.4, 4.9, K.HAND, M.skinD, { side });
 return { sh, ctrl, hand };
 };
-const aL = [armL[0] - (armL[1] > -45 ? fatX : 0), armL[1] + bob], aR = [armR[0] + (armR[1] > -45 ? fatX : 0), armR[1] + bob];
+const af = p.pose === 'hold' ? 0 : fatX;
+const aL = [armL[0] - (armL[1] > -45 ? af : 0), armL[1] + bob], aR = [armR[0] + (armR[1] > -45 ? af : 0), armR[1] + bob];
 const armsInfo = {};
 if (back) { armsInfo.l = arm(aL, -1); armsInfo.r = arm(aR, 1); }
 else hood();
@@ -1297,40 +1332,42 @@ ellU([[0, -65.5 + bob, 1.75, 2.3], [0, -63.3 + bob, 2.65, 2.1]], K.NOSE, M.skin,
 if (!hatOn) fringe(bob, f);
 }
 if (!hatOn && age < 0.5) { const tt = hc[1] - hr[1]; tube([[0.4, tt + 1.2, 1.5], [1.2, tt - 2.6, 1.2], [3.2, tt - 4.4, 0.95], [4.9, tt - 3.4, 0.7]], K.TUFT, M.fur, { edge: 0, seed: 79 }); }
-drawHatParts(cl.hat, hcHat, hr, p.t || 0, back);
+drawHatParts(cl.hat, hcHat, hr, p.t || 0, back, earLY, earRY);
 hOff();
 if (cl.neck === 'bib' && !back) {
-ell(0, -43.2 + bob, 10.4 + 3 * f, 8.8, K.ACC, M.babyblue, { edge: 1, clip: (mx, my) => my >= -50.5 + bob }); ell(0, -43.6 + bob, 9 + 2.8 * f, 7.4, K.ACC, M.white, { edge: 0, clip: (mx, my) => my >= -49.6 + bob });
+ell(0, -43.2 + 1.4 * f + bob, 10.4 + 3 * f, 8.8, K.ACC, M.babyblue, { edge: 1, clip: (mx, my) => my >= -49.2 + 1.6 * f + bob }); ell(0, -43.6 + 1.4 * f + bob, 9 + 2.8 * f, 7.4, K.ACC, M.white, { edge: 0, clip: (mx, my) => my >= -48.4 + 1.6 * f + bob });
 }
-if (cl.neck === 'bib' && back) tube([[-7, -50 + bob, 1.2], [7, -50 + bob, 1.2]], K.ACC, M.babyblue);
+if (cl.neck === 'bib' && back) tube([[-7, -49 + 1.4 * f + bob, 1.2], [7, -49 + 1.4 * f + bob, 1.2]], K.ACC, M.babyblue);
 if (cl.neck === 'cape') {
-tube([[-shX - 1.5, -49.5 + bob, 2.4], [0, -50.5 + bob, 2.2], [shX + 1.5, -49.5 + bob, 2.4]], K.ACC, M.cape, { edge: 1 });
-if (!back) ell(0, -49.6 + bob, 2.3, 2.3, K.ACC, M.gold);
+tube([[-shX - 1.5, -48.5 + 1.4 * f + bob, 2.3], [0, -49.4 + 1.4 * f + bob, 2.1], [shX + 1.5, -48.5 + 1.4 * f + bob, 2.3]], K.ACC, M.cape, { edge: 1 });
+if (!back) ell(0, -48.6 + 1.4 * f + bob, 2.2, 2.2, K.ACC, M.gold);
 }
 if (cl.neck === 'scarf') {
-const sm = M.red; tube([[-11 - 3.5 * f, -51.5 + bob, 2.9], [0, -49.2 + bob, 3.1], [11 + 3.5 * f, -51.5 + bob, 2.9]], K.ACC, sm, { edge: 1 });
-if (!back) tube([[6, -50 + bob, 2.6], [8, -40 + bob, 2.5]], K.ACC, sm, { edge: 1 });
+const sm = M.red, sy0 = -47.6 + 1.8 * f + bob;
+tube([[-10 - 3.2 * f, sy0 - 1.2, 2.3], [0, sy0, 2.4], [10 + 3.2 * f, sy0 - 1.2, 2.3]], K.ACC, sm, { edge: 1 });
+if (!back) tube([[5.5, sy0, 2.3], [7.5, sy0 + 9, 2.2]], K.ACC, sm, { edge: 1 });
 }
 if (!back) { if (armL[2]) armsInfo.l = arm(aL, -1); if (armR[2]) armsInfo.r = arm(aR, 1); }
-const hem = -19.5 - 13.5 * smooth(0.3, 1.0, f), waist = -23 + 1.5 * f;
+const hem = (top && top.long) ? (-17.5 - 3.5 * smooth(0.3, 1.0, f)) : (-19.5 - 13.5 * smooth(0.3, 1.0, f)), waist = -23 + 1.5 * f;
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 const i = y * W + x, k = gk[i]; if (!k) continue; const mx = (x + 0.5 - OX) / S, my = (y + 0.5 - OY) / S;
 if (k === K.HOOD) gslot[i] = SL.top;
 else if (k === K.HAT) gslot[i] = SL.hat;
 else if (k === K.ACC) gslot[i] = SL.neck;
 if (top && (k === K.BODY || k === K.BELLY || (k === K.ARM && gt[i] < top.sl))) {
-let ok = k === K.ARM || my <= (k === K.BELLY ? hem : hem + 1.5);
+const hLim = top.long ? (hem + (k === K.BELLY ? 0 : 1.5) - Math.min(2, Math.abs(mx) * 0.12)) : (k === K.BELLY ? hem : hem + 1.5);
+let ok = k === K.ARM || my <= hLim;
 if (top.tank && (k === K.BODY || k === K.BELLY)) { const yy = my - bob, ax = Math.abs(mx), inner = shX - 6.4;
 if (yy < -38) { const t = (yy + 47) / 9; if (ax < inner * Math.sqrt(Math.max(0, 1 - t * t))) ok = false; }
 if (yy < -40 && ax > shX - 2.4 + (yy + 47) * 1.1) ok = false; }
-if (ok) { let mm = M[top.mat]; if (top.stripes && (Math.floor((my - bob) / 2.2) & 1)) mm = M[top.stripes]; if (top.tux && !back && k !== K.ARM && Math.abs(mx) < 1.2 + Math.max(0, (my - (-50 + bob))) * 0.32 && my < -30 + bob) mm = M.white; if (top.open && !back && k !== K.ARM && Math.abs(mx) < 1.8 + Math.max(0, (my - (-50 + bob))) * 0.09) mm = M.white; gm[i] = mm; gslot[i] = SL.top; if (mats[mm].fur === 0) gv[i] = gv[i] * 0.9 + 0.08; }
+if (ok) { let mm = M[top.mat]; if (top.stripes && (Math.floor((my - bob) / 2.2) & 1)) mm = M[top.stripes]; if (top.tux && !back && k !== K.ARM && my >= -51 + bob && my < -31 + bob && Math.abs(mx) < 0.8 + Math.max(0, (-31 + bob) - my) * 0.26) mm = M.white; if (top.open && !back && k !== K.ARM && Math.abs(mx) < 1.8 + Math.max(0, (my - (-50 + bob))) * 0.09) mm = M.white; gm[i] = mm; gslot[i] = SL.top; if (mats[mm].fur === 0) gv[i] = gv[i] * 0.9 + 0.08; }
 }
-if (bot && (k === K.LEG || (k === K.BODY && my >= waist))) {
+if (bot && (k === K.LEG || ((k === K.BODY || k === K.BELLY) && my >= waist && gslot[i] !== SL.top))) {
 const legOk = k === K.LEG ? (bot.full || gt[i] < 0.72) : true;
 if (legOk) {
 let bmat = M[bot.mat];
 if (!bot.full && k === K.LEG && gt[i] >= 0.60) bmat = M.sky;
-if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) bmat = M.white;
+if (bot.lampas && k === K.LEG && gu[i] * gside[i] < -0.45 && gu[i] * gside[i] > -0.85) bmat = M[bot.lampas] || M.white;
 gm[i] = bmat; gslot[i] = SL.bottom;
 }
 }
@@ -1348,58 +1385,85 @@ const R = mats[M.skin].ramp, RD = mats[M.skinD].ramp;
 if (!back) { hOn(); for (const sd of [-1, 1]) { const ex = toPX(sd * (hr[0] + 0.9)) + 0.5, ey = OY + (hc[1] + 1.8 + (sd < 0 ? earLY : earRY)) * S; const rr = 3.1 * S; for (let y = Math.floor(ey - rr); y <= Math.ceil(ey + rr); y++) for (let x = Math.floor(ex - rr); x <= Math.ceil(ex + rr); x++) { const d = Math.hypot((x + 0.5 - ex) / rr, (y + 0.5 - ey) / (rr * 1.1)); if (d <= 1) dpx(x, y, d > 0.55 || (x + 0.5 - ex) * sd < 0 ? R[2] : R[1], bit(K.EAR)); } } hOff(); }
 if (!back) {
 if (lAnk && !feet) for (const [a, sd] of [[lAnk, -1], [rAnk, 1]]) { const fx = toPX(a[0] + sd * 1 - sd * 1.4), fy = toPY(a[1] + 2.6); for (let yy = 0; yy < Math.max(2, Math.round(3.4 * S)); yy++) dpx(fx, fy + yy, RD[1], bit(K.FOOT)); }
-if (feet && feet.sole && lAnk) for (const [a, sd] of [[lAnk, -1], [rAnk, 1]]) {
+if (feet && feet.sole && lAnk) {
+curSlot = SL.feet;
+for (const [a, sd] of [[lAnk, -1], [rAnk, 1]]) {
 const fx = toPX(a[0]), fy = toPY(a[1] + 0.8);
 if (cl.feet === 'sneakers') {
 for (let x = fx - Math.round(3 * S); x <= fx + Math.round(3 * S); x++) dpx(x, toPY(a[1] + 2.5), hx('#d8453f'), bit(K.FOOT));
 }
+if (cl.feet === 'sneakers' || cl.feet === 'keds') {
 dpx(fx - 1, fy, hx('#9aa0aa'), bit(K.FOOT)); dpx(fx + 1, fy, hx('#9aa0aa'), bit(K.FOOT)); dpx(fx, fy + 1, hx('#9aa0aa'), bit(K.FOOT));
+} else if (cl.feet === 'cyber_boots') {
+dpx(fx - 1, fy, hx('#88f8ff'), bit(K.FOOT)); dpx(fx + 1, fy, hx('#88f8ff'), bit(K.FOOT)); dpx(fx, fy - 1, hx('#00f0ff'), bit(K.FOOT));
+} else if (cl.feet === 'golden_boots') {
+dpx(fx, fy - 1, hx('#fff4a8'), bit(K.FOOT)); dpx(fx - 1, fy, hx('#fff4a8'), bit(K.FOOT));
 }
-for (const sd of [-1, 1]) { const ai = sd < 0 ? armsInfo.l : armsInfo.r; if (!ai) continue; const hh = ai.hand; if (hh[1] > -45) { const x = toPX(hh[0] - sd * 1.2), y = toPY(hh[1] + 1.8); dpx(x, y, RD[1], bit(K.HAND)); dpx(x, y + 1, RD[1], bit(K.HAND)); if (S > 0.8) dpx(x, y + 2, RD[1], bit(K.HAND)); } }
+}
+curSlot = 0;
+}
+for (const sd of [-1, 1]) { const ai = sd < 0 ? armsInfo.l : armsInfo.r; if (!ai) continue; const hh = ai.hand; if (hh[1] > -45) { const x = toPX(hh[0] - sd * 1.2), y = toPY(hh[1] + 1.8); dpx(x, y, RD[1], bit(K.HAND)); dpx(x, y + 1, RD[1], bit(K.HAND)); if (S > 0.50) dpx(x, y + 2, RD[1], bit(K.HAND)); } }
 hOn(); { const nx = toPX(0), ny = toPY(-63.4 + bob); const nr = Math.max(1, Math.round(2.8 * S)); for (let x = nx - nr + 1; x <= nx + nr - 2; x++) dpx(x, ny + Math.max(1, Math.round(2.2 * S)) + 0, R[2], FACE_ONLY); dpx(nx - Math.max(1, Math.round(1.2 * S)), ny - Math.round(1 * S), R[5], bit(K.NOSE)); } hOff();
+if (top && top.long && f > 0.25) {
+const yAo = toPY(hem + 0.8);
+for (let x = toPX(-br[0] * 0.65); x <= toPX(br[0] * 0.65); x++) {
+if (x >= 0 && x < W && yAo >= 0 && yAo < H && !gslot[yAo * W + x]) dpx(x, yAo, mats[M.furL].ramp[1], bit(K.BELLY, K.BODY));
+}
+}
 const showBB = f > 0.33 && (!top || ec[1] + er[1] * 0.35 > hem);
-if (showBB) { const bx = toPX(0), by = toPY(ec[1] + er[1] * 0.38); dpx(bx, by, mats[M.furL].ramp[1], bit(K.BELLY)); dpx(bx - 1, by, mats[M.furL].ramp[2], bit(K.BELLY)); dpx(bx, by - 1, mats[M.furL].ramp[2], bit(K.BELLY)); }
+if (showBB) { const bx = toPX(0), by = toPY(ec[1] + er[1] * 0.38); if (bx >= 0 && by >= 0 && bx < W && by < H && !gslot[by * W + bx]) { dpx(bx, by, mats[M.furL].ramp[1], bit(K.BELLY)); dpx(bx - 1, by, mats[M.furL].ramp[2], bit(K.BELLY)); dpx(bx, by - 1, mats[M.furL].ramp[2], bit(K.BELLY)); } }
 }
-if (p.dirt > 0.05) { const n = Math.ceil(p.dirt * 9); for (let k2 = 0; k2 < n; k2++) { if (k2 % 3 === 0) hOn(); else hOff(); const a = PX.hash(k2, 3, 77), b = PX.hash(k2, 9, 77); let mx, my; if (k2 % 3 === 0) { mx = (a - 0.5) * 26; my = -76 + b * 8; } else { mx = (a - 0.5) * (br[0] * 1.6); my = bc[1] - br[1] * 0.6 + b * br[1] * 1.4; } const cx = OX + mx * S, cy = OY + (my + bob) * S, rr = (1.3 + PX.hash(k2, 5, 7) * 1.4) * S; for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) { if (x < 0 || y < 0 || x >= W || y >= H || gslot[y * W + x]) continue; const d = Math.hypot((x + 0.5 - cx) / (rr * 1.3), (y + 0.5 - cy) / rr); if (d <= 1 && PX.hash(x, y, 5) > 0.15) dpx(x, y, d > 0.6 ? C.dirt : C.dirtD, bit(K.BODY, K.BELLY, K.HEAD, K.ARM, K.LEG)); } } }
+if (p.dirt > 0.05) { const n = Math.ceil(p.dirt * 9); for (let k2 = 0; k2 < n; k2++) { if (k2 % 3 === 0) hOn(); else hOff(); const a = PX.hash(k2, 3, 77), b = PX.hash(k2, 9, 77); let mx, my; if (k2 % 3 === 0) { mx = (a - 0.5) * 26; my = -76 + bob + b * 8; } else { mx = (a - 0.5) * (br[0] * 1.6); my = bc[1] - br[1] * 0.6 + b * br[1] * 1.4; } const cx = OX + mx * S, cy = OY + my * S, rr = (1.3 + PX.hash(k2, 5, 7) * 1.4) * S; for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) { if (x < 0 || y < 0 || x >= W || y >= H || gslot[y * W + x]) continue; const d = Math.hypot((x + 0.5 - cx) / (rr * 1.3), (y + 0.5 - cy) / rr); if (d <= 1 && PX.hash(x, y, 5) > 0.15) dpx(x, y, d > 0.6 ? C.dirt : C.dirtD, bit(K.BODY, K.BELLY, K.HEAD, K.ARM, K.LEG)); } } }
 hOff();
+if (top) { curSlot = SL.top; clothDecals(top, bc, br, ec, er, hem, bob, f, back); curSlot = 0; }
 if (!back) {
-if (top) { curSlot = SL.top; clothDecals(top, bc, br, ec, er, hem, bob, f); curSlot = 0; }
 curSlot = SL.neck;
-if (cl.neck === 'chain') { const cy0 = -49.2 + bob; for (let x = Math.round(-8.5 - 2.5 * f); x <= Math.round(8.5 + 2.5 * f); x += 0.5) { const yy = cy0 + 0.045 * x * x * (1 - f * 0.3); const px = toPX(x), py = toPY(yy); dpx(px, py - 1, hx('#3b2410'), 0); dpx(px, py, (Math.round(x) & 1) ? hx('#ffe88a') : hx('#d89c1c'), 0); if (S > 0.8) dpx(px, py + 1, hx('#6b4408'), 0); } const pxc = toPX(0), pyc = toPY(cy0 + 3); for (let dx = -2; dx <= 2; dx++) dpx(pxc + dx, pyc + 3, hx('#3b2410'), 0); [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a + b) & 1 ? hx('#ffe88a') : hx('#e8b830'), 0)); }
-if (cl.neck === 'diamond_chain') {
-const cy0 = -49.2 + bob;
-for (let x = Math.round(-9 - 2.5 * f); x <= Math.round(9 + 2.5 * f); x += 0.5) {
-const yy = cy0 + 0.045 * x * x * (1 - f * 0.3);
-const px = toPX(x), py = toPY(yy);
-dpx(px, py - 1, hx('#24344c'), 0);
-dpx(px, py, (Math.round(x) & 1) ? hx('#ffffff') : hx('#c0d4ea'), 0);
-if (S > 0.8) dpx(px, py + 1, hx('#24344c'), 0);
+if (cl.neck === 'chain') {
+const cy0 = -48.0 + 1.5 * f + bob, hw = 8.5 + 2.5 * f, sag = 3.8;
+for (let x = Math.round(-hw); x <= Math.round(hw); x += 0.5) {
+const u = Math.min(1, Math.abs(x) / hw), yy = cy0 + sag * (1 - u * u), px = toPX(x), py = toPY(yy);
+dpx(px, py - 1, hx('#3b2410'), 0); dpx(px, py, (Math.round(x) & 1) ? hx('#ffe88a') : hx('#d89c1c'), 0);
+if (S > 0.50) dpx(px, py + 1, hx('#6b4408'), 0);
 }
-const pxc = toPX(0), pyc = toPY(cy0 + 3.2);
+const pxc = toPX(0), pyc = toPY(cy0 + sag + 0.5), pr = S < 0.72 ? 1 : 2;
+for (let dx = -pr; dx <= pr; dx++) dpx(pxc + dx, pyc + pr, hx('#3b2410'), 0);
+for (let dy = 0; dy < pr; dy++) for (let dx = -pr + (dy === 0 ? 1 : 0); dx <= pr - (dy === 0 ? 1 : 0); dx++) dpx(pxc + dx, pyc + dy, ((dx + dy) & 1) ? hx('#ffe88a') : hx('#e8b830'), 0);
+}
+if (cl.neck === 'diamond_chain') {
+const cy0 = -48.0 + 1.5 * f + bob, hw = 9.0 + 2.5 * f, sag = 4.0;
+for (let x = Math.round(-hw); x <= Math.round(hw); x += 0.5) {
+const u = Math.min(1, Math.abs(x) / hw), yy = cy0 + sag * (1 - u * u), px = toPX(x), py = toPY(yy);
+dpx(px, py - 1, hx('#24344c'), 0); dpx(px, py, (Math.round(x) & 1) ? hx('#ffffff') : hx('#c0d4ea'), 0);
+if (S > 0.50) dpx(px, py + 1, hx('#24344c'), 0);
+}
+const pxc = toPX(0), pyc = toPY(cy0 + sag + 0.5);
+if (S < 0.72) {
+for (let dx = -1; dx <= 1; dx++) dpx(pxc + dx, pyc + 2, hx('#1c2a3e'), 0);
+[[0, 0], [-1, 1], [0, 1], [1, 1]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a === 0 && b === 0) ? hx('#ffffff') : hx('#48f4ff'), 0));
+} else {
 for (let dx = -2; dx <= 2; dx++) dpx(pxc + dx, pyc + 3, hx('#1c2a3e'), 0);
-[[-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3]].forEach(([a, b]) => {
-dpx(pxc + a, pyc + b, (a === 0 && b === 0) ? hx('#ffffff') : hx('#48f4ff'), 0);
-});
+[[-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3]].forEach(([a, b]) => dpx(pxc + a, pyc + b, (a === 0 && b === 0) ? hx('#ffffff') : hx('#48f4ff'), 0));
 dpx(pxc, pyc + 1, hx('#ffffff'), 0);
 }
+}
 if (cl.neck === 'medal') {
-const cy0 = -49 + bob, px0 = toPX(0);
-for (let y = toPY(cy0); y <= toPY(cy0 + 4); y++) {
-const dy = y - toPY(cy0), sp = Math.max(0, Math.round(3 - dy * 0.6));
+const cy0 = -47.5 + 1.6 * f + bob, px0 = toPX(0), ribH = Math.max(2, Math.round(4 * S)), ribW = Math.max(1.5, 3 * S);
+for (let dy = 0; dy <= ribH; dy++) {
+const y = toPY(cy0) + dy, sp = Math.max(0, Math.round(ribW * (1 - dy / Math.max(1, ribH + 0.5))));
 dpx(px0 - sp - 1, y, hx('#284e9c'), 0); dpx(px0 - sp, y, hx('#3b6fd8'), 0);
 dpx(px0 + sp, y, hx('#d8453f'), 0); dpx(px0 + sp + 1, y, hx('#9e2824'), 0);
 }
-const pyc = toPY(cy0 + 6);
-for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+const pyc = toPY(cy0) + ribH + Math.max(2, Math.round(2.5 * S)), mr = S < 0.72 ? 2 : 3, mr2 = mr * mr + (mr === 2 ? 1 : 1);
+for (let dy = -mr; dy <= mr; dy++) for (let dx = -mr; dx <= mr; dx++) {
 const d2 = dx * dx + dy * dy;
-if (d2 <= 10) {
-const col = d2 >= 7 ? hx('#6e480a') : (dx === 0 && dy === 0) ? hx('#ffffff') : (Math.abs(dx) + Math.abs(dy) <= 1 ? hx('#fff4a8') : hx('#e8b830'));
+if (d2 <= mr2) {
+const col = d2 >= mr2 - 2 ? hx('#6e480a') : (dx === 0 && dy === 0) ? hx('#ffffff') : (Math.abs(dx) + Math.abs(dy) <= 1 ? hx('#fff4a8') : hx('#e8b830'));
 dpx(px0 + dx, pyc + dy, col, 0);
 }
 }
 }
 if (cl.neck === 'tie') {
-const CB = bit(K.BODY, K.BELLY, K.ACC), tx = toPX(0), y0 = toPY(-49 + bob), y1 = toPY(-34.5 + bob + 2 * f), kn = Math.max(2, Math.round(1.8 * S)), red = hx('#d8453f'), rd = hx('#8f2422'), nv = hx('#2f4a8a');
+const CB = bit(K.BODY, K.BELLY, K.ACC), tx = toPX(0), y0 = toPY(-47.6 + 1.5 * f + bob), y1 = toPY(-34.5 + bob + 2 * f), kn = Math.max(1, Math.round(1.8 * S)), red = hx('#d8453f'), rd = hx('#8f2422'), nv = hx('#2f4a8a');
 for (let y = y0; y < y0 + kn + 1; y++) for (let x = tx - kn; x <= tx + kn - 1; x++) dpx(x, y, y === y0 ? red : rd, CB);
 for (let y = y0 + kn + 1; y <= y1; y++) { const k2 = (y - y0) / Math.max(1, y1 - y0), hw2 = Math.max(1, Math.round((1.4 + 1.9 * Math.min(1, k2 * 1.3)) * S * (y > y1 - 2 ? 0.5 : 1)));
 for (let x = tx - hw2; x <= tx + hw2 - 1; x++) dpx(x, y, ((x + y) % 4 === 0) ? nv : (x === tx - hw2 ? rd : red), CB); }
@@ -1407,26 +1471,39 @@ for (let x = tx - hw2; x <= tx + hw2 - 1; x++) dpx(x, y, ((x + y) % 4 === 0) ? n
 if (top && top.open) {
 curSlot = SL.top;
 const CB = bit(K.BODY, K.BELLY), y0 = toPY(-49 + bob), y1 = toPY(hem - 0.5), sv = top.cyber ? hx('#00e0f8') : hx('#c8ccd4'), dk = top.cyber ? hx('#1a2234') : mats[M.leather].ramp[0];
-for (let y = y0 + 1; y <= y1; y++) { const my2 = (y + 0.5 - OY) / S, hw2 = (1.8 + Math.max(0, my2 - (-50 + bob)) * 0.09) * S; dpx(Math.floor(OX - hw2) - 1, y, (y & 1) ? sv : dk, CB); dpx(Math.ceil(OX + hw2), y, (y & 1) ? sv : dk, CB); }
-for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3 * S); a++) dpx(OX + sd * (Math.round(3.4 * S) + a) - (sd > 0 ? 1 : 0), y0 + a, dk, CB);
+const dTop = (xx, yy, col) => { if (xx >= 0 && yy >= 0 && xx < W && yy < H && gslot[yy * W + xx] === SL.top) dpx(xx, yy, col, CB); };
+for (let y = y0 + 1; y <= y1; y++) { const my2 = (y + 0.5 - OY) / S, hw2 = (1.8 + Math.max(0, my2 - (-50 + bob)) * 0.09) * S; dTop(Math.floor(OX - hw2) - 1, y, (y & 1) ? sv : dk); dTop(Math.ceil(OX + hw2), y, (y & 1) ? sv : dk); }
+for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3 * S); a++) dTop(OX + sd * (Math.round(3.4 * S) + a) - (sd > 0 ? 1 : 0), y0 + a, dk);
 }
 curSlot = SL.feet;
-if (feet && feet.toe && lAnk) for (const a of [lAnk, rAnk]) { const fx = toPX(a[0]), fy = toPY(a[1] + 1.6), r2 = Math.max(1, Math.round(1.6 * S)); for (let x = fx - r2; x <= fx + r2; x++) dpx(x, fy, hx('#f4f2ee'), bit(K.FOOT)); dpx(fx, fy - 1, hx('#f4f2ee'), bit(K.FOOT)); }
+if (feet && feet.toe && lAnk) for (const a of [lAnk, rAnk]) { const fx = toPX(a[0]), fy = toPY(a[1] + 1.6), r2 = Math.max(1, Math.round(1.6 * S)), tc = hx(feet.toe); for (let x = fx - r2; x <= fx + r2; x++) dpx(x, fy, tc, bit(K.FOOT)); dpx(fx, fy - 1, tc, bit(K.FOOT)); }
 if (cl.bottom === 'cargo' && lAnk) {
 curSlot = SL.bottom;
-const py = toPY(-17);
-for (const sd of [-1, 1]) {
-const px = toPX(sd * (hipX + 4.5));
-for (let dy = 0; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) dpx(px + dx, py + dy, hx(dy === 0 ? '#8c7848' : '#b49c64'), bit(K.LEG));
+for (const [ak, sd] of [[lAnk, -1], [rAnk, 1]]) {
+const px = toPX(sd * hipX * 0.55 + ak[0] * 0.45 + sd * (2.5 + 0.4 * f)), py = toPY(-24 * 0.55 + ak[1] * 0.45);
+for (let dy = 0; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) {
+const xx = px + dx, yy = py + dy;
+if (xx >= 0 && yy >= 0 && xx < W && yy < H && gslot[yy * W + xx] === SL.bottom) dpx(xx, yy, hx(dy === 0 ? '#8c7848' : '#b49c64'), bit(K.LEG));
+}
 }
 }
 curSlot = SL.neck;
-if (cl.neck === 'bowtie' || (top && top.tux)) { curSlot = top && top.tux && cl.neck !== 'bowtie' ? SL.top : SL.neck; const bx = toPX(0), by = toPY(-48.6 + bob); const col = cl.neck === 'bowtie' ? hx('#d8453f') : hx('#1e1a22'), cd = cl.neck === 'bowtie' ? hx('#8f2422') : hx('#000000'); const sc = Math.max(1, Math.round(S * 1.2)); for (let a = -3 * sc; a <= 3 * sc; a++) { const hh = Math.round(Math.abs(a) * 0.55) + (Math.abs(a) < sc ? 0 : 0); for (let b = -hh; b <= hh; b++) dpx(bx + a, by + b, Math.abs(a) < sc ? cd : (b === -hh || b === hh ? cd : col), 0); } }
+if (cl.neck === 'bowtie' || (top && top.tux)) {
+curSlot = top && top.tux && cl.neck !== 'bowtie' ? SL.top : SL.neck;
+const bx = toPX(0), by = toPY(-46.8 + 1.6 * f + bob);
+const col = cl.neck === 'bowtie' ? hx('#d8453f') : hx('#1e1a22'), cd = cl.neck === 'bowtie' ? hx('#8f2422') : hx('#000000');
+const bw = Math.max(2, Math.round(3.6 * S)), kc = Math.max(1, Math.round(1.1 * S));
+for (let a = -bw; a <= bw; a++) {
+const hh = Math.round(Math.abs(a) * 0.5);
+for (let b = -hh; b <= hh; b++) dpx(bx + a, by + b, Math.abs(a) < kc ? cd : (b === -hh || b === hh ? cd : col), 0);
+}
+}
 curSlot = 0;
 }
 hOn();
+const eyY = -68.4 + bob;
 if (!back) {
-const ex = 5, eyY = -68.4 + bob, eR = Math.max(1.6, 3.35 * S) * (1 + 0.12 * (1 - age));
+const ex = 5, eR = Math.max(1.6, 3.35 * S) * (1 + 0.12 * (1 - age));
 const ee = p.eyes || {}; const mode = ee.mode || 'open';
 let lid = ee.lid || null;
 if (!lid && mode === 'open' && f >= 0.72 && age >= 1 && !ee.noSkuf) lid = [-0.25, 0];
@@ -1454,35 +1531,46 @@ lineCurve(OX - 6.5 * S + cxOff * S, OX + 6.5 * S - 1 + cxOff * S, (x) => OY + (y
 if (ch === 1 || ch === 2) dpx(toPX(cxOff * 4.5), toPY(ym + 0.5), R[2], FACE_ONLY);
 }
 if (mouth === 'smile') stitchSmile(mw, ym, f);
-else if (mouth !== 'o' && mouth !== 'flat' && mouth !== 'wavy' && mouth !== 'chew' && !(mouth === 'talk' && p.vis !== undefined)) {
+else if (mouth !== 'o' && mouth !== 'flat' && mouth !== 'wavy' && mouth !== 'chew' && mouth !== 'open' && mouth !== 'laugh' && mouth !== 'talk') {
 const xa = OX - mw * S, xb = OX + mw * S - 1;
-lineCurve(xa, xb, (x) => { const mx = (x - OX) / S; let yy = MY(mx); if (Math.abs(mx) < 0.8 / S && mouth === 'smile') yy -= 1; return yy; }, C.line, FACE_ONLY);
+lineCurve(xa, xb, (x) => MY((x - OX) / S), C.line, FACE_ONLY);
 }
 if (f > 0.5) { const cw = 3.5 + 6 * f; lineCurve(OX - cw * S, OX + cw * S - 1, (x) => OY + (ym + 4.4 + 0.8 * f + 1.3 * (1 - (((x - OX) / S) / cw) ** 2)) * S, R[2], FACE_ONLY); }
-if (p.blush) for (const sd of [-1, 1]) { const bx = toPX(sd * (8.7 + 0.9 * f)), by = toPY(ym - 3.6); for (let a = -1; a <= 1; a++) dpx(bx + a, by, a === 0 ? C.blushL : C.blush, FACE_ONLY); if (S > 0.8) { dpx(bx - 1, by + 1, C.blush, FACE_ONLY); dpx(bx + 1, by + 1, C.blush, FACE_ONLY); dpx(bx, by + 1, C.blush, FACE_ONLY); } }
+if (p.blush) for (const sd of [-1, 1]) { const bx = toPX(sd * (8.7 + 0.9 * f)), by = toPY(ym - 3.6); for (let a = -1; a <= 1; a++) dpx(bx + a, by, a === 0 ? C.blushL : C.blush, FACE_ONLY); if (S > 0.50) { dpx(bx - 1, by + 1, C.blush, FACE_ONLY); dpx(bx + 1, by + 1, C.blush, FACE_ONLY); dpx(bx, by + 1, C.blush, FACE_ONLY); } }
 if (p.tear) { const tx = toPX(-6.5), ty = toPY(eyY + 3); dpx(tx, ty, C.tear, 0); dpx(tx, ty + 1, C.tear, 0); dpx(tx - 1, ty + 1, C.sweat, 0); }
 if (p.sweat) { const tx = toPX(hr[0] - 2), ty = toPY(hc[1] - 6); dpx(tx, ty, C.white, 0); dpx(tx, ty + 1, C.sweat, 0); dpx(tx - 1, ty + 2, C.sweat, 0); dpx(tx, ty + 2, C.sweat, 0); dpx(tx, ty + 3, C.sweatD, 0); }
-curSlot = SL.glasses; drawGlasses(cl.glasses, eyY, hr, bob); curSlot = 0;
 }
 curSlot = SL.hat; drawHatDecals(cl.hat, hcHat, hr, p.t || 0, back); curSlot = 0;
+if (!back) { curSlot = SL.glasses; drawGlasses(cl.glasses, eyY, hr, bob); curSlot = 0; }
 hOff();
-if (p.cDirt) drawClothDirt(p.cDirt, br, hem, waist, bob, hc, hr, lAnk, rAnk, hOn, hOff);
+if (p.cDirt) drawClothDirt(p.cDirt, br, hem, waist, bob, hcHat, hr, lAnk, rAnk, hOn, hOff);
+let slotBox = null;
+if (p.slotBox) {
+slotBox = {};
+for (const [k, sid] of Object.entries(SL)) {
+let x0 = W, y0 = H, x1 = -1, y1 = -1;
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (gslot[y * W + x] === sid) {
+if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+}
+if (x1 >= 0) slotBox[k] = [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+}
+}
 const cv = PX.canvas(W, H); const id = new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H); cv.getContext('2d').putImageData(id, 0, 0);
-return { cv, w: W, h: H, ox: OX, oy: OY, s,
+return { cv, w: W, h: H, ox: OX, oy: OY, s, slotBox,
 mouth: { x: 0, y: hmy(ym) * s }, head: { x: 0, y: hmy(hc[1]) * s, rx: hr[0] * kh * s, ry: hr[1] * kh * s }, nose: { x: 0, y: hmy(-63.4 + bob) * s, r: 4.6 * kh * s }, age, body: { x: 0, y: bc[1] * s, rx: br[0] * s, ry: br[1] * s },
 belly: { x: 0, y: ec[1] * s, rx: er[0] * s, ry: er[1] * s }, handR: armsInfo.r ? { x: armsInfo.r.hand[0] * s, y: armsInfo.r.hand[1] * s } : null, handL: armsInfo.l ? { x: armsInfo.l.hand[0] * s, y: armsInfo.l.hand[1] * s } : null,
 armL: armsInfo.l ? { sh: [armsInfo.l.sh[0] * s, armsInfo.l.sh[1] * s], ctrl: [armsInfo.l.ctrl[0] * s, armsInfo.l.ctrl[1] * s], hand: [armsInfo.l.hand[0] * s, armsInfo.l.hand[1] * s] } : null,
 armR: armsInfo.r ? { sh: [armsInfo.r.sh[0] * s, armsInfo.r.sh[1] * s], ctrl: [armsInfo.r.ctrl[0] * s, armsInfo.r.ctrl[1] * s], hand: [armsInfo.r.hand[0] * s, armsInfo.r.hand[1] * s] } : null };
 }
 function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-function drawHatParts(hat, hc, hr, t, back) {
+function drawHatParts(hat, hc, hr, t, back, earLY = 0, earRY = 0) {
 if (!hat) return; const hx = hc[0], top = hc[1] - hr[1], hw = hr[0];
 if (hat === 'cap') { ell(hx, top + 5.5, hw * 0.84, 8.2, K.HAT, M.red, { clip: (mx, my) => my <= top + 6.5 }); if (!back) ell(hx - 1, top + 6.8, hw * 0.92, 2.6, K.HAT, M.red, { vb: -0.06, clip: (mx, my) => my >= top + 5.2 }); }
 else if (hat === 'ushanka') {
-ell(hx, top + 5, hw * 0.98, 9, K.HAT, M.brownfur, { clip: (mx, my) => my <= top + 7, sp: { n: 14, a: 1.0, seed: 3 } });
-tube([[hx - hw * 0.95, top + 11, 3.4], [hx + hw * 0.95, top + 11, 3.4]], K.HAT, M.sheep, { edge: 1, jit: 0.8 });
-tube([[hx - hw - 0.5, top + 11, 4.2], [hx - hw - 1.5, top + 22, 3.8]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 5 });
-tube([[hx + hw + 0.5, top + 11, 4.2], [hx + hw + 1.5, top + 22, 3.8]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 6 });
+ell(hx, top + 4.5, hw * 0.98, 8.5, K.HAT, M.brownfur, { clip: (mx, my) => my <= top + 6.5, sp: { n: 14, a: 1.0, seed: 3 } });
+tube([[hx - hw * 0.95, top + 5.8, 2.5], [hx + hw * 0.95, top + 5.8, 2.5]], K.HAT, M.sheep, { edge: 1, jit: 0.7 });
+tube([[hx - hw - 0.5, top + 6.5, 4.0], [hx - hw - 1.5, top + 20, 3.6]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 5 });
+tube([[hx + hw + 0.5, top + 6.5, 4.0], [hx + hw + 1.5, top + 20, 3.6]], K.HAT, M.sheep, { edge: 1, jit: 0.8, seed: 6 });
 }
 else if (hat === 'crown') {
 const z0 = top + 7; const pts = [[-0.62, 0], [-0.62, -10], [-0.4, -4.5], [-0.2, -12], [0, -5.5], [0.2, -12], [0.4, -4.5], [0.62, -10], [0.62, 0]];
@@ -1498,32 +1586,33 @@ tube([[hx - hw * 0.94, top + 8.2, 2.6], [hx, top + 7.2, 2.8], [hx + hw * 0.94, t
 ell(hx + 22.5, top + 4.6, 3.6, 3.6, K.HAT, M.sheep, { sp: { n: 10, a: 0.8, seed: 9 } });
 }
 else if (hat === 'bonnet') {
-const fl = (mx) => back ? top + 15 : top + 8.6 + Math.pow(Math.min(1, Math.abs(mx - hx) / hw), 2) * 12;
-ell(hx, top + 9, hw * 1.08, 13, K.HAT, M.babyblue, { clip: (mx, my) => my <= fl(mx) });
-tube([-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [hx + k * hw * 0.98, fl(hx + k * hw * 0.98) - 0.5, 2.0]), K.HAT, M.white, { edge: 1, jit: 0.4 });
+const fl = (mx) => back ? top + 15 : top + 5.2 + Math.pow(Math.min(1, Math.abs(mx - hx) / hw), 3) * 14;
+ell(hx, top + 8, hw * 1.08, 13, K.HAT, M.babyblue, { clip: (mx, my) => my <= fl(mx) });
+tube([-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => [hx + k * hw * 0.98, fl(hx + k * hw * 0.98) - 0.5, 1.6]), K.HAT, M.white, { edge: 1, jit: 0.35 });
 if (!back) {
-for (const sd of [-1, 1]) tube([[hx + sd * hw * 0.92, fl(hx + hw * 0.92) + 1.2, 0.95], [hx + sd * hw * 0.95, hc[1] + 5.5, 0.85], [hx + sd * hw * 0.42, hc[1] + hr[1] + 0.8, 0.8], [hx, hc[1] + hr[1] + 1.8, 0.8]], K.HAT, M.babyblue);
+for (const sd of [-1, 1]) tube([[hx + sd * hw * 0.92, fl(hx + hw * 0.92) + 1.0, 0.95], [hx + sd * hw * 0.95, hc[1] + 5.5, 0.85], [hx + sd * hw * 0.42, hc[1] + hr[1] + 0.8, 0.8], [hx, hc[1] + hr[1] + 1.8, 0.8]], K.HAT, M.babyblue);
 ell(hx - 2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue); ell(hx + 2.4, hc[1] + hr[1] + 2.2, 2.1, 1.4, K.HAT, M.babyblue);
 }
 }
 else if (hat === 'panama') {
-ell(hx, top + 5.5, hw * 0.86, 8.4, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 8 });
-tube([[hx - hw * 0.86, top + 7.4, 1.4], [hx, top + 6.4, 1.5], [hx + hw * 0.86, top + 7.4, 1.4]], K.HAT, M.navy);
-ell(hx, top + 9, hw * 1.34, 3, K.HAT, M.khaki, { vb: 0.06, clip: (mx, my) => my >= top + 7.4 });
+ell(hx, top + 2.5, hw * 0.86, 8.4, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 5.0 });
+tube([[hx - hw * 0.86, top + 4.4, 1.4], [hx, top + 3.4, 1.5], [hx + hw * 0.86, top + 4.4, 1.4]], K.HAT, M.navy);
+ell(hx, top + 6.0, hw * 1.34, 2.8, K.HAT, M.khaki, { vb: 0.06, clip: (mx, my) => my >= top + 4.4 });
 }
 else if (hat === 'headphones') {
-tube([[hx - hw - 1.2, top + 13, 2.0], [hx - hw * 0.9, top + 6, 2.0], [hx - hw * 0.55, top + 0.6, 2.1], [hx, top - 1.4, 2.2], [hx + hw * 0.55, top + 0.6, 2.1], [hx + hw * 0.9, top + 6, 2.0], [hx + hw + 1.2, top + 13, 2.0]], K.HAT, M.black);
-for (const sd of [-1, 1]) { ell(hx + sd * (hw + 0.8), hc[1] + 1.2, 4.4, 5.6, K.HAT, M.red, { side: sd }); ell(hx + sd * (hw + 2.6), hc[1] + 1.2, 1.6, 3.4, K.HAT, M.black, { side: sd }); }
+tube([[hx - hw - 1.2, top + 13 + earLY, 2.0], [hx - hw * 0.9, top + 6 + earLY * 0.5, 2.0], [hx - hw * 0.55, top + 0.6, 2.1], [hx, top - 1.4, 2.2], [hx + hw * 0.55, top + 0.6, 2.1], [hx + hw * 0.9, top + 6 + earRY * 0.5, 2.0], [hx + hw + 1.2, top + 13 + earRY, 2.0]], K.HAT, M.black);
+for (const sd of [-1, 1]) { const ey = hc[1] + 1.2 + (sd < 0 ? earLY : earRY); ell(hx + sd * (hw + 0.8), ey, 4.4, 5.6, K.HAT, M.red, { side: sd }); ell(hx + sd * (hw + 2.6), ey, 1.6, 3.4, K.HAT, M.black, { side: sd }); }
 }
 else if (hat === 'fedora') {
 box(hx - hw * 0.64, top - 6, hx + hw * 0.64, top + 4, K.HAT, M.felt, { clip: (mx, my) => !(my < top - 4 && Math.abs(mx - hx) < 2.2) && !(my < top - 5 && Math.abs(mx - hx) > hw * 0.52) });
 box(hx - hw * 0.64, top + 0.6, hx + hw * 0.64, top + 3.4, K.HAT, M.black);
 ell(hx, top + 4.6, hw * 1.32, 2.8, K.HAT, M.felt, { vb: 0.05 });
 }
-else if (hat === 'headband') { tube([[hx - hw * 0.98, top + 10.5, 2.3], [hx, top + 8.6, 2.4], [hx + hw * 0.98, top + 10.5, 2.3]], K.HAT, M.red); tube([[hx + hw * 0.9, top + 10.5, 1.6], [hx + hw + 5, top + 15, 1.4]], K.HAT, M.red); tube([[hx + hw * 0.9, top + 10.8, 1.5], [hx + hw + 3, top + 17, 1.3]], K.HAT, M.red); }
+else if (hat === 'headband') { tube([[hx - hw * 0.98, top + 7.2, 1.8], [hx, top + 5.8, 1.8], [hx + hw * 0.98, top + 7.2, 1.8]], K.HAT, M.red); tube([[hx + hw * 0.9, top + 7.2, 1.5], [hx + hw + 5, top + 12, 1.3]], K.HAT, M.red); tube([[hx + hw * 0.9, top + 7.6, 1.4], [hx + hw + 3, top + 14.5, 1.2]], K.HAT, M.red); }
 else if (hat === 'halo') {
-const z0 = top - 8;
-tube([[hx - hw * 0.72, z0, 1.6], [hx, z0 - 2.4, 1.8], [hx + hw * 0.72, z0, 1.6], [hx, z0 + 2.2, 1.8], [hx - hw * 0.72, z0, 1.6]], K.HAT, M.gold, { vb: 0.14 });
+const z0 = top - 8, pts = [];
+for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI * 2; pts.push([hx + Math.cos(a) * hw * 0.72, z0 + Math.sin(a) * 2.9, 1.15]); }
+tube(pts, K.HAT, M.gold, { vb: 0.14 });
 }
 else if (hat === 'viking') {
 ell(hx, top + 5, hw * 0.94, 9, K.HAT, M.iron || M.silver, { clip: (mx, my) => my <= top + 8 });
@@ -1532,13 +1621,13 @@ tube([[hx - hw * 0.75, top + 4, 2.4], [hx - hw * 1.15, top - 2, 2.0], [hx - hw *
 tube([[hx + hw * 0.75, top + 4, 2.4], [hx + hw * 1.15, top - 2, 2.0], [hx + hw * 1.35, top - 11, 1.2], [hx + hw * 1.25, top - 16, 0.6]], K.HAT, M.white);
 }
 else if (hat === 'sombrero') {
-ell(hx, top - 2, hw * 0.65, 11, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 6 });
-ell(hx, top + 7, hw * 1.55, 3.8, K.HAT, M.khaki);
-tube([[hx - hw * 1.55, top + 8.5, 1.2], [hx, top + 8.5, 1.4], [hx + hw * 1.55, top + 8.5, 1.2]], K.HAT, M.red);
+ell(hx, top - 4, hw * 0.65, 11, K.HAT, M.khaki, { clip: (mx, my) => my <= top + 4 });
+ell(hx, top + 5.0, hw * 1.55, 3.5, K.HAT, M.khaki);
+tube([[hx - hw * 1.55, top + 6.5, 1.2], [hx, top + 6.5, 1.4], [hx + hw * 1.55, top + 6.5, 1.2]], K.HAT, M.red);
 }
 else if (hat === 'beret') {
-ell(hx + 2, top + 4, hw * 1.12, 6.5, K.HAT, M.black);
-tube([[hx + 2, top - 2.5, 0.8], [hx + 2, top - 5, 0.6]], K.HAT, M.black);
+ell(hx + 2, top + 2.5, hw * 1.12, 5.4, K.HAT, M.black);
+tube([[hx + 2, top - 3.0, 0.8], [hx + 2, top - 5.2, 0.6]], K.HAT, M.black);
 }
 else if (hat === 'party_hat') {
 polyPart([[hx, top - 16], [hx - hw * 0.52, top + 6], [hx + hw * 0.52, top + 6]], K.HAT, M.pink);
@@ -1546,11 +1635,11 @@ ell(hx, top - 17, 2.2, 2.2, K.HAT, M.yellow);
 }
 else if (hat === 'bday_hat') {
 polyPart([[hx, top - 18], [hx - hw * 0.52, top + 5.5], [hx + hw * 0.52, top + 5.5]], K.HAT, M.yellow);
-ell(hx, top + 6.8, hw * 0.72, 3.4, K.HAT, M.white, { vb: 0.05 });
+ell(hx, top + 6.4, hw * 0.72, 2.8, K.HAT, M.white, { vb: 0.05 });
 ell(hx, top - 19.5, 3.0, 3.0, K.HAT, M.mint, { sp: { n: 8, a: 0.6, seed: 15 } });
 if (!back) {
 for (const sd of [-1, 1]) {
-tube([[hx + sd * hw * 0.90, top + 8.5, 0.85], [hx + sd * hw * 0.95, hc[1] + 5.5, 0.75], [hx + sd * hw * 0.42, hc[1] + hr[1] + 1.2, 0.7], [hx, hc[1] + hr[1] + 1.6, 0.7]], K.HAT, M.yellow);
+tube([[hx + sd * hw * 0.72, top + 7.2, 0.85], [hx + sd * hw * 0.92, hc[1] + 5.5, 0.75], [hx + sd * hw * 0.42, hc[1] + hr[1] + 1.2, 0.7], [hx, hc[1] + hr[1] + 1.6, 0.7]], K.HAT, M.yellow);
 }
 ell(hx, hc[1] + hr[1] + 1.8, 1.5, 1.2, K.HAT, M.yellow);
 }
@@ -1578,7 +1667,7 @@ if (hat === 'nightcap') { [[-6, 2], [3, -2], [9, -5], [-1, 5]].forEach(([a, b]) 
 if (hat === 'cowboy') { for (let x = toPX(hcx - hw * 0.6); x <= toPX(hcx + hw * 0.6) - 1; x++) { dpx(x, toPY(top + 1.6), hx('#4a2a14'), HB); dpx(x, toPY(top + 2.6), hx('#5c3418'), HB); } }
 if (hat === 'tophat') { for (let x = toPX(hcx - hw * 0.55); x <= toPX(hcx + hw * 0.55) - 1; x++) { dpx(x, toPY(top + 0.5), hx('#c23a3a'), HB); dpx(x, toPY(top + 1.6), hx('#8f2424'), HB); } }
 if (hat === 'propeller') {
-for (let y = toPY(top - 3); y <= toPY(top + 8); y++) for (let x = toPX(hcx - hw); x <= toPX(hcx + hw); x++) { const i = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || gk[i] !== K.HAT) continue; const mx = (x + 0.5 - OX) / S - hcx; const seg = Math.floor((mx + hw) / (hw * 0.5)); const cols = [M.red, M.sky, M.green, M.red]; if (seg & 1) gcol[i] = mats[cols[seg]].ramp[gq[i] || 3]; }
+for (let y = toPY(top - 3); y <= toPY(top + 8); y++) for (let x = toPX(hcx - hw); x <= toPX(hcx + hw); x++) { const i = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || gk[i] !== K.HAT) continue; const mx = (x + 0.5 - OX) / S - hcx; const seg = Math.max(0, Math.min(3, Math.floor((mx + hw) / (hw * 0.5)))); const cols = [M.red, M.sky, M.green, M.yellow]; gcol[i] = mats[cols[seg]].ramp[gq[i] || 3]; }
 const sx = toPX(hcx), sy = toPY(top - 3.2); dpx(sx, sy, hx('#3a3540'), 0); dpx(sx, sy - 1, hx('#3a3540'), 0); dpx(sx - 1, sy - 1, hx('#3a3540'), 0);
 const ph = Math.floor(t * 12) % 4, span = Math.round([6, 3, 1, 3][ph] * Math.max(1, S * 1.1)), by = sy - 2;
 const lCol = ph === 3 ? '#3fb6ff' : '#ff4d6d', lDk = ph === 3 ? '#1f7fc1' : '#b52a45';
@@ -1590,22 +1679,38 @@ dpx(sx - 1, by, hx('#ff4d6d'), 0); dpx(sx + 1, by, hx('#3fb6ff'), 0);
 for (let a = -span; a <= span; a++) {
 if (a === 0) continue;
 dpx(sx + a, by, a < 0 ? hx(lCol) : hx(rCol), 0);
-if (S > 0.8 && Math.abs(a) > 1) dpx(sx + a, by - 1, a < 0 ? hx(lDk) : hx(rDk), 0);
+if (S > 0.50 && Math.abs(a) > 1) dpx(sx + a, by - 1, a < 0 ? hx(lDk) : hx(rDk), 0);
 }
 if (ph === 1 || ph === 3) { dpx(sx - span, by, hx('#ffffff'), 0); dpx(sx + span, by, hx('#ffffff'), 0); }
 }
 dpx(sx, by, hx('#ffe14d'), 0);
 }
 if (hat === 'halo') {
-const z0 = toPY(top - 8);
-dpx(toPX(hcx), z0 - 2, hx('#ffffff'), 0);
-dpx(toPX(hcx - hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
-dpx(toPX(hcx + hw * 0.3), z0 - 1, hx('#fff6c8'), 0);
-dpx(toPX(hcx - hw * 0.82), z0, hx('#fff6c8'), 0);
-dpx(toPX(hcx + hw * 0.82), z0, hx('#fff6c8'), 0);
+const z0 = top - 8, dyS = Math.max(1, Math.round(2.5 * S));
+dpx(toPX(hcx), toPY(z0 - 2.8), hx('#ffffff'), 0);
+dpx(toPX(hcx - hw * 0.38), toPY(z0 - 2.1), hx('#fff6c8'), 0);
+dpx(toPX(hcx + hw * 0.38), toPY(z0 - 2.1), hx('#fff6c8'), 0);
+dpx(toPX(hcx - hw * 0.72), toPY(z0), hx('#fff6c8'), 0);
+dpx(toPX(hcx + hw * 0.72), toPY(z0), hx('#fff6c8'), 0);
+if (S > 0.55) dpx(toPX(hcx), toPY(z0) + dyS, hx('#fff4a8'), 0);
+}
+if (hat === 'beret') {
+dpx(toPX(hcx - hw * 0.35), toPY(top + 0.5), hx('#585064'), HB);
+dpx(toPX(hcx - hw * 0.15), toPY(top + 0.2), hx('#585064'), HB);
+for (let x = toPX(hcx - hw * 0.65); x <= toPX(hcx + hw * 0.55); x++) dpx(x, toPY(top + 5.2), hx('#201c26'), HB);
+}
+if (hat === 'fedora' && !back) {
+for (let x = toPX(hcx - hw * 0.6); x <= toPX(hcx + hw * 0.6); x++) dpx(x, toPY(top + 1.2), hx('#4a4254'), HB);
+dpx(toPX(hcx + hw * 0.45), toPY(top - 0.5), hx('#d8453f'), HB);
+dpx(toPX(hcx + hw * 0.52), toPY(top - 1.8), hx('#f0c43a'), HB);
+}
+if (hat === 'viking') {
+for (const a of [-0.55, 0, 0.55]) { const rx = toPX(hcx + a * hw); dpx(rx, toPY(top + 6.5), hx('#fff4a8'), HB); }
+for (let y = toPY(top - 2); y <= toPY(top + 5); y++) dpx(toPX(hcx), y, hx('#e6ecf4'), HB);
+for (const sd of [-1, 1]) { const hx0 = toPX(hcx + sd * hw * 0.78), hy0 = toPY(top + 4); dpx(hx0, hy0, hx('#9c6a0c'), HB); dpx(hx0, hy0 + 1, hx('#e8b830'), HB); }
 }
 if (hat === 'sombrero' && !back) {
-const y0 = toPY(top + 7);
+const y0 = toPY(top + 5.0);
 for (let x = toPX(hcx - hw * 1.3); x <= toPX(hcx + hw * 1.3); x += 3) {
 dpx(x, y0, hx('#3fb6ff'), HB);
 dpx(x + 1, y0, hx('#ff4d6d'), HB);
@@ -1617,10 +1722,11 @@ dpx(toPX(hcx + a), toPY(top + b), hx('#ffffff'), HB);
 });
 }
 if (hat === 'bday_hat' && !back) {
-const yRuff = toPY(top + 7.4);
-for (let x = toPX(hcx - hw * 0.7); x <= toPX(hcx + hw * 0.7); x += 2) {
-dpx(x, yRuff + (Math.abs(x) % 2 ? 1 : 0), hx('#ffffff'), HB);
-dpx(x, yRuff + 1, hx('#e8e4dc'), HB);
+const yRuff = toPY(top + 6.4);
+let ri = 0;
+for (let x = toPX(hcx - hw * 0.7); x <= toPX(hcx + hw * 0.7); x += 2, ri++) {
+dpx(x, yRuff + (ri & 1), hx('#ffffff'), HB);
+dpx(x + 1, yRuff + 1, hx('#e8e4dc'), HB);
 }
 [
 [-hw * 0.35, top + 4.0, '#fcaec4'],
@@ -1646,18 +1752,22 @@ dpx(ppx, ppy - 1, hx('#ffffff'), HB);
 dpx(ppx + 1, ppy + 1, hx('#58aba5'), HB);
 }
 }
-function clothStain(slotId, n, seed, hOn, hOff, boxFn) {
+function clothStain(slotId, n, seed, hOn, hOff) {
+hOff();
+const pts = [];
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (gslot[y * W + x] === slotId) pts.push(x, y);
+if (!pts.length) return;
+const count = pts.length >> 1;
 for (let k = 0; k < n; k++) {
-const a = PX.hash(k, 3, seed), b = PX.hash(k, 9, seed);
-const [mx, my, rrBase, headSpace] = boxFn(k, a, b);
-if (headSpace) hOn(); else hOff();
-const cx = OX + mx * S, cy = OY + my * S, rr = (rrBase + PX.hash(k, 5, seed + 17) * 1.1) * S;
-for (let y = Math.floor(cy - rr); y <= cy + rr; y++) {
-for (let x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) {
+const idx = Math.floor(PX.hash(k, 3, seed) * count) % count;
+const cx = pts[idx * 2] + 0.5, cy = pts[idx * 2 + 1] + 0.5;
+const rr = Math.max(0.75, (0.9 + PX.hash(k, 5, seed + 17) * 0.9) * S);
+for (let y = Math.floor(cy - rr); y <= Math.ceil(cy + rr); y++) {
+for (let x = Math.floor(cx - rr - 1); x <= Math.ceil(cx + rr + 1); x++) {
 if (x < 0 || y < 0 || x >= W || y >= H) continue;
 const i = y * W + x; if (gslot[i] !== slotId) continue;
 const d = Math.hypot((x + 0.5 - cx) / (rr * 1.25), (y + 0.5 - cy) / rr);
-if (d <= 1 && PX.hash(x, y, seed + 29) > 0.14) {
+if (d <= 1 && (PX.hash(x, y, seed + 29) > 0.14 || (x === pts[idx * 2] && y === pts[idx * 2 + 1]))) {
 const p32 = gcol[i], lum = (p32 & 0xff) + ((p32 >> 8) & 0xff) + ((p32 >> 16) & 0xff);
 const darkBg = lum < 245;
 gcol[i] = d > 0.55 ? (darkBg ? C.clothDirtL : C.clothDirt) : (darkBg ? C.clothDirtLD : C.clothDirtD);
@@ -1665,40 +1775,31 @@ gcol[i] = d > 0.55 ? (darkBg ? C.clothDirtL : C.clothDirt) : (darkBg ? C.clothDi
 }
 }
 }
-hOff();
 }
 function drawClothDirt(cd, br, hem, waist, bob, hc, hr, lAnk, rAnk, hOn, hOff) {
 const q = (sl) => Math.max(0, Math.min(4, cd[sl] | 0));
-if (q('top')) clothStain(SL.top, 1 + q('top') * 2, 113, hOn, hOff, (k, a, b) => {
-const topY = -47 + bob, botY = Math.max(topY + 8, hem - 1);
-return [(a - 0.5) * br[0] * 1.65, topY + b * (botY - topY), 1.35, 0];
-});
-if (q('bottom')) clothStain(SL.bottom, 1 + Math.ceil(q('bottom') * 1.5), 217, hOn, hOff, (k, a, b) => {
-return [(a - 0.5) * br[0] * 1.6, waist + b * Math.max(10, -7 - waist), 1.3, 0];
-});
-if (q('feet') && lAnk) clothStain(SL.feet, 1 + q('feet'), 319, hOn, hOff, (k, a, b) => {
-const ak = (k & 1) ? rAnk : lAnk;
-return [ak[0] + (a - 0.5) * 9, ak[1] + 0.5 + b * 4.5, 1.2, 0];
-});
-if (q('hat')) clothStain(SL.hat, 1 + q('hat'), 421, hOn, hOff, (k, a, b) => {
-const top = hc[1] - hr[1];
-return [(a - 0.5) * hr[0] * 1.4, top - 3 + b * 11, 1.15, 1];
-});
-if (q('neck')) clothStain(SL.neck, 1 + q('neck'), 523, hOn, hOff, (k, a, b) => [(a - 0.5) * 14, -49 + bob + b * 14, 1.1, 0]);
-if (q('glasses')) clothStain(SL.glasses, Math.min(3, q('glasses')), 631, hOn, hOff, (k, a, b) => [(k & 1 ? 5 : -5) + (a - 0.5) * 5, -69 + bob + (b - 0.5) * 3, 0.9, 1]);
+if (q('top')) clothStain(SL.top, 2 + q('top') * 2, 113, hOn, hOff);
+if (q('bottom')) clothStain(SL.bottom, 2 + Math.ceil(q('bottom') * 1.5), 217, hOn, hOff);
+if (q('feet')) clothStain(SL.feet, 1 + q('feet'), 319, hOn, hOff);
+if (q('hat')) clothStain(SL.hat, 1 + q('hat'), 421, hOn, hOff);
+if (q('neck')) clothStain(SL.neck, 1 + q('neck'), 523, hOn, hOff);
+if (q('glasses')) clothStain(SL.glasses, Math.min(3, q('glasses')), 631, hOn, hOff);
 }
 function drawGlasses(g, eyY, hr, bob) {
-if (!g) return; const ok = bit(K.FACE, K.HEAD, K.NOSE, K.TUFT, K.EAR, 31);
+if (!g) return; const ok = bit(K.FACE, K.HEAD, K.NOSE, K.TUFT, K.EAR, K.HAT, 31);
 const cy = OY + eyY * S; const ex = 5;
 if (g === 'cyber_visor') {
 const vw = 11.5 * S, vh = 3.6 * S;
-for (let y = Math.floor(cy - vh - 1); y <= Math.ceil(cy + vh + 1); y++) {
-for (let x = Math.floor(OX - vw - 1); x <= Math.ceil(OX + vw + 1); x++) {
-const rx = (x - OX) / vw, ry = (y - cy) / vh, d2 = rx * rx + ry * ry;
-if (d2 <= 1.0) {
-const col = ry < -0.4 ? hx('#ffffff') : ry > 0.4 ? hx('#00a8cc') : hx('#00f0ff');
+for (let y = Math.floor(cy - vh - 1.5); y <= Math.ceil(cy + vh + 1.5); y++) {
+for (let x = Math.floor(OX - vw - 1.5); x <= Math.ceil(OX + vw + 1.5); x++) {
+const rx = (x + 0.5 - OX) / vw, ry = (y + 0.5 - cy) / vh;
+const notch = ry > 0.35 && Math.abs(rx) < 0.22;
+const d2 = rx * rx * 0.92 + ry * ry * 1.05;
+if (!notch && d2 <= 1.0) {
+const diag = (rx + ry * 0.7) > -0.35 && (rx + ry * 0.7) < -0.1;
+const col = diag ? hx('#ffffff') : ry < -0.35 ? hx('#9af8ff') : ry > 0.35 ? hx('#0098bc') : hx('#00f0ff');
 dpx(x, y, col, ok);
-} else if (d2 <= 1.24) {
+} else if (!notch && d2 <= 1.24) {
 dpx(x, y, hx('#181422'), ok);
 }
 }
@@ -1724,25 +1825,27 @@ px = nx; py = ny;
 }
 }
 if (g === 'aviator') {
-const aw = 4.8 * S, ah = 3.9 * S;
+const aw = 4.8 * S, ah = 3.9 * S, rimIn = S < 0.72 ? 0.85 : 0.80, rimOut = S < 0.72 ? 1.04 : 1.02;
 for (const sd of [-1, 1]) {
 const cx = OX + sd * 5 * S;
-for (let y = Math.floor(cy - ah * 0.65); y < Math.ceil(cy + ah); y++) {
-for (let x = Math.floor(cx - aw); x < Math.ceil(cx + aw); x++) {
+for (let y = Math.floor(cy - ah * 0.85); y <= Math.ceil(cy + ah * 1.15); y++) {
+for (let x = Math.floor(cx - aw * 1.18); x <= Math.ceil(cx + aw * 1.18); x++) {
 const rx = (x + 0.5 - cx) / aw, ry = (y + 0.5 - cy) / ah;
-const dd = rx * rx + (ry > 0 ? ry * 0.8 : ry * 1.15) ** 2;
-if (dd <= 0.82) {
+const flare = ry > 0 && rx * sd > 0 ? 0.90 : 1.0;
+const dd = (rx * flare) * (rx * flare) + (ry > 0 ? ry * 0.82 : ry * 1.15) ** 2;
+if (dd <= rimIn) {
 const col = ry < -0.2 ? hx('#2f6464') : hx('#1a383a');
 dpx(x, y, col, ok);
-} else if (dd <= 1.02) {
+} else if (dd <= rimOut) {
 dpx(x, y, hx('#f0c43a'), ok);
-} else if (dd <= 1.24) {
+} else if (dd <= 1.22) {
 dpx(x, y, hx('#5a3a10'), ok);
 }
 }
 }
-dpx(Math.round(cx - aw * 0.4), Math.round(cy - ah * 0.2), hx('#ffffff'), ok);
-dpx(Math.round(cx - aw * 0.2), Math.round(cy - ah * 0.35), hx('#b8f4e8'), ok);
+dpx(Math.round(cx - aw * 0.38), Math.round(cy - ah * 0.2), hx('#ffffff'), ok);
+dpx(Math.round(cx - aw * 0.18), Math.round(cy - ah * 0.34), hx('#b8f4e8'), ok);
+for (let a = 0; a < Math.round(3.2 * S); a++) dpx(Math.round(cx + sd * (aw + a)), Math.round(cy - ah * 0.45), hx('#e8b830'), ok);
 }
 for (let x = Math.round(OX - 1.5 * S); x <= Math.round(OX + 1.5 * S); x++) {
 dpx(x, Math.round(cy - ah * 0.55), hx('#f0c43a'), ok);
@@ -1750,73 +1853,120 @@ dpx(x, Math.round(cy - ah * 0.1), hx('#e8b830'), ok);
 }
 }
 if (g === 'sun' || g === 'pixel') {
-const lw = (g === 'pixel' ? 4.4 : 4.7) * S, lh = (g === 'pixel' ? 2.4 : 3.4) * S;
-for (const sd of [-1, 1]) { const cx = OX + sd * ex * S; for (let y = Math.floor(cy - lh); y < Math.ceil(cy + lh); y++) for (let x = Math.floor(cx - lw); x < Math.ceil(cx + lw); x++) { const ry = (y + 0.5 - cy) / lh, rx = (x + 0.5 - cx) / lw; if (g === 'sun' && rx * rx * 0.45 + ry * ry > 1.05) continue; let col = hx('#16121a'); if (g === 'sun' && ry < -0.45) col = hx('#423a50'); if (g === 'pixel' && ((Math.floor(x - cx + 50) + Math.floor(y - cy + 50)) % 2 === 0) && rx < -0.2 && ry < 0.1 && rx > -0.75) col = hx('#ffffff'); dpx(x, y, col, ok); }
-if (g === 'sun') { dpx(Math.round(cx - lw * 0.4), Math.round(cy - lh * 0.25), hx('#ffffff'), ok); dpx(Math.round(cx - lw * 0.4) + 1, Math.round(cy - lh * 0.25) - 1, hx('#d8d4e8'), ok); } }
+const lw = (g === 'pixel' ? 4.4 : 4.6) * S, lh = (g === 'pixel' ? 2.4 : 3.4) * S;
+for (const sd of [-1, 1]) {
+const cx = OX + sd * ex * S;
+for (let y = Math.floor(cy - lh); y < Math.ceil(cy + lh); y++) for (let x = Math.floor(cx - lw); x < Math.ceil(cx + lw); x++) {
+const ry = (y + 0.5 - cy) / lh, rx = (x + 0.5 - cx) / lw;
+if (g === 'sun' && (rx * rx * 0.65 + (ry > 0 ? ry * 1.15 : ry * 0.85) ** 2 > 1.02)) continue;
+if (g === 'pixel' && ry > 0.35 && Math.abs(rx) > 0.72) continue;
+let col = hx('#16121a');
+if (g === 'sun' && ry < -0.45) col = hx('#423a50');
+if (g === 'pixel' && rx > -0.68 && rx < -0.15 && ry > -0.7 && ry < 0.05) col = hx('#ffffff');
+dpx(x, y, col, ok);
+}
+if (g === 'sun') { dpx(Math.round(cx - lw * 0.38), Math.round(cy - lh * 0.25), hx('#ffffff'), ok); dpx(Math.round(cx - lw * 0.38) + 1, Math.round(cy - lh * 0.25) - 1, hx('#d8d4e8'), ok); }
+}
 const by = Math.round(cy - lh * (g === 'pixel' ? 1 : 0.48)); for (let x = Math.round(OX - ex * S + lw - 1); x <= Math.round(OX + ex * S - lw); x++) dpx(x, by, hx('#16121a'), ok);
 for (const sd of [-1, 1]) for (let a = 0; a < Math.round(3.5 * S); a++) dpx(Math.round(OX + sd * (ex * S + lw) + sd * a - (sd > 0 ? 1 : 0)), by, hx('#16121a'), ok);
 if (g === 'pixel') for (let x = Math.round(OX - ex * S - lw); x < Math.round(OX + ex * S + lw); x++) dpx(x, Math.round(cy - lh) - 1, hx('#16121a'), ok);
 }
 if (g === 'round') {
-const r = 4.3 * S; for (const sd of [-1, 1]) { const cx = OX + sd * ex * S; for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r); x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d <= r && d > r - 1.15) dpx(x, y, d > r - 0.55 ? hx('#664216') : hx('#e8b830'), ok); } dpx(Math.round(cx - r * 0.48), Math.round(cy - r * 0.52), hx('#e8f8ff'), ok); dpx(Math.round(cx - r * 0.28), Math.round(cy - r * 0.62), hx('#ffffff'), ok); }
+const r = 4.3 * S, rw = Math.max(0.95, 1.12 * Math.min(1, S * 1.15));
+for (const sd of [-1, 1]) {
+const cx = OX + sd * ex * S;
+for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r); x++) {
+const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+if (d <= r && d > r - rw) dpx(x, y, d > r - rw * 0.48 ? hx('#664216') : hx('#e8b830'), ok);
+}
+dpx(Math.round(cx - r * 0.52), Math.round(cy - r * 0.32), hx('#e8f8ff'), ok);
+dpx(Math.round(cx - r * 0.36), Math.round(cy - r * 0.48), hx('#ffffff'), ok);
+for (let a = 0; a < Math.round(3 * S); a++) dpx(Math.round(cx + sd * (r + a)), Math.round(cy - r * 0.25), hx('#664216'), ok);
+}
 const by = Math.round(cy - 1); dpx(OX - 1, by, hx('#664216'), ok); dpx(OX, by, hx('#664216'), ok);
 }
 }
-function clothDecals(top, bc, br, ec, er, hem, bob, f) {
+function clothDecals(top, bc, br, ec, er, hem, bob, f, back) {
 const CB = bit(K.BODY, K.BELLY);
-if (top.print === 'banana') { const bx = toPX(-3.5), by = toPY(-41 + bob); const sc = Math.max(1, Math.round(S)); const pix = [[0, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 0], [6, -1]]; pix.forEach(([a, b]) => { for (let u = 0; u < sc; u++) for (let v = 0; v < sc; v++) dpx(bx + a * sc + u, by + b * sc + v, a === 6 ? hx('#5a3a18') : b === 2 ? hx('#c88612') : (b === 0 ? hx('#fff494') : hx('#ffe14d')), CB); }); }
-if (top.flowers) { for (let k = 0; k < 14; k++) { const mx = (PX.hash(k, 1, 9) - 0.5) * br[0] * 1.8, my = -48 + bob + PX.hash(k, 2, 9) * 28; const x = toPX(mx), y = toPY(my); const c = k & 1 ? hx('#ff8fb1') : hx('#ffe14d'); [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const i = (y + b) * W + x + a; if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H && gm[i] === M.teal) dpx(x + a, y + b, a === 0 && b === 0 ? hx('#ffffff') : c, CB | bit(K.ARM)); }); } }
-if (top.pocket) {
-const y0 = toPY(Math.max(hem - 7, -33 + bob)), y1 = toPY(Math.max(hem - 2, -27 + bob)), hw2 = Math.round((5.5 + 4 * f) * S);
+const dpxTop = (x, y, col, mask = CB) => { if (x >= 0 && y >= 0 && x < W && y < H && gslot[y * W + x] === SL.top) dpx(x, y, col, mask); };
+const shadeMat = (x, y, mId, boost = 0) => {
+if (x < 0 || y < 0 || x >= W || y >= H) return hx('#ffffff');
+const q = Math.max(0, Math.min(5, (gq[y * W + x] || 3) + boost));
+return mats[mId].ramp[q];
+};
+if (!back && top.print === 'banana') { const bx = toPX(-3.5), by = toPY(-41 + bob); const sc = Math.max(1, Math.round(S)); const pix = [[0, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 0], [6, -1]]; pix.forEach(([a, b]) => { for (let u = 0; u < sc; u++) for (let v = 0; v < sc; v++) dpxTop(bx + a * sc + u, by + b * sc + v, a === 6 ? hx('#5a3a18') : b === 2 ? hx('#c88612') : (b === 0 ? hx('#fff494') : hx('#ffe14d'))); }); }
+if (!back && top.flowers) { for (let k = 0; k < 14; k++) { const mx = (PX.hash(k, 1, 9) - 0.5) * br[0] * 1.8, my = -48 + bob + PX.hash(k, 2, 9) * 28; const x = toPX(mx), y = toPY(my); const c = k & 1 ? hx('#ff8fb1') : hx('#ffe14d'); [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const i = (y + b) * W + x + a; if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H && gm[i] === M.teal && gslot[i] === SL.top) dpx(x + a, y + b, a === 0 && b === 0 ? hx('#ffffff') : c, CB | bit(K.ARM)); }); } }
+if (!back && top.pocket) {
+const y1 = toPY(Math.min(hem - 1.5, -27 + bob)), y0 = Math.min(y1 - 3, toPY(Math.min(hem - 6.5, -33 + bob))), hw2 = Math.round((5.5 + 4 * f) * S);
 const seam = top.foncor ? hx('#1c1a24') : mats[M.green].ramp[1];
-for (let x = OX - hw2; x <= OX + hw2; x++) dpx(x, y0, seam, CB);
-for (let y = y0; y <= y1; y++) { dpx(OX - hw2, y, seam, CB); dpx(OX + hw2, y, seam, CB); }
-for (const sd of [-1, 1]) for (let a = 0; a < Math.round(5 * S); a++) dpx(OX + sd * Math.round(2.5 * S) - (sd > 0 ? 1 : 0), toPY(-49 + bob) + a, hx('#f2efe6'), CB);
+for (let x = OX - hw2; x <= OX + hw2; x++) dpxTop(x, y0, seam);
+for (let y = y0; y <= y1; y++) { dpxTop(OX - hw2, y, seam); dpxTop(OX + hw2, y, seam); }
+for (const sd of [-1, 1]) for (let a = 0; a < Math.round(5 * S); a++) dpxTop(OX + sd * Math.round(2.5 * S) - (sd > 0 ? 1 : 0), toPY(-49 + bob) + a, hx('#f2efe6'));
 }
-if (top.tux) { for (let k = 0; k < 2; k++) dpx(OX, toPY(-42 + bob + k * 4), hx('#1e1a22'), CB); }
-if (top.foncor) {
-const fx = toPX(-4.5), fy = toPY(-43 + bob);
-[[0, 0], [1, 0], [2, 0], [0, 1], [0, 2], [1, 2], [0, 3]].forEach(([a, b]) => dpx(fx + a, fy + b, b === 2 ? hx('#3fb6ff') : hx('#ffffff'), CB));
+if (!back && top.tux) { for (let k = 0; k < 2; k++) dpxTop(OX, toPY(-42 + bob + k * 4), hx('#1e1a22')); }
+if (!back && top.foncor) {
+const fx = toPX(-5.5 - 1.2 * f), fy = toPY(-44 + bob), sc = S >= 0.85 ? 2 : 1;
+[[0, 0], [1, 0], [2, 0], [0, 1], [0, 2], [1, 2], [0, 3]].forEach(([a, b]) => {
+for (let u = 0; u < sc; u++) for (let v = 0; v < sc; v++) dpxTop(fx + a * sc + u, fy + b * sc + v, b === 2 ? hx('#3fb6ff') : hx('#ffffff'));
+});
 }
 if (top.cyber) {
 const y0 = toPY(-49 + bob), y1 = toPY(hem - 0.5);
+if (back) {
+for (let y = y0 + 2; y <= y1; y++) dpxTop(OX, y, shadeMat(OX, y, M.neon, 1));
+for (let x = toPX(-5.5); x <= toPX(5.5); x++) dpxTop(x, y0 + 1, shadeMat(x, y0 + 1, M.neon, 1));
+} else {
 for (let y = y0; y <= y1; y++) {
-dpx(OX - Math.round(4.5 * S), y, hx('#00f0ff'), CB);
-dpx(OX + Math.round(4.5 * S), y, hx('#00f0ff'), CB);
+const lx = OX - Math.round(4.5 * S), rx = OX + Math.round(4.5 * S);
+dpxTop(lx, y, shadeMat(lx, y, M.neon, 1));
+dpxTop(rx, y, shadeMat(rx, y, M.neon, 1));
 }
-for (let x = toPX(-5.5); x <= toPX(5.5); x++) dpx(x, y0, hx('#00f0ff'), CB);
+for (let x = toPX(-5.5); x <= toPX(5.5); x++) dpxTop(x, y0, shadeMat(x, y0, M.neon, 1));
+}
 }
 if (top.kimono) {
 const y0 = toPY(-49 + bob), y1 = toPY(hem - 2);
+if (!back) {
 for (let y = y0; y <= y1; y++) {
 const k = (y - y0) / Math.max(1, y1 - y0), cx = Math.round(OX - 4.2 * S + k * 4.2 * S);
-dpx(cx - 1, y, hx('#f4f2ec'), CB); dpx(cx, y, hx('#f0c43a'), CB);
-if (y < y0 + Math.round(10 * S)) { const rx = Math.round(OX + 4.2 * S - k * 4.2 * S); dpx(rx, y, hx('#f4f2ec'), CB); }
+dpxTop(cx - 1, y, shadeMat(cx - 1, y, M.white)); dpxTop(cx, y, shadeMat(cx, y, M.gold));
+if (y < y0 + Math.round(10 * S)) { const rx = Math.round(OX + 4.2 * S - k * 4.2 * S); dpxTop(rx, y, shadeMat(rx, y, M.white)); }
 }
-const by0 = toPY(hem - 6), by1 = toPY(hem - 2);
-for (let y = by0; y <= by1; y++) for (let x = toPX(-br[0] * 0.85); x <= toPX(br[0] * 0.85); x++) dpx(x, y, hx('#1a1620'), CB);
-dpx(OX, Math.round((by0 + by1) / 2), hx('#f0c43a'), CB); dpx(OX - 1, Math.round((by0 + by1) / 2), hx('#f0c43a'), CB);
+}
+const by0 = toPY(hem - 5.5), by1 = toPY(hem - 1.5);
+for (let y = by0; y <= by1; y++) for (let x = toPX(-br[0] * 0.85); x <= toPX(br[0] * 0.85); x++) dpxTop(x, y, shadeMat(x, y, M.black));
+if (back) {
+for (let dy = -1; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) dpxTop(OX + dx, Math.round((by0 + by1) / 2) + dy, shadeMat(OX + dx, Math.round((by0 + by1) / 2) + dy, M.black, 1));
+dpxTop(OX, Math.round((by0 + by1) / 2), shadeMat(OX, Math.round((by0 + by1) / 2), M.gold));
+} else {
+dpxTop(OX, Math.round((by0 + by1) / 2), shadeMat(OX, Math.round((by0 + by1) / 2), M.gold));
+dpxTop(OX - 1, Math.round((by0 + by1) / 2), shadeMat(OX - 1, Math.round((by0 + by1) / 2), M.gold));
+}
 }
 if (top.robe) {
 const y0 = toPY(-50 + bob), y1 = toPY(-43 + bob), yEnd = toPY(hem - 0.5);
 for (let y = y0; y <= y1; y++) {
 for (let x = toPX(-br[0] * 0.9); x <= toPX(br[0] * 0.9); x++) {
 const isDot = ((x + y) % 5 === 0) && y > y0 + 1;
-dpx(x, y, isDot ? hx('#16121a') : hx('#f6f4ee'), CB);
+dpxTop(x, y, isDot ? hx('#16121a') : shadeMat(x, y, M.white));
 }
 }
-for (let y = y1 + 1; y <= yEnd; y++) { dpx(OX - 1, y, hx('#e8b830'), CB); dpx(OX + 1, y, hx('#e8b830'), CB); }
-dpx(toPX(0), toPY(-46 + bob), hx('#ffd23a'), CB); dpx(toPX(0), toPY(-45 + bob), hx('#e03048'), CB);
+for (let x = toPX(-br[0] * 0.85); x <= toPX(br[0] * 0.85); x++) dpxTop(x, yEnd - 1, shadeMat(x, yEnd - 1, M.gold));
+if (!back) {
+for (let y = y1 + 1; y <= yEnd; y++) { dpxTop(OX - 1, y, shadeMat(OX - 1, y, M.gold)); dpxTop(OX + 1, y, shadeMat(OX + 1, y, M.gold)); }
+dpxTop(toPX(0), toPY(-46 + bob), hx('#ffd23a')); dpxTop(toPX(0), toPY(-45 + bob), hx('#e03048'));
 }
-if (top.tank) {
+}
+if (!back && top.tank) {
 const y0 = toPY(-48 + bob), y1 = toPY(hem - 2);
-for (let x = toPX(-5.5); x <= toPX(5.5); x += 2) for (let y = toPY(-40 + bob); y <= y1; y += 2) dpx(x, y, hx('#cfd6e0'), CB);
-for (let x = toPX(-3.5); x <= toPX(3.5); x++) dpx(x, toPY(-40 + bob), hx('#9aa4b4'), CB);
+for (let x = toPX(-5.5); x <= toPX(5.5); x += 2) for (let y = toPY(-40 + bob); y <= y1; y += 2) dpxTop(x, y, hx('#cfd6e0'));
+for (let x = toPX(-3.5); x <= toPX(3.5); x++) dpxTop(x, toPY(-40 + bob), hx('#9aa4b4'));
 }
 }
 const hcache = {}; const hc = (c) => hcache[c] || (hcache[c] = PX.hex(c));
 const API = { ell, ellU, tube, box, rbox, poly: (pts, kind, mat, o) => polyPart(pts, kind, mat, o), bez, M, K,
-mat: (name, base, tex = 0) => cmat(name, base, tex), matR: (name, cols, tex = 0) => defMat(name, cols, tex) };
+mat: (name, base, tex = 0) => { const k = name + '|' + base + '|' + tex; if (extM[k] !== undefined) return extM[k]; const id = mats.length, cols = PX.ramp(base); mats.push({ ramp: cols.map(PX.hex), hx: cols, fur: tex, tex }); return (extM[k] = id); },
+matR: (name, cols, tex = 0) => { const k = name + '|' + cols.join(',') + '|' + tex; if (extM[k] !== undefined) return extM[k]; const id = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur: tex, tex }); return (extM[k] = id); } };
 const DAPI = { px: (x, y, c) => dpx(x, y, hc(c), 0), pxk: (x, y, c, mask) => dpx(x, y, hc(c), mask), on: (x, y) => x >= 0 && y >= 0 && x < W && y < H && gk[(y | 0) * W + (x | 0)] !== 0,
 shade: (x, y, k) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (!gk[i] || gk[i] === 31) return; const q = Math.max(0, Math.min(5, gq[i] + k)); gcol[i] = mats[gm[i]].ramp[q]; },
 col: (name, q) => mats[M[name]].hx[q], hline: (x0, x1, y, c, mask) => { for (let x = x0; x <= x1; x++) dpx(x, y, hc(c), mask || 0); } };
@@ -1835,7 +1985,7 @@ const SP = MONKEY.sprite; const K = MONKEY.K; const IT = K.IT;
 const cache = {};
 function get(key, fn) { return cache[key] || (cache[key] = fn()); }
 const curve = (pts, n, rf) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n; const u = 1 - t; let x, y; if (pts.length === 3) { x = u * u * pts[0][0] + 2 * u * t * pts[1][0] + t * t * pts[2][0]; y = u * u * pts[0][1] + 2 * u * t * pts[1][1] + t * t * pts[2][1]; } else { x = u * u * u * pts[0][0] + 3 * u * u * t * pts[1][0] + 3 * u * t * t * pts[2][0] + t * t * t * pts[3][0]; y = u * u * u * pts[0][1] + 3 * u * u * t * pts[1][1] + 3 * u * t * t * pts[2][1] + t * t * t * pts[3][1]; } out.push([x, y, rf(t)]); } return out; };
-const steam = (d, x, y, n = 2) => { for (let k = 0; k < n; k++) { const xx = x + k * 3; [[0, 0], [1, -1], [1, -2], [0, -3]].forEach(([a, b]) => d.px(xx + a, y + b, '#ffffff')); } };
+const steam = (d, x, y, n = 2) => { for (let k = 0; k < n; k++) { const xx = x + k * 3; [[0, 0, '#c8d6e6'], [1, -1, '#ffffff'], [1, -2, '#dce6f2'], [0, -3, '#c8d6e6']].forEach(([a, b, c]) => d.px(xx + a, y + b, c)); } };
 const FOOD_ART = {
 milk: () => SP(16, 16, (a) => {
 a.ellU([[8, 2.4, 1.5, 1.9], [8, 4.6, 2.5, 1.1]], IT, a.mat('teat', '#f2b277'));
@@ -1870,21 +2020,21 @@ a.ell(8, 9.2, 7.3, 5.4, IT, a.mat('bowlB', '#4f8fd8'), { clip: (x, y) => y >= 9.
 a.box(1, 8.6, 15, 10, IT, a.mat('bowlW', '#f2f4f6'));
 }, (d) => { d.px(10, 6, '#ffb3a6'); d.px(5, 6, '#e8ffc0'); for (let x = 4; x <= 11; x += 2) d.pxk(x, 12, '#8fc1ff', 1 << 20); }),
 pancake: () => SP(16, 16, (a) => {
-a.ell(8, 12.8, 7.6, 2.3, IT, a.mat('plateW', '#f4f4f0'), { flat: 0.8 });
-a.rbox(1.8, 9.4, 14.2, 12, 1.3, IT, a.mat('pcake1', '#e4a246'));
-a.rbox(2.4, 7.3, 13.6, 9.9, 1.3, IT, a.mat('pcake2', '#ecb04e'));
-a.rbox(2.9, 5.2, 13.1, 7.8, 1.3, IT, a.mat('pcake3', '#f0b854'));
+a.ell(8, 12.8, 6.4, 2.0, IT, a.mat('plateW', '#f4f4f0'), { flat: 0.8 });
+a.rbox(2.2, 9.4, 13.8, 12, 1.3, IT, a.mat('pcake1', '#e4a246'));
+a.rbox(2.6, 7.3, 13.4, 9.9, 1.3, IT, a.mat('pcake2', '#ecb04e'));
+a.rbox(3.1, 5.2, 12.9, 7.8, 1.3, IT, a.mat('pcake3', '#f0b854'));
 a.box(6.3, 3.8, 9.5, 5.4, IT, a.mat('butter', '#ffe07a'));
-}, (d) => { for (const [x, y] of [[11, 7], [11, 8], [12, 9], [12, 10], [3, 9]]) d.px(x, y, '#c8781c'); d.px(12, 11, '#b8680e'); d.hline(4, 11, 7, '#c88a3a'); d.hline(3, 12, 9, '#c88a3a'); d.px(7, 4, '#fff4b8'); }),
+}, (d) => { d.hline(4, 10, 7, '#c88a3a'); d.hline(3, 11, 9, '#c88a3a'); for (const [x, y] of [[11, 7], [11, 8], [12, 9], [12, 10], [3, 9]]) d.px(x, y, '#c8781c'); d.px(12, 11, '#b8680e'); d.px(7, 4, '#fff4b8'); }),
 roast: () => SP(16, 16, (a) => {
-a.ell(8, 11.2, 6.9, 4.4, IT, a.mat('rPot', '#9c4e2e', 2), { clip: (x, y) => y >= 7.8 });
-a.box(0.8, 8.1, 2.8, 9.6, IT, a.mat('rPotH', '#7a3a20')); a.box(13.2, 8.1, 15.2, 9.6, IT, a.mat('rPotH', '#7a3a20'));
-a.ell(8, 8.1, 6.2, 2.4, IT, a.mat('rStew', '#6e3818'), { flat: 0.72 });
-a.ell(5.5, 7.5, 2.1, 1.5, IT, a.mat('rPotat', '#e8c066'));
-a.ell(10.2, 7.3, 2.2, 1.6, IT, a.mat('rMeat', '#b8542c'));
-a.ell(8, 6.6, 1.7, 1.2, IT, a.mat('rPotat2', '#f2d07a'));
+a.ell(8, 10.6, 6.3, 4.1, IT, a.mat('rPot', '#9c4e2e', 2), { clip: (x, y) => y >= 7.6 });
+a.box(1.2, 7.9, 2.9, 9.4, IT, a.mat('rPotH', '#7a3a20')); a.box(13.1, 7.9, 14.8, 9.4, IT, a.mat('rPotH', '#7a3a20'));
+a.ell(8, 7.9, 5.8, 2.2, IT, a.mat('rStew', '#6e3818'), { flat: 0.72 });
+a.ell(5.6, 7.4, 2.0, 1.4, IT, a.mat('rPotat', '#e8c066'));
+a.ell(10.1, 7.2, 2.1, 1.5, IT, a.mat('rMeat', '#b8542c'));
+a.ell(8, 6.5, 1.6, 1.1, IT, a.mat('rPotat2', '#f2d07a'));
 }, (d) => {
-steam(d, 5, 4, 2);
+steam(d, 5, 3, 2);
 d.px(7, 8, '#f0822a'); d.px(8, 8, '#f0822a'); d.px(11, 8, '#f0822a');
 d.px(6, 7, '#5fb043'); d.px(9, 6, '#76d058'); d.px(4, 11, '#c87046'); d.px(5, 11, '#c87046');
 d.hline(3, 12, 9, '#be6a42');
@@ -1902,42 +2052,42 @@ a.rbox(2.8, 6.2, 12.2, 15.2, 1.6, IT, a.mat('mug', '#f0eeea'));
 a.ell(7.5, 6.9, 4.3, 1.35, IT, a.mat('coffee', '#5c3018'), { flat: 0.6 });
 }, (d) => { steam(d, 5, 4, 2); for (let x = 4; x <= 10; x++) { d.pxk(x, 10, '#e8504a', 1 << 20); d.pxk(x, 11, '#b82e2a', 1 << 20); } d.px(6, 7, '#a86a3a'); d.px(7, 7, '#a86a3a'); d.px(4, 8, '#ffffff'); d.px(4, 9, '#ffffff'); }),
 icecream: () => SP(16, 16, (a) => {
-a.poly([[3.2, 8.4], [12.8, 8.4], [8.4, 15.6], [7.6, 15.6]], IT, a.mat('cone', '#d99a50'));
-a.ell(8, 7.4, 5, 3.6, IT, a.mat('scoopW', '#fff2dc'));
-a.ell(8, 4.4, 4, 3.4, IT, a.mat('scoopP', '#f59ac2'));
-a.ell(9.2, 1.8, 1.5, 1.5, IT, a.mat('cherry', '#d8283a'));
-}, (d) => { for (let y = 10; y <= 14; y++) for (let x = 4; x <= 12; x++) if ((x + y) % 3 === 0) d.pxk(x, y, '#a86a2e', 1 << 20); d.px(6, 3, '#ffd3e6'); d.px(5, 4, '#ffd3e6'); d.px(8, 1, '#ff9aa6'); [[5, 6], [10, 5], [7, 6]].forEach(([x, y]) => d.px(x, y, ['#59c1ff', '#ffe14d', '#7be36b'][x % 3])); }),
+a.poly([[3.4, 8.6], [12.6, 8.6], [8.4, 14.9], [7.6, 14.9]], IT, a.mat('cone', '#d99a50'));
+a.ell(8, 7.6, 4.8, 3.4, IT, a.mat('scoopW', '#fff2dc'));
+a.ell(8, 4.8, 3.8, 3.1, IT, a.mat('scoopP', '#f59ac2'));
+a.ell(9.2, 2.4, 1.4, 1.4, IT, a.mat('cherry', '#d8283a'));
+}, (d) => { for (let y = 10; y <= 13; y++) for (let x = 4; x <= 12; x++) if ((x + y) % 3 === 0) d.pxk(x, y, '#a86a2e', 1 << 20); d.px(6, 4, '#ffd3e6'); d.px(5, 5, '#ffd3e6'); d.px(8, 2, '#ff9aa6'); [[5, 7], [10, 6], [7, 7]].forEach(([x, y]) => d.px(x, y, ['#59c1ff', '#ffe14d', '#7be36b'][x % 3])); }),
 kvass: () => SP(16, 16, (a) => {
-a.tube([[11.6, 7, 1.15], [14.4, 8, 1.15], [14.4, 11.6, 1.15], [11.6, 12.6, 1.15]], IT, a.mat('glassH', '#c9d6dc'));
-a.box(3.2, 5.6, 12.2, 15.2, IT, a.mat('kvass', '#b8661c'), { vgrad: 0.15 });
-a.ellU([[4.8, 5, 2.4, 2], [7.8, 4.2, 2.8, 2.4], [10.6, 5, 2.3, 2]], IT, a.mat('foam', '#fff5e0'));
-}, (d) => { for (let y = 7; y <= 14; y++) { d.pxk(4, y, '#e9a24f', 1 << 20); d.pxk(5, y, '#d88a38', 1 << 20); } [[8, 12], [9, 9], [10, 13], [7, 10]].forEach(([x, y]) => d.px(x, y, '#f4c27a')); }),
+a.tube([[10.6, 7, 1.1], [13.2, 8, 1.05], [13.2, 11.4, 1.05], [10.6, 12.4, 1.1]], IT, a.mat('glassH', '#c9d6dc'));
+a.box(2.6, 5.6, 11.2, 14.8, IT, a.mat('kvass', '#b8661c'), { vgrad: 0.15 });
+a.ellU([[4.2, 5, 2.2, 1.9], [7.0, 4.2, 2.6, 2.2], [9.6, 5, 2.1, 1.9]], IT, a.mat('foam', '#fff5e0'));
+}, (d) => { for (let y = 7; y <= 13; y++) { d.pxk(3, y, '#e9a24f', 1 << 20); d.pxk(4, y, '#d88a38', 1 << 20); } [[7, 12], [8, 9], [9, 13], [6, 10]].forEach(([x, y]) => d.px(x, y, '#f4c27a')); }),
 doshirak: () => SP(16, 16, (a) => {
-a.tube(curve([[3.2, 6], [6, 1.4], [9, 7.6], [12.2, 3]], 10, () => 0.75), IT, a.mat('noodle', '#f2cf6b'));
-a.tube([[11.6, 6.5, 0.55], [14.1, 1.2, 0.55]], IT, a.mat('fork', '#e8e0c8')); a.tube([[12.8, 6.6, 0.55], [15.1, 1.8, 0.55]], IT, a.mat('fork', '#e8e0c8'));
-a.rbox(1.6, 6.2, 14.4, 15.2, 1.4, IT, a.mat('dosh', '#d8342c'));
-a.box(1.2, 5.6, 14.8, 7.2, IT, a.mat('doshL', '#fff4dc'));
+a.tube(curve([[3.2, 6], [6, 1.6], [9, 7.6], [12.0, 3]], 10, () => 0.72), IT, a.mat('noodle', '#f2cf6b'));
+a.tube([[11.2, 6.5, 0.55], [13.5, 1.5, 0.55]], IT, a.mat('fork', '#e8e0c8')); a.tube([[12.2, 6.6, 0.55], [14.3, 2.1, 0.55]], IT, a.mat('fork', '#e8e0c8'));
+a.rbox(1.8, 6.2, 14.2, 14.8, 1.4, IT, a.mat('dosh', '#d8342c'));
+a.box(1.4, 5.6, 14.6, 7.2, IT, a.mat('doshL', '#fff4dc'));
 }, (d) => { for (let x = 3; x <= 12; x++) { d.pxk(x, 9, '#fff1d6', 1 << 20); d.pxk(x, 10, '#ffd23a', 1 << 20); d.pxk(x, 11, '#e89020', 1 << 20); } d.px(6, 10, '#d8342c'); d.px(8, 10, '#d8342c'); d.px(3, 6, '#ffffff'); }),
 pelmeni: () => SP(16, 16, (a) => {
-a.ell(8, 10.6, 7.6, 4.3, IT, a.mat('plateP', '#4f7ea8'), { flat: 0.78 });
-a.ell(8, 10.1, 6.2, 3.3, IT, a.mat('plateIn', '#dce8f4'), { flat: 0.8, edge: 0 });
+a.ell(8, 10.6, 6.6, 3.8, IT, a.mat('plateP', '#4f7ea8'), { flat: 0.78 });
+a.ell(8, 10.2, 5.4, 2.9, IT, a.mat('plateIn', '#dce8f4'), { flat: 0.8, edge: 0 });
 const dm = a.mat('dump', '#f6ead2');
-a.ell(4.8, 8.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 9.6 }); a.ell(11.2, 8.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 9.6 });
-a.ell(8, 6.6, 3, 2.3, IT, dm, { clip: (x, y) => y <= 7.6 }); a.ell(8, 10.2, 3, 2.2, IT, dm, { clip: (x, y) => y <= 11.4 });
-a.ell(10.8, 5.4, 1.8, 1.4, IT, a.mat('smetana', '#ffffff'));
-}, (d) => { d.px(4, 7, '#fff9ee'); d.px(7, 5, '#fff9ee'); d.px(10, 7, '#fff9ee'); d.px(11, 5, '#e8f4ff'); d.px(12, 4, '#3f9a3f'); d.px(13, 4, '#5fb043'); d.px(6, 9, '#3f9a3f'); d.px(7, 9, '#5fb043'); }),
+a.ell(5.2, 8.7, 2.8, 2.2, IT, dm, { clip: (x, y) => y <= 9.6 }); a.ell(10.8, 8.7, 2.8, 2.2, IT, dm, { clip: (x, y) => y <= 9.6 });
+a.ell(8, 6.8, 2.8, 2.2, IT, dm, { clip: (x, y) => y <= 7.7 }); a.ell(8, 10.2, 2.8, 2.1, IT, dm, { clip: (x, y) => y <= 11.2 });
+a.ell(10.4, 5.6, 1.7, 1.3, IT, a.mat('smetana', '#ffffff'));
+}, (d) => { d.px(4, 7, '#fff9ee'); d.px(7, 5, '#fff9ee'); d.px(10, 7, '#fff9ee'); d.px(10, 5, '#e8f4ff'); d.px(9, 6, '#3f9a3f'); d.px(10, 6, '#5fb043'); d.px(6, 9, '#3f9a3f'); d.px(7, 9, '#5fb043'); }),
 shawarma: () => SP(16, 16, (a) => {
-a.tube([[4.4, 12.4, 3.4], [11.2, 4.6, 3.2]], IT, a.mat('lavash', '#dfb670'));
-a.ell(11.8, 4, 2.9, 2.8, IT, a.mat('meat', '#8e4a20'));
-a.tube([[3.2, 14, 3.6], [7.4, 9.1, 3.6]], IT, a.mat('paperS', '#e8eef4'));
-}, (d) => { d.px(7, 8, '#a67438'); d.px(8, 7, '#a67438'); d.px(9, 6, '#a67438'); [[10, 2], [13, 3], [12, 5]].forEach(([x, y]) => d.px(x, y, '#5fb043')); [[11, 4], [13, 5]].forEach(([x, y]) => d.px(x, y, '#e5463d')); d.px(10, 3, '#fff6d8'); for (let k = 0; k < 4; k++) d.pxk(3 + k, 14 - k, '#d8342c', 1 << 20); }),
+a.tube([[5.0, 11.4, 3.0], [11.0, 4.6, 2.9]], IT, a.mat('lavash', '#dfb670'));
+a.ell(11.4, 4.2, 2.6, 2.5, IT, a.mat('meat', '#8e4a20'));
+a.tube([[4.4, 12.2, 3.1], [7.8, 8.6, 3.1]], IT, a.mat('paperS', '#e8eef4'));
+}, (d) => { d.px(7, 8, '#a67438'); d.px(8, 7, '#a67438'); d.px(9, 6, '#a67438'); [[10, 3], [12, 3], [12, 5]].forEach(([x, y]) => d.px(x, y, '#5fb043')); [[11, 4], [12, 4]].forEach(([x, y]) => d.px(x, y, '#e5463d')); d.px(10, 4, '#fff6d8'); for (let k = 0; k < 4; k++) d.pxk(4 + k, 13 - k, '#d8342c', 1 << 20); }),
 burger: () => SP(16, 16, (a) => {
-a.ell(8, 7, 6.9, 4.6, IT, a.mat('bun', '#e2a14a'), { clip: (x, y) => y <= 7.4 });
-a.tube([[1.4, 8.6, 1.05], [4, 9.2, 1.05], [6.6, 8.4, 1.05], [9.4, 9.2, 1.05], [12, 8.4, 1.05], [14.6, 9, 1.05]], IT, a.mat('lettuce', '#6cc24a'));
-a.poly([[2, 9.2], [14, 9.2], [12.4, 11.6], [10.6, 10.4], [8.4, 12], [6, 10.4], [3.6, 11.6]], IT, a.mat('cheese', '#ffc93c'));
-a.box(1.6, 10, 14.4, 12.6, IT, a.mat('patty', '#7c4426', 4));
-a.ell(8, 12.8, 6.4, 2.2, IT, a.mat('bun', '#e2a14a'), { flat: 0.7 });
-}, (d) => { [[5, 4], [8, 3], [10, 5], [6, 6], [11, 3]].forEach(([x, y]) => d.px(x, y, '#fff3d0')); d.px(4, 5, '#ffd08a'); d.px(5, 5, '#ffd08a'); }),
+a.ell(8, 7.2, 6.4, 4.5, IT, a.mat('bun', '#e2a14a'), { clip: (x, y) => y <= 8.2 });
+a.tube([[2.0, 8.6, 1.0], [4.4, 9.2, 1.0], [6.8, 8.4, 1.0], [9.2, 9.2, 1.0], [11.6, 8.4, 1.0], [14.0, 9.0, 1.0]], IT, a.mat('lettuce', '#6cc24a'));
+a.poly([[2.2, 9.2], [13.8, 9.2], [12.2, 11.4], [10.4, 10.3], [8.2, 11.8], [5.8, 10.3], [3.8, 11.4]], IT, a.mat('cheese', '#ffc93c'));
+a.box(2.0, 10, 14.0, 12.5, IT, a.mat('patty', '#7c4426', 4));
+a.ell(8, 12.8, 6.0, 2.1, IT, a.mat('bun', '#e2a14a'), { flat: 0.7 });
+}, (d) => { [[5, 4], [8, 3], [10, 5], [6, 6], [11, 4]].forEach(([x, y]) => d.px(x, y, '#fff3d0')); d.px(4, 5, '#ffd08a'); d.px(5, 5, '#ffd08a'); }),
 cake: () => SP(16, 16, (a) => {
 a.box(7.4, 2.2, 8.8, 6.6, IT, a.mat('candle', '#6fb7ff'));
 a.box(1.8, 7.0, 14.2, 14.8, IT, a.mat('cakeP', '#f5a3c0'));
@@ -1945,33 +2095,27 @@ a.ellU([[3.2, 7.4, 1.5, 1.5], [5.6, 7.6, 1.5, 1.9], [8, 7.4, 1.5, 1.5], [10.4, 7
 a.ell(4.5, 6.0, 1.3, 1.2, IT, a.mat('straw', '#e83a4a')); a.ell(11.5, 6.0, 1.3, 1.2, IT, a.mat('straw', '#e83a4a'));
 }, (d) => { d.px(8, 0, '#ffe14d'); d.px(7, 1, '#ff9a3a'); d.px(8, 1, '#fff6c8'); for (let x = 2; x <= 13; x++) { d.pxk(x, 11, '#fff6ea', 1 << 20); d.pxk(x, 12, '#c8507a', 1 << 20); } }),
 energy: () => SP(16, 16, (a) => {
-a.rbox(4, 2.4, 12, 15, 1.2, IT, a.mat('can', '#266ec8'));
-a.box(4.6, 1.1, 11.4, 2.7, IT, a.mat('canTop', '#d2dae4'));
-a.box(4.4, 14.2, 11.6, 15.2, IT, a.mat('canTop', '#b2bac4'));
+a.rbox(4, 2.4, 12, 14.6, 1.2, IT, a.mat('energyCan', '#266ec8'));
+a.box(4.6, 1.3, 11.4, 2.7, IT, a.mat('canTop', '#d2dae4'));
+a.box(4.4, 13.8, 11.6, 14.8, IT, a.mat('canBot', '#b2bac4'));
 }, (d) => { [[8, 5], [7, 6], [7, 7], [6, 8], [7, 8], [8, 8], [9, 8], [8, 9], [8, 10], [7, 11]].forEach(([x, y]) => d.px(x, y, '#ffe658')); d.px(7, 5, '#ffffff'); for (let y = 3; y <= 13; y++) d.pxk(5, y, '#86c4ff', 1 << 20); d.px(6, 1, '#ffffff'); d.px(7, 1, '#ffffff'); }),
 tea: () => SP(16, 16, (a) => {
-a.tube([[11.4, 8.6, 1], [14, 9.4, 1], [14, 12, 1], [11.6, 12.8, 1]], IT, a.mat('cup2', '#e9f4e6'));
-a.ell(8, 9.4, 5.2, 5.6, IT, a.mat('cup2', '#e9f4e6'), { clip: (x, y) => y >= 8 });
-a.ell(8, 8.4, 4.6, 1.2, IT, a.mat('teaL', '#9bbf4a'), { flat: 0.6 });
-}, (d) => { steam(d, 6, 5, 2); for (let y = 2; y <= 8; y++) d.px(11, y, '#d9d2c4'); d.px(11, 1, '#ffffff'); d.px(12, 1, '#7fb04a'); d.px(12, 2, '#7fb04a'); d.px(11, 2, '#7fb04a'); }),
+a.tube([[11.2, 8.6, 1], [13.8, 9.4, 1], [13.8, 12, 1], [11.4, 12.8, 1]], IT, a.mat('cup2', '#e9f4e6'));
+a.ell(7.8, 9.6, 5.0, 5.2, IT, a.mat('cup2', '#e9f4e6'), { clip: (x, y) => y >= 8 });
+a.ell(7.8, 8.4, 4.4, 1.2, IT, a.mat('teaL', '#9bbf4a'), { flat: 0.6 });
+}, (d) => { steam(d, 6, 5, 2); for (let y = 9; y <= 11; y++) d.pxk(10, y, '#d9d2c4', 1 << 20); d.pxk(10, 12, '#6ba638', 1 << 20); d.pxk(11, 12, '#7fb04a', 1 << 20); d.pxk(10, 13, '#588a2c', 1 << 20); d.pxk(11, 13, '#7fb04a', 1 << 20); }),
 fertilizer: () => SP(16, 16, (a) => {
 a.ellU([[8, 10, 5.6, 5.2], [8, 4.5, 3.6, 2.4]], IT, a.mat('sack', '#c08f55', 4));
 a.box(4.6, 5.4, 11.4, 6.6, IT, a.mat('rope', '#7a5230'));
 }, (d) => { [[7, 9], [8, 8], [9, 9], [8, 10], [8, 11], [7, 12], [9, 12], [6, 10], [10, 10]].forEach(([x, y], i) => d.px(x, y, i < 4 ? '#5fb043' : '#3f8a2c')); }),
-soap: () => SP(16, 18, (a) => {
-const sp = a.mat('soapSp', '#3ec8a0', 3), spL = a.mat('soapSpL', '#76f2cc', 3), spD = a.mat('soapSpD', '#1d8f78', 3);
-const cord = a.mat('cord', '#f4ebd8'), bub = a.mat('bub', '#ffffff', 4);
-a.tube([[8, 1.5, 0.7], [6.5, 4, 0.6], [8, 6.5, 0.6]], IT, cord);
-a.ellU([[8, 11.5, 6.5, 5.8], [8, 10.5, 5.8, 5]], IT, sp, { bulge: 0.35 });
-a.ell(5.5, 10, 3.5, 3.5, IT, spL, { flat: 0.6 });
-a.ell(10.5, 11, 3.8, 3.8, IT, sp, { flat: 0.5 });
-a.ell(8, 13.5, 4.5, 3.2, IT, spD, { flat: 0.7 });
-a.ell(3.5, 5.5, 2.2, 2.2, IT, bub); a.ell(12.8, 5, 1.8, 1.8, IT, bub);
+soap: () => SP(16, 16, (a) => {
+const sp = a.mat('soapBar', '#f49cb8'), spL = a.mat('soapL', '#ffd4e4'), bub = a.mat('soapBub', '#dff6ff');
+a.rbox(2.4, 5.8, 13.6, 13.6, 2.2, IT, sp);
+a.rbox(3.4, 6.6, 12.6, 11.6, 1.4, IT, spL, { edge: 0 });
+a.ell(4.2, 4.2, 2.1, 2.1, IT, bub); a.ell(11.4, 3.8, 1.7, 1.7, IT, bub); a.ell(12.8, 6.4, 1.3, 1.3, IT, bub);
 }, (d) => {
-d.px(3, 4, '#ffffff'); d.px(12, 4, '#ffffff');
-d.px(6, 9, '#8affde'); d.px(7, 8, '#8affde'); d.px(9, 10, '#8affde');
-d.px(5, 12, '#1a7664'); d.px(9, 13, '#1a7664');
-d.px(6, 14, '#76f2cc'); d.px(10, 14, '#76f2cc');
+d.px(3, 3, '#ffffff'); d.px(11, 3, '#ffffff'); d.px(5, 7, '#ffffff'); d.px(6, 7, '#ffffff');
+d.hline(5, 10, 10, '#d86c92', 1 << 20);
 }),
 potion: () => SP(16, 16, (a) => {
 a.box(6.4, 1.2, 9.6, 3.6, IT, a.mat('cork', '#b0773c'));
@@ -1983,75 +2127,75 @@ function food(id) { return get('f_' + id, FOOD_ART[id] || FOOD_ART.banana); }
 const ICON_ART = {
 chat: () => SP(12, 12, (a) => { const w = a.mat('chatB', '#ffffff'); a.rbox(0.6, 1, 11.4, 8.6, 2.4, IT, w); a.poly([[2.4, 7.4], [5.8, 7.4], [2, 11.2]], IT, w); }, (d) => { d.px(3, 5, '#5d6470'); d.px(6, 5, '#5d6470'); d.px(9, 5, '#5d6470'); }),
 sprout: () => SP(12, 12, (a) => {
-a.ell(6, 10.6, 4.8, 1.6, IT, a.mat('soil', '#8a5a2a'), { flat: 0.8 });
-a.tube([[6, 10.2, 0.75], [6, 5.4, 0.7]], IT, a.mat('stemG', '#4f9a3a'));
-a.ell(3.5, 4.8, 2.9, 1.8, IT, a.mat('leafS', '#6cc24a'));
-a.ell(8.6, 3.6, 3.1, 2, IT, a.mat('leafS', '#6cc24a'));
+a.ell(6, 9.6, 4.2, 1.4, IT, a.mat('soil', '#8a5a2a'), { flat: 0.8 });
+a.tube([[6, 9.2, 0.75], [6, 4.8, 0.7]], IT, a.mat('stemG', '#4f9a3a'));
+a.ell(3.6, 4.4, 2.4, 1.6, IT, a.mat('leafS', '#6cc24a'));
+a.ell(8.2, 3.4, 2.6, 1.7, IT, a.mat('leafS', '#6cc24a'));
 }, (d) => { d.px(3, 4, '#c4f29a'); d.px(8, 3, '#c4f29a'); d.px(9, 3, '#c4f29a'); }),
 tasks: () => SP(12, 12, (a) => {
-a.rbox(1.8, 1.8, 10.2, 11.2, 1, IT, a.mat('board', '#c8884a'));
-a.box(2.8, 3.0, 9.2, 10.2, IT, a.mat('paper', '#fffaf0'));
-a.rbox(4.2, 0.8, 7.8, 2.8, 0.6, IT, a.mat('clipM', '#a7adb8'));
-}, (d) => { for (const y of [4, 6, 8]) { d.px(3, y + 1, '#3fbf5a'); d.px(4, y + 1, '#3fbf5a'); d.hline(6, 8, y + 1, '#9a8a7a'); } d.px(3, 10, '#3fbf5a'); }),
-coin: () => SP(12, 12, (a) => { a.ell(6, 6, 5.5, 5.5, IT, a.mat('gold', '#f2bf33'), { flat: 0.74 }); a.ell(6, 6, 3.7, 3.7, IT, a.mat('gold', '#f2bf33'), { edge: 1, flat: 0.62 }); }, (d) => { [[5, 4], [6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [5, 8], [7, 8]].forEach(([x, y]) => d.px(x, y, '#fff2a8')); d.px(2, 4, '#fff6c0'); d.px(3, 3, '#fff6c0'); d.px(2, 5, '#fff6c0'); }),
+a.rbox(1.8, 1.8, 10.2, 10.8, 1, IT, a.mat('board', '#c8884a'));
+a.box(2.8, 3.0, 9.2, 10.0, IT, a.mat('paper', '#fffaf0'));
+a.rbox(4.2, 1.0, 7.8, 2.8, 0.6, IT, a.mat('clipM', '#a7adb8'));
+}, (d) => { for (const y of [4, 6, 8]) { d.px(3, y + 1, '#3fbf5a'); d.px(4, y + 1, '#3fbf5a'); d.hline(6, 8, y + 1, '#9a8a7a'); } d.px(3, 9, '#3fbf5a'); }),
+coin: () => SP(12, 12, (a) => { a.ell(6, 6, 4.9, 4.9, IT, a.mat('gold', '#f2bf33'), { flat: 0.74 }); a.ell(6, 6, 3.4, 3.4, IT, a.mat('gold', '#f2bf33'), { edge: 1, flat: 0.62 }); }, (d) => { [[5, 4], [6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [5, 8], [7, 8]].forEach(([x, y]) => d.px(x, y, '#fff2a8')); d.px(2, 4, '#fff6c0'); d.px(3, 3, '#fff6c0'); d.px(2, 5, '#fff6c0'); }),
 food: () => SP(12, 12, (a) => {
-a.tube(curve([[2, 4], [3.6, 10.6], [8.6, 9.4], [10.2, 3.6]], 10, (t) => 0.8 + 1.3 * Math.sin(Math.PI * Math.min(1, t * 1.08))), IT, a.mat('banana', '#f4cc3a'));
-a.tube([[10, 4, 0.75], [10.5, 2, 0.65]], IT, a.mat('bstem', '#86622e'));
+a.tube(curve([[2, 4], [3.6, 10.2], [8.6, 9.2], [10.0, 3.6]], 10, (t) => 0.8 + 1.25 * Math.sin(Math.PI * Math.min(1, t * 1.08))), IT, a.mat('banana', '#f4cc3a'));
+a.tube([[9.8, 4, 0.75], [10.2, 2, 0.65]], IT, a.mat('bstem', '#86622e'));
 }, (d) => { d.px(5, 8, '#fff1a6'); d.px(6, 9, '#fff1a6'); }),
-fun: () => SP(12, 12, (a) => { a.ell(6, 6, 5.2, 5.2, IT, a.mat('ballY', '#ffd23a')); }, (d) => {
+fun: () => SP(12, 12, (a) => { a.ell(6, 6, 4.9, 4.9, IT, a.mat('ballY', '#ffd23a')); }, (d) => {
 const m = 1 << 20;
 for (let y = 1; y <= 10; y++) for (let x = 1; x <= 10; x++) {
-if ((x - 6) * (x - 6) + (y - 6) * (y - 6) > 22) continue;
+if ((x + 0.5 - 6) ** 2 + (y + 0.5 - 6) ** 2 > 22) continue;
 if (x < 5 && y > 3) d.pxk(x, y, '#ef5a5a', m);
-else if (x > 7 && y > 3) d.pxk(x, y, '#4a90e2', m);
+else if (x > 6 && y > 3) d.pxk(x, y, '#4a90e2', m);
 }
-d.pxk(6, 3, '#ffffff', m); d.pxk(5, 4, '#ffffff', m); d.pxk(6, 4, '#ffffff', m); d.px(4, 3, '#fff8d0');
+d.pxk(5, 3, '#ffffff', m); d.pxk(6, 3, '#ffffff', m); d.pxk(5, 4, '#ffffff', m); d.px(4, 3, '#fff8d0');
 }),
-energy: () => SP(12, 12, (a) => { a.poly([[7.8, 0.2], [1.4, 7], [5.4, 7], [3.4, 11.8], [10.8, 4.4], [6.6, 4.4], [9.6, 0.2]], IT, a.mat('bolt', '#ffd23a')); }, (d) => {
+energy: () => SP(12, 12, (a) => { a.poly([[7.2, 1.0], [1.8, 6.8], [5.4, 6.8], [3.8, 10.9], [10.2, 4.6], [6.6, 4.6], [9.0, 1.0]], IT, a.mat('bolt', '#ffd23a')); }, (d) => {
 d.px(6, 2, '#fff8c8'); d.px(5, 3, '#fff8c8'); d.px(4, 4, '#fff8c8'); d.px(3, 5, '#fff8c8');
 d.px(7, 6, '#e8901c'); d.px(6, 7, '#e8901c'); d.px(5, 8, '#d47010');
 }),
 clean: () => SP(12, 12, (a) => { a.ell(4.6, 7, 3.6, 3.6, IT, a.mat('bub', '#bfe9ff')); a.ell(8.6, 4.4, 2.8, 2.8, IT, a.mat('bub', '#bfe9ff')); a.ell(9, 9.2, 1.8, 1.8, IT, a.mat('bub', '#bfe9ff')); }, (d) => { d.px(3, 5, '#ffffff'); d.px(4, 5, '#ffffff'); d.px(8, 3, '#ffffff'); d.px(8, 8, '#ffffff'); }),
 phone: () => SP(12, 12, (a) => { a.rbox(3, 0.6, 9, 11.4, 1.2, IT, a.mat('phB', '#2e2e38')); }, (d) => { for (let y = 2; y <= 8; y++) for (let x = 4; x <= 7; x++) d.px(x, y, y < 4 ? '#8cd8ff' : '#59c1ff'); d.px(5, 5, '#ffd23a'); d.px(6, 6, '#ffd23a'); d.px(5, 10, '#8a8a98'); d.px(6, 10, '#8a8a98'); }),
 pc: () => SP(12, 12, (a) => { a.box(1.2, 1.4, 10.8, 8.2, IT, a.mat('pcB', '#3a3f4a')); a.box(5, 8.2, 7, 10.2, IT, a.mat('pcS', '#5a606c')); a.box(3.0, 9.8, 9.0, 11.2, IT, a.mat('pcS', '#5a606c')); }, (d) => { for (let y = 2; y <= 7; y++) for (let x = 2; x <= 9; x++) d.px(x, y, y < 4 ? '#7fd0ff' : '#3f86d8'); d.px(3, 5, '#3fdc7a'); d.px(4, 5, '#3fdc7a'); d.px(6, 4, '#ffd23a'); }),
-stack: () => SP(12, 12, (a) => { const w = a.mat('crt', '#c8893a'); a.box(1.4, 8, 10.6, 11.6, IT, w); a.box(2.6, 4.4, 10, 8, IT, w); a.box(3.4, 0.8, 8.6, 4.4, IT, w); }, (d) => { for (const [x, y] of [[3, 9], [7, 9], [4, 5], [8, 5], [5, 1], [6, 1]]) { d.px(x, y, '#ffd23a'); } d.px(2, 10, '#a86a28'); d.px(9, 6, '#a86a28'); }),
-rocket: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [9.4, 6.2], [8.4, 9.4], [3.6, 9.4], [2.6, 6.2]], IT, a.mat('rkB', '#ffd23a')); a.poly([[2.6, 6.4], [0.8, 9.4], [3.4, 9]], IT, a.mat('rkW', '#e8403a')); a.poly([[9.4, 6.4], [11.2, 9.4], [8.6, 9]], IT, a.mat('rkW', '#e8403a')); a.ell(6, 5.4, 2.0, 2.0, IT, a.mat('rkG', '#59c1ff')); }, (d) => { d.px(4, 5, '#a4abb6'); d.px(7, 5, '#a4abb6'); d.px(5, 4, '#848c98'); d.px(6, 4, '#848c98'); d.px(5, 5, '#2b242c'); d.px(6, 5, '#2b242c'); d.px(5, 6, '#e0b898'); d.px(6, 6, '#e0b898'); d.px(5, 10, '#ff8a3a'); d.px(6, 10, '#fff2a8'); d.px(6, 11, '#ff5c6c'); }),
-shroom: () => SP(12, 12, (a) => { a.ell(6, 5.2, 5.6, 4.6, IT, a.mat('shrC', '#e8403a'), { clip: (x, y) => y <= 6.6 }); a.rbox(3.6, 6, 8.4, 11.6, 1.4, IT, a.mat('shrS', '#f4e6c8')); }, (d) => { for (const [x, y] of [[3, 3], [4, 3], [8, 2], [9, 3], [6, 5], [2, 5]]) d.px(x, y, '#ffffff'); d.px(5, 8, '#2a1a10'); d.px(7, 8, '#2a1a10'); }),
+stack: () => SP(12, 12, (a) => { const w = a.mat('crt', '#c8893a'); a.box(1.6, 7.8, 10.4, 10.9, IT, w); a.box(2.6, 4.4, 9.8, 7.8, IT, w); a.box(3.4, 1.0, 8.6, 4.4, IT, w); }, (d) => { for (const [x, y] of [[3, 9], [7, 9], [4, 5], [8, 5], [5, 2], [6, 2]]) { d.px(x, y, '#ffd23a'); } d.px(2, 9, '#a86a28'); d.px(9, 6, '#a86a28'); }),
+rocket: () => SP(12, 12, (a) => { a.poly([[6, 1.0], [9.2, 6.2], [8.2, 9.4], [3.8, 9.4], [2.8, 6.2]], IT, a.mat('rkB', '#ffd23a')); a.poly([[2.8, 6.4], [1.2, 9.4], [3.6, 9]], IT, a.mat('rkW', '#e8403a')); a.poly([[9.2, 6.4], [10.8, 9.4], [8.4, 9]], IT, a.mat('rkW', '#e8403a')); a.ell(6, 5.4, 2.0, 2.0, IT, a.mat('rkG', '#59c1ff')); }, (d) => { d.px(4, 5, '#a4abb6'); d.px(7, 5, '#a4abb6'); d.px(5, 4, '#848c98'); d.px(6, 4, '#848c98'); d.px(5, 5, '#2b242c'); d.px(6, 5, '#2b242c'); d.px(5, 6, '#e0b898'); d.px(6, 6, '#e0b898'); d.px(5, 10, '#ff8a3a'); d.px(6, 10, '#fff2a8'); d.px(6, 11, '#ff5c6c'); }),
+shroom: () => SP(12, 12, (a) => { a.ell(6, 5.0, 4.9, 4.0, IT, a.mat('shrC', '#e8403a'), { clip: (x, y) => y <= 6.4 }); a.rbox(3.8, 6, 8.2, 10.9, 1.2, IT, a.mat('shrS', '#f4e6c8')); }, (d) => { for (const [x, y] of [[3, 3], [4, 3], [8, 2], [9, 3], [6, 5], [2, 5]]) d.px(x, y, '#ffffff'); d.px(5, 8, '#2a1a10'); d.px(7, 8, '#2a1a10'); }),
 car: () => SP(12, 12, (a) => { const b = a.mat('carY', '#ffd23a'); a.rbox(1.2, 5, 10.8, 9.2, 1.4, IT, b); a.rbox(3.2, 2.4, 8.8, 5.4, 1.2, IT, b); a.ell(3.4, 9.2, 1.7, 1.7, IT, a.mat('tyre', '#2e2e38')); a.ell(8.6, 9.2, 1.7, 1.7, IT, a.mat('tyre', '#2e2e38')); }, (d) => { d.hline(4, 5, 3, '#8cd8ff'); d.hline(7, 8, 3, '#8cd8ff'); d.px(10, 6, '#ff5c6c'); d.px(2, 6, '#fff6c0'); d.hline(3, 9, 7, '#e8403a'); }),
-shop: () => SP(12, 12, (a) => { a.tube([[3.6, 4.6, 0.7], [4, 1.6, 0.7], [8, 1.6, 0.7], [8.4, 4.6, 0.7]], IT, a.mat('handle', '#8a5a2a')); a.box(1.4, 4, 10.6, 11.4, IT, a.mat('bag', '#ff8a3a')); }, (d) => { d.px(5, 7, '#ffe6c8'); d.px(6, 7, '#ffe6c8'); d.px(6, 8, '#ffe6c8'); d.px(5, 9, '#ffe6c8'); d.px(6, 9, '#ffe6c8'); }),
-shirt: () => SP(12, 12, (a) => { a.poly([[3.6, 1], [8.4, 1], [11.6, 3.6], [10.2, 6], [9, 5.4], [9, 11.4], [3, 11.4], [3, 5.4], [1.8, 6], [0.4, 3.6]], IT, a.mat('shirtB', '#4f8fe8')); }, (d) => { d.px(5, 2, '#2d5fb0'); d.px(6, 3, '#2d5fb0'); d.px(7, 2, '#2d5fb0'); d.px(5, 6, '#ffe14d'); d.px(6, 6, '#ffe14d'); d.px(7, 7, '#ffe14d'); }),
-game: () => SP(12, 12, (a) => { a.ellU([[3.4, 6.8, 3, 3.4], [8.6, 6.8, 3, 3.4], [6, 6, 4, 2.4]], IT, a.mat('pad', '#7c5ab8')); }, (d) => { d.px(2, 6, '#ffffff'); d.px(3, 5, '#ffffff'); d.px(3, 6, '#ffffff'); d.px(4, 6, '#ffffff'); d.px(3, 7, '#ffffff'); d.px(9, 5, '#ff5c6c'); d.px(8, 7, '#ffe14d'); }),
-mic: () => SP(12, 12, (a) => { a.tube([[2.6, 5.4, 0.7], [3.2, 8.2, 0.7], [6, 9.2, 0.7], [8.8, 8.2, 0.7], [9.4, 5.4, 0.7]], IT, a.mat('micS', '#8a8f98')); a.tube([[6, 9.4, 0.7], [6, 11.6, 0.7]], IT, a.mat('micS', '#8a8f98')); a.rbox(3.8, 0.4, 8.2, 8, 2.2, IT, a.mat('micH', '#e8504a')); }, (d) => { for (let y = 2; y <= 4; y++) { d.pxk(5, y, '#ffb0a6', 1 << 20); } d.hline(4, 7, 5, '#a8302c', 1 << 20); }),
-camera: () => SP(12, 12, (a) => { a.box(3.6, 1.8, 7.6, 3.6, IT, a.mat('camB', '#4a4f5a')); a.box(0.6, 3, 11.4, 10.6, IT, a.mat('camB', '#4a4f5a')); a.ell(6, 6.8, 2.8, 2.8, IT, a.mat('lens', '#7fb8ff')); }, (d) => { d.px(5, 6, '#ffffff'); d.px(9, 4, '#ff5c6c'); }),
-gear: () => SP(12, 12, (a) => { const g = a.mat('gear', '#a7adb8'); a.ell(6, 6, 4.4, 4.4, IT, g, { sp: { n: 8, a: 1.5, seed: 0 } }); }, (d) => { for (let y = 5; y <= 6; y++) for (let x = 5; x <= 6; x++) d.px(x, y, '#3b3540'); }),
-trophy: () => SP(12, 12, (a) => { const g = a.mat('gold', '#f2bf33'); a.tube([[2.6, 2.4, 0.8], [1, 3.8, 0.8], [2.8, 6.2, 0.8]], IT, g); a.tube([[9.4, 2.4, 0.8], [11, 3.8, 0.8], [9.2, 6.2, 0.8]], IT, g); a.ell(6, 3.4, 3.8, 4.4, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.8, 6.8, 9.4, IT, g); a.box(3, 9.4, 9, 11.6, IT, a.mat('wood', '#8a5a2a')); }, (d) => { d.px(4, 2, '#fff6c0'); d.px(4, 3, '#fff6c0'); }),
-trophy_silver: () => SP(12, 12, (a) => { const g = a.mat('silver', '#d4dae4'); a.tube([[2.6, 2.4, 0.8], [1, 3.8, 0.8], [2.8, 6.2, 0.8]], IT, g); a.tube([[9.4, 2.4, 0.8], [11, 3.8, 0.8], [9.2, 6.2, 0.8]], IT, g); a.ell(6, 3.4, 3.8, 4.4, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.8, 6.8, 9.4, IT, g); a.box(3, 9.4, 9, 11.6, IT, a.mat('wood', '#4a4454')); }, (d) => { d.px(4, 2, '#ffffff'); d.px(4, 3, '#ffffff'); }),
-trophy_bronze: () => SP(12, 12, (a) => { const g = a.mat('bronze', '#cd7a3e'); a.tube([[2.6, 2.4, 0.8], [1, 3.8, 0.8], [2.8, 6.2, 0.8]], IT, g); a.tube([[9.4, 2.4, 0.8], [11, 3.8, 0.8], [9.2, 6.2, 0.8]], IT, g); a.ell(6, 3.4, 3.8, 4.4, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.8, 6.8, 9.4, IT, g); a.box(3, 9.4, 9, 11.6, IT, a.mat('wood', '#5a2c14')); }, (d) => { d.px(4, 2, '#f6c098'); d.px(4, 3, '#f6c098'); }),
+shop: () => SP(12, 12, (a) => { a.tube([[3.6, 4.6, 0.7], [4, 1.6, 0.7], [8, 1.6, 0.7], [8.4, 4.6, 0.7]], IT, a.mat('handle', '#8a5a2a')); a.box(1.4, 4, 10.6, 10.9, IT, a.mat('bag', '#ff8a3a')); }, (d) => { d.px(5, 7, '#ffe6c8'); d.px(6, 7, '#ffe6c8'); d.px(6, 8, '#ffe6c8'); d.px(5, 9, '#ffe6c8'); d.px(6, 9, '#ffe6c8'); }),
+shirt: () => SP(12, 12, (a) => { a.poly([[3.6, 1.2], [8.4, 1.2], [11.0, 3.6], [9.8, 5.8], [8.8, 5.4], [8.8, 10.9], [3.2, 10.9], [3.2, 5.4], [2.2, 5.8], [1.0, 3.6]], IT, a.mat('shirtB', '#4f8fe8')); }, (d) => { d.px(5, 2, '#2d5fb0'); d.px(6, 3, '#2d5fb0'); d.px(7, 2, '#2d5fb0'); d.px(5, 6, '#ffe14d'); d.px(6, 6, '#ffe14d'); d.px(7, 7, '#ffe14d'); }),
+game: () => SP(12, 12, (a) => { a.ellU([[3.6, 6.8, 2.5, 3.0], [8.4, 6.8, 2.5, 3.0], [6, 6, 3.8, 2.2]], IT, a.mat('pad', '#7c5ab8')); }, (d) => { d.px(3, 6, '#ffffff'); d.px(3, 5, '#ffffff'); d.px(3, 7, '#ffffff'); d.px(4, 6, '#ffffff'); d.px(8, 5, '#ff5c6c'); d.px(8, 7, '#ffe14d'); }),
+mic: () => SP(12, 12, (a) => { a.tube([[2.8, 5.4, 0.7], [3.4, 8.0, 0.7], [6, 8.8, 0.7], [8.6, 8.0, 0.7], [9.2, 5.4, 0.7]], IT, a.mat('micS', '#8a8f98')); a.tube([[6, 9.0, 0.7], [6, 10.8, 0.7]], IT, a.mat('micS', '#8a8f98')); a.rbox(4.0, 1.0, 8.0, 7.6, 2.0, IT, a.mat('micH', '#e8504a')); }, (d) => { for (let y = 2; y <= 4; y++) { d.pxk(5, y, '#ffb0a6', 1 << 20); } d.hline(4, 7, 5, '#a8302c', 1 << 20); }),
+camera: () => SP(12, 12, (a) => { a.box(3.6, 1.8, 7.6, 3.6, IT, a.mat('camB', '#4a4f5a')); a.box(1.0, 3, 11.0, 10.6, IT, a.mat('camB', '#4a4f5a')); a.ell(6, 6.8, 2.6, 2.6, IT, a.mat('lens', '#7fb8ff')); }, (d) => { d.px(5, 6, '#ffffff'); d.px(9, 4, '#ff5c6c'); }),
+gear: () => SP(12, 12, (a) => { const g = a.mat('gear', '#a7adb8'); a.ell(6, 6, 3.3, 3.3, IT, g); for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; a.ell(6 + Math.cos(an) * 4.0, 6 + Math.sin(an) * 4.0, 1.05, 1.05, IT, g); } }, (d) => { for (let y = 5; y <= 6; y++) for (let x = 5; x <= 6; x++) d.px(x, y, '#3b3540'); d.px(4, 4, '#eef4ff'); d.px(5, 3, '#eef4ff'); }),
+trophy: () => SP(12, 12, (a) => { const g = a.mat('gold', '#f2bf33'); a.tube([[2.8, 2.4, 0.7], [1.6, 3.8, 0.7], [3.0, 6.0, 0.7]], IT, g); a.tube([[9.2, 2.4, 0.7], [10.4, 3.8, 0.7], [9.0, 6.0, 0.7]], IT, g); a.ell(6, 3.4, 3.4, 4.0, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.6, 6.8, 9.0, IT, g); a.box(3.2, 9.0, 8.8, 10.9, IT, a.mat('wood', '#8a5a2a')); }, (d) => { d.px(4, 2, '#fff6c0'); d.px(4, 3, '#fff6c0'); }),
+trophy_silver: () => SP(12, 12, (a) => { const g = a.mat('silver', '#d4dae4'); a.tube([[2.8, 2.4, 0.7], [1.6, 3.8, 0.7], [3.0, 6.0, 0.7]], IT, g); a.tube([[9.2, 2.4, 0.7], [10.4, 3.8, 0.7], [9.0, 6.0, 0.7]], IT, g); a.ell(6, 3.4, 3.4, 4.0, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.6, 6.8, 9.0, IT, g); a.box(3.2, 9.0, 8.8, 10.9, IT, a.mat('wood', '#4a4454')); }, (d) => { d.px(4, 2, '#ffffff'); d.px(4, 3, '#ffffff'); }),
+trophy_bronze: () => SP(12, 12, (a) => { const g = a.mat('bronze', '#cd7a3e'); a.tube([[2.8, 2.4, 0.7], [1.6, 3.8, 0.7], [3.0, 6.0, 0.7]], IT, g); a.tube([[9.2, 2.4, 0.7], [10.4, 3.8, 0.7], [9.0, 6.0, 0.7]], IT, g); a.ell(6, 3.4, 3.4, 4.0, IT, g, { clip: (x, y) => y >= 1.2 }); a.box(5.2, 6.6, 6.8, 9.0, IT, g); a.box(3.2, 9.0, 8.8, 10.9, IT, a.mat('wood', '#5a2c14')); }, (d) => { d.px(4, 2, '#f6c098'); d.px(4, 3, '#f6c098'); }),
 gift: () => SP(12, 12, (a) => { a.box(2, 6, 10, 10.9, IT, a.mat('giftR', '#e8504a')); a.box(1, 3.6, 11, 6, IT, a.mat('giftR2', '#f26a5c')); a.ell(4.1, 2.3, 1.9, 1.3, IT, a.mat('ribbon', '#ffd23a')); a.ell(7.9, 2.3, 1.9, 1.3, IT, a.mat('ribbon', '#ffd23a')); }, (d) => { for (let y = 4; y <= 10; y++) { d.px(5, y, '#ffd23a'); d.px(6, y, '#f2b92a'); } d.px(5, 3, '#e0a41c'); d.px(6, 3, '#c98a14'); d.px(3, 2, '#fff2a8'); d.px(7, 2, '#fff2a8'); }),
-bulb: () => SP(12, 12, (a) => { a.box(4.2, 8.2, 7.8, 11.4, IT, a.mat('base', '#9aa3b0')); a.ell(6, 5, 4.2, 4.4, IT, a.mat('glassY', '#ffe680')); }, (d) => { d.px(4, 3, '#ffffff'); d.px(4, 4, '#ffffff'); d.px(5, 9, '#5d6470'); d.px(6, 10, '#5d6470'); }),
-moon: () => SP(12, 12, (a) => { a.ell(6, 6, 5, 5, IT, a.mat('moon', '#ffe58a'), { clip: (x, y) => Math.hypot(x - 8.6, y - 4.2) > 4.2 }); }, (d) => { d.px(3, 3, '#ffffff'); d.px(2, 5, '#fff8cc'); d.px(4, 9, '#d89c28'); d.px(6, 9, '#d89c28'); d.px(9, 2, '#fff4a8'); }),
-shower: () => SP(12, 12, (a) => { a.tube([[1.6, 11, 0.9], [1.6, 3, 0.9], [4.4, 1.4, 0.9], [7.4, 2.6, 0.9]], IT, a.mat('pipe', '#b9c2cc')); a.ell(8, 4.6, 3.6, 2.2, IT, a.mat('pipe', '#b9c2cc'), { clip: (x, y) => y >= 3.6 }); }, (d) => { [[6, 8], [8, 9], [10, 8], [7, 11], [9, 11]].forEach(([x, y]) => d.px(x, y, '#59c1ff')); }),
-soap: () => SP(12, 12, (a) => { a.ellU([[6, 7.6, 4.6, 3.4], [6, 6.8, 4.2, 3]], IT, a.mat('soapSp', '#3ec8a0', 3)); a.ell(3, 2.4, 1.6, 1.6, IT, a.mat('bub', '#d8f2ff')); a.ell(8.6, 1.8, 1.3, 1.3, IT, a.mat('bub', '#d8f2ff')); }, (d) => { d.px(4, 5, '#8affde'); d.px(5, 5, '#8affde'); d.px(7, 8, '#1d8f78'); d.px(3, 2, '#ffffff'); d.px(8, 1, '#ffffff'); }),
-can: () => SP(12, 12, (a) => { a.rbox(2.2, 5.2, 7.8, 10.8, 1.4, IT, a.mat('canG', '#4ba4e0')); a.tube([[7.4, 8, 0.85], [10.8, 3.8, 0.75]], IT, a.mat('canS', '#3a86c2')); a.tube([[2.4, 5.4, 0.7], [1.2, 3.6, 0.7], [4.2, 2.2, 0.7], [6.4, 4.8, 0.7]], IT, a.mat('canS', '#3a86c2')); }, (d) => { d.px(4, 7, '#a8e2ff'); d.px(11, 5, '#59c1ff'); d.px(11, 7, '#59c1ff'); d.px(10, 8, '#8ad8ff'); }),
-heart: () => SP(12, 12, (a) => { a.ellU([[3.8, 4.4, 3.0, 3.0], [8.2, 4.4, 3.0, 3.0], [6, 7.6, 3.4, 3.6]], IT, a.mat('heart', '#ef4d6a')); }, (d) => { d.px(3, 3, '#ffd8e2'); d.px(4, 3, '#ffd8e2'); d.px(3, 4, '#ffb0c4'); d.px(6, 10, '#c22446'); d.px(5, 10, '#c22446'); }),
-star: () => SP(12, 12, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 5.6; pts.push([6 + Math.cos(an) * r, 6.4 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }, (d) => { d.px(6, 2, '#fff8c8'); d.px(5, 4, '#fff8c8'); d.px(6, 5, '#fff8c8'); d.px(4, 5, '#fff8c8'); d.px(7, 8, '#d88814'); d.px(8, 9, '#d88814'); }),
-lock: () => SP(12, 12, (a) => { a.tube([[3.6, 6, 0.9], [3.6, 3, 0.9], [6, 1.2, 0.9], [8.4, 3, 0.9], [8.4, 6, 0.9]], IT, a.mat('lockS', '#a7adb8')); a.box(2, 5.4, 10, 11.6, IT, a.mat('lockG', '#f2bf33')); }, (d) => { d.px(6, 8, '#6b4a12'); d.px(6, 9, '#6b4a12'); }),
-scale: () => SP(12, 12, (a) => { a.rbox(1, 2.2, 11, 11.2, 1.4, IT, a.mat('scaleW', '#dfe8f2')); a.ell(6, 5.6, 3.2, 2.2, IT, a.mat('dial', '#ffffff'), { clip: (x, y) => y <= 6.2 }); }, (d) => { d.px(5, 5, '#2c3440'); d.px(6, 4, '#e8504a'); d.px(7, 3, '#e8504a'); d.hline(2, 4, 9, '#98a8bc'); d.hline(7, 9, 9, '#98a8bc'); }),
-home: () => SP(12, 12, (a) => { a.poly([[6, 0.6], [11.6, 6], [0.4, 6]], IT, a.mat('roof', '#e8504a')); a.box(2, 5.6, 10, 11.6, IT, a.mat('wall', '#f4e3c8')); a.box(5, 7.6, 7.6, 11.6, IT, a.mat('door', '#8a5a2a')); }),
-tree: () => SP(12, 12, (a) => { a.box(5, 6, 7, 11.6, IT, a.mat('trunk', '#8a5a2a', 2)); a.ellU([[6, 3.8, 5.4, 3], [3, 5.6, 2.6, 2], [9, 5.6, 2.6, 2]], IT, a.mat('leaf', '#5fb043')); }, (d) => { d.px(4, 6, '#ffe14d'); d.px(5, 7, '#ffe14d'); }),
-balloon: () => SP(12, 12, (a) => { a.ell(6, 4.8, 4.6, 4.6, IT, a.mat('balR', '#ef4d4d')); a.poly([[5, 9], [7, 9], [6, 10.4]], IT, a.mat('balR', '#ef4d4d')); }, (d) => { d.px(6, 11, '#5d6470'); d.px(5, 11, '#5d6470'); d.px(3, 3, '#ffd0d0'); d.px(4, 2, '#ffd0d0'); }),
+bulb: () => SP(12, 12, (a) => { a.box(4.2, 8.0, 7.8, 10.9, IT, a.mat('base', '#9aa3b0')); a.ell(6, 5, 4.0, 4.0, IT, a.mat('glassY', '#ffe680')); }, (d) => { d.px(4, 3, '#ffffff'); d.px(4, 4, '#ffffff'); d.px(5, 9, '#5d6470'); d.px(6, 9, '#5d6470'); }),
+moon: () => SP(12, 12, (a) => { a.ell(6, 6, 4.8, 4.8, IT, a.mat('moon', '#ffe58a'), { clip: (x, y) => Math.hypot(x - 8.6, y - 4.2) > 4.2 }); }, (d) => { d.px(3, 3, '#ffffff'); d.px(2, 5, '#fff8cc'); d.px(4, 9, '#d89c28'); d.px(6, 9, '#d89c28'); d.px(9, 2, '#fff4a8'); }),
+shower: () => SP(12, 12, (a) => { a.tube([[2.0, 10.4, 0.85], [2.0, 3, 0.85], [4.4, 1.5, 0.85], [7.2, 2.6, 0.85]], IT, a.mat('pipe', '#b9c2cc')); a.ell(7.8, 4.6, 3.1, 2.0, IT, a.mat('pipe', '#b9c2cc'), { clip: (x, y) => y >= 3.6 }); }, (d) => { [[6, 8], [8, 9], [10, 8], [7, 11], [9, 11]].forEach(([x, y]) => d.px(x, y, '#59c1ff')); }),
+soap: () => SP(12, 12, (a) => { a.rbox(1.8, 4.6, 10.2, 10.4, 1.8, IT, a.mat('soapIc', '#f49cb8')); a.ell(3.2, 2.8, 1.5, 1.5, IT, a.mat('bub', '#d8f2ff')); a.ell(8.6, 2.2, 1.2, 1.2, IT, a.mat('bub', '#d8f2ff')); }, (d) => { d.px(4, 6, '#ffffff'); d.px(5, 6, '#ffffff'); d.hline(4, 7, 8, '#d86c92', 1 << 20); d.px(3, 2, '#ffffff'); d.px(8, 2, '#ffffff'); }),
+can: () => SP(12, 12, (a) => { a.rbox(2.2, 5.2, 7.8, 10.8, 1.4, IT, a.mat('canG', '#5fae45')); a.tube([[7.4, 8, 0.85], [10.4, 4.0, 0.75]], IT, a.mat('canS', '#3d7a33')); a.tube([[2.4, 5.4, 0.7], [1.4, 3.6, 0.7], [4.2, 2.2, 0.7], [6.4, 4.8, 0.7]], IT, a.mat('canS', '#3d7a33')); }, (d) => { d.px(4, 7, '#a8e890'); d.px(11, 5, '#59c1ff'); d.px(11, 7, '#59c1ff'); d.px(10, 8, '#8ad8ff'); }),
+heart: () => SP(12, 12, (a) => { a.ell(3.8, 4.2, 2.7, 2.6, IT, a.mat('heart', '#ef4d6a')); a.ell(8.2, 4.2, 2.7, 2.6, IT, a.mat('heart', '#ef4d6a')); a.poly([[1.3, 4.8], [10.7, 4.8], [6, 10.6]], IT, a.mat('heart', '#ef4d6a')); }, (d) => { d.px(3, 3, '#ffd8e2'); d.px(4, 3, '#ffd8e2'); d.px(3, 4, '#ffb0c4'); d.px(6, 9, '#c22446'); }),
+star: () => SP(12, 12, (a) => { const pts = []; for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 5.0; pts.push([6 + Math.cos(an) * r, 6.2 + Math.sin(an) * r]); } a.poly(pts, IT, a.mat('starY', '#ffd23a')); }, (d) => { d.px(6, 2, '#fff8c8'); d.px(5, 4, '#fff8c8'); d.px(6, 5, '#fff8c8'); d.px(4, 5, '#fff8c8'); d.px(7, 8, '#d88814'); d.px(8, 9, '#d88814'); }),
+lock: () => SP(12, 12, (a) => { a.tube([[3.8, 5.6, 0.8], [3.8, 3.0, 0.8], [6, 1.5, 0.8], [8.2, 3.0, 0.8], [8.2, 5.6, 0.8]], IT, a.mat('lockS', '#a7adb8')); a.box(2.2, 5.4, 9.8, 10.9, IT, a.mat('lockG', '#f2bf33')); }, (d) => { d.px(5, 7, '#6b4a12'); d.px(6, 7, '#6b4a12'); d.px(5, 8, '#6b4a12'); d.px(6, 8, '#6b4a12'); }),
+scale: () => SP(12, 12, (a) => { a.rbox(1.4, 2.2, 10.6, 10.8, 1.4, IT, a.mat('scaleW', '#dfe8f2')); a.ell(6, 5.6, 3.2, 2.4, IT, a.mat('scaleBez', '#3a424e'), { clip: (x, y) => y <= 6.2 }); a.ell(6, 5.6, 2.4, 1.7, IT, a.mat('dial', '#ffffff'), { clip: (x, y) => y <= 6.0 }); }, (d) => { d.px(5, 5, '#2c3440'); d.px(6, 4, '#e8504a'); d.px(7, 4, '#e8504a'); d.hline(2, 4, 9, '#7a8a9e'); d.hline(7, 9, 9, '#7a8a9e'); }),
+home: () => SP(12, 12, (a) => { a.poly([[6, 1.0], [10.8, 5.8], [1.2, 5.8]], IT, a.mat('roof', '#e8504a')); a.box(2.2, 5.4, 9.8, 10.9, IT, a.mat('wall', '#f4e3c8')); a.box(5.0, 7.2, 7.4, 10.9, IT, a.mat('door', '#8a5a2a')); }, (d) => { d.px(3, 7, '#59c1ff'); d.px(8, 7, '#59c1ff'); d.px(6, 9, '#ffd23a'); }),
+tree: () => SP(12, 12, (a) => { a.box(5, 6, 7, 10.9, IT, a.mat('trunk', '#8a5a2a', 2)); a.ellU([[6, 3.8, 4.9, 2.9], [3.3, 5.6, 2.3, 1.9], [8.7, 5.6, 2.3, 1.9]], IT, a.mat('leaf', '#5fb043')); }, (d) => { d.px(4, 6, '#ffe14d'); d.px(5, 7, '#ffe14d'); }),
+balloon: () => SP(12, 12, (a) => { a.ell(6, 5.2, 4.1, 4.1, IT, a.mat('balR', '#ef4d4d')); a.poly([[5, 9], [7, 9], [6, 10.2]], IT, a.mat('balR', '#ef4d4d')); }, (d) => { d.px(6, 11, '#5d6470'); d.px(5, 11, '#5d6470'); d.px(4, 3, '#ffd0d0'); d.px(4, 4, '#ffb0b0'); }),
 tsypa: () => SP(12, 12, (a) => {
 const fur = a.mat('tsFur', '#aea6b2', 1), face = a.mat('tsFace', '#e4cfc0'), wing = a.mat('tsWing', '#fff296');
-a.ell(4.6, 7.6, 3.6, 2.8, IT, fur);
-a.ell(7.2, 4.4, 3.1, 2.8, IT, fur);
-a.ell(9.6, 4.8, 2.0, 1.6, IT, face);
-a.ell(3.6, 7.4, 2.2, 1.4, IT, wing);
+a.ell(4.4, 7.6, 3.4, 2.6, IT, fur);
+a.ell(6.8, 4.4, 2.9, 2.6, IT, fur);
+a.ell(9.0, 4.8, 1.8, 1.5, IT, face);
+a.ell(3.6, 7.4, 2.1, 1.3, IT, wing);
 }, (d) => {
-d.px(8, 3, '#161218'); d.px(9, 3, '#ffffff');
-d.px(11, 4, '#f0a068'); d.px(9, 5, '#3b2433'); d.px(10, 5, '#3b2433');
+d.px(7, 3, '#161218'); d.px(8, 3, '#ffffff');
+d.px(10, 4, '#f0a068'); d.px(8, 5, '#3b2433'); d.px(9, 5, '#3b2433');
 d.px(6, 2, '#dad4de'); d.px(3, 7, '#ffffff');
 }),
-drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 11, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 10; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
+drum: () => SP(12, 12, (a) => { a.box(1.4, 4.6, 10.6, 10.9, IT, a.mat('drumB', '#d8553a')); a.ell(6, 4.6, 4.6, 2.2, IT, a.mat('skinDr', '#f4e6c8'), { flat: 0.8 }); }, (d) => { for (let x = 2; x <= 9; x += 2) { d.px(x, 7, '#f2c94c'); d.px(x + 1, 8, '#f2c94c'); } }),
 barbell: () => SP(12, 12, (a) => { a.tube([[1.2, 6, 0.6], [10.8, 6, 0.6]], IT, a.mat('bar', '#c2c8d0')); a.rbox(1.6, 2.2, 3.8, 9.8, 1, IT, a.mat('plate', '#3b3742')); a.rbox(8.2, 2.2, 10.4, 9.8, 1, IT, a.mat('plate', '#3b3742')); }, null),
 calendar: () => SP(12, 12, (a) => {
 a.rbox(1, 2.2, 11, 11.4, 1, IT, a.mat('calP', '#fff9ee'));
@@ -2992,7 +3136,7 @@ for (let y = 5; y <= 9; y++) for (let x = 1; x <= 4; x++) d.px(x, y, (y === 5 ||
 d.px(0, 6, '#9ca4b6'); d.px(5, 6, '#707686');
 for (let y = 10; y <= 14; y++) d.px(2, y, y < 12 ? '#787e8e' : '#4a4e5a');
 d.hline(1, 4, 15, '#5e6472'); d.hline(1, 4, 16, '#2d3038');
-d.hline(6, 11, 12, '#f8f5ef'); d.hline(5, 12, 13, '#ffffff'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#b8b0a4'); d.hline(7, 10, 16, '#6e665c');
+d.hline(6, 11, 12, '#d2cac0'); d.hline(5, 12, 13, '#ffffff'); d.px(5, 13, '#9a9288'); d.px(12, 13, '#9a9288'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#b8b0a4'); d.hline(7, 10, 16, '#6e665c');
 d.px(7, 13, '#fff9ec'); d.px(8, 12, '#ffe8b8'); d.px(9, 13, '#fff9ec');
 }),
 };
@@ -3556,7 +3700,14 @@ commode_jewel: it.commode_jewel ? [cp.jewel[0], cp.jewel[1], 13, 17] : null,
 curtainL: curtainK() > 0.5 ? [GLASS[0] - 20, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] - 20, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14],
 curtainR: curtainK() > 0.5 ? [GLASS[0] + 14, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] + GLASS[2] - 2, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14], sleep: SLEEP.slice(), visit: [146, 273], party: { pusya: [32, 277], monty: [144, 275], mosq: [120, 274, 84], zhuk: [66, 283] } };
 }
-R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: { guitar: () => guitarSpr(38, 0.62), tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'), dreamcatcher: () => spr('dreamcatcher'), commode_fan: () => spr('commode_fan'), commode_cand: () => spr('commode_cand'), commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel') } });
+R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
+guitar: () => bagSpr(0),
+tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'),
+dreamcatcher: () => { const s = spr('dreamcatcher'), c = PX.canvas(s.width, s.height), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 0); for (const [fx, fy] of [[11, 55], [14, 58], [17, 54]]) { P.r(fx, fy, 1, 5, '#e5d8c0'); P.p(fx, fy, '#f5eee0'); P.p(fx + (fx < 14 ? -1 : 1), fy + 2, '#b8a68a'); } return c; },
+commode_fan: () => spr('commode_fan'),
+commode_cand: () => { const s = spr('commode_cand'), c = PX.canvas(s.width, s.height + 3), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 3); for (const [fx, fy] of [[1, 3], [4, 2], [6, 0], [8, 2], [11, 3]]) { P.p(fx, fy + 2, '#ff9838'); P.p(fx, fy + 1, '#ffd478'); P.p(fx, fy, '#fff8d4'); } return c; },
+commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel')
+} });
 return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr, dreamTap };
 })();
 'use strict';
@@ -4257,7 +4408,7 @@ const rows = wid(ms) <= 32 ? [ms] : [ms.slice(0, Math.ceil(ms.length / 2)), ms.s
 const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0), true), x = c.getContext('2d');
 rows.forEach((r, j) => { let px = Math.floor((c.width - wid(r)) / 2); const by = j ? c.height : hs[0]; for (const m of r) { x.drawImage(m, px, by - m.height); px += m.width + 1; } }); return c; };
 R.register('hall', { bg, floor, dyn, front, night, spots, thumbs: {
-router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([144, LIPS[2] - 12, 30, 26], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
+router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([141, LIPS[2] - 13, 38, 28], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
 hornets: () => figCut(1, { hornets: 1 }), toys: () => figCut(2, { toys: 1 }), figsN: () => figCut(4, { figsN: 1 }), figsSP: () => figCut(4, { figsSP: 1 }),
 hall_painting: () => spr('painting'),
 vacuum: (v) => cut([104, 208, 44, 42], (c, P) => { dock(P, v === 'mijia'); GAGS.vacBody(P, DOCK[0] + DOCK[2] / 2, 232, false, 0, v === 'mijia'); }) } });
@@ -4935,7 +5086,7 @@ drawers: DRAWERS.map((r) => r.slice()), drawer: DRAWERS[1].slice(), candles: it 
 }
 function front(ctx, P, H, t, st) { if (st.behind) { R.sprAt(ctx, spr('chair'), CHAIR2[0] + Math.round(((st.g && st.g.chair) || 0) * 1.6), CHAIR2[1]); R.sprAt(ctx, spr('table'), TABLE[0], TABLE[1]); if (H.items.candles) { candles(P); candlesLive(ctx, P, t, !!(st.g && st.g.candles)); } R.sprAt(ctx, spr('chair'), CHAIR[0] + Math.round(st.chairDx || 0), CHAIR[1]); } }
 const thumb = (fn, w, h, x0, y0) => { const c = PX.canvas(w, h, true), x = c.getContext('2d'); x.translate(-x0, -y0); fn(x, Painter(x)); return c; };
-R.register('kitchen', { bg, floor, dyn, front, night, spots, thumbs: { kettle: () => spr('kettle'), micro: () => spr('micro'), candles: () => thumb((c, P) => candles(P), 13, 16, 120, 201), wall_clock: () => { const c = PX.canvas(28, 28), x = c.getContext('2d'), P = Painter(x); x.drawImage(spr('wall_clock'), 0, 0); P.line(13.5, 13.5, 10, 10.5, '#1a1614'); P.line(13.5, 13.5, 19, 9.5, '#1a1614'); P.p(13, 13, '#d4a64a'); return c; } } });
+R.register('kitchen', { bg, floor, dyn, front, night, spots, thumbs: { kettle: () => spr('kettle'), micro: () => spr('micro'), candles: () => thumb((c, P) => { candles(P); candlesLive(c, P, 0.2, true); }, 13, 19, 120, 198), wall_clock: () => { const c = PX.canvas(28, 28), x = c.getContext('2d'), P = Painter(x); x.drawImage(spr('wall_clock'), 0, 0); P.line(13.5, 13.5, 10, 10.5, '#1a1614'); P.line(13.5, 13.5, 19, 9.5, '#1a1614'); P.p(13, 13, '#d4a64a'); return c; } } });
 return { spots, clockTap };
 })();
 'use strict';
@@ -5439,7 +5590,7 @@ topSconces: TOP_SCX.map((x) => [x - 2, TOP_SCY - 2, 12, 20]), light: [TOP_SCX[1]
 sconceL: [SCX[0], MIR[1] + 8, 8, 16], sconceR: [SCX[1], MIR[1] + 8, 8, 16],
 kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
 }
-R.register('bath', { bg, floor, dyn, front, night, spots, thumbs: { washer: () => spr('washer'), bathmat: () => spr('bathmat') } });
+R.register('bath', { bg, floor, dyn, front, night, spots, thumbs: { washer: () => spr('washer'), bathmat: () => spr('bathmat'), duck: () => (typeof DUCKS !== 'undefined' ? DUCKS.sprite('mama', 0, -1, false) : null) } });
 return { spots };
 })();
 'use strict';
@@ -5511,11 +5662,17 @@ const lx = 4 + Math.floor((y - 6) / 9);
 if (y % 2 === 0) d.px(lx, y, '#e6c8ff');
 if (y < 18 && y % 3 === 0) d.px(lx + 1, y, '#fff0ff');
 }
+for (const [bx, by, bw, bh, c0, c1] of [[6, 9, 3, 3, '#ff68c8', '#ffc2ec'], [4, 14, 4, 3, '#ff8e58', '#ffe298'], [6, 19, 4, 3, '#ff50b8', '#ffaae4']]) {
+for (let dy = 0; dy < bh; dy++) for (let dx = 0; dx < bw; dx++) {
+if ((dx === 0 || dx === bw - 1) && (dy === 0 || dy === bh - 1)) continue;
+d.px(bx + dx, by + dy, (dx === 1 && dy === 0) ? c1 : c0);
+}
+}
 for (let y = 25; y < 35; y++) { d.px(3, y, '#eef4ff'); d.px(11, y, '#6e7688'); }
 d.hline(2, 11, 24, '#eef4ff'); d.hline(1, 12, 30, '#727b8e');
 }),
 whitebox: () => SP(18, 20, () => {}, (d) => {
-const out = '#524a44', w1 = '#ffffff', w2 = '#e6e0d6', w3 = '#c4bcb0', fl = '#9e9588', gd = '#d8b464';
+const out = '#423a35', w1 = '#ffffff', w2 = '#e6e0d6', w3 = '#c4bcb0', fl = '#9e9588', gd = '#d8b464';
 d.px(8, 0, gd); d.px(9, 0, gd);
 d.px(8, 1, w1); d.px(9, 1, w2); d.px(7, 2, out); d.px(8, 2, w1); d.px(9, 2, w2); d.px(10, 2, out);
 for (let y = 3; y <= 9; y++) {
@@ -10593,7 +10750,27 @@ ARR.r = picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 3.5 - i, 1, 
 const thumbs = new Map(), THUMB_MAX = 160;
 function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
 function thumbSet(k, v) { if (thumbs.has(k)) thumbs.delete(k); else if (thumbs.size >= THUMB_MAX) thumbs.delete(thumbs.keys().next().value); thumbs.set(k, v); return v; }
-function fitThumb(cv, box = 32) { const c = PX.canvas(box, box), x = c.getContext('2d'); let k = Math.floor(Math.min(box / cv.width, box / cv.height)); if (k >= 1) { k = Math.min(k, 2); const w = cv.width * k, h = cv.height * k; x.drawImage(cv, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h); } else { const d = Math.ceil(Math.max(cv.width / box, cv.height / box)); const w = Math.floor(cv.width / d), h = Math.floor(cv.height / d); const sx = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; const out = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const si = ((j * d + (d >> 1)) * cv.width + i * d + (d >> 1)) * 4, di = (j * w + i) * 4; for (let q = 0; q < 4; q++) out.data[di + q] = sx[si + q]; } x.putImageData(out, Math.floor((box - w) / 2), Math.floor((box - h) / 2)); } return c.toDataURL(); }
+function fitThumb(cv, box = 32) {
+const sx = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+if (sx[(y * cv.width + x) * 4 + 3] > 16) {
+if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+}
+}
+const bw = x1 >= x0 ? x1 - x0 + 1 : cv.width, bh = y1 >= y0 ? y1 - y0 + 1 : cv.height;
+const rx = x1 >= x0 ? x0 : 0, ry = y1 >= y0 ? y0 : 0;
+const c = PX.canvas(box, box), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+let k = Math.floor(Math.min(box / bw, box / bh));
+if (k >= 1) {
+k = Math.min(k, 2); const w = bw * k, h = bh * k;
+x.drawImage(cv, rx, ry, bw, bh, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h);
+} else {
+const sc = Math.min((box - 2) / bw, (box - 2) / bh), w = Math.max(1, Math.round(bw * sc)), h = Math.max(1, Math.round(bh * sc));
+x.drawImage(cv, rx, ry, bw, bh, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h);
+}
+return c.toDataURL();
+}
 const SPX = MONKEY.sprite, IT = MONKEY.K.IT;
 function trim(cv) {
 const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -10605,7 +10782,7 @@ lamp: () => ROOMS.FUR.lamp(), disco: () => ROOMS.FUR.disco(),
 garland: () => SPX(30, 14, (a) => { const cs = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']; for (let k = 0; k < 5; k++) a.ell(3 + k * 6, 7 + Math.sin(k) * 2, 2, 2.6, IT, a.mat('gl' + k, cs[k])); }),
 magnets: () => SPX(28, 20, (a) => { a.ell(7, 9, 5, 5, IT, a.mat('magR', '#ef4d6a')); a.rbox(13, 2, 26, 18, 1, IT, a.mat('photo', '#ffffff')); }, (d) => { for (let y = 4; y <= 15; y++) d.hline(15, 24, y, y < 10 ? '#8fd3ff' : '#7cc25a'); }),
 clock: () => ROOMS.FUR.clock(), cactus: () => ROOMS.FUR.cactus(),
-duck: () => SPX(18, 15, (a) => { const dk = a.mat('duck', '#ffd23a'); a.ell(10, 10, 7, 4.4, IT, dk); a.ell(6, 5, 4, 3.8, IT, dk); a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a')); }, (d) => { d.px(5, 4, '#2a1a10'); d.px(11, 9, '#e8b020'); d.px(12, 9, '#e8b020'); }),
+duck: () => (typeof ROOMS !== 'undefined' && ROOMS.upThumb && ROOMS.upThumb('duck')) || SPX(18, 15, (a) => { const dk = a.mat('duck', '#ffd23a'); a.ell(10, 10, 7, 4.4, IT, dk); a.ell(6, 5, 4, 3.8, IT, dk); a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a')); }, (d) => { d.px(5, 4, '#2a1a10'); d.px(11, 9, '#e8b020'); d.px(12, 9, '#e8b020'); }),
 bathmat: () => ROOMS.upThumb('bathmat') || ROOMS.FUR.mat(), fern: () => ROOMS.FUR.fern(), nightlight: () => ROOMS.FUR.nightlight(), poster: () => ROOMS.FUR.poster(),
 hammock: () => ROOMS.upThumb('hammock'), gnome: () => ROOMS.FUR.gnome(), flamingo: () => ROOMS.FUR.flamingo(),
 feeder: () => ROOMS.upThumb('feeder'), flowers: () => ROOMS.upThumb('flowers'), telescope: () => ROOMS.upThumb('telescope'), lava: () => ROOMS.upThumb('lava'), radio: () => ROOMS.upThumb('radio'), soundbar: () => ROOMS.upThumb('soundbar'),
@@ -10625,9 +10802,25 @@ function clothThumb(id) {
 const qt = (typeof GAME !== 'undefined' && GAME.clothDirtTier && S().ownedC && S().ownedC[id]) ? GAME.clothDirtTier(id) : 0;
 const tk = 'c_' + id + (qt ? '_' + qt : ''), hit = thumbGet(tk);
 if (hit) return hit;
-const C = DATA.CLOTHES[id]; const cl = { [C.slot]: id }, cd = qt ? { [C.slot]: qt } : null;
-const sp = MONKEY.compose({ s: 0.8, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1 }); const c = PX.canvas(32, 32);
-c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32); return thumbSet(tk, c.toDataURL());
+const C = DATA.CLOTHES[id], cl = { [C.slot]: id }, cd = qt ? { [C.slot]: qt } : null;
+const age = C.slot === 'hat' && id === 'bonnet' ? 0.1 : undefined;
+let sp = MONKEY.compose({ s: 0.8, age, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1, slotBox: 1 });
+let b = sp.slotBox && sp.slotBox[C.slot];
+if (b && (b[2] > 28 || b[3] > 28)) {
+sp = MONKEY.compose({ s: 0.56, age, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1, slotBox: 1 });
+b = sp.slotBox && sp.slotBox[C.slot];
+}
+const c = PX.canvas(32, 32), cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+if (b) {
+const sx = Math.max(0, b[0] - 1), sy = Math.max(0, b[1] - 1);
+const sw = Math.min(sp.cv.width - sx, b[2] + (b[0] - sx) + 1), sh = Math.min(sp.cv.height - sy, b[3] + (b[1] - sy) + 1);
+const sc = Math.min(1, 30 / Math.max(sw, sh));
+const dw = Math.max(1, Math.round(sw * sc)), dh = Math.max(1, Math.round(sh * sc));
+cx.drawImage(sp.cv, sx, sy, sw, sh, Math.floor((32 - dw) / 2), Math.floor((32 - dh) / 2), dw, dh);
+} else {
+cx.drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32);
+}
+return thumbSet(tk, c.toDataURL());
 }
 function init() {
 root = $('#ui');
@@ -10848,9 +11041,12 @@ const cl = {};
 for (const sl in DATA.SLOTS) if (wear && wear[sl] && S().ownedC && S().ownedC[wear[sl]]) cl[sl] = wear[sl];
 const key = 'of_' + Object.entries(cl).sort().map(([k, v]) => k + '=' + v).join('|');
 const hit = thumbGet(key); if (hit) return hit;
-const sp = MONKEY.compose({ s: 0.72, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 });
-const c = PX.canvas(48, 56);
-c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 24), Math.round(sp.oy - 48), 48, 56, 0, 0, 48, 56);
+const sp = MONKEY.compose({ s: 0.50, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 });
+const c = PX.canvas(48, 56), cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+const sx = Math.max(0, Math.min(Math.max(0, sp.cv.width - 48), Math.round(sp.ox - 24)));
+const sy = Math.max(0, Math.min(Math.max(0, sp.cv.height - 56), Math.round(sp.oy - 52)));
+const sw = Math.min(48, sp.cv.width - sx), sh = Math.min(56, sp.cv.height - sy);
+cx.drawImage(sp.cv, sx, sy, sw, sh, Math.floor((48 - sw) / 2), Math.max(0, 56 - sh - 1), sw, sh);
 return thumbSet(key, c.toDataURL());
 }
 function promptOutfitSave(defName, onDone, title = 'Новый образ') {
@@ -11056,7 +11252,7 @@ if (!list.length) { openGames('tv'); return null; }
 if (list.length === 1) { MINI.intro(list[0].id); return null; }
 const s = S(), open = GAME.gamesOpen();
 const why = !s.phone ? 'Сначала купи телефон' : 'Сначала пройди обучение';
-const w = modal(`<h2>${im(I(con === 'ps5' ? 'ps5' : 'switch2'), 'px ic')} ${esc(cName)}</h2>
+const w = modal(`<h2>${im(decorThumb(con === 'ps5' ? 'ps5' : 'switch2'), 'px ic')} ${esc(cName)}</h2>
       <div class="list">${list.map((g) => {
 const al = !GAME.ageOK(g), dv = GAME.devOK(g.id);
 const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
@@ -11230,7 +11426,7 @@ const w = modal(`<h2>Настройки</h2>
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 130 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 131 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -11534,7 +11730,7 @@ function arc(d, cx, cy, r, up, c, mask) {
 let py = null; for (let x = Math.round(cx - r); x <= Math.round(cx + r) - 1; x++) { const dx = (x + 0.5 - cx) / r; const y = Math.round(cy - up * (1 - dx * dx) * 0.55 * r); mask ? d.pxk(x, y, c, mask) : d.px(x, y, c); if (py !== null && Math.abs(py - y) > 1) for (let yy = Math.min(py, y) + 1; yy < Math.max(py, y); yy++) mask ? d.pxk(x, yy, c, mask) : d.px(x, yy, c); py = y; }
 }
 const bit = (...ks) => ks.reduce((a, k) => a | (1 << k), 0);
-const CAT = ['#0d0c11', '#1c1a21', '#28252d', '#343139', '#45414b', '#59545f'];
+const CAT = ['#0d0c11', '#1c1a21', '#28252d', '#343139', '#4a4756', '#666378'];
 function catEye(d, cx, cy, r, side, o) {
 const FM = bit(K.HEAD);
 if (o.eyes === 'happy' || o.eyes === 'closed') { arc(d, cx, cy + (o.eyes === 'happy' ? 0.5 : 0.2), r * 0.95, o.eyes === 'happy' ? 1 : -1, '#e8c440', FM); return; }
@@ -11557,7 +11753,7 @@ const p = o.pose || 'idle', tail = o.tail !== undefined ? o.tail : ((p === 'idle
 const lid = o.lid !== undefined ? o.lid : (p === 'sulky' || p === 'sad' ? 0.35 : 0);
 const fz = fatQ(o), key = 'pusya|' + (o.big ? 'B|' : '') + p + '|' + fr + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
 const lx = 3.5 * fz, tx = 4 * fz;
-return get(key, 42, 44, 21, 43, (a) => {
+return get(key, 42, 46, 21, 43, (a) => {
 const fur = a.matR('pusyaFur', CAT, 1), red = a.mat('pusyaCollar', '#d23a2e'), tag = a.mat('pusyaTag', '#f2c64a');
 const tPh = tail * Math.PI / 3, sw1 = Math.sin(tPh) * 1.4, sw2 = Math.sin(tPh - 1.1) * 1.9;
 a.tube([[30 + tx, 39, 2.6], [36 + tx + sw1 * 0.5, 35, 2.6], [38.5 + tx + sw1, 28, 2.4], [37 + tx + sw2, 21, 2.2], [34.5 + tx + sw2 * 1.1, 18 - st * 1.2, 2]], K.TAIL, fur);
@@ -11566,6 +11762,7 @@ a.ellU([[21, 32 - 0.4 * fz - st * 0.7, 11 + 6 * fz, 10 + 1.4 * fz], [21, 26 - st
 a.tube([[13.5 - 2 * fz, 24.6 - st * 0.5, 1.7], [21, 26.6 - st * 0.5, 1.8], [28.5 + 2 * fz, 24.6 - st * 0.5, 1.7]], K.ACC, red);
 a.ell(21, 28.6 - st * 0.5, 1.7, 1.7, K.ACC, tag);
 const dir = (o.look && o.look[0]) || 0;
+const isGroom = p === 'wash' || p === 'groom';
 let L = [[16.5 - 1.5 * fz, 28], [16 - 1.5 * fz, 39.5]], R = [[25.5 + 1.5 * fz, 28], [26 + 1.5 * fz, 39.5]];
 if (p === 'knead') {
 const lLift = [0, -5, -2, 0][kn % 4], rLift = [-2, 0, 0, -5][kn % 4];
@@ -11573,17 +11770,18 @@ if (dir > 0) { L = [[17, 27], [29, 35 + lLift]]; R = [[23, 27], [35, 35 + rLift]
 else if (dir < 0) { L = [[19, 27], [7, 35 + lLift]]; R = [[25, 27], [13, 35 + rLift]]; }
 else { L[1] = [16.5, 39.5 + lLift]; R[1] = [25.5, 39.5 + rLift]; }
 }
-if (p === 'wash' || p === 'groom') R[1] = p === 'groom' ? [[23, 23], [24, 21.5], [22.5, 20.5], [21.5, 22]][fr] : [24, 22.5];
+if (isGroom) R[1] = p === 'groom' ? [[23, 23], [23.5, 22], [22.5, 21.5], [22, 22.5]][fr] : [23.5, 22.5];
 if (p === 'arch') { L[1] = [13.5, 41]; R[1] = [28.5, 41]; }
 if (p === 'sniff') { L[1] = [16, 33 - f * 2]; R[1] = [26, 33 + f * 2]; }
 if (p === 'nuzzle') { L[1] = [16.5, 36]; R[1] = [25.5, 36]; }
 if (p === 'catch') { L[1] = [12, 18]; R[1] = [30, 18]; }
 if (p === 'eat') { L[1] = [17, 25]; R[1] = [25, 25]; }
 a.tube([[L[0][0], L[0][1], 2.7], [L[1][0], L[1][1] - 1, 2.6]], K.ARM, fur); a.ell(L[1][0], L[1][1], 3.3, 2.5, K.HAND, fur);
-a.tube([[R[0][0], R[0][1], 2.7], [R[1][0], R[1][1] - 1, 2.6]], K.ARM, fur); a.ell(R[1][0], R[1][1], 3.3, 2.5, K.HAND, fur);
+if (!isGroom) { a.tube([[R[0][0], R[0][1], 2.7], [R[1][0], R[1][1] - 1, 2.6]], K.ARM, fur); a.ell(R[1][0], R[1][1], 3.3, 2.5, K.HAND, fur); }
 const ey = 7.5 + b + (ear < 0 ? 1.4 : ear > 0 ? -1.1 : 0);
 a.ell(10, ey, 3.8, 3.3, K.EAR, fur); a.ell(32, ey, 3.8, 3.3, K.EAR, fur);
 a.ell(21, 14.5 + b, 13.2 + 1.2 * fz, 10.6 + 0.3 * fz, K.HEAD, fur, { sp: { n: 24, a: 0.85, seed: 5 } });
+if (isGroom) { a.tube([[R[0][0], R[0][1], 2.6], [R[1][0], R[1][1] - 0.5, 2.4]], K.ARM, fur); a.ell(R[1][0], R[1][1], 3.2, 2.4, K.HAND, fur); }
 }, (d) => {
 const y = 14.5 + b, FM = bit(K.HEAD);
 const eyes = o.eyes || (p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle' || p === 'arch' ? 'happy' : (p === 'wash' || p === 'groom' || p === 'sleep' || p === 'drowsy') ? 'closed' : p === 'dizzy' ? 'dizzy' : 'open');
@@ -11594,8 +11792,8 @@ if (m === 'open') { d.pxk(20, ny + 2, '#4a1a26', FM); d.pxk(21, ny + 2, '#4a1a26
 else if (m === 'smile') { d.pxk(19, ny + 2, '#050407', FM); d.pxk(20, ny + 3, '#050407', FM); d.pxk(22, ny + 3, '#050407', FM); d.pxk(23, ny + 2, '#050407', FM); d.pxk(21, ny + 2, '#050407', FM); }
 else { d.pxk(20, ny + 2, '#050407', FM); d.pxk(22, ny + 2, '#050407', FM); }
 if (o.blush || p === 'happy' || p === 'knead' || p === 'eat' || p === 'nuzzle') { for (const bx of [10, 30]) { d.pxk(bx, Math.round(y + 4), '#7a3a4e', FM); d.pxk(bx + 1, Math.round(y + 4), '#8c4458', FM); } }
-if (p === 'wash' || p === 'groom') { d.pxk(22, 24, '#d0687e', 1 << K.HAND); d.pxk(23, 24, '#e07f92', 1 << K.HAND); }
-}, { head: [21, 3], mouth: [21, 20] }, fz ? 4 : 0, o.big ? 1 : 0.85);
+if (p === 'wash' || p === 'groom') { d.pxk(21, ny + 2, '#d0687e', FM | (1 << K.HAND)); d.pxk(22, ny + 2, '#e07f92', FM | (1 << K.HAND)); d.pxk(22, ny + 3, '#e07f92', 1 << K.HAND); d.pxk(23, ny + 3, '#d0687e', 1 << K.HAND); }
+}, { head: [21, 3], mouth: [21, 20] }, 2 + (fz ? 4 : 0), o.big ? 1 : 0.85);
 }
 function monty(o = {}) {
 const fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
@@ -11603,54 +11801,67 @@ const p = o.pose || 'idle', br = o.breath !== undefined ? o.breath : ((p === 'id
 const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + [0, 0, 0.85, 0.85][fr]) : p === 'walk' ? [-0.9, 0.3, -0.9, 0.3][fr] : p === 'peekPop' ? -0.9 : [0, 0, 0.85, 0.85][br % 4];
 const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
 const nyOff = nose === 1 ? -0.8 : nose === 2 ? -0.4 : 0;
-const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4 * fz, fx2 = 2 * fz;
-const lFY = p === 'walk' ? [-2.2, -0.6, 0, 0][fr] : 0, rFY = p === 'walk' ? [0, 0, -2.2, -0.6][fr] : 0;
-return get(key, 50, 40, 25, 39, (a) => {
-const or = a.mat('montyFur', '#e08d2c', 4), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
-a.ell(16 - fx2, 35.5 + lFY, 6.8, 3.6, K.FOOT, or); a.ell(34 + fx2, 35.5 + rFY, 6.8, 3.6, K.FOOT, or);
-a.ell(16 - fx2, 37.2 + lFY, 5.2, 1.6, K.FOOT, so, { edge: 0 }); a.ell(34 + fx2, 37.2 + rFY, 5.2, 1.6, K.FOOT, so, { edge: 0 });
-a.ell(25, 21 + b + 0.8 * fz, 16 + 6 * fz, 15.3 + 1.2 * fz, K.BODY, or);
-a.ell(25, 26.6 + b + 0.6 * fz, 13.6 + 4.5 * fz, 9.6 + 1.6 * fz, K.BELLY, wh, { flat: 0.82 });
+const fz = fatQ(o), key = 'monty|' + p + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4.8 * fz, fx2 = 2.4 * fz;
+const lFY = p === 'walk' ? [-2.6, -0.7, 0, 0][fr] : 0, rFY = p === 'walk' ? [0, 0, -2.6, -0.7][fr] : 0;
+const M_ = 1.2, bM = b * M_, nyM = nyOff * M_;
+return get(key, 60, 48, 30, 47, (a) => {
+const or = a.mat('montyFur', '#e08d2c', 1), wh = a.mat('montyWhite', '#f6f1e6'), bk = a.mat('montyBlack', '#1d1b20'), so = a.mat('montySole', '#f4e2b0');
+a.ell(19.2 - fx2, 42.6 + lFY, 8.2, 4.3, K.FOOT, or); a.ell(40.8 + fx2, 42.6 + rFY, 8.2, 4.3, K.FOOT, or);
+a.ell(19.2 - fx2, 44.6 + lFY, 6.2, 1.9, K.FOOT, so, { edge: 0 }); a.ell(40.8 + fx2, 44.6 + rFY, 6.2, 1.9, K.FOOT, so, { edge: 0 });
+a.ell(30, 25.2 + bM + 1.0 * fz, 19.2 + 7.2 * fz, 18.4 + 1.4 * fz, K.BODY, or);
+a.ell(30, 31.9 + bM + 0.7 * fz, 16.3 + 5.4 * fz, 11.5 + 1.9 * fz, K.BELLY, wh, { flat: 0.82 });
 const arm = o.arm || (p === 'talk' && f ? 'wave' : '');
-const aL = arm === 'L' || arm === 'both' ? -6 : (arm === 'dig' || p === 'brushPaws') ? [-6, -3, 0, -3][fr] : p === 'happy' ? -5 : p === 'walk' ? [-4.5, -1, 1.5, -1][fr] : p === 'peekPop' ? -3 : 0;
-const aR = arm === 'R' || arm === 'both' || arm === 'wave' ? -6 : (arm === 'dig' || p === 'brushPaws') ? [0, -3, -6, -3][fr] : p === 'happy' ? -5 : p === 'walk' ? [1.5, -1, -4.5, -1][fr] : p === 'peekPop' ? -3 : 0;
+const aL = (arm === 'L' || arm === 'both' ? -6 : (arm === 'dig' || p === 'brushPaws') ? [-6, -3, 0, -3][fr] : p === 'happy' ? -5 : p === 'walk' ? [-4.5, -1, 1.5, -1][fr] : p === 'peekPop' ? -3 : 0) * M_;
+const aR = (arm === 'R' || arm === 'both' || arm === 'wave' ? -6 : (arm === 'dig' || p === 'brushPaws') ? [0, -3, -6, -3][fr] : p === 'happy' ? -5 : p === 'walk' ? [1.5, -1, -4.5, -1][fr] : p === 'peekPop' ? -3 : 0) * M_;
 if (p === 'eat' || arm === 'clap' || p === 'bellyPat' || p === 'sleep' || p === 'drowsy' || p === 'sulky' || p === 'sad') {
-const cx = arm === 'clap' ? [19, 17, 15, 17][fr] : p === 'bellyPat' ? [19, 17.5, 16, 17.5][fr] : (p === 'sulky' || p === 'sad') ? 18.5 : (p === 'sleep' || p === 'drowsy') ? 16 : 17, cxR = 50 - cx;
-const py = p === 'bellyPat' ? [24, 25, 26, 25][fr] : (p === 'sleep' || p === 'drowsy') ? 25.5 : (p === 'sulky' || p === 'sad') ? 24 : 23;
-a.ell(cx, py + b, 4.4, 3.5, K.ARM, or); a.ell(cx + 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
-a.ell(cxR, py + b, 4.4, 3.5, K.ARM, or); a.ell(cxR - 3, py - 1.4 + b, 2.4, 2.1, K.HAND, bk);
+const cx = (arm === 'clap' ? [19, 17, 15, 17][fr] : p === 'bellyPat' ? [19, 17.5, 16, 17.5][fr] : (p === 'sulky' || p === 'sad') ? 18.5 : (p === 'sleep' || p === 'drowsy') ? 16 : 17) * M_, cxR = 60 - cx;
+const py = (p === 'bellyPat' ? [24, 25, 26, 25][fr] : (p === 'sleep' || p === 'drowsy') ? 25.5 : (p === 'sulky' || p === 'sad') ? 24 : 23) * M_;
+a.ell(cx, py + bM, 5.3, 4.2, K.ARM, or); a.ell(cx + 3.6, py - 1.7 + bM, 2.9, 2.5, K.HAND, bk);
+a.ell(cxR, py + bM, 5.3, 4.2, K.ARM, or); a.ell(cxR - 3.6, py - 1.7 + bM, 2.9, 2.5, K.HAND, bk);
 } else {
-a.ell(8 - ax, 23 + aL + b, 4.4, 3.5, K.ARM, or); a.ell(4.4 - ax, 23.6 + aL + b, 2.1, 2, K.HAND, bk);
-a.ell(42 + ax, 23 + aR + b, 4.4, 3.5, K.ARM, or); a.ell(45.6 + ax, 23.6 + aR + b, 2.1, 2, K.HAND, bk);
+a.ell(9.6 - ax, 27.6 + aL + bM, 5.3, 4.2, K.ARM, or); a.ell(5.3 - ax, 28.3 + aL + bM, 2.5, 2.4, K.HAND, bk);
+a.ell(50.4 + ax, 27.6 + aR + bM, 5.3, 4.2, K.ARM, or); a.ell(54.7 + ax, 28.3 + aR + bM, 2.5, 2.4, K.HAND, bk);
 }
-a.ellU([[18.6, 18 + b, 7.6, 4.7], [31.4, 18 + b, 7.6, 4.7]], K.FACE, wh);
-a.ell(25, 13.2 + b + nyOff, 4.6 + (nose === 3 ? 0.4 : 0), 3.8, K.NOSE, bk);
+a.ellU([[22.3, 21.6 + bM, 9.1, 5.6], [37.7, 21.6 + bM, 9.1, 5.6]], K.FACE, wh);
+a.ell(30, 15.8 + bM + nyM, 5.5 + (nose === 3 ? 0.5 : 0), 4.6, K.NOSE, bk);
 }, (d) => {
-const y = b, FM = bit(K.FACE, K.BODY, K.NOSE, K.BELLY), LN = '#2b1608';
-if (eyes === 'sleep' || p === 'sad') { arc(d, 17.5, 10.6 + y, 2.8, -1, LN, FM); arc(d, 32.5, 10.6 + y, 2.8, -1, LN, FM); }
-else if (eyes === 'happy') { arc(d, 17.5, 9.6 + y, 3, 1, LN, FM); arc(d, 32.5, 9.6 + y, 3, 1, LN, FM); }
-else if (eyes === 'peek') { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); d.pxk(32, Math.round(9 + y), '#141216', FM); d.pxk(33, Math.round(9 + y), '#141216', FM); d.pxk(32, Math.round(10 + y), '#141216', FM); d.pxk(33, Math.round(10 + y), '#ffffff', FM); }
-else { arc(d, 17.5, 9.6 + y, 3, -1, LN, FM); arc(d, 32.5, 9.6 + y, 3, -1, LN, FM); d.pxk(14, Math.round(10 + y), LN, FM); d.pxk(35, Math.round(10 + y), LN, FM); }
-if (p === 'sulky' || p === 'sad') { line(d, 15, 7 + y, 19, 8.5 + y, LN, FM); line(d, 35, 7 + y, 31, 8.5 + y, LN, FM); }
-else if (p === 'think') { d.pxk(16, Math.round(7 + y), LN, FM); d.pxk(17, Math.round(6.5 + y), LN, FM); d.pxk(33, Math.round(6.5 + y), LN, FM); d.pxk(34, Math.round(7 + y), LN, FM); }
-d.px(23, Math.round(11 + y + nyOff), '#ffffff'); d.px(24, Math.round(11 + y + nyOff), '#9a98a4'); d.px(23, Math.round(12 + y + nyOff), '#6a6874');
-const ty = Math.round(20 + y);
-if (!(p === 'talk' && f)) { for (let x = 23; x <= 26; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); d.px(x, ty, '#ffffff'); d.px(x, ty + 1, '#ede6da'); } d.px(22, ty, '#7a6a5a'); d.px(22, ty + 1, '#7a6a5a'); d.px(27, ty, '#7a6a5a'); d.px(27, ty + 1, '#7a6a5a'); }
-else { for (let x = 23; x <= 26; x++) d.px(x, ty, '#5a2a1a'); d.px(24, ty + 1, '#5a2a1a'); d.px(25, ty + 1, '#5a2a1a'); }
-const w = p === 'talk' ? [0, 1, 0, -1][fr] : p === 'peekPop' ? (f ? -1 : 0) : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0, W = '#141216';
-line(d, 11, 17 + y, 2, 15 + y + w, W); line(d, 11, 19 + y, 1, 20 + y, W); line(d, 12, 21 + y, 3, 26 + y - (w >> 1), W);
-line(d, 38, 17 + y, 47, 15 + y + w, W); line(d, 38, 19 + y, 48, 20 + y, W); line(d, 37, 21 + y, 46, 26 + y - (w >> 1), W);
-if (o.blush || p === 'happy' || p === 'eat' || p === 'bellyPat') { d.pxk(12, Math.round(15 + y), '#f0a0a0', FM); d.pxk(13, Math.round(15 + y), '#f0a0a0', FM); d.pxk(36, Math.round(15 + y), '#f0a0a0', FM); d.pxk(37, Math.round(15 + y), '#f0a0a0', FM); }
-const cs = Math.round(fx2), FT = bit(K.FOOT); for (const fx of [11, 14, 17]) d.pxk(fx - cs, 37 + lFY, '#3a2210', FT); for (const fx of [33, 36, 39]) d.pxk(fx + cs, 37 + rFY, '#3a2210', FT);
-}, { head: [25, 5], mouth: [25, 20] }, fz ? 4 : 0, 1.2);
+const y = bM, FM = bit(K.FACE, K.BODY, K.NOSE, K.BELLY), LN = '#2b1608';
+if (eyes === 'sleep' || p === 'sad') { arc(d, 21, 12.7 + y, 3.4, -1, LN, FM); arc(d, 39, 12.7 + y, 3.4, -1, LN, FM); }
+else if (eyes === 'happy') { arc(d, 21, 11.5 + y, 3.6, 1, LN, FM); arc(d, 39, 11.5 + y, 3.6, 1, LN, FM); }
+else if (eyes === 'peek') {
+arc(d, 21, 11.5 + y, 3.6, -1, LN, FM);
+const ex = 39, ey = Math.round(11.5 + y);
+for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) d.pxk(ex + dx, ey + dy, '#141216', FM);
+d.pxk(ex - 1, ey - 1, '#ffffff', FM);
 }
-const QM = ['.....k.............k.....', '......k...........k......', '.......l.........l.......', '........ooooooooo........', 'V......owwwwowwwwo......O', 'WV.....owkkwowkkwo.....VO',
-'WWV....owkkwHwkkwo....VvO', 'WWWV...owwwwHwwwwo...VvvO', '.WWWV...oooohoooo...VvvO.', '..WWWV..oHHhnhhdo..VvvO..', '...WWVV..oCCncco..VVvO...', '....VVV..oCCnCso..VvO....',
+else { arc(d, 21, 11.5 + y, 3.6, -1, LN, FM); arc(d, 39, 11.5 + y, 3.6, -1, LN, FM); d.pxk(17, Math.round(12.2 + y), LN, FM); d.pxk(42, Math.round(12.2 + y), LN, FM); }
+if (p === 'sulky' || p === 'sad') { line(d, 18, 8.4 + y, 23, 10.2 + y, LN, FM); line(d, 42, 8.4 + y, 37, 10.2 + y, LN, FM); }
+else if (p === 'think') { d.pxk(19, Math.round(8.4 + y), LN, FM); d.pxk(20, Math.round(7.8 + y), LN, FM); d.pxk(40, Math.round(7.8 + y), LN, FM); d.pxk(41, Math.round(8.4 + y), LN, FM); }
+d.px(27, Math.round(13.2 + y + nyM), '#ffffff'); d.px(28, Math.round(13.2 + y + nyM), '#9a98a4'); d.px(27, Math.round(14.2 + y + nyM), '#6a6874');
+const ty = Math.round(24 + y);
+if (!(p === 'talk' && f)) {
+for (let x = 27; x <= 32; x++) { d.px(x, ty - 1, '#7a6a5a'); d.px(x, ty + 2, '#7a6a5a'); }
+for (const tx of [27, 28, 31, 32]) { d.px(tx, ty, '#ffffff'); d.px(tx, ty + 1, '#ede6da'); }
+d.px(29, ty, '#7a6a5a'); d.px(29, ty + 1, '#7a6a5a'); d.px(30, ty, '#7a6a5a'); d.px(30, ty + 1, '#7a6a5a');
+d.px(26, ty, '#7a6a5a'); d.px(26, ty + 1, '#7a6a5a'); d.px(33, ty, '#7a6a5a'); d.px(33, ty + 1, '#7a6a5a');
+} else {
+for (let x = 28; x <= 31; x++) d.px(x, ty, '#5a2a1a');
+d.px(29, ty + 1, '#5a2a1a'); d.px(30, ty + 1, '#5a2a1a');
+}
+const w = (p === 'talk' ? [0, 1, 0, -1][fr] : p === 'peekPop' ? (f ? -1 : 0) : p === 'happy' ? -2 : (p === 'sulky' || p === 'sad') ? 2 : 0) * M_, W = '#141216';
+line(d, 13, 20.4 + y, 2, 18 + y + w, W); line(d, 13, 22.8 + y, 1, 24 + y, W); line(d, 14.4, 25.2 + y, 3.6, 31.2 + y - w * 0.5, W);
+line(d, 46, 20.4 + y, 57, 18 + y + w, W); line(d, 46, 22.8 + y, 58, 24 + y, W); line(d, 44.6, 25.2 + y, 55.4, 31.2 + y - w * 0.5, W);
+if (o.blush || p === 'happy' || p === 'eat' || p === 'bellyPat') { d.pxk(14, Math.round(18 + y), '#f0a0a0', FM); d.pxk(15, Math.round(18 + y), '#f0a0a0', FM); d.pxk(44, Math.round(18 + y), '#f0a0a0', FM); d.pxk(45, Math.round(18 + y), '#f0a0a0', FM); }
+const cs = Math.round(fx2), FT = bit(K.FOOT); for (const fx of [13, 17, 20]) d.pxk(fx - cs, Math.round(44.4 + lFY), '#3a2210', FT); for (const fx of [40, 43, 47]) d.pxk(fx + cs, Math.round(44.4 + rFY), '#3a2210', FT);
+}, { head: [30, 6], mouth: [30, 24] }, fz ? 5 : 0, 1);
+}
+const QM = ['.....k.............k.....', '......k...........k......', '.......l.........l.......', '........ooooooooo........', 'V......owwwwowwwwo......V', 'WV.....owkkwowkkwo.....VW',
+'WWV....owkkwHwkkwo....VvW', 'WWWV...owwwwHwwwwo...VvvW', '.WWWV...oooohoooo...VvvV.', '..WWWV..oHHhnhhdo..VvvV..', '...WWVV..oCCncco..VVvV...', '....VVV..oCCnCso..VvV....',
 '......ll.oBBnbbo.ll......', '.....l...oBBnbbo...l.....', '....l...lOrrRrrOl...l....', '...l...l.oBBbbbo.l...l...', '..l...l...oBbbo...l...l..', '..l...l..lOrRrOl..l...l..',
 '.l...l...loBbbOl...l...l.', 'kk...l...loBbbOl...l...kk', '....l...l..OrO..l...l....', '....l...l..OOO..l...l....', '...kk..l.........l..kk...', '......kk.........kk......', '.........................', '.........................'];
 const QC = { o: '#4d2b16', O: '#2d180c', H: '#bd864f', h: '#9e6a3a', d: '#764a24', w: '#f7f3ea', k: '#1c1518', W: '#fbf4de', V: '#cdb486', v: '#9e8254', c: '#ec7a2a', C: '#ffae5c', s: '#c45a1a', n: '#f2dcaa', N: '#cfa870', p: '#fff4d4', B: '#cfa26e', b: '#b08250', r: '#7a4c28', R: '#58341a', l: '#2c2224', M: '#5a2a1a', E: '#ffffff' };
 const QBODY = { 9: 'h', 10: 'c', 11: 'C', 12: 'B', 13: 'b', 14: 'r', 15: 'B', 16: 'b', 17: 'r', 18: 'b', 19: 'b', 20: 'r', 21: 'O', 22: '.', 23: '.', 24: '.', 25: '.' };
-const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'N' : y < 14 ? 'p' : 'n'; };
+const QNOSE = (g) => { g[9][11] = g[9][13] = 'n'; for (let y = 9; y <= 25; y++) g[y][12] = y === 25 ? 'r' : y === 24 ? 'N' : y < 14 ? 'p' : 'n'; };
 function mosqPx(o, p, f, fz) {
 const wg = o.wing !== undefined ? o.wing % 4 : (f ? 2 : 0), tr = o.trail || 0, ant = o.ant || 0;
 const eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' || p === 'eat' ? 'happy' : p === 'startled' ? 'startled' : 'open');
@@ -11675,38 +11886,53 @@ at(e0 + 1 + lx, 5 + ly, 'E');
 }
 }
 }
-if (ant) { at(5, 0, '.'); at(19, 0, '.'); at(5 + (ant === 2 ? 1 : -1), 0, 'k'); at(19 - (ant === 2 ? 1 : -1), 0, 'k'); }
+if (ant) { const ad = (ant & 1) ? 1 : -1; at(5, 0, '.'); at(19, 0, '.'); at(6, 1, '.'); at(18, 1, '.'); at(5 + ad, 0, 'k'); at(19 - ad, 0, 'k'); at(6 + ad, 1, 'k'); at(18 - ad, 1, 'k'); }
+if (p === 'sulky' || p === 'sad') {
+both(9, 4, 'o'); both(10, 4, 'o'); both(11, 5, 'k');
+}
 if (p === 'talk' && f) { at(11, 9, 'M'); at(13, 9, 'M'); }
 if (wg > 0 && p !== 'lift') {
 for (let y = 4; y <= 11; y++) for (let x = 0; x <= 7; x++) if (g[y][x] === 'W' || g[y][x] === 'V' || g[y][x] === 'v' || g[y][x] === 'O') both(x, y, '.');
 if (wg === 1) {
 for (let x = 1; x <= 6; x++) both(x, 7, 'V');
-for (let x = 0; x <= 7; x++) both(x, 8, (x === 0 || x === 7) ? 'O' : x === 6 ? 'V' : 'W');
+for (let x = 0; x <= 7; x++) both(x, 8, (x === 0 || x === 7) ? 'V' : 'W');
 for (let x = 1; x <= 6; x++) both(x, 9, (x === 1 || x === 6) ? 'v' : 'V');
-both(0, 7, 'V');
 } else if (wg === 2) {
 for (let x = 1; x <= 6; x++) both(x, 8, (x === 1 || x === 6) ? 'V' : 'W');
-for (let x = 0; x <= 7; x++) both(x, 9, (x === 0 || x === 7) ? 'O' : x === 6 ? 'V' : 'W');
+for (let x = 0; x <= 7; x++) both(x, 9, (x === 0 || x === 7) ? 'V' : 'W');
 for (let x = 1; x <= 6; x++) both(x, 10, (x === 1 || x === 6) ? 'v' : 'V');
-both(0, 10, 'V');
 } else {
-for (let x = 2; x <= 6; x++) both(x, 9, 'V');
-for (let x = 1; x <= 6; x++) both(x, 10, (x === 1 || x === 6) ? 'O' : 'W');
-for (let x = 2; x <= 6; x++) both(x, 11, 'v');
+for (let x = 2; x <= 8; x++) both(x, 9, 'V');
+for (let x = 1; x <= 7; x++) both(x, 10, (x === 1 || x === 7) ? 'V' : 'W');
+for (let x = 2; x <= 7; x++) both(x, 11, 'v');
 }
 }
 const legLag = [0, -1, 0, 1][wg];
-if (legLag !== 0 && p !== 'lift') {
+if (legLag !== 0 && p !== 'lift' && p !== 'groomAnt') {
 both(3, 22, '.'); both(4, 22, '.'); both(6, 23, '.'); both(7, 23, '.');
 both(3 + legLag, 22, 'k'); both(4 + legLag, 22, 'k'); both(6 + legLag, 23, 'k'); both(7 + legLag, 23, 'k');
 }
-if (tr && p !== 'bite') { at(12, 24, '.'); at(12, 25, '.'); at(12 - tr, 24, 'n'); at(12 - tr, 25, 'N'); }
+if (tr && p !== 'bite') { at(12, 24, '.'); at(12, 25, '.'); at(12 - tr, 24, 'N'); at(12 - tr, 25, 'r'); }
 if (p === 'lift') { for (const [x, y] of [[6, 12], [7, 12], [5, 13], [4, 14], [3, 15], [2, 16], [2, 17], [1, 18], [0, 19], [1, 19]]) both(x, y, '.'); for (const [x, y] of [[7, 11], [6, 10], [5, 9], [5, 8], [4, 7], [4, 6]]) both(x, y, 'l'); both(4, 5, 'k'); both(3, 5, 'k'); }
 if (p === 'checkup') { at(4, 14, 'w'); at(3, 14, 'k'); at(3, 15, 'w'); at(4, 15, 'n'); }
-if (p === 'groomAnt') { for (const [x, y] of [[5, 2], [6, 3], [5, 4], [19, 2], [18, 3], [19, 4]]) at(x, y, 'l'); }
-if (p === 'buzzShake') { for (const [x, y] of [[0, 7], [24, 7], [0, 10], [24, 10]]) at(x, y, 'V'); }
-if (p === 'bite') { for (const y in QBODY) if (+y >= 10) at(12, +y, QBODY[y]); for (const [x, y] of [[13, 10], [14, 11], [15, 12], [16, 13], [17, 13], [18, 13]]) at(x, y, 'n'); at(19, 13, 'N'); }
-if (fz) { const n = Math.round(fz * 4); g.forEach((r, y) => { if (y >= 4 && y <= 7) { const lw = Math.floor(n / 2), rw = n - lw; for (let i = 0; i < lw; i++) r.splice(10, 0, 'w'); for (let i = 0; i < rw; i++) r.splice(15 + lw, 0, 'w'); return; } const c = r[12], fill = y <= 2 ? '.' : y === 9 ? 'n' : 'nNp'.includes(c) ? (QBODY[y] || 'b') : c; r.splice(13, 0, ...Array(n >> 1).fill(fill)); r.splice(12, 0, ...Array(n - (n >> 1)).fill(fill)); }); }
+if (p === 'groomAnt') {
+for (const [x, y] of [[6, 12], [7, 12], [5, 13], [4, 14], [3, 15], [2, 16], [2, 17], [1, 18], [0, 19], [1, 19]]) both(x, y, '.');
+for (const [x, y] of [[8, 10], [7, 9], [6, 8], [6, 6], [5, 4], [5, 2], [6, 3]]) both(x, y, 'l');
+}
+if (p === 'buzzShake') { const wy = wg === 1 ? 7 : wg === 2 ? 9 : 10; both(0, wy, 'V'); both(0, wy + 1, 'v'); }
+if (p === 'bite') { for (const y in QBODY) if (+y >= 10) at(12, +y, QBODY[y]); for (const [x, y] of [[13, 10], [14, 11], [15, 12], [16, 13], [17, 13], [18, 13]]) at(x, y, 'n'); at(19, 13, 'r'); }
+if (fz) {
+const n = Math.round(fz * 4), lw = n - (n >> 1), rw = n >> 1;
+g.forEach((r, y) => {
+if (y >= 4 && y <= 7) {
+for (let i = 0; i < lw; i++) r.splice(8, 0, 'o');
+for (let i = 0; i < rw; i++) r.splice(17 + lw, 0, 'o');
+return;
+}
+const c = r[12], fill = y <= 2 ? '.' : y === 9 ? 'n' : 'nNpr'.includes(c) ? (QBODY[y] || 'b') : c;
+r.splice(13, 0, ...Array(rw).fill(fill)); r.splice(12, 0, ...Array(lw).fill(fill));
+});
+}
 const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
 g.forEach((r, y) => r.forEach((c, i) => { if (QC[c]) { x.fillStyle = QC[c]; x.fillRect(i, y, 1, 1); } }));
 const m = Math.floor(w / 2), e = { cv, w, h, ox: m, oy: h - 1, key, head: [m, 1], mouth: [m, 9], sting: [m, 13], fly: 1, small: 1 };
@@ -11743,29 +11969,47 @@ if (p === 'talk' && f) { d.pxk(22, 18, '#5a2a1a', bit(K.HEAD)); d.pxk(26, 18, '#
 }, { head: [24, 2], mouth: [24, 18], fly: 1 }, fz ? 4 : 0);
 }
 const ZM = ['..k.k.Y.k.k..', '..kkkg.Gkkk..', '.kwwwkYkwwwk.', '.kwkwkokwkwk.', '.kwwwkHkwwwk.', '.okkkFHFkkkO.', '.oHFFFFFFFdO.', '.oFFmFmFmfDO.',
-'..offfffddO..', 'llofffffddOll', 'lBoddDDdddObk', '.BbOfffffOBb.', '..BbOddDObB..', '..bB.OdO.Bb..', '....l...l....', '...kkk.kkk...'];
+'..offfffddO..', 'llofffffddOll', 'lBoddDDdddObl', '.BbOfffffOBb.', '..BbOddDObB..', '..bB.OdO.Bb..', '....l...l....', '...kkk.kkk...'];
 const ZC = { o: '#7e522a', O: '#543418', H: '#fae2b8', F: '#e6c088', f: '#d2a468', d: '#ad7c46', D: '#8a5d30', w: '#f8f6f0', k: '#241c20', l: '#382c30', g: '#d8a830', G: '#9c7218', Y: '#ffe67a', B: '#a86e38', b: '#764820', m: '#6a3a20', h: '#f0d4a4', M: '#3a1810', E: '#ffffff' };
 function zhukPx(o, p, f, fz) {
 const fr = (o.f | 0) & 3; f = (fr === 1 || fr === 2) ? 1 : 0;
 const wg = o.wing !== undefined ? o.wing % 4 : (p === 'fly' && f ? 2 : 0), arm = o.arm || '';
-const key = 'zhukpx|' + p + '|' + fr + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.eyes || '') + '|' + fz;
+const zEyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' || p === 'eat' ? 'happy' : 'open');
+const key = 'zhukpx|' + p + '|' + fr + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + zEyes + '|' + fz;
 const hit = cache.get(key); if (hit) return hit;
 const g = ZM.map((r) => [...r]), at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 12 - x;
 const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
 for (const e0 of [2, 8]) {
+if (zEyes === 'closed') {
+for (let y = 2; y <= 4; y++) for (let x = e0; x < e0 + 3; x++) at(x, y, y === 3 ? 'k' : (y === 2 ? 'h' : 'F'));
+} else {
 for (let y = 2; y <= 4; y++) for (let x = e0; x < e0 + 3; x++) at(x, y, 'w');
-if (p === 'happy' || p === 'eat' || o.eyes === 'happy') {
+if (zEyes === 'happy') {
 at(e0 + 1, 2, 'k'); at(e0, 3, 'k'); at(e0 + 1, 3, 'w'); at(e0 + 2, 3, 'k');
 for (let x = e0; x < e0 + 3; x++) { at(x, 4, 'H'); at(x, 5, 'H'); }
+} else if (zEyes === 'half') {
+for (let x = e0; x < e0 + 3; x++) at(x, 2, 'k'); at(e0 + 1 + lx, 3, 'k');
+} else {
+at(e0 + 1 + lx, 3 + ly, 'k'); at(e0 + (lx > 0 ? 1 : 2), 2, 'E');
 }
-else if (o.eyes === 'closed') { for (let x = e0; x < e0 + 3; x++) at(x, 3, 'k'); }
-else if (o.eyes === 'half') { for (let x = e0; x < e0 + 3; x++) at(x, 2, 'k'); at(e0 + 1 + lx, 3, 'k'); }
-else { at(e0 + 1 + lx, 3 + ly, 'k'); at(e0 + (lx > 0 ? 1 : 2), 2, 'E'); }
+}
+}
+if (p === 'sulky' || p === 'sad') {
+at(2, 1, 'k'); at(3, 2, 'k'); at(4, 2, 'k');
+at(10, 1, 'k'); at(9, 2, 'k'); at(8, 2, 'k');
+at(5, 7, 'm'); at(6, 6, 'm'); at(7, 7, 'm');
 }
 if (p === 'talk' && f) { for (let x = 5; x <= 7; x++) at(x, 7, 'M'); at(6, 8, 'M'); }
 else if (p === 'happy' || p === 'eat') { at(4, 6, 'm'); at(8, 6, 'm'); at(4, 7, 'F'); at(8, 7, 'F'); for (let x = 5; x <= 7; x++) at(x, 7, 'm'); }
+if (wg > 0) for (const sd of [-1, 1]) {
+const X = (x) => (sd < 0 ? x : MX(x));
+for (const [x, y] of [[1, 10], [1, 11], [2, 11], [1, 12], [2, 12], [3, 12], [2, 13], [3, 13]]) at(X(x), y, y === 10 && x === 1 ? 'o' : '.');
+if (wg === 1) { for (const [x, y] of [[0, 9], [1, 9], [1, 10]]) at(X(x), y, 'B'); }
+else if (wg === 2) { for (const [x, y] of [[0, 8], [1, 8], [0, 7]]) at(X(x), y, 'B'); }
+else { for (const [x, y] of [[0, 10], [1, 10], [1, 11]]) at(X(x), y, 'B'); }
+}
 const armUp = (sd) => arm === 'both' || (arm === 'waveL' && sd < 0) || (arm === 'waveR' && sd > 0) || p === 'happy' || p === 'spinHop' || p === 'hover' || (p === 'brush' && (sd < 0) === !f) || (p === 'fly' && f);
-if (p === 'eat' || arm === 'cling' || p === 'scheme') {
+if (p === 'eat' || arm === 'cling' || p === 'scheme' || p === 'sulky' || p === 'sad') {
 for (const sd of [-1, 1]) {
 const X = (x) => (sd < 0 ? x : MX(x)); at(X(0), 9, '.'); at(X(0), 10, '.');
 for (const [x, y] of [[2, 10], [3, 10], [4, 9]]) at(X(x), y, 'k');
@@ -11776,13 +12020,6 @@ const X = (x) => (sd < 0 ? x : MX(x)); at(X(0), 9, '.'); at(X(0), 10, '.'); at(X
 for (const [x, y] of [[1, 9], [0, 8], [0, 7], [0, 6], [0, 5]]) at(X(x), y, 'k');
 }
 }
-if (wg > 0) for (const sd of [-1, 1]) {
-const X = (x) => (sd < 0 ? x : MX(x));
-for (const [x, y] of [[1, 11], [2, 11], [1, 12], [2, 12], [3, 12], [2, 13], [3, 13]]) at(X(x), y, '.');
-if (wg === 1) { for (const [x, y] of [[0, 9], [1, 9], [1, 10]]) at(X(x), y, 'B'); }
-else if (wg === 2) { for (const [x, y] of [[0, 8], [1, 8], [0, 7]]) at(X(x), y, 'B'); }
-else { for (const [x, y] of [[0, 10], [1, 10], [1, 11]]) at(X(x), y, 'B'); }
-}
 if (p === 'walk' && (fr === 0 || fr === 2)) {
 const sd = fr === 0 ? -1 : 1, X = (x) => (sd < 0 ? x : MX(x));
 for (const x of [3, 4, 5]) { at(X(x), 15, '.'); at(X(x), 14, 'k'); }
@@ -11792,7 +12029,12 @@ if (p === 'walk' || p === 'happy' || p === 'fly' || p === 'spinHop') {
 const ab = [0, 1, 0, -1][fr];
 if (ab !== 0) { at(2, 0, '.'); at(10, 0, '.'); at(2 + ab, 0, 'k'); at(10 - ab, 0, 'k'); }
 }
-if (fz) { const n = Math.round(fz * 2); g.forEach((r, y) => { for (let i = 0; i < n; i++) { if (y <= 1) r.splice(i % 2 ? 6 : 7, 0, '.'); else r.splice(6, 0, y >= 14 ? '.' : r[6]); } }); }
+if (fz) {
+const n = Math.round(fz * 2);
+g.forEach((r, y) => { for (let i = 0; i < n; i++) r.splice(6, 0, y <= 1 || y >= 14 ? '.' : r[6]); });
+const nw = g[0].length, mid = Math.floor(nw / 2);
+for (let x = mid - 1; x <= mid + 1; x++) { g[0][x] = x === mid ? 'Y' : '.'; g[1][x] = x === mid - 1 ? 'g' : x === mid + 1 ? 'G' : '.'; g[2][x] = 'Y'; }
+}
 const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
 g.forEach((r, y) => r.forEach((c, i) => { if (ZC[c]) { x.fillStyle = ZC[c]; x.fillRect(i, y, 1, 1); } }));
 const e = { cv, w, h, ox: Math.floor(w / 2), oy: h - 1, key, head: [Math.floor(w / 2), 1], mouth: [Math.floor(w / 2), 7], small: 1 };
@@ -11801,7 +12043,8 @@ cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().va
 function zhuk(o = {}) {
 const p = o.pose || 'idle', fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0, k = o.k || 1, fz = fatQ(o);
 if (k === 1) return zhukPx(o, p, f, fz);
-const key = 'zhuk|' + p + '|' + fr + '|' + (o.look ? o.look.join(',') : '') + '|' + fz + '|' + k, wx = 1.6 * fz;
+const zEyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' ? 'happy' : 'open');
+const key = 'zhuk|' + p + '|' + fr + '|' + (o.look ? o.look.join(',') : '') + '|' + zEyes + '|' + fz + '|' + k, wx = 1.6 * fz;
 const W = 24, H = 24, X = 12;
 return get(key, W * k, H * k, X * k, H * k - 1, (a) => {
 const fur = a.matR('zhukFurR', ['#5a3a1e', '#8a6238', '#b48450', '#d8ae74', '#e4be86', '#f0d4a4'], 1), fur2 = a.matR('zhukRollR', ['#5a3a1e', '#7a5430', '#a87a48', '#cca06a', '#d8ae74', '#e6c290'], 1), felt = a.matR('zhukFeltR', ['#3a2010', '#5a3418', '#6e4420', '#8a5428', '#9a6430', '#b07840'], 4), bk = a.mat('zhukCord', '#1d1b20'), wh = a.mat('zhukEye', '#f7f4ec');
@@ -11830,31 +12073,39 @@ const B = '#141216', px = (x, y, c, m) => { for (let v = 0; v < k; v++) for (let
 const FM = bit(K.FACE), lx = o.look ? Math.max(-1, Math.min(1, o.look[0])) : 0, ly = o.look ? Math.max(-1, Math.min(0, o.look[1])) : 0;
 for (const sd of [-1, 1]) {
 const cx = X + sd * 2.5 - 0.5;
-if (p === 'happy') { px(Math.round(cx - 1), 4, B, FM); px(Math.round(cx), 3, B, FM); px(Math.round(cx + 1), 4, B, FM); }
+if (zEyes === 'happy') { px(Math.round(cx - 1), 4, B, FM); px(Math.round(cx), 3, B, FM); px(Math.round(cx + 1), 4, B, FM); }
+else if (zEyes === 'closed') { px(Math.round(cx - 1), 4, B, FM); px(Math.round(cx), 4, B, FM); px(Math.round(cx + 1), 4, B, FM); }
 else { px(Math.round(cx + lx * 0.6), Math.round(4 + ly * 0.6), B, FM); if (k > 1) d.pxk(Math.round(cx + lx * 0.6) * k, Math.round(4 + ly * 0.6) * k, '#ffffff', FM); }
 for (const q of [-1, 0, 1]) px(Math.round(cx + q * 1.2), q ? 1 : 0, B);
 }
+if (p === 'sulky' || p === 'sad') { px(X - 4, 2, B); px(X - 3, 3, B); px(X + 3, 2, B); px(X + 2, 3, B); }
 const HM = bit(K.HEAD);
 if (p === 'talk' && f) { px(X - 1, 9, '#5a2a1a', HM); px(X, 9, '#5a2a1a', HM); px(X - 1, 10, '#3a1810', HM); px(X, 10, '#3a1810', HM); }
 else if (p === 'happy') { px(X - 2, 9, '#6a4024', HM); px(X - 1, 10, '#6a4024', HM); px(X, 10, '#6a4024', HM); px(X + 1, 9, '#6a4024', HM); }
 else { px(X - 2, 9, '#6a4024', HM); px(X, 9, '#6a4024', HM); px(X + 1, 9, '#7a5030', HM); }
 const RM = bit(K.BODY, K.BELLY); for (const [y, w] of [[13.6, 4], [15.8, 3], [17.7, 2]]) for (let x = Math.round(X - w); x < Math.round(X + w); x += 2) px(x, Math.round(y), '#a87a48', RM);
-if (p !== 'fly') { px(X - 1, 1, '#c8a040'); px(X, 1, '#e8c860'); px(X - 1, 2, '#a88030'); }
+if (p !== 'fly') { px(X - 1, 1, '#c8a040'); px(X, 1, '#e8c860'); px(X - 1, 2, '#a88030'); px(X, 2, '#a88030'); }
 }, { head: [X * k, 2 * k], mouth: [X * k, 9 * k], small: 1 }, fz ? 2 * k : 0);
 }
 function carrot(o = {}) {
 const sq = o.sq || 0, m = o.mood || 'idle', lean = o.lie ? 1 : 0, fr = (o.f | 0) & 3, bl = o.blink ? 1 : 0, k = o.k || 1;
 const key = 'carrot|' + sq + '|' + m + '|' + lean + '|' + fr + '|' + bl + '|' + k;
-const H0 = 66, W = Math.ceil((lean ? 66 : 26) * k), H = Math.ceil((lean ? 30 : H0) * k);
+const H0 = 66, W = Math.ceil((lean ? 74 : 30) * k), H = Math.ceil((lean ? 34 : H0) * k);
 const ky = 1 - 0.07 * sq, kx = 1 + 0.06 * sq;
-const T = lean ? (x, y) => [y - 0.5, x + 2] : (x, y) => [x, y];
+const T = lean ? (x, y) => [y + 3.5, x + 4] : (x, y) => [x + 2, y];
 const BX = 13, BY = H0 - 1; const P = (x, y) => { const q = T(BX + (x - BX) * kx, BY - (BY - y) * ky); return [q[0] * k, q[1] * k]; };
-return get(key, W, H, Math.round((lean ? 24 : 13) * k), H - 1, (a) => {
+return get(key, W, H, Math.round((lean ? 28 : 15) * k), H - 1, (a) => {
 const og = a.mat('carrotOr', '#f08b3a'), lf = a.mat('carrotLeaf', '#62c871');
 const leafT = m === 'hide' ? [[[14, 22], [6, 26], [2, 34]], [[13, 21], [9, 28], [8, 37]], [[13, 21], [17, 28], [18, 36]], [[12, 22], [20, 26], [24, 32]]]
 : [[[11, 21], [5, 14], [1, 9]], [[12, 20], [9, 10], [8, 2]], [[14, 20], [16, 10], [18, 3]], [[15, 21], [21, 14], [25, 10]]];
 const wob = m === 'shy' ? [0, 1.3, 0, -1.3][fr] : 0;
-const leaves = () => leafT.forEach((L, i) => { const pts = L.map(([x, y], j) => { const q = P(x + (j ? wob * (i % 2 ? 1 : -1) : 0), y); return [q[0], q[1], (j === 0 ? 2.1 : j === 1 ? 1.8 : 1.4) * k]; }); a.tube(pts, K.EAR, lf); const e = pts[2], mid = pts[1]; a.ell(e[0] + (i < 2 ? -1 : 1) * k, e[1] + 1.5 * k, 1.2 * k, 1.2 * k, K.EAR, lf); a.ell(mid[0] + (i < 2 ? -1.6 : 1.6) * k, mid[1] - k, 1.1 * k, 1.1 * k, K.EAR, lf); });
+const leaves = () => leafT.forEach((L, i) => {
+const pts = L.map(([x, y], j) => { const q = P(x + (j ? wob * (i % 2 ? 1 : -1) : 0), y); return [q[0], q[1], (j === 0 ? 2.1 : j === 1 ? 1.8 : 1.4) * k]; });
+a.tube(pts, K.EAR, lf);
+const e = pts[2], mid = pts[1], sgn = i < 2 ? -1 : 1;
+const eOff = lean ? [1.5 * k, sgn * k] : [sgn * k, 1.5 * k], mOff = lean ? [-k, sgn * 1.6 * k] : [sgn * 1.6 * k, -k];
+a.ell(e[0] + eOff[0], e[1] + eOff[1], 1.2 * k, 1.2 * k, K.EAR, lf); a.ell(mid[0] + mOff[0], mid[1] + mOff[1], 1.1 * k, 1.1 * k, K.EAR, lf);
+});
 if (m !== 'hide') leaves();
 const pts = [[13, 25, 8.4], [13.2, 38, 7.6], [13.4, 50, 5.4], [13.6, 59, 2.6], [13.6, 63.5, 1]].map(([x, y, r]) => { const q = P(x, y); return [q[0], q[1], r * (lean ? 1 : kx) * k]; });
 a.tube(pts, K.BODY, og);
@@ -11877,10 +12128,10 @@ at(7.5, 37.5, bHi); at(8.5, 37.5, '#f58a96'); at(18, 37.5, bHi); at(19, 37.5, '#
 function pepper(o = {}) {
 const sq = o.sq || 0, m = o.mood || 'idle', f = o.f ? 1 : 0, k = o.k || 1, lean = o.lie ? 1 : 0;
 const key = 'pepper|' + sq + '|' + m + '|' + f + '|' + k + '|' + lean;
-const W = Math.ceil((lean ? 66 : 30) * k), H = Math.ceil((lean ? 30 : 66) * k), ky = 1 - 0.07 * sq, kx = 1 + 0.06 * sq, BX = 14, BY = 65;
-const T = lean ? (x, y) => [y - 2, x + 1] : (x, y) => [x, y];
+const W = Math.ceil((lean ? 74 : 32) * k), H = Math.ceil((lean ? 34 : 66) * k), ky = 1 - 0.07 * sq, kx = 1 + 0.06 * sq, BX = 14, BY = 65;
+const T = lean ? (x, y) => [y + 2, x + 3] : (x, y) => [x + 1, y];
 const P = (x, y) => { const q = T(BX + (x - BX) * kx, BY - (BY - y) * ky); return [q[0] * k, q[1] * k]; };
-return get(key, W, H, Math.round((lean ? 24 : 14) * k), H - 1, (a) => {
+return get(key, W, H, Math.round((lean ? 28 : 15) * k), H - 1, (a) => {
 const rd = a.mat('pepperRed', '#d22a22'), gr = a.mat('pepperGreen', '#6fd08e'), st = a.mat('pepperStem', '#4fae62');
 const body = [[14, 22, 8.2], [13.6, 34, 8], [14.4, 46, 6.2], [17, 55, 3.6], [21.5, 61, 1.8], [24.5, 63, 1]].map(([x, y, r]) => { const q = P(x, y); return [q[0], q[1], r * kx * k]; });
 a.tube(body, K.BODY, rd);
@@ -11891,9 +12142,9 @@ a.tube([[14, 13, 1.7], [15, 8, 1.5], [18, 4.5, 1.3], [21, 5, 1.1]].map(([x, y, r
 }, (d) => {
 const BD = 1 << K.BODY, E = '#1a0808', bs = Math.max(1, Math.round(k));
 const at = (x, y, c, s = bs) => { const q = P(x, y), x0 = Math.round(q[0] - (s - 1) / 2), y0 = Math.round(q[1] - (s - 1) / 2); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) d.pxk(x0 + i, y0 + j, c, BD); };
-if (k < 1.5) for (let y = 26; y < 48; y += 3) at(9, y, '#f0645a'); else for (let y = 26; y < 48; y += 1 / k) { at(9, y, '#f0645a', 2); if (y > 29 && y < 44) at(9.8, y, '#f68a80', 1); }
+if (k < 1.5) for (let y = 26; y < 48; y += 3) { if (m === 'sleep' && y === 29) continue; at(9, y, '#f0645a'); } else for (let y = 26; y < 48; y += 1 / k) { at(9, y, '#f0645a', 2); if (y > 29 && y < 44) at(9.8, y, '#f68a80', 1); }
 if (m !== 'sleep') { at(10, 30, E); at(10, 31, E); if (k < 1.5) at(10, 29.2, '#4a1010'); }
-if (m === 'wink') { at(16, 30.6, E); at(17, 30, E); at(15, 30, E); } else if (m === 'sleep') { at(9.4, 30.6, '#e04a40'); at(15, 30.6, E); at(16, 30.9, E); at(17, 30.6, E); } else { at(16, 30, E); at(16, 31, E); if (k < 1.5) at(16, 29.2, '#4a1010'); else at(15.8, 29.7, '#ffffff', 1); }
+if (m === 'wink') { at(16, 30.6, E); at(17, 30, E); at(15, 30, E); } else if (m === 'sleep') { at(15, 30.6, E); at(16, 30.9, E); at(17, 30.6, E); } else { at(16, 30, E); at(16, 31, E); if (k < 1.5) at(16, 29.2, '#4a1010'); else at(15.8, 29.7, '#ffffff', 1); }
 if (k >= 1.5 && m !== 'sleep') at(9.8, 29.7, '#ffffff', 1);
 if (m === 'sleep') { at(9, 30.6, E); at(10, 30.9, E); at(11, 30.6, E); }
 const by = m === 'proud' || m === 'wink' ? 26.6 : 27.4; at(9, by + 0.5, E); at(10, by, E); at(11, by, E); at(15, by, E); at(16, by, E); at(17, by - 0.6, E);
@@ -11908,8 +12159,10 @@ function sprite(id, o) { return BY[id](o || {}); }
 const pcache = {};
 function portrait(id) {
 if (pcache[id]) return pcache[id];
-const e = sprite(id, { pose: 'happy', k: 1, big: 1 }), k = 3, pad = 4, c = PX.canvas((e.w + pad * 2) * k, (e.h + pad * 2) * k), x = c.getContext('2d');
-x.imageSmoothingEnabled = false; x.drawImage(e.cv, pad * k, pad * k, e.w * k, e.h * k); return (pcache[id] = c.toDataURL());
+const reqK = id === 'zhuk' ? 3 : 1;
+const e = sprite(id, { pose: 'happy', k: reqK, big: 1 }), scale = reqK === 1 ? 3 : 1, pad = 4 * 3;
+const c = PX.canvas(e.w * scale + pad * 2, e.h * scale + pad * 2), x = c.getContext('2d');
+x.imageSmoothingEnabled = false; x.drawImage(e.cv, pad, pad, e.w * scale, e.h * scale); return (pcache[id] = c.toDataURL());
 }
 function hit(e, lx, ly, pad = 0) {
 if (!e) return false; if (!e.mask) { const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data, m = new Uint8Array(e.w * e.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 0 ? 1 : 0; e.mask = m; }
@@ -13402,7 +13655,7 @@ o.ant = pose === 'buzzShake' ? (1 + fr) : ((Math.floor(t * 4) % 9 === 0) ? 1 : 0
 }
 if (f.id === 'zhuk') {
 o.wing = (pose === 'fly' || pose === 'happy' || pose === 'hover' || pose === 'spinHop') ? Math.floor(t * 22) % 4 : 0;
-o.eyes = (pose === 'idle' || pose === 'talk') && f.blinkT < 0 ? ((f.blinkT > -0.04 || f.blinkT < -0.12) ? 'half' : 'closed') : 'open';
+o.eyes = (f.nap && !talking) ? 'closed' : ((pose === 'idle' || pose === 'talk') && f.blinkT < 0 ? ((f.blinkT > -0.04 || f.blinkT < -0.12) ? 'half' : 'closed') : 'open');
 if (pose === 'scheme') o.look = [fr ? 1 : -1, 0];
 if (f.ride) o.arm = 'cling';
 }
@@ -15033,25 +15286,25 @@ const DUCKS = (() => {
 const RW = ROOMS.RW, LANE = 276, STEP = 30, SPEED = 2.4, GAP = 3;
 const LINE = [{ id: 'mama', kind: 'mama' }, { id: 'lash', kind: 'lash' }, { id: 'kid1', kind: 'kid' }, { id: 'kid2', kind: 'kid2' }, { id: 'papa', kind: 'papa' }];
 const ROUTE = ['hall', 'kitchen', 'balcony', 'zal', 'bath'];
-const PAL = { o: '#9e6214', O: '#6e3f0c', H: '#fff268', h: '#ffea64', y: '#ffd42a', s: '#f2b01c', S: '#d48612', b: '#ff7a1c', B: '#e8661a', r: '#e8303a', R: '#b8222e', p: '#f25560', k: '#1a1010', w: '#ffffff' };
-const BLACK_PAL = Object.assign({}, PAL, { o: '#16161c', O: '#040406', H: '#3c3c48', h: '#2c2c34', y: '#141418', s: '#0b0b0f', S: '#07070a', r: '#ff2b38', R: '#b81822', p: '#dc3848', k: '#030305' });
+const PAL = { o: '#9e6214', O: '#6e3f0c', H: '#fff268', h: '#ffea64', y: '#ffd42a', g: '#f2b01c', s: '#f2b01c', S: '#d48612', b: '#ff7a1c', B: '#e8661a', r: '#e8303a', R: '#b8222e', p: '#f25560', k: '#1a1010', w: '#ffffff' };
+const BLACK_PAL = Object.assign({}, PAL, { o: '#16161c', O: '#040406', H: '#3c3c48', h: '#2c2c34', y: '#141418', g: '#0b0b0f', s: '#0b0b0f', S: '#07070a', r: '#ff2b38', R: '#b81822', p: '#dc3848', k: '#030305' });
 const KIND = {
 papa: { body: [6.3, 7.4, 5.9, 3.3], tail: [1.5, 5.0, 1.4, 1.8], head: [8.4, 3.3, 3.0, 3.0], beak: [[11, 3, 'bb'], [11, 4, 'B']], eye: [9, 2], wing: [[3, 7], [4, 8], [5, 8], [6, 7]] },
-mama: { body: [6.5, 7.0, 6.1, 2.95], tail: [1.5, 4.8, 1.4, 1.6], head: [8.6, 3.3, 3.0, 2.8], beak: [[11, 3, 'rr'], [11, 4, 'RR'], [11, 5, 'R']], eye: [9, 2], brow: [[8, 0], [9, 0], [10, 1]], blush: [[3, 6], [4, 6], [3, 7], [4, 7]], wing: [[3, 8], [4, 8], [5, 8], [6, 7]] },
+mama: { body: [6.5, 7.0, 6.1, 2.95], tail: [1.5, 4.8, 1.4, 1.6], head: [8.6, 3.3, 3.0, 2.8], beak: [[11, 3, 'rr'], [11, 4, 'RR'], [11, 5, 'R']], eye: [9, 2], brow: [[8, 0], [9, 0], [10, 1]], blush: [[8, 4], [9, 4]], wing: [[3, 8], [4, 8], [5, 8], [6, 7]] },
 kid: { body: [3.9, 4.4, 3.7, 1.9], tail: [1.0, 2.8, 0.95, 1.2], head: [5.3, 2.0, 2.0, 1.9], beak: [[7, 2, 'b'], [7, 3, 'B']], eye: [5, 1], wing: [[2, 4], [3, 5], [4, 4]] },
-kid2: { body: [3.9, 4.4, 3.7, 1.9], tail: [1.0, 2.8, 0.95, 1.2], head: [5.3, 2.0, 2.0, 1.9], beak: [[7, 2, 'b'], [7, 3, 'B']], eye: [5, 1], tuft: [[4, 0], [5, 0]], wing: [[2, 4], [3, 5], [4, 4]] },
-lash: { body: [3.6, 4.3, 3.4, 1.8], tail: [0.9, 2.8, 0.9, 1.1], head: [4.9, 2.0, 1.9, 1.85], beak: [[6, 2, 'b'], [6, 3, 'B']], eye: [5, 1], lash: [[4, 0], [6, 0]], wing: [[2, 4], [3, 4]] },
+kid2: { body: [3.9, 4.4, 3.7, 1.9], tail: [1.0, 2.8, 0.95, 1.2], head: [5.3, 2.0, 2.0, 1.9], beak: [[7, 2, 'b'], [7, 3, 'B']], eye: [5, 1], tuft: [[5, -1], [4, 0]], wing: [[2, 4], [3, 5], [4, 4]] },
+lash: { body: [3.6, 4.3, 3.4, 1.8], tail: [0.9, 2.8, 0.9, 1.1], head: [4.9, 2.0, 1.9, 1.85], beak: [[6, 2, 'b'], [6, 3, 'B']], eye: [5, 1], lash: [[4, 1], [3, 0]], wing: [[2, 4], [3, 4]] },
 };
 const cache = new Map();
 function grid(kind, dark) {
-const K = KIND[kind], M = 1, shapes = [K.body, K.tail, [K.head[0], K.head[1], K.head[2], K.head[3]]];
-const W = Math.ceil(Math.max(...shapes.map((e) => e[0] + e[2]), ...K.beak.map(([x, , s]) => x + s.length))) + M * 2, H = Math.ceil(Math.max(...shapes.map((e) => e[1] + e[3]))) + M * 2;
-const g = Array.from({ length: H }, () => Array(W).fill('.')), put = (x, y, c) => { x += M; y += M; if (g[y] && x >= 0 && x < W) g[y][x] = c; };
-const ell = ([cx, cy, rx, ry], f) => { for (let y = 0; y < H - M; y++) for (let x = 0; x < W - M; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1) put(x, y, f(u, v)); } };
+const K = KIND[kind], M = 1, topExtra = K.tuft ? 1 : 0, shapes = [K.body, K.tail, [K.head[0], K.head[1], K.head[2], K.head[3]]];
+const W = Math.ceil(Math.max(...shapes.map((e) => e[0] + e[2]), ...K.beak.map(([x, , s]) => x + s.length))) + M * 2, H = Math.ceil(Math.max(...shapes.map((e) => e[1] + e[3]))) + M * 2 + topExtra;
+const g = Array.from({ length: H }, () => Array(W).fill('.')), put = (x, y, c) => { x += M; y += M + topExtra; if (g[y] && x >= 0 && x < W) g[y][x] = c; };
+const ell = ([cx, cy, rx, ry], f) => { for (let y = 0; y < H - M - topExtra; y++) for (let x = 0; x < W - M; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1) put(x, y, f(u, v)); } };
 ell(K.tail, (u, v) => v > 0.35 ? 's' : 'y');
 ell(K.body, (u, v) => v > 0.65 ? 'S' : (v > 0.32 || (v > 0.05 && u > 0.65)) ? 's' : (v < -0.6 && u < 0.05) ? 'H' : (v < -0.35 && u < 0.2) ? 'h' : 'y');
 ell(K.head, (u, v) => (u < -0.2 && v < -0.45 && u * u + v * v > 0.2) ? 'H' : (u < 0.1 && v < -0.25) ? 'h' : (v > 0.55 && u > -0.2) ? 's' : 'y');
-for (const [x, y] of K.wing || []) put(x, y, 's');
+for (const [x, y] of K.wing || []) put(x, y, 'g');
 for (const [x, y] of K.tuft || []) put(x, y, 'h');
 for (const [x, y] of K.blush || []) put(x, y, 'p');
 for (const [x, y, s] of K.beak) [...s].forEach((c, i) => put(x + i, y, c));
@@ -15068,12 +15321,23 @@ function sprite(kind, f, dir, dark) {
 const useDark = !!(dark && kind === 'mama'), ph = f % 4;
 const key = kind + ph + dir + (useDark ? 'd' : ''); let c = cache.get(key); if (c) return c;
 const g = grid(kind, useDark), H = g.length, W = g[0].length, pal = useDark ? BLACK_PAL : PAL; c = PX.canvas(W + 1, H); const x = c.getContext('2d');
-const lean = ph === 1 || ph === 2 ? 1 : 0;
+const K = KIND[kind], lean = ph === 1 || ph === 2 ? 1 : 0;
+const topExtra = K.tuft ? 1 : 0;
+const headMinX = Math.floor(K.head[0] - K.head[2]) + 1, headMaxY = Math.ceil(K.head[1] + K.head[3]) + 1 + topExtra;
+const out = Array.from({ length: H }, () => Array(W + 1).fill('.'));
 g.forEach((r, y) => r.forEach((ch, i) => {
 if (!pal[ch]) return;
-let sx = i + (lean && y < H * 0.48 ? 1 : 0), sy = y;
-if (ph === 2 && (ch === 's' || ch === 'w') && y >= Math.floor(H * 0.45) && y <= Math.floor(H * 0.72)) sy -= 1;
-x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - sx : sx, sy, 1, 1);
+const sx = i + (lean && i >= headMinX && y <= headMaxY ? 1 : 0);
+if (ph === 2 && ch === 'g') {
+if (!out[y][sx] || out[y][sx] === '.') out[y][sx] = 'y';
+if (y > 0) out[y - 1][sx] = 'g';
+} else {
+out[y][sx] = ch;
+}
+}));
+out.forEach((r, y) => r.forEach((ch, i) => {
+if (!pal[ch]) return;
+x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - i : i, y, 1, 1);
 }));
 const fx = Math.floor(W * 0.45) + (ph === 1 ? 1 : ph === 3 ? -1 : 0);
 x.fillStyle = pal.b || '#e87824';
@@ -15167,13 +15431,20 @@ function renderGlow(c, P) {
 const p = st(); if (HOME.room !== p.room) return;
 const d = pos()[0];
 if (!d || d.x < -d.w || d.x > RW + d.w) return;
-const step = Math.floor(t * 4.8) % 4, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : ((step === 1 || step === 3) ? 1 : 0), cv = sprite(d.kind, step, p.dir, true);
+let waveUp = 0;
+if (wave) { const wk = wave.t / 0.36; if (wk > 0 && wk < 1) waveUp = Math.round(Math.sin(wk * Math.PI) * 3.5); }
+const step = Math.floor(t * 4.8) % 4, hopping = hop && hop.id === d.id, peck = !hopping && !waveUp && Math.sin(t * 1.3) > 0.95 ? 1 : 0;
+const up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (((step === 1 || step === 3) ? 1 : 0) - peck), cv = sprite(d.kind, step, p.dir, true);
 const cx = Math.round(d.x), cy = d.y - Math.round(cv.height / 2) + 1 - up, pulse = 0.85 + 0.15 * Math.sin(t * 2.4);
+P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18), 1.5, 0.22);
+if (typeof ROOMS !== 'undefined' && ROOMS.diffuse) {
+ROOMS.diffuse(c, cx, cy, 20, 18, '#dceaff', 0.38 * pulse, { core: 0.55, coreCol: '#ffffff' });
+} else {
 c.save(); c.globalCompositeOperation = 'lighter';
-c.globalAlpha = 0.075 * pulse; P.circ(cx, cy, 14, '#cce0ff');
-c.globalAlpha = 0.10 * pulse; P.circ(cx, cy, 10, '#e6f0ff');
-c.globalAlpha = 0.09 * pulse; P.circ(cx, cy, 6, '#ffffff');
+c.globalAlpha = 0.08 * pulse; P.circ(cx, cy, 13, '#cce0ff');
+c.globalAlpha = 0.09 * pulse; P.circ(cx, cy, 8, '#e6f0ff');
 c.restore();
+}
 c.save(); c.globalAlpha = 0.95; c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up); c.restore();
 }
 function at(x, y) { if (HOME.room !== st().room) return null; const c = pos().filter((q) => Math.abs(x - q.x) <= q.w / 2 + 3 && y <= q.y + 5 && y >= q.y - q.h - 4).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x)); return c.length ? c[0].id : null; }
@@ -15666,7 +15937,9 @@ if (GAME.dailyAvailable()) GAME.claimDaily();
 GAME.save(true);
 $ui().classList.remove('gifting'); const w = document.getElementById('gift'); if (w) w.remove();
 AUDIO.init(); AUDIO.play('tada'); later(0.08, () => AUDIO.play('pop'));
-const lid = art().lid; HOME.fx.spawn('img', 90, BOX.y + 8, { img: lid, vx: pick([-1, 1]) * rnd(40, 70), vy: -260, g: 620, life: 1.1 });
+const A = art(), lidBow = PX.canvas(52, 22), lx = lidBow.getContext('2d');
+lx.drawImage(A.bow, 11, 0); lx.drawImage(A.lid, 0, 10);
+HOME.fx.spawn('img', 90, BOX.y + 3, { img: lidBow, vx: pick([-1, 1]) * rnd(40, 70), vy: -260, g: 620, life: 1.1 });
 for (let k = 0; k < 14; k++) HOME.fx.spawn('puff', 90 + rnd(-26, 26), 250 + rnd(-14, 20), { c: '#ffffff', r0: 2, r1: 8, life: 0.55, alpha: 0.85 });
 for (let k = 0; k < 10; k++) HOME.fx.spawn('heart', 90 + rnd(-30, 30), 236 + rnd(-10, 20), { vy: -rnd(20, 40), vx: rnd(-20, 20), life: 1.3, wob: 4, fadeIn: k * 0.03 });
 HOME.celebrate(); HOME.hop(280); HOME.flashOn(0.35);
@@ -15711,15 +15984,15 @@ const B = A.body, H = Math.max(2, Math.round(B.height * (1 - 0.14 * sq) * (1 - k
 for (let r = 0; r < H; r++) { const sr = Math.min(B.height - 1, Math.floor(r * B.height / H)), off = Math.round(shear * (1 - r / H)); c.drawImage(B, 0, sr, W, 1, x0 + off, y0 + r, W, 1); }
 if (!g.open) {
 const hb = Math.sin(g.t * (4 + Math.min(4, (g.taps || 0) * 1.2))) * (0.04 + Math.min(0.06, (g.taps || 0) * 0.015));
-const lx = cx - 26 + Math.round(shear), lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2.5, g.lid * 0.4 + Math.abs(hb) * 8)), ly = y0 - 11 - Math.round(g.lid + Math.max(0, hb) * 10) + lidTilt;
-c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 13 + Math.round(rib));
-c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
+const sh = Math.round(shear), lx = cx - 26 + sh, lidTilt = Math.round(Math.sin(g.t * 14) * Math.min(2.5, g.lid * 0.4 + Math.abs(hb) * 8)), ly = y0 - 11 - Math.round(g.lid + Math.max(0, hb) * 10) + lidTilt;
 if (g.lid > 2.5) {
-P.r(cx - 22, ly + 11, 44, 2, '#2a1424');
-const ey = ly + 9, blink = (g.t % 2.3) > 2.15, gx = Math.round(Math.sin(g.t * 3.1) * 1.1);
-if (blink) { P.r(cx - 7, ey + 1, 3, 1, INK); P.r(cx + 4, ey + 1, 3, 1, INK); }
-else { P.r(cx - 7, ey, 3, 2, '#fff'); P.r(cx + 4, ey, 3, 2, '#fff'); P.p(cx - 6 + gx, ey + 1, INK); P.p(cx + 5 + gx, ey + 1, INK); }
+P.r(cx - 22 + sh, ly + 11, 44, Math.max(2, y0 - ly - 10), '#2a1424');
+const ey = Math.min(y0 - 2, ly + 12), blink = (g.t % 2.3) > 2.15, gx = Math.round(Math.sin(g.t * 3.1) * 1.1);
+if (blink) { P.r(cx - 7 + sh, ey + 1, 3, 1, INK); P.r(cx + 4 + sh, ey + 1, 3, 1, INK); }
+else { P.r(cx - 7 + sh, ey, 3, 2, '#fff'); P.r(cx + 4 + sh, ey, 3, 2, '#fff'); P.p(cx - 6 + sh + gx, ey + 1, INK); P.p(cx + 5 + sh + gx, ey + 1, INK); }
 }
+c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 10 + Math.round(rib));
+c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
 }
 c.restore();
 }
@@ -15786,13 +16059,13 @@ P.r(x, y, i % 3 ? 2 : 1, i % 3 ? 1 : 2, FLAGS[i % FLAGS.length]);
 }
 const CK = { x: 90, base: 309 };
 let cake = null;
-const CANDLE = ['#ff7aa8', '#7ad0ff', '#ffd04a', '#9ee07a', '#c9a0ff', '#ffffff'];
+const CANDLE = ['#ff7aa8', '#7ad0ff', '#ffd04a', '#9ee07a', '#c9a0ff', '#9ce4ff'];
 function cakeIn(b) {
 const defB = force || bday() || { age: C().age0, y: new Date().getFullYear() };
 b = (b && Number.isFinite(b.age)) ? b : defB;
 const n = b.age, Cs = [], front = Math.ceil(n / 2), back = n - front;
-const row = (k, y, off) => { const w = Math.min(42, (k - 1) * 3.6); for (let i = 0; i < k; i++) Cs.push({ x: Math.round(CK.x - w / 2 + (k > 1 ? i * w / (k - 1) : 0) + off), y, lit: 1, ph: Math.random() * 6, lean: 0, col: CANDLE[Cs.length % CANDLE.length] }); };
-row(front, 275, 0); row(back, 271, 1.8);
+const row = (k, y, off, backRow) => { const w = Math.min(40, (k - 1) * 3.5); for (let i = 0; i < k; i++) Cs.push({ x: Math.round(CK.x - w / 2 + (k > 1 ? i * w / (k - 1) : 0) + off), y, back: backRow, lit: 1, ph: Math.random() * 6, lean: 0, col: CANDLE[Cs.length % CANDLE.length] }); };
+row(front, 275, 0, 0); row(back, 273, 1.4, 1);
 Cs.sort((a, b2) => a.y - b2.y);
 cake = { n, age: b.age, y: b.y, C: Cs, k: 0, dim: 0 }; AUDIO.play('pop'); later(0.25, () => AUDIO.play('twinkle'));
 for (let k = 0; k < 16; k++) HOME.fx.spawn('spark', CK.x + rnd(-30, 30), 284 + rnd(-14, 16), { vy: -22, life: 0.9 });
@@ -15813,13 +16086,14 @@ P.r(b0, bt + bh - 3, bw, 3, '#c84b7a');
 P.r(b0, bt, bw, 3, '#ffdbe8');
 P.r(b0, bt, 12, 2, '#fff0f6');
 for (let i = 0; i < bw; i += 5) {
+if (b0 + i >= x - 11 && b0 + i <= x + 9) continue;
 const d = 2 + ((i * 7) % 4);
 P.r(b0 + i, bt + 3, 3, d, '#ffdbe8');
 P.p(b0 + i + 1, bt + 3 + d, '#ffeef5');
 P.p(b0 + i + 1, bt + 4 + d, '#c84b7a');
 }
-for (let i = 0; i < 7; i++) P.p(b0 + 4 + i * 8, bt + 11, i % 2 ? '#ffffff' : '#ffd04a');
-const ds = String(k.age).split(''); ds.forEach((d, i) => { const g = DIG3[+d], dx = x - ds.length * 4 + 1 + i * 8; for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (g[r * 3 + q] === '1') P.r(dx + q * 2, bt + 4 + r * 2, 2, 2, '#7a2040'); });
+for (let i = 0; i < 7; i++) { const sx = b0 + 4 + i * 8; if (sx < x - 10 || sx > x + 9) P.p(sx, bt + 11, i % 2 ? '#ffffff' : '#ffd04a'); }
+const ds = String(k.age).split(''); ds.forEach((d, i) => { const g = DIG3[+d], dx = x - ds.length * 4 + 1 + i * 8; for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (g[r * 3 + q] === '1') { P.r(dx + q * 2 + 1, bt + 4 + r * 2 + 1, 2, 2, '#fff6fa'); P.r(dx + q * 2, bt + 4 + r * 2, 2, 2, '#7a2040'); } });
 const t0 = x - 23, tw = 46, th = 12, tt = bt - th;
 P.r(t0 - 1, tt - 1, tw + 2, th + 1, '#8c6248');
 P.r(t0, tt, tw, th, '#fff4e2');
@@ -15830,15 +16104,15 @@ P.r(t0, tt, tw, 3, '#ffffff');
 for (let i = 1; i < tw - 1; i += 4) { const d = 1 + ((i * 5) % 3); P.r(t0 + i, tt + 3, 2, d, '#ff8fb6'); P.p(t0 + i, tt + 3 + d, '#d8648e'); }
 for (let i = 0; i < 9; i++) P.p(t0 + 3 + ((i * 11) % (tw - 5)), tt + 7 + (i % 3), ['#ff4f86', '#7ad0ff', '#ffd04a', '#9ee07a'][i % 4]);
 for (const sx of [b0 + 4, b0 + bw - 6]) { P.r(sx, bt - 3, 3, 3, '#e83a4a'); P.p(sx, bt - 3, '#ff9aa4'); P.p(sx + 1, bt - 4, '#5fb043'); }
-for (const q of k.C) { const cx = q.x, cy = q.y + oy; P.r(cx - 1, cy + 2, 2, 6, q.col); P.p(cx - 1, cy + 4, '#ffffff'); P.p(cx, cy + 6, 'rgba(40,16,30,0.25)'); P.p(cx - 1 + (cx & 1), cy + 1, '#5c243a');
+for (const q of k.C) { const cx = q.x, cy = q.y + oy, ch = q.back ? 7 : 6; P.r(cx - 1, cy + 2, 2, ch, q.col); P.r(cx, cy + 2, 1, ch, 'rgba(40,16,30,0.26)'); P.p(cx - 1, cy + 4, '#ffffff'); P.p(cx - 1 + (cx & 1), cy + 1, '#5c243a');
 if (q.lit) { const f = Math.floor(t * 12 + q.ph) % 3, ln = Math.round(clamp(q.lean, -2, 2)), hgt = 3 + (f === 1 ? 1 : 0) - (Math.abs(q.lean) > 1.4 ? 1 : 0);
 P.r(cx - 1 + ln, cy + 1 - hgt, 2, hgt, '#ffb02a'); P.p(cx - 1 + ln + (f === 2 ? 1 : 0), cy - hgt, '#ff7a1a'); P.p(cx - 1 + ln, cy, '#fffce0'); } }
 }
 function drawLight(c, P) {
 const k = cake; if (!k || k.dim < 0.01) return;
 c.save(); c.globalAlpha = k.dim; c.fillStyle = '#140a24'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
-const n = lit(); if (!n) return; const a = (0.16 + 0.34 * n / k.n) * Math.min(1, k.dim / 0.5);
-c.save(); c.globalCompositeOperation = 'lighter'; const gx = CK.x, gy = 268, R = 46 + 10 * n / k.n + Math.sin(t * 9) * 1.5;
+const n = lit(); if (!n) return; const e = 1 - Math.pow(1 - Math.min(1, k.k), 3), oy = Math.round((1 - e) * 46), a = (0.06 + 0.28 * n / k.n) * Math.min(1, k.dim / 0.5);
+c.save(); c.globalCompositeOperation = 'lighter'; const gx = CK.x, gy = 268 + oy, R = 24 + 26 * n / k.n + Math.sin(t * 9) * 1.2;
 const g = c.createRadialGradient(gx, gy, 2, gx, gy, R); g.addColorStop(0, `rgba(255,190,90,${a})`); g.addColorStop(0.5, `rgba(255,140,60,${a * 0.45})`); g.addColorStop(1, 'rgba(255,120,40,0)');
 c.fillStyle = g; c.fillRect(gx - R, gy - R, R * 2, R * 2); c.restore();
 }
@@ -15950,7 +16224,7 @@ const room = HOME.room;
 if (layer === 'back') { if (room === 'zal' && decor()) drawDecor(c, P); return; }
 if (layer === 'top') {
 if (gift) { const k = gift.open ? Math.max(0, 1 - (t - gift.open) / 0.5) : 1; c.save(); c.globalAlpha = 0.5 * k; c.fillStyle = '#140a24'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
-if (k > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(90, 248, 4, 90, 248, 70); g.addColorStop(0, `rgba(255,210,150,${0.42 * k})`); g.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = g; c.fillRect(0, 160, 180, 160); c.restore(); }
+if (k > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(90, 248, 4, 90, 248, 70); g.addColorStop(0, `rgba(255,210,150,${0.42 * k})`); g.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = g; c.fillRect(0, 160, 180, Math.max(160, ((c.canvas && c.canvas.height) || 320) - 160)); c.restore(); }
 drawGift(c, P); }
 if (cake && room === 'zal') { drawLight(c, P); drawCake(c, P); }
 }
@@ -16818,7 +17092,8 @@ if (mk.talk) { mk.talk = null; AUDIO.hush(); } mk.face = null;
 const ty = topY();
 AUDIO.play('whine'); if (!o || !o.noAct) act('whine'); UI.bubble('Э-э-э-э-э!', mk.x, headTop() + ty - 12 - camY, 1900); bubbleOn = true;
 }
-function headTop() { const sp = mk.sp; let y = mk.y + mk.jy + (sp ? sp.head.y - sp.head.ry : -100); const h = clothes().hat; if (h === 'tophat') y -= 14; else if (h === 'cowboy' || h === 'crown' || h === 'propeller') y -= 8; else if (h) y -= 3; return y; }
+const HAT_TOP = { bday_hat: 24, party_hat: 20, viking: 18, tophat: 14, sombrero: 14, halo: 13, nightcap: 12, cowboy: 8, crown: 8, propeller: 8, fedora: 7, beret: 6 };
+function headTop() { const sp = mk.sp; let y = mk.y + mk.jy + (sp ? sp.head.y - sp.head.ry : -100); const h = clothes().hat; if (h) { const hs = sp ? sp.head.ry / 15 : GAME.ageDef().s; y -= Math.round((HAT_TOP[h] || 5) * hs); } return y; }
 function mouthPos() { const sp = mk.sp; return { x: mk.x, y: mk.y + mk.jy + (sp ? sp.mouth.y : -67) + 1 }; }
 function lookAt(x, y, dur) { const sp = mk.sp; const hy = mk.y + (sp ? sp.head.y : -80); const dx = x - mk.x, dy = y - hy; mk.look = [Math.abs(dx) < 10 ? 0 : Math.sign(dx), dy > 14 ? 1 : dy < -22 ? -1 : 0]; mk.lookUntil = t + dur; }
 function positionUI() {
@@ -17035,7 +17310,7 @@ c.fillStyle = og;
 c.fillRect(0, -pad, RW, pad + fadeEnd);
 c.restore();
 }
-if (lDark >= 0.72 && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
+if (roomLightMode(room) === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
 if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRodGlow(c, P, sp);
 FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
 DASHA.draw(c, P, 'top');
@@ -17084,8 +17359,22 @@ function drawFoam(c, ox, oy) {
 for (const b of foam) { const r = b.r * b.k, x = ox + b.x, y = oy + b.y; P.circ(x, y, r + 1, '#9cc6e4'); P.circ(x, y, r, '#eef8ff'); if (r > 2) P.circ(x - 0.6, y - 0.6, r - 1.2, '#ffffff'); }
 for (const b of foam) { if (b.r > 3 && b.k >= 1) P.p(ox + b.x - 1, oy + b.y - 2, '#ffffff'); }
 }
-function drawStink(c) { c.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const bx = mk.x - 16 + i * 16, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < 10; j++) { const y = mk.y - 70 - ph * 30 - j; P.p(bx + Math.sin((y + t * 20) / 3) * 1.5, y, j < 5 ? '#9ac05a' : '#b8d878'); } } c.globalAlpha = 1; }
-function drawFlies(c) { const n = S().st.clean < 15 ? 3 : 2; for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (26 + i * 5)), y = Math.round(mk.y - 60 + Math.sin(a * 2.1) * 22); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w4 = Math.floor(t * 28 + i) & 3, wy = [-2, -1, 0, -1][w4]; c.globalAlpha = w4 & 1 ? 0.55 : 0.8; P.p(x, y + wy, '#e8f4ff'); P.p(x + 1, y + wy, '#e8f4ff'); c.globalAlpha = 1; } }
+function drawStink(c) {
+const sp = mk.sp, sc = sp ? sp.s : GAME.ageDef().s, ht = headTop(), hPx = Math.max(24, mk.y + mk.jy - ht);
+const span = Math.max(7, Math.round((sp ? Math.max(sp.body.rx, sp.head.rx) : 14 * sc) * 0.95));
+const baseY = ht + Math.round(hPx * 0.25), rise = Math.round(hPx * 0.52), wLen = Math.max(6, Math.round(hPx * 0.20));
+c.globalAlpha = 0.55;
+for (let i = 0; i < 3; i++) { const bx = mk.x + (i - 1) * span, ph = (t * 0.6 + i * 0.33) % 1; for (let j = 0; j < wLen; j++) { const y = baseY - ph * rise - j; P.p(bx + Math.sin((y + t * 20) / 3) * 1.4, y, j < (wLen >> 1) ? '#9ac05a' : '#b8d878'); } }
+c.globalAlpha = 1;
+}
+function drawFlies(c) {
+const sp = mk.sp, sc = sp ? sp.s : GAME.ageDef().s, ht = headTop(), hPx = Math.max(24, mk.y + mk.jy - ht);
+const cy = mk.y + mk.jy + (sp ? (sp.head.y + sp.body.y) * 0.5 : -hPx * 0.52);
+const rxBase = Math.max(12, Math.round((sp ? Math.max(sp.body.rx, sp.head.rx) : 14 * sc) + 7));
+const ry = Math.max(10, Math.round(hPx * 0.48));
+const n = S().st.clean < 15 ? 3 : 2;
+for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (rxBase + i * 3)), y = Math.round(cy + Math.sin(a * 2.1) * ry); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w4 = Math.floor(t * 28 + i) & 3, wy = [-2, -1, 0, -1][w4]; c.globalAlpha = w4 & 1 ? 0.55 : 0.8; P.p(x, y + wy, '#e8f4ff'); P.p(x + 1, y + wy, '#e8f4ff'); c.globalAlpha = 1; }
+}
 const canSprs = [null, null, null, null, null], banRots = [null, null, null, null];
 function getCanSpr(ph) {
 if (canSprs[ph]) return canSprs[ph];
@@ -23033,7 +23322,7 @@ function pwa() {
       window.__pwaUpdateReady = true;
       if (window.UI && UI.onUpdateReady) UI.onUpdateReady();
     };
-    navigator.serviceWorker.register('sw.js?v=130').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=131').then(function (reg) {
       window.__pwaReg = reg;
       if (reg.waiting && navigator.serviceWorker.controller) notifyUpd(reg.waiting);
       reg.addEventListener('updatefound', function () {

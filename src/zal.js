@@ -268,7 +268,7 @@ const ZAL = (() => {
       for (let y = 10; y <= 14; y++) d.px(2, y, y < 12 ? '#787e8e' : '#4a4e5a');
       d.hline(1, 4, 15, '#5e6472'); d.hline(1, 4, 16, '#2d3038');
       // white ceramic seashell dish with pearl clip & base shadow in front-right (x=5..12, y=12..16)
-      d.hline(6, 11, 12, '#f8f5ef'); d.hline(5, 12, 13, '#ffffff'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#b8b0a4'); d.hline(7, 10, 16, '#6e665c');
+      d.hline(6, 11, 12, '#d2cac0'); d.hline(5, 12, 13, '#ffffff'); d.px(5, 13, '#9a9288'); d.px(12, 13, '#9a9288'); d.hline(5, 12, 14, '#dcd6ca'); d.hline(6, 11, 15, '#b8b0a4'); d.hline(7, 10, 16, '#6e665c');
       d.px(7, 13, '#fff9ec'); d.px(8, 12, '#ffe8b8'); d.px(9, 13, '#fff9ec');
     }),
   };
@@ -862,6 +862,13 @@ const ZAL = (() => {
       curtainL: curtainK() > 0.5 ? [GLASS[0] - 20, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] - 20, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14],
       curtainR: curtainK() > 0.5 ? [GLASS[0] + 14, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] + GLASS[2] - 2, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14], sleep: SLEEP.slice(), visit: [146, 273], party: { pusya: [32, 277], monty: [144, 275], mosq: [120, 274, 84], zhuk: [66, 283] } };
   }
-  R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: { guitar: () => guitarSpr(38, 0.62), tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'), dreamcatcher: () => spr('dreamcatcher'), commode_fan: () => spr('commode_fan'), commode_cand: () => spr('commode_cand'), commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel') } });
+  R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
+    guitar: () => bagSpr(0),
+    tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'),
+    dreamcatcher: () => { const s = spr('dreamcatcher'), c = PX.canvas(s.width, s.height), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 0); for (const [fx, fy] of [[11, 55], [14, 58], [17, 54]]) { P.r(fx, fy, 1, 5, '#e5d8c0'); P.p(fx, fy, '#f5eee0'); P.p(fx + (fx < 14 ? -1 : 1), fy + 2, '#b8a68a'); } return c; },
+    commode_fan: () => spr('commode_fan'),
+    commode_cand: () => { const s = spr('commode_cand'), c = PX.canvas(s.width, s.height + 3), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 3); for (const [fx, fy] of [[1, 3], [4, 2], [6, 0], [8, 2], [11, 3]]) { P.p(fx, fy + 2, '#ff9838'); P.p(fx, fy + 1, '#ffd478'); P.p(fx, fy, '#fff8d4'); } return c; },
+    commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel')
+  } });
   return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr, dreamTap };
 })();

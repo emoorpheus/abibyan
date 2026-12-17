@@ -767,7 +767,7 @@ const HALL = (() => {
     const c = PX.canvas(Math.max(...rows.map(wid)), hs[0] + (hs[1] ? hs[1] + 1 : 0), true), x = c.getContext('2d');
     rows.forEach((r, j) => { let px = Math.floor((c.width - wid(r)) / 2); const by = j ? c.height : hs[0]; for (const m of r) { x.drawImage(m, px, by - m.height); px += m.width + 1; } }); return c; };
   R.register('hall', { bg, floor, dyn, front, night, spots, thumbs: {
-    router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([144, LIPS[2] - 12, 30, 26], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
+    router: () => cut([ROUTER[0] - 1, ROUTER[1] - 14, 22, 23], (c, P) => router(c, P, -1, 0)), linux: (v) => cut([141, LIPS[2] - 13, 38, 28], (c, P) => v === 'minipc' ? miniPc(P) : linuxBox(P)),
     hornets: () => figCut(1, { hornets: 1 }), toys: () => figCut(2, { toys: 1 }), figsN: () => figCut(4, { figsN: 1 }), figsSP: () => figCut(4, { figsSP: 1 }),
     hall_painting: () => spr('painting'),
     vacuum: (v) => cut([104, 208, 44, 42], (c, P) => { dock(P, v === 'mijia'); GAGS.vacBody(P, DOCK[0] + DOCK[2] / 2, 232, false, 0, v === 'mijia'); }) } });

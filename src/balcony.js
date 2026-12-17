@@ -81,12 +81,18 @@ const BALCONY = (() => {
         if (y % 2 === 0) d.px(lx, y, '#e6c8ff');
         if (y < 18 && y % 3 === 0) d.px(lx + 1, y, '#fff0ff');
       }
+      for (const [bx, by, bw, bh, c0, c1] of [[6, 9, 3, 3, '#ff68c8', '#ffc2ec'], [4, 14, 4, 3, '#ff8e58', '#ffe298'], [6, 19, 4, 3, '#ff50b8', '#ffaae4']]) {
+        for (let dy = 0; dy < bh; dy++) for (let dx = 0; dx < bw; dx++) {
+          if ((dx === 0 || dx === bw - 1) && (dy === 0 || dy === bh - 1)) continue;
+          d.px(bx + dx, by + dy, (dx === 1 && dy === 0) ? c1 : c0);
+        }
+      }
       for (let y = 25; y < 35; y++) { d.px(3, y, '#eef4ff'); d.px(11, y, '#6e7688'); }
       d.hline(2, 11, 24, '#eef4ff'); d.hline(1, 12, 30, '#727b8e');
     }),
     // IMG_8173..8177: matte-white gypsum carousel-canopy trinket box with fluted tent lid, spire finial, baroque rim & gold trim
     whitebox: () => SP(18, 20, () => {}, (d) => {
-      const out = '#524a44', w1 = '#ffffff', w2 = '#e6e0d6', w3 = '#c4bcb0', fl = '#9e9588', gd = '#d8b464';
+      const out = '#423a35', w1 = '#ffffff', w2 = '#e6e0d6', w3 = '#c4bcb0', fl = '#9e9588', gd = '#d8b464';
       // pointed gold-tipped finial spire (x=8..9, y=0..2)
       d.px(8, 0, gd); d.px(9, 0, gd);
       d.px(8, 1, w1); d.px(9, 1, w2); d.px(7, 2, out); d.px(8, 2, w1); d.px(9, 2, w2); d.px(10, 2, out);

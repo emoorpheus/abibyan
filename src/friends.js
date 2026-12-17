@@ -1536,7 +1536,7 @@ const FRIENDS = (() => {
     }
     if (f.id === 'zhuk') {
       o.wing = (pose === 'fly' || pose === 'happy' || pose === 'hover' || pose === 'spinHop') ? Math.floor(t * 22) % 4 : 0;
-      o.eyes = (pose === 'idle' || pose === 'talk') && f.blinkT < 0 ? ((f.blinkT > -0.04 || f.blinkT < -0.12) ? 'half' : 'closed') : 'open';
+      o.eyes = (f.nap && !talking) ? 'closed' : ((pose === 'idle' || pose === 'talk') && f.blinkT < 0 ? ((f.blinkT > -0.04 || f.blinkT < -0.12) ? 'half' : 'closed') : 'open');
       if (pose === 'scheme') o.look = [fr ? 1 : -1, 0];
       if (f.ride) o.arm = 'cling';
     }

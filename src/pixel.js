@@ -26,16 +26,46 @@ const PX = (() => {
   // 6-step ramp: [outline, dark2, dark1, base, light1, light2] with smooth hue shifting
   function ramp(base) {
     const [h, s, l] = hsl(base);
+    const c0 = (1 - Math.abs(2 * l - 1)) * s;
+    const dl1 = l < 0.25 ? 0.14 : 0.28, dl2 = l < 0.25 ? 0.26 : 0.55;
+    const l4 = Math.max(l, Math.min(0.985, l + (1 - l) * dl1));
+    const l5 = Math.max(l4, Math.min(0.995, l + (1 - l) * dl2));
     if (s < 0.08) {
-      return [fromHsl(235, 0.10, l * 0.28), fromHsl(235, 0.06, l * 0.62), fromHsl(235, 0.04, l * 0.81), base,
-        fromHsl(52, s * 0.6, Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(52, s * 0.4, Math.min(0.985, l + (1 - l) * 0.55))];
+      const sOut = l < 0.25 ? 0.05 : 0.10, sD2 = l < 0.25 ? 0.04 : 0.06, sD1 = l < 0.25 ? 0.03 : 0.04;
+      return [fromHsl(235, sOut, l * 0.28), fromHsl(235, sD2, l * 0.62), fromHsl(235, sD1, l * 0.81), base,
+        fromHsl(52, s * 0.6, l4), fromHsl(52, s * 0.4, l5)];
     }
-    const shift = (h0, tgt, amt) => { const d = ((tgt - h0 + 540) % 360) - 180; return (h0 + d * amt + 360) % 360; };
-    const coolH = shift(h, 245, 0.22), warmH = shift(h, 52, 0.18);
-    return [fromHsl(shift(h, 245, 0.30), Math.min(1, s * 0.92 + 0.06), l * 0.28), fromHsl(coolH, Math.min(1, s * 1.04), l * 0.62), fromHsl(shift(h, 245, 0.11), s, l * 0.81), base,
-      fromHsl(shift(h, 52, 0.09), Math.min(1, s * 0.96), Math.min(0.97, l + (1 - l) * 0.28)), fromHsl(warmH, Math.min(1, s * 0.90), Math.min(0.985, l + (1 - l) * 0.55))];
+    const shiftC = (h0, tgt, amt, maxDeg = 20) => {
+      const d = ((tgt - h0 + 540) % 360) - 180;
+      const step = Math.max(-maxDeg, Math.min(maxDeg, d * amt));
+      return (h0 + step + 360) % 360;
+    };
+    if (l > 0.85 && c0 < 0.16) {
+      const hSh = shiftC(h, 30, 0.25, 16);
+      return [fromHsl(hSh, Math.min(0.32, c0 * 2.0 + 0.08), l * 0.28), fromHsl(hSh, Math.min(0.34, c0 * 2.1 + 0.08), l * 0.64),
+        fromHsl(hSh, Math.min(0.30, c0 * 1.9 + 0.06), l * 0.82), base,
+        fromHsl(shiftC(h, 50, 0.15, 12), Math.min(1, s * 0.80), l4), fromHsl(shiftC(h, 52, 0.22, 16), Math.min(1, s * 0.65), l5)];
+    }
+    const warmAmber = h >= 18 && h <= 72;
+    const hOut = warmAmber ? Math.max(14, h - Math.min(20, (h - 14) * 0.55 + 6)) : shiftC(h, 245, 0.30, 20);
+    const hD2 = warmAmber ? Math.max(14, h - Math.min(16, (h - 14) * 0.42 + 4)) : shiftC(h, 245, 0.22, 20);
+    const hD1 = warmAmber ? Math.max(14, h - Math.min(10, (h - 14) * 0.25 + 2)) : shiftC(h, 245, 0.11, 20);
+    const effS = Math.min(s, Math.max(0.20, c0 * 1.45 + 0.14));
+    const sOut = l < 0.25 ? Math.min(0.55, effS * 0.85) : Math.min(1, effS * 0.92 + 0.06);
+    const sD2 = l < 0.25 ? Math.min(0.65, effS * 0.95) : Math.min(1, effS * 1.04);
+    return [fromHsl(hOut, sOut, l * 0.28), fromHsl(hD2, sD2, l * 0.62), fromHsl(hD1, effS, l * 0.81), base,
+      fromHsl(shiftC(h, 52, 0.09, 14), Math.min(1, s * 0.96), l4), fromHsl(shiftC(h, 52, 0.18, 18), Math.min(1, s * 0.90), l5)];
   }
-  function shade(hexc, k) { const [h, s, l] = hsl(hexc); return fromHsl(h, s, Math.max(0, Math.min(1, l * k))); }
+  function shade(hexc, k) {
+    const [h, s, l] = hsl(hexc);
+    const nl = Math.max(0, Math.min(1, l * k));
+    if (s < 0.08 || k === 1) return fromHsl(h, s, nl);
+    const tgt = k < 1 ? (h >= 20 && h <= 72 ? 26 : 245) : 52;
+    const d = ((tgt - h + 540) % 360) - 180;
+    const maxDeg = k < 1 ? 12 : 10;
+    const nh = (h + Math.max(-maxDeg, Math.min(maxDeg, d * Math.min(0.35, Math.abs(1 - k) * 0.5))) + 360) % 360;
+    return fromHsl(nh, s, nl);
+  }
   return { hex, hash, bayer, canvas, hsl, fromHsl, ramp, shade };
 })();
 
@@ -51,6 +81,7 @@ function Painter(ctx) {
     hl(x, y, w, c) { P.r(x, y, w, 1, c); },
     vl(x, y, h, c) { P.r(x, y, 1, h, c); },
     ell(cx, cy, rx, ry, c) {
+      if (rx <= 0 || ry <= 0) return;
       ctx.fillStyle = c; const y0 = Math.round(cy - ry), y1 = Math.round(cy + ry);
       for (let y = y0; y < y1; y++) { const dy = (y + 0.5 - cy) / ry; const hw = rx * Math.sqrt(Math.max(0, 1 - dy * dy)); const xa = Math.round(cx - hw), xb = Math.round(cx + hw); if (xb > xa) ctx.fillRect(xa, y, xb - xa, 1); }
     },
@@ -65,13 +96,14 @@ function Painter(ctx) {
       const [ol, dk, bs, lt] = cols; P.r(x, y, w, h, ol); P.r(x + 1, y + 1, w - 2, h - 2, bs);
       if (lt) { P.r(x + 1, y + 1, w - 2, 1, lt); if (!o.noSideHi) P.r(x + 1, y + 1, 1, h - 2, lt); }
       if (dk) { P.r(x + 1, y + h - 2, w - 2, 1, dk); if (!o.noSideHi) P.r(x + w - 2, y + 1, 1, h - 2, dk); }
-      if (o.round) { P.r(x, y, 1, 1, 'rgba(0,0,0,0)'); ctx.clearRect(x, y, 1, 1); ctx.clearRect(x + w - 1, y, 1, 1); ctx.clearRect(x, y + h - 1, 1, 1); ctx.clearRect(x + w - 1, y + h - 1, 1, 1); }
+      if (o.round && w >= 4 && h >= 4) { ctx.clearRect(x, y, 1, 1); ctx.clearRect(x + w - 1, y, 1, 1); ctx.clearRect(x, y + h - 1, 1, 1); ctx.clearRect(x + w - 1, y + h - 1, 1, 1); P.p(x + 1, y + 1, ol); P.p(x + w - 2, y + 1, ol); P.p(x + 1, y + h - 2, ol); P.p(x + w - 2, y + h - 2, ol); }
     },
     // rounded box without clearing (draws corners with given bg)
     rbox(x, y, w, h, cols) {
+      if (w < 4 || h < 4) { P.r(x, y, w, h, cols[0]); return; }
       const [ol, dk, bs, lt] = cols; P.r(x + 1, y, w - 2, h, ol); P.r(x, y + 1, w, h - 2, ol); P.r(x + 1, y + 1, w - 2, h - 2, bs);
-      if (lt) { P.r(x + 2, y + 1, w - 4, 1, lt); P.r(x + 1, y + 2, 1, h - 4, lt); }
-      if (dk) { P.r(x + 2, y + h - 2, w - 4, 1, dk); P.r(x + w - 2, y + 2, 1, h - 4, dk); }
+      if (lt) { P.r(x + 2, y + 1, w - 4, 1, lt); P.r(x + 1, y + 2, 1, h - 4, lt); P.p(x + 1, y + 1, lt); }
+      if (dk) { P.r(x + 2, y + h - 2, w - 4, 1, dk); P.r(x + w - 2, y + 2, 1, h - 4, dk); P.p(x + w - 2, y + h - 2, dk); }
     },
     shadow(cx, cy, rx, ry, a = 0.22) { ctx.globalAlpha = a; P.ell(cx, cy, rx, ry, '#1a1020'); ctx.globalAlpha = 1; },
     // draw a string-map sprite: rows of chars, pal maps char->color

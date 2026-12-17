@@ -29,7 +29,27 @@ const UI = (() => {
   const thumbs = new Map(), THUMB_MAX = 160;
   function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
   function thumbSet(k, v) { if (thumbs.has(k)) thumbs.delete(k); else if (thumbs.size >= THUMB_MAX) thumbs.delete(thumbs.keys().next().value); thumbs.set(k, v); return v; }
-  function fitThumb(cv, box = 32) { const c = PX.canvas(box, box), x = c.getContext('2d'); let k = Math.floor(Math.min(box / cv.width, box / cv.height)); if (k >= 1) { k = Math.min(k, 2); const w = cv.width * k, h = cv.height * k; x.drawImage(cv, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h); } else { const d = Math.ceil(Math.max(cv.width / box, cv.height / box)); const w = Math.floor(cv.width / d), h = Math.floor(cv.height / d); const sx = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; const out = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const si = ((j * d + (d >> 1)) * cv.width + i * d + (d >> 1)) * 4, di = (j * w + i) * 4; for (let q = 0; q < 4; q++) out.data[di + q] = sx[si + q]; } x.putImageData(out, Math.floor((box - w) / 2), Math.floor((box - h) / 2)); } return c.toDataURL(); }
+  function fitThumb(cv, box = 32) {
+  const sx = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+    if (sx[(y * cv.width + x) * 4 + 3] > 16) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  const bw = x1 >= x0 ? x1 - x0 + 1 : cv.width, bh = y1 >= y0 ? y1 - y0 + 1 : cv.height;
+  const rx = x1 >= x0 ? x0 : 0, ry = y1 >= y0 ? y0 : 0;
+  const c = PX.canvas(box, box), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  let k = Math.floor(Math.min(box / bw, box / bh));
+  if (k >= 1) {
+    k = Math.min(k, 2); const w = bw * k, h = bh * k;
+    x.drawImage(cv, rx, ry, bw, bh, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h);
+  } else {
+    const sc = Math.min((box - 2) / bw, (box - 2) / bh), w = Math.max(1, Math.round(bw * sc)), h = Math.max(1, Math.round(bh * sc));
+    x.drawImage(cv, rx, ry, bw, bh, Math.floor((box - w) / 2), Math.floor((box - h) / 2), w, h);
+  }
+  return c.toDataURL();
+}
   const SPX = MONKEY.sprite, IT = MONKEY.K.IT;
   function trim(cv) { // cut a canvas down to its opaque pixels (so a thing drawn in a bigger box fills its thumbnail)
     const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -41,7 +61,7 @@ const UI = (() => {
     garland: () => SPX(30, 14, (a) => { const cs = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']; for (let k = 0; k < 5; k++) a.ell(3 + k * 6, 7 + Math.sin(k) * 2, 2, 2.6, IT, a.mat('gl' + k, cs[k])); }),
     magnets: () => SPX(28, 20, (a) => { a.ell(7, 9, 5, 5, IT, a.mat('magR', '#ef4d6a')); a.rbox(13, 2, 26, 18, 1, IT, a.mat('photo', '#ffffff')); }, (d) => { for (let y = 4; y <= 15; y++) d.hline(15, 24, y, y < 10 ? '#8fd3ff' : '#7cc25a'); }),
     clock: () => ROOMS.FUR.clock(), cactus: () => ROOMS.FUR.cactus(),
-    duck: () => SPX(18, 15, (a) => { const dk = a.mat('duck', '#ffd23a'); a.ell(10, 10, 7, 4.4, IT, dk); a.ell(6, 5, 4, 3.8, IT, dk); a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a')); }, (d) => { d.px(5, 4, '#2a1a10'); d.px(11, 9, '#e8b020'); d.px(12, 9, '#e8b020'); }),
+    duck: () => (typeof ROOMS !== 'undefined' && ROOMS.upThumb && ROOMS.upThumb('duck')) || SPX(18, 15, (a) => { const dk = a.mat('duck', '#ffd23a'); a.ell(10, 10, 7, 4.4, IT, dk); a.ell(6, 5, 4, 3.8, IT, dk); a.ell(1.8, 6.2, 2, 1.2, IT, a.mat('beak', '#ff8a2a')); }, (d) => { d.px(5, 4, '#2a1a10'); d.px(11, 9, '#e8b020'); d.px(12, 9, '#e8b020'); }),
     bathmat: () => ROOMS.upThumb('bathmat') || ROOMS.FUR.mat(), fern: () => ROOMS.FUR.fern(), nightlight: () => ROOMS.FUR.nightlight(), poster: () => ROOMS.FUR.poster(),
     hammock: () => ROOMS.upThumb('hammock'), gnome: () => ROOMS.FUR.gnome(), flamingo: () => ROOMS.FUR.flamingo(),
     feeder: () => ROOMS.upThumb('feeder'), flowers: () => ROOMS.upThumb('flowers'), telescope: () => ROOMS.upThumb('telescope'), lava: () => ROOMS.upThumb('lava'), radio: () => ROOMS.upThumb('radio'), soundbar: () => ROOMS.upThumb('soundbar'),
@@ -61,9 +81,25 @@ const UI = (() => {
     const qt = (typeof GAME !== 'undefined' && GAME.clothDirtTier && S().ownedC && S().ownedC[id]) ? GAME.clothDirtTier(id) : 0;
     const tk = 'c_' + id + (qt ? '_' + qt : ''), hit = thumbGet(tk);
     if (hit) return hit;
-    const C = DATA.CLOTHES[id]; const cl = { [C.slot]: id }, cd = qt ? { [C.slot]: qt } : null;
-    const sp = MONKEY.compose({ s: 0.8, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1 }); const c = PX.canvas(32, 32);
-    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32); return thumbSet(tk, c.toDataURL());
+    const C = DATA.CLOTHES[id], cl = { [C.slot]: id }, cd = qt ? { [C.slot]: qt } : null;
+    const age = C.slot === 'hat' && id === 'bonnet' ? 0.1 : undefined;
+    let sp = MONKEY.compose({ s: 0.8, age, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1, slotBox: 1 });
+    let b = sp.slotBox && sp.slotBox[C.slot];
+    if (b && (b[2] > 28 || b[3] > 28)) {
+      sp = MONKEY.compose({ s: 0.56, age, cloth: cl, cDirt: cd, eyes: { mode: 'open' }, noStubble: 1, slotBox: 1 });
+      b = sp.slotBox && sp.slotBox[C.slot];
+    }
+    const c = PX.canvas(32, 32), cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    if (b) {
+      const sx = Math.max(0, b[0] - 1), sy = Math.max(0, b[1] - 1);
+      const sw = Math.min(sp.cv.width - sx, b[2] + (b[0] - sx) + 1), sh = Math.min(sp.cv.height - sy, b[3] + (b[1] - sy) + 1);
+      const sc = Math.min(1, 30 / Math.max(sw, sh));
+      const dw = Math.max(1, Math.round(sw * sc)), dh = Math.max(1, Math.round(sh * sc));
+      cx.drawImage(sp.cv, sx, sy, sw, sh, Math.floor((32 - dw) / 2), Math.floor((32 - dh) / 2), dw, dh);
+    } else {
+      cx.drawImage(sp.cv, Math.round(sp.ox - 16), Math.round(sp.oy + CROP[C.slot] * 0.8 - 16), 32, 32, 0, 0, 32, 32);
+    }
+    return thumbSet(tk, c.toDataURL());
   }
   // ---- init ----
   function init() {
@@ -296,9 +332,12 @@ const UI = (() => {
     for (const sl in DATA.SLOTS) if (wear && wear[sl] && S().ownedC && S().ownedC[wear[sl]]) cl[sl] = wear[sl];
     const key = 'of_' + Object.entries(cl).sort().map(([k, v]) => k + '=' + v).join('|');
     const hit = thumbGet(key); if (hit) return hit;
-    const sp = MONKEY.compose({ s: 0.72, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 });
-    const c = PX.canvas(48, 56);
-    c.getContext('2d').drawImage(sp.cv, Math.round(sp.ox - 24), Math.round(sp.oy - 48), 48, 56, 0, 0, 48, 56);
+    const sp = MONKEY.compose({ s: 0.50, cloth: cl, eyes: { mode: 'open' }, noStubble: 1 });
+    const c = PX.canvas(48, 56), cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    const sx = Math.max(0, Math.min(Math.max(0, sp.cv.width - 48), Math.round(sp.ox - 24)));
+    const sy = Math.max(0, Math.min(Math.max(0, sp.cv.height - 56), Math.round(sp.oy - 52)));
+    const sw = Math.min(48, sp.cv.width - sx), sh = Math.min(56, sp.cv.height - sy);
+    cx.drawImage(sp.cv, sx, sy, sw, sh, Math.floor((48 - sw) / 2), Math.max(0, 56 - sh - 1), sw, sh);
     return thumbSet(key, c.toDataURL());
   }
   function promptOutfitSave(defName, onDone, title = 'Новый образ') {
@@ -506,7 +545,7 @@ const UI = (() => {
     if (list.length === 1) { MINI.intro(list[0].id); return null; }
     const s = S(), open = GAME.gamesOpen();
     const why = !s.phone ? 'Сначала купи телефон' : 'Сначала пройди обучение';
-    const w = modal(`<h2>${im(I(con === 'ps5' ? 'ps5' : 'switch2'), 'px ic')} ${esc(cName)}</h2>
+    const w = modal(`<h2>${im(decorThumb(con === 'ps5' ? 'ps5' : 'switch2'), 'px ic')} ${esc(cName)}</h2>
       <div class="list">${list.map((g) => {
         const al = !GAME.ageOK(g), dv = GAME.devOK(g.id);
         const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
@@ -687,7 +726,7 @@ const UI = (() => {
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${typeof window !== 'undefined' && window.__pwaUpdateReady ? '🔄 Обновить приложение (есть обнова!)' : '🔄 Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 130 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 131 · Озвучка G2-TrueClean++ (P2.5-Safe), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };

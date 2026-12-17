@@ -6,26 +6,26 @@ const DUCKS = (() => {
   const RW = ROOMS.RW, LANE = 276, STEP = 30, SPEED = 2.4, GAP = 3; // Round 10 #2: LANE 303 → 276 — on a short phone the room buttons cover y ≥ 277 and ate the taps
   const LINE = [{ id: 'mama', kind: 'mama' }, { id: 'lash', kind: 'lash' }, { id: 'kid1', kind: 'kid' }, { id: 'kid2', kind: 'kid2' }, { id: 'papa', kind: 'papa' }]; // Round 11 #4: mama leads, papa closes
   const ROUTE = ['hall', 'kitchen', 'balcony', 'zal', 'bath']; // a loop through the whole flat, «то там, то сям»
-  const PAL = { o: '#9e6214', O: '#6e3f0c', H: '#fff268', h: '#ffea64', y: '#ffd42a', s: '#f2b01c', S: '#d48612', b: '#ff7a1c', B: '#e8661a', r: '#e8303a', R: '#b8222e', p: '#f25560', k: '#1a1010', w: '#ffffff' };
-  const BLACK_PAL = Object.assign({}, PAL, { o: '#16161c', O: '#040406', H: '#3c3c48', h: '#2c2c34', y: '#141418', s: '#0b0b0f', S: '#07070a', r: '#ff2b38', R: '#b81822', p: '#dc3848', k: '#030305' });
+  const PAL = { o: '#9e6214', O: '#6e3f0c', H: '#fff268', h: '#ffea64', y: '#ffd42a', g: '#f2b01c', s: '#f2b01c', S: '#d48612', b: '#ff7a1c', B: '#e8661a', r: '#e8303a', R: '#b8222e', p: '#f25560', k: '#1a1010', w: '#ffffff' };
+  const BLACK_PAL = Object.assign({}, PAL, { o: '#16161c', O: '#040406', H: '#3c3c48', h: '#2c2c34', y: '#141418', g: '#0b0b0f', s: '#0b0b0f', S: '#07070a', r: '#ff2b38', R: '#b81822', p: '#dc3848', k: '#030305' });
   // shapes facing right, in pixels: body / tail / head ellipses, the beak, the eye; extras per kind
   const KIND = { // Round 10 #1: ~22 % smaller than Round 9 (papa 19×16 → 15×12, the ducklings 13×10 → 10×8)
     papa: { body: [6.3, 7.4, 5.9, 3.3], tail: [1.5, 5.0, 1.4, 1.8], head: [8.4, 3.3, 3.0, 3.0], beak: [[11, 3, 'bb'], [11, 4, 'B']], eye: [9, 2], wing: [[3, 7], [4, 8], [5, 8], [6, 7]] },
-    mama: { body: [6.5, 7.0, 6.1, 2.95], tail: [1.5, 4.8, 1.4, 1.6], head: [8.6, 3.3, 3.0, 2.8], beak: [[11, 3, 'rr'], [11, 4, 'RR'], [11, 5, 'R']], eye: [9, 2], brow: [[8, 0], [9, 0], [10, 1]], blush: [[3, 6], [4, 6], [3, 7], [4, 7]], wing: [[3, 8], [4, 8], [5, 8], [6, 7]] },
+    mama: { body: [6.5, 7.0, 6.1, 2.95], tail: [1.5, 4.8, 1.4, 1.6], head: [8.6, 3.3, 3.0, 2.8], beak: [[11, 3, 'rr'], [11, 4, 'RR'], [11, 5, 'R']], eye: [9, 2], brow: [[8, 0], [9, 0], [10, 1]], blush: [[8, 4], [9, 4]], wing: [[3, 8], [4, 8], [5, 8], [6, 7]] },
     kid: { body: [3.9, 4.4, 3.7, 1.9], tail: [1.0, 2.8, 0.95, 1.2], head: [5.3, 2.0, 2.0, 1.9], beak: [[7, 2, 'b'], [7, 3, 'B']], eye: [5, 1], wing: [[2, 4], [3, 5], [4, 4]] },
-    kid2: { body: [3.9, 4.4, 3.7, 1.9], tail: [1.0, 2.8, 0.95, 1.2], head: [5.3, 2.0, 2.0, 1.9], beak: [[7, 2, 'b'], [7, 3, 'B']], eye: [5, 1], tuft: [[4, 0], [5, 0]], wing: [[2, 4], [3, 5], [4, 4]] },
-    lash: { body: [3.6, 4.3, 3.4, 1.8], tail: [0.9, 2.8, 0.9, 1.1], head: [4.9, 2.0, 1.9, 1.85], beak: [[6, 2, 'b'], [6, 3, 'B']], eye: [5, 1], lash: [[4, 0], [6, 0]], wing: [[2, 4], [3, 4]] },
+    kid2: { body: [3.9, 4.4, 3.7, 1.9], tail: [1.0, 2.8, 0.95, 1.2], head: [5.3, 2.0, 2.0, 1.9], beak: [[7, 2, 'b'], [7, 3, 'B']], eye: [5, 1], tuft: [[5, -1], [4, 0]], wing: [[2, 4], [3, 5], [4, 4]] },
+    lash: { body: [3.6, 4.3, 3.4, 1.8], tail: [0.9, 2.8, 0.9, 1.1], head: [4.9, 2.0, 1.9, 1.85], beak: [[6, 2, 'b'], [6, 3, 'B']], eye: [5, 1], lash: [[4, 1], [3, 0]], wing: [[2, 4], [3, 4]] },
   };
   const cache = new Map();
   function grid(kind, dark) {
-    const K = KIND[kind], M = 1, shapes = [K.body, K.tail, [K.head[0], K.head[1], K.head[2], K.head[3]]];
-    const W = Math.ceil(Math.max(...shapes.map((e) => e[0] + e[2]), ...K.beak.map(([x, , s]) => x + s.length))) + M * 2, H = Math.ceil(Math.max(...shapes.map((e) => e[1] + e[3]))) + M * 2;
-    const g = Array.from({ length: H }, () => Array(W).fill('.')), put = (x, y, c) => { x += M; y += M; if (g[y] && x >= 0 && x < W) g[y][x] = c; };
-    const ell = ([cx, cy, rx, ry], f) => { for (let y = 0; y < H - M; y++) for (let x = 0; x < W - M; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1) put(x, y, f(u, v)); } };
+    const K = KIND[kind], M = 1, topExtra = K.tuft ? 1 : 0, shapes = [K.body, K.tail, [K.head[0], K.head[1], K.head[2], K.head[3]]];
+    const W = Math.ceil(Math.max(...shapes.map((e) => e[0] + e[2]), ...K.beak.map(([x, , s]) => x + s.length))) + M * 2, H = Math.ceil(Math.max(...shapes.map((e) => e[1] + e[3]))) + M * 2 + topExtra;
+    const g = Array.from({ length: H }, () => Array(W).fill('.')), put = (x, y, c) => { x += M; y += M + topExtra; if (g[y] && x >= 0 && x < W) g[y][x] = c; };
+    const ell = ([cx, cy, rx, ry], f) => { for (let y = 0; y < H - M - topExtra; y++) for (let x = 0; x < W - M; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1) put(x, y, f(u, v)); } };
     ell(K.tail, (u, v) => v > 0.35 ? 's' : 'y');
     ell(K.body, (u, v) => v > 0.65 ? 'S' : (v > 0.32 || (v > 0.05 && u > 0.65)) ? 's' : (v < -0.6 && u < 0.05) ? 'H' : (v < -0.35 && u < 0.2) ? 'h' : 'y');
     ell(K.head, (u, v) => (u < -0.2 && v < -0.45 && u * u + v * v > 0.2) ? 'H' : (u < 0.1 && v < -0.25) ? 'h' : (v > 0.55 && u > -0.2) ? 's' : 'y');
-    for (const [x, y] of K.wing || []) put(x, y, 's');
+    for (const [x, y] of K.wing || []) put(x, y, 'g');
     for (const [x, y] of K.tuft || []) put(x, y, 'h');
     for (const [x, y] of K.blush || []) put(x, y, 'p');
     for (const [x, y, s] of K.beak) [...s].forEach((c, i) => put(x + i, y, c));
@@ -44,12 +44,23 @@ const DUCKS = (() => {
     const useDark = !!(dark && kind === 'mama'), ph = f % 4;
     const key = kind + ph + dir + (useDark ? 'd' : ''); let c = cache.get(key); if (c) return c;
     const g = grid(kind, useDark), H = g.length, W = g[0].length, pal = useDark ? BLACK_PAL : PAL; c = PX.canvas(W + 1, H); const x = c.getContext('2d');
-    const lean = ph === 1 || ph === 2 ? 1 : 0;
+    const K = KIND[kind], lean = ph === 1 || ph === 2 ? 1 : 0;
+    const topExtra = K.tuft ? 1 : 0;
+    const headMinX = Math.floor(K.head[0] - K.head[2]) + 1, headMaxY = Math.ceil(K.head[1] + K.head[3]) + 1 + topExtra;
+    const out = Array.from({ length: H }, () => Array(W + 1).fill('.'));
     g.forEach((r, y) => r.forEach((ch, i) => {
       if (!pal[ch]) return;
-      let sx = i + (lean && y < H * 0.48 ? 1 : 0), sy = y;
-      if (ph === 2 && (ch === 's' || ch === 'w') && y >= Math.floor(H * 0.45) && y <= Math.floor(H * 0.72)) sy -= 1;
-      x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - sx : sx, sy, 1, 1);
+      const sx = i + (lean && i >= headMinX && y <= headMaxY ? 1 : 0);
+      if (ph === 2 && ch === 'g') {
+        if (!out[y][sx] || out[y][sx] === '.') out[y][sx] = 'y';
+        if (y > 0) out[y - 1][sx] = 'g';
+      } else {
+        out[y][sx] = ch;
+      }
+    }));
+    out.forEach((r, y) => r.forEach((ch, i) => {
+      if (!pal[ch]) return;
+      x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - i : i, y, 1, 1);
     }));
     const fx = Math.floor(W * 0.45) + (ph === 1 ? 1 : ph === 3 ? -1 : 0);
     x.fillStyle = pal.b || '#e87824';
@@ -144,13 +155,20 @@ const DUCKS = (() => {
     const p = st(); if (HOME.room !== p.room) return;
     const d = pos()[0];
     if (!d || d.x < -d.w || d.x > RW + d.w) return;
-    const step = Math.floor(t * 4.8) % 4, up = hop && hop.id === d.id ? Math.round(Math.sin(hop.k * Math.PI) * 6) : ((step === 1 || step === 3) ? 1 : 0), cv = sprite(d.kind, step, p.dir, true);
+    let waveUp = 0;
+    if (wave) { const wk = wave.t / 0.36; if (wk > 0 && wk < 1) waveUp = Math.round(Math.sin(wk * Math.PI) * 3.5); }
+    const step = Math.floor(t * 4.8) % 4, hopping = hop && hop.id === d.id, peck = !hopping && !waveUp && Math.sin(t * 1.3) > 0.95 ? 1 : 0;
+    const up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (((step === 1 || step === 3) ? 1 : 0) - peck), cv = sprite(d.kind, step, p.dir, true);
     const cx = Math.round(d.x), cy = d.y - Math.round(cv.height / 2) + 1 - up, pulse = 0.85 + 0.15 * Math.sin(t * 2.4);
-    c.save(); c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = 0.075 * pulse; P.circ(cx, cy, 14, '#cce0ff');
-    c.globalAlpha = 0.10 * pulse; P.circ(cx, cy, 10, '#e6f0ff');
-    c.globalAlpha = 0.09 * pulse; P.circ(cx, cy, 6, '#ffffff');
-    c.restore();
+    P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18), 1.5, 0.22);
+    if (typeof ROOMS !== 'undefined' && ROOMS.diffuse) {
+      ROOMS.diffuse(c, cx, cy, 20, 18, '#dceaff', 0.38 * pulse, { core: 0.55, coreCol: '#ffffff' });
+    } else {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 0.08 * pulse; P.circ(cx, cy, 13, '#cce0ff');
+      c.globalAlpha = 0.09 * pulse; P.circ(cx, cy, 8, '#e6f0ff');
+      c.restore();
+    }
     c.save(); c.globalAlpha = 0.95; c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up); c.restore();
   }
   // a finger is fat: a few pixels round each duck count, the nearest one wins
