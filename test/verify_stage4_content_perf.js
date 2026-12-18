@@ -46,8 +46,8 @@ function startServer() {
     const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     assert(idx.includes('rel="preload" href="voice1.txt'), 'voice1.txt must remain preloaded');
     assert(!idx.includes('rel="preload" href="voice2.txt'), 'voice2.txt must NOT compete via <link rel="preload">');
-    assert(idx.includes("sw.js?v=135"), 'index.html must register sw.js?v=135');
-    assert(sw.includes("CACHE = 'abibyan-v135-"), 'sw.js CACHE must be v133');
+    assert(idx.includes("sw.js?v=136"), 'index.html must register sw.js?v=136');
+    assert(sw.includes("CACHE = 'abibyan-v136-"), 'sw.js CACHE must be v133');
   });
 
   const { srv, url } = await startServer();
@@ -168,7 +168,7 @@ function startServer() {
         const lvl10Unlocked = !!GAME.S.ach.lvl10;
 
         const talkAch = DATA.ACH.find((a) => a.id === 'talk');
-        const wantHarvest = UI.wantText({ type: 'harvest' });
+        const wantRemoved = typeof UI.wantText === 'undefined' && !document.querySelector('#view .want');
 
         return {
           fertPrice: DATA.FOODS.fertilizer.price,
@@ -176,7 +176,7 @@ function startServer() {
           techHasRoofsAndTsypa: techHint.includes('Банановый ливень') && techHint.includes('Обезьянка-цыпа') && !techHint.includes('Шарик') && !techHint.includes('Крыши'),
           tvHintAccurate: tvHint.includes('PS5 Pro') && !tvHint.includes('2–4 раза'),
           talkDesc: talkAch.desc,
-          wantHarvest,
+          wantRemoved,
           energyAfter90m,
           lvl10Unlocked,
         };
@@ -186,7 +186,7 @@ function startServer() {
       assert.strictEqual(r.techHasRoofsAndTsypa, true, 'Tech shop hint must mention Крыши & Обезьянка-цыпа');
       assert.strictEqual(r.tvHintAccurate, true, 'TV games hint must accurately state PS5 Pro 2x reward');
       assert(r.talkDesc.includes('Погладь'), 'talk achievement description must match petted counter');
-      assert(r.wantHarvest.includes('балконе'), 'harvest want text must refer to balcony palm');
+      assert.strictEqual(r.wantRemoved, true, 'wants UI and .want bubble must be removed');
       assert.strictEqual(r.energyAfter90m, 100, '1.5h offline sleep must restore energy from 18 to 100');
       assert.strictEqual(r.lvl10Unlocked, true, 'addXP level-up to 10 must unlock lvl10 achievement immediately');
       return r;

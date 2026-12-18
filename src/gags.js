@@ -1144,9 +1144,16 @@ const GAGS = (() => {
   function rackSet(f, settle) { const r = V.rack; delete anim.rack; r.held = !settle; r.fall = Math.max(0, Math.min(1, f)); r.a = r.fall * 1.42; if (settle) { r.fall = 0; r.a = 0; anim.rack = { t: 0, dur: 0.7, wob: true }; sfx('clank'); } }
   function cookPose() { return cook ? cook.ph : null; }
   function mothTap() { if (!moth) { moth = { t: 0 }; sfx('buzz'); later(0.5, () => line('g_moth')); } HOME.lookAt(90, 40, 3); }
+  function syncItems(it) {
+    if (!it) return;
+    if (!it.candles) V.candles = false;
+    if (!it.commode_cand) V.commodeCand = false;
+    if (!it.torsher) V.torsher = false;
+    if (!it.garland) V.garland = 0;
+  }
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
   const active = () => !!(cook || wash || sinkWash || vac || pig || moth || fly || parcel || Object.keys(anim).length > 0);
-  return { hit, update, draw, leave, info, ids, map, found, active, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
+  return { hit, update, draw, leave, info, ids, map, found, active, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, syncItems, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
     _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0, rot: 0, vrot: 0, bounces: 0 }); V.rad = { vib: 0, v: 0 }; V.bandaid = null; for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; parcelPending = false; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) Object.assign(WIN[r], { want: 0, _t: 0, pos: 0, vel: 0, h: 0 }); V.win.zal = V.win.balcony = 0; V.winH.zal = V.winH.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.commodeFan = 0; V.whitebox = 0; V.garland = 0; V.poster = 0; V.rack = { a: 0, fall: 0, open: 0 }; V.bsc = true; last = null;
       curt.want = 0; curt.said = true; V.curtain = 0; if (vac) AUDIO.stop('vacuum'); vac = null; figSel = null; V.torsher = false; V.fig = null; V.router = V.linux = V.mask = V.fmouse = -1; V.vac = { x: VAC_PATH[0][0], y: VAC_PATH[0][1], on: false, t: 0 }; },

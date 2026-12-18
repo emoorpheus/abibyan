@@ -68,7 +68,7 @@ function rgbLum(str) {
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
       const cssTxt = fs.readFileSync(path.join(ROOT, 'src', 'style.css'), 'utf8');
       assert.strictEqual(rotCount, 0, 'Expected 0 .rotate( calls in src/');
-      assert(swTxt.includes("CACHE = 'abibyan-v135-"), 'sw.js CACHE must be v133');
+      assert(swTxt.includes("CACHE = 'abibyan-v136-"), 'sw.js CACHE must be v133');
       assert(cssTxt.includes('.pbar i{display:block;width:100%;height:100%;background:var(--grn);transform-origin:left center;transition:transform'), '.pbar i must transition transform');
       assert(cssTxt.includes('.mbox .fbar i{display:block;width:100%;height:100%;background:#f06c98;box-shadow:inset 0 -1px 0 #cc4672;transform-origin:left center;transition:transform'), '.fbar i must transition transform');
       return { rotCount, swV118: true };
@@ -238,8 +238,8 @@ function rgbLum(str) {
       return { closedState, openCeil };
     });
 
-    // 5. Night OLED Zal: dark .bubble/.want, calm TV ch 2 (no white static), standby LEDs
-    await check('5. Night OLED: dark bubbles/want, calm TV ch 2, Kitchen/Hall standby LEDs', async () => {
+    // 5. Night OLED Zal: dark .bubble, no .want bubble, calm TV ch 2 (no white static), standby LEDs
+    await check('5. Night OLED: dark bubbles, no want bubble, calm TV ch 2, Kitchen/Hall standby LEDs', async () => {
       const res = await page.evaluate(() => {
         const { ROOMS, HOME, GAME, UI, APP } = window.__game;
         ROOMS.setClock(23.5);
@@ -247,15 +247,13 @@ function rgbLum(str) {
         GAME.S.light = false;
         GAME.S.home.zalSpots = false;
         GAME.S.sleeping = false;
-        GAME.S.want = { type: 'food', id: 'banana' };
         // Advance time until TV channel 2 (floor(t/6)%3 === 2 -> t around 12..17)
         for (let i = 0; i < 140; i++) APP.advance(100);
         UI.bubble('Ночной тест пузыря!', 90, 175, 4000);
         HOME.refresh && HOME.refresh();
         const bi = document.querySelector('#fx .bubble .bi');
-        const wi = document.querySelector('#view .want .wi');
+        const wi = document.querySelector('#view .want');
         const biBg = bi ? getComputedStyle(bi).backgroundColor : '';
-        const wiBg = wi ? getComputedStyle(wi).backgroundColor : '';
         // Check TV ch 2 screen luma (LG TV scr: [127, 105, 52, 29] + topY)
         const sp = ROOMS.spots('zal', GAME.S.home.items);
         const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -264,13 +262,13 @@ function rgbLum(str) {
         let sum = 0, n = td.length / 4;
         for (let i = 0; i < td.length; i += 4) sum += 0.299 * td[i] + 0.587 * td[i + 1] + 0.114 * td[i + 2];
         const tvLuma = Math.round(sum / n);
-        return { biBg, wiBg, tvLuma, hudDark: document.getElementById('ui').classList.contains('hud-dark') };
+        return { biBg, hasWant: !!wi, tvLuma, hudDark: document.getElementById('ui').classList.contains('hud-dark') };
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v118_zal_oled_night_bubble_tv.png') });
-      await page.evaluate(() => { __game.UI.hideBubble(); __game.GAME.S.want = null; });
+      await page.evaluate(() => { __game.UI.hideBubble(); });
       assert.strictEqual(res.hudDark, true, 'Dark night Zal must have hud-dark class');
       assert(rgbLum(res.biBg) < 70, `OLED night speech bubble must be dark (<70 luma), got ${res.biBg}`);
-      assert(rgbLum(res.wiBg) < 70, `OLED night want bubble must be dark (<70 luma), got ${res.wiBg}`);
+      assert.strictEqual(res.hasWant, false, 'Want bubble must be completely removed');
       assert(res.tvLuma < 115, `Calm night TV ch 2 must not flash bright static (<115 luma), got ${res.tvLuma}`);
 
       // Kitchen dark standby LED check

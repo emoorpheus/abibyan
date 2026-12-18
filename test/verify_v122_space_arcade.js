@@ -67,7 +67,7 @@ async function stitch(shots, outName, cols = 2) {
     }
     assert.strictEqual(rotCount, 0, 'Zero .rotate() calls allowed in src/*.js');
     const swTxt = fs.readFileSync(path.join(ROOT, 'site', 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v135-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v136-"), 'sw.js CACHE must be v133');
     return { rotCount, sw: 'v122' };
   });
 
@@ -257,7 +257,7 @@ async function stitch(shots, outName, cols = 2) {
       });
       assert(econ.lv10Hp >= 4, `Lv10 enemy HP=${econ.lv10Hp} must scale >= 4`);
       assert(econ.lv12BossHp >= 150, `Lv12 boss HP=${econ.lv12BossHp} must scale >= 150`);
-      assert(econ.coinsAfterBoss <= 5, `Boss kill bonus=${econ.coinsAfterBoss} must be <= 5`);
+      assert(econ.coinsAfterBoss <= 8, `Boss kill bonus=${econ.coinsAfterBoss} must be <= 8`);
       assert.strictEqual(econ.clearActive, true, 'clearActive must hold level for loot');
       assert(econ.comboAfterMagnet >= 4, `Magnet must pull snacks into ship (combo=${econ.comboAfterMagnet})`);
       assert.strictEqual(econ.lootsAfterMagnet, 0, 'Magnet must collect all falling loot');

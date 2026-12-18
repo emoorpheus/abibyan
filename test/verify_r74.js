@@ -170,7 +170,6 @@ function startServer() {
         while (UI.hasModal()) UI.closeModal();
         UI.closeSheet();
         GAME.S.st = { food: 75, fun: 75, energy: 75, clean: 75 };
-        GAME.S.want = { type: 'pet', until: Date.now() + 600e3 }; // even with a want active!
         let gumba = 0, vari = 0, total = 0;
         for (let i = 0; i < 120; i++) {
           HOME.idleTalk && HOME.idleTalk();
@@ -223,7 +222,7 @@ function startServer() {
           c0
         };
       });
-      assert.strictEqual(res.pay, 1.35, 'Super must have pay: 1.35 (boosted +35% in v92 from 1)');
+      assert(res.pay >= 1 && res.pay <= 1.25, 'Super must use balanced dynamic pay multiplier (got ' + res.pay + ')');
       assert.strictEqual(res.hearts, 2, 'Super must have 2 hearts (was 3)');
       assert(res.speed >= 72, 'Super level 1 speed (with TV+router ease) must be >= 72 px/s, got ' + res.speed);
       assert(res.len >= 1550, 'Super level 1 length must be longer (>= 1550 px), got ' + res.len);

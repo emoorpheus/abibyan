@@ -534,11 +534,25 @@ const HOME = (() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', col);
   }
+  let homeBound = false;
+  function syncHiddenRuntime() {
+    const it = S().home.items || {};
+    if (!it.radio && th.radio) { th.radio = null; AUDIO.stop('radio'); }
+    if (!it.kettle && th.kettle) { th.kettle = null; AUDIO.stop('boil'); }
+    if (!it.micro && th.micro) { th.micro = null; AUDIO.stop('micro'); }
+    if (!it.lamp && th.kitchenFloorLamp) th.kitchenFloorLamp = false;
+    if (typeof GAGS !== 'undefined' && GAGS.syncItems) GAGS.syncItems(it);
+    updateCeilColor(room);
+  }
   function init() {
     const s = S(); room = IDS.includes(s.room) ? s.room : 'zal';
     if (s.sleeping && room !== 'zal') { s.sleeping = false; s.light = true; }
     if (room === 'zal' && !s.light && !zalSpotsOn() && zalCanSleep()) s.sleeping = true;
     else if (s.sleeping && (s.light || zalSpotsOn() || !zalCanSleep())) s.sleeping = false;
+    if (!homeBound && typeof GAME !== 'undefined' && GAME.on) {
+      homeBound = true;
+      GAME.on((ev) => { if (ev === 'home') syncHiddenRuntime(); });
+    }
     syncTree(true); UI.setBar(room); updateCeilColor(room);
   }
   function finishPendingLaundryTrip(tr) {
@@ -896,7 +910,6 @@ const HOME = (() => {
   function idleTalk() {
     const s = S(), st = s.st; let pool = L.idle;
     if (!GAME.ageDef().babble && Math.random() < 0.35) { say(pick(OFF_TOPIC)); return; }
-    if (s.want && Math.random() < 0.5) { say(wantLine(s.want)); return; }
     if (st.food < 25) pool = L.hungry; else if (st.energy < 20) pool = L.tired; else if (st.clean < 25) pool = L.dirty; else if (st.fun < 25) pool = L.bored;
     else if (GAME.dirtyClothes && L.dirtyCloth && Object.values(s.wear || {}).some((id) => id && GAME.isClothDirty(id)) && Math.random() < 0.45) pool = L.dirtyCloth;
     else if (GAME.isSkuf() && !GAME.ageDef().babble && Math.random() < 0.65) pool = L.skuf;
@@ -905,7 +918,6 @@ const HOME = (() => {
     else if (Math.random() < 0.25) return;
     say(pick(pool));
   }
-  function wantLine(w) { if (w.type === 'food') { const f = DATA.FOODS[w.id]; return 'Хочу ' + (f.acc || f.name.toLowerCase()) + '!'; } return { play: 'Давай поиграем в игру!', pet: 'Погладь меня по голове!', wash: 'Хочу в душ ш мыльной пеной!', harvest: 'Шорви мне банан ш дерева!', tickle: 'Пощекочи мне пузико!' }[w.type] || 'Хочу кое-что!'; }
   const lisp = (s) => String(s).replace(/с/g, 'ш').replace(/С/g, 'Ш');
   function sayBubble(text, dur = 2400) {
     if (APP.scene !== 'home' && APP.scene !== 'boot') return 0;
@@ -949,31 +961,8 @@ const HOME = (() => {
   function mouthPos() { const sp = mk.sp; return { x: mk.x, y: mk.y + mk.jy + (sp ? sp.mouth.y : -67) + 1 }; }
   function lookAt(x, y, dur) { const sp = mk.sp; const hy = mk.y + (sp ? sp.head.y : -80); const dx = x - mk.x, dy = y - hy; mk.look = [Math.abs(dx) < 10 ? 0 : Math.sign(dx), dy > 14 ? 1 : dy < -22 ? -1 : 0]; mk.lookUntil = t + dur; }
   function positionUI() {
-    const s = S(), home = APP.scene === 'home';
     const ty = topY();
     if (bubbleOn) bubbleOn = UI.bubbleTick(mk.x, headTop() + ty - 12 - camY);
-    const showWant = home && s.want && !preview && !UI.sheetOpen && !UI.hasModal() && camY < 1 && !s.sleeping;
-    if (!showWant) { UI.want(null); return; } const w = wantSpot(); UI.want(s.want, w[0], w[1] + ty, w[2]);
-  }
-  // Round 14b (user: «снова перекрывает потребность текстуру друга»): the want bubble (24×22 + its 5-px tail) goes beside his head —
-  // right, left, or higher up on either side — wherever no friend is drawn; the side it had stays while it is still free
-  let wantSide = 0;
-  const WANT_C = [[0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 2], [0, 0, 0], [0, 0, 1]], WANT_FB = [0, 0, 2];
-  function wantSpot() {
-    const ht = headTop(), W = 24, H = 27;
-    WANT_C[0][0] = mk.x + 24; WANT_C[0][1] = ht - 8;
-    WANT_C[1][0] = mk.x - 48; WANT_C[1][1] = ht - 8;
-    WANT_C[2][0] = mk.x + 24; WANT_C[2][1] = ht - 36;
-    WANT_C[3][0] = mk.x - 48; WANT_C[3][1] = ht - 36;
-    WANT_C[4][0] = mk.x - 12; WANT_C[4][1] = ht - 40;
-    WANT_C[5][0] = mk.x + 40; WANT_C[5][1] = ht - 8;
-    WANT_C[6][0] = mk.x - 64; WANT_C[6][1] = ht - 8;
-    const fr = FRIENDS.boxes ? FRIENDS.boxes() : [];
-    const free = (c) => c[0] >= 1 && c[0] + W <= RW - 1 && c[1] >= 34 && !fr.some((b) => Math.min(c[0] + W, b[2]) - Math.max(c[0], b[0]) > 0 && Math.min(c[1] + H, b[3]) - Math.max(c[1], b[1]) > 0);
-    const keep = WANT_C[wantSide]; if (keep && free(keep)) return keep;
-    const i = WANT_C.findIndex(free);
-    if (i < 0) { WANT_FB[0] = Math.max(2, Math.min(RW - W - 2, Math.round(mk.x - W / 2))); WANT_FB[1] = Math.max(34, Math.round(ht - 40)); wantSide = 4; return WANT_FB; }
-    wantSide = i; return WANT_C[wantSide];
   }
 
   // ---------- render ----------
@@ -1643,7 +1632,7 @@ const HOME = (() => {
   }
   function pet(x, y) {
     const s = S(); if (s.sleeping) return sleepyPoke(); if (t < mk.petCD) return; mk.petCD = t + 0.22;
-    s.stats.petted++; GAME.stat('fun', 1.2); GAME.care(0.5, 'pet'); GAME.fulfill('pet'); GAME.checkAch();
+    s.stats.petted++; GAME.stat('fun', 1.2); GAME.care(0.5, 'pet'); GAME.checkAch();
     if (!mk.eat) face('happy', 'smile', 0.9, { blush: 1 });
     const side = x ? Math.sign(x - mk.x) : 0;
     squish(1.09, 0.92, side * 0.045); mk.petTail = Math.max(mk.petTail || 0, 1.1);
@@ -1653,7 +1642,7 @@ const HOME = (() => {
   }
   function tickle(x, y) {
     const s = S(); if (s.sleeping) return sleepyPoke(); if (t < mk.tickleCD) return; mk.tickleCD = t + 0.4;
-    AUDIO.play('giggle'); s.stats.tickled = (s.stats.tickled || 0) + 1; GAME.stat('fun', 2.2); GAME.care(0.5, 'pet'); GAME.fulfill('tickle'); act('tickle'); hop(70);
+    AUDIO.play('giggle'); s.stats.tickled = (s.stats.tickled || 0) + 1; GAME.stat('fun', 2.2); GAME.care(0.5, 'pet'); act('tickle'); hop(70);
     squish(1.13, 0.89, rnd(-0.08, 0.08));
     for (let i = 0; i < 3; i++) fx.spawn('spark', (x || mk.x) + rnd(-12, 12), (y || mk.y - 40) + rnd(-8, 8), { vy: -10, life: 0.6 });
     if (Math.random() < 0.3 && t - lastSay > 3) say(pick(L.tickle));
@@ -3117,7 +3106,7 @@ const HOME = (() => {
     GAME.stat('clean', dt * 4);
     if (sh.t >= sh.dur) {
       showerSt = null; const washed = sh.foam0 >= 6 || sh.soaped; foam = []; UI.updateBar(); const s = S();
-      if (washed) { s.stats.washed++; GAME.stat('clean', 15); GAME.care(6, 'wash'); GAME.fulfill('wash'); GAME.checkAch(); GAME.addXP(2); for (let i = 0; i < 8; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(20, 100), { life: rnd(0.5, 1) }); later(1, () => say(pick(['Чиштенький!', 'Швежешть!', 'Блештю!']), 'happy')); }
+      if (washed) { s.stats.washed++; GAME.stat('clean', 15); GAME.care(6, 'wash'); GAME.checkAch(); GAME.addXP(2); for (let i = 0; i < 8; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(20, 100), { life: rnd(0.5, 1) }); later(1, () => say(pick(['Чиштенький!', 'Швежешть!', 'Блештю!']), 'happy')); }
       else later(1, () => say('Шначала намыль меня!'));
       act('shake');
     }
@@ -3339,8 +3328,6 @@ const HOME = (() => {
     else { face('happy', 'smile', 0.9); squish(1.05, 0.96, dir * 0.025); }
   }
   function celebrate() { AUDIO.play('star'); confetti(30); face('happy', 'laugh', 1.2); squish(1.10, 0.90); later(0.08, () => { hop(155); squish(0.90, 1.14); fx.spawn('ring', mk.x, mk.y - 36, { r0: 4, r1: 28, life: 0.45, c: '#ffd23a' }); }); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-22, 22), mk.y - rnd(25, 85), { life: 0.65, vy: -16 }); }
-  function onWant(w) { if (w && APP.scene === 'home' && !S().sleeping && t - lastSay > 2) later(0.4, () => say(wantLine(w))); }
-  function onWantDone() { const ht = headTop(), ty = topY(); UI.float(mk.x + 34, ht + ty + 4 - camY, '+3', UI.I('coin')); AUDIO.play('coin'); for (let i = 0; i < 5; i++) fx.spawn('heart', mk.x + rnd(-20, 20), ht + rnd(0, 30), { vy: -22, life: 1.1, wob: 5 }); later(0.2, () => say(pick(['Шпашибо!', 'Ура, ты лучший!', 'Обожаю тебя!']), 'happy')); }
   function stageFx(a) { confetti(20); for (let i = 0; i < 6; i++) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(10, 90), { c: '#ffffff', r0: 2, r1: 8, life: 0.6, alpha: 0.8 }); if (a.after === 'Скуф') ALBUM.moment('skuf', { title: 'Настоящий скуф!', delay: 1.2, room }); later(0.6, () => say(a.after === 'Скуф' ? 'Я штал наштоящим шкуфом!' : a.up ? 'Кажетшя, я поправилшя...' : 'Я похудел!', 'happy')); }
   function growFx() {
     mk.act = null; mk.eat = null; confetti(40); flash = 0.6; AUDIO.play('star');
@@ -3385,7 +3372,7 @@ const HOME = (() => {
     lively: () => !!trans || !!bedHop || !!ovenTake || t - movedT < 0.25 || mk.jy < 0 || mk.dizzy > 0 || camY !== camT || flash > 0.05 || !!trip || !!showerSt || !!watering || !!tool || !!mk.act || !!mk.eat || fx.list.some((p) => p.type !== 'z' && !p.ambient) || falling.length > 0 || (!!th.kettle && th.kettle !== 'off') || (!!th.micro && th.micro !== 'off') || (!!th.radio && th.radio !== 'off') || (typeof GAME !== 'undefined' && GAME.laundryInfo && ((room === 'bath' && (GAME.laundryInfo().st === 'wash' || GAME.laundryInfo().st === 'washReady')) || (room === 'hall' && (GAME.laundryInfo().st === 'drying' || GAME.laundryInfo().st === 'dryReady')))) || Math.abs(mk.vsx || 0) > 0.12 || Math.abs(mk.vsy || 0) > 0.12 || Math.abs(mk.vrot || 0) > 0.06 || (typeof FRIENDS !== 'undefined' && (FRIENDS.busy() || (FRIENDS.moving && FRIENDS.moving()))) || (typeof GAGS !== 'undefined' && GAGS.active && GAGS.active()) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) || (typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) || (typeof SEASONS !== 'undefined' && SEASONS.busy && SEASONS.busy()),
     SPR,
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
-    say, sayBubble, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+    say, sayBubble, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
     micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, parcelTrip, stageHero, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },

@@ -64,6 +64,7 @@ function startServer() {
         grow: { pts: 1500, stage: 5, seen: 5, day: '2026-12-09', today: 20, src: {}, capped: 0, days: 16, born: Date.now() - 86400e3 * 16, party: 0 },
         tree: { n: 1, t: Date.now() + 86400e3 * 3, water: Date.now() + 86400e3 * 3, stage: 1, xp: 3 },
         nextWant: Date.now() + 86400e3 * 5,
+        want: { type: 'pet', until: Date.now() + 86400e3 },
         tut: 99, phone: true, room: 'zal',
         owned: { router: 1, switch2: 1 },
         home: { items: { tv: 'digma', pc: 'laptop', vacuum: 'basic', linux: 'tvbox', router: 1, switch2: 1 } },
@@ -84,14 +85,14 @@ function startServer() {
           treeMax: GAME.treeMax(),
           treeTClamped: GAME.S.tree.t <= n + 1000,
           waterClamped: GAME.S.tree.water <= n + 2 * 3600e3 + 1000,
-          wantClamped: GAME.S.nextWant <= n + 15 * 60e3 + 1000,
+          wantStripped: GAME.S.want === undefined && GAME.S.nextWant === undefined,
         };
       });
       assert.strictEqual(r.treeStage, 4, 'Tree must catch up from stage 1 to stage 4 when grow.days >= 15');
       assert.strictEqual(r.treeMax, 3, 'Stage 4 tree must yield max 3 bananas');
       assert.strictEqual(r.treeTClamped, true, 'Future tree.t must be clamped');
       assert.strictEqual(r.waterClamped, true, 'Future tree.water must be clamped');
-      assert.strictEqual(r.wantClamped, true, 'Future nextWant must be clamped');
+      assert.strictEqual(r.wantStripped, true, 'Legacy want/nextWant must be stripped on load');
       return r;
     });
 

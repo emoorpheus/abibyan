@@ -1,7 +1,7 @@
 'use strict';
 // ===== App bootstrap: scaling, main loop, input routing, game events =====
 const APP = (() => {
-  let scene = 'boot', cv = null, ctx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, lastWantK = '', away = 0;
+  let scene = 'boot', cv = null, ctx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, away = 0;
   let lastIn = -1e9, downAt = 0, renders = 0, fpsT = 60, sess = 0; // Round 20: battery — the last touch / key, frames drawn, the target fps, seconds played
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // Layout: the room view is 180x320 logical px. On tall screens the HUD (top) and the action bar (bottom)
@@ -131,7 +131,7 @@ const APP = (() => {
       if (homeIn()) { if (capId === e.pointerId || (capId === null && e.pointerType !== 'mouse')) HOME.move(p.x, p.y, e); else if (capId === null && ok(e) && inside(p)) HOME.hover(p.x, p.y); else if (capId === null) HOME.hover(-99, -99); }
       else if (scene === 'game' && (capId === e.pointerId || (capId === null && e.pointerType === 'mouse'))) { const q = clampP(p); MINI.move(q.x, q.y); }
     }, { passive: false });
-    const allowTouch = (t) => !t || (t.closest && t.closest('#g-pause, button, .btn, .pad, a, input, textarea, #modalw, #modal, .mbox, #sheet, #hud button, #hud .pill, #hud .stat, #hud .lvl, #hud .xp, #hud .name, #h-di, #bar button, #bar .slot, .want'));
+    const allowTouch = (t) => !t || (t.closest && t.closest('#g-pause, button, .btn, .pad, a, input, textarea, #modalw, #modal, .mbox, #sheet, #hud button, #hud .pill, #hud .stat, #hud .lvl, #hud .xp, #hud .name, #h-di, #bar button, #bar .slot'));
     const preventCanvasTouch = (e) => {
       if (!e.cancelable || UI.hasModal()) return;
       if (allowTouch(e.target)) return;
@@ -254,8 +254,6 @@ const APP = (() => {
       }, 300);
     }
     else if (ev === 'stage') { UI.toast(`${s.name} теперь: ${a.after}!`, UI.I('scale'), 'gold'); if (scene === 'home') HOME.stageFx(a); }
-    else if (ev === 'want') { const w = s.want; const k = w ? w.type + (w.id || '') + w.until : ''; if (w && k !== lastWantK) HOME.onWant(w); lastWantK = k; }
-    else if (ev === 'wantDone') { lastWantK = ''; HOME.onWantDone(a); }
     else if (ev === 'grow') { setTimeout(growCheck, 400); }
     else if (ev === 'friendLv') FRIENDS.levelUp(a);
     else if (ev === 'friendMenu') { setTimeout(() => { AUDIO.play('star'); UI.toast('Собрано меню всех друзей! На кухне появилась доска «Меню друзей»!', UI.I('star'), 'gold', 4500); if (scene === 'home') HOME.celebrate(); }, 600); }
@@ -302,7 +300,7 @@ const APP = (() => {
   }
   function step(dt) {
     renders++; sess += dt; SPR.frame();
-    simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); GAME.checkLaundry(); if (scene === 'home') GAME.tickWant(); }
+    simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); GAME.checkLaundry(); }
     try {
       if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
     } catch (e) { console.error(e); }
@@ -343,7 +341,6 @@ const APP = (() => {
       try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
       UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
       try { SEASONS.check(); GAME.checkOven(); GAME.checkLaundry(); } catch (e) { console.error(e); }
-      lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
       try { step(1 / 60); } catch (e) { console.error(e); }
       startLoop();
       try { DASHA.boot(); } catch (e) { console.error(e); }
@@ -362,7 +359,7 @@ const APP = (() => {
     const s = GAME.S, r = (v) => Math.round(v * 10) / 10;
     const o = { note: 'canvas 180x320, origin top-left, y down', scene, room: HOME.room, name: s.name, coins: s.coins, lvl: s.lvl, xp: s.xp,
       needs: { food: r(s.st.food), fun: r(s.st.fun), energy: r(s.st.energy), clean: r(s.st.clean) }, kg: r(s.kg), age: (DATA.AGES[s.grow.stage] || {}).id,
-      sleeping: !!s.sleeping, light: !!s.light, tv: HOME.tvOn, want: s.want ? { type: s.want.type, id: s.want.id || null } : null, modal: UI.hasModal(), sheet: UI.sheetKind || null, things: HOME.things(), season: SEASONS.cur() };
+      sleeping: !!s.sleeping, light: !!s.light, tv: HOME.tvOn, modal: UI.hasModal(), sheet: UI.sheetKind || null, things: HOME.things(), season: SEASONS.cur() };
     if (scene === 'home' && HOME.mk) o.monkey = { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) };
     if (scene === 'home' && HOME.trip) o.trip = HOME.trip;
     const st = MINI.st; if (scene === 'game' && st) { o.game = { id: st.gid, level: st.level, coins: st.coins, done: st.done, hearts: st.hearts, over: !!st.over, paused: !!st.paused }; if (st.duel) o.game.duel = Object.assign({}, st.duel); }

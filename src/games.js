@@ -7,17 +7,42 @@ const MINI = (() => {
   const SPX = (w, h, d, dc) => MONKEY.sprite(w, h, d, dc); const IT = MONKEY.K.IT;
   let G = null, st = null, gT = 0, quiet = false, sfxQ = [];
   const snd = (n, a) => { if (!quiet) AUDIO.play(n, a); }, laterSfx = (ms, n, okFn) => { if (!quiet && G) sfxQ.push({ t: Math.max(0, ms) / 1000, n, cur: G, okFn }); }, msg = (a, b) => { if (!quiet) UI.gmsg(a, b); }, tip = (t) => { if (!quiet) UI.gtip(t); }, flt = (x, y, t, i) => { if (!quiet) UI.float(x, y, t, i); };
-  const coinsFor = (L) => {
-    if (L <= 1) return 1;
-    if (L <= 3) return 2;
-    if (L <= 5) return 3;
-    if (L <= 7) return 4;
-    if (L <= 9) return 5;
-    if (L <= 12) return 7;
-    if (L <= 15) return 9;
-    return Math.min(18, 9 + Math.floor((L - 15) * 1.5));
+  const RUN_CAP = 26;
+  const ecoOf = (gid) => {
+    const g = (DATA && DATA.GAMES && DATA.GAMES.find((x) => x.id === gid)) || {};
+    return { sec: g.sec || 16, mult: g.pay || 1 };
   };
-  const pay = (gid) => (DATA.GAMES.find((g) => g.id === gid) || {}).pay || 1;
+  const lvEffort = (gid, L) => {
+    const e = ecoOf(gid);
+    return (e.sec / 60) * e.mult * (1 + 0.035 * Math.min(Math.max(0, (L || 1) - 1), 10));
+  };
+  const rawRunCoins = (E) => {
+    if (!(E > 0)) return 0;
+    const base = E <= 1 ? 9.4 * E : 9.4 + 10.2 * (Math.sqrt(1 + (E - 1) * 1.55) - 1);
+    return Math.min(RUN_CAP, base);
+  };
+  function calcRunCoins(gid, done, prog, skillPts, startL = 1, cb = 0) {
+    let E = 0;
+    for (let i = 0; i < (done || 0); i++) E += lvEffort(gid, startL + i);
+    if ((prog || 0) >= 0.2) E += prog * lvEffort(gid, startL + (done || 0)) * 0.75;
+    if ((done || 0) > 0 || (prog || 0) >= 0.15 || (skillPts || 0) > 0) {
+      E += Math.min(Math.max(0, skillPts || 0) * 0.045, Math.max(0.22, E * 0.45));
+    }
+    if (!(E > 0)) return 0;
+    return Math.max(1, Math.floor(rawRunCoins(E) * (1 + (cb || 0)) + 1e-6));
+  }
+  function calcDuelCoins(d, cb = 0) {
+    if (!d) return 0;
+    const me = d.me || 0, fr = d.fr || 0, first = d.first || Math.max(1, me, fr);
+    if (d.win) {
+      const mRatio = clamp((me - fr) / Math.max(1, first), 0, 1);
+      const base = clamp(10 + Math.round(mRatio * 3) + Math.floor((d.stage || 0) / 2), 10, 15);
+      return Math.max(base, Math.round(base * (1 + (cb || 0))));
+    }
+    const ratio = clamp(me / Math.max(1, first), 0, 1);
+    return ratio >= 0.5 ? 3 : 2;
+  }
+  const coinsFor = (L, gid = 'catch') => Math.max(1, Math.round(rawRunCoins(lvEffort(gid, L))));
   function easeOf(gid) {
     if (quiet || typeof GAME === 'undefined' || !GAME.bonuses) return 0;
     const g = DATA.GAMES.find((x) => x.id === gid);
@@ -291,7 +316,7 @@ const MINI = (() => {
     HOME.pause(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
     const D = DUEL(gid);
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
-    st = { gid, level: L0, start: L0, coins: 0, coinRem: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
+    st = { gid, level: L0, start: L0, coins: 0, coinRem: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
     if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
     UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); G.init(L0); sync();
@@ -299,12 +324,13 @@ const MINI = (() => {
   }
   function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
   const api = {
-    levelUp() { if (!st || st.over) return; const p = pay(st.gid), baseC = p > 1 ? Math.max(Math.ceil(p), Math.round(coinsFor(st.level) * p)) : coinsFor(st.level); /* Round 7 #6 / v92 / v104: steeper level curve + console multiplier */
+    levelUp() { if (!st || st.over) return;
       const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
-      const exact = baseC * (1 + cb) + (st.coinRem || 0);
-      const c = Math.max(baseC, Math.floor(exact + 1e-6));
-      st.coinRem = Math.max(0, exact - c);
-      st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', `+${c} ${coinWord(c)}`);
+      st.lvEffort = (st.lvEffort || 0) + lvEffort(st.gid, st.level);
+      const effE = st.lvEffort + Math.min((st.skillPts || 0) * 0.045, Math.max(0.22, st.lvEffort * 0.45));
+      const target = Math.max(st.done + 1, Math.floor(rawRunCoins(effE) * (1 + cb) + 1e-6));
+      const c = Math.max(0, target - st.coins);
+      st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', c > 0 ? `+${c} ${coinWord(c)}` : 'Супер!');
       for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
       if ((st.level - 1) % 5 === 0) for (let i = 0; i < 8; i++) fx.spawn('star', rnd(30, 150), rnd(50, 100), { vx: rnd(-40, 40), vy: rnd(-50, -10), g: 120, life: 0.7, c: '#ffd23a' });
       if (G.onLevel) G.onLevel(st.level); sync(); },
@@ -316,7 +342,15 @@ const MINI = (() => {
     stars(x, y, c, n) { if (quiet) return; const kN = n || 5; for (let k = 0; k < kN; k++) fx.spawn(k % 2 ? 'star' : 'spark', x + rnd(-8, 8), y + rnd(-8, 8), { vx: rnd(-46, 46), vy: rnd(-58, -12), g: 120, life: rnd(0.32, 0.52), c: c || '#ffd23a' }); },
     ring(x, y, r0, r1, c, life, sy) { if (quiet) return; fx.spawn('ring', x, y, { r0: r0 || 3, r1: r1 || 16, c: c || '#ffe066', life: life || 0.34, sy: sy || 1 }); },
     heal() { if (!st) return; if (st.hearts < st.maxH) { st.hearts++; snd('happy'); sync(); } },
-    bonus(n, x, y) { if (!st) return; st.coins += n; snd('coin'); if (x !== undefined) flt(x, y, '+' + n, UI.I('coin')); sync(); },
+    bonus(n, x, y) { if (!st) return; st.skillPts = (st.skillPts || 0) + Math.max(1, n || 1);
+      const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
+      const baseE = Math.max(st.lvEffort || 0, (st.prog || 0) >= 0.2 ? st.prog * lvEffort(st.gid, st.level) * 0.75 : 0);
+      const effE = baseE + Math.min(st.skillPts * 0.045, Math.max(0.22, baseE * 0.45));
+      const target = Math.max(st.coins, Math.floor(rawRunCoins(effE) * (1 + cb) + 1e-6));
+      const delta = target - st.coins;
+      if (delta > 0) { st.coins += delta; snd('coin'); if (x !== undefined) flt(x, y, '+' + delta, UI.I('coin')); }
+      else { snd('coin'); if (x !== undefined) flt(x, y, '★', UI.I('star')); }
+      sync(); },
     prog(v) { if (!st) return; st.prog = clamp(v, 0, 1); sync(); },
     over() { if (!st || st.over) return; st.over = true; st.overT = 1.3; snd('fail'); if (G && G.onOver) G.onOver(); },
     get level() { return st ? st.level : 1; }, get hearts() { return st ? st.hearts : 0; }, get over_() { return st && st.over; },
@@ -392,6 +426,9 @@ const MINI = (() => {
   function results() {
     if (st.duel) return duelResults();
     const s = S(), g = DATA.GAMES.find((x) => x.id === st.gid); const prev = s.best[st.gid] || 0; const kg0 = s.kg;
+    const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
+    const finalCoins = calcRunCoins(st.gid, st.done, st.prog, st.skillPts, st.start, cb);
+    if (finalCoins > st.coins) st.coins = finalCoins;
     const reached = st.done > 0 ? st.level : 0;
     GAME.gameReward(st.gid, st.done, st.coins, reached); const rec = reached > prev; const lost = kg0 - s.kg;
     const tr = (st.done > 0 && typeof TOUR !== 'undefined') ? TOUR.onResult(st.gid, reached) : null; // Round 18: the game of the week → his place in the tournament
@@ -406,9 +443,9 @@ const MINI = (() => {
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
   function duelResults() {
-    const d = st.duel, Fd = DATA.FRIENDS[d.fid], baseCoins = d.win ? 8 + 3 * d.stage : 3;
+    const d = st.duel, Fd = DATA.FRIENDS[d.fid];
     const cb = (d.win && typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
-    const coins = d.win ? Math.max(baseCoins, Math.round(baseCoins * (1 + cb))) : baseCoins;
+    const coins = calcDuelCoins(d, cb);
     GAME.duelReward(d.fid, d.win, coins);
     const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
@@ -1000,13 +1037,13 @@ const MINI = (() => {
     for (let k = 0; k < 5; k++) { const fx0 = 22 + k * 34; P.r(fx0, flY - 2, 6, 3, '#3b2433'); P.r(fx0 + 1, flY - 1, 4, 1, '#fff0b8'); }
   })); }
   function Bongo() {
-    let seq, phase, idx, timer, lit, hitT, hitI, faceT, faceM, missI, wantI, missT, sp = mkSpring();
+    let seq, phase, idx, timer, lit, hitT, hitI, faceT, faceM, missI, wantI, missT, hadMiss = false, sp = mkSpring();
     const DX = [27, 69, 111, 153];
     const dyOf = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.65) : 0;
     const g = {
       snapY: 160,
-      init(L) { seq = []; for (let i = 0; i < L + 2; i++) seq.push(Math.floor(Math.random() * 4)); lit = [0, 0, 0, 0]; sp = mkSpring(); phase = 'pre'; timer = 1.2; idx = 0; hitT = 0; faceT = 0; missI = -1; wantI = -1; missT = 0; api.prog(0); },
-      onLevel(L) { while (seq.length < L + 2) seq.push(Math.floor(Math.random() * 4)); phase = 'pre'; timer = 0.9; idx = 0; missT = 0; api.prog(0); },
+      init(L) { seq = []; for (let i = 0; i < L + 2; i++) seq.push(Math.floor(Math.random() * 4)); lit = [0, 0, 0, 0]; sp = mkSpring(); phase = 'pre'; timer = 1.2; idx = 0; hitT = 0; faceT = 0; missI = -1; wantI = -1; missT = 0; hadMiss = false; api.prog(0); },
+      onLevel(L) { while (seq.length < L + 2) seq.push(Math.floor(Math.random() * 4)); phase = 'pre'; timer = 0.9; idx = 0; missT = 0; hadMiss = false; api.prog(0); },
       update(dt) {
         const L = api.level, iv = Math.max(0.27, 0.62 - L * 0.022) * (1 + easeOf('bongo') * 0.8);
         for (let i = 0; i < 4; i++) lit[i] = Math.max(0, lit[i] - dt);
@@ -1014,7 +1051,7 @@ const MINI = (() => {
         if (hitT > 0) hitT -= dt; if (faceT > 0) faceT -= dt; if (missT > 0) missT -= dt;
         if (phase === 'pre') { timer -= dt; if (timer <= 0) { phase = 'show'; idx = 0; timer = 0.2; msg('Слушай!'); } }
         else if (phase === 'show') { timer -= dt; if (timer <= 0) { if (idx < seq.length) { hit(seq[idx]); idx++; timer = iv; } else { phase = 'input'; idx = 0; msg('Повтори!'); } } }
-        else if (phase === 'ok') { timer -= dt; if (timer <= 0) api.levelUp(); }
+        else if (phase === 'ok') { timer -= dt; if (timer <= 0) { if (!hadMiss) api.bonus(1); api.levelUp(); } }
         else if (phase === 'bad') { timer -= dt; if (timer <= 0 && !api.over_) { phase = 'show'; idx = 0; timer = 0.3; msg('Ещё раз!'); } }
       },
       render(ctx, P) {
@@ -1074,7 +1111,7 @@ const MINI = (() => {
     function hit(i) { const DY = 268 + dyOf(), cols = ['#ff8a80', '#ffe080', '#90f080', '#80c0ff']; lit[i] = 0.26; hitT = 0.18; hitI = i; snd('drum', i); gSquish(sp, 0.94, 1.07, i < 2 ? -0.05 : 0.05); api.ring(DX[i], DY - 18, 4, 22, cols[i], 0.32, 0.55); api.stars(DX[i], DY - 24, cols[i], 3); fx.spawn('note', DX[i] + rnd(-6, 6), DY - 40, { vy: -24, vx: rnd(-8, 8), life: 0.9, wob: 4, c: i % 3 }); }
     function tap(i) {
       if (seq[idx] === i) { hit(i); idx++; api.prog(idx / seq.length); if (idx >= seq.length) { phase = 'ok'; timer = 0.8; faceT = 0.8; faceM = 'ok'; gSquish(sp, 0.86, 1.18); api.stars(90, 220 + dyOf(), '#ffd23a', 6); snd('happy'); } }
-      else { lit[i] = 0.12; hitT = 0.15; hitI = i; missI = i; wantI = seq[idx]; missT = 0.85; phase = 'bad'; timer = 1.2; faceT = 1; faceM = 'bad'; snd('nope'); api.hurt(); }
+      else { lit[i] = 0.12; hitT = 0.15; hitI = i; missI = i; wantI = seq[idx]; missT = 0.85; hadMiss = true; phase = 'bad'; timer = 1.2; faceT = 1; faceM = 'bad'; snd('nope'); api.hurt(); }
     }
     return g;
   }
@@ -1120,7 +1157,7 @@ const MINI = (() => {
     ctx.restore();
   }
   function Gym() {
-    let reps, need, cur, dir, zoneY, zoneH, speed, phase, pt, faceT, perfect, clanked = false, sp = mkSpring();
+    let reps, need, cur, dir, zoneY, zoneH, speed, phase, pt, faceT, perfect, perfStreak = 0, clanked = false, sp = mkSpring();
     const MX0 = 158;
     const dyOf = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.6) : 0;
     const MY0 = () => 64 + Math.round(dyOf() * 0.45), MY1 = () => 236 + dyOf();
@@ -1196,8 +1233,8 @@ const MINI = (() => {
         // reps pips
         for (let i = 0; i < need; i++) { const x = 10 + (i % 10) * 8, y = py0 + Math.floor(i / 10) * 8; P.r(x, y, 6, 6, '#3b2433'); P.r(x + 1, y + 1, 4, 4, i < reps ? '#ffd04a' : '#5a5262'); }
       },
-      down() { if (phase !== 'aim') return; const dy = dyOf(); if (cur >= zoneY - 1 && cur <= zoneY + zoneH + 1) { reps++; perfect = Math.abs(cur - (zoneY + zoneH / 2)) < 3; phase = 'lift'; pt = 0; clanked = false; snd('lift'); gSquish(sp, 0.84, 1.22); api.dust(84, 268 + dy, '#ece8dc', 6); api.ring(84, 254 + dy, 4, 24, perfect ? '#ffd23a' : '#bfe6ff', 0.36, 0.55); if (perfect) { api.stars(84, 224 + dy, '#ffd23a', 7); api.hitStop(0.035); api.shake(3.5); } flt(60, 150 + dy, perfect ? 'Идеально!' : '+1'); for (let k = 0; k < 4; k++) fx.spawn('drop', 84 + rnd(-14, 14), 190 + dy, { c: '#bfe6ff', vx: rnd(-30, 30), vy: rnd(-60, -20), g: 300, life: 0.6 }); api.prog(reps / need); newZone(); }
-        else { phase = 'fail'; pt = 0; gSquish(sp, 1.22, 0.82); snd('nope'); api.hurt(); } },
+      down() { if (phase !== 'aim') return; const dy = dyOf(); if (cur >= zoneY - 1 && cur <= zoneY + zoneH + 1) { reps++; perfect = Math.abs(cur - (zoneY + zoneH / 2)) < 3; perfStreak = perfect ? perfStreak + 1 : 0; phase = 'lift'; pt = 0; clanked = false; snd('lift'); gSquish(sp, 0.84, 1.22); api.dust(84, 268 + dy, '#ece8dc', 6); api.ring(84, 254 + dy, 4, 24, perfect ? '#ffd23a' : '#bfe6ff', 0.36, 0.55); if (perfect) { api.stars(84, 224 + dy, '#ffd23a', 7); api.hitStop(0.035); api.shake(3.5); if (perfStreak > 0 && perfStreak % 3 === 0) api.bonus(1, 60, 140 + dy); } flt(60, 150 + dy, perfect ? 'Идеально!' : '+1'); for (let k = 0; k < 4; k++) fx.spawn('drop', 84 + rnd(-14, 14), 190 + dy, { c: '#bfe6ff', vx: rnd(-30, 30), vy: rnd(-60, -20), g: 300, life: 0.6 }); api.prog(reps / need); newZone(); }
+        else { perfStreak = 0; phase = 'fail'; pt = 0; gSquish(sp, 1.22, 0.82); snd('nope'); api.hurt(); } },
       key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
     };
     function setup(L) { const e = easeOf('gym'); reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15) * (1 - e * 0.75); zoneH = Math.max(13, 48 - L * 2.4) * (1 + e * 0.9); cur = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; newZone(); api.prog(0); }
@@ -3843,5 +3880,5 @@ const MINI = (() => {
     return g;
   }
   const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, space: Space, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-  return { intro, duelIntro, coinsFor, easeOf, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+  return { intro, duelIntro, coinsFor, calcRunCoins, calcDuelCoins, ecoOf, easeOf, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();

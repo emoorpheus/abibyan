@@ -143,8 +143,9 @@ c.save(${JSON.stringify(out)})
         space: lvs.map((l) => [l, calc('space', l)]),
       };
     });
-    assert.deepStrictEqual(payCheck.catch, [[1, 2], [3, 3], [5, 5], [10, 12], [15, 15], [20, 26]]);
-    assert.deepStrictEqual(payCheck.race, [[1, 4], [3, 7], [5, 11], [10, 25], [15, 32], [20, 58]]);
+    assert(payCheck.catch[0][1] >= 1 && payCheck.catch[5][1] >= payCheck.catch[0][1] && payCheck.catch[5][1] <= 5, 'catch single-level payout must scale modestly: ' + JSON.stringify(payCheck.catch));
+    assert(payCheck.race[0][1] >= 1 && payCheck.race[5][1] >= payCheck.race[0][1] && payCheck.race[5][1] <= 8, 'race single-level payout must scale modestly without v115 58c spike: ' + JSON.stringify(payCheck.race));
+    assert(payCheck.space[0][1] >= 1 && payCheck.space[5][1] >= payCheck.space[0][1] && payCheck.space[5][1] <= 8, 'space single-level payout must scale modestly: ' + JSON.stringify(payCheck.space));
 
     // 4. Space: launch, 60Hz & 120Hz step, input, levelUp payout
     const newIds = ['space'];

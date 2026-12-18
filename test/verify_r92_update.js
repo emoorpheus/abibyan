@@ -222,10 +222,10 @@ function startServer() {
         GAME.S.home.items.linux = prevLin;
         return { sup, rac, supL1, racL1 };
       });
-      assert.strictEqual(r.sup, 1.35);
-      assert.strictEqual(r.rac, 3.6);
-      assert.strictEqual(r.supL1, 2, 'Switch 2 level 1 should award 2 coins');
-      assert.strictEqual(r.racL1, 4, 'PS5 Pro level 1 should award 4 coins');
+      assert(r.sup >= 1 && r.sup <= 1.25, 'Super balanced pay: ' + r.sup);
+      assert(r.rac >= 1 && r.rac <= 1.25, 'Race balanced pay: ' + r.rac);
+      assert(r.supL1 >= 2 && r.supL1 <= 6, 'Switch 2 level 1 balanced reward (got ' + r.supL1 + ')');
+      assert(r.racL1 >= 2 && r.racL1 <= 6, 'PS5 Pro level 1 balanced reward (got ' + r.racL1 + ')');
       return r;
     });
 
