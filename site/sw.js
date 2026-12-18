@@ -1,5 +1,5 @@
-const CACHE = 'abibyan-v133-8a0e168a62';
-const VOICE_CACHE = 'abibyan-voice-ff336939a0';
+const CACHE = 'abibyan-v134-6e232edf7d';
+const VOICE_CACHE = 'abibyan-voice-ca4a2f772f';
 const CORE = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const cleanHtml = (res) => (res && res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
 const offlinePage = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#1d1622;color:#fff4e2;font-family:sans-serif;text-align:center;padding:40px"><h3>Нет связи</h3><p>Проверь интернет и нажми «Обновить».</p><button onclick="location.reload()" style="padding:10px 18px;font-weight:700">Обновить</button></body>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
