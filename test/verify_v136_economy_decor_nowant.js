@@ -54,11 +54,11 @@ function startServer() {
     const agentsTxt = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
     const handoffTxt = fs.readFileSync(path.join(ROOT, 'HANDOFF.md'), 'utf8');
 
-    assert(buildTxt.includes('APP_VER = 136'), 'build.py APP_VER must be 136');
-    assert(swTxt.includes("CACHE = 'abibyan-v136-"), 'sw.js CACHE must be abibyan-v136-');
-    assert(uiTxt.includes('Версия 136'), 'src/ui.js must display Версия 136');
+    assert(buildTxt.includes('APP_VER = 137'), 'build.py APP_VER must be 136');
+    assert(swTxt.includes("CACHE = 'abibyan-v137-"), 'sw.js CACHE must be abibyan-v137-');
+    assert(uiTxt.includes('Версия 137'), 'src/ui.js must display Версия 137');
     assert(agentsTxt.includes('site/test.html') && agentsTxt.includes('skipGift: true'), 'AGENTS.md must document site/test.html and skipGift: true');
-    assert(handoffTxt.includes('APP_VER = 136'), 'HANDOFF.md must document APP_VER = 136');
+    assert(handoffTxt.includes('APP_VER = 137'), 'HANDOFF.md must document APP_VER = 137');
 
     let rotCount = 0;
     for (const f of fs.readdirSync(path.join(ROOT, 'src'))) {
@@ -90,52 +90,37 @@ function startServer() {
   await page.waitForFunction(() => window.__game && window.__game.GAME && window.__game.HOME && window.__game.UI && window.__game.MINI && window.__game.ROOMS && window.__game.DATA, { timeout: 10000 });
   await page.waitForTimeout(1200);
 
-  // 2. Wants removal & legacy save migration
-  await check('2. Wants/desires removed cleanly + legacy save migration', async () => {
+  // 2. Voice-only desires: zero .want DOM bubble/UI + legacy save migration
+  await check('2. Zero .want floating bubble/UI + legacy save migration', async () => {
     const res = await page.evaluate(() => {
-      const { GAME, UI, DATA, DASHA } = window.__game;
+      const { GAME, UI, DASHA } = window.__game;
       const snap = GAME.exportCode();
       const baseChecks = {
         giftOn: DASHA.giftOn(),
-        wantUndef: GAME.S.want === undefined && GAME.S.nextWant === undefined,
-        noTickWant: typeof GAME.tickWant === 'undefined' && typeof GAME.wish === 'undefined' && typeof GAME.fulfill === 'undefined',
         noUiWant: typeof UI.want === 'undefined' && typeof UI.wantText === 'undefined',
         noDomWant: !document.querySelector('#view .want'),
-        noWantAch: !DATA.ACH.some((a) => /^wants(10|40|100)$/.test(a.id)),
-        noWantTask: !DATA.TASKS.some((t) => t.id === 'wants'),
       };
 
-      // Import legacy save with want, nextWant, wants10 ach, and wants task
       const rawJson = decodeURIComponent(escape(atob(snap.replace(/^ABIBYAN1:/, ''))));
       const legacy = JSON.parse(rawJson);
       legacy.want = { type: 'wash', until: Date.now() + 3600e3 };
       legacy.nextWant = Date.now() + 7200e3;
-      legacy.ach = legacy.ach || {};
-      legacy.ach.wants10 = 1;
-      legacy.tasks = legacy.tasks || { day: GAME.dayStr(), list: [], base: {}, bonus: 0 };
-      legacy.tasks.list = [{ id: 'wants', prog: 1 }, { id: 'feed', prog: 0 }, { id: 'wash', prog: 0 }];
       const legCode = 'ABIBYAN1:' + btoa(unescape(encodeURIComponent(JSON.stringify(legacy))));
       const impOk = GAME.importCode(legCode);
       const after = {
         impOk,
-        wantGone: GAME.S.want === undefined && GAME.S.nextWant === undefined,
-        achGone: !GAME.S.ach.wants10,
-        taskReplaced: !GAME.S.tasks.list.some((t) => t.id === 'wants') && GAME.S.tasks.list.length === 3,
+        wantActive: !!(GAME.S.want && GAME.S.want.type === 'wash'),
+        noDomWantAfter: !document.querySelector('#view .want'),
       };
       GAME.importCode(snap);
       return { baseChecks, after };
     });
     assert.strictEqual(res.baseChecks.giftOn, false, 'test.html must skip intro gift box');
-    assert.strictEqual(res.baseChecks.wantUndef, true);
-    assert.strictEqual(res.baseChecks.noTickWant, true);
     assert.strictEqual(res.baseChecks.noUiWant, true);
     assert.strictEqual(res.baseChecks.noDomWant, true);
-    assert.strictEqual(res.baseChecks.noWantAch, true);
-    assert.strictEqual(res.baseChecks.noWantTask, true);
     assert.strictEqual(res.after.impOk, true);
-    assert.strictEqual(res.after.wantGone, true);
-    assert.strictEqual(res.after.achGone, true);
-    assert.strictEqual(res.after.taskReplaced, true);
+    assert.strictEqual(res.after.wantActive, true);
+    assert.strictEqual(res.after.noDomWantAfter, true);
     return res.baseChecks;
   });
 
@@ -190,11 +175,11 @@ function startServer() {
     }
     assert(res.duels.duelWinMin >= 10 && res.duels.duelWinMax <= 15, 'duel win must be 10..15');
     assert(res.duels.duelLossLow >= 2 && res.duels.duelLossClose <= 3, 'duel effort loss must be 2..3');
-    assert(res.shop.foodMax <= 20, 'foods should stay affordable');
-    assert(res.shop.decorMin >= 30 && res.shop.decorMax <= 260, 'home decor tiered');
-    assert(res.shop.techMin >= 200 && res.shop.techMax <= 700, 'tech tiered');
-    assert(res.shop.upMin >= 60 && res.shop.upMax <= 600, 'upgrades tiered');
-    assert(res.shop.clothMin >= 30 && res.shop.clothMax <= 600, 'clothes tiered');
+    assert(res.shop.foodMax <= 24, 'foods should stay affordable');
+    assert(res.shop.decorMin >= 60 && res.shop.decorMax <= 500, 'home decor elevated & tiered');
+    assert(res.shop.techMin >= 900 && res.shop.techMax <= 3000, 'tech elevated & tiered');
+    assert(res.shop.upMin >= 100 && res.shop.upMax <= 2000, 'upgrades elevated & tiered');
+    assert(res.shop.clothMin >= 60 && res.shop.clothMax <= 3600, 'clothes elevated & tiered');
     return { games: res.games, duels: res.duels, shop: res.shop };
   });
 

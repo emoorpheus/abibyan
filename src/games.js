@@ -698,34 +698,54 @@ const MINI = (() => {
   })); }
   function vineSky(i, ch = RH) { return once('vsky_' + i + '_' + ch, () => tile(RW, ch, (P) => ROOMS.vgrad(P, 0, 0, RW, ch, VZ[Math.min(VZ.length - 1, i)]))); }
   function Vine() {
-    let m, plats, camTop, maxH, nextY, birds, golds, keys = {}, ptr = null, base, lastBird, lastGold, dead, curH = RH, sp = mkSpring(), vAcc = 0;
+    let m, plats, camTop, maxH, nextY, birds, golds, keys = {}, ptr = null, base, lastBird, lastGold, dead, curH = RH, sp = mkSpring(), vAcc = 0, lastSolidX = 90;
     const LH = 900, GR = 1000;
     const v0 = () => 520 * (1 - 0.12 * GAME.fat()), jumpH = () => v0() * v0() / (2 * GR);
     const g = {
       snapY: 150,
+      get state() { return m ? { x: m.x, y: m.y, vx: m.vx, vy: m.vy, camTop } : null; },
       init(L) {
         curH = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
         const startY = curH > RH ? curH - 34 : 292;
-        m = { x: 90, y: startY - 2, vx: 0, vy: -v0(), sq: 0, happy: 0 }; sp = mkSpring(); camTop = 0; maxH = 0; base = 0; plats = []; birds = []; golds = []; dead = false; lastBird = 0; lastGold = 300; vAcc = 0;
-        plats.push({ x: 90, y: startY, w: 64, type: 'n' }); nextY = startY; fill(); api.prog(0);
+        m = { x: 90, y: startY - 2, vx: 0, vy: -v0(), sq: 0, happy: 0 }; sp = mkSpring(); camTop = 0; maxH = 0; base = 0; plats = []; birds = []; golds = []; dead = false; lastBird = 0; lastGold = 300; vAcc = 0; lastSolidX = 90; ptr = null; keys = {};
+        plats.push({ x: 90, y: startY, w: 64, type: 'n' }); nextY = startY; fill(); api.prog(0); tip('Веди пальцем по экрану!');
       },
       update(dt) {
-        const L = api.level, f = GAME.fat(); const spd = 175;
-        let dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
-        if (ptr) dir = ptr.x < 90 ? -1 : 1;
-        const tv = dir * spd; m.vx += (tv - m.vx) * (1 - Math.exp(-10 * dt));
+        const L = api.level, f = GAME.fat();
         if (m.sq > 0) m.sq -= dt; if (m.happy > 0) m.happy -= dt;
-        gSpring(sp, 1, 1, clamp(m.vx * 0.0012, -0.14, 0.14), dt);
         const VSTEP = 1 / 120;
         vAcc = Math.min(0.1, vAcc + dt);
         while (vAcc >= VSTEP) {
           vAcc -= VSTEP;
-          const py = m.y; m.vy = Math.min(600, m.vy + GR * VSTEP); m.y += m.vy * VSTEP; m.x += m.vx * VSTEP;
-          if (m.x < 0) m.x += RW; if (m.x >= RW) m.x -= RW;
+          if (ptr) {
+            const tx = clamp(ptr.x, 4, RW - 4);
+            const dx = tx - m.x;
+            if (Math.abs(dx) <= 0.5) {
+              m.x = tx; m.vx = 0;
+            } else {
+              const stepX = clamp(dx * (1 - Math.exp(-32 * VSTEP)), -420 * VSTEP, 420 * VSTEP);
+              m.x += stepX;
+              m.vx = stepX / VSTEP;
+            }
+          } else {
+            const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
+            if (dir !== 0) {
+              if (Math.sign(m.vx) === -dir) m.vx = 0;
+              const tv = dir * 185;
+              m.vx += (tv - m.vx) * (1 - Math.exp(-48 * VSTEP));
+            } else {
+              m.vx *= Math.exp(-75 * VSTEP);
+              if (Math.abs(m.vx) < 8) m.vx = 0;
+            }
+            m.x += m.vx * VSTEP;
+            if (m.x < 0) m.x += RW;
+            if (m.x >= RW) m.x -= RW;
+          }
+          const py = m.y; m.vy = Math.min(600, m.vy + GR * VSTEP); m.y += m.vy * VSTEP;
           if (!dead && m.vy > 0) for (const p of plats) {
             if (p.broken) continue;
             const dxW = Math.min(Math.abs(m.x - p.x), RW - Math.abs(m.x - p.x));
-            if (py <= p.y + 1 && m.y >= p.y && dxW < p.w / 2 + 7) {
+            if (py <= p.y + 3 && m.y >= p.y - 1 && dxW <= p.w / 2 + 9) {
               if (p.type === 'b') { p.broken = 1; p.vy = 0; snd('crack'); for (let k = 0; k < 4; k++) fx.spawn('crumb', p.x + rnd(-10, 10), p.y - camTop, { c: '#b69e7c', sz: 2, vx: rnd(-30, 30), vy: rnd(-20, 20), g: 400, life: 0.8 }); continue; }
               m.y = p.y; m.vy = -v0(); m.sq = 0.12; p.dip = 4.2; p.dipT = 0.34;
               if (p.spring) { m.vy = -v0() * 1.6; snd('spring'); m.happy = 0.9; p.sprT = 0.36; gSquish(sp, 0.76, 1.30); api.ring(p.x, p.y - camTop - 4, 3, 18, '#ff7868', 0.34, 0.6); api.stars(p.x, p.y - camTop - 6, '#ffe066', 5); }
@@ -736,6 +756,7 @@ const MINI = (() => {
           for (const p of plats) { if (p.type === 'm') { p.x += p.vx * VSTEP; if (p.x < p.w / 2 + 2) { p.x = p.w / 2 + 2; p.vx = Math.abs(p.vx); } else if (p.x > RW - p.w / 2 - 2) { p.x = RW - p.w / 2 - 2; p.vx = -Math.abs(p.vx); } } if (p.broken) { p.vy += GR * VSTEP; p.y += p.vy * VSTEP; } }
         }
         for (const p of plats) { if (p.sprT > 0) p.sprT -= dt; if (p.dipT > 0) p.dipT = Math.max(0, p.dipT - dt); }
+        gSpring(sp, 1, 1, clamp(m.vx * 0.0009, -0.14, 0.14), dt);
         const startY = curH > RH ? curH - 34 : 292, camAnchor = curH > RH ? Math.round(curH * 0.44) : 140;
         const sy = m.y - camTop; if (sy < camAnchor) camTop = m.y - camAnchor;
         const h = startY - m.y; if (h > maxH) maxH = h;
@@ -771,16 +792,18 @@ const MINI = (() => {
         if (dead) { p.eyes = { mode: 'wide' }; p.mouth = 'open'; p.open = 1; }
         const y = m.y - camTop; drawM(ctx, p, m.x, y, sp); if (m.x < 24) drawM(ctx, p, m.x + RW, y, sp); if (m.x > RW - 24) drawM(ctx, p, m.x - RW, y, sp);
       },
-      down(x, y) { ptr = { x, y }; }, move(x, y) { if (ptr) ptr = { x, y }; }, up() { ptr = null; },
+      down(x, y) { ptr = { x, y }; }, move(x, y) { if (ptr) ptr = { x, y }; }, up() { ptr = null; if (m) m.vx *= 0.2; },
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowRight' || k === 'KeyD') keys.R = d; },
     };
     function fill() {
-      const L = api.level, e = easeOf('vine'); const maxGap = jumpH() * 0.8;
+      const L = api.level, e = easeOf('vine'); const maxGap = jumpH() * 0.72;
       while (nextY > camTop - 60) {
         const gap = Math.min(maxGap, (30 + L * 3.2) * rnd(0.8, 1.2)); nextY -= gap;
         const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
         if (r < Math.min(0.4, 0.06 * (L - 1))) type = 'm';
-        const p = { x: rnd(w / 2 + 4, RW - w / 2 - 4), y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
+        const lo = Math.max(w / 2 + 4, lastSolidX - 110), hi = Math.min(RW - w / 2 - 4, lastSolidX + 110);
+        const px = rnd(lo, hi); lastSolidX = px;
+        const p = { x: px, y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
         if (type === 'n' && Math.random() < 0.07) p.spring = 1; plats.push(p);
         if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b' });
         const startY = curH > RH ? curH - 34 : 292;

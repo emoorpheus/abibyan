@@ -765,7 +765,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .bdirty-warn{font-size:calc(var(--u)*5.6);font-weight:700;color:#7a3e1a;background:#fbe4cf;border:1px solid #d49662;border-radius:2px;padding:calc(var(--u)*0.8) calc(var(--u)*1.8)}
 .outfit-tags span.rar{background:#2c2131;padding:calc(var(--u)*0.45) calc(var(--u)*1.3);border:1px solid #6b5f73;border-radius:2px;text-shadow:0 1px 0 rgba(0,0,0,.8)}
 a.btn{text-decoration:none}
-</style><link rel="preload" href="voice1.txt?v=v36_ba693c50ba" as="fetch" crossorigin>
+</style><link rel="preload" href="voice1.txt?v=v36_98c592f01a" as="fetch" crossorigin>
 </head>
 <body><div id="app"><canvas id="ext" width="1" height="1"></canvas><div id="stage"><canvas id="cv" width="180" height="320"></canvas><div id="ui"></div></div></div>
 <div id="boot-fallback" style="display:none;position:fixed;inset:0;z-index:99999;background:#1d1622;color:#fff4e2;font-family:-apple-system,BlinkMacSystemFont,sans-serif;align-items:center;justify-content:center;padding:24px;text-align:center">
@@ -776,7 +776,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_ba693c50ba';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_98c592f01a';</script>
 <script>
 (function(){
   var shown = false;
@@ -6332,124 +6332,124 @@ return { spots, slots: treeSlotsPos, boxFront, treeStage: () => (typeof GAME !==
 'use strict';
 const DATA = (() => {
 const FOODS = {
-milk: { name: 'Молочко', price: 2, food: 12, kg: 0.05, energy: 4, lvl: 1, desc: 'Тёплое молочко в бутылочке. Малыши обожают.' },
-puree: { name: 'Фруктовое пюре', price: 4, food: 17, kg: 0.08, fun: 3, lvl: 1, desc: 'Баночка яблочно-бананового пюре.' },
-banana: { name: 'Банан', price: 3, food: 12, kg: 0.12, lvl: 1, desc: 'Классика. Любимая еда.' },
-apple: { name: 'Яблоко', price: 3, food: 9, kg: 0.04, lvl: 1, desc: 'Хрустит! Почти не полнит.' },
-salad: { name: 'Салат', price: 5, food: 10, kg: -0.35, fun: -3, lvl: 1, desc: 'Худеем: −0,35 кг. Но скучно.' },
-porridge: { name: 'Каша', acc: 'кашу', price: 5, food: 22, kg: 0.2, energy: 5, lvl: 1, desc: 'Сытно и полезно.' },
+milk: { name: 'Молочко', price: 4, food: 12, kg: 0.05, energy: 4, lvl: 1, desc: 'Тёплое молочко в бутылочке. Малыши обожают.' },
+puree: { name: 'Фруктовое пюре', price: 5, food: 17, kg: 0.08, fun: 3, lvl: 1, desc: 'Баночка яблочно-бананового пюре.' },
+banana: { name: 'Банан', price: 4, food: 12, kg: 0.12, lvl: 1, desc: 'Классика. Любимая еда.' },
+apple: { name: 'Яблоко', price: 4, food: 9, kg: 0.04, lvl: 1, desc: 'Хрустит! Почти не полнит.' },
+salad: { name: 'Салат', price: 7, food: 10, kg: -0.35, fun: -3, lvl: 1, desc: 'Худеем: −0,35 кг. Но скучно.' },
+porridge: { name: 'Каша', acc: 'кашу', price: 6, food: 22, kg: 0.2, energy: 5, lvl: 1, desc: 'Сытно и полезно.' },
 pancake: { name: 'Блинчик', acc: 'блинчик', price: 0, food: 16, fun: 4, kg: 0.12, lvl: 1, cook: 1, desc: 'Сам испёк на плите! Нужно молочко.' },
 roast: { name: 'Жаркое', acc: 'жаркое', price: 0, food: 42, fun: 16, energy: 10, kg: 0.35, lvl: 1, cook: 1, desc: 'Ароматное жаркое из духовки! Сытное и согревающее.' },
-watermelon: { name: 'Арбуз', price: 7, food: 18, kg: 0.15, fun: 4, lvl: 2, desc: 'Сочный летний арбуз.' },
-coffee: { name: 'Кофе', price: 6, food: 3, kg: 0.02, energy: 25, lvl: 2, age: 'teen', desc: '+25 энергии. Бодрит!' },
-icecream: { name: 'Мороженое', price: 7, food: 10, kg: 0.4, fun: 10, lvl: 2, desc: 'Пломбир с вишенкой.' },
-kvass: { name: 'Квас', price: 6, food: 6, kg: 0.35, fun: 8, lvl: 3, age: 'adult', desc: 'Для настоящих ценителей.' },
-doshirak: { name: 'Доширак', price: 5, food: 20, kg: 0.45, fun: 2, lvl: 3, age: 'kid', desc: 'Студенческая классика.' },
-pelmeni: { name: 'Пельмени', price: 9, food: 30, kg: 0.6, lvl: 4, age: 'kid', desc: 'Со сметанкой!' },
-shawarma: { name: 'Шаурма', acc: 'шаурму', price: 11, food: 35, kg: 0.8, fun: 5, lvl: 5, age: 'teen', desc: 'Большая, сочная. Пузо растёт.' },
-burger: { name: 'Бургер', price: 12, food: 38, kg: 0.9, fun: 5, lvl: 6, age: 'teen', desc: 'Двойной сыр. Путь к скуфу.' },
-cake: { name: 'Торт', price: 16, food: 30, kg: 1.1, fun: 20, lvl: 7, desc: 'Праздник каждый день.' },
-energy: { name: 'Энергетик', price: 12, food: 2, kg: 0.05, energy: 50, lvl: 3, age: 'teen', special: 1, desc: '+50 энергии.' },
-tea: { name: 'Диет-чай', price: 16, food: 2, kg: -1, lvl: 1, special: 1, desc: 'Волшебный: −1 кг.' },
-potion: { name: 'Зелье радости', price: 15, food: 0, kg: 0, fun: 40, lvl: 5, special: 1, desc: '+40 веселья.' },
+watermelon: { name: 'Арбуз', price: 9, food: 18, kg: 0.15, fun: 4, lvl: 2, desc: 'Сочный летний арбуз.' },
+coffee: { name: 'Кофе', price: 7, food: 3, kg: 0.02, energy: 25, lvl: 2, age: 'teen', desc: '+25 энергии. Бодрит!' },
+icecream: { name: 'Мороженое', price: 8, food: 10, kg: 0.4, fun: 10, lvl: 2, desc: 'Пломбир с вишенкой.' },
+kvass: { name: 'Квас', price: 7, food: 6, kg: 0.35, fun: 8, lvl: 3, age: 'adult', desc: 'Для настоящих ценителей.' },
+doshirak: { name: 'Доширак', price: 6, food: 20, kg: 0.45, fun: 2, lvl: 3, age: 'kid', desc: 'Студенческая классика.' },
+pelmeni: { name: 'Пельмени', price: 12, food: 30, kg: 0.6, lvl: 4, age: 'kid', desc: 'Со сметанкой!' },
+shawarma: { name: 'Шаурма', acc: 'шаурму', price: 15, food: 35, kg: 0.8, fun: 5, lvl: 5, age: 'teen', desc: 'Большая, сочная. Пузо растёт.' },
+burger: { name: 'Бургер', price: 16, food: 38, kg: 0.9, fun: 5, lvl: 6, age: 'teen', desc: 'Двойной сыр. Путь к скуфу.' },
+cake: { name: 'Торт', price: 22, food: 30, kg: 1.1, fun: 20, lvl: 7, desc: 'Праздник каждый день.' },
+energy: { name: 'Энергетик', price: 15, food: 2, kg: 0.05, energy: 50, lvl: 3, age: 'teen', special: 1, desc: '+50 энергии.' },
+tea: { name: 'Диет-чай', price: 22, food: 2, kg: -1, lvl: 1, special: 1, desc: 'Волшебный: −1 кг.' },
+potion: { name: 'Зелье радости', price: 20, food: 0, kg: 0, fun: 40, lvl: 5, special: 1, desc: '+40 веселья.' },
 fertilizer: { name: 'Удобрение', price: 8, lvl: 2, special: 1, nonfood: 1, desc: 'Пальма сразу созреет и ускорит рост на 2 ч. Используй на балконе.' },
 };
 const FOOD_ORDER = ['milk', 'banana', 'apple', 'puree', 'porridge', 'doshirak', 'salad', 'coffee', 'kvass', 'icecream', 'watermelon', 'pelmeni', 'shawarma', 'burger', 'cake', 'pancake', 'roast', 'energy', 'fertilizer', 'potion', 'tea'];
 const SLOTS = { hat: 'Шапки', glasses: 'Очки', top: 'Верх', bottom: 'Низ', neck: 'Шея', feet: 'Обувь' };
 const CLOTHES = {
-headband: { slot: 'hat', name: 'Повязка', price: 35, lvl: 1, perk: { gameEnergy: 0.02 } },
-cap: { slot: 'hat', name: 'Кепка', price: 40, lvl: 1, perk: { heistCalm: 0.02 } },
-bonnet: { slot: 'hat', name: 'Чепчик', price: 50, lvl: 1, age: 'baby', gift: 'baby', rarity: 'common', perk: { sleepRec: 0.03 } },
-panama: { slot: 'hat', name: 'Панамка', price: 60, lvl: 1, age: 'kid', gift: 'kid', perk: { moodSlow: 0.02 } },
-ushanka: { slot: 'hat', name: 'Ушанка', price: 115, lvl: 3, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.01 } },
-propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 130, lvl: 4, rarity: 'blue', perk: { gameEase: 0.02 } },
-party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 140, lvl: 1, rarity: 'blue', perk: { friendBoost: 0.04 } },
-headphones: { slot: 'hat', name: 'Наушники', price: 140, lvl: 1, age: 'teen', gift: 'teen', perk: { gameEase: 0.02 } },
-beret: { slot: 'hat', name: 'Берет художника', price: 155, lvl: 2, perk: { xpBoost: 0.03 } },
-fedora: { slot: 'hat', name: 'Шляпа-федора', price: 165, lvl: 1, age: 'adult', gift: 'adult', rarity: 'blue', perk: { heistCalm: 0.04 } },
-cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 185, lvl: 5, age: 'teen', rarity: 'blue', perk: { gameCoins: 0.03 } },
-tophat: { slot: 'hat', name: 'Цилиндр', price: 225, lvl: 7, age: 'adult', perk: { friendBoost: 0.04, clothDirt: 0.02 } },
-sombrero: { slot: 'hat', name: 'Сомбреро', price: 235, lvl: 3, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
-viking: { slot: 'hat', name: 'Шлем викинга', price: 350, lvl: 6, age: 'teen', rarity: 'yellow', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
-crown: { slot: 'hat', name: 'Корона', price: 440, lvl: 10, age: 'adult', perk: { gameCoins: 0.05, xpBoost: 0.04 } },
-halo: { slot: 'hat', name: 'Святой нимб', price: 480, lvl: 9, age: 'adult', rarity: 'orange', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
-bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 520, lvl: 1, rarity: 'orange', perk: { xpBoost: 0.06, friendBoost: 0.06 } },
-round: { slot: 'glasses', name: 'Круглые очки', price: 60, lvl: 2, rarity: 'common', perk: { xpBoost: 0.03 } },
-sun: { slot: 'glasses', name: 'Тёмные очки', price: 90, lvl: 3, age: 'teen', perk: { heistCalm: 0.03 } },
-aviator: { slot: 'glasses', name: 'Очки авиатора', price: 175, lvl: 3, age: 'teen', perk: { gameEase: 0.02, heistCalm: 0.02 } },
-pixel: { slot: 'glasses', name: 'Пиксельные очки', price: 205, lvl: 6, perk: { gameCoins: 0.04 } },
-monocle: { slot: 'glasses', name: 'Золотой монокль', price: 250, lvl: 4, age: 'adult', perk: { xpBoost: 0.04, gameCoins: 0.02 } },
-cyber_visor: { slot: 'glasses', name: 'Кибер-визор', price: 300, lvl: 5, age: 'teen', perk: { consoleEase: 0.03, gameEase: 0.02 } },
-tank: { slot: 'top', name: 'Майка-алкоголичка', price: 35, lvl: 1, age: 'adult', rarity: 'common', perk: { gameEnergy: 0.02 } },
-tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 50, lvl: 1, rarity: 'common', perk: { gameCoins: 0.02 } },
-sailor: { slot: 'top', name: 'Тельняшка', price: 90, lvl: 2, perk: { clothDirt: 0.03 } },
-hawaii: { slot: 'top', name: 'Гавайская рубашка', price: 110, lvl: 4, perk: { friendBoost: 0.04 } },
-hoodie: { slot: 'top', name: 'Худи', price: 125, lvl: 3, perk: { sleepRec: 0.04 } },
-leather: { slot: 'top', name: 'Кожанка', price: 240, lvl: 1, age: 'young', gift: 'young', perk: { heistCalm: 0.04, clothDirt: 0.03 } },
-foncor_hoodie: { slot: 'top', name: 'Худи Фонкор', price: 275, lvl: 4, perk: { gameEnergy: 0.04, xpBoost: 0.03 } },
-kimono: { slot: 'top', name: 'Кимоно самурая', price: 320, lvl: 5, age: 'teen', rarity: 'yellow', perk: { gameEase: 0.03, moodSlow: 0.03 } },
-tux: { slot: 'top', name: 'Смокинг', price: 340, lvl: 8, age: 'adult', perk: { clothDirt: 0.04, friendBoost: 0.04 } },
-cyber_jacket: { slot: 'top', name: 'Кибер-куртка', price: 390, lvl: 7, age: 'teen', perk: { gameEnergy: 0.05, gameCoins: 0.04 } },
-royal_robe: { slot: 'top', name: 'Мантия монарха', price: 500, lvl: 10, age: 'adult', perk: { gameCoins: 0.06, xpBoost: 0.05 } },
-shorts: { slot: 'bottom', name: 'Джинсовые шорты', price: 45, lvl: 1, perk: { gameEnergy: 0.02 } },
-sweats: { slot: 'bottom', name: 'Треники с лампасами', price: 70, lvl: 2, perk: { gameEnergy: 0.03 } },
-cargo: { slot: 'bottom', name: 'Штаны карго', price: 175, lvl: 2, perk: { gameCoins: 0.03, heistCalm: 0.02 } },
-royal_pants: { slot: 'bottom', name: 'Бархатные брюки', price: 325, lvl: 7, age: 'adult', perk: { clothDirt: 0.04, moodSlow: 0.02 } },
-scarf: { slot: 'neck', name: 'Шарф', price: 40, lvl: 1, perk: { moodSlow: 0.02 } },
-bib: { slot: 'neck', name: 'Слюнявчик', price: 40, lvl: 1, age: 'toddler', gift: 'toddler', rarity: 'blue', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
-bowtie: { slot: 'neck', name: 'Бабочка', price: 65, lvl: 3, perk: { friendBoost: 0.03 } },
-tie: { slot: 'neck', name: 'Галстук', price: 70, lvl: 1, age: 'school', gift: 'school', rarity: 'common', perk: { xpBoost: 0.03 } },
-medal: { slot: 'neck', name: 'Золотая медаль', price: 265, lvl: 4, perk: { xpBoost: 0.04, gameCoins: 0.03 } },
-chain: { slot: 'neck', name: 'Золотая цепь', price: 290, lvl: 6, age: 'adult', rarity: 'yellow', perk: { gameCoins: 0.04 } },
-diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 460, lvl: 8, age: 'adult', rarity: 'orange', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
-cape: { slot: 'neck', name: 'Плащ Легенды', price: 460, lvl: 1, age: 'legend', gift: 'legend', rarity: 'orange', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
-slippers: { slot: 'feet', name: 'Тапки', price: 35, lvl: 1, perk: { sleepRec: 0.03 } },
-sneakers: { slot: 'feet', name: 'Кроссовки', price: 120, lvl: 4, perk: { gameEnergy: 0.03 } },
-keds: { slot: 'feet', name: 'Кеды', price: 140, lvl: 1, age: 'grown', gift: 'grown', rarity: 'blue', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
-cyber_boots: { slot: 'feet', name: 'Неоновые кроссы', price: 310, lvl: 5, age: 'teen', perk: { gameEnergy: 0.04, gameEase: 0.02 } },
-golden_boots: { slot: 'feet', name: 'Золотые ботинки', price: 410, lvl: 8, age: 'adult', perk: { gameCoins: 0.05, clothDirt: 0.03 } },
+headband: { slot: 'hat', name: 'Повязка', price: 65, lvl: 1, perk: { gameEnergy: 0.02 } },
+cap: { slot: 'hat', name: 'Кепка', price: 75, lvl: 1, perk: { heistCalm: 0.02 } },
+bonnet: { slot: 'hat', name: 'Чепчик', price: 80, lvl: 1, age: 'baby', gift: 'baby', rarity: 'common', perk: { sleepRec: 0.03 } },
+panama: { slot: 'hat', name: 'Панамка', price: 90, lvl: 1, age: 'kid', gift: 'kid', perk: { moodSlow: 0.02 } },
+ushanka: { slot: 'hat', name: 'Ушанка', price: 155, lvl: 3, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.01 } },
+propeller: { slot: 'hat', name: 'Кепка с пропеллером', price: 175, lvl: 4, rarity: 'blue', perk: { gameEase: 0.02 } },
+party_hat: { slot: 'hat', name: 'Праздничный колпак', price: 185, lvl: 1, rarity: 'blue', perk: { friendBoost: 0.04 } },
+headphones: { slot: 'hat', name: 'Наушники', price: 185, lvl: 1, age: 'teen', gift: 'teen', perk: { gameEase: 0.02 } },
+beret: { slot: 'hat', name: 'Берет художника', price: 240, lvl: 2, perk: { xpBoost: 0.03 } },
+fedora: { slot: 'hat', name: 'Шляпа-федора', price: 280, lvl: 1, age: 'adult', gift: 'adult', rarity: 'blue', perk: { heistCalm: 0.04 } },
+cowboy: { slot: 'hat', name: 'Ковбойская шляпа', price: 310, lvl: 5, age: 'teen', rarity: 'blue', perk: { gameCoins: 0.03 } },
+tophat: { slot: 'hat', name: 'Цилиндр', price: 440, lvl: 7, age: 'adult', perk: { friendBoost: 0.04, clothDirt: 0.02 } },
+sombrero: { slot: 'hat', name: 'Сомбреро', price: 460, lvl: 3, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+viking: { slot: 'hat', name: 'Шлем викинга', price: 970, lvl: 6, age: 'teen', rarity: 'yellow', perk: { gameEnergy: 0.04, gameCoins: 0.03 } },
+crown: { slot: 'hat', name: 'Корона', price: 1600, lvl: 10, age: 'adult', perk: { gameCoins: 0.05, xpBoost: 0.04 } },
+halo: { slot: 'hat', name: 'Святой нимб', price: 2300, lvl: 9, age: 'adult', rarity: 'orange', perk: { clothDirt: 0.06, moodSlow: 0.04 } },
+bday_hat: { slot: 'hat', name: 'Вязаный колпачок', price: 3500, lvl: 1, rarity: 'orange', perk: { xpBoost: 0.06, friendBoost: 0.06 } },
+round: { slot: 'glasses', name: 'Круглые очки', price: 90, lvl: 2, rarity: 'common', perk: { xpBoost: 0.03 } },
+sun: { slot: 'glasses', name: 'Тёмные очки', price: 125, lvl: 3, age: 'teen', perk: { heistCalm: 0.03 } },
+aviator: { slot: 'glasses', name: 'Очки авиатора', price: 310, lvl: 3, age: 'teen', perk: { gameEase: 0.02, heistCalm: 0.02 } },
+pixel: { slot: 'glasses', name: 'Пиксельные очки', price: 350, lvl: 6, perk: { gameCoins: 0.04 } },
+monocle: { slot: 'glasses', name: 'Золотой монокль', price: 540, lvl: 4, age: 'adult', perk: { xpBoost: 0.04, gameCoins: 0.02 } },
+cyber_visor: { slot: 'glasses', name: 'Кибер-визор', price: 820, lvl: 5, age: 'teen', perk: { consoleEase: 0.03, gameEase: 0.02 } },
+tank: { slot: 'top', name: 'Майка-алкоголичка', price: 65, lvl: 1, age: 'adult', rarity: 'common', perk: { gameEnergy: 0.02 } },
+tshirt: { slot: 'top', name: 'Футболка «Банан»', price: 80, lvl: 1, rarity: 'common', perk: { gameCoins: 0.02 } },
+sailor: { slot: 'top', name: 'Тельняшка', price: 125, lvl: 2, perk: { clothDirt: 0.03 } },
+hawaii: { slot: 'top', name: 'Гавайская рубашка', price: 150, lvl: 4, perk: { friendBoost: 0.04 } },
+hoodie: { slot: 'top', name: 'Худи', price: 170, lvl: 3, perk: { sleepRec: 0.04 } },
+leather: { slot: 'top', name: 'Кожанка', price: 490, lvl: 1, age: 'young', gift: 'young', perk: { heistCalm: 0.04, clothDirt: 0.03 } },
+foncor_hoodie: { slot: 'top', name: 'Худи Фонкор', price: 700, lvl: 4, perk: { gameEnergy: 0.04, xpBoost: 0.03 } },
+kimono: { slot: 'top', name: 'Кимоно самурая', price: 860, lvl: 5, age: 'teen', rarity: 'yellow', perk: { gameEase: 0.03, moodSlow: 0.03 } },
+tux: { slot: 'top', name: 'Смокинг', price: 920, lvl: 8, age: 'adult', perk: { clothDirt: 0.04, friendBoost: 0.04 } },
+cyber_jacket: { slot: 'top', name: 'Кибер-куртка', price: 1250, lvl: 7, age: 'teen', perk: { gameEnergy: 0.05, gameCoins: 0.04 } },
+royal_robe: { slot: 'top', name: 'Мантия монарха', price: 2600, lvl: 10, age: 'adult', perk: { gameCoins: 0.06, xpBoost: 0.05 } },
+shorts: { slot: 'bottom', name: 'Джинсовые шорты', price: 70, lvl: 1, perk: { gameEnergy: 0.02 } },
+sweats: { slot: 'bottom', name: 'Треники с лампасами', price: 100, lvl: 2, perk: { gameEnergy: 0.03 } },
+cargo: { slot: 'bottom', name: 'Штаны карго', price: 290, lvl: 2, perk: { gameCoins: 0.03, heistCalm: 0.02 } },
+royal_pants: { slot: 'bottom', name: 'Бархатные брюки', price: 860, lvl: 7, age: 'adult', perk: { clothDirt: 0.04, moodSlow: 0.02 } },
+scarf: { slot: 'neck', name: 'Шарф', price: 65, lvl: 1, perk: { moodSlow: 0.02 } },
+bib: { slot: 'neck', name: 'Слюнявчик', price: 65, lvl: 1, age: 'toddler', gift: 'toddler', rarity: 'blue', perk: { cookBoost: 0.05, clothDirt: 0.03 } },
+bowtie: { slot: 'neck', name: 'Бабочка', price: 85, lvl: 3, perk: { friendBoost: 0.03 } },
+tie: { slot: 'neck', name: 'Галстук', price: 95, lvl: 1, age: 'school', gift: 'school', rarity: 'common', perk: { xpBoost: 0.03 } },
+medal: { slot: 'neck', name: 'Золотая медаль', price: 590, lvl: 4, perk: { xpBoost: 0.04, gameCoins: 0.03 } },
+chain: { slot: 'neck', name: 'Золотая цепь', price: 660, lvl: 6, age: 'adult', rarity: 'yellow', perk: { gameCoins: 0.04 } },
+diamond_chain: { slot: 'neck', name: 'Бриллиантовая цепь', price: 1800, lvl: 8, age: 'adult', rarity: 'orange', perk: { gameCoins: 0.06, friendBoost: 0.04 } },
+cape: { slot: 'neck', name: 'Плащ Легенды', price: 1900, lvl: 1, age: 'legend', gift: 'legend', rarity: 'orange', perk: { gameEnergy: 0.05, xpBoost: 0.05, gameEase: 0.02 } },
+slippers: { slot: 'feet', name: 'Тапки', price: 65, lvl: 1, perk: { sleepRec: 0.03 } },
+sneakers: { slot: 'feet', name: 'Кроссовки', price: 155, lvl: 4, perk: { gameEnergy: 0.03 } },
+keds: { slot: 'feet', name: 'Кеды', price: 175, lvl: 1, age: 'grown', gift: 'grown', rarity: 'blue', perk: { heistCalm: 0.03, gameEnergy: 0.02 } },
+cyber_boots: { slot: 'feet', name: 'Неоновые кроссы', price: 820, lvl: 5, age: 'teen', perk: { gameEnergy: 0.04, gameEase: 0.02 } },
+golden_boots: { slot: 'feet', name: 'Золотые ботинки', price: 1450, lvl: 8, age: 'adult', perk: { gameCoins: 0.05, clothDirt: 0.03 } },
 };
 const DECOR = {
-candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 40, lvl: 1, rarity: 'common', perk: { friendBoost: 0.03 } },
-magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 40, lvl: 1, rarity: 'common', perk: { xpBoost: 0.02 } },
-kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 45, lvl: 1, rarity: 'common', perk: { cookBoost: 0.04 } },
-lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 95, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.02 } },
-micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 95, lvl: 2, rarity: 'blue', perk: { cookBoost: 0.06 } },
-wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 170, lvl: 3, rarity: 'yellow', perk: { cookBoost: 0.05, sleepRec: 0.02 } },
-guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 160, lvl: 2, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
-dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 165, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.08 } },
-commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 75, lvl: 2, rarity: 'blue', perk: { xpBoost: 0.02 } },
-commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 100, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03 } },
-commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 90, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.02 } },
-commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 80, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
-duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 35, lvl: 1, rarity: 'common', perk: { moodSlow: 0.01 } },
-bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 45, lvl: 1, rarity: 'common', perk: { clothDirt: 0.03 } },
-washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 185, lvl: 3, rarity: 'yellow', perk: { clothDirt: 0.05, moodSlow: 0.02 } },
-router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 65, lvl: 1, rarity: 'common', perk: { gameEase: 0.02 } },
-figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 70, lvl: 2, rarity: 'blue', perk: { gameEase: 0.01, xpBoost: 0.02 } },
-toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 70, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
-hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 80, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.04 } },
-figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 95, lvl: 3, rarity: 'blue', perk: { gameCoins: 0.02 } },
-hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 175, lvl: 3, rarity: 'yellow', perk: { xpBoost: 0.03, friendBoost: 0.03 } },
-gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 70, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.03 } },
-feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 70, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
-flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 80, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
-whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 80, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.01 } },
-lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 95, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03, moodSlow: 0.01 } },
-radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 115, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
-flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 120, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.03 } },
-hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 155, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
-telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 240, lvl: 5, rarity: 'yellow', perk: { xpBoost: 0.04, gameEase: 0.02 } },
-soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 260, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
-switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 420, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
-ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 580, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
+candles: { kind: 'item', room: 'kitchen', key: 'candles', v: 1, name: 'Свечи на стол', desc: 'Зажги, а потом задуй и загадай желание', price: 75, lvl: 1, rarity: 'common', perk: { friendBoost: 0.03 } },
+magnets: { kind: 'item', room: 'kitchen', key: 'magnets', v: 1, name: 'Магнитики', desc: 'На дверцу холодильника', price: 80, lvl: 1, rarity: 'common', perk: { xpBoost: 0.02 } },
+kettle: { kind: 'item', room: 'kitchen', key: 'kettle', v: 1, name: 'Чайник Polaris', desc: 'Стеклянный, с подсветкой. Тапни — закипит', price: 85, lvl: 1, rarity: 'common', perk: { cookBoost: 0.04 } },
+lamp: { kind: 'item', room: 'kitchen', key: 'lamp', v: 1, name: 'Торшер', desc: 'Тёплый свет на кухне', price: 175, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.02 } },
+micro: { kind: 'item', room: 'kitchen', key: 'micro', v: 1, name: 'Микроволновка', desc: 'Гудит, крутит тарелку и звенит «дзынь!»', price: 180, lvl: 2, rarity: 'blue', perk: { cookBoost: 0.06 } },
+wall_clock: { kind: 'item', room: 'kitchen', key: 'wall_clock', v: 1, name: 'Винтажные часы', desc: 'Круглые деревянные часы с римскими цифрами над холодильником', price: 320, lvl: 3, rarity: 'yellow', perk: { cookBoost: 0.05, sleepRec: 0.02 } },
+guitar: { kind: 'item', room: 'zal', key: 'guitar', v: 1, name: 'Гитара в чехле', desc: 'Сыграет, как умеет. Открыть чехол — с «Детёныша»', price: 290, lvl: 2, rarity: 'yellow', perk: { moodSlow: 0.03, friendBoost: 0.03 } },
+dreamcatcher: { kind: 'item', room: 'zal', key: 'dreamcatcher', v: 1, name: 'Ловец снов', desc: 'Двойной ловец снов с перьями над кроватью', price: 310, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.08 } },
+commode_fan: { kind: 'item', room: 'zal', key: 'commode_fan', v: 1, name: 'Веер и картина', desc: 'Раскрытый веер и тёмная мини-картина с сердцем на комод', price: 145, lvl: 2, rarity: 'blue', perk: { xpBoost: 0.02 } },
+commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 190, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03 } },
+commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 165, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.02 } },
+commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 155, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
+duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 65, lvl: 1, rarity: 'common', perk: { moodSlow: 0.01 } },
+bathmat: { kind: 'item', room: 'bath', key: 'bathmat', v: 1, name: 'Коврик для ванны', desc: 'Мягко лапкам перед душем', price: 90, lvl: 1, rarity: 'common', perk: { clothDirt: 0.03 } },
+washer: { kind: 'item', room: 'bath', key: 'washer', v: 1, name: 'Стиральная машина', desc: 'Стирает, полощет и отжимает под раковиной', price: 350, lvl: 3, rarity: 'yellow', perk: { clothDirt: 0.05, moodSlow: 0.02 } },
+router: { kind: 'item', room: 'hall', key: 'router', v: 1, name: 'Роутер GL.iNet', desc: 'Наверх этажерки. Тапни — перезагрузится', price: 120, lvl: 1, rarity: 'common', perk: { gameEase: 0.02 } },
+figsN: { kind: 'item', room: 'hall', key: 'figsN', v: 1, name: 'Фигурки Nintendo', desc: 'Спайк, кротик Монти, гумба, Скромник, мишка', price: 135, lvl: 2, rarity: 'blue', perk: { gameEase: 0.01, xpBoost: 0.02 } },
+toys: { kind: 'item', room: 'hall', key: 'toys', v: 1, name: 'Игрушки на полку', desc: 'Орангутанчики, лошадка, гномики, котик', price: 135, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
+hornets: { kind: 'item', room: 'hall', key: 'hornets', v: 1, name: 'Фигурки Хорнет', desc: 'Две Хорнет из Silksong — у роутера', price: 155, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.04 } },
+figsSP: { kind: 'item', room: 'hall', key: 'figsSP', v: 1, name: 'Фигурки South Park', desc: 'Мистер Хэнки, пришелец и Полотенчик', price: 195, lvl: 3, rarity: 'blue', perk: { gameCoins: 0.02 } },
+hall_painting: { kind: 'item', room: 'hall', key: 'hall_painting', v: 1, name: 'Большая картина', desc: 'Большая картина с белыми цветами на багровом фоне над этажеркой', price: 330, lvl: 3, rarity: 'yellow', perk: { xpBoost: 0.03, friendBoost: 0.03 } },
+gnome: { kind: 'item', room: 'balcony', key: 'gnome', v: 1, name: 'Садовый гном', desc: 'Пружинит, если тапнуть', price: 140, lvl: 2, rarity: 'blue', perk: { heistCalm: 0.03 } },
+feeder: { kind: 'item', room: 'balcony', key: 'feeder', v: 1, name: 'Кормушка для птиц', desc: 'К ней прилетают птички', price: 140, lvl: 2, rarity: 'blue', perk: { friendBoost: 0.04 } },
+flamingo: { kind: 'item', room: 'balcony', key: 'flamingo', v: 1, name: 'Фламинго', desc: 'Розовый и гордый', price: 160, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
+whitebox: { kind: 'item', room: 'balcony', key: 'whitebox', v: 1, name: 'Белая шкатулка', desc: 'Гипсовая шкатулка-карусель на подоконнике', price: 160, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.01 } },
+lava: { kind: 'item', room: 'balcony', key: 'lava', v: 1, name: 'Лава-лампа', desc: 'В ней плавают пузыри', price: 185, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03, moodSlow: 0.01 } },
+radio: { kind: 'item', room: 'balcony', key: 'radio', v: 1, name: 'Радиоприёмник', desc: 'Играет весёлую песенку', price: 220, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.03, moodSlow: 0.02 } },
+flowers: { kind: 'item', room: 'balcony', key: 'flowers', v: 1, name: 'Ящик с цветами', desc: 'Пахнут… апчхи!', price: 240, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.03 } },
+hammock: { kind: 'item', room: 'balcony', key: 'hammock', v: 1, name: 'Гамак', desc: 'Покачаться на балконе', price: 295, lvl: 3, rarity: 'yellow', perk: { sleepRec: 0.05, gameEnergy: 0.03 } },
+telescope: { kind: 'item', room: 'balcony', key: 'telescope', v: 1, name: 'Телескоп', desc: 'Смотреть на звёзды', price: 480, lvl: 5, rarity: 'yellow', perk: { xpBoost: 0.04, gameEase: 0.02 } },
+soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 950, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
+switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1850, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
+ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2800, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
 };
 const UPGRADES = {
-tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 95, lvl: 2, rarity: 'common', perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 160, lvl: 3, rarity: 'blue', perk: { consoleEase: 0.06 } },
-{ v: 'digma', name: 'Digma Pro 50″ VA', price: 240, lvl: 4, rarity: 'blue', perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 360, lvl: 6, rarity: 'yellow', perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 520, lvl: 8, rarity: 'orange', perk: { consoleEase: 0.15 } }] },
-pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 85, lvl: 2, rarity: 'common', perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 175, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 320, lvl: 6, rarity: 'yellow', perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
-vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 165, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 340, lvl: 6, rarity: 'yellow', perk: { clothDirt: 0.22 } }] },
-linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 70, lvl: 2, rarity: 'common', perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 210, lvl: 5, rarity: 'yellow', perk: { gameCoins: 0.12 } }] },
+tv: { room: 'zal', name: 'Телевизор', steps: [{ v: 'none', name: 'Нет телевизора', none: 1 }, { v: 'hiper', name: 'Hiper 40″ IPS', price: 160, lvl: 2, rarity: 'common', perk: { consoleEase: 0.03 } }, { v: 'tcl', name: 'TCL 43″ QLED', price: 290, lvl: 3, rarity: 'blue', perk: { consoleEase: 0.06 } },
+{ v: 'digma', name: 'Digma Pro 50″ VA', price: 490, lvl: 4, rarity: 'blue', perk: { consoleEase: 0.09 } }, { v: 'dexp', name: 'DEXP 55OCG 55″ OLED', price: 900, lvl: 6, rarity: 'yellow', perk: { consoleEase: 0.12 } }, { v: 'lg', name: 'LG G5 65″ OLED', price: 1800, lvl: 8, rarity: 'orange', perk: { consoleEase: 0.15 } }] },
+pc: { room: 'balcony', name: 'Компьютер', steps: [{ v: 'none', name: 'Нет компьютера', none: 1 }, { v: 'old', name: 'Старый компьютер', price: 140, lvl: 2, rarity: 'common', perk: { gameEnergy: 0.06, gameCoins: 0.03 } }, { v: 'laptop', name: 'Ноутбук', price: 280, lvl: 3, rarity: 'blue', perk: { gameEnergy: 0.12, gameCoins: 0.06 } }, { v: 'tower', name: 'Мощный компьютер', price: 560, lvl: 6, rarity: 'yellow', perk: { gameEnergy: 0.20, gameCoins: 0.10 } }] },
+vacuum: { room: 'hall', name: 'Робот-пылесос', steps: [{ v: 'none', name: 'Нет пылесоса', none: 1 }, { v: 'basic', name: 'Робот-пылесос', price: 260, lvl: 3, rarity: 'blue', perk: { clothDirt: 0.12 } }, { v: 'mijia', name: 'Xiaomi Mijia Pro', price: 620, lvl: 6, rarity: 'yellow', perk: { clothDirt: 0.22 } }] },
+linux: { room: 'hall', name: 'Мини-ПК', steps: [{ v: 'none', name: 'Нет мини-ПК', none: 1 }, { v: 'tvbox', name: 'Приставка на Linux', price: 120, lvl: 2, rarity: 'common', perk: { gameCoins: 0.05 } }, { v: 'minipc', name: 'Серебристый Мини-ПК', price: 340, lvl: 5, rarity: 'yellow', perk: { gameCoins: 0.12 } }] },
 };
 const BONUS_CAPS = {
 gameCoins: 0.40,
@@ -6595,6 +6595,9 @@ const ACH = [
 { id: 'streak21', name: 'Верный друг', desc: 'Заходи 21 день подряд', goal: 21, val: (s) => s.daily.best || 0, coins: 75, tier: 'silver', chain: 'streak' },
 { id: 'streak50', name: 'Неразлучные', desc: 'Заходи 50 дней подряд', goal: 50, val: (s) => s.daily.best || 0, coins: 150, tier: 'gold', chain: 'streak' },
 { id: 'duelist', name: 'Дуэлянт', desc: 'Выиграй 5 дуэлей у друзей', goal: 5, val: (s) => FIDS.reduce((n, k) => n + ((s.friends && s.friends[k] && s.friends[k].w) || 0), 0), coins: 25, tier: 'bronze', chain: 'duels' },
+{ id: 'wants10', name: 'Исполнитель желаний', desc: 'Исполни 10 желаний', goal: 10, val: (s) => s.stats.wants || 0, coins: 25, tier: 'bronze', chain: 'wants' },
+{ id: 'wants40', name: 'Добрый джинн', desc: 'Исполни 40 желаний', goal: 40, val: (s) => s.stats.wants || 0, coins: 60, tier: 'silver', chain: 'wants' },
+{ id: 'wants100', name: 'Повелитель судеб', desc: 'Исполни 100 желаний', goal: 100, val: (s) => s.stats.wants || 0, coins: 120, tier: 'gold', chain: 'wants' },
 { id: 'duelist20', name: 'Мастер дуэлей', desc: 'Выиграй 20 дуэлей у друзей', goal: 20, val: (s) => FIDS.reduce((n, k) => n + ((s.friends && s.friends[k] && s.friends[k].w) || 0), 0), coins: 60, tier: 'silver', chain: 'duels' },
 { id: 'duelist50', name: 'Чемпион ринга', desc: 'Выиграй 50 дуэлей у друзей', goal: 50, val: (s) => FIDS.reduce((n, k) => n + ((s.friends && s.friends[k] && s.friends[k].w) || 0), 0), coins: 120, tier: 'gold', chain: 'duels' },
 { id: 'tasks10', name: 'Работяга', desc: 'Выполни 10 заданий дня', goal: 10, val: (s) => s.stats.tasks || 0, coins: 25, tier: 'bronze', chain: 'tasks' },
@@ -6659,7 +6662,7 @@ const AGE = {}; AGES.forEach((a, i) => { AGE[a.id] = i; });
 for (const o of [...Object.values(FOODS), ...Object.values(CLOTHES), ...GAMES]) if (typeof o.age === 'string') { if (!(o.age in AGE)) throw new Error('unknown age ' + o.age); o.age = AGE[o.age]; }
 for (const o of Object.values(CLOTHES)) if (typeof o.gift === 'string') o.gift = AGE[o.gift];
 const GIFT = (i) => Object.keys(CLOTHES).find((id) => CLOTHES[id].gift === i) || null;
-const GROW = { cap: 100, dayMin: 30, caps: { friend: 8, pet: 10, sleep: 15, game: 30, food: 30, wash: 18, harvest: 8, mic: 3, photo: 2, water: 2 } };
+const GROW = { cap: 100, dayMin: 30, caps: { friend: 8, pet: 10, sleep: 15, game: 30, food: 30, wash: 18, want: 20, harvest: 8, mic: 3, photo: 2, water: 2 } };
 const TASKS = [
 { id: 'feed', t: 'Покорми 4 раза', k: 'fed', n: 4, coins: 15, ic: ['f', 'banana'], care: 1 },
 { id: 'wash', t: 'Искупай под душем', k: 'washed', n: 1, coins: 15, ic: ['i', 'shower'], care: 1 },
@@ -6672,6 +6675,7 @@ const TASKS = [
 { id: 'water', t: 'Полей банановое дерево', k: 'watered', n: 1, coins: 10, ic: ['i', 'can'] },
 { id: 'photo', t: 'Сделай фото на память', k: 'photos', n: 1, coins: 10, ic: ['i', 'camera'] },
 { id: 'cloth', t: 'Примерь наряд в гардеробе', k: 'cloth', n: 1, coins: 10, ic: ['i', 'shirt'] },
+{ id: 'wants', t: 'Исполни 2 желания', k: 'wants', n: 2, coins: 20, ic: ['i', 'star'] },
 ];
 const TASK = {}; for (const t of TASKS) TASK[t.id] = t;
 function unlocks(i) {
@@ -9851,11 +9855,11 @@ wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: nul
 home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' }, rackOpen: false }, phone: false,
 room: 'zal', light: true, sleeping: false,
 best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
-stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
+stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
 grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 },
 tasks: { day: '', list: [], base: {}, bonus: 0 },
 ach: {}, daily: { last: '', streak: 0, best: 0 }, tree: { n: 2, t: Date.now(), water: 0 },
-settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
+want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
 outfits: [],
 friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } },
 gags: { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} },
@@ -9935,11 +9939,13 @@ for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 
 if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
 }
 if (S.ach && typeof S.ach === 'object') {
-for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt', 'wants10', 'wants40', 'wants100']) {
+for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt']) {
 if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
 }
 }
-delete S.want; delete S.nextWant;
+if (S.stats && !Number.isFinite(S.stats.wants)) S.stats.wants = 0;
+if (S.want === undefined || (S.want !== null && (typeof S.want !== 'object' || typeof S.want.type !== 'string'))) S.want = null;
+if (!Number.isFinite(S.nextWant)) S.nextWant = Date.now() + 90e3;
 if (!isPlainObj(S.hidden)) S.hidden = {};
 for (const did in DATA.DECOR) {
 const D = DATA.DECOR[did];
@@ -10109,6 +10115,7 @@ if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) retur
 if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
 if (o.oven !== undefined && o.oven !== null && !isPlainObj(o.oven)) return false;
 if (o.laundry !== undefined && o.laundry !== null && (!isPlainObj(o.laundry) || typeof o.laundry.st !== 'string')) o.laundry = null;
+if (o.want !== undefined && o.want !== null && !isPlainObj(o.want)) return false;
 if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
 if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
 if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
@@ -10307,6 +10314,8 @@ const per = (Date.now() < S.tree.water ? 35 : 60) * 60e3; while (S.tree.n < maxN
 function clampClock() {
 const n = Date.now();
 if (S.last > n) S.last = n;
+if (S.nextWant > n + 15 * 60e3) S.nextWant = n + 90e3;
+if (S.want && S.want.until > n + 15 * 60e3) S.want.until = n + 10 * 60e3;
 if (S.tree) {
 if (S.tree.t > n) S.tree.t = n;
 if (S.tree.water > n + 2 * 3600e3) S.tree.water = n + 2 * 3600e3;
@@ -10420,7 +10429,7 @@ stat('food', boost(F.food));
 if (F.fun || (F.cook && cb > 0)) stat('fun', boost(F.fun) + (F.cook && cb > 0 ? 2 : 0));
 if (F.energy) stat('energy', boost(F.energy));
 const dk = (F.kg || 0) * kgK() * (over && F.kg > 0 ? 2 : 1); setKg(S.kg + dk);
-S.stats.fed++; S.tried[id] = 1; addXP(2); if (!F.nonfood) care(hungry ? 3 : 1, 'food'); checkAch(); save();
+S.stats.fed++; S.tried[id] = 1; addXP(2); if (!F.nonfood) care(hungry ? 3 : 1, 'food'); fulfill('food', id); checkAch(); save();
 return { over, dk, F };
 }
 const ageOK = (o) => !o || (o.age || 0) <= S.grow.stage;
@@ -10549,7 +10558,7 @@ const eCost = Math.max(2, Math.round((5 * levelsDone + 3) * (1 - bonuses().vals.
 stat('fun', 4 * levelsDone + 3); stat('energy', -eCost); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
 if (levelsDone > 0) soilWorn(11 * levelsDone);
 if (gid === 'gym') setKg(S.kg - 0.15 * levelsDone);
-addXP(3 * levelsDone); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
+addXP(3 * levelsDone); if (levelsDone > 0) fulfill('play'); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
 }
 const FCD = (id) => { const f = S.friends[id] || (S.friends[id] = FDEF()), d = FDEF(); for (const k in d) if (f[k] === undefined || (k === 'known' && !f.known)) f[k] = d[k]; return f; };
 function spLeft(id) { return Math.max(0, (FCD(id).cd || 0) - Date.now()); }
@@ -10608,7 +10617,35 @@ care(2, 'friend'); fgain(id, 2); moodAdd(id, 6); checkAch(); save(true); return 
 function duelReward(fid, win, coins) {
 const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
 const eCost = Math.max(2, Math.round(6 * (1 - bonuses().vals.gameEnergy)));
-stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+}
+const WANT_TYPES = ['food', 'food', 'play', 'pet', 'wash', 'harvest', 'tickle'];
+function tickWant() {
+const n = Date.now();
+if (S.want && n > S.want.until) { S.want = null; S.nextWant = n + 120e3; emit('want'); }
+if (!S.want && n > S.nextWant && !S.sleeping) {
+let type = WANT_TYPES[Math.floor(Math.random() * WANT_TYPES.length)]; let id = null;
+if (type === 'food') {
+const pool = DATA.FOOD_ORDER.filter((f) => !DATA.FOODS[f].special && !DATA.FOODS[f].nonfood && DATA.FOODS[f].lvl <= S.lvl && ageOK(DATA.FOODS[f]) && (!ageDef().babble || DATA.FOODS[f].kg < 0.3));
+id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'milk';
+}
+if (type === 'wash' && S.st.clean > 85) type = 'pet';
+if (type === 'harvest' && S.tree.n === 0) type = 'tickle';
+if (type === 'play' && !gamesOpen()) type = 'pet';
+S.want = { type, id, until: n + 10 * 60e3, prog: 0 }; emit('want'); save();
+}
+}
+function wish(type, id) {
+if (S.want && S.want.type === type) return S.want;
+S.want = { type, id: id || null, until: Date.now() + 10 * 60e3, prog: 0 };
+emit('want'); save(); return S.want;
+}
+function fulfill(type, id) {
+const w = S.want; if (!w || w.type !== type) return false; if (type === 'food' && w.id !== id) return false;
+if (type === 'pet' || type === 'tickle') { w.prog = (w.prog || 0) + 1; if (w.prog < (type === 'pet' ? 5 : 3)) { emit('want'); return false; } }
+const rew = (type === 'play' || type === 'wash') ? 4 : type === 'food' ? 3 : 2;
+S.want = null; S.nextWant = Date.now() + (3 + Math.random() * 4) * 60e3; S.stats.wants = (S.stats.wants || 0) + 1;
+stat('fun', 8); addXP(6); addCoins(rew, 'want'); care(4, 'want'); emit('wantDone', { type, coins: rew }); checkAch(); return true;
 }
 function partyReward() {
 S.stats.parties = (S.stats.parties || 0) + 1; stat('fun', 20); care(5, 'friend'); addXP(5);
@@ -10675,7 +10712,7 @@ if (typeof UI !== 'undefined' && UI.toast) UI.toast('Золотой банан! 
 }
 S.inv.banana = (S.inv.banana || 0) + yieldBananas;
 S.stats.harvested = (S.stats.harvested || 0) + yieldBananas;
-addXP(1); care(1, 'harvest'); checkAch(); save(); return true;
+addXP(1); care(1, 'harvest'); fulfill('harvest'); checkAch(); save(); return true;
 }
 function water() {
 if (Date.now() < S.tree.water) return false;
@@ -10860,7 +10897,7 @@ return { lostCoins, lostFood };
 }
 function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
 return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
-tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
 treeStage, treeMax, treeNextMin, checkTreeGrow,
 clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
 _ownAll: () => { ownAll(); emit('home'); },
@@ -11616,7 +11653,7 @@ const w = modal(`<h2>Настройки</h2>
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 136 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 137 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -12262,7 +12299,15 @@ if (fz) {
 const n = Math.round(fz * 2);
 g.forEach((r, y) => { for (let i = 0; i < n; i++) r.splice(6, 0, y <= 1 || y >= 14 ? '.' : r[6]); });
 const nw = g[0].length, mid = Math.floor(nw / 2);
-for (let x = mid - 1; x <= mid + 1; x++) { g[0][x] = x === mid ? 'Y' : '.'; g[1][x] = x === mid - 1 ? 'g' : x === mid + 1 ? 'G' : '.'; g[2][x] = 'Y'; }
+for (let x = 4; x < nw - 4; x++) {
+if (g[0][x] === 'Y') g[0][x] = '.';
+if (g[1][x] === 'g' || g[1][x] === 'G') g[1][x] = '.';
+}
+g[0][mid] = 'Y';
+if (g[1][mid - 1] !== 'k') g[1][mid - 1] = 'g';
+g[1][mid] = '.';
+if (g[1][mid + 1] !== 'k') g[1][mid + 1] = 'G';
+if (g[2][mid] !== 'k') g[2][mid] = 'Y';
 }
 const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
 g.forEach((r, y) => r.forEach((c, i) => { if (ZC[c]) { x.fillStyle = ZC[c]; x.fillRect(i, y, 1, 1); } }));
@@ -12386,13 +12431,38 @@ at(7.6, 34.5, E); at(7.4, 35.8, E); at(19.6, 33.8, E); at(19.8, 35.2, E);
 }
 const BY = { pusya, monty, mosq, zhuk, carrot, pepper };
 function sprite(id, o) { return BY[id](o || {}); }
-const pcache = {};
-function portrait(id) {
-if (pcache[id]) return pcache[id];
-const reqK = id === 'zhuk' ? 3 : 1;
-const e = sprite(id, { pose: 'happy', k: reqK, big: 1 }), scale = reqK === 1 ? 3 : 1, pad = 4 * 3;
-const c = PX.canvas(e.w * scale + pad * 2, e.h * scale + pad * 2), x = c.getContext('2d');
-x.imageSmoothingEnabled = false; x.drawImage(e.cv, pad, pad, e.w * scale, e.h * scale); return (pcache[id] = c.toDataURL());
+const pcache = new Map();
+function portrait(id, opts) {
+const fat = (opts && opts.fat !== undefined) ? opts.fat : (typeof GAME !== 'undefined' && GAME.S && GAME.S.friends && GAME.S.friends[id] ? (GAME.S.friends[id].fat || 0) : 0);
+const fz = fatQ({ fat });
+const pk = id + '|' + fz;
+if (pcache.has(pk)) return pcache.get(pk);
+const e = sprite(id, { pose: 'idle', f: 0, breath: 0, wing: 0, k: 1, fat });
+let x0 = e.w, y0 = e.h, x1 = -1, y1 = -1;
+if (e._obb) {
+x0 = e._obb[0]; y0 = e._obb[1]; x1 = e._obb[2] - 1; y1 = e._obb[3] - 1;
+} else {
+const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data;
+for (let y = 0; y < e.h; y++) for (let x = 0; x < e.w; x++) {
+if (d[(y * e.w + x) * 4 + 3] > 0) {
+if (x < x0) x0 = x;
+if (x > x1) x1 = x;
+if (y < y0) y0 = y;
+if (y > y1) y1 = y;
+}
+}
+}
+if (x1 < x0 || y1 < y0) { x0 = 0; y0 = 0; x1 = e.w - 1; y1 = e.h - 1; }
+const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+const scale = id === 'zhuk' ? 5 : id === 'mosq' ? 4 : id === 'pusya' ? 3 : 2;
+const pad = (id === 'zhuk' ? 1 : 2) * scale;
+const c = PX.canvas(bw * scale + pad * 2, bh * scale + pad * 2), x = c.getContext('2d');
+x.imageSmoothingEnabled = false;
+x.drawImage(e.cv, x0, y0, bw, bh, pad, pad, bw * scale, bh * scale);
+const url = c.toDataURL();
+pcache.set(pk, url);
+if (pcache.size > 48) pcache.delete(pcache.keys().next().value);
+return url;
 }
 function hit(e, lx, ly, pad = 0) {
 if (!e) return false; if (!e.mask) { const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data, m = new Uint8Array(e.w * e.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 0 ? 1 : 0; e.mask = m; }
@@ -12400,7 +12470,7 @@ const x0 = Math.floor(lx), y0 = Math.floor(ly);
 for (let dy = -pad; dy <= pad; dy++) for (let dx = -pad; dx <= pad; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < e.w && y < e.h && e.mask[y * e.w + x]) return true; }
 return false;
 }
-return { sprite, portrait, hit, clear() { cache.clear(); } };
+return { sprite, portrait, hit, clear() { cache.clear(); pcache.clear(); } };
 })();
 'use strict';
 const FRIENDS = (() => {
@@ -17401,8 +17471,14 @@ act(n, { filler: 1 }); return;
 }
 function dropFiller() { if (mk.act && mk.act.filler) mk.act = null; if (trip && trip.kind === 'walk' && trip.filler) { rest.x = trip.mx; rest.y = trip.my; trip = null; } }
 const OFF_TOPIC = ['Интереееесный Вариаант', 'Это мой любимый персонаж - ГУМБА!!'];
+function wantLine(w) {
+if (!w) return 'Хочу кое-что!';
+if (w.type === 'food') { const f = DATA.FOODS[w.id]; return f ? 'Хочу ' + (f.acc || f.name.toLowerCase()) + '!' : 'Хочу кое-что!'; }
+return { play: 'Давай поиграем в игру!', pet: 'Погладь меня по голове!', wash: 'Хочу в душ ш мыльной пеной!', harvest: 'Шорви мне банан ш дерева!', tickle: 'Пощекочи мне пузико!' }[w.type] || 'Хочу кое-что!';
+}
 function idleTalk() {
 const s = S(), st = s.st; let pool = L.idle;
+if (s.want && Math.random() < 0.45) { say(wantLine(s.want)); return; }
 if (!GAME.ageDef().babble && Math.random() < 0.35) { say(pick(OFF_TOPIC)); return; }
 if (st.food < 25) pool = L.hungry; else if (st.energy < 20) pool = L.tired; else if (st.clean < 25) pool = L.dirty; else if (st.fun < 25) pool = L.bored;
 else if (GAME.dirtyClothes && L.dirtyCloth && Object.values(s.wear || {}).some((id) => id && GAME.isClothDirty(id)) && Math.random() < 0.45) pool = L.dirtyCloth;
@@ -18108,7 +18184,7 @@ if (part === 'nose') boop(); else if (part === 'head') pet(x, y); else if (part 
 }
 function pet(x, y) {
 const s = S(); if (s.sleeping) return sleepyPoke(); if (t < mk.petCD) return; mk.petCD = t + 0.22;
-s.stats.petted++; GAME.stat('fun', 1.2); GAME.care(0.5, 'pet'); GAME.checkAch();
+s.stats.petted++; GAME.stat('fun', 1.2); GAME.care(0.5, 'pet'); GAME.fulfill('pet'); GAME.checkAch();
 if (!mk.eat) face('happy', 'smile', 0.9, { blush: 1 });
 const side = x ? Math.sign(x - mk.x) : 0;
 squish(1.09, 0.92, side * 0.045); mk.petTail = Math.max(mk.petTail || 0, 1.1);
@@ -18118,7 +18194,7 @@ if (Math.random() < 0.1 && t - lastSay > 4) say(pick(L.pet));
 }
 function tickle(x, y) {
 const s = S(); if (s.sleeping) return sleepyPoke(); if (t < mk.tickleCD) return; mk.tickleCD = t + 0.4;
-AUDIO.play('giggle'); s.stats.tickled = (s.stats.tickled || 0) + 1; GAME.stat('fun', 2.2); GAME.care(0.5, 'pet'); act('tickle'); hop(70);
+AUDIO.play('giggle'); s.stats.tickled = (s.stats.tickled || 0) + 1; GAME.stat('fun', 2.2); GAME.care(0.5, 'pet'); GAME.fulfill('tickle'); act('tickle'); hop(70);
 squish(1.13, 0.89, rnd(-0.08, 0.08));
 for (let i = 0; i < 3; i++) fx.spawn('spark', (x || mk.x) + rnd(-12, 12), (y || mk.y - 40) + rnd(-8, 8), { vy: -10, life: 0.6 });
 if (Math.random() < 0.3 && t - lastSay > 3) say(pick(L.tickle));
@@ -19537,7 +19613,7 @@ for (let i = foam.length - 1; i >= 0; i--) { const b = foam[i]; if (mk.y + b.y <
 GAME.stat('clean', dt * 4);
 if (sh.t >= sh.dur) {
 showerSt = null; const washed = sh.foam0 >= 6 || sh.soaped; foam = []; UI.updateBar(); const s = S();
-if (washed) { s.stats.washed++; GAME.stat('clean', 15); GAME.care(6, 'wash'); GAME.checkAch(); GAME.addXP(2); for (let i = 0; i < 8; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(20, 100), { life: rnd(0.5, 1) }); later(1, () => say(pick(['Чиштенький!', 'Швежешть!', 'Блештю!']), 'happy')); }
+if (washed) { s.stats.washed++; GAME.stat('clean', 15); GAME.care(6, 'wash'); GAME.fulfill('wash'); GAME.checkAch(); GAME.addXP(2); for (let i = 0; i < 8; i++) fx.spawn('spark', mk.x + rnd(-24, 24), mk.y - rnd(20, 100), { life: rnd(0.5, 1) }); later(1, () => say(pick(['Чиштенький!', 'Швежешть!', 'Блештю!']), 'happy')); }
 else later(1, () => say('Шначала намыль меня!'));
 act('shake');
 }
@@ -19749,6 +19825,8 @@ else { face('happy', 'smile', 0.9); squish(1.05, 0.96, dir * 0.025); }
 }
 function celebrate() { AUDIO.play('star'); confetti(30); face('happy', 'laugh', 1.2); squish(1.10, 0.90); later(0.08, () => { hop(155); squish(0.90, 1.14); fx.spawn('ring', mk.x, mk.y - 36, { r0: 4, r1: 28, life: 0.45, c: '#ffd23a' }); }); for (let i = 0; i < 6; i++) fx.spawn('spark', mk.x + rnd(-22, 22), mk.y - rnd(25, 85), { life: 0.65, vy: -16 }); }
 function stageFx(a) { confetti(20); for (let i = 0; i < 6; i++) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(10, 90), { c: '#ffffff', r0: 2, r1: 8, life: 0.6, alpha: 0.8 }); if (a.after === 'Скуф') ALBUM.moment('skuf', { title: 'Настоящий скуф!', delay: 1.2, room }); later(0.6, () => say(a.after === 'Скуф' ? 'Я штал наштоящим шкуфом!' : a.up ? 'Кажетшя, я поправилшя...' : 'Я похудел!', 'happy')); }
+function onWant(w) { if (w && APP.scene === 'home' && !S().sleeping && t - lastSay > 2) later(0.4, () => say(wantLine(w))); }
+function onWantDone(a) { const rew = (a && a.coins) || 3; const ht = headTop(), ty = topY(); UI.float(mk.x + 34, ht + ty + 4 - camY, '+' + rew, UI.I('coin')); AUDIO.play('coin'); for (let i = 0; i < 5; i++) fx.spawn('heart', mk.x + rnd(-20, 20), ht + rnd(0, 30), { vy: -22, life: 1.1, wob: 5 }); later(0.2, () => say(pick(['Шпашибо!', 'Ура, ты лучший!', 'Обожаю тебя!']), 'happy')); }
 function growFx() {
 mk.act = null; mk.eat = null; confetti(40); flash = 0.6; AUDIO.play('star');
 for (let i = 0; i < 10; i++) fx.spawn('puff', mk.x + rnd(-30, 30), mk.y - rnd(10, 100), { c: '#ffffff', r0: 2, r1: 9, life: 0.7, alpha: 0.85 });
@@ -19791,7 +19869,7 @@ return {
 lively: () => !!trans || !!bedHop || !!ovenTake || t - movedT < 0.25 || mk.jy < 0 || mk.dizzy > 0 || camY !== camT || flash > 0.05 || !!trip || !!showerSt || !!watering || !!tool || !!mk.act || !!mk.eat || fx.list.some((p) => p.type !== 'z' && !p.ambient) || falling.length > 0 || (!!th.kettle && th.kettle !== 'off') || (!!th.micro && th.micro !== 'off') || (!!th.radio && th.radio !== 'off') || (typeof GAME !== 'undefined' && GAME.laundryInfo && ((room === 'bath' && (GAME.laundryInfo().st === 'wash' || GAME.laundryInfo().st === 'washReady')) || (room === 'hall' && (GAME.laundryInfo().st === 'drying' || GAME.laundryInfo().st === 'dryReady')))) || Math.abs(mk.vsx || 0) > 0.12 || Math.abs(mk.vsy || 0) > 0.12 || Math.abs(mk.vrot || 0) > 0.06 || (typeof FRIENDS !== 'undefined' && (FRIENDS.busy() || (FRIENDS.moving && FRIENDS.moving()))) || (typeof GAGS !== 'undefined' && GAGS.active && GAGS.active()) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) || (typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) || (typeof SEASONS !== 'undefined' && SEASONS.busy && SEASONS.busy()),
 SPR,
 init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null),
-say, sayBubble, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+say, sayBubble, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, wantLine, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
 micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
 monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, parcelTrip, stageHero, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
 sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; }, get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
@@ -20470,34 +20548,54 @@ for (let k = 0; k < 14; k++) { const fx0 = Math.floor(h(k, 7, 51) * (RW - 10)), 
 })); }
 function vineSky(i, ch = RH) { return once('vsky_' + i + '_' + ch, () => tile(RW, ch, (P) => ROOMS.vgrad(P, 0, 0, RW, ch, VZ[Math.min(VZ.length - 1, i)]))); }
 function Vine() {
-let m, plats, camTop, maxH, nextY, birds, golds, keys = {}, ptr = null, base, lastBird, lastGold, dead, curH = RH, sp = mkSpring(), vAcc = 0;
+let m, plats, camTop, maxH, nextY, birds, golds, keys = {}, ptr = null, base, lastBird, lastGold, dead, curH = RH, sp = mkSpring(), vAcc = 0, lastSolidX = 90;
 const LH = 900, GR = 1000;
 const v0 = () => 520 * (1 - 0.12 * GAME.fat()), jumpH = () => v0() * v0() / (2 * GR);
 const g = {
 snapY: 150,
+get state() { return m ? { x: m.x, y: m.y, vx: m.vx, vy: m.vy, camTop } : null; },
 init(L) {
 curH = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
 const startY = curH > RH ? curH - 34 : 292;
-m = { x: 90, y: startY - 2, vx: 0, vy: -v0(), sq: 0, happy: 0 }; sp = mkSpring(); camTop = 0; maxH = 0; base = 0; plats = []; birds = []; golds = []; dead = false; lastBird = 0; lastGold = 300; vAcc = 0;
-plats.push({ x: 90, y: startY, w: 64, type: 'n' }); nextY = startY; fill(); api.prog(0);
+m = { x: 90, y: startY - 2, vx: 0, vy: -v0(), sq: 0, happy: 0 }; sp = mkSpring(); camTop = 0; maxH = 0; base = 0; plats = []; birds = []; golds = []; dead = false; lastBird = 0; lastGold = 300; vAcc = 0; lastSolidX = 90; ptr = null; keys = {};
+plats.push({ x: 90, y: startY, w: 64, type: 'n' }); nextY = startY; fill(); api.prog(0); tip('Веди пальцем по экрану!');
 },
 update(dt) {
-const L = api.level, f = GAME.fat(); const spd = 175;
-let dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
-if (ptr) dir = ptr.x < 90 ? -1 : 1;
-const tv = dir * spd; m.vx += (tv - m.vx) * (1 - Math.exp(-10 * dt));
+const L = api.level, f = GAME.fat();
 if (m.sq > 0) m.sq -= dt; if (m.happy > 0) m.happy -= dt;
-gSpring(sp, 1, 1, clamp(m.vx * 0.0012, -0.14, 0.14), dt);
 const VSTEP = 1 / 120;
 vAcc = Math.min(0.1, vAcc + dt);
 while (vAcc >= VSTEP) {
 vAcc -= VSTEP;
-const py = m.y; m.vy = Math.min(600, m.vy + GR * VSTEP); m.y += m.vy * VSTEP; m.x += m.vx * VSTEP;
-if (m.x < 0) m.x += RW; if (m.x >= RW) m.x -= RW;
+if (ptr) {
+const tx = clamp(ptr.x, 4, RW - 4);
+const dx = tx - m.x;
+if (Math.abs(dx) <= 0.5) {
+m.x = tx; m.vx = 0;
+} else {
+const stepX = clamp(dx * (1 - Math.exp(-32 * VSTEP)), -420 * VSTEP, 420 * VSTEP);
+m.x += stepX;
+m.vx = stepX / VSTEP;
+}
+} else {
+const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
+if (dir !== 0) {
+if (Math.sign(m.vx) === -dir) m.vx = 0;
+const tv = dir * 185;
+m.vx += (tv - m.vx) * (1 - Math.exp(-48 * VSTEP));
+} else {
+m.vx *= Math.exp(-75 * VSTEP);
+if (Math.abs(m.vx) < 8) m.vx = 0;
+}
+m.x += m.vx * VSTEP;
+if (m.x < 0) m.x += RW;
+if (m.x >= RW) m.x -= RW;
+}
+const py = m.y; m.vy = Math.min(600, m.vy + GR * VSTEP); m.y += m.vy * VSTEP;
 if (!dead && m.vy > 0) for (const p of plats) {
 if (p.broken) continue;
 const dxW = Math.min(Math.abs(m.x - p.x), RW - Math.abs(m.x - p.x));
-if (py <= p.y + 1 && m.y >= p.y && dxW < p.w / 2 + 7) {
+if (py <= p.y + 3 && m.y >= p.y - 1 && dxW <= p.w / 2 + 9) {
 if (p.type === 'b') { p.broken = 1; p.vy = 0; snd('crack'); for (let k = 0; k < 4; k++) fx.spawn('crumb', p.x + rnd(-10, 10), p.y - camTop, { c: '#b69e7c', sz: 2, vx: rnd(-30, 30), vy: rnd(-20, 20), g: 400, life: 0.8 }); continue; }
 m.y = p.y; m.vy = -v0(); m.sq = 0.12; p.dip = 4.2; p.dipT = 0.34;
 if (p.spring) { m.vy = -v0() * 1.6; snd('spring'); m.happy = 0.9; p.sprT = 0.36; gSquish(sp, 0.76, 1.30); api.ring(p.x, p.y - camTop - 4, 3, 18, '#ff7868', 0.34, 0.6); api.stars(p.x, p.y - camTop - 6, '#ffe066', 5); }
@@ -20508,6 +20606,7 @@ break;
 for (const p of plats) { if (p.type === 'm') { p.x += p.vx * VSTEP; if (p.x < p.w / 2 + 2) { p.x = p.w / 2 + 2; p.vx = Math.abs(p.vx); } else if (p.x > RW - p.w / 2 - 2) { p.x = RW - p.w / 2 - 2; p.vx = -Math.abs(p.vx); } } if (p.broken) { p.vy += GR * VSTEP; p.y += p.vy * VSTEP; } }
 }
 for (const p of plats) { if (p.sprT > 0) p.sprT -= dt; if (p.dipT > 0) p.dipT = Math.max(0, p.dipT - dt); }
+gSpring(sp, 1, 1, clamp(m.vx * 0.0009, -0.14, 0.14), dt);
 const startY = curH > RH ? curH - 34 : 292, camAnchor = curH > RH ? Math.round(curH * 0.44) : 140;
 const sy = m.y - camTop; if (sy < camAnchor) camTop = m.y - camAnchor;
 const h = startY - m.y; if (h > maxH) maxH = h;
@@ -20541,16 +20640,18 @@ p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, rising ? -1 : 1]; if (
 if (dead) { p.eyes = { mode: 'wide' }; p.mouth = 'open'; p.open = 1; }
 const y = m.y - camTop; drawM(ctx, p, m.x, y, sp); if (m.x < 24) drawM(ctx, p, m.x + RW, y, sp); if (m.x > RW - 24) drawM(ctx, p, m.x - RW, y, sp);
 },
-down(x, y) { ptr = { x, y }; }, move(x, y) { if (ptr) ptr = { x, y }; }, up() { ptr = null; },
+down(x, y) { ptr = { x, y }; }, move(x, y) { if (ptr) ptr = { x, y }; }, up() { ptr = null; if (m) m.vx *= 0.2; },
 key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowRight' || k === 'KeyD') keys.R = d; },
 };
 function fill() {
-const L = api.level, e = easeOf('vine'); const maxGap = jumpH() * 0.8;
+const L = api.level, e = easeOf('vine'); const maxGap = jumpH() * 0.72;
 while (nextY > camTop - 60) {
 const gap = Math.min(maxGap, (30 + L * 3.2) * rnd(0.8, 1.2)); nextY -= gap;
 const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
 if (r < Math.min(0.4, 0.06 * (L - 1))) type = 'm';
-const p = { x: rnd(w / 2 + 4, RW - w / 2 - 4), y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
+const lo = Math.max(w / 2 + 4, lastSolidX - 110), hi = Math.min(RW - w / 2 - 4, lastSolidX + 110);
+const px = rnd(lo, hi); lastSolidX = px;
+const p = { x: px, y: nextY, w, type, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
 if (type === 'n' && Math.random() < 0.07) p.spring = 1; plats.push(p);
 if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b' });
 const startY = curH > RH ? curH - 34 : 292;
@@ -23614,7 +23715,7 @@ if (!ok) end();
 })) { snackCD = 240; today().snacks++; } else cur = null;
 } else if (id === 'bath') {
 say('rt_bathGo');
-if (HOME.travel('bath', 90, 258, () => { if (!live()) return; HOME.say('Хочу в душ ш мыльной пеной!'); end(); })) today().bath = 1; else cur = null;
+if (HOME.travel('bath', 90, 258, () => { if (!live()) return; GAME.wish('wash'); end(); })) today().bath = 1; else cur = null;
 } else if (id === 'free') {
 const all = FREE.filter((f) => f.ok() && f.id !== lastFree), away = all.filter((f) => f.room && f.room !== HOME.room), pool = away.length && Math.random() < 0.8 ? away : all;
 const f = (force && FREE.find((q) => q.id === force)) || pick(pool.length ? pool : FREE.filter((q) => q.id === 'dance')); force = null; lastFree = f.id; freeCD = FREE_CD;
@@ -23650,7 +23751,7 @@ return { layout, draw, get on() { return false; }, get state() { return { on: fa
 })();
 'use strict';
 const APP = (() => {
-let scene = 'boot', cv = null, ctx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, away = 0;
+let scene = 'boot', cv = null, ctx = null, last = 0, rafId = 0, simAcc = 0, hudAcc = 0, saveAcc = 0, away = 0, lastWantK = '';
 let lastIn = -1e9, downAt = 0, renders = 0, fpsT = 60, sess = 0;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const HUD_H = 42, BAR_H = 44; let lay = { ct: 0, cb: 0, u: 2 };
@@ -23892,6 +23993,8 @@ UI.toast(`Достижение «${a.name}»${tName} · +${a.coins}`, ic, 'gold'
 }, 300);
 }
 else if (ev === 'stage') { UI.toast(`${s.name} теперь: ${a.after}!`, UI.I('scale'), 'gold'); if (scene === 'home') HOME.stageFx(a); }
+else if (ev === 'want') { const w = s.want; const k = w ? w.type + (w.id || '') + w.until : ''; if (w && k !== lastWantK) HOME.onWant(w); lastWantK = k; }
+else if (ev === 'wantDone') { lastWantK = ''; HOME.onWantDone(a); }
 else if (ev === 'grow') { setTimeout(growCheck, 400); }
 else if (ev === 'friendLv') FRIENDS.levelUp(a);
 else if (ev === 'friendMenu') { setTimeout(() => { AUDIO.play('star'); UI.toast('Собрано меню всех друзей! На кухне появилась доска «Меню друзей»!', UI.I('star'), 'gold', 4500); if (scene === 'home') HOME.celebrate(); }, 600); }
@@ -23934,7 +24037,7 @@ s.hint.ios = 1; GAME.save(true); UI.toast('Совет: «Поделиться» 
 }
 function step(dt) {
 renders++; sess += dt; SPR.frame();
-simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); GAME.checkLaundry(); }
+simAcc += dt; if (simAcc >= 1) { GAME.simulate(simAcc); simAcc = 0; GAME.checkOven(); GAME.checkLaundry(); if (scene === 'home') GAME.tickWant(); }
 try {
 if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
 } catch (e) { console.error(e); }
@@ -23975,6 +24078,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
 UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
 try { SEASONS.check(); GAME.checkOven(); GAME.checkLaundry(); } catch (e) { console.error(e); }
+lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
 try { step(1 / 60); } catch (e) { console.error(e); }
 startLoop();
 try { DASHA.boot(); } catch (e) { console.error(e); }
@@ -23992,7 +24096,7 @@ function textState() {
 const s = GAME.S, r = (v) => Math.round(v * 10) / 10;
 const o = { note: 'canvas 180x320, origin top-left, y down', scene, room: HOME.room, name: s.name, coins: s.coins, lvl: s.lvl, xp: s.xp,
 needs: { food: r(s.st.food), fun: r(s.st.fun), energy: r(s.st.energy), clean: r(s.st.clean) }, kg: r(s.kg), age: (DATA.AGES[s.grow.stage] || {}).id,
-sleeping: !!s.sleeping, light: !!s.light, tv: HOME.tvOn, modal: UI.hasModal(), sheet: UI.sheetKind || null, things: HOME.things(), season: SEASONS.cur() };
+sleeping: !!s.sleeping, light: !!s.light, tv: HOME.tvOn, want: s.want ? { type: s.want.type, id: s.want.id || null } : null, modal: UI.hasModal(), sheet: UI.sheetKind || null, things: HOME.things(), season: SEASONS.cur() };
 if (scene === 'home' && HOME.mk) o.monkey = { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) };
 if (scene === 'home' && HOME.trip) o.trip = HOME.trip;
 const st = MINI.st; if (scene === 'game' && st) { o.game = { id: st.gid, level: st.level, coins: st.coins, done: st.done, hearts: st.hearts, over: !!st.over, paused: !!st.paused }; if (st.duel) o.game.duel = Object.assign({}, st.duel); }
@@ -24025,7 +24129,7 @@ function pwa() {
       window.__pwaUpdateReady = true;
       if (window.UI && UI.onUpdateReady) UI.onUpdateReady();
     };
-    navigator.serviceWorker.register('sw.js?v=136').then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=137').then(function (reg) {
       window.__pwaReg = reg;
       if (reg.waiting && navigator.serviceWorker.controller) notifyUpd(reg.waiting);
       reg.addEventListener('updatefound', function () {

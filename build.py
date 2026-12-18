@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 136
+APP_VER = 137
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -321,7 +321,7 @@ SHIFT = '''(function () { var T = window.ABI_TEST; if (!T || !T.date || window.A
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
   class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }
   window.Date = D; T.shifted = true; })();'''
-def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_token='20261111_test_v136', title='Абибян — ТЕСТ (21.11, 100 000 монет)', skip_gift=True):
+def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_token='20261111_test_v137', title='Абибян — ТЕСТ (21.11, 100 000 монет)', skip_gift=True):
     cfg = {'date': [2026, 11, 21], 'resetToken': reset_token}
     if coins: cfg['coins'] = coins
     if top: cfg['top'] = True

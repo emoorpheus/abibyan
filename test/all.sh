@@ -80,5 +80,6 @@ step v132 node test/verify_v132_wave3.js
 step v133 node test/verify_v133_wave4.js
 step v135 node test/verify_v135_lighting.js
 step v136 node test/verify_v136_economy_decor_nowant.js
+step v137 node test/verify_v137_friends_desires_vine_prices.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

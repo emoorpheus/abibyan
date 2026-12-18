@@ -56,7 +56,7 @@ const ROUTINE = (() => {
       })) { snackCD = 240; today().snacks++; } else cur = null;
     } else if (id === 'bath') {
       say('rt_bathGo');
-      if (HOME.travel('bath', 90, 258, () => { if (!live()) return; HOME.say('Хочу в душ ш мыльной пеной!'); end(); })) today().bath = 1; else cur = null;
+      if (HOME.travel('bath', 90, 258, () => { if (!live()) return; GAME.wish('wash'); end(); })) today().bath = 1; else cur = null;
     } else if (id === 'free') { // something of his own: not the same thing twice in a row, rather in another room (so you see him walk over)
       const all = FREE.filter((f) => f.ok() && f.id !== lastFree), away = all.filter((f) => f.room && f.room !== HOME.room), pool = away.length && Math.random() < 0.8 ? away : all;
       const f = (force && FREE.find((q) => q.id === force)) || pick(pool.length ? pool : FREE.filter((q) => q.id === 'dance')); force = null; lastFree = f.id; freeCD = FREE_CD;

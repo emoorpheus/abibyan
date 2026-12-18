@@ -391,7 +391,15 @@ const FART = (() => {
       const n = Math.round(fz * 2);
       g.forEach((r, y) => { for (let i = 0; i < n; i++) r.splice(6, 0, y <= 1 || y >= 14 ? '.' : r[6]); });
       const nw = g[0].length, mid = Math.floor(nw / 2);
-      for (let x = mid - 1; x <= mid + 1; x++) { g[0][x] = x === mid ? 'Y' : '.'; g[1][x] = x === mid - 1 ? 'g' : x === mid + 1 ? 'G' : '.'; g[2][x] = 'Y'; }
+      for (let x = 4; x < nw - 4; x++) {
+        if (g[0][x] === 'Y') g[0][x] = '.';
+        if (g[1][x] === 'g' || g[1][x] === 'G') g[1][x] = '.';
+      }
+      g[0][mid] = 'Y';
+      if (g[1][mid - 1] !== 'k') g[1][mid - 1] = 'g';
+      g[1][mid] = '.';
+      if (g[1][mid + 1] !== 'k') g[1][mid + 1] = 'G';
+      if (g[2][mid] !== 'k') g[2][mid] = 'Y';
     }
     const w = g[0].length, h = g.length, cv = PX.canvas(w, h), x = cv.getContext('2d');
     g.forEach((r, y) => r.forEach((c, i) => { if (ZC[c]) { x.fillStyle = ZC[c]; x.fillRect(i, y, 1, 1); } }));
@@ -536,14 +544,39 @@ const FART = (() => {
   }
   const BY = { pusya, monty, mosq, zhuk, carrot, pepper };
   function sprite(id, o) { return BY[id](o || {}); }
-  // big portrait for cards (3x nearest-neighbour; integer scale keeps pixels crisp)
-  const pcache = {};
-  function portrait(id) {
-    if (pcache[id]) return pcache[id];
-    const reqK = id === 'zhuk' ? 3 : 1;
-    const e = sprite(id, { pose: 'happy', k: reqK, big: 1 }), scale = reqK === 1 ? 3 : 1, pad = 4 * 3;
-    const c = PX.canvas(e.w * scale + pad * 2, e.h * scale + pad * 2), x = c.getContext('2d');
-    x.imageSmoothingEnabled = false; x.drawImage(e.cv, pad, pad, e.w * scale, e.h * scale); return (pcache[id] = c.toDataURL());
+  // big portrait for cards (integer nearest-neighbour scale matching exact in-room sprite + fat)
+  const pcache = new Map();
+  function portrait(id, opts) {
+    const fat = (opts && opts.fat !== undefined) ? opts.fat : (typeof GAME !== 'undefined' && GAME.S && GAME.S.friends && GAME.S.friends[id] ? (GAME.S.friends[id].fat || 0) : 0);
+    const fz = fatQ({ fat });
+    const pk = id + '|' + fz;
+    if (pcache.has(pk)) return pcache.get(pk);
+    const e = sprite(id, { pose: 'idle', f: 0, breath: 0, wing: 0, k: 1, fat });
+    let x0 = e.w, y0 = e.h, x1 = -1, y1 = -1;
+    if (e._obb) {
+      x0 = e._obb[0]; y0 = e._obb[1]; x1 = e._obb[2] - 1; y1 = e._obb[3] - 1;
+    } else {
+      const d = e.cv.getContext('2d').getImageData(0, 0, e.w, e.h).data;
+      for (let y = 0; y < e.h; y++) for (let x = 0; x < e.w; x++) {
+        if (d[(y * e.w + x) * 4 + 3] > 0) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < x0 || y1 < y0) { x0 = 0; y0 = 0; x1 = e.w - 1; y1 = e.h - 1; }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    const scale = id === 'zhuk' ? 5 : id === 'mosq' ? 4 : id === 'pusya' ? 3 : 2;
+    const pad = (id === 'zhuk' ? 1 : 2) * scale;
+    const c = PX.canvas(bw * scale + pad * 2, bh * scale + pad * 2), x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(e.cv, x0, y0, bw, bh, pad, pad, bw * scale, bh * scale);
+    const url = c.toDataURL();
+    pcache.set(pk, url);
+    if (pcache.size > 48) pcache.delete(pcache.keys().next().value);
+    return url;
   }
   // alpha-mask hit test in sprite-local pixels, with a little finger padding
   function hit(e, lx, ly, pad = 0) {
@@ -552,5 +585,5 @@ const FART = (() => {
     for (let dy = -pad; dy <= pad; dy++) for (let dx = -pad; dx <= pad; dx++) { const x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < e.w && y < e.h && e.mask[y * e.w + x]) return true; }
     return false;
   }
-  return { sprite, portrait, hit, clear() { cache.clear(); } };
+  return { sprite, portrait, hit, clear() { cache.clear(); pcache.clear(); } };
 })();

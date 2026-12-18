@@ -17,12 +17,12 @@ const GAME = (() => {
     home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' }, rackOpen: false }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
     best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
-    stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
+    stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
     // growth: care points (pts), stage index in DATA.AGES, care today (capped), days with 30+ care
     grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 }, // party: Round 17 — the growth party still to come (stage)
     tasks: { day: '', list: [], base: {}, bonus: 0 },
     ach: {}, daily: { last: '', streak: 0, best: 0 }, tree: { n: 2, t: Date.now(), water: 0 },
-    settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
+    want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
     outfits: [],
     // friends: chats, duel wins/losses, special cooldown (ms timestamp); visitAt = last visit start
     friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } },
@@ -119,11 +119,13 @@ const GAME = (() => {
       if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
     }
     if (S.ach && typeof S.ach === 'object') {
-      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt', 'wants10', 'wants40', 'wants100']) {
+      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt']) {
         if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
       }
     }
-    delete S.want; delete S.nextWant;
+    if (S.stats && !Number.isFinite(S.stats.wants)) S.stats.wants = 0;
+    if (S.want === undefined || (S.want !== null && (typeof S.want !== 'object' || typeof S.want.type !== 'string'))) S.want = null;
+    if (!Number.isFinite(S.nextWant)) S.nextWant = Date.now() + 90e3;
     if (!isPlainObj(S.hidden)) S.hidden = {};
     for (const did in DATA.DECOR) {
       const D = DATA.DECOR[did];
@@ -299,6 +301,7 @@ const GAME = (() => {
     if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
     if (o.oven !== undefined && o.oven !== null && !isPlainObj(o.oven)) return false;
     if (o.laundry !== undefined && o.laundry !== null && (!isPlainObj(o.laundry) || typeof o.laundry.st !== 'string')) o.laundry = null;
+    if (o.want !== undefined && o.want !== null && !isPlainObj(o.want)) return false;
     if (o.lvl !== undefined && (!Number.isFinite(o.lvl) || o.lvl < 1)) return false;
     if (o.xp !== undefined && (!Number.isFinite(o.xp) || o.xp < 0)) return false;
     if (o.v !== undefined && (!Number.isFinite(o.v) || o.v < 1 || o.v > 99)) return false;
@@ -501,6 +504,8 @@ const GAME = (() => {
   function clampClock() {
     const n = Date.now();
     if (S.last > n) S.last = n;
+    if (S.nextWant > n + 15 * 60e3) S.nextWant = n + 90e3;
+    if (S.want && S.want.until > n + 15 * 60e3) S.want.until = n + 10 * 60e3;
     if (S.tree) {
       if (S.tree.t > n) S.tree.t = n;
       if (S.tree.water > n + 2 * 3600e3) S.tree.water = n + 2 * 3600e3;
@@ -617,7 +622,7 @@ const GAME = (() => {
     if (F.fun || (F.cook && cb > 0)) stat('fun', boost(F.fun) + (F.cook && cb > 0 ? 2 : 0));
     if (F.energy) stat('energy', boost(F.energy));
     const dk = (F.kg || 0) * kgK() * (over && F.kg > 0 ? 2 : 1); setKg(S.kg + dk);
-    S.stats.fed++; S.tried[id] = 1; addXP(2); if (!F.nonfood) care(hungry ? 3 : 1, 'food'); checkAch(); save();
+    S.stats.fed++; S.tried[id] = 1; addXP(2); if (!F.nonfood) care(hungry ? 3 : 1, 'food'); fulfill('food', id); checkAch(); save();
     return { over, dk, F };
   }
   const ageOK = (o) => !o || (o.age || 0) <= S.grow.stage;
@@ -751,7 +756,7 @@ const GAME = (() => {
     stat('fun', 4 * levelsDone + 3); stat('energy', -eCost); stat('food', -1.5 * levelsDone); stat('clean', -2 * levelsDone);
     if (levelsDone > 0) soilWorn(11 * levelsDone);
     if (gid === 'gym') setKg(S.kg - 0.15 * levelsDone);
-    addXP(3 * levelsDone); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
+    addXP(3 * levelsDone); if (levelsDone > 0) fulfill('play'); S.stats.gameCoins = (S.stats.gameCoins || 0) + Math.max(0, coins); care(2 * levelsDone, 'game'); addCoins(coins, 'game'); checkAch(); save(true);
   }
   // ---- friends ----
   const FCD = (id) => { const f = S.friends[id] || (S.friends[id] = FDEF()), d = FDEF(); for (const k in d) if (f[k] === undefined || (k === 'known' && !f.known)) f[k] = d[k]; return f; };
@@ -815,7 +820,36 @@ const GAME = (() => {
   function duelReward(fid, win, coins) {
     const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
     const eCost = Math.max(2, Math.round(6 * (1 - bonuses().vals.gameEnergy)));
-    stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+    stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
+  }
+  // ---- wants (voice-only wishes, zero floating bubble or reward banner) ----
+  const WANT_TYPES = ['food', 'food', 'play', 'pet', 'wash', 'harvest', 'tickle'];
+  function tickWant() {
+    const n = Date.now();
+    if (S.want && n > S.want.until) { S.want = null; S.nextWant = n + 120e3; emit('want'); }
+    if (!S.want && n > S.nextWant && !S.sleeping) {
+      let type = WANT_TYPES[Math.floor(Math.random() * WANT_TYPES.length)]; let id = null;
+      if (type === 'food') {
+        const pool = DATA.FOOD_ORDER.filter((f) => !DATA.FOODS[f].special && !DATA.FOODS[f].nonfood && DATA.FOODS[f].lvl <= S.lvl && ageOK(DATA.FOODS[f]) && (!ageDef().babble || DATA.FOODS[f].kg < 0.3));
+        id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'milk';
+      }
+      if (type === 'wash' && S.st.clean > 85) type = 'pet';
+      if (type === 'harvest' && S.tree.n === 0) type = 'tickle';
+      if (type === 'play' && !gamesOpen()) type = 'pet';
+      S.want = { type, id, until: n + 10 * 60e3, prog: 0 }; emit('want'); save();
+    }
+  }
+  function wish(type, id) {
+    if (S.want && S.want.type === type) return S.want;
+    S.want = { type, id: id || null, until: Date.now() + 10 * 60e3, prog: 0 };
+    emit('want'); save(); return S.want;
+  }
+  function fulfill(type, id) {
+    const w = S.want; if (!w || w.type !== type) return false; if (type === 'food' && w.id !== id) return false;
+    if (type === 'pet' || type === 'tickle') { w.prog = (w.prog || 0) + 1; if (w.prog < (type === 'pet' ? 5 : 3)) { emit('want'); return false; } }
+    const rew = (type === 'play' || type === 'wash') ? 4 : type === 'food' ? 3 : 2;
+    S.want = null; S.nextWant = Date.now() + (3 + Math.random() * 4) * 60e3; S.stats.wants = (S.stats.wants || 0) + 1;
+    stat('fun', 8); addXP(6); addCoins(rew, 'want'); care(4, 'want'); emit('wantDone', { type, coins: rew }); checkAch(); return true;
   }
   // «Все вместе»: a party with all three friends
   function partyReward() {
@@ -885,7 +919,7 @@ const GAME = (() => {
     }
     S.inv.banana = (S.inv.banana || 0) + yieldBananas;
     S.stats.harvested = (S.stats.harvested || 0) + yieldBananas;
-    addXP(1); care(1, 'harvest'); checkAch(); save(); return true;
+    addXP(1); care(1, 'harvest'); fulfill('harvest'); checkAch(); save(); return true;
   }
   function water() {
     if (Date.now() < S.tree.water) return false;
@@ -1072,7 +1106,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

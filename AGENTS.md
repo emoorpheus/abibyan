@@ -6,7 +6,7 @@ Instructions for coding agents working on this repository. This is a private, si
 
 "Abibyan" is a pixel-art Tamagotchi-style PWA (plain HTML5 Canvas + Web Audio API, no runtime dependencies or frameworks) built for exactly one player on an iPhone. It is published on GitHub Pages and installed to the Home Screen as a standalone PWA.
 
-- Target device: iPhone 17 (`402×874`, OLED, 120Hz ProMotion), iOS Safari 15+ compatibility is enforced by `tools/compat.js`.
+- Target device: iPhone 17 (`402×874`, OLED, 60 FPS), iOS Safari 15+ compatibility is enforced by `tools/compat.js`.
 - Logical canvas width is always `RW = 180`; height stretches on tall screens (`cv.height = 391` on the target device).
 - UI language of the game and of `HANDOFF.md` / `docs/` is Russian. Code identifiers and new technical documentation: English.
 
@@ -56,7 +56,7 @@ Specifically: `APP_VER` (and `reset_token` if needed) in `build.py`, `Верси
 4. In CSS written for `build.py`, always write the `u` unit with a leading digit (`0.8u`, not `.8u`).
 5. Bottom safe area on the kitchen bar must stay `>= 34px`; HUD must stay below the Dynamic Island (`ghTop >= 62`). Checked by `test/verify_r65_iphone17.js`.
 6. Keep authentic apartment details (two differently colored wall lamps in the hall, ceiling angel fresco, black guitar case, plush mouse in the fridge, glowing dark mama-duck).
-7. Economy (`v136` dynamic rebalance): all 9 solo mini-games share a unified score/effort curve targeting `~8–12` coins/min average with `RUN_CAP = 26` and `GAME.bonuses()` scaling; duels pay `10–15` win / `2–3` effort. Wants/desires («хотелки») were completely removed in `v136` (ignore/delete `S.want` on old save load).
+7. Economy (`v137` balanced earning + long-term shop): all 9 solo mini-games share a unified score/effort curve targeting `~8–12` coins/min average with `RUN_CAP = 26` and `GAME.bonuses()` scaling; duels pay `10–15` win / `2–3` effort. Shop prices MUST stay high for long-term progression (`>= 42,000` total buyout excl. food, currently `47,325`) — NEVER cheapen the shop! Voice-only desires (`S.want`) restored in `v137`: Abibyan speaks existing voiced lines from `SPEECH.lines`, with ZERO floating `.want` bubble and ZERO top reward hint banner.
 8. Pure pixel-art purity: maintain **strictly `0` `.rotate(` calls** across `src/*.js` and **zero fractional `ctx.scale` mixels** in mini-games/duels and idle sprites.
 9. Voiceover protection: NEVER modify `src/speech.js`, `site/voice1.txt`, or external voice assets unless explicitly asked; always keep `test/verify_r74.js` 100% green (`0` unvoiced `say()` calls).
 10. Decor visibility (`v136`): `GAME.hasItem(id)` checks ownership (`S.owned[id]`, granting passive bonuses regardless of visibility), while `GAME.itemVisible(id)` / `GAME.placed(id)` checks `!S.hidden[id] && S.home.items[key] === v` for room rendering, night emissives, and hotspots.

@@ -85,14 +85,16 @@ function startServer() {
           treeMax: GAME.treeMax(),
           treeTClamped: GAME.S.tree.t <= n + 1000,
           waterClamped: GAME.S.tree.water <= n + 2 * 3600e3 + 1000,
-          wantStripped: GAME.S.want === undefined && GAME.S.nextWant === undefined,
+          wantClamped: (!GAME.S.want || GAME.S.want.until <= n + 10 * 60e3 + 1000) && GAME.S.nextWant <= n + 90e3 + 1000,
+          noDomWant: !document.querySelector('#view .want'),
         };
       });
       assert.strictEqual(r.treeStage, 4, 'Tree must catch up from stage 1 to stage 4 when grow.days >= 15');
       assert.strictEqual(r.treeMax, 3, 'Stage 4 tree must yield max 3 bananas');
       assert.strictEqual(r.treeTClamped, true, 'Future tree.t must be clamped');
       assert.strictEqual(r.waterClamped, true, 'Future tree.water must be clamped');
-      assert.strictEqual(r.wantStripped, true, 'Legacy want/nextWant must be stripped on load');
+      assert.strictEqual(r.wantClamped, true, 'Future want/nextWant must be clamped');
+      assert.strictEqual(r.noDomWant, true, 'No floating .want bubble in DOM');
       return r;
     });
 

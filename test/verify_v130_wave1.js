@@ -57,7 +57,7 @@ function startServer() {
     }
     assert.deepStrictEqual(rotHits, [], 'Found forbidden .rotate( in: ' + rotHits.join(', '));
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v136-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v137-"), 'sw.js CACHE must be v133');
     const pxTxt = fs.readFileSync(path.join(srcDir, 'pixel.js'), 'utf8');
     assert(pxTxt.includes('function canvas(w, h, read)') && pxTxt.includes('read ? { willReadFrequently: true } : undefined'), 'PX.canvas must scope willReadFrequently');
     return { rotHits: 0, sw: 'v133' };
