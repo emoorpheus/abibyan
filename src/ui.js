@@ -784,7 +784,7 @@ const UI = (() => {
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 134 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 135 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };

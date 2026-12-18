@@ -63,9 +63,9 @@ function startServer() {
       assert(!/void\s+[^;]*offset(Width|Height)/.test(txt), `No forced synchronous offsetWidth/Height reflow in ${f}`);
     }
     const uiTxt = fs.readFileSync(path.join(srcDir, 'ui.js'), 'utf8');
-    assert(uiTxt.includes('Версия 134'), 'ui.js must display Версия 134');
+    assert(uiTxt.includes('Версия 135'), 'ui.js must display Версия 135');
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v134-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v135-"), 'sw.js CACHE must be v133');
     return { rotHits: 0, sw: 'v133' };
   });
 

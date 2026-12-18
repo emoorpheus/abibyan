@@ -192,7 +192,9 @@ const ALBUM = (() => {
     if (cropC.has(k)) return cropC.get(k);
     const side = Math.min(120, Math.max(24, r[2] + 8, r[3] + 8)), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
     const sx = Math.max(0, Math.min(bg.width - side, Math.round(cx - side / 2))), sy = Math.max(0, Math.min(bg.height - side, Math.round(cy - side / 2)));
-    const c = PX.canvas(48, 48), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(bg, sx, sy, side, side, 0, 0, 48, 48);
+    const c = PX.canvas(48, 48), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    if (room === 'zal') { x.fillStyle = ROOMS.phase() === 'night' ? '#1c2444' : '#8ac4ea'; x.fillRect(0, 0, 48, 48); }
+    x.drawImage(bg, sx, sy, side, side, 0, 0, 48, 48);
     if (!on) { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, 48, 48); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(43,29,51,.7)'; x.fillRect(0, 0, 48, 48); }
     const url = c.toDataURL('image/png');
     if (cropC.size > 60) cropC.delete(cropC.keys().next().value);

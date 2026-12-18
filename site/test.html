@@ -771,8 +771,8 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_6e232edf7d';</script>
-<script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_fresh1", "coins": 100000, "top": true};
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_552a39b943';</script>
+<script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_test_v135", "coins": 100000, "top": true, "skipGift": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
   class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }
@@ -2825,11 +2825,13 @@ if (nightMode) { ctx.globalAlpha = 0.22; P.r(x, y, w, h, '#10142c'); }
 ctx.globalAlpha = 0.18; for (let j = 0; j < h; j += 2) P.r(x, y + j, w, 1, '#000000'); ctx.globalAlpha = 0.22; P.r(x + 1, y + 1, Math.floor(w * 0.4), 1, '#ffffff'); P.r(x + 1, y + 1, 1, Math.floor(h * 0.4), '#ffffff'); ctx.globalAlpha = 1;
 }
 function vgradCached(ctx, x, y, w, h) { const g = get('tvsky' + w + 'x' + h, () => { const c = PX.canvas(w, h); vgrad(Painter(c.getContext('2d')), 0, 0, w, h, ['#69b9ee', '#bfe6f8']); return c; }); ctx.drawImage(g, x, y); }
-function garland(ctx, P, t, y0, mode = 0) {
-for (let x = 0; x < RW; x++) { const y = y0 + 4 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6; P.p(x, Math.round(y), '#3a5a3a'); }
+function garland(ctx, P, t, y0, mode = 0, inNight = false) {
+if (inNight && mode === 3) return;
+if (!inNight) for (let x = 0; x < RW; x++) { const y = y0 + 4 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6; P.p(x, Math.round(y), '#3a5a3a'); }
 const head = Math.floor(t * 10) % 18, all4 = Math.floor(t * 3.5) & 3;
 for (let k = 0; k < 18; k++) { const x = 5 + k * 10, y = y0 + 6 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6, c = TV_COLS[k % 5];
 const on = mode === 0 ? (Math.floor(t * 3) + k) % 3 !== 0 : mode === 1 ? (k - head + 18) % 18 < 5 : mode === 2 ? all4 > 0 : false, big = on && mode !== 0;
+if (inNight && !on) continue;
 if (on) { ctx.globalAlpha = mode === 2 ? [0, 0.16, 0.34, 0.46][all4] : big ? 0.4 : 0.3; P.circ(x, y + 1, big ? 5 : 3.5, c); ctx.globalAlpha = 1; }
 P.r(x - 1, y, 3, 3, on ? c : PX.shade(c, mode === 3 ? 0.4 : 0.55)); if (on) P.p(x - 1, y, '#ffffff'); }
 }
@@ -2871,26 +2873,10 @@ ctx.fillRect(0, y, 1, 1);
 return c;
 });
 }
-function winCutout(room, st) {
-if (room === 'balcony') return [[4, 32, 54, 96], [62, 32, 56, 96], [122, 32, 54, 96]];
-if (room === 'zal' && !((st && st.g && st.g.curtain) >= 0.95)) {
-return [[86, 62, 13, 18], [101, 62, 13, 18], [86, 82, 13, 44], [101, 82, 13, 44]];
-}
-return null;
-}
-function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) {
-const P = Painter(ctx);
-const dk = st && typeof st.dark === 'number' ? Math.max(0, Math.min(1, st.dark)) : (st && st.dim ? 0.5 : 1.0);
-if (dk > 0.01) {
-const totalH = Math.max(1, H - y0);
-const panes = winCutout(room, st);
+function nightDark(ctx, dk, H = RH, y0 = 0) {
+if (!(dk > 0.01)) return;
+const P = Painter(ctx), totalH = Math.max(1, H - y0);
 ctx.save();
-if (panes) {
-ctx.beginPath();
-ctx.rect(0, y0, RW, totalH);
-for (const [px, py, pw, ph] of panes) ctx.rect(px, py, pw, ph);
-ctx.clip('evenodd');
-}
 ctx.globalCompositeOperation = 'multiply';
 fillPattern(ctx, nightStrip(dk, totalH), 0, y0, RW, totalH, 0, y0);
 ctx.globalCompositeOperation = 'source-over';
@@ -2902,16 +2888,19 @@ ctx.fillRect(i, y0, 1, totalH);
 ctx.fillRect(RW - 1 - i, y0, 1, totalH);
 }
 ctx.restore();
-if (panes) {
-ctx.save();
-ctx.globalAlpha = 0.09 * dk;
-ctx.fillStyle = '#121632';
-for (const [px, py, pw, ph] of panes) ctx.fillRect(px, py, pw, ph);
-ctx.restore();
 }
-}
+function nightEmissives(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) {
 const ext = EXT[room];
-if (ext && ext.night) ext.night(ctx, P, H_state, t, st, H);
+if (ext && ext.night) ext.night(ctx, Painter(ctx), H_state, t, st, H);
+}
+function outdoor(ctx, room, H_state, t, st) {
+const ext = EXT[room];
+if (ext && ext.outdoor) ext.outdoor(ctx, Painter(ctx), H_state, t, st);
+}
+function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) {
+const dk = st && typeof st.dark === 'number' ? Math.max(0, Math.min(1, st.dark)) : (st && st.dim ? 0.5 : 1.0);
+nightDark(ctx, dk, H, y0);
+nightEmissives(ctx, H_state, t, H, y0, room, st);
 }
 const spots = (room, items) => (EXT[room] && EXT[room].spots ? EXT[room].spots(items || {}) : null);
 function cornice(P, y) { const M = [['#f2ede6', 1], ['#ffffff', 2], ['#ddd4c8', 1], ['#f8f4ee', 2], ['#cfc4b6', 1], ['#efe8de', 2], ['#c5b29a', 1]]; for (const [c, h] of M) { P.r(0, y, RW, h, c); y += h; } P.ctx.globalAlpha = 0.12; P.r(0, y, RW, 6, '#3a2030'); P.ctx.globalAlpha = 1; return y; }
@@ -2938,7 +2927,7 @@ P.p(ix, iy - 1, col); P.p(ix, iy + 1, col);
 }
 }
 const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();
 'use strict';
 const ZAL = (() => {
@@ -3341,7 +3330,7 @@ P.r(129, 158, 7, 4, '#f4f2ee'); P.p(131, 159, '#8a8a8a'); P.p(134, 159, '#8a8a8a
 }
 function windowArt(ctx, P, ph) {
 const [gx, gy, gw, gh] = GLASS;
-R.drawSky(ctx, P, gx, gy, gw, gh, ph, false); R.glassShine(P, gx, gy, gw, gh);
+ctx.clearRect(gx, gy, gw, gh); R.glassShine(P, gx, gy, gw, gh);
 const F = '#f6f4f0', FD = '#d6d2ca';
 P.r(gx - 4, gy - 4, gw + 8, 4, F); P.r(gx - 4, gy + gh, gw + 8, 4, F); P.r(gx - 4, gy, 4, gh, F); P.r(gx + gw, gy, 4, gh, F);
 P.r(gx + gw / 2 - 1, gy, 2, gh, F); P.r(gx, gy + 18, gw, 2, F);
@@ -3481,11 +3470,16 @@ const flick = 0.88 + Math.sin(t * 7.4) * 0.07 + Math.sin(t * 13.1 + 1.4) * 0.04 
 R.diffuse(ctx, cx, cy, 48, 34, '#ff7e2c', a * flick * 0.95, { core: 0.38, coreCol: '#ffd884', bounce: [cx, FLOOR + 14, 46, 14, a * flick * 0.55, '#ff9038'] });
 }
 const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); };
-function casement(ctx, P, wz, gust, t, wh) {
+function outdoor(ctx, P, H, t, st) {
+R.drawSky(ctx, P, GLASS[0], GLASS[1], GLASS[2], GLASS[3], R.phase(), false);
+if (st && st.splitSky && !(st.g && st.g.curtain >= 1) && typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'zal', GLASS);
+}
+function casement(ctx, P, wz, gust, t, wh, skipOutdoor, lDark = 0) {
 const [gx, gy, gw, gh] = GLASS, x0 = gx + gw / 2 + 1, y0 = gy + 20, y1 = gy + gh, hx = gx + gw;
 ctx.save(); ctx.beginPath(); for (let y = y0; y < y1; y++) { const xe = Math.min(hx, drapeIn(y)); if (xe > x0) ctx.rect(x0, y, xe - x0, 1); } ctx.clip();
-R.drawSky(ctx, P, gx, gy, gw, gh, R.phase(), false);
-const A = wz * (1 + 2.6 * gust); ctx.globalAlpha = 0.5;
+if (skipOutdoor) ctx.clearRect(x0, y0, hx - x0, y1 - y0);
+else R.drawSky(ctx, P, gx, gy, gw, gh, R.phase(), false);
+const A = wz * (1 + 2.6 * gust); ctx.globalAlpha = 0.5 * (1 - 0.55 * lDark);
 for (let y = y0; y < y1; y++) { const sw = Math.round(A * Math.sin(y / 9 + t * 2.6) - A); for (let i = 0; i < 9; i++) { const fold = (i + (y >> 3)) % 3 === 0; P.p(gx + gw - 5 + i + sw, y, fold ? '#e8e6f0' : '#ffffff'); } }
 ctx.restore(); ctx.globalAlpha = 1;
 const a = wz * 2.1, xf = hx - 13 * Math.cos(a), grow = 0.1 * Math.sin(a) * (y1 - y0), L = Math.floor(Math.min(xf, hx)), Rx = Math.ceil(Math.max(xf, hx)), F = '#f6f4f0', FD = '#d6d2ca';
@@ -3581,14 +3575,14 @@ const kn = g.knob || { st: 'on' }, radDx = Math.round((g.rad && g.rad.vib) || 0)
 if (radDx && !(g.curtain >= 0.5)) P.r(82 + radDx, 166, 36, 1, '#d8d4cc');
 if (!(g.curtain >= 0.5)) knobs(P, kn, t, radDx);
 const wh = (g.winH && g.winH.zal) || 0;
-if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t, wh);
+if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t, wh, !!(st && st.skipOutdoor), st.lDark || 0);
 else if (!(g.curtain >= 1)) {
 if (wh > 0.45) { P.r(GLASS[0] + GLASS[2] - 4, Math.round((GLASS[1] + 20 + GLASS[1] + GLASS[3]) / 2) - 6, 4, 1, '#d8d4cc'); }
-ctx.globalAlpha = 0.16;
+ctx.globalAlpha = 0.16 * (1 - 0.55 * (st.lDark || 0));
 for (let y = GLASS[1]; y < GLASS[1] + GLASS[3]; y += 4) { const sw = Math.round(Math.sin(y / 14 + t * 1.4) * 0.9); P.r(GLASS[0] + sw, y, 2, 2, '#ffffff'); P.r(GLASS[0] + GLASS[2] - 2 - sw, y, 2, 2, '#ffffff'); }
 ctx.globalAlpha = 1;
 }
-if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS);
+if (ssn && !(st && st.skipOutdoor)) SEASONS.sky(ctx, P, 'zal', GLASS);
 if (ssn) SEASONS.draw(ctx, P, 'zal');
 if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
 if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); P.shadow(GTR[0] + 7, GTR[1] + GH, 4, 1.4, 0.28); P.shadow(GTR[0] + 19, GTR[1] + GH, 4, 1.4, 0.28); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); }
@@ -3608,9 +3602,9 @@ if (it.commode_cand && g.commodeCand) drawCandFlames(ctx, P, lvl, t, false);
 if (it.commode_clock) {
 drawClockLed(ctx, P, lvl, g, t);
 const cp = commodePos(lvl);
-R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
+if ((st.lDark || 0) < 0.55) R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
 }
-if (it.commode_jewel) {
+if (it.commode_jewel && (st.lDark || 0) < 0.55) {
 const [jx, jy] = commodePos(lvl).jewel;
 R.sparkle(P, jx + 8, jy + 12, t, 0.8, '#fff8d8', 2.8);
 }
@@ -3619,7 +3613,7 @@ const [fx, fy] = commodePos(lvl).fan;
 if (g.commodeFan > 0) {
 const fw = Math.round(Math.sin(t * 18) * 1.5);
 ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
-} else {
+} else if ((st.lDark || 0) < 0.55) {
 R.sparkle(P, fx + 5, fy + 4, t, 1.5, '#fff8e8', 3.0);
 }
 }
@@ -3714,7 +3708,7 @@ const sb = H.items.soundbar && sbAt(lvl);
 if (sb) { ctx.globalAlpha = 0.36 * tvFl * k; P.r(sb[0] + 4, sb[1], SB_W - 8, 1, cHi); ctx.globalAlpha = 1; }
 ctx.globalAlpha = 0.22 * tvFl * k; P.r(PANEL, tv.scr[1] + 2, 1, tv.scr[3] - 4, cLo); ctx.globalAlpha = 1;
 }
-if (H.items.garland) R.garland(ctx, P, t, 30, g.garland || 0);
+if (H.items.garland && (g.garland || 0) !== 3) R.garland(ctx, P, t, 30, g.garland || 0, true);
 conLights(ctx, P, H.items, st || {});
 drawSbLed(ctx, P, H.items, lvl, st);
 fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
@@ -3742,7 +3736,7 @@ commode_jewel: it.commode_jewel ? [cp.jewel[0], cp.jewel[1], 13, 17] : null,
 curtainL: curtainK() > 0.5 ? [GLASS[0] - 20, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] - 20, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14],
 curtainR: curtainK() > 0.5 ? [GLASS[0] + 14, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] + GLASS[2] - 2, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14], sleep: SLEEP.slice(), visit: [146, 273], party: { pusya: [32, 277], monty: [144, 275], mosq: [120, 274, 84], zhuk: [66, 283] } };
 }
-R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
+R.register('zal', { bg, outdoor, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
 guitar: () => bagSpr(0),
 tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'),
 dreamcatcher: () => { const s = spr('dreamcatcher'), c = PX.canvas(s.width, s.height), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 0); for (const [fx, fy] of [[11, 55], [14, 58], [17, 54]]) { P.r(fx, fy, 1, 5, '#e5d8c0'); P.p(fx, fy, '#f5eee0'); P.p(fx + (fx < 14 ? -1 : 1), fy + 2, '#b8a68a'); } return c; },
@@ -5037,7 +5031,7 @@ P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM *
 }
 ctx.globalAlpha = 1;
 }
-if (it.friendMenu) {
+if (it.friendMenu && (st.lDark || 0) < 0.55) {
 R.sparkle(P, FRIEND_MENU[0] + 12, FRIEND_MENU[1] + 10, t, 0.5, '#fff6c8', 2.8);
 }
 if (g.gondola === undefined || g.gondola < 0) {
@@ -5115,12 +5109,12 @@ ctx.drawImage(fur('lamp', R.FUR.lamp), 0, 0, 24, 27, 50, FLOOR - 92, 24, 27);
 R.diffuse(ctx, 62, FLOOR - 74, 42, 36, '#ffe9a0', 0.34, { core: 0.45, coreCol: '#fff8d6', bounce: [62, FLOOR + 14, 42, 14, 0.18, '#ffe290'] });
 R.diffuse(ctx, 62, FLOOR - 26, 48, 56, '#ffe498', 0.16);
 }
-if (it.disco) {
-R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
+if (it.disco && ((it.lamp && st && st.kitchenFloorLamp) || (it.candles && g.candles))) {
+for (const [gx, gy] of [[97, CEIL + 21], [103, CEIL + 25], [99, CEIL + 29]]) P.p(gx, gy, '#fff4d2');
 ctx.save(); ctx.globalCompositeOperation = 'lighter';
 for (let k = 0; k < 14; k++) {
 const x = Math.round(90 + Math.sin(t * (0.9 + (k % 3) * 0.2) + k * 1.3) * 82), y = Math.round(62 + (k * 13) % 156 + Math.cos(t * 1.2 + k) * 5);
-ctx.globalAlpha = 0.32 + 0.38 * (0.5 + 0.5 * Math.sin(t * 3.5 + k));
+ctx.globalAlpha = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3.5 + k));
 P.r(x, y, 2, 2, ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'][k % 5]);
 }
 ctx.restore();
@@ -5920,10 +5914,10 @@ P.r(x0, 32, x1 - x0, 3, '#eceae4'); P.r(x0, 35, x1 - x0, 1, '#c8c6be');
 if ((wh || 0) > 0.45) { P.r(x1 - 7, 78, 5, 2, '#e0e0da'); P.p(x1 - 3, 78, '#ffffff'); }
 else { P.r(x1 - 4, 76, 2, 6, '#e0e0da'); P.p(x1 - 4, 76, '#ffffff'); }
 }
-function tulle(ctx, P) {
-const [x0, x1] = SASH[2];
-for (let x = x0 - 2; x < x1 + 2; x++) { const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5; ctx.globalAlpha = 0.28 + f * 0.22; P.r(x, 33, 1, 98, '#ffffff'); }
-ctx.globalAlpha = 0.5; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, '#ffffff'); ctx.globalAlpha = 1;
+function tulle(ctx, P, lDark = 0) {
+const [x0, x1] = SASH[2], kA = 1 - 0.56 * lDark, col = lDark > 0.35 ? '#98a4c0' : '#ffffff';
+for (let x = x0 - 2; x < x1 + 2; x++) { const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5; ctx.globalAlpha = (0.28 + f * 0.22) * kA; P.r(x, 33, 1, 98, col); }
+ctx.globalAlpha = 0.5 * kA; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, col); ctx.globalAlpha = 1;
 P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
 }
 function floor(ctx, P, H = RH, noVig) {
@@ -5989,10 +5983,12 @@ const popDy = (st, key) => {
 const v = (st && (st[key] || st.balLanternPop)) || 0;
 return v > 0 ? Math.round(Math.sin((v / 0.35) * Math.PI)) : 0;
 };
-function dyn(ctx, P, H, t, st) {
-const it = H.items, ph = R.phase(), lvl = pcLvl(it);
+let feedCv = null, feedCtx = null, feedP = null;
+function outdoor(ctx, P, H, t, st) {
+const it = H.items, ph = R.phase();
 const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0, sunVis: 0, ambA: 0 };
 const ssn = R.calSeason ? R.calSeason() : 'summer';
+R.drawSky(ctx, P, GL[0], GL[1], GL[2], GL[3], ph, true);
 if (ph !== 'night') { ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2], 50); ctx.clip(); ctx.globalAlpha = 0.92;
 for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12, ss); }
 if (ssn === 'spring' || ssn === 'summer') {
@@ -6021,7 +6017,12 @@ ctx.drawImage(getCityLayer(ss, ssn), 0, 0);
 if (ss.dark > 0.25) P.p(118, 54, ['#7a222a', '#b8323e', '#ff4858', '#b8323e'][Math.floor(t * 4) & 3]);
 if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL);
 if (it.feeder) {
-R.sprAt(ctx, spr('feeder'), FEED[0], FEED[1]);
+if (!feedCv) { feedCv = PX.canvas(28, 32); feedCtx = feedCv.getContext('2d'); feedP = Painter(feedCtx); }
+feedCtx.globalCompositeOperation = 'source-over';
+feedCtx.clearRect(0, 0, 28, 32);
+feedCtx.save();
+feedCtx.translate(-FEED[0], -FEED[1]);
+R.sprAt(feedCtx, spr('feeder'), FEED[0], FEED[1]);
 const cyc = 2.0, idx = Math.floor(t / cyc) % 3, nx = (idx + 1) % 3, pf = (t % cyc) / cyc;
 let moveK = 0, crouch = 0, hopLift = 0, peck = 0;
 if (pf < 0.08) { crouch = 1; }
@@ -6035,12 +6036,25 @@ const eMove = moveK > 0 && moveK < 1 ? (1 - Math.cos(moveK * Math.PI)) * 0.5 : m
 const bx = Math.round(FEED[0] + 2 + (idx + (nx - idx) * eMove) * 5);
 const by = Math.round(FEED[1] + 21 + crouch - hopLift + (peck > 0.35 ? 1 : 0));
 const tb = (pf >= 0.30 && pf < 0.56) ? [0, -1, -2, -1][Math.floor(t * 9) & 3] : (pf >= 0.84 ? [0, -1, 0, 1][Math.floor(t * 8) & 3] : 0);
-P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2 + (peck > 0.45 ? 1 : 0), '#6a4a30');
-if (hopLift >= 2) P.p(bx + 2, by - 2, '#6a4a30');
-P.p(bx - 1, by - 2 + (peck > 0.35 ? 1 : 0), '#e8a030'); P.p(bx + 1, by - 2 + (peck > 0.55 ? 1 : 0), '#1a1010');
-P.p(bx + 4, by - 1 + tb, '#5a3a24');
-if (peck > 0.6) { P.p(bx - 2, by - 1, '#f4d890'); P.p(bx - 1, by - 3, '#d8a860'); }
+feedP.ell(bx + 2, by, 2.6, 2, '#8a6a48'); feedP.p(bx, by - 2 + (peck > 0.45 ? 1 : 0), '#6a4a30');
+if (hopLift >= 2) feedP.p(bx + 2, by - 2, '#6a4a30');
+feedP.p(bx - 1, by - 2 + (peck > 0.35 ? 1 : 0), '#e8a030'); feedP.p(bx + 1, by - 2 + (peck > 0.55 ? 1 : 0), '#1a1010');
+feedP.p(bx + 4, by - 1 + tb, '#5a3a24');
+if (peck > 0.6) { feedP.p(bx - 2, by - 1, '#f4d890'); feedP.p(bx - 1, by - 3, '#d8a860'); }
+feedCtx.restore();
+if (ss.dark > 0.05) {
+feedCtx.globalCompositeOperation = 'source-atop';
+feedCtx.fillStyle = `rgba(18,22,54,${(ss.dark * 0.76).toFixed(3)})`;
+feedCtx.fillRect(0, 0, 28, 32);
+feedCtx.globalCompositeOperation = 'source-over';
 }
+ctx.drawImage(feedCv, FEED[0], FEED[1]);
+}
+}
+function dyn(ctx, P, H, t, st) {
+const it = H.items, ph = R.phase(), lvl = pcLvl(it);
+const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0, sunVis: 0, ambA: 0 };
+if (!(st && st.skipOutdoor)) outdoor(ctx, P, H, t, st);
 const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
 if (wb > 0) sashOpen(ctx, P, wb, wh);
 ctx.drawImage(roomLayer(H, ph), 0, 0);
@@ -6058,7 +6072,7 @@ const fBlink = ((t * 0.22) % 1) > 0.94, fPh = fBlink ? 3 : [0, 1, 0, 2][Math.flo
 P.shadow(167, 300, 9, 2, 0.22); P.shadow(167, 300, 4, 1.2, 0.34);
 R.sprAt(ctx, fur('flamingo_' + fPh, () => R.FUR.flamingo(fPh)), 156, 250);
 }
-if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P); } else tulleStir(ctx, P, wb, g.gust || 0, t);
+if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P, st.lDark || 0); } else tulleStir(ctx, P, wb, g.gust || 0, t, st.lDark || 0);
 if (it.whitebox) { P.shadow(WHITEBOX[0] + 9, SILL + 1, 8, 1.3, 0.26); R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]); }
 if (it.lava) { P.shadow(LAVA[0] + 7, SILL + 1, 7.5, 1.3, 0.26); R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]); }
 if (it.gnome) {
@@ -6092,7 +6106,7 @@ R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? 
 if (it.lava) lava(ctx, P, t, !!st.balLamp, ph, (st.lDark || 0) > 0.02);
 if (it.telescope) {
 if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
-else R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
+else if ((st.lDark || 0) < 0.55) R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
 if (st.telPeek > 0) {
 const a = Math.min(1, st.telPeek * 1.6);
 ctx.globalAlpha = a;
@@ -6116,7 +6130,7 @@ const figX = WHITEBOX[0] + 9 + Math.round(Math.sin(t * 5.2) * 3.5);
 P.r(figX, WHITEBOX[1] + 2, 2, 3, '#ffd27a'); P.p(figX, WHITEBOX[1] + 1, '#ffffff');
 const ny = WHITEBOX[1] - 1 - Math.round((t * 8) % 6);
 ctx.globalAlpha = Math.max(0, 1 - ((t * 8) % 6) / 6); P.p(WHITEBOX[0] + 12, ny, '#ffe98a'); ctx.globalAlpha = 1;
-} else if (it.whitebox) {
+} else if (it.whitebox && (st.lDark || 0) < 0.55) {
 R.sparkle(P, WHITEBOX[0] + 7, WHITEBOX[1] + 5, t, 0.3, '#ffffff', 3.0);
 }
 const topOn = st.balTop !== undefined ? !!st.balTop : st.balLantern !== false;
@@ -6162,7 +6176,7 @@ R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 64, 54, '#ffe49
 } else if (topOn && !botOn) {
 R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
 R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 58, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
-R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 78 + topDy, 84, 72, '#ffd68c', 0.34 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.16 * flk * glowK, '#ffdfa0'] });
+R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 92 + topDy, 88, 84, '#ffd68c', 0.40 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.19 * flk * glowK, '#ffdfa0'] });
 } else if (botOn && !topOn) {
 R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
 R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 60, 52, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
@@ -6197,8 +6211,9 @@ R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
 R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
 }
 if (it.lava && st && st.balLamp && (st.dark || 0) > 0.02) {
-R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
 lava(ctx, P, t, true, ph, false);
+P.r(LAVA[0] + 4, LAVA[1] + 6, 6, 1, '#ff98d4');
+P.r(LAVA[0] + 3, LAVA[1] + 24, 8, 1, '#d068a8');
 }
 if (it.radio && (st.dark || 0) > 0.02) {
 P.p(RADIO[0] + 22, RADIO[1] + 15, '#48c070');
@@ -6239,7 +6254,7 @@ else P.r(hx, Math.round(76 + sh * u / 4), 2, 5, '#d0d0ca');
 }
 }
 let tulleRow = null, tulleW = 0;
-function tulleStir(ctx, P, wb, gust, t) {
+function tulleStir(ctx, P, wb, gust, t, lDark = 0) {
 const [x0, x1] = SASH[2], w = x1 - x0 + 4, A = wb * (1.5 + 2.5 * gust);
 if (!tulleRow || tulleW !== w) {
 tulleW = w; tulleRow = PX.canvas(w, 1);
@@ -6250,10 +6265,12 @@ tx.fillStyle = `rgba(255,255,255,${(0.26 + f * 0.22).toFixed(3)})`;
 tx.fillRect(i, 0, 1, 1);
 }
 }
+ctx.globalAlpha = 1 - 0.56 * lDark;
 for (let y = 33; y < 130; y++) {
 const sw = Math.round(A * Math.sin(y / 10 + t * 2.4));
 ctx.drawImage(tulleRow, x0 - 2 + sw, y);
 }
+ctx.globalAlpha = 1;
 P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
 }
 const pcBgC = {};
@@ -6301,7 +6318,7 @@ lantern: [74, 0, 32, 38], lanternBot: [80, 137, 20, 35],
 gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0] - 2, FEED[1] - 2, 22, 30], flowers: [FLO[0], SILL - 20, 30, 22],
 desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
 }
-R.register('balcony', { bg, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
+R.register('balcony', { bg, outdoor, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => { const s = spr('lava'), c = PX.canvas(s.width, s.height), cx = c.getContext('2d'); cx.drawImage(s, 0, 0); cx.save(); cx.translate(-LAVA[0], -LAVA[1]); lava(cx, Painter(cx), 0.7, true, 'night', true); cx.restore(); return c; }, radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
 return { spots, slots: treeSlotsPos, boxFront, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
 })();
 'use strict';
@@ -9989,6 +10006,34 @@ let mx = 1; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 4) r
 walk([DATA.FOODS, DATA.CLOTHES, DATA.DECOR, DATA.UPGRADES, DATA.GAMES], 0); if (!(S.lvl >= mx)) { S.lvl = mx; S.xp = 0; }
 const G = S.grow, last = DATA.AGES.length - 1, A = DATA.AGES[last]; if (G.stage < last) { const k0 = (DATA.AGES[G.stage] || DATA.AGES[0]).kg; G.stage = last; G.seen = last; S.kg *= A.kg / k0; }
 G.pts = Math.max(G.pts || 0, A.pts); G.days = Math.max(G.days || 0, A.days);
+if (TEST && TEST.skipGift) {
+S.phone = true;
+S.tut = Math.max(S.tut || 0, DATA.TUT.length);
+for (const id in DATA.DECOR) {
+const d = DATA.DECOR[id];
+S.owned[id] = 1;
+if (d.key && S.home.items[d.key] === undefined) S.home.items[d.key] = d.v;
+}
+for (const k in DATA.UPGRADES) {
+const steps = DATA.UPGRADES[k].steps;
+if (!S.home.items[k] || S.home.items[k] === 'none') S.home.items[k] = steps[steps.length - 1].v;
+}
+for (const id in DATA.CLOTHES) S.ownedC[id] = 1;
+const hash = typeof location !== 'undefined' ? (location.hash || '') : '';
+if (!/(^|[#&])gift\b/.test(hash)) {
+S.named = true; S.name = S.name || 'Абибян';
+const td = dayStr(new Date());
+if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+if (!S.dasha.gift) S.dasha.gift = td;
+if (!S.dasha.start) S.dasha.start = td;
+if (!S.dasha.party || typeof S.dasha.party !== 'object') S.dasha.party = {};
+if (!/bday/.test(hash)) {
+const yr = new Date().getFullYear();
+S.dasha.party[yr] = S.dasha.party[yr] || td;
+}
+if (!S.daily || !S.daily.last) S.daily = { last: td, streak: 1, best: 1 };
+}
+}
 }
 let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { const json = JSON.stringify(S); localStorage.setItem(KEY, json); storageOK = true; try { localStorage.setItem(BAK_KEY, json); } catch (e2) { } } catch (e) { storageOK = false; } }
 const b64e = (str) => { const b = new TextEncoder().encode(str); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
@@ -11554,7 +11599,7 @@ const w = modal(`<h2>Настройки</h2>
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 134 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 135 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
 const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -15396,7 +15441,9 @@ const H = S().home, bg = ROOMS.build(room, H), k = room + '|' + r.join(',') + '|
 if (cropC.has(k)) return cropC.get(k);
 const side = Math.min(120, Math.max(24, r[2] + 8, r[3] + 8)), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
 const sx = Math.max(0, Math.min(bg.width - side, Math.round(cx - side / 2))), sy = Math.max(0, Math.min(bg.height - side, Math.round(cy - side / 2)));
-const c = PX.canvas(48, 48), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(bg, sx, sy, side, side, 0, 0, 48, 48);
+const c = PX.canvas(48, 48), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+if (room === 'zal') { x.fillStyle = ROOMS.phase() === 'night' ? '#1c2444' : '#8ac4ea'; x.fillRect(0, 0, 48, 48); }
+x.drawImage(bg, sx, sy, side, side, 0, 0, 48, 48);
 if (!on) { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, 48, 48); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(43,29,51,.7)'; x.fillRect(0, 0, 48, 48); }
 const url = c.toDataURL('image/png');
 if (cropC.size > 60) cropC.delete(cropC.keys().next().value);
@@ -16101,6 +16148,7 @@ return diff >= 0 && diff < c.grace ? { y, age: c.age0 + (y - c.year0), diff } : 
 function due() { const D = st(); if (!D.gift) return null; if (force) return force.done ? null : force; const b = bday(); return b && !D.party[b.y] ? b : null; }
 const partyOn = () => FRIENDS.partyKind() === 'dasha';
 function decor() {
+if (window.ABI_TEST && window.ABI_TEST.skipGift && !force && !partyOn()) return false;
 if (partyOn() || (force && !force.off)) return true; if (t - decorK.at < 1) return decorK.v;
 const b = bday(), D = st(); decorK = { at: t, v: !!b && (b.diff === 0 || D.party[b.y] === GAME.dayStr(new Date())) }; return decorK.v;
 }
@@ -16594,14 +16642,20 @@ const rest = { x: MX, y: GY };
 const WALK = { x0: 12, x1: 168, y0: 236, y1: 304 };
 const S = () => GAME.S, L = DATA.LINES, IDS = DATA.ROOMS.map((r) => r.id);
 const pick = (a) => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), q3 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 3) / 3;
-const off = PX.canvas(RW, RH), oc = off.getContext('2d'), P = Painter(oc);
+const off = PX.canvas(RW, RH), oc = off.getContext('2d'), ocP = Painter(oc); let P = ocP;
 const snapC = PX.canvas(RW, RH), snapX = snapC.getContext('2d');
+const indoorC = PX.canvas(RW, RH), indoorX = indoorC.getContext('2d'), inP = Painter(indoorX);
+const darkC = PX.canvas(RW, RH), darkX = darkC.getContext('2d');
 function ensureOffH(h) {
 if (off.height !== h) {
 off.height = h;
 snapC.height = h;
+indoorC.height = h;
+darkC.height = h;
 oc.imageSmoothingEnabled = false;
 snapX.imageSmoothingEnabled = false;
+indoorX.imageSmoothingEnabled = false;
+darkX.imageSmoothingEnabled = false;
 }
 }
 let cvRef = null;
@@ -17486,14 +17540,23 @@ if (ty > 0) c.translate(0, ty);
 c.clearRect(0, -ty, RW, curH);
 const roomH = curH - ty;
 const bgCv = ROOMS.build(room, H, roomH);
-c.drawImage(bgCv, 0, 0);
+const pp = params(), sp = mk.sp = SPR.get(pp), lDark = roomDarkFactor(room);
+const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? ease(trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? 1 - ease(trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
+const oAnim = (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : (ovenTake ? { door: ovenTake.door, pot: ovenTake.popped ? 'none' : 'idle', heat: 0 } : null);
+const gView = GAGS.view();
+const dynSt = { lDark, me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: gView, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 };
+const nightSt = { g: gView, th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x };
+const curt = (gView && gView.curtain) || 0;
+const splitSky = lDark > 0.01 && (room === 'balcony' || (room === 'zal' && curt < 0.95));
+const drawIndoor = (tc, tP) => {
+if (!(splitSky && room === 'balcony')) tc.drawImage(bgCv, 0, 0);
 if (pad > 0) {
 if (room === 'kitchen') {
-c.fillStyle = '#ece7e0'; c.fillRect(0, -pad, RW, pad);
+tc.fillStyle = '#ece7e0'; tc.fillRect(0, -pad, RW, pad);
 } else if (room === 'bath') {
-c.fillStyle = '#efebe6'; c.fillRect(0, -pad, RW, pad);
+tc.fillStyle = '#efebe6'; tc.fillRect(0, -pad, RW, pad);
 } else if (room === 'hall') {
-c.fillStyle = '#3e2416'; c.fillRect(0, -pad, RW, pad);
+tc.fillStyle = '#3e2416'; tc.fillRect(0, -pad, RW, pad);
 } else if (room === 'balcony') {
 if (!balCeilC || balCeilC.height !== pad) {
 balCeilC = PX.canvas(RW, pad);
@@ -17509,66 +17572,89 @@ const gx = Math.floor(PX.hash(k, 1, 13) * RW), gy = Math.floor(PX.hash(k, 2, 13)
 if (((gy - pad) % 7 + 7) % 7 > 1) Pb.r(gx, gy, 2 + (k % 4), 1, '#4c2c1c');
 }
 }
-c.drawImage(balCeilC, 0, -pad);
+tc.drawImage(balCeilC, 0, -pad);
 } else {
-c.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
+tc.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
 }
 }
-const pp = params(), sp = mk.sp = SPR.get(pp), lDark = roomDarkFactor(room);
-const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? ease(trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? 1 - ease(trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
-const oAnim = (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : (ovenTake ? { door: ovenTake.door, pot: ovenTake.popped ? 'none' : 'idle', heat: 0 } : null);
-ROOMS.dyn(c, room, H, t, { lDark, me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 });
-if (room === 'balcony') drawYardBack(c);
+ROOMS.dyn(tc, room, H, t, splitSky ? Object.assign({}, dynSt, { skipOutdoor: true }) : dynSt);
+if (room === 'balcony') drawYardBack(tc);
 const fgPar = trans ? Math.round(trans.dir * (1 - (1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3))) * 14) : 0;
-if (fgPar) { c.save(); c.translate(fgPar, 0); }
-DASHA.draw(c, P, 'back');
-FRIENDS.render(c, P, 'back');
-if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P, (d) => d.y <= mk.y);
-GAGS.draw(c, P, 'mid');
-if (trip && trip.kind === 'guitar') drawGuitar(c, null, 0, 0, false);
-drawStool(c, false);
+if (fgPar) { tc.save(); tc.translate(fgPar, 0); }
+DASHA.draw(tc, tP, 'back');
+FRIENDS.render(tc, tP, 'back');
+if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(tc, tP, (d) => d.y <= mk.y);
+GAGS.draw(tc, tP, 'mid');
+if (trip && trip.kind === 'guitar') drawGuitar(tc, null, 0, 0, false);
+drawStool(tc, false);
 let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
 if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid') dx = Math.round(Math.sin(t * 22));
 const inBed = s.sleeping && room === 'zal'; const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY;
 const hid = DASHA.hideMk();
-if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk);  }
+if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); tP.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); tP.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk); }
 const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
-if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, 72, 148); }
+if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) tc.drawImage(pi, 72, 148); }
 if (!hid) {
 const noXform = (trip && trip.kind === 'guitar' && trip.ph === 'do');
 const rUse = inBed ? 0 : mk.rot;
 const leanX = noXform ? 0 : Math.round((rUse || 0) * 8);
 const wy = Math.round(mk.walkY);
 if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
-c.drawImage(sp.cv, x0 + leanX, y0 + wy);
+tc.drawImage(sp.cv, x0 + leanX, y0 + wy);
 } else {
 const ax = Math.round(mk.x + dx + leanX), ay = Math.round(mk.y + mk.jy + wy);
-c.save();
-c.imageSmoothingEnabled = false;
-c.translate(ax, ay);
-c.scale(mk.sx, mk.sy);
-c.drawImage(sp.cv, -sp.ox, -sp.oy);
-c.restore();
+tc.save();
+tc.imageSmoothingEnabled = false;
+tc.translate(ax, ay);
+tc.scale(mk.sx, mk.sy);
+tc.drawImage(sp.cv, -sp.ox, -sp.oy);
+tc.restore();
 }
 }
-if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
-drawStool(c, true);
-if (room === 'zal' && GAGS.view().knob && GAGS.view().knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(P, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); }
-if (phoneOn()) drawPhone(c, sp);
-if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(c, sp);
-if (trip && trip.kind === 'guitar') drawGuitar(c, sp, x0, y0, true);
-if (watering) drawCan(c, sp);
-if (foam.length) drawFoam(c, mk.x + dx, mk.y + mk.jy);
-if (showerSt) drawStream(c);
-FRIENDS.render(c, P, 'fur');
-if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
-if (s.st.clean < 20 && !showerSt) drawStink(c);
-ROOMS.front(c, room, H, t, { mkY: mk.y, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.heistHold && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
-if (fgPar) c.restore();
-if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
-if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
+if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) tc.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
+drawStool(tc, true);
+if (room === 'zal' && gView.knob && gView.knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(tP, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); }
+if (phoneOn()) drawPhone(tc, sp);
+if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(tc, sp);
+if (trip && trip.kind === 'guitar') drawGuitar(tc, sp, x0, y0, true);
+if (watering) drawCan(tc, sp);
+if (foam.length) drawFoam(tc, mk.x + dx, mk.y + mk.jy);
+if (showerSt) drawStream(tc);
+FRIENDS.render(tc, tP, 'fur');
+if (inBed) { ROOMS.bedFront(tc, H, mk.x); FRIENDS.render(tc, tP, 'hug'); }
+if (s.st.clean < 20 && !showerSt) drawStink(tc);
+ROOMS.front(tc, room, H, t, { mkY: mk.y, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.heistHold && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: gView });
+if (fgPar) tc.restore();
+if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(tc, tP, sp);
+if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(tc, tP);
+GAGS.draw(tc, tP, 'top');
+};
+if (splitSky) {
+ROOMS.outdoor(c, room, H, t, Object.assign({}, dynSt, { splitSky: true }));
+indoorX.setTransform(1, 0, 0, 1, 0, 0);
+indoorX.clearRect(0, 0, RW, curH);
+indoorX.save();
+if (ty > 0) indoorX.translate(0, ty);
+P = inP;
+try { drawIndoor(indoorX, inP); }
+finally { P = ocP; indoorX.restore(); }
+darkX.setTransform(1, 0, 0, 1, 0, 0);
+darkX.globalCompositeOperation = 'source-over';
+darkX.clearRect(0, 0, RW, curH);
+darkX.drawImage(indoorC, 0, 0);
+ROOMS.ambient(darkX, room, lDark, curH, 0);
+ROOMS.nightDark(darkX, lDark, curH, 0);
+darkX.globalCompositeOperation = 'destination-in';
+darkX.drawImage(indoorC, 0, 0);
+darkX.globalCompositeOperation = 'source-over';
+c.drawImage(darkC, 0, -pad);
+ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
+} else {
+if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
+drawIndoor(c, P);
 ROOMS.ambient(c, room, lDark, roomH, -pad);
-if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x });
+if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
+}
 if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath')) {
 const fadeEnd = room === 'bath' ? 4 : 8;
 const og = c.createLinearGradient(0, -pad, 0, fadeEnd);
@@ -17582,7 +17668,7 @@ c.restore();
 }
 if (roomLightMode(room) === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
 if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRodGlow(c, P, sp);
-FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
+FRIENDS.render(c, P, 'top');
 DASHA.draw(c, P, 'top');
 if (s.st.clean < 30 && !showerSt) drawFlies(c);
 if (mk.dizzy > 0) { const hy = headTop() + 2; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; c.drawImage(FX.G.star, Math.round(mk.x + Math.cos(a) * 18 - 3), Math.round(hy + Math.sin(a) * 4 - 3)); } }

@@ -67,7 +67,7 @@ async function stitch(shots, outName, cols = 2) {
     }
     assert.strictEqual(rotCount, 0, 'Zero .rotate() calls allowed in src/*.js');
     const swTxt = fs.readFileSync(path.join(ROOT, 'site', 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v134-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v135-"), 'sw.js CACHE must be v133');
     return { rotCount, sw: 'v122' };
   });
 

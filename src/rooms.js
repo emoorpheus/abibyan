@@ -594,11 +594,13 @@ const ROOMS = (() => {
   }
   function vgradCached(ctx, x, y, w, h) { const g = get('tvsky' + w + 'x' + h, () => { const c = PX.canvas(w, h); vgrad(Painter(c.getContext('2d')), 0, 0, w, h, ['#69b9ee', '#bfe6f8']); return c; }); ctx.drawImage(g, x, y); }
   // the garland; Round 5 D: tap → modes 0 twinkle · 1 chase (a bright group runs along) · 2 all flash together · 3 off
-  function garland(ctx, P, t, y0, mode = 0) {
-    for (let x = 0; x < RW; x++) { const y = y0 + 4 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6; P.p(x, Math.round(y), '#3a5a3a'); }
+  function garland(ctx, P, t, y0, mode = 0, inNight = false) {
+    if (inNight && mode === 3) return;
+    if (!inNight) for (let x = 0; x < RW; x++) { const y = y0 + 4 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6; P.p(x, Math.round(y), '#3a5a3a'); }
     const head = Math.floor(t * 10) % 18, all4 = Math.floor(t * 3.5) & 3;
     for (let k = 0; k < 18; k++) { const x = 5 + k * 10, y = y0 + 6 + Math.abs(Math.sin(x / 30 * Math.PI)) * 6, c = TV_COLS[k % 5];
       const on = mode === 0 ? (Math.floor(t * 3) + k) % 3 !== 0 : mode === 1 ? (k - head + 18) % 18 < 5 : mode === 2 ? all4 > 0 : false, big = on && mode !== 0;
+      if (inNight && !on) continue;
       if (on) { ctx.globalAlpha = mode === 2 ? [0, 0.16, 0.34, 0.46][all4] : big ? 0.4 : 0.3; P.circ(x, y + 1, big ? 5 : 3.5, c); ctx.globalAlpha = 1; }
       P.r(x - 1, y, 3, 3, on ? c : PX.shade(c, mode === 3 ? 0.4 : 0.55)); if (on) P.p(x - 1, y, '#ffffff'); }
   }
@@ -641,47 +643,34 @@ const ROOMS = (() => {
       return c;
     });
   }
-  function winCutout(room, st) {
-    if (room === 'balcony') return [[4, 32, 54, 96], [62, 32, 56, 96], [122, 32, 54, 96]];
-    if (room === 'zal' && !((st && st.g && st.g.curtain) >= 0.95)) {
-      return [[86, 62, 13, 18], [101, 62, 13, 18], [86, 82, 13, 44], [101, 82, 13, 44]];
+  function nightDark(ctx, dk, H = RH, y0 = 0) {
+    if (!(dk > 0.01)) return;
+    const P = Painter(ctx), totalH = Math.max(1, H - y0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    fillPattern(ctx, nightStrip(dk, totalH), 0, y0, RW, totalH, 0, y0);
+    ctx.globalCompositeOperation = 'source-over';
+    const edgeA = [0.10, 0.07, 0.04, 0.02];
+    ctx.fillStyle = '#181a3a';
+    for (let i = 0; i < 4; i++) {
+      ctx.globalAlpha = edgeA[i] * dk;
+      ctx.fillRect(i, y0, 1, totalH);
+      ctx.fillRect(RW - 1 - i, y0, 1, totalH);
     }
-    return null;
+    ctx.restore();
+  }
+  function nightEmissives(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) {
+    const ext = EXT[room];
+    if (ext && ext.night) ext.night(ctx, Painter(ctx), H_state, t, st, H);
+  }
+  function outdoor(ctx, room, H_state, t, st) {
+    const ext = EXT[room];
+    if (ext && ext.outdoor) ext.outdoor(ctx, Painter(ctx), H_state, t, st);
   }
   function night(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) { // room light off or dim (supports smooth darkness factor st.dark)
-    const P = Painter(ctx);
     const dk = st && typeof st.dark === 'number' ? Math.max(0, Math.min(1, st.dark)) : (st && st.dim ? 0.5 : 1.0);
-    if (dk > 0.01) {
-      const totalH = Math.max(1, H - y0);
-      const panes = winCutout(room, st);
-      ctx.save();
-      if (panes) {
-        ctx.beginPath();
-        ctx.rect(0, y0, RW, totalH);
-        for (const [px, py, pw, ph] of panes) ctx.rect(px, py, pw, ph);
-        ctx.clip('evenodd');
-      }
-      ctx.globalCompositeOperation = 'multiply';
-      fillPattern(ctx, nightStrip(dk, totalH), 0, y0, RW, totalH, 0, y0);
-      ctx.globalCompositeOperation = 'source-over';
-      const edgeA = [0.10, 0.07, 0.04, 0.02];
-      ctx.fillStyle = '#181a3a';
-      for (let i = 0; i < 4; i++) {
-        ctx.globalAlpha = edgeA[i] * dk;
-        ctx.fillRect(i, y0, 1, totalH);
-        ctx.fillRect(RW - 1 - i, y0, 1, totalH);
-      }
-      ctx.restore();
-      if (panes) {
-        ctx.save();
-        ctx.globalAlpha = 0.09 * dk;
-        ctx.fillStyle = '#121632';
-        for (const [px, py, pw, ph] of panes) ctx.fillRect(px, py, pw, ph);
-        ctx.restore();
-      }
-    }
-    const ext = EXT[room];
-    if (ext && ext.night) ext.night(ctx, P, H_state, t, st, H);
+    nightDark(ctx, dk, H, y0);
+    nightEmissives(ctx, H_state, t, H, y0, room, st);
   }
   // named hotspot rects of a hand-drawn room (one place for the layout: art, taps and tests read the same numbers)
   const spots = (room, items) => (EXT[room] && EXT[room].spots ? EXT[room].spots(items || {}) : null);
@@ -712,5 +701,5 @@ const ROOMS = (() => {
     }
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();

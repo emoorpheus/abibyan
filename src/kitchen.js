@@ -625,7 +625,7 @@ const KITCHEN = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    if (it.friendMenu) {
+    if (it.friendMenu && (st.lDark || 0) < 0.55) {
       R.sparkle(P, FRIEND_MENU[0] + 12, FRIEND_MENU[1] + 10, t, 0.5, '#fff6c8', 2.8);
     }
     if (g.gondola === undefined || g.gondola < 0) {
@@ -703,12 +703,12 @@ const KITCHEN = (() => {
       R.diffuse(ctx, 62, FLOOR - 74, 42, 36, '#ffe9a0', 0.34, { core: 0.45, coreCol: '#fff8d6', bounce: [62, FLOOR + 14, 42, 14, 0.18, '#ffe290'] });
       R.diffuse(ctx, 62, FLOOR - 26, 48, 56, '#ffe498', 0.16);
     }
-    if (it.disco) {
-      R.sprAt(ctx, fur('disco', R.FUR.disco), 91, CEIL + 16);
+    if (it.disco && ((it.lamp && st && st.kitchenFloorLamp) || (it.candles && g.candles))) {
+      for (const [gx, gy] of [[97, CEIL + 21], [103, CEIL + 25], [99, CEIL + 29]]) P.p(gx, gy, '#fff4d2');
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 14; k++) {
         const x = Math.round(90 + Math.sin(t * (0.9 + (k % 3) * 0.2) + k * 1.3) * 82), y = Math.round(62 + (k * 13) % 156 + Math.cos(t * 1.2 + k) * 5);
-        ctx.globalAlpha = 0.32 + 0.38 * (0.5 + 0.5 * Math.sin(t * 3.5 + k));
+        ctx.globalAlpha = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3.5 + k));
         P.r(x, y, 2, 2, ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'][k % 5]);
       }
       ctx.restore();

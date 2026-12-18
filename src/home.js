@@ -159,14 +159,20 @@ const HOME = (() => {
   const WALK = { x0: 12, x1: 168, y0: 236, y1: 304 };
   const S = () => GAME.S, L = DATA.LINES, IDS = DATA.ROOMS.map((r) => r.id);
   const pick = (a) => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), q3 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 3) / 3;
-  const off = PX.canvas(RW, RH), oc = off.getContext('2d'), P = Painter(oc);
+  const off = PX.canvas(RW, RH), oc = off.getContext('2d'), ocP = Painter(oc); let P = ocP;
   const snapC = PX.canvas(RW, RH), snapX = snapC.getContext('2d');
+  const indoorC = PX.canvas(RW, RH), indoorX = indoorC.getContext('2d'), inP = Painter(indoorX);
+  const darkC = PX.canvas(RW, RH), darkX = darkC.getContext('2d');
   function ensureOffH(h) {
     if (off.height !== h) {
       off.height = h;
       snapC.height = h;
+      indoorC.height = h;
+      darkC.height = h;
       oc.imageSmoothingEnabled = false;
       snapX.imageSmoothingEnabled = false;
+      indoorX.imageSmoothingEnabled = false;
+      darkX.imageSmoothingEnabled = false;
     }
   }
   let cvRef = null;
@@ -1070,89 +1076,123 @@ const HOME = (() => {
     c.clearRect(0, -ty, RW, curH);
     const roomH = curH - ty;
     const bgCv = ROOMS.build(room, H, roomH);
-    c.drawImage(bgCv, 0, 0);
-    if (pad > 0) {
-      if (room === 'kitchen') {
-        c.fillStyle = '#ece7e0'; c.fillRect(0, -pad, RW, pad);
-      } else if (room === 'bath') {
-        c.fillStyle = '#efebe6'; c.fillRect(0, -pad, RW, pad);
-      } else if (room === 'hall') {
-        c.fillStyle = '#3e2416'; c.fillRect(0, -pad, RW, pad);
-      } else if (room === 'balcony') {
-        if (!balCeilC || balCeilC.height !== pad) {
-          balCeilC = PX.canvas(RW, pad);
-          const bc = balCeilC.getContext('2d'), Pb = Painter(bc);
-          Pb.r(0, 0, RW, pad, '#5a3422');
-          for (let yy = 0; yy < pad; yy++) {
-            const ph7 = ((yy - pad) % 7 + 7) % 7;
-            if (ph7 === 0) Pb.r(0, yy, RW, 1, '#3d2317');
-            else if (ph7 === 1) Pb.r(0, yy, RW, 1, '#673c27');
-          }
-          for (let k = 0; k < Math.round(RW * pad / 42); k++) {
-            const gx = Math.floor(PX.hash(k, 1, 13) * RW), gy = Math.floor(PX.hash(k, 2, 13) * pad);
-            if (((gy - pad) % 7 + 7) % 7 > 1) Pb.r(gx, gy, 2 + (k % 4), 1, '#4c2c1c');
-          }
-        }
-        c.drawImage(balCeilC, 0, -pad);
-      } else {
-        c.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
-      }
-    }
     const pp = params(), sp = mk.sp = SPR.get(pp), lDark = roomDarkFactor(room);
     const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? ease(trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? 1 - ease(trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
     const oAnim = (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : (ovenTake ? { door: ovenTake.door, pot: ovenTake.popped ? 'none' : 'idle', heat: 0 } : null);
-    ROOMS.dyn(c, room, H, t, { lDark, me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: GAGS.view(), lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 });
-    if (room === 'balcony') drawYardBack(c);
-    const fgPar = trans ? Math.round(trans.dir * (1 - (1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3))) * 14) : 0;
-    if (fgPar) { c.save(); c.translate(fgPar, 0); }
-    DASHA.draw(c, P, 'back'); // Round 22: her birthday decor in the zal, the hidden hearts
-    FRIENDS.render(c, P, 'back');
-    if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P, (d) => d.y <= mk.y);
-    GAGS.draw(c, P, 'mid');
-    if (trip && trip.kind === 'guitar') drawGuitar(c, null, 0, 0, false);
-    drawStool(c, false);
-    let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
-    if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid') dx = Math.round(Math.sin(t * 22)); // rummaging
-    const inBed = s.sleeping && room === 'zal'; const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY; // Round 11 #1: standing anywhere on the floor (walkTo) the shadow is under his feet, not at the middle line GY
-    const hid = DASHA.hideMk(); // Round 22: still inside the gift box
-    if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); P.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); P.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk); /* two-tone contact shadow: grounded, still soft */ }
-    const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
-    if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, 72, 148); }
-    if (!hid) {
-      const noXform = (trip && trip.kind === 'guitar' && trip.ph === 'do');
-      const rUse = inBed ? 0 : mk.rot;
-      const leanX = noXform ? 0 : Math.round((rUse || 0) * 8);
-      const wy = Math.round(mk.walkY);
-      if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
-        c.drawImage(sp.cv, x0 + leanX, y0 + wy);
-      } else {
-        const ax = Math.round(mk.x + dx + leanX), ay = Math.round(mk.y + mk.jy + wy);
-        c.save();
-        c.imageSmoothingEnabled = false;
-        c.translate(ax, ay);
-        c.scale(mk.sx, mk.sy);
-        c.drawImage(sp.cv, -sp.ox, -sp.oy);
-        c.restore();
+    const gView = GAGS.view();
+    const dynSt = { lDark, me: room === 'hall' ? mirrorMe(pp, sp) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: gView, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: guitarCase(), bagDx: bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 };
+    const nightSt = { g: gView, th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x };
+    const curt = (gView && gView.curtain) || 0;
+    const splitSky = lDark > 0.01 && (room === 'balcony' || (room === 'zal' && curt < 0.95));
+
+    const drawIndoor = (tc, tP) => {
+      if (!(splitSky && room === 'balcony')) tc.drawImage(bgCv, 0, 0);
+      if (pad > 0) {
+        if (room === 'kitchen') {
+          tc.fillStyle = '#ece7e0'; tc.fillRect(0, -pad, RW, pad);
+        } else if (room === 'bath') {
+          tc.fillStyle = '#efebe6'; tc.fillRect(0, -pad, RW, pad);
+        } else if (room === 'hall') {
+          tc.fillStyle = '#3e2416'; tc.fillRect(0, -pad, RW, pad);
+        } else if (room === 'balcony') {
+          if (!balCeilC || balCeilC.height !== pad) {
+            balCeilC = PX.canvas(RW, pad);
+            const bc = balCeilC.getContext('2d'), Pb = Painter(bc);
+            Pb.r(0, 0, RW, pad, '#5a3422');
+            for (let yy = 0; yy < pad; yy++) {
+              const ph7 = ((yy - pad) % 7 + 7) % 7;
+              if (ph7 === 0) Pb.r(0, yy, RW, 1, '#3d2317');
+              else if (ph7 === 1) Pb.r(0, yy, RW, 1, '#673c27');
+            }
+            for (let k = 0; k < Math.round(RW * pad / 42); k++) {
+              const gx = Math.floor(PX.hash(k, 1, 13) * RW), gy = Math.floor(PX.hash(k, 2, 13) * pad);
+              if (((gy - pad) % 7 + 7) % 7 > 1) Pb.r(gx, gy, 2 + (k % 4), 1, '#4c2c1c');
+            }
+          }
+          tc.drawImage(balCeilC, 0, -pad);
+        } else {
+          tc.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
+        }
       }
+      ROOMS.dyn(tc, room, H, t, splitSky ? Object.assign({}, dynSt, { skipOutdoor: true }) : dynSt);
+      if (room === 'balcony') drawYardBack(tc);
+      const fgPar = trans ? Math.round(trans.dir * (1 - (1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3))) * 14) : 0;
+      if (fgPar) { tc.save(); tc.translate(fgPar, 0); }
+      DASHA.draw(tc, tP, 'back');
+      FRIENDS.render(tc, tP, 'back');
+      if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(tc, tP, (d) => d.y <= mk.y);
+      GAGS.draw(tc, tP, 'mid');
+      if (trip && trip.kind === 'guitar') drawGuitar(tc, null, 0, 0, false);
+      drawStool(tc, false);
+      let dx = 0; if (mk.act && mk.act.def.wig) dx = Math.round(Math.sin(t * 38) * mk.act.def.wig); if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
+      if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid') dx = Math.round(Math.sin(t * 22));
+      const inBed = s.sleeping && room === 'zal'; const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY;
+      const hid = DASHA.hideMk();
+      if (!inBed && shY !== null && !hid) { const ks = sp.s / 1.2; const rx = (20 + 13 * f) * sk * ks * (mk.sx || 1), ry = 4.2 * sk * Math.sqrt(ks); tP.shadow(mk.x, shY + 1, rx, ry, 0.2 * sk); tP.shadow(mk.x, shY + 1, rx * 0.66, ry * 0.7, 0.2 * sk); }
+      const x0 = Math.round(mk.x - sp.ox + dx), y0 = Math.round(mk.y + mk.jy - sp.oy); mk.x0 = x0; mk.y0 = y0;
+      if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'counter') { const pi = ART.food('roast'); if (pi) tc.drawImage(pi, 72, 148); }
+      if (!hid) {
+        const noXform = (trip && trip.kind === 'guitar' && trip.ph === 'do');
+        const rUse = inBed ? 0 : mk.rot;
+        const leanX = noXform ? 0 : Math.round((rUse || 0) * 8);
+        const wy = Math.round(mk.walkY);
+        if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
+          tc.drawImage(sp.cv, x0 + leanX, y0 + wy);
+        } else {
+          const ax = Math.round(mk.x + dx + leanX), ay = Math.round(mk.y + mk.jy + wy);
+          tc.save();
+          tc.imageSmoothingEnabled = false;
+          tc.translate(ax, ay);
+          tc.scale(mk.sx, mk.sy);
+          tc.drawImage(sp.cv, -sp.ox, -sp.oy);
+          tc.restore();
+        }
+      }
+      if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) tc.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
+      drawStool(tc, true);
+      if (room === 'zal' && gView.knob && gView.knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(tP, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); }
+      if (phoneOn()) drawPhone(tc, sp);
+      if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(tc, sp);
+      if (trip && trip.kind === 'guitar') drawGuitar(tc, sp, x0, y0, true);
+      if (watering) drawCan(tc, sp);
+      if (foam.length) drawFoam(tc, mk.x + dx, mk.y + mk.jy);
+      if (showerSt) drawStream(tc);
+      FRIENDS.render(tc, tP, 'fur');
+      if (inBed) { ROOMS.bedFront(tc, H, mk.x); FRIENDS.render(tc, tP, 'hug'); }
+      if (s.st.clean < 20 && !showerSt) drawStink(tc);
+      ROOMS.front(tc, room, H, t, { mkY: mk.y, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.heistHold && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: gView });
+      if (fgPar) tc.restore();
+      if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(tc, tP, sp);
+      if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(tc, tP);
+      GAGS.draw(tc, tP, 'top');
+    };
+
+    if (splitSky) {
+      ROOMS.outdoor(c, room, H, t, Object.assign({}, dynSt, { splitSky: true }));
+      indoorX.setTransform(1, 0, 0, 1, 0, 0);
+      indoorX.clearRect(0, 0, RW, curH);
+      indoorX.save();
+      if (ty > 0) indoorX.translate(0, ty);
+      P = inP;
+      try { drawIndoor(indoorX, inP); }
+      finally { P = ocP; indoorX.restore(); }
+      darkX.setTransform(1, 0, 0, 1, 0, 0);
+      darkX.globalCompositeOperation = 'source-over';
+      darkX.clearRect(0, 0, RW, curH);
+      darkX.drawImage(indoorC, 0, 0);
+      ROOMS.ambient(darkX, room, lDark, curH, 0);
+      ROOMS.nightDark(darkX, lDark, curH, 0);
+      darkX.globalCompositeOperation = 'destination-in';
+      darkX.drawImage(indoorC, 0, 0);
+      darkX.globalCompositeOperation = 'source-over';
+      c.drawImage(darkC, 0, -pad);
+      ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
+    } else {
+      if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
+      drawIndoor(c, P);
+      ROOMS.ambient(c, room, lDark, roomH, -pad);
+      if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
     }
-    if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) c.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
-    drawStool(c, true);
-    if (room === 'zal' && GAGS.view().knob && GAGS.view().knob.st === 'held') { const hr = sp.handR || sp.handL; ZAL.knobUp(P, Math.round(mk.x + dx + (hr ? hr.x : 6)) - 2, Math.round(mk.y + mk.jy + (hr ? hr.y : -30)) - 4, ZAL.KBROWN); } // Round 10 #5: the knob in his hand (Round 11 #2: brown)
-    if (phoneOn()) drawPhone(c, sp);
-    if (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait')) drawPad(c, sp);
-    if (trip && trip.kind === 'guitar') drawGuitar(c, sp, x0, y0, true);
-    if (watering) drawCan(c, sp);
-    if (foam.length) drawFoam(c, mk.x + dx, mk.y + mk.jy);
-    if (showerSt) drawStream(c);
-    FRIENDS.render(c, P, 'fur');
-    if (inBed) { ROOMS.bedFront(c, H, mk.x); FRIENDS.render(c, P, 'hug'); }
-    if (s.st.clean < 20 && !showerSt) drawStink(c);
-    ROOMS.front(c, room, H, t, { mkY: mk.y, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.heistHold && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: GAGS.view() });
-    if (fgPar) c.restore();
-    if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRod(c, P, sp);
-    if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(c, P);
-    ROOMS.ambient(c, room, lDark, roomH, -pad);
-    if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, { g: GAGS.view(), th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x });
     if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath')) {
       const fadeEnd = room === 'bath' ? 4 : 8;
       const og = c.createLinearGradient(0, -pad, 0, fadeEnd);
@@ -1166,7 +1206,7 @@ const HOME = (() => {
     }
     if (roomLightMode(room) === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);
     if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) drawHeistRodGlow(c, P, sp);
-    FRIENDS.render(c, P, 'top'); GAGS.draw(c, P, 'top');
+    FRIENDS.render(c, P, 'top');
     DASHA.draw(c, P, 'top'); // Round 22: the gift box, her cake and its candlelight
     if (s.st.clean < 30 && !showerSt) drawFlies(c);
     if (mk.dizzy > 0) { const hy = headTop() + 2; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; c.drawImage(FX.G.star, Math.round(mk.x + Math.cos(a) * 18 - 3), Math.round(hy + Math.sin(a) * 4 - 3)); } }

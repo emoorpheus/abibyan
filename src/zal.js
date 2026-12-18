@@ -451,7 +451,7 @@ const ZAL = (() => {
   }
   function windowArt(ctx, P, ph) {
     const [gx, gy, gw, gh] = GLASS;
-    R.drawSky(ctx, P, gx, gy, gw, gh, ph, false); R.glassShine(P, gx, gy, gw, gh);
+    ctx.clearRect(gx, gy, gw, gh); R.glassShine(P, gx, gy, gw, gh);
     const F = '#f6f4f0', FD = '#d6d2ca';
     P.r(gx - 4, gy - 4, gw + 8, 4, F); P.r(gx - 4, gy + gh, gw + 8, 4, F); P.r(gx - 4, gy, 4, gh, F); P.r(gx + gw, gy, 4, gh, F);
     P.r(gx + gw / 2 - 1, gy, 2, gh, F); P.r(gx, gy + 18, gw, 2, F);
@@ -603,11 +603,16 @@ const ZAL = (() => {
   }
   // ---------- Round 5 D: the right casement opens inward; the poster corner peels ----------
   const drapeIn = (y) => { const top = GLASS[1] - 10, tie = GLASS[1] + 52, u = Math.max(0, Math.min(1, (y - top) / (tie - top))); return Math.round(GLASS[0] + GLASS[2] - 3 + 5 * u * u); }; // the right drape's inner edge (rows above the tie)
-  function casement(ctx, P, wz, gust, t, wh) {
+  function outdoor(ctx, P, H, t, st) {
+    R.drawSky(ctx, P, GLASS[0], GLASS[1], GLASS[2], GLASS[3], R.phase(), false);
+    if (st && st.splitSky && !(st.g && st.g.curtain >= 1) && typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'zal', GLASS);
+  }
+  function casement(ctx, P, wz, gust, t, wh, skipOutdoor, lDark = 0) {
     const [gx, gy, gw, gh] = GLASS, x0 = gx + gw / 2 + 1, y0 = gy + 20, y1 = gy + gh, hx = gx + gw;
     ctx.save(); ctx.beginPath(); for (let y = y0; y < y1; y++) { const xe = Math.min(hx, drapeIn(y)); if (xe > x0) ctx.rect(x0, y, xe - x0, 1); } ctx.clip();
-    R.drawSky(ctx, P, gx, gy, gw, gh, R.phase(), false); // no glass: just the sky (no shine, no handle)
-    const A = wz * (1 + 2.6 * gust); ctx.globalAlpha = 0.5; // the tulle stirs in the draught
+    if (skipOutdoor) ctx.clearRect(x0, y0, hx - x0, y1 - y0);
+    else R.drawSky(ctx, P, gx, gy, gw, gh, R.phase(), false); // no glass: just the sky (no shine, no handle)
+    const A = wz * (1 + 2.6 * gust); ctx.globalAlpha = 0.5 * (1 - 0.55 * lDark); // the tulle stirs in the draught
     for (let y = y0; y < y1; y++) { const sw = Math.round(A * Math.sin(y / 9 + t * 2.6) - A); for (let i = 0; i < 9; i++) { const fold = (i + (y >> 3)) % 3 === 0; P.p(gx + gw - 5 + i + sw, y, fold ? '#e8e6f0' : '#ffffff'); } }
     ctx.restore(); ctx.globalAlpha = 1;
     const a = wz * 2.1, xf = hx - 13 * Math.cos(a), grow = 0.1 * Math.sin(a) * (y1 - y0), L = Math.floor(Math.min(xf, hx)), Rx = Math.ceil(Math.max(xf, hx)), F = '#f6f4f0', FD = '#d6d2ca';
@@ -704,14 +709,14 @@ const ZAL = (() => {
     if (radDx && !(g.curtain >= 0.5)) P.r(82 + radDx, 166, 36, 1, '#d8d4cc');
     if (!(g.curtain >= 0.5)) knobs(P, kn, t, radDx);
     const wh = (g.winH && g.winH.zal) || 0;
-    if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t, wh);
+    if (g.win && g.win.zal > 0) casement(ctx, P, g.win.zal, g.gust || 0, t, wh, !!(st && st.skipOutdoor), st.lDark || 0);
     else if (!(g.curtain >= 1)) {
       if (wh > 0.45) { P.r(GLASS[0] + GLASS[2] - 4, Math.round((GLASS[1] + 20 + GLASS[1] + GLASS[3]) / 2) - 6, 4, 1, '#d8d4cc'); }
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.16 * (1 - 0.55 * (st.lDark || 0));
       for (let y = GLASS[1]; y < GLASS[1] + GLASS[3]; y += 4) { const sw = Math.round(Math.sin(y / 14 + t * 1.4) * 0.9); P.r(GLASS[0] + sw, y, 2, 2, '#ffffff'); P.r(GLASS[0] + GLASS[2] - 2 - sw, y, 2, 2, '#ffffff'); }
       ctx.globalAlpha = 1;
     }
-    if (ssn) SEASONS.sky(ctx, P, 'zal', GLASS); // after casement so open window never erases weather
+    if (ssn && !(st && st.skipOutdoor)) SEASONS.sky(ctx, P, 'zal', GLASS); // after casement so open window never erases weather
     if (ssn) SEASONS.draw(ctx, P, 'zal'); // … and its thing on the windowsill
     if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
     if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); P.shadow(GTR[0] + 7, GTR[1] + GH, 4, 1.4, 0.28); P.shadow(GTR[0] + 19, GTR[1] + GH, 4, 1.4, 0.28); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); } // Round 7 #8; Round 9 #1: shakes when a baby slaps it; Round 9 #2: bought
@@ -731,9 +736,9 @@ const ZAL = (() => {
     if (it.commode_clock) {
       drawClockLed(ctx, P, lvl, g, t);
       const cp = commodePos(lvl);
-      R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
+      if ((st.lDark || 0) < 0.55) R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
     }
-    if (it.commode_jewel) {
+    if (it.commode_jewel && (st.lDark || 0) < 0.55) {
       const [jx, jy] = commodePos(lvl).jewel;
       R.sparkle(P, jx + 8, jy + 12, t, 0.8, '#fff8d8', 2.8);
     }
@@ -742,7 +747,7 @@ const ZAL = (() => {
       if (g.commodeFan > 0) {
         const fw = Math.round(Math.sin(t * 18) * 1.5);
         ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
-      } else {
+      } else if ((st.lDark || 0) < 0.55) {
         R.sparkle(P, fx + 5, fy + 4, t, 1.5, '#fff8e8', 3.0);
       }
     }
@@ -839,7 +844,7 @@ const ZAL = (() => {
       if (sb) { ctx.globalAlpha = 0.36 * tvFl * k; P.r(sb[0] + 4, sb[1], SB_W - 8, 1, cHi); ctx.globalAlpha = 1; }
       ctx.globalAlpha = 0.22 * tvFl * k; P.r(PANEL, tv.scr[1] + 2, 1, tv.scr[3] - 4, cLo); ctx.globalAlpha = 1;
     }
-    if (H.items.garland) R.garland(ctx, P, t, 30, g.garland || 0);
+    if (H.items.garland && (g.garland || 0) !== 3) R.garland(ctx, P, t, 30, g.garland || 0, true);
     conLights(ctx, P, H.items, st || {});
     drawSbLed(ctx, P, H.items, lvl, st);
     fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
@@ -868,7 +873,7 @@ const ZAL = (() => {
       curtainL: curtainK() > 0.5 ? [GLASS[0] - 20, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] - 20, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14],
       curtainR: curtainK() > 0.5 ? [GLASS[0] + 14, GLASS[1] - 14, 34, FLOOR - GLASS[1] + 14] : [GLASS[0] + GLASS[2] - 2, GLASS[1] - 14, 22, FLOOR - GLASS[1] + 14], sleep: SLEEP.slice(), visit: [146, 273], party: { pusya: [32, 277], monty: [144, 275], mosq: [120, 274, 84], zhuk: [66, 283] } };
   }
-  R.register('zal', { bg, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
+  R.register('zal', { bg, outdoor, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
     guitar: () => bagSpr(0),
     tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'),
     dreamcatcher: () => { const s = spr('dreamcatcher'), c = PX.canvas(s.width, s.height), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 0); for (const [fx, fy] of [[11, 55], [14, 58], [17, 54]]) { P.r(fx, fy, 1, 5, '#e5d8c0'); P.p(fx, fy, '#f5eee0'); P.p(fx + (fx < 14 ? -1 : 1), fy + 2, '#b8a68a'); } return c; },

@@ -25,6 +25,7 @@ const DASHA = (() => {
   function due() { const D = st(); if (!D.gift) return null; if (force) return force.done ? null : force; const b = bday(); return b && !D.party[b.y] ? b : null; }
   const partyOn = () => FRIENDS.partyKind() === 'dasha';
   function decor() { // the zal is decorated: on her birthday itself, during her party, and the rest of the day the party was on
+    if (window.ABI_TEST && window.ABI_TEST.skipGift && !force && !partyOn()) return false;
     if (partyOn() || (force && !force.off)) return true; if (t - decorK.at < 1) return decorK.v;
     const b = bday(), D = st(); decorK = { at: t, v: !!b && (b.diff === 0 || D.party[b.y] === GAME.dayStr(new Date())) }; return decorK.v;
   }

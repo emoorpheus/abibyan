@@ -199,6 +199,34 @@ const GAME = (() => {
     walk([DATA.FOODS, DATA.CLOTHES, DATA.DECOR, DATA.UPGRADES, DATA.GAMES], 0); if (!(S.lvl >= mx)) { S.lvl = mx; S.xp = 0; }
     const G = S.grow, last = DATA.AGES.length - 1, A = DATA.AGES[last]; if (G.stage < last) { const k0 = (DATA.AGES[G.stage] || DATA.AGES[0]).kg; G.stage = last; G.seen = last; S.kg *= A.kg / k0; }
     G.pts = Math.max(G.pts || 0, A.pts); G.days = Math.max(G.days || 0, A.days);
+    if (TEST && TEST.skipGift) {
+      S.phone = true;
+      S.tut = Math.max(S.tut || 0, DATA.TUT.length);
+      for (const id in DATA.DECOR) {
+        const d = DATA.DECOR[id];
+        S.owned[id] = 1;
+        if (d.key && S.home.items[d.key] === undefined) S.home.items[d.key] = d.v;
+      }
+      for (const k in DATA.UPGRADES) {
+        const steps = DATA.UPGRADES[k].steps;
+        if (!S.home.items[k] || S.home.items[k] === 'none') S.home.items[k] = steps[steps.length - 1].v;
+      }
+      for (const id in DATA.CLOTHES) S.ownedC[id] = 1;
+      const hash = typeof location !== 'undefined' ? (location.hash || '') : '';
+      if (!/(^|[#&])gift\b/.test(hash)) {
+        S.named = true; S.name = S.name || 'Абибян';
+        const td = dayStr(new Date());
+        if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+        if (!S.dasha.gift) S.dasha.gift = td;
+        if (!S.dasha.start) S.dasha.start = td;
+        if (!S.dasha.party || typeof S.dasha.party !== 'object') S.dasha.party = {};
+        if (!/bday/.test(hash)) {
+          const yr = new Date().getFullYear();
+          S.dasha.party[yr] = S.dasha.party[yr] || td;
+        }
+        if (!S.daily || !S.daily.last) S.daily = { last: td, streak: 1, best: 1 };
+      }
+    }
   }
   let saveT = 0; function save(force) { const n = Date.now(); if (!force && n - saveT < 1500) return; saveT = n; S.last = n; try { const json = JSON.stringify(S); localStorage.setItem(KEY, json); storageOK = true; try { localStorage.setItem(BAK_KEY, json); } catch (e2) { } } catch (e) { storageOK = false; } }
   // portable save transfer: compact snapshot + ABIBYAN2 (deflate-raw) + ABIBYAN1 fallback + .txt file

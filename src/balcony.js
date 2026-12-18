@@ -307,10 +307,10 @@ const BALCONY = (() => {
     if ((wh || 0) > 0.45) { P.r(x1 - 7, 78, 5, 2, '#e0e0da'); P.p(x1 - 3, 78, '#ffffff'); }
     else { P.r(x1 - 4, 76, 2, 6, '#e0e0da'); P.p(x1 - 4, 76, '#ffffff'); }
   }
-  function tulle(ctx, P) { // sheer white curtain on the right sash
-    const [x0, x1] = SASH[2];
-    for (let x = x0 - 2; x < x1 + 2; x++) { const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5; ctx.globalAlpha = 0.28 + f * 0.22; P.r(x, 33, 1, 98, '#ffffff'); }
-    ctx.globalAlpha = 0.5; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, '#ffffff'); ctx.globalAlpha = 1;
+  function tulle(ctx, P, lDark = 0) { // sheer white curtain on the right sash
+    const [x0, x1] = SASH[2], kA = 1 - 0.56 * lDark, col = lDark > 0.35 ? '#98a4c0' : '#ffffff';
+    for (let x = x0 - 2; x < x1 + 2; x++) { const f = Math.sin((x - x0) / 3.2) * 0.5 + 0.5; ctx.globalAlpha = (0.28 + f * 0.22) * kA; P.r(x, 33, 1, 98, col); }
+    ctx.globalAlpha = 0.5 * kA; for (let x = x0; x < x1; x += 4) P.p(x + 1, 129, col); ctx.globalAlpha = 1;
     P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
   function floor(ctx, P, H = RH, noVig) { // warm travertine ceramic courses with clean staggered masonry joints (zero jagged diagonal lines) + baseboard AO
@@ -381,10 +381,12 @@ const BALCONY = (() => {
     const v = (st && (st[key] || st.balLanternPop)) || 0;
     return v > 0 ? Math.round(Math.sin((v / 0.35) * Math.PI)) : 0;
   };
-  function dyn(ctx, P, H, t, st) {
-    const it = H.items, ph = R.phase(), lvl = pcLvl(it);
+  let feedCv = null, feedCtx = null, feedP = null;
+  function outdoor(ctx, P, H, t, st) {
+    const it = H.items, ph = R.phase();
     const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0, sunVis: 0, ambA: 0 };
     const ssn = R.calSeason ? R.calSeason() : 'summer';
+    R.drawSky(ctx, P, GL[0], GL[1], GL[2], GL[3], ph, true);
     if (ph !== 'night') { ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2], 50); ctx.clip(); ctx.globalAlpha = 0.92;
       for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12, ss); }
       if (ssn === 'spring' || ssn === 'summer') {
@@ -411,9 +413,14 @@ const BALCONY = (() => {
     }
     ctx.drawImage(getCityLayer(ss, ssn), 0, 0);
     if (ss.dark > 0.25) P.p(118, 54, ['#7a222a', '#b8323e', '#ff4858', '#b8323e'][Math.floor(t * 4) & 3]);
-    if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL); // Round 10 #8: the event's weather outside (the frames are drawn over it)
+    if (typeof SEASONS !== 'undefined') SEASONS.sky(ctx, P, 'balcony', GL);
     if (it.feeder) {
-      R.sprAt(ctx, spr('feeder'), FEED[0], FEED[1]);
+      if (!feedCv) { feedCv = PX.canvas(28, 32); feedCtx = feedCv.getContext('2d'); feedP = Painter(feedCtx); }
+      feedCtx.globalCompositeOperation = 'source-over';
+      feedCtx.clearRect(0, 0, 28, 32);
+      feedCtx.save();
+      feedCtx.translate(-FEED[0], -FEED[1]);
+      R.sprAt(feedCtx, spr('feeder'), FEED[0], FEED[1]);
       const cyc = 2.0, idx = Math.floor(t / cyc) % 3, nx = (idx + 1) % 3, pf = (t % cyc) / cyc;
       let moveK = 0, crouch = 0, hopLift = 0, peck = 0;
       if (pf < 0.08) { crouch = 1; }
@@ -427,12 +434,25 @@ const BALCONY = (() => {
       const bx = Math.round(FEED[0] + 2 + (idx + (nx - idx) * eMove) * 5);
       const by = Math.round(FEED[1] + 21 + crouch - hopLift + (peck > 0.35 ? 1 : 0));
       const tb = (pf >= 0.30 && pf < 0.56) ? [0, -1, -2, -1][Math.floor(t * 9) & 3] : (pf >= 0.84 ? [0, -1, 0, 1][Math.floor(t * 8) & 3] : 0);
-      P.ell(bx + 2, by, 2.6, 2, '#8a6a48'); P.p(bx, by - 2 + (peck > 0.45 ? 1 : 0), '#6a4a30');
-      if (hopLift >= 2) P.p(bx + 2, by - 2, '#6a4a30');
-      P.p(bx - 1, by - 2 + (peck > 0.35 ? 1 : 0), '#e8a030'); P.p(bx + 1, by - 2 + (peck > 0.55 ? 1 : 0), '#1a1010');
-      P.p(bx + 4, by - 1 + tb, '#5a3a24');
-      if (peck > 0.6) { P.p(bx - 2, by - 1, '#f4d890'); P.p(bx - 1, by - 3, '#d8a860'); }
+      feedP.ell(bx + 2, by, 2.6, 2, '#8a6a48'); feedP.p(bx, by - 2 + (peck > 0.45 ? 1 : 0), '#6a4a30');
+      if (hopLift >= 2) feedP.p(bx + 2, by - 2, '#6a4a30');
+      feedP.p(bx - 1, by - 2 + (peck > 0.35 ? 1 : 0), '#e8a030'); feedP.p(bx + 1, by - 2 + (peck > 0.55 ? 1 : 0), '#1a1010');
+      feedP.p(bx + 4, by - 1 + tb, '#5a3a24');
+      if (peck > 0.6) { feedP.p(bx - 2, by - 1, '#f4d890'); feedP.p(bx - 1, by - 3, '#d8a860'); }
+      feedCtx.restore();
+      if (ss.dark > 0.05) {
+        feedCtx.globalCompositeOperation = 'source-atop';
+        feedCtx.fillStyle = `rgba(18,22,54,${(ss.dark * 0.76).toFixed(3)})`;
+        feedCtx.fillRect(0, 0, 28, 32);
+        feedCtx.globalCompositeOperation = 'source-over';
+      }
+      ctx.drawImage(feedCv, FEED[0], FEED[1]);
     }
+  }
+  function dyn(ctx, P, H, t, st) {
+    const it = H.items, ph = R.phase(), lvl = pcLvl(it);
+    const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0, sunVis: 0, ambA: 0 };
+    if (!(st && st.skipOutdoor)) outdoor(ctx, P, H, t, st);
     const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
     if (wb > 0) sashOpen(ctx, P, wb, wh);
     ctx.drawImage(roomLayer(H, ph), 0, 0);
@@ -450,7 +470,7 @@ const BALCONY = (() => {
       P.shadow(167, 300, 9, 2, 0.22); P.shadow(167, 300, 4, 1.2, 0.34);
       R.sprAt(ctx, fur('flamingo_' + fPh, () => R.FUR.flamingo(fPh)), 156, 250);
     }
-    if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P); } else tulleStir(ctx, P, wb, g.gust || 0, t);
+    if (wb <= 0) { sashBar(P, SASH[1][0], SASH[1][1], wh); tulle(ctx, P, st.lDark || 0); } else tulleStir(ctx, P, wb, g.gust || 0, t, st.lDark || 0);
     if (it.whitebox) { P.shadow(WHITEBOX[0] + 9, SILL + 1, 8, 1.3, 0.26); R.sprAt(ctx, spr('whitebox'), WHITEBOX[0], WHITEBOX[1]); }
     if (it.lava) { P.shadow(LAVA[0] + 7, SILL + 1, 7.5, 1.3, 0.26); R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]); }
     if (it.gnome) {
@@ -486,7 +506,7 @@ const BALCONY = (() => {
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph, (st.lDark || 0) > 0.02);
     if (it.telescope) {
       if (st.telPeek > 0) P.p(TEL[0] + 6, TEL[1] + 6, '#e8f6ff');
-      else R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
+      else if ((st.lDark || 0) < 0.55) R.sparkle(P, TEL[0] + 6, TEL[1] + 6, t, 1.1, '#e8f6ff', 2.8);
       if (st.telPeek > 0) {
         const a = Math.min(1, st.telPeek * 1.6);
         ctx.globalAlpha = a;
@@ -510,7 +530,7 @@ const BALCONY = (() => {
       P.r(figX, WHITEBOX[1] + 2, 2, 3, '#ffd27a'); P.p(figX, WHITEBOX[1] + 1, '#ffffff');
       const ny = WHITEBOX[1] - 1 - Math.round((t * 8) % 6);
       ctx.globalAlpha = Math.max(0, 1 - ((t * 8) % 6) / 6); P.p(WHITEBOX[0] + 12, ny, '#ffe98a'); ctx.globalAlpha = 1;
-    } else if (it.whitebox) {
+    } else if (it.whitebox && (st.lDark || 0) < 0.55) {
       R.sparkle(P, WHITEBOX[0] + 7, WHITEBOX[1] + 5, t, 0.3, '#ffffff', 3.0);
     }
     // Vintage balcony lanterns: independent top & bottom split lighting (post-ambient night glow runs in night())
@@ -557,7 +577,7 @@ const BALCONY = (() => {
     } else if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
       R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 58, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
-      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 78 + topDy, 84, 72, '#ffd68c', 0.34 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.16 * flk * glowK, '#ffdfa0'] });
+      R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 92 + topDy, 88, 84, '#ffd68c', 0.40 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.19 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
       R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 60, 52, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
@@ -592,8 +612,9 @@ const BALCONY = (() => {
       R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
     }
     if (it.lava && st && st.balLamp && (st.dark || 0) > 0.02) {
-      R.sprAt(ctx, spr('lava'), LAVA[0], LAVA[1]);
       lava(ctx, P, t, true, ph, false);
+      P.r(LAVA[0] + 4, LAVA[1] + 6, 6, 1, '#ff98d4');
+      P.r(LAVA[0] + 3, LAVA[1] + 24, 8, 1, '#d068a8');
     }
     if (it.radio && (st.dark || 0) > 0.02) {
       P.p(RADIO[0] + 22, RADIO[1] + 15, '#48c070');
@@ -636,7 +657,7 @@ const BALCONY = (() => {
     }
   }
   let tulleRow = null, tulleW = 0;
-  function tulleStir(ctx, P, wb, gust, t) { // the right sash's tulle + rod sway in the draught
+  function tulleStir(ctx, P, wb, gust, t, lDark = 0) { // the right sash's tulle + rod sway in the draught
     const [x0, x1] = SASH[2], w = x1 - x0 + 4, A = wb * (1.5 + 2.5 * gust);
     if (!tulleRow || tulleW !== w) {
       tulleW = w; tulleRow = PX.canvas(w, 1);
@@ -647,10 +668,12 @@ const BALCONY = (() => {
         tx.fillRect(i, 0, 1, 1);
       }
     }
+    ctx.globalAlpha = 1 - 0.56 * lDark;
     for (let y = 33; y < 130; y++) {
       const sw = Math.round(A * Math.sin(y / 10 + t * 2.4));
       ctx.drawImage(tulleRow, x0 - 2 + sw, y);
     }
+    ctx.globalAlpha = 1;
     P.r(x0 - 4, 28, x1 - x0 + 8, 2, '#c8c6be');
   }
   const pcBgC = {};
@@ -699,6 +722,6 @@ const BALCONY = (() => {
       gnome: [-1, BOX[1] - 22, 20, 30], flamingo: [156, 250, 22, 50], hammock: [HAM[0], HAM[1], 86, 36], telescope: [TEL[0], TEL[1], 26, 34], feeder: [FEED[0] - 2, FEED[1] - 2, 22, 30], flowers: [FLO[0], SILL - 20, 30, 22],
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }
-  R.register('balcony', { bg, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => spr('lava'), radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
+  R.register('balcony', { bg, outdoor, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => { const s = spr('lava'), c = PX.canvas(s.width, s.height), cx = c.getContext('2d'); cx.drawImage(s, 0, 0); cx.save(); cx.translate(-LAVA[0], -LAVA[1]); lava(cx, Painter(cx), 0.7, true, 'night', true); cx.restore(); return c; }, radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
   return { spots, slots: treeSlotsPos, boxFront, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
 })();

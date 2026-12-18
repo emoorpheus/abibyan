@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 134
+APP_VER = 135
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -321,10 +321,11 @@ SHIFT = '''(function () { var T = window.ABI_TEST; if (!T || !T.date || window.A
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
   class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }
   window.Date = D; T.shifted = true; })();'''
-def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_token='20261111_fresh1', title='Абибян — ТЕСТ (21.11, 100 000 монет)'):
+def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_token='20261111_test_v135', title='Абибян — ТЕСТ (21.11, 100 000 монет)', skip_gift=True):
     cfg = {'date': [2026, 11, 21], 'resetToken': reset_token}
     if coins: cfg['coins'] = coins
     if top: cfg['top'] = True
+    if skip_gift: cfg['skipGift'] = True
     if key and key != 'martyn_tamagotchi_test_v1': cfg['key'] = key
     cfg_json = json.dumps(cfg)
     h = h.replace('<title>Мой Абибян — плюшевый тамагочи</title>', f'<title>{title}</title>', 1)
@@ -347,14 +348,14 @@ def testify(h, coins=100000, top=True, key='martyn_tamagotchi_test_v1', reset_to
     return h
 test_html = testify(html)
 (root / 'dist' / 'abibyan-test.html').write_text(test_html); print('built test', root / 'dist' / 'abibyan-test.html')
-fresh_html = testify(html, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)')
+fresh_html = testify(html, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)', skip_gift=False)
 (root / 'dist' / 'abibyan-fresh.html').write_text(fresh_html); print('built fresh', root / 'dist' / 'abibyan-fresh.html')
 
 # ---- website / phone-app package (GitHub Pages, Netlify, any static hosting) ----
 site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkdir(parents=True)
 (site / 'index.html').write_text(html_site)
 (site / 'test.html').write_text(testify(html_site)) # Round 23: …/abibyan/test.html — the rehearsal on the phone (https → the microphone works)
-(site / 'fresh.html').write_text(testify(html_site, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)'))
+(site / 'fresh.html').write_text(testify(html_site, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)', skip_gift=False))
 (site / 'voice1.txt').write_text('\n'.join(V1))
 icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 for n in icons: shutil.copy(root / 'assets' / 'icons' / n, site / n)
