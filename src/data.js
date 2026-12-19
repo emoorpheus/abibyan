@@ -107,6 +107,7 @@ const DATA = (() => {
     commode_cand: { kind: 'item', room: 'zal', key: 'commode_cand', v: 1, name: 'Канделябр со свечами', desc: 'Тёмный канделябр с чёрными свечами и бусами на комод', price: 190, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.03 } },
     commode_clock: { kind: 'item', room: 'zal', key: 'commode_clock', v: 1, name: 'Колонка и шкатулка', desc: 'Умная колонка с часами, красным цветком и рыбками на комод', price: 165, lvl: 2, rarity: 'blue', perk: { sleepRec: 0.04, moodSlow: 0.02 } },
     commode_jewel: { kind: 'item', room: 'zal', key: 'commode_jewel', v: 1, name: 'Бокал и ракушка', desc: 'Бокал с жемчугом, белая ракушка и звёздная картинка на комод', price: 155, lvl: 2, rarity: 'blue', perk: { gameCoins: 0.02 } },
+    commode_wreath: { kind: 'item', room: 'zal', key: 'commode_wreath', v: 1, name: 'Рождественский венок', desc: 'Венок с хвоей, ягодами и бархатными бантами на комод', price: 215, lvl: 2, rarity: 'blue', perk: { moodSlow: 0.03, sleepRec: 0.02 } },
 
     // bath:
     duck: { kind: 'item', room: 'bath', key: 'duck', v: 1, name: 'Резиновая уточка', desc: 'Плавает в ванне', price: 65, lvl: 1, rarity: 'common', perk: { moodSlow: 0.01 } },

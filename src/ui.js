@@ -62,7 +62,7 @@ const UI = (() => {
     hammock: () => ROOMS.upThumb('hammock'), gnome: () => ROOMS.FUR.gnome(), flamingo: () => ROOMS.FUR.flamingo(),
     feeder: () => ROOMS.upThumb('feeder'), flowers: () => ROOMS.upThumb('flowers'), telescope: () => ROOMS.upThumb('telescope'), lava: () => ROOMS.upThumb('lava'), radio: () => ROOMS.upThumb('radio'), soundbar: () => ROOMS.upThumb('soundbar'),
     dreamcatcher: () => ROOMS.upThumb('dreamcatcher'), whitebox: () => ROOMS.upThumb('whitebox'), hall_painting: () => ROOMS.upThumb('hall_painting'),
-    commode_fan: () => ROOMS.upThumb('commode_fan'), commode_cand: () => ROOMS.upThumb('commode_cand'), commode_clock: () => ROOMS.upThumb('commode_clock'), commode_jewel: () => ROOMS.upThumb('commode_jewel'),
+    commode_fan: () => ROOMS.upThumb('commode_fan'), commode_cand: () => ROOMS.upThumb('commode_cand'), commode_clock: () => ROOMS.upThumb('commode_clock'), commode_jewel: () => ROOMS.upThumb('commode_jewel'), commode_wreath: () => ROOMS.upThumb('commode_wreath'),
     wall_clock: () => ROOMS.upThumb('wall_clock'),
     ...Object.fromEntries(DATA.BOUGHT9.map((id) => [id, () => trim(ROOMS.upThumb(id))])), // Round 9 #2: drawn by their rooms, cut to their pixels
     switch2: () => ROOMS.upThumb('switch2'), ps5: () => ROOMS.upThumb('ps5'),
@@ -280,7 +280,8 @@ const UI = (() => {
         }
         const uy = APP.lay.uy || APP.lay.u || 2;
         const viewTop = view ? Math.ceil(view.getBoundingClientRect().top) : 0;
-        const hudB = hud ? Math.max(62, Math.ceil(hud.getBoundingClientRect().bottom)) : 62;
+        const topEl = (root.classList.contains('ingame') && ghud && !ghud.classList.contains('hidden')) ? ghud : hud;
+        const hudB = topEl ? Math.max(62, Math.ceil(topEl.getBoundingClientRect().bottom)) : 62;
         minBottomVirt = (Math.max(0, hudB - viewTop) + 4 + (b._h || 26)) / uy;
         b.style.transform = ''; b._lx = b._ly = b._ltx = null; pos(x, y); b.style.animation = ''; until = performance.now() + dur;
       },
@@ -289,9 +290,20 @@ const UI = (() => {
       get text() { return b && b._hidden !== true ? b.firstChild.textContent : ''; },
     };
   }
-  const MB = mkBubble('bubble'), FB = mkBubble('bubble fb');
+  const MB = mkBubble('bubble'), FB = mkBubble('bubble fb'), CB = mkBubble('bubble cb');
+  const MGC = mkBubble('bubble cb mg-bub'), MGA = mkBubble('bubble mg-bub');
   const bubble = (text, x, y, dur) => MB.show(text, x, y, dur), bubbleTick = (x, y) => MB.tick(x, y), hideBubble = () => MB.hide();
   const fbubble = (text, x, y, dur) => FB.show(text, x, y, dur), fbubbleTick = (x, y) => FB.tick(x, y), fhideBubble = () => FB.hide();
+  const cbubble = (text, x, y, dur) => CB.show(text, x, y, dur), cbubbleTick = (x, y) => CB.tick(x, y), chideBubble = () => CB.hide();
+  const mgBubble = (who, text, x, y) => {
+    const B = who === 'cheeps' ? MGC : MGA;
+    if (B.text === text) B.tick(x, y);
+    else B.show(text, x, y, 8000);
+  };
+  const mgHideBubble = (who) => {
+    if (!who || who === 'cheeps') MGC.hide();
+    if (!who || who === 'abibyan') MGA.hide();
+  };
   // ---- sheets ----
   function pulseTab(b) { restartCls(b, 'tab-in'); }
   function justPop(sel, cls = 'just-bought') { const e = sel ? $(sel, sheet) : null; if (e) restartCls(e, cls); }
@@ -745,7 +757,7 @@ const UI = (() => {
   function dismissModal() { const w = modalStack[modalStack.length - 1]; if (w && w.dataset.dismiss === '1') { closeModal(w); return true; } return false; }
   const hasModal = () => modalStack.length > 0;
   // a game / duel takes the whole screen: nothing from the house (sheets, cards, bubbles) may stay on top of it
-  function reset() { closeSheet(); while (modalStack.length) closeModal(); if (toasts) toasts.innerHTML = ''; hideBubble(); fhideBubble(); clearFloats(); }
+  function reset() { closeSheet(); while (modalStack.length) closeModal(); if (toasts) toasts.innerHTML = ''; hideBubble(); fhideBubble(); chideBubble(); mgHideBubble(); clearFloats(); }
   // Round 20: iPhone / iPad (iPadOS says «Mac» but has touch), installed to the home screen, opened as a website (not a file)
   let platC = null;
   function plat() { if (platC) return platC; const n = navigator, ua = n.userAgent || ''; const ios = /iPad|iPhone|iPod/.test(ua) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
@@ -931,8 +943,10 @@ const UI = (() => {
     ];
     const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="pkv">${stats.map(([k, v]) => `<div class="pkv-it"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
       ${bHtml}
-      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
+      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn w" id="p-cheeps">Чепс</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
     $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
+    const chBtn = $('#p-cheeps', w);
+    if (chBtn) chBtn.onclick = () => { click(); closeModal(w); if (typeof CHEEPS !== 'undefined' && CHEEPS.openDossier) CHEEPS.openDossier(); };
   }
   // Round 6: a skuf at any age — the profile says the weight for his current size and how much is left
   function skufNote() { const s = S(), need = GAME.skufKg(), kg = (v) => v.toFixed(1).replace('.', ',') + ' кг';
@@ -1073,5 +1087,5 @@ const UI = (() => {
     }
   }
   function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', 'np', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
-  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, closeRoomModals, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, cbubble, cbubbleTick, chideBubble, mgBubble, mgHideBubble, get mgCheepsText() { return MGC.text; }, get mgAbText() { return MGA.text; }, get cbubbleText() { return CB.text; }, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, closeRoomModals, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

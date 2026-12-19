@@ -244,11 +244,13 @@ const AUDIO = (() => {
   const R = (a, b) => a + Math.random() * (b - a);
   // long appliance sounds (kettle, microwave) go through their own gain so a tap can stop them early
   const live = {};
-  let hbdTimer = null;
+  let hbdTimer = null, radioTimer = null;
   function liveBus(name, dur) { stop(name); const t = now(), g = ac.createGain(); g.gain.setValueAtTime(1, t); g.connect(sfxG); live[name] = g; setTimeout(() => { if (live[name] === g) delete live[name]; }, dur * 1000 + 200); return g; }
   function stop(name) {
     if (name === 'hbd' && hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
+    if (name === 'radio' && radioTimer) { clearTimeout(radioTimer); radioTimer = null; }
     if (name === 'hbd' || name === 'disco') duck(false, name);
+    if (name === 'radio') duck(false, 'radio', 0.55);
     const g = live[name]; if (!g || !ac) return; delete live[name];
     try {
       const t = now(); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
@@ -337,6 +339,9 @@ const AUDIO = (() => {
         if (m > 0) tone(N(m), B * 0.42, { type: 'square', lp: 2600, vol: 0.055, delay: d, bus }); } },
     // Round 7 #5: the sill radio — 6.4 s of a cheerful AM-radio tune (a narrow band-passed square melody + a plucky bass, a little hiss)
     radio: () => { const bus = liveBus('radio', 6.6), B = 0.4, N = (n) => 440 * Math.pow(2, (n - 69) / 12), mel = [72, 76, 79, 76, 77, 74, 71, 74, 72, 76, 79, 84, 81, 77, 74, 72], bass = [48, 43, 45, 41];
+      if (radioTimer) { clearTimeout(radioTimer); radioTimer = null; }
+      duck(true, 'radio', 0.55);
+      radioTimer = setTimeout(() => { radioTimer = null; duck(false, 'radio', 0.55); }, 6550);
       noise(6.3, { f: 3200, q: 0.6, vol: 0.018, a: 0.1, bus });
       for (let i = 0; i < 16; i++) { const d = 0.1 + i * B; tone(N(mel[i]), B * 0.7, { type: 'square', lp: 1800, vol: 0.05, delay: d, bus }); if (i % 2 === 0) tone(N(bass[Math.floor(i / 4) % 4]), B * 0.6, { type: 'triangle', vol: 0.14, delay: d, bus }); } },
     // Round 7 #8: the guitar — the bag's zip; a sloppy strum (a few plucked, detuned strings, not quite together); a wrong string: a buzzing twang
@@ -491,8 +496,16 @@ const AUDIO = (() => {
     pff: () => { tone(R(1250, 1450), 0.07, { type: 'sine', slide: 640, vol: 0.05 }); },
     peel: () => noise(0.3, { f: 1800, f2: 4200, q: 1.2, vol: 0.08 }),
     chime: (p) => { const pitch = typeof p === 'number' ? p : 1, f = Math.round(1100 * pitch); tone(f, 0.16, { type: 'sine', vol: 0.14 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.06, delay: 0.02 }); tone(f * 2.01, 0.18, { type: 'sine', vol: 0.04, delay: 0.03 }); },
+    wreath_chime: () => { [[1046, 0], [1318, 0.08], [1568, 0.16], [2093, 0.25]].forEach(([f, d]) => { tone(f, 0.38, { type: 'sine', vol: 0.1, delay: d }); tone(f * 2, 0.16, { type: 'triangle', vol: 0.025, delay: d }); }); },
+    cheeps_scream: () => { if (cheepsHook && cheepsHook('scream')) return; tone(310, 0.36, { type: 'sawtooth', lp: 1500, slide: 520, vib: [28, 36], vol: 0.14, a: 0.01 }); tone(520, 0.2, { type: 'sawtooth', lp: 1800, slide: 370, vib: [32, 42], vol: 0.1, delay: 0.16 }); noise(0.22, { f: 1150, q: 2.2, vol: 0.09, delay: 0.02 }); },
+    cheeps_shiv: () => { if (cheepsHook && cheepsHook('shiv')) return; tone(2200, 0.2, { type: 'sine', slide: 4900, vol: 0.1 }); tone(3100, 0.14, { type: 'triangle', slide: 5600, vol: 0.05, delay: 0.03 }); noise(0.14, { f: 6800, ft: 'highpass', q: 1.5, vol: 0.07 }); },
+    cheeps_splat: () => { if (cheepsHook && cheepsHook('splat')) return; noise(0.18, { f: 750, f2: 180, ft: 'lowpass', q: 1.2, vol: 0.24 }); tone(260, 0.14, { type: 'sine', slide: 75, vol: 0.16 }); tone(420, 0.06, { type: 'triangle', slide: 140, vol: 0.09, delay: 0.07 }); },
+    cheeps_flee: () => { if (cheepsHook && cheepsHook('flee')) return; for (let i = 0; i < 4; i++) noise(0.035, { f: 700 + i * 120, q: 1, vol: 0.08, delay: i * 0.07 }); tone(460, 0.24, { type: 'sawtooth', lp: 1300, slide: 210, vib: [26, 30], vol: 0.09, delay: 0.04 }); },
+    cheeps_yuck: () => { if (cheepsHook && cheepsHook('yuck')) return; tone(360, 0.18, { type: 'triangle', slide: 170, vib: [14, 18], vol: 0.14 }); tone(240, 0.22, { type: 'sawtooth', lp: 900, slide: 120, vol: 0.09, delay: 0.12 }); },
   };
-  function stopLive() { if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; } for (const k in live) { try { stop(k); } catch (e) { } } if (duckSrcs.size) { duckSrcs.clear(); duck(false); } }
+  let cheepsHook = null;
+  function setCheepsHook(fn) { cheepsHook = typeof fn === 'function' ? fn : null; }
+  function stopLive() { if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; } if (radioTimer) { clearTimeout(radioTimer); radioTimer = null; } for (const k in live) { try { stop(k); } catch (e) { } } if (duckSrcs.size) { duckSrcs.clear(); duck(false); } }
   function play(name, a) { if (!ac || suspended || (typeof document !== 'undefined' && document.hidden)) return; try { if (SP.ok && st.sfx && VOX[name]) { if (VOX[name](a)) return; } if (ac.state !== 'running') return; SFX[name] && SFX[name](a); } catch (e) { } }
 
   // ---------- voice: SPEECH (built by tools/tts.py) — every line pre-spoken in the monkey's voice + word/syllable bank for typed text ----------
@@ -895,7 +908,7 @@ const AUDIO = (() => {
   function track(id) { if (!ac && st.music) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
   function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.92 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && duckSrcs.size === 0) ? 0.16 : 0; v ? music.start() : music.stop(); } }
   const duckSrcs = new Set(); let quietF = false;
-  function duck(on, key = 'default') { if (on) duckSrcs.add(key); else duckSrcs.delete(key); const ducked = duckSrcs.size > 0; if (ac && musG) { const v = (st.music && !quietF && !ducked) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + (on ? 0.08 : 0.3)); } catch (e) { musG.gain.value = v; } } }
+  function duck(on, key = 'default', dur) { if (on) duckSrcs.add(key); else duckSrcs.delete(key); const ducked = duckSrcs.size > 0; if (ac && musG) { const v = (st.music && !quietF && !ducked) ? 0.16 : 0; const d = (typeof dur === 'number' && dur >= 0) ? dur : (on ? 0.08 : 0.3); try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + d); } catch (e) { musG.gain.value = v; } } }
   function quiet(on) { quietF = !!on; if (on) stop('hbd'); if (ac && musG) { const v = (st.music && !quietF && duckSrcs.size === 0) ? 0.16 : 0; try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + 0.08); } catch (e) { musG.gain.value = v; } } }
 
   // ---------- microphone repeat disabled per user request ----------
@@ -908,5 +921,5 @@ const AUDIO = (() => {
     level: () => 0,
     get active() { return false; }
   };
-  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
+  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], setCheepsHook, stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, duckKeys: () => [...duckSrcs], musGain: () => (musG ? musG.gain.value : 0), quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
 })();

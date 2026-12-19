@@ -268,7 +268,7 @@ out.save(sys.argv[1])
           overlapsPs5: !!(sp.ps5 && r[0] < sp.ps5[0] + sp.ps5[2] && r[0] + r[2] > sp.ps5[0] && r[1] < sp.ps5[1] + sp.ps5[3] && r[1] + r[3] > sp.ps5[1]),
         };
       });
-      assert.strictEqual(res.floorY, 256);
+      assert.strictEqual(res.floorY, 242);
       assert.strictEqual(res.overlapsSwitch2, false, 'knobFloor must not overlap switch2');
       assert.strictEqual(res.overlapsPs5, false, 'knobFloor must not overlap ps5');
       assert.strictEqual(res.tripKind, 'knob', 'Tapping fallen knob must start knob repair trip, not console/guitar');

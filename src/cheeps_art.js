@@ -1,0 +1,361 @@
+'use strict';
+// ===== Cheeps (Ч-Е-Е-Е-ПС) procedural pixel-art sprite engine =====
+// Faithfully matches owner photos (IMG_8279..8285.jpg):
+// plump curly olive-moss sheep body, matching head wool tuft, small round curly tail (back/flee),
+// elongated jet-black snout, huge bulging white googly eyes with darting black pupils,
+// two orange-ochre dot nostrils, subtle stitched orange-ochre smirk, floppy horizontal black ears,
+// four long thin dangly black limbs ending in hoof nubs, plus tiny sparkling shiv & green booger.
+// Strictly zero canvas rotation calls and integer pixel art only.
+const CHEEPS_ART = (() => {
+  const K = MONKEY.K, cache = new Map(), MAXC = 160;
+  const OLIVE = ['#2d360e', '#49561b', '#657526', '#7b8b33', '#96a844', '#b2c45c'];
+  const BLK = ['#0a0a0e', '#141418', '#1e1e26', '#2b2b34', '#3b3b46', '#4c4c58'];
+  const bit = (...ks) => ks.reduce((a, k) => a | (1 << k), 0);
+
+  function cached(key, fn) {
+    let e = cache.get(key);
+    if (e) { cache.delete(key); cache.set(key, e); return e; }
+    e = fn();
+    cache.set(key, e);
+    while (cache.size > MAXC) cache.delete(cache.keys().next().value);
+    return e;
+  }
+
+  function woolCurls(d, cx, cy, rx, ry, mask, seed, seam) {
+    const BM = mask;
+    for (let y = Math.floor(cy - ry + 1); y <= Math.ceil(cy + ry - 1); y++) {
+      for (let x = Math.floor(cx - rx + 1); x <= Math.ceil(cx + rx - 1); x++) {
+        const dx = (x - cx) / rx, dy = (y - cy) / ry;
+        if (dx * dx + dy * dy > 0.94) continue;
+        const h = PX.hash(x >> 1, y >> 1, seed);
+        if ((x % 3 === 0 && y % 3 === 0) && h > 0.48) {
+          d.pxk(x, y, h > 0.78 ? OLIVE[5] : OLIVE[4], BM);
+          d.pxk(x + 1, y + 1, OLIVE[1], BM);
+        } else if (((x + 1) % 3 === 0 && (y + 2) % 3 === 0) && h < 0.36) {
+          d.pxk(x, y, OLIVE[1], BM);
+        }
+      }
+    }
+    if (seam) {
+      for (let y = Math.floor(cy - ry + 3); y <= Math.ceil(cy + ry - 3); y++) {
+        d.pxk(Math.round(cx), y, y % 2 ? OLIVE[1] : OLIVE[0], BM);
+      }
+    }
+  }
+
+  function drawGooglyEyes(d, lx, ly, ex, ey, wide, FM) {
+    const r = wide ? 3.5 : 3.2;
+    for (const cx of [ex - 2.9, ex + 2.9]) {
+      for (let y = Math.floor(ey - r); y <= Math.ceil(ey + r); y++) {
+        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+          const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - ey);
+          if (dist > r) continue;
+          const rim = dist > r - 0.8;
+          d.pxk(x, y, rim ? '#22242c' : dist > r - 1.5 ? '#dfe4ec' : '#ffffff', FM);
+        }
+      }
+      const px = Math.round(cx + lx), py = Math.round(ey + ly);
+      d.pxk(px, py, '#0a0a0e', FM);
+      d.pxk(px + 1, py, '#0a0a0e', FM);
+      d.pxk(px, py + 1, '#0a0a0e', FM);
+      d.pxk(px + 1, py + 1, '#0a0a0e', FM);
+      d.pxk(Math.round(cx - 1), Math.round(ey - 1.4), '#ffffff', FM);
+    }
+  }
+
+  function drawShiv(d, hx, hy, f) {
+    // Comically small, gleaming prison-style mini-shiv with cloth-wrapped handle & animated star glint
+    const glint = (f & 1) === 0;
+    // cloth handle
+    d.px(hx, hy, '#a89678'); d.px(hx + 1, hy, '#d4c4a6');
+    d.px(hx + 1, hy - 1, '#8c7a5c'); d.px(hx + 2, hy - 1, '#c8b89a');
+    // tiny metallic guard
+    d.px(hx + 2, hy - 2, '#5a606c'); d.px(hx + 3, hy - 2, '#b0b8c4');
+    // steel blade pointing up-right
+    for (let i = 0; i < 6; i++) {
+      const bx = hx + 3 + i, by = hy - 3 - i;
+      d.px(bx, by, i < 2 ? '#c4ccd8' : '#e8eff6');
+      d.px(bx, by + 1, '#586270');
+      if (i < 4) d.px(bx - 1, by, '#8a96a6');
+    }
+    const tx = hx + 8, ty = hy - 8;
+    d.px(tx, ty, '#ffffff');
+    if (glint) {
+      d.px(tx - 1, ty, '#e8f4ff'); d.px(tx + 1, ty, '#ffffff');
+      d.px(tx, ty - 1, '#ffffff'); d.px(tx, ty + 1, '#e8f4ff');
+      d.px(tx - 2, ty, '#ffe690'); d.px(tx + 2, ty, '#ffe690');
+      d.px(tx, ty - 2, '#ffe690'); d.px(tx, ty + 2, '#ffe690');
+    } else {
+      d.px(tx - 1, ty - 1, '#d8f0ff'); d.px(tx + 1, ty + 1, '#ffe690');
+    }
+  }
+
+  function drawBoogerBlob(d, cx, cy, splat) {
+    const c1 = '#2d5c10', c2 = '#4a8f1c', c3 = '#7cd82a', c4 = '#b8ff5c';
+    if (splat) {
+      const M = [
+        '..11...1..',
+        '.1331.121.',
+        '1234312321',
+        '134433321.',
+        '.12333321.',
+        '.1322321..',
+        '..1..121..',
+      ];
+      const pal = { 1: c1, 2: c2, 3: c3, 4: c4 };
+      M.forEach((row, ry) => {
+        for (let rx = 0; rx < row.length; rx++) {
+          const ch = row[rx];
+          if (pal[ch]) d.px(cx - 5 + rx, cy - 3 + ry, pal[ch]);
+        }
+      });
+      return;
+    }
+    const B = [
+      '..111..',
+      '.13431.',
+      '1234321',
+      '1233321',
+      '.12221.',
+      '..111..',
+    ];
+    const pal = { 1: c1, 2: c2, 3: c3, 4: c4 };
+    B.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) {
+        const ch = row[rx];
+        if (pal[ch]) d.px(cx - 3 + rx, cy - 3 + ry, pal[ch]);
+      }
+    });
+  }
+
+  function buildLurk(f, blink) {
+    // 22×16 compact stealth-peeking head: curly olive wool tuft, tiny horizontal black ear tips, googly eyes
+    const fr = (f | 0) & 3;
+    const lx = [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
+    const cv = MONKEY.sprite(22, 16, (a) => {
+      const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
+      a.ell(11, 5.5, 4.8, 3.8, K.TUFT, ol, { sp: { n: 9, a: 0.9, seed: 19 } });
+      a.tube([[7, 7, 1.5], [2.5, 8.8, 1.6]], K.EAR, bk);
+      a.tube([[15, 7, 1.5], [19.5, 8.8, 1.6]], K.EAR, bk);
+      a.ell(11, 11, 5.0, 4.2, K.HEAD, bk);
+    }, (d) => {
+      const FM = bit(K.HEAD, K.TUFT, K.EAR);
+      woolCurls(d, 11, 5.5, 4, 3, bit(K.TUFT), 47, false);
+      if (blink) {
+        for (const ex of [8, 13]) { d.pxk(ex - 1, 9, '#ffffff', FM); d.pxk(ex, 9, '#2a2228', FM); d.pxk(ex + 1, 9, '#2a2228', FM); }
+      } else {
+        drawGooglyEyes(d, lx, ly, 11, 9.2, false, FM);
+      }
+    }, { ox: 0, s: 1 });
+    return { cv, w: 22, h: 16, ox: 11, oy: 15, head: [11, 2], key: 'ch_lurk_' + fr + (blink ? '_b' : '') };
+  }
+
+  function buildPeek(f) {
+    // 26×18 compact peeking sprite: olive head tuft, floppy black ears, glowing bulging white googly eyes
+    const fr = (f | 0) & 3;
+    const lx = [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
+    const cv = MONKEY.sprite(26, 18, (a) => {
+      const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
+      a.ell(13, 6, 5.2, 4.2, K.TUFT, ol, { sp: { n: 10, a: 1.0, seed: 13 } });
+      a.tube([[9, 7, 1.8], [3, 9.5, 2.0]], K.EAR, bk);
+      a.tube([[17, 7, 1.8], [23, 9.5, 2.0]], K.EAR, bk);
+      a.ell(13, 12.5, 5.8, 5.0, K.HEAD, bk);
+    }, (d) => {
+      const FM = bit(K.HEAD, K.TUFT, K.EAR);
+      woolCurls(d, 13, 6, 5, 4, bit(K.TUFT), 41, false);
+      drawGooglyEyes(d, lx, ly, 13, 10.5, true, FM);
+      // tiny ochre nostrils peeking over darkness
+      d.pxk(11, 15, '#d68528', FM);
+      d.pxk(15, 15, '#d68528', FM);
+    }, { ox: 0, s: 1 });
+    return { cv, w: 26, h: 18, ox: 13, oy: 17, head: [13, 2], key: 'ch_peek_' + fr };
+  }
+
+  function buildFull(pose, f) {
+    const fr = (f | 0) & 3;
+    const bob = (pose === 'scream' || pose === 'flee') ? [0, -2, 0, -1][fr] : [0, 0, 1, 0][fr];
+    const isFlee = pose === 'flee';
+    const wide = pose === 'scream' || pose === 'shiv' || pose === 'booger';
+    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : pose === 'shiv' ? 1 : 0;
+    const ly = pose === 'scream' ? -1 : pose === 'booger' && fr < 2 ? -1 : 0;
+
+    // Strictly native 1:1 pixel density (s: 1) so API geometry and DAPI decals align to the exact pixel!
+    const W = 44, H = 46;
+    const cv = MONKEY.sprite(W, H, (a) => {
+      const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
+      const bx = 22, by = 25 + bob;
+
+      // 4 long thin dangly black limbs ending in rounded hoof nubs
+      if (isFlee) {
+        const lKick = [-4, 2, -2, 4][fr], rKick = [4, -2, 2, -4][fr];
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5 + lKick * 0.4, by + 15, 1.3], [bx - 7.5 + lKick, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 7.5 + lKick, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5 + rKick * 0.4, by + 15, 1.3], [bx + 7.5 + rKick, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 7.5 + rKick, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        // flailing arms behind
+        a.tube([[bx - 8.5, by - 4, 1.4], [bx - 14.5, by - 8 + (fr & 1) * 3, 1.2], [bx - 18.5, by - 6 + (fr & 1) * 3, 1.6]], K.ARM, bk);
+        a.tube([[bx + 8.5, by - 4, 1.4], [bx + 14.5, by - 8 - (fr & 1) * 3, 1.2], [bx + 18.5, by - 6 - (fr & 1) * 3, 1.6]], K.ARM, bk);
+      } else if (pose === 'scream') {
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 8.5, by + 15, 1.3], [bx - 10, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 10, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 8.5, by + 15, 1.3], [bx + 10, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 10, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        const up = [0, -2, -1, -3][fr];
+        a.tube([[bx - 8.5, by - 4, 1.4], [bx - 14.5, by - 10 + up, 1.3], [bx - 17.5, by - 14 + up, 1.7]], K.ARM, bk);
+        a.tube([[bx + 8.5, by - 4, 1.4], [bx + 14.5, by - 10 - up, 1.3], [bx + 17.5, by - 14 - up, 1.7]], K.ARM, bk);
+      } else if (pose === 'booger') {
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, by + 15.5, 1.3], [bx - 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, by + 15.5, 1.3], [bx + 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx - 8.5, by - 3, 1.4], [bx - 14.5, by + 2, 1.3], [bx - 16.5, by + 5, 1.7]], K.ARM, bk);
+        // throwing arm raises high on frames 0-1, extends forward on 2-3
+        if (fr < 2) a.tube([[bx + 8.5, by - 4, 1.4], [bx + 14, by - 10, 1.3], [bx + 16.5, by - 15, 1.8]], K.ARM, bk);
+        else a.tube([[bx + 8.5, by - 4, 1.4], [bx + 15.5, by - 2, 1.3], [bx + 19, by + 1, 1.8]], K.ARM, bk);
+      } else if (pose === 'shiv') {
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, by + 15.5, 1.3], [bx - 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 7.5, by + 15.5, 1.3], [bx + 8.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 8.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx - 8.5, by - 3, 1.4], [bx - 13.5, by + 1, 1.3], [bx - 15.5, by + 4, 1.7]], K.ARM, bk);
+        // right arm raised shaking sparkling tiny shiv
+        const sh = (fr & 1) ? -2 : 0;
+        a.tube([[bx + 8.5, by - 3, 1.4], [bx + 12.5, by - 6 + sh, 1.3], [bx + 13.5, by - 10 + sh, 1.8]], K.ARM, bk);
+      } else {
+        // idle: plump sheep with dangly arms & legs
+        const sw = [0, 1, 0, -1][fr];
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, by + 15.5, 1.3], [bx - 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, by + 15.5, 1.3], [bx + 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx - 8.5, by - 3, 1.4], [bx - 14.5, by + 1 + sw, 1.3], [bx - 17, by + 4 + sw, 1.7]], K.ARM, bk);
+        a.tube([[bx + 8.5, by - 3, 1.4], [bx + 14.5, by + 1 - sw, 1.3], [bx + 17, by + 4 - sw, 1.7]], K.ARM, bk);
+      }
+
+      // Plump curly olive-moss fleece body
+      a.ell(bx, by, 11.2, 10.6, K.BODY, ol, { sp: { n: 18, a: 1.2, seed: 7 } });
+
+      if (isFlee) {
+        // Back view: head tuft & trailing floppy ears peeking above fleece, small round curly olive tail on rear!
+        a.tube([[bx - 4, by - 10.5, 1.7], [bx - 10.5, by - 12.5, 2.0], [bx - 14, by - 10.5, 1.5]], K.EAR, bk);
+        a.tube([[bx + 4, by - 10.5, 1.7], [bx + 10.5, by - 12.5, 2.0], [bx + 14, by - 10.5, 1.5]], K.EAR, bk);
+        a.ell(bx, by - 13.5, 5.4, 4.6, K.TUFT, ol, { sp: { n: 12, a: 0.9, seed: 19 } });
+        // Signature round curly olive tail (IMG_8281 / IMG_8283)
+        a.ell(bx, by + 6, 3.6, 3.4, K.TAIL, ol, { sp: { n: 8, a: 0.85, seed: 29 } });
+      } else {
+        // Front view: fluffy olive head wool tuft behind black snout + horizontal floppy jet-black ears
+        a.ell(bx, by - 15.5, 5.2, 4.2, K.TUFT, ol, { sp: { n: 11, a: 0.95, seed: 11 } });
+        const earY = pose === 'scream' ? -14.5 : -12.5;
+        a.tube([[bx - 4, by + earY, 1.8], [bx - 10.5, by + earY - 1.5, 2.2], [bx - 15, by + earY + (pose === 'scream' ? -2 : 1), 1.7]], K.EAR, bk);
+        a.tube([[bx + 4, by + earY, 1.8], [bx + 10.5, by + earY - 1.5, 2.2], [bx + 15, by + earY + (pose === 'scream' ? -2 : 1), 1.7]], K.EAR, bk);
+        // Elongated jet-black plush snout
+        a.ellU([[bx, by - 11.4, 5.1, 4.9], [bx, by - 6.4, 5.3, 4.7]], K.HEAD, bk, { vb: 0.04 });
+      }
+    }, (d) => {
+      const bx = 22, by = 25 + bob;
+      const BM = bit(K.BODY, K.TAIL, K.TUFT);
+      woolCurls(d, bx, by, 11, 10.2, BM, 71, true);
+      if (isFlee) {
+        woolCurls(d, bx, by - 13.5, 5.2, 4.4, BM, 83, false);
+        woolCurls(d, bx, by + 6, 3.4, 3.2, BM, 91, false);
+        return;
+      }
+      woolCurls(d, bx, by - 15.5, 5, 3.8, BM, 79, false);
+      const FM = bit(K.HEAD, K.TUFT, K.EAR);
+      drawGooglyEyes(d, lx, ly, bx, by - 11.6, wide, FM);
+      // Two tiny orange-ochre dot nostrils near nose tip (IMG_8280 / IMG_8284)
+      d.pxk(bx - 3, by - 4.5, '#d68528', FM);
+      d.pxk(bx - 2, by - 4.5, '#f0a040', FM);
+      d.pxk(bx + 2, by - 4.5, '#d68528', FM);
+      d.pxk(bx + 3, by - 4.5, '#f0a040', FM);
+      // Subtle stitched curved smirk underneath (IMG_8279 / IMG_8285)
+      if (pose === 'scream') {
+        for (let sx = -3; sx <= 3; sx++) d.pxk(bx + sx, by - 2.5, '#5a1618', FM);
+        for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 1.5, '#2a0808', FM);
+      } else {
+        d.pxk(bx - 3, by - 2.5, '#a86418', FM);
+        d.pxk(bx - 2, by - 1.5, '#d68528', FM);
+        d.pxk(bx - 1, by - 1.5, '#d68528', FM);
+        d.pxk(bx, by - 1.5, '#a86418', FM);
+        d.pxk(bx + 1, by - 1.5, '#d68528', FM);
+        d.pxk(bx + 2, by - 1.5, '#d68528', FM);
+        d.pxk(bx + 3, by - 2.5, '#a86418', FM);
+      }
+      // Props drawn directly onto hooves in sprite coordinates (blade tip at bx+20 < 44)
+      if (pose === 'shiv') {
+        const sh = (fr & 1) ? -2 : 0;
+        drawShiv(d, bx + 12, by - 10 + sh, fr);
+      } else if (pose === 'booger' && fr < 2) {
+        drawBoogerBlob(d, bx + 16, by - 18, false);
+      }
+    }, { ox: 0, s: 1 });
+
+    return { cv, w: W, h: H, ox: 22, oy: 44, head: [22, 7], key: 'ch_' + pose + '_' + fr };
+  }
+
+  function sprite(o = {}) {
+    const pose = o.pose || 'idle', f = (o.f | 0) & 3, blink = !!o.blink;
+    if (pose === 'lurk') return cached('spr|lurk|' + f + '|' + (blink ? 1 : 0), () => buildLurk(f, blink));
+    if (pose === 'peek') return cached('spr|peek|' + f, () => buildPeek(f));
+    return cached('spr|' + pose + '|' + f, () => buildFull(pose, f));
+  }
+
+  function booger(splat) {
+    return cached('item_booger|' + (splat ? 1 : 0), () => {
+      const cv = PX.canvas(12, 10), d = Painter(cv.getContext('2d'));
+      drawBoogerBlob({ px: (x, y, c) => d.p(x, y, c) }, 6, 5, !!splat);
+      return cv;
+    });
+  }
+
+  function shivIcon() {
+    return cached('item_shiv', () => {
+      const cv = PX.canvas(16, 16), d = Painter(cv.getContext('2d'));
+      drawShiv({ px: (x, y, c) => d.p(x, y, c) }, 3, 12, 0);
+      return cv;
+    });
+  }
+
+  function drawPawReach(c, P, x0, y0, x1, y1, grabbed, f) {
+    // 4th-wall long thin jet-black plush arm reaching from screen bezel/HUD to target (x1, y1).
+    // Pure integer pixel art (zero canvas rotation calls).
+    const sx = Math.round(x0), sy = Math.round(y0), tx = Math.round(x1), ty = Math.round(y1);
+    const dx = tx - sx, dy = ty - sy;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const steps = Math.max(4, Math.ceil(dist / 2));
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const cx = Math.round(sx + dx * u);
+      const cy = Math.round(sy + dy * u + Math.sin(u * Math.PI) * (Math.abs(dy) < 20 ? 3 : 0));
+      P.circ(cx, cy, 2, '#0a0a0e');
+      P.p(cx, cy - 1, '#2b2b34');
+      if ((i & 3) === 0) P.p(cx - 1, cy - 1, '#4c4c58');
+    }
+    // Rounded black hoof-paw nub at (tx, ty)
+    P.circ(tx, ty, 4, '#0a0a0e');
+    P.circ(tx, ty, 3, '#1e1e26');
+    P.p(tx - 1, ty - 1, '#3b3b46');
+    P.p(tx + 1, ty + 1, '#141418');
+    if (grabbed) {
+      const gl = (f & 1) === 0;
+      const sp = gl ? '#ffe690' : '#ffffff';
+      P.p(tx - 5, ty, sp); P.p(tx + 5, ty, sp);
+      P.p(tx, ty - 5, sp); P.p(tx, ty + 5, sp);
+      if (gl) { P.p(tx - 3, ty - 3, '#d8ff72'); P.p(tx + 3, ty - 3, '#d8ff72'); }
+    }
+  }
+
+  let portUrl = null;
+  function portrait() {
+    if (portUrl) return portUrl;
+    const e = sprite({ pose: 'shiv', f: 0, sc: 1 });
+    const scale = 2;
+    const c = PX.canvas(e.w * scale + 4, e.h * scale + 4), ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(e.cv, 0, 0, e.w, e.h, 2, 2, e.w * scale, e.h * scale);
+    portUrl = c.toDataURL();
+    return portUrl;
+  }
+
+  return { sprite, booger, shivIcon, drawPawReach, portrait, OLIVE, BLK, clear: () => { cache.clear(); portUrl = null; } };
+})();

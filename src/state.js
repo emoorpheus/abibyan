@@ -36,6 +36,7 @@ const GAME = (() => {
     // Round 22: the birthday present — gift: the day the box was opened, start: day 0 of «24 секрета», party/gifts: {year: day done},
     // found: {secret n: ms}, seen: the secrets hint said, more: the last day «new hearts» was told
     dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
+    cheeps: { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 },
     hidden: {},
   });
   let S = DEF(); let storageOK = true; const listeners = [];
@@ -109,6 +110,14 @@ const GAME = (() => {
     if (!S.ownedC || typeof S.ownedC !== 'object') S.ownedC = {};
     if (!S.gags || typeof S.gags !== 'object') S.gags = { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} };
     if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+    if (!isPlainObj(S.cheeps)) S.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
+    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt']) {
+      if (!Number.isFinite(S.cheeps[ck]) || S.cheeps[ck] < 0) S.cheeps[ck] = 0;
+    }
+    if (!isPlainObj(S.cheeps.friendBoogers)) S.cheeps.friendBoogers = {};
+    for (const fk in S.cheeps.friendBoogers) {
+      if (!Number.isFinite(S.cheeps.friendBoogers[fk]) || S.cheeps.friendBoogers[fk] <= 0) delete S.cheeps.friendBoogers[fk];
+    }
     if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
     if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
     if (!S.best || typeof S.best !== 'object') S.best = {};
@@ -235,6 +244,14 @@ const GAME = (() => {
         S.named = true; S.name = S.name || 'Абибян';
         const td = dayStr(new Date());
         if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+    if (!isPlainObj(S.cheeps)) S.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
+    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt']) {
+      if (!Number.isFinite(S.cheeps[ck]) || S.cheeps[ck] < 0) S.cheeps[ck] = 0;
+    }
+    if (!isPlainObj(S.cheeps.friendBoogers)) S.cheeps.friendBoogers = {};
+    for (const fk in S.cheeps.friendBoogers) {
+      if (!Number.isFinite(S.cheeps.friendBoogers[fk]) || S.cheeps.friendBoogers[fk] <= 0) delete S.cheeps.friendBoogers[fk];
+    }
         if (!S.dasha.gift) S.dasha.gift = td;
         if (!S.dasha.start) S.dasha.start = td;
         if (!S.dasha.party || typeof S.dasha.party !== 'object') S.dasha.party = {};
@@ -295,7 +312,7 @@ const GAME = (() => {
   function applyImportedObj(o) {
     if (!isPlainObj(o) || !Number.isFinite(o.coins) || o.coins < 0 || !Number.isFinite(o.kg) || o.kg <= 0 || !isPlainObj(o.st)) return false;
     for (const k of ['food', 'fun', 'energy', 'clean']) { if (o.st[k] !== undefined && !Number.isFinite(o.st[k])) return false; }
-    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'clothDirt', 'hidden']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
+    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'cheeps', 'clothDirt', 'hidden']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
     if (o.home && o.home.items !== undefined && !isPlainObj(o.home.items)) return false;
     if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
     if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
@@ -468,7 +485,10 @@ const GAME = (() => {
     let n = 0;
     for (const id of list) { if (S.clothDirt[id] > 0) n++; delete S.clothDirt[id]; }
     if (all) S.clothDirt = {};
+    const hadBooger = !!(S.cheeps && S.cheeps.clothBooger);
+    if (S.cheeps) S.cheeps.clothBooger = 0;
     emit('wear'); save();
+    if (hadBooger && typeof HOME !== 'undefined' && HOME.onBoogerCleaned) HOME.onBoogerCleaned();
     return n;
   }
   function simulate(dtSec, offline) {
@@ -1002,6 +1022,7 @@ const GAME = (() => {
     const now = Date.now(), isSink = mode === 'sink', dur = isSink ? SINK_WASH_MS : WASH_MS;
     S.laundry = {
       st: isSink ? 'sink' : 'wash',
+      booger: (S.cheeps && S.cheeps.clothBooger) ? 1 : 0,
       mode: isSink ? 'sink' : 'washer',
       startAt: now,
       readyAt: now + dur,
@@ -1043,7 +1064,8 @@ const GAME = (() => {
     const inf = laundryInfo();
     if (inf.st !== 'dryReady') return null;
     const hadDirty = !!inf.hadDirty;
-    if (hadDirty && typeof washClothes === 'function') washClothes();
+    const hadBooger = !!((S.cheeps && S.cheeps.clothBooger) || (S.laundry && S.laundry.booger));
+    if ((hadDirty || hadBooger) && typeof washClothes === 'function') washClothes();
     const hasWasher = hasItem('washer');
     S.stats.washes = (S.stats.washes || 0) + 1;
     stat('clean', (hadDirty ? 6 : 3) + (hasWasher ? 2 : 0));

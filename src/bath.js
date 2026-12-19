@@ -7,44 +7,44 @@ const BATH = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
   const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 50], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
   const S = {
-    cabin: () => SP(CAB[2], CAB[3], (a) => { // shower cabin: chrome frame, dark smoky glass, inner panel with jets, white tray with a rounded apron
-      const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#333e4c', 0), gi = a.mat('bGlassIn', '#404d5e', 0), wh = a.mat('bTray', '#eef0f2');
-      a.box(0, 0, 84, 168, IT, gl, { flat: 0.55 });
-      a.box(26, 8, 58, 166, IT, gi, { flat: 0.4 });                 // inner back panel
+    cabinBack: () => SP(CAB[2], CAB[3], (a) => { // rear interior: smoky rear wall, inner tile panel, shower column with jets, rain head, chrome outer frame, recessed tray floor
+      const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#333e4c', 0), gi = a.mat('bGlassIn', '#404d5e', 0), wh = a.mat('bTray', '#eef0f2'), wb = a.mat('bTrayIn', '#dce2ea');
+      a.box(0, 0, 84, 168, IT, gl, { flat: 0.52 });
+      a.box(26, 8, 58, 166, IT, gi, { flat: 0.42 });                 // inner back panel
       a.rbox(37, 18, 47, 120, 2, IT, ch);                           // shower column with jets + controls
-      a.box(0, 0, 84, 4, IT, ch); a.box(0, 0, 3, 170, IT, ch); a.box(81, 0, 84, 170, IT, ch); a.box(24, 0, 27, 168, IT, ch); a.box(57, 0, 60, 168, IT, ch);
+      a.box(0, 0, 84, 4, IT, ch); a.box(0, 0, 3, 170, IT, ch); a.box(81, 0, 84, 170, IT, ch);
       a.ell(42, 14, 9, 2.4, IT, ch);                                // rain head
-      a.rbox(-2, 162, 86, 200, 6, IT, wh, { bulge: 0.25 });         // tray / apron
+      a.box(2, 158, 82, 172, IT, wb, { flat: 0.72 });               // interior recessed tray basin floor
+      a.rbox(-2, 166, 86, 200, 6, IT, wh, { bulge: 0.25 });         // base tray silhouette (front apron overlays in front layer)
     }, (d) => {
       for (let k = 0; k < 6; k++) { d.px(42, 26 + k * 12, '#5a6472'); d.px(41, 26 + k * 12, '#eef2f6'); }
       d.px(40, 70, '#e8453c'); d.px(44, 70, '#3a8fd8'); d.hline(39, 45, 74, '#8a929c');
-      // crisp tinted-glass depth with faint refracted wall tile hints behind glass & chrome frame bevel
-      for (let y = 5; y < 162; y++) {
-        for (const rx of [3, 27, 60]) d.px(rx, y, '#232c38');
-        for (const rx of [23, 56, 80]) d.px(rx, y, '#283240');
-        const tileLine = (y - 4) % 30 === 0;
-        d.px(6, y, tileLine ? '#55677e' : y % 5 ? '#425062' : '#4b5b6f');
-        d.px(7, y, '#3d4a5c');
-        d.px(66, y, tileLine ? '#576a82' : y % 4 ? '#445366' : '#4e5f74');
-        d.px(67, y, '#3d4a5c');
-        if (tileLine) {
-          for (let tx = 8; tx < 22; tx += 3) d.px(tx, y, '#4a5a70');
-          for (let tx = 62; tx < 79; tx += 3) d.px(tx, y, '#4a5a70');
-        }
+      // subtle interior back tile lines
+      for (let y = 8; y < 160; y += 30) {
+        d.hline(4, 25, y, '#4a5a70');
+        d.hline(59, 79, y, '#4a5a70');
+        d.hline(27, 57, y, '#52647c');
       }
       for (let tx = 1; tx < 83; tx++) { d.px(tx, 1, '#eef2f6'); d.px(tx, 3, '#8a929c'); }
-      for (let y = 4; y < 164; y++) { d.px(1, y, '#eef2f6'); d.px(25, y, '#eef2f6'); d.px(58, y, '#eef2f6'); d.px(82, y, '#8a929c'); }
-      // clean multi-tone diagonal glass highlights & subtle condensation glints
-      for (let k = 0; k < 16; k++) { d.px(5 + k, 28 + k, '#6c829c'); d.px(6 + k, 28 + k, '#8ba4c0'); if (k > 3 && k < 12) d.px(7 + k, 28 + k, '#b4cadf'); }
-      for (let k = 0; k < 14; k++) { d.px(62 + k, 46 + k, '#6c829c'); d.px(63 + k, 46 + k, '#8ba4c0'); }
-      for (let k = 0; k < 9; k++) { d.px(29 + k, 108 + k, '#586c84'); }
-      for (const [gx, gy] of [[12, 74], [19, 118], [69, 92], [75, 134]]) { d.px(gx, gy, '#9cb6d0'); d.px(gx, gy + 1, '#586c84'); }
-      // 3D sculpted bathtub apron: glossy upper rim, shadow under lip, left sheen, cool bottom curve
-      d.hline(3, 80, 164, '#ffffff'); d.hline(3, 80, 165, '#ffffff');
-      d.hline(2, 81, 168, '#d4d9e2'); d.hline(3, 80, 169, '#e4e8ee');
-      for (let y = 170; y < 194; y++) { d.px(4, y, '#ffffff'); d.px(5, y, '#f8fafc'); d.px(80, y, '#d2d7e0'); d.px(81, y, '#bcc2cc'); }
+      for (let y = 4; y < 164; y++) { d.px(1, y, '#eef2f6'); d.px(82, y, '#8a929c'); }
+      // interior recessed tray back lip & drain grate
+      d.hline(3, 80, 158, '#c6ced8');
+      d.hline(3, 80, 159, '#eef2f6');
+      d.hline(3, 80, 165, '#cfd6e0');
+      for (let dx = 39; dx <= 45; dx++) { d.px(dx, 167, dx % 2 ? '#5a6470' : '#8a94a0'); d.px(dx, 168, '#46505c'); }
+      // base apron edge fallback
+      d.hline(3, 80, 167, '#eef2f6');
       d.hline(4, 79, 195, '#d6dce4'); d.hline(5, 78, 197, '#bfc6d0');
-      d.hline(34, 50, 184, '#929eac'); d.hline(35, 49, 183, '#ffffff'); d.px(36, 184, '#6e7a88'); d.px(48, 184, '#6e7a88'); // "tino" chrome badge
+    }),
+    trayApron: () => SP(88, 34, (a) => { // opaque 3D sculpted white front tray lip & apron (covers y=200..234)
+      const wh = a.mat('bTray', '#eef0f2');
+      a.rbox(0, 0, 88, 34, 6, IT, wh, { bulge: 0.24 });
+    }, (d) => {
+      d.hline(4, 83, 1, '#ffffff'); d.hline(3, 84, 2, '#f8fafc');
+      d.hline(3, 84, 4, '#d4d9e2'); d.hline(4, 83, 5, '#e4e8ee');
+      for (let y = 6; y < 29; y++) { d.px(5, y, '#ffffff'); d.px(6, y, '#f8fafc'); d.px(81, y, '#d2d7e0'); d.px(82, y, '#bcc2cc'); }
+      d.hline(5, 82, 30, '#d6dce4'); d.hline(6, 81, 32, '#bfc6d0');
+      d.hline(36, 52, 18, '#929eac'); d.hline(37, 51, 17, '#ffffff'); d.px(38, 18, '#6e7a88'); d.px(50, 18, '#6e7a88'); // "tino" chrome badge
     }),
     // Round 5 D: the vanity became a basin slab with a washing machine under it (user: «стиралка»)
     sink: () => SP(46, 18, (a) => { // the white basin slab + a tall chrome goose-neck faucet with a lever
@@ -191,8 +191,7 @@ const BATH = (() => {
     R.wallAt(ctx, spr('rail'), RAIL[0], RAIL[1], 2);
     R.wallAt(ctx, spr('mirror'), MIR[0], MIR[1], 2); for (const x of SCX) R.wallAt(ctx, spr('sconce', 1), x, MIR[1] + 8, 1);
     for (const x of TOP_SCX) R.wallAt(ctx, spr('sconce', 1), x, TOP_SCY, 1);
-    P.shadow(CAB[0] + CAB[2] / 2, FLOOR + 6, 44, 4, 0.28); R.wallAt(ctx, spr('cabin'), CAB[0], CAB[1], 2, FLOOR + 6);
-    if (it.duck) R.sprAt(ctx, fur('duck', () => UI_DUCK()), CAB[0] + 8, CAB[1] + 150);
+    P.shadow(CAB[0] + CAB[2] / 2, FLOOR + 6, 44, 4, 0.28); R.wallAt(ctx, spr('cabinBack'), CAB[0], CAB[1], 2, FLOOR + 6);
     if (it.washer) P.shadow(158, FLOOR + 2, 22, 3, 0.28); else siphon(P); // Round 9 #2: the washer is bought — till then the sink's chrome trap shows under the counter
     R.wallAt(ctx, spr('sink'), SINK[0], SINK[1], 3);   // the washer itself is live (it shakes): dyn
     for (const [x, c] of [[140, '#f29ab0'], [145, '#7cc87a'], [171, '#59a8ef']]) { P.r(x, 163, 3, 6, c); P.p(x + 1, 162, '#ffffff'); }
@@ -223,7 +222,68 @@ const BATH = (() => {
       d.px(15, 7, '#ffe878');
     });
   }
+  function drawCabinFront(ctx, P, H, t, doorOpen, wet, inside) {
+    const x0 = CAB[0], y0 = CAB[1], w = CAB[2], glassY = y0 + 4, glassH = 162;
+    const shift = Math.round(Math.max(0, Math.min(1, doorOpen || 0)) * 16);
+    // Fixed side smoky glass panes
+    ctx.save();
+    ctx.fillStyle = inside ? 'rgba(42,54,68,0.24)' : 'rgba(42,54,68,0.34)';
+    ctx.fillRect(x0 + 3, glassY, 21, glassH);
+    ctx.fillRect(x0 + 60, glassY, 21, glassH);
+    // Fixed side diagonal glass reflections
+    ctx.globalAlpha = inside ? 0.55 : 0.72;
+    for (let k = 0; k < 16; k++) { P.p(x0 + 5 + k, y0 + 28 + k, '#6c829c'); P.p(x0 + 6 + k, y0 + 28 + k, '#8ba4c0'); if (k > 3 && k < 12) P.p(x0 + 7 + k, y0 + 28 + k, '#b4cadf'); }
+    for (let k = 0; k < 14; k++) { P.p(x0 + 62 + k, y0 + 46 + k, '#6c829c'); P.p(x0 + 63 + k, y0 + 46 + k, '#8ba4c0'); }
+    // Two sliding center glass doors (clipped inside cabin frame)
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.rect(x0 + 3, glassY, w - 6, glassH); ctx.clip();
+    const drawDoor = (dx, isLeft) => {
+      ctx.fillStyle = inside ? 'rgba(54,68,86,0.22)' : 'rgba(51,62,76,0.28)';
+      ctx.fillRect(dx, glassY, 15, glassH);
+      ctx.globalAlpha = inside ? 0.42 : 0.52;
+      for (let k = 0; k < 11; k++) {
+        P.p(dx + 2 + k, y0 + 62 + k, '#a4c2de');
+        if (k < 8) P.p(dx + 3 + k, y0 + 114 + k, '#7b9ab8');
+      }
+      ctx.globalAlpha = 1;
+      // Chrome inner edge stile + handle
+      const ex = isLeft ? dx + 13 : dx;
+      P.r(ex, glassY, 1, glassH, '#dce4ee');
+      P.r(isLeft ? dx + 14 : dx + 1, glassY, 1, glassH, '#6a7482');
+      const hx = isLeft ? dx + 10 : dx + 3;
+      P.r(hx, y0 + 92, 2, 12, '#8a94a0');
+      P.r(hx, y0 + 92, 1, 12, '#eef4fa');
+    };
+    drawDoor(x0 + 27 - shift, true);
+    drawDoor(x0 + 42 + shift, false);
+    // Wet condensation & streaking droplets during/after shower
+    const wk = Math.max(0, Math.min(1, wet || 0));
+    if (wk > 0.05) {
+      ctx.globalAlpha = 0.48 * wk;
+      for (let i = 0; i < 10; i++) {
+        const dx = x0 + 6 + ((i * 13) % 72);
+        const dy = glassY + 12 + Math.floor((i * 29 + t * (8 + (i % 3) * 4)) % (glassH - 22));
+        P.r(dx, dy, 1, 2 + (i & 1), '#dff2ff');
+        if (i % 3 === 0) P.p(dx, dy - 1, '#9cc4e4');
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    // Chrome outer frame & vertical mullions drawn ON TOP of glass, doors, water, and monkey
+    P.r(x0, y0, w, 4, '#c2c8d0'); P.r(x0 + 1, y0 + 1, w - 2, 1, '#eef2f6'); P.r(x0 + 1, y0 + 3, w - 2, 1, '#8a929c');
+    for (const mx of [x0, x0 + 24, x0 + 57, x0 + 81]) {
+      P.r(mx, y0, 3, 166, '#c2c8d0');
+      P.r(mx + 1, y0 + 2, 1, 162, '#eef2f6');
+      P.r(mx + 2, y0 + 2, 1, 162, '#7d8794');
+    }
+    // Opaque 3D sculpted white front tray apron (covers y=200..234, hiding feet & lower tray splashes)
+    R.sprAt(ctx, spr('trayApron'), x0 - 2, y0 + 166);
+    if (H.items.duck) R.sprAt(ctx, fur('duck', () => UI_DUCK()), x0 + 8, y0 + 150);
+  }
   function front(ctx, P, H, t, st) {
+    if (st && st.showerInside) {
+      drawCabinFront(ctx, P, H, t, st.showerDoor || 0, st.showerWet || 0, true);
+    }
     if (H.items.fern) { P.shadow(146 + 17, FLOOR + 12 + 49, 10, 2.5, 0.26); R.sprAt(ctx, fur('fern', R.FUR.fern), 146, FLOOR + 12); }
     if (st && st.aidOpen > 0.05) {
       const k = Math.min(1, st.aidOpen);
@@ -369,13 +429,16 @@ const BATH = (() => {
       if (shOff > 1 && shOff < gh - 3) { ctx.globalAlpha = 0.14; P.line(gx + 2, gy + shOff, gx + Math.min(gw - 2, 12), gy + Math.max(1, shOff - 6), '#ffffff'); }
       ctx.globalAlpha = 1;
     } else for (const x of SCX) R.sprAt(ctx, spr('sconce', 0), x, MIR[1] + 8); // clean off sconce sprite
-    if (st && st.mkX && st.mkX > 112 && st.mkX < 176 && st.mkY && st.mkY < 260) {
+    const me = st && st.me;
+    if (me && me.e && me.k > 0) {
       ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
-      const rx = Math.round(gx + gw / 2 + (st.mkX - 150) * 0.25), ry = Math.round(gy + gh - 12);
-      ctx.globalAlpha = 0.20;
-      P.ell(rx, ry, 5.5, 6.5, '#96909c');
-      P.ell(rx - 5, ry - 4, 2, 2.5, '#96909c'); P.ell(rx + 5, ry - 4, 2, 2.5, '#96909c');
-      P.ell(rx, ry + 1, 3.5, 2.5, '#cbb6a8');
+      ctx.imageSmoothingEnabled = false;
+      const rx = Math.round(gx + gw / 2 + (me.x - 154) * 0.25);
+      const ry = Math.round(gy + gh + 10 + ((me.y || 246) - 246) * 0.25);
+      ctx.globalAlpha = 0.50 * me.k;
+      ctx.translate(rx, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(me.e.cv, -me.e.ox, ry - me.e.oy);
       ctx.restore();
     }
     const steam = (st && st.bathSteam) || 0;
@@ -390,26 +453,8 @@ const BATH = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    if (st && st.showerOn) {
-      const ph = Math.floor(t * 28);
-      ctx.globalAlpha = 0.88;
-      for (const sx of [82, 85, 88, 91, 94, 97]) {
-        for (let y = HEAD[1]; y < HEAD[1] + 11; y++) {
-          P.p(sx, y, (y + sx + ph) % 3 === 0 ? '#e8f8ff' : (y + ph) % 2 ? '#c8ecff' : '#8cd0f8');
-        }
-      }
-      // rising shower steam curls + subtle floor splash glints
-      for (let i = 0; i < 4; i++) {
-        const u = (t * 0.55 + i * 0.25) % 1;
-        ctx.globalAlpha = 0.34 * (1 - u);
-        P.circ(80 + i * 6 + Math.sin(u * 6 + i) * 2.2, HEAD[1] + 18 - u * 14, 1.4 + u * 2, '#eef8ff');
-      }
-      ctx.globalAlpha = 0.5;
-      for (let i = 0; i < 3; i++) {
-        const u = (t * 2.2 + i * 0.33) % 1;
-        P.r(Math.round(76 + i * 10 - u * 2), CAB[1] + 162, Math.round(2 + u * 4), 1, '#dff4ff');
-      }
-      ctx.globalAlpha = 1;
+    if (!(st && (st.showerInside || st.cheepsInShower))) {
+      drawCabinFront(ctx, P, H, t, (st && st.showerDoor) || 0, (st && st.bathSteam) || 0, false);
     }
     if (st && st.spongeHeld) {
       P.r(SPONGE[0] + 6, SPONGE[1] + 1, 4, 2, '#c2c8d0'); P.p(SPONGE[0] + 7, SPONGE[1] + 1, '#ffffff');
@@ -460,7 +505,10 @@ const BATH = (() => {
         P.r(WC[0] + 4, WC[1] + 7, 31, 1, '#a86e42'); P.r(WC[0] + 4, WC[1] + 10, 31, 1, '#361a0a');
         P.p(WC[0] + 5, WC[1] + 9, '#d8dee6'); P.p(WC[0] + 6, WC[1] + 9, '#ffffff'); P.p(WC[0] + 7, WC[1] + 9, '#9aa2ae');
       } else {
-        P.r(WC[0] + 6, WC[1] + 10, 30, 2, '#ffffff'); P.r(WC[0] + 7, WC[1] + 11, 28, 1, '#d8e0e8');
+        P.r(WC[0] + 4, WC[1] + 9, 34, 3, '#64381c');
+        P.r(WC[0] + 5, WC[1] + 9, 32, 2, '#86502c');
+        P.r(WC[0] + 7, WC[1] + 9, 28, 1, '#a86e42');
+        P.r(WC[0] + 5, WC[1] + 12, 32, 1, '#361a0a');
         const hx = WC[0] + 6, hy = WC[1] + 9;
         if (wl < 0.42) {
           for (let i = 0; i < 28; i++) {
@@ -526,5 +574,5 @@ const BATH = (() => {
       kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
   }
   R.register('bath', { bg, floor, dyn, front, night, spots, thumbs: { washer: () => spr('washer'), bathmat: () => spr('bathmat'), duck: () => (typeof DUCKS !== 'undefined' ? DUCKS.sprite('mama', 0, -1, false) : null) } });
-  return { spots };
+  return { spots, CAB, HEAD, drawCabinFront };
 })();

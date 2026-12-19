@@ -57,10 +57,10 @@ const GAGS = (() => {
     if (k.nT > 0) { k.nT -= dt; if (k.nT <= 0) k.n = 0; }
     if (k.st === 'fall') {
       k.vy += 480 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.rot += k.vrot * dt;
-      if (k.y >= 256) {
-        k.y = 256;
+      if (k.y >= 242) {
+        k.y = 242;
         if (Math.abs(k.vy) > 48 || k.bounces < 2) {
-          for (let i = 0; i < 3; i++) fxs('puff', k.x + 2 + rnd(-2, 2), 257, { vx: rnd(-16, 16), vy: rnd(-14, -4), r0: 1, r1: 2.5, c: '#e8e0d4', life: 0.45, alpha: 0.5 });
+          for (let i = 0; i < 3; i++) fxs('puff', k.x + 2 + rnd(-2, 2), 243, { vx: rnd(-16, 16), vy: rnd(-14, -4), r0: 1, r1: 2.5, c: '#e8e0d4', life: 0.45, alpha: 0.5 });
           k.vy = -Math.max(26, Math.abs(k.vy) * 0.44); k.vx *= 0.62; k.vrot *= 0.58; k.bounces++;
           if (Math.abs(k.vy) > 22) sfx('tink');
         } else { k.st = 'floor'; k.vx = 0; k.vy = 0; k.vrot = 0; k.rot = 0; }
@@ -405,6 +405,7 @@ const GAGS = (() => {
     const dirty = GAME.dirtyClothes ? GAME.dirtyClothes() : [], { cols, shapes } = washItems(dirty);
     wash = { ph: 'load', t: 0, a: 0, dir: 1, dx: 0, walk: 0, dizzy: false, dirty, cols, shapes, thrown: 0, inCount: 0, ready: false, readyT: 0, closeT: null, throwAt: -9 };
     sfx('click'); line('g_wash', 'happy');
+    if (S().cheeps && S().cheeps.clothBooger && HOME.onBoogerCleaned) later(0.45, () => HOME.onBoogerCleaned());
     if (!zzz() && HOME.tripStart) HOME.tripStart('wash', null, true);
   }
   function washTick(dt) {
@@ -520,7 +521,8 @@ const GAGS = (() => {
       sinkWash = { ph: 'wait', t: 0, sudsT: 0, scrubT: 0, thrown: 0, dirty, cols, shapes };
       if (!zzz() && HOME.tripStart) HOME.tripStart('sink', 'wash', true);
       else sinkTurnOn('wash');
-      later(0.25, () => line('g_sinkWash', 'happy'));
+      if (S().cheeps && S().cheeps.clothBooger && HOME.onBoogerCleaned) later(0.45, () => HOME.onBoogerCleaned());
+      else later(0.25, () => line('g_sinkWash', 'happy'));
       return;
     }
     if (!zzz() && HOME.tripStart) HOME.tripStart('sink', 'paws', true);
@@ -773,12 +775,29 @@ const GAGS = (() => {
   function vacTick(dt) {
     const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; o.lean = 0; return; }
     const baseSpd = S().home.items.vacuum === 'mijia' ? 64 : VAC_V;
-    v.t += dt;
+    v.t += dt; v.totalT = (v.totalT || 0) + dt;
     v.lean = (v.lean || 0) * Math.exp(-5 * dt);
     if (v.turnT > 0) {
       v.turnT = Math.max(0, v.turnT - dt);
       Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx, lean: v.lean });
       return;
+    }
+    const obs = [];
+    if (!v.ride && here('hall')) {
+      if (typeof FRIENDS !== 'undefined' && FRIENDS._F) {
+        for (const id of Object.keys(FRIENDS._F)) {
+          const f = FRIENDS._F[id];
+          if (f && f.room === 'hall' && f.id !== 'mosq' && !(f.id === 'zhuk' && f.y < 180)) {
+            obs.push([f.x, f.y - 2, 20, 13]);
+          }
+        }
+      }
+      const mk0 = HOME.mk;
+      if (mk0 && !(HOME.trip && HOME.trip.kind === 'vac')) obs.push([mk0.x, mk0.y - 2, 20, 13]);
+    }
+    if (v.i < VAC_PATH.length - 2 && obs.length) {
+      const [wx, wy] = VAC_PATH[v.i + 1];
+      if (obs.some(([ox, oy, rx, ry]) => Math.hypot((wx - ox) / rx, (wy - oy) / ry) < 0.92)) v.i++;
     }
     const nxt = VAC_PATH[v.i + 1], distTo = nxt ? Math.hypot(nxt[0] - v.x, nxt[1] - v.y) : 99;
     const decel = distTo < 10 ? 0.55 + 0.45 * (distTo / 10) : 1;
@@ -795,16 +814,26 @@ const GAGS = (() => {
         }
       } else { v.x += dx / d * step; v.y += dy / d * step; step = 0; }
     }
+    if (obs.length && v.i < VAC_PATH.length - 1) {
+      for (const [ox, oy, rx, ry] of obs) {
+        const nx = (v.x - ox) / rx, ny = (v.y - oy) / ry, nd = Math.hypot(nx, ny);
+        if (nd < 1) {
+          const ux = nd > 0.001 ? nx / nd : 0, uy = nd > 0.001 ? ny / nd : 1;
+          v.x = Math.max(18, Math.min(162, ox + ux * (rx + 1)));
+          v.y = Math.max(230, Math.min(296, oy + uy * (ry + 1)));
+        }
+      }
+    }
     if (Math.abs(v.x - x0) > 1e-3) v.dx = Math.sign(v.x - x0);
     const mk = HOME.mk; // it drives right under his feet: he hops over it
-    if (!v.hop && here('hall') && Math.abs(v.x - mk.x) < 18 && v.y > mk.y - 6 && !zzz()) { v.hop = true; HOME.hop(115); later(0.2, () => line('g_vacuumHop')); }
+    if (!v.hop && here('hall') && Math.abs(v.x - mk.x) < 18 && Math.abs(v.y - mk.y) < 12 && !zzz()) { v.hop = true; HOME.hop(115); later(0.2, () => line('g_vacuumHop')); }
     if (v.ride && Math.random() < dt * 5) fxs('puff', v.x + rnd(-12, 12), v.y + 4, { c: '#d8d2c4', r0: 1, r1: 3, vy: rnd(-6, -2), vx: -v.dx * rnd(4, 10), life: 0.6, alpha: 0.45 }); // a little dust trail
     Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx, lean: v.lean });
-    if (v.i >= VAC_PATH.length - 1) { vac = null; AUDIO.stop('vacuum'); sfx('beep'); }
+    if (v.i >= VAC_PATH.length - 1 || v.totalT >= 16) { vac = null; AUDIO.stop('vacuum'); sfx('beep'); }
   }
-  function drawVac(c, P, layer) { // v107 Req #11: always render strictly in 'mid' layer so Abibyan & friends always have Z-order priority
+  function drawVac(c, P, layer) { // always render strictly in 'floor' layer behind all characters & friends
     const vMode = S().home.items.vacuum;
-    if (HOME.room !== 'hall' || !vMode || vMode === 'none' || layer !== 'mid') return;
+    if (HOME.room !== 'hall' || !vMode || vMode === 'none' || layer !== 'floor') return;
     const o = V.vac;
     const bob = o.on ? Math.round(Math.sin(o.t * 18) * 0.7) : 0;
     const f4 = o.on ? (Math.floor(o.t * 14) & 3) : 0;
@@ -898,7 +927,7 @@ const GAGS = (() => {
       ['rail', (sp) => sp.rail, (sp) => { play('rail', 5); sfx('switch'); sfx('hum'); if (HOME.react) HOME.react(C(sp.rail)[0], C(sp.rail)[1], 'cozy'); later(1.2, () => line('g_warm', 'happy')); }],
       ['aid', (sp) => sp.aid, (sp) => { play('aid', 1.4); sfx('rustle'); if (HOME.react) HOME.react(C(sp.aid)[0], C(sp.aid)[1], 'wow'); V.bandaid = { t: 0, dur: 0.48, x0: C(sp.aid)[0], y0: C(sp.aid)[1] }; later(0.5, () => { V.bandaid = null; plaster = 9; sfx('pop'); line('g_aid'); }); }],
       ['cat', (sp) => sp.catrug, (sp) => { play('cat', 1.6); sfx('mew'); if (HOME.react) HOME.react(C(sp.catrug)[0], C(sp.catrug)[1], 'happy'); later(0.5, () => line('g_cat')); }],
-      ['bathmat', (sp, it) => (it.bathmat ? sp.bathmat : null), (sp) => { sfx('rustle'); fxs('spark', sp.bathmat[0] + sp.bathmat[2] / 2, sp.bathmat[1] + 4, { life: 0.45, vy: -8 }); if (!zzz()) { HOME.hop(60); later(0.35, () => HOME.hop(60)); } line('g_feet', 'happy'); }],
+      ['bathmat', (sp, it) => (it.bathmat ? sp.bathmat : null), () => { if (HOME.wipePawsOn && HOME.wipePawsOn(90, 246, { wet: true })) later(0.45, () => { if (!zzz()) line('g_feet', 'happy'); }); else { sfx('rustle'); if (!zzz()) HOME.hop(60); line('g_feet', 'happy'); } }],
       ['fresco', (sp) => sp.fresco, () => { sfx('choir'); if (HOME.react) HOME.react(90, 10, 'admire'); for (let i = 0; i < 8; i++) fxs('spark', rnd(20, 160), rnd(4, 24), { life: rnd(0.6, 1.2), vy: rnd(4, 10) }); later(0.6, () => line('g_angels', 'happy')); }],
     ],
     balcony: [
@@ -1110,7 +1139,7 @@ const GAGS = (() => {
     if (from === 'zal') {
       if (pig) pig = null;
       if (V.knob.st === 'held') Object.assign(V.knob, { st: 'on', t: 0, x: ZAL.KNOB.R[0], y: ZAL.KNOB.R[1], rot: 0, vrot: 0 });
-      else if (V.knob.st === 'fall') Object.assign(V.knob, { st: 'floor', y: 256, vx: 0, vy: 0, t: 0 });
+      else if (V.knob.st === 'fall') Object.assign(V.knob, { st: 'floor', y: 242, vx: 0, vy: 0, t: 0 });
     }
     if (from === 'hall') {
       moth = null;
@@ -1129,8 +1158,9 @@ const GAGS = (() => {
   }
   function draw(c, P, layer) {
     const r = HOME.room;
-    if (layer === 'mid') { if (r === 'zal') { drawStars(c, P); drawPigeon(c, P); } if (r === 'hall') { drawParcel(c, P); drawMoth(c, P); drawVac(c, P, 'mid'); } if (r === 'bath') drawAid(c, P); }
-    else { if (r === 'kitchen') drawPancakeFly(c, P); if (r === 'hall') drawVac(c, P, 'top'); if (r === 'zal') drawDim(c); if (r === 'bath') drawFrog(c, P); if (r === 'balcony') drawFly(c, P); drawPlaster(c, P); }
+    if (layer === 'floor') { if (r === 'hall') drawVac(c, P, 'floor'); return; }
+    if (layer === 'mid') { if (r === 'zal') { drawStars(c, P); drawPigeon(c, P); } if (r === 'hall') { drawParcel(c, P); drawMoth(c, P); } if (r === 'bath') drawAid(c, P); }
+    else { if (r === 'kitchen') drawPancakeFly(c, P); if (r === 'zal') drawDim(c); if (r === 'bath') drawFrog(c, P); if (r === 'balcony') drawFly(c, P); drawPlaster(c, P); }
   }
   function info() {
     const c = cook, w = wash;

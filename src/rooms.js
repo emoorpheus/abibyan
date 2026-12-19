@@ -520,7 +520,7 @@ const ROOMS = (() => {
     if (EXT[room] && EXT[room].dyn) EXT[room].dyn(ctx, P, H, t, S);
   }
   // blanket pulled up to the chest when the monkey sleeps in bed (drawn over the monkey)
-  function bedFront(ctx, H, cx) { if (EXT.zal && EXT.zal.bedFront) EXT.zal.bedFront(ctx, H, cx); }
+  function bedFront(ctx, H, cx, tuck) { if (EXT.zal && EXT.zal.bedFront) EXT.zal.bedFront(ctx, H, cx, tuck); }
   function front(ctx, room, H, t, st) {
     const it = H.items, P = Painter(ctx); if (EXT[room] && EXT[room].front) EXT[room].front(ctx, P, H, t, st || {});
   }
@@ -700,6 +700,11 @@ const ROOMS = (() => {
       P.p(ix, iy - 1, col); P.p(ix, iy + 1, col);
     }
   }
+  const hasNightBack = (room) => !!(EXT[room] && EXT[room].nightBack);
+  function nightBack(ctx, H_state, t, H = RH, y0 = 0, room = 'zal', st = {}) {
+    const ext = EXT[room];
+    if (ext && ext.nightBack) ext.nightBack(ctx, Painter(ctx), H_state, t, st, H);
+  }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();
