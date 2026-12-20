@@ -205,7 +205,7 @@ def load_voice_payload():
 
 VP = load_voice_payload()
 
-order = ['pixel', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'home', 'games/core', 'games/catch', 'games/vine', 'games/tsypa', 'games/bongo', 'games/gym', 'games/stack', 'games/super', 'games/race', 'games/space', 'games/d_keys', 'tut', 'routine', 'fill', 'main']
+order = ['pixel', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'spr_fx', 'home', 'home_acts', 'home_trips', 'games/core', 'games/catch', 'games/vine', 'games/tsypa', 'games/bongo', 'games/gym', 'games/stack', 'games/super', 'games/race', 'games/space', 'games/d_keys', 'tut', 'routine', 'fill', 'main']
 # Round 25 (restored 2026-11-08 from the live build 43ac3ef): fill.js + <canvas id="ext"> — FILL, the room's surroundings over the rest of the phone's screen
 js = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
 assert '/*PRIO_LINES*/{}' in js
