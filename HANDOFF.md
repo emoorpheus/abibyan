@@ -44,7 +44,9 @@ bash test/all.sh        # полный регресс (47 проверок: ст
 | `zal.js`, `kitchen.js`, `bath.js`, `hall.js`, `balcony.js` | Пять комнат квартиры: слои `bg`, `dyn`, `front`, `night` (ночные эмиссивы после `ambient`/`night`), `spots(it)` с учётом скрытых предметов. |
 | `seasons.js` | Сезоны и погода (весна, лето, осень/Хэллоуин, зима/НГ), 24-часовая фаза освещения, календарь. |
 | `gags.js` | Интерактивные гэги и рутины (духовка, раковина, стиралка, сушилка, посылка, пылесос, окна/шторы, мотылёк, голубь, радио, свечи) + `syncItems(it)`. |
-| `friends.js` | Визиты друзей, чаты, угощения, вечеринки, ночные налёты (3 режима с телеграфом), дуэли. |
+| `friends_core.js` | Ядро друзей (`FRIENDS`): `F`, `HOMES`/`VSPOT`/`HOOK`, движение, `fsay`/`quip`/`reactAll`/`reactOne`, сцены, визиты, гостевые визиты (`guest`), `shoo`, карточка, кормление/`openMenuBook`, подушки `PIL`, рендер и `FRIENDS.register(kind, init)` с живым контекстом `C`. |
+| `friends_heist.js` | Интерактивные ночные вылазки с Жучком (`HEIST_SPEC`, `beginHeistGame`, `heistTick`, `syncHeistHud`, `startHeist`, `startHeistTarget`, `openOutings`, `endHeist`), регистрируется через `FRIENDS.register('heist', ...)`. |
+| `friends_party.js` | Вечеринки «Все вместе», праздники роста и дня рождения Даши, кража торта и групповое фото (`startParty`, `growScript`, `dashaScript`, `PACT`, `montyBringCake`, `cakeHeistStep`/`cakeHeistTap`, `stagePhoto`/`photoReady`, `partyTick`, `drawParty`/`drawCake`/`drawGrowCake`), регистрируется через `FRIENDS.register('party', ...)`. |
 | `cheeps_lines.js` | Реестр реплик Чепса, рождественского венка и торта Монти (`69` реплик Абибяна озвучены в `SPEECH.lines`, `textOnly: false`; `152` реплики друзей и крики Чепса остаются `textOnly: true`). |
 | `cheeps_art.js` | Пиксельные спрайты и анимации Чепса, венка и праздничных реквизитов (без `.rotate()` и дробного `ctx.scale`). |
 | `cheeps.js` | Логика засад, погони, заточки, налётов и мини-игровых реакций Чепса в квартире и мини-играх. |
