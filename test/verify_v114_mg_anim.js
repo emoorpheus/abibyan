@@ -72,7 +72,7 @@ out.save(sys.argv[1])
 
   try {
     await check('1. Static invariants (zero .rotate() in src, smooth Zal wall, no barcode rays, sparkle + 4-phase friends)', async () => {
-      const files = [...pw.listSrcJs(path.join(ROOT, 'src', 'games')).map((f) => path.join('games', f)), 'bath.js', 'hall.js', 'gags.js', 'spr_fx.js', 'home.js', 'home_acts.js', 'home_trips.js', 'friends_core.js', 'friends_heist.js', 'friends_party.js', 'ducks.js'];
+      const files = [...pw.listSrcJs(path.join(ROOT, 'src', 'games')).map((f) => path.join('games', f)), 'sprite_engine.js', 'monkey.js', 'bath.js', 'hall.js', 'gags.js', 'spr_fx.js', 'home.js', 'home_acts.js', 'home_trips.js', 'friends_core.js', 'friends_heist.js', 'friends_party.js', 'ducks.js'];
       for (const f of files) {
         const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
         assert(!txt.includes('.rotate('), `${f} must have zero .rotate( calls`);
