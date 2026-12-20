@@ -864,7 +864,7 @@ const CHEEPS = (() => {
       const by = ch > 320 ? ch - 30 : ch - 22;
       return { edge: 'bottom', x: cornerX, y: by, ox: cornerX, oy: ch + 38 };
     }
-    // vine, balloon, gym, super -> lean out from side bezel
+    // vine, tsypa, gym, super -> lean out from side bezel
     const sy = gid === 'gym' ? 156 : gid === 'super' ? 132 : 118;
     const sx = side < 0 ? 18 : 162;
     return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
@@ -916,7 +916,7 @@ const CHEEPS = (() => {
     mgSt.active = true;
     mgSt.ph = 'meddle';
     mgSt.t = 0.42;
-    mgSt.side = (gid === 'gym' || gid === 'balloon' || gid === 'super' || gid === 'space') ? 1 : (Math.random() < 0.5 ? -1 : 1);
+    mgSt.side = (gid === 'gym' || gid === 'tsypa' || gid === 'super' || gid === 'space') ? 1 : (Math.random() < 0.5 ? -1 : 1);
     const ed = mgEdgeFor(gid, mgSt.side, ch, minY);
     mgSt.edge = ed.edge; mgSt.x = ed.x; mgSt.y = ed.y; mgSt.ox = ed.ox; mgSt.oy = ed.oy;
     mgSt.pose = (gid === 'catch' || gid === 'stack' || gid === 'bongo' || gid === 'race' || gid === 'super') ? 'booger' : 'shiv';
@@ -934,7 +934,7 @@ const CHEEPS = (() => {
     else if (gid === 'stack') { mgSt.boost = 1.8; mgSt.smudge = 1.8; }
     else if (gid === 'race') { mgSt.smudge = 2.4; mgSt.smudgeTarget = mgSt.side < 0 ? 1 : 0; mgSt.spawnPeel = 1; }
     else if (gid === 'super') { mgSt.hudShake = 0.65; }
-    if (gid === 'catch' || gid === 'vine' || gid === 'balloon' || gid === 'super' || gid === 'space') {
+    if (gid === 'catch' || gid === 'vine' || gid === 'tsypa' || gid === 'super' || gid === 'space') {
       spawnMgHazard(gid, opts);
     }
     if (opts && opts.g) mgApplyEffect(gid, opts.g, opts);
@@ -948,7 +948,7 @@ const CHEEPS = (() => {
       mgSt.hazards.push({ x: sx, y: 74, vx: -mgSt.side * 22, vy: 82, r: 6, kind: 'booger', life: 4 });
     } else if (gid === 'vine') {
       mgSt.hazards.push({ x: mgSt.x, y: 78, vx: -mgSt.side * 58, vy: 28, r: 6, kind: 'booger', life: 4 });
-    } else if (gid === 'balloon') {
+    } else if (gid === 'tsypa') {
       const gy = (opts && opts.gapY) || Math.round(ch * 0.5);
       mgSt.hazards.push({ x: 184, y: gy, vx: -62, vy: 0, r: 6, kind: 'booger', life: 4 });
     } else if (gid === 'super') {

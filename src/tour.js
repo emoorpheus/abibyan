@@ -4,7 +4,7 @@
 // the place, a prize (100/50/30/15/10 coins), the 1st → a cup (s.tour.wins, the «Чемпион недели» achievement) and an album photo.
 // s.tour = { wk ('YYYY-MM-DD' of the Monday), gid, ref (his record then), fin {fid: total}, me, wins, res (results still to show) }.
 const TOUR = (() => {
-  const POOL = ['catch', 'stack', 'bongo', 'vine', 'balloon', 'gym', 'super', 'race', 'space'];
+  const POOL = ['catch', 'stack', 'bongo', 'vine', 'tsypa', 'gym', 'super', 'race', 'space'];
   const PRIZE = [100, 50, 30, 15, 10], SPEC = { pusya: 'catch', monty: 'bongo', mosq: 'gym', zhuk: 'stack' };
   const ACC = { pusya: 'Пусю', monty: 'Монти', mosq: 'Москита', zhuk: 'Жучка' }, D0 = new Date(2020, 0, 6); // a Monday
   const S = () => GAME.S, pad = (n) => String(n).padStart(2, '0');

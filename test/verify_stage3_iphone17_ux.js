@@ -104,7 +104,7 @@ function startServer() {
       return r;
     });
 
-    await check('2.1 B-04: Catch & DuelCatch jump via mid-drag upward swipe, direct tap on Abibyan, and 2nd-finger multi-touch', async () => {
+    await check('2.1 B-04: Catch jump via mid-drag upward swipe, direct tap on Abibyan, and 2nd-finger multi-touch', async () => {
       const r = await page.evaluate(() => {
         const { MINI, GAME } = window.__game;
         GAME.S.st.energy = 100;
@@ -162,13 +162,13 @@ function startServer() {
       return r;
     });
 
-    await check('3.1 B-08: Balloon thorny vine caps render IN FRONT of foreground bushes & sky uses crisp 1:1 dithering', async () => {
+    await check('3.1 B-08: Tsypa thorny vine caps render IN FRONT of foreground bushes & sky uses crisp 1:1 dithering', async () => {
       const r = await page.evaluate(() => {
         const { MINI, GAME, UI } = window.__game;
         // Clear any leftover toasts for clean visual capture
         const tst = document.getElementById('toasts'); if (tst) tst.innerHTML = '';
         GAME.S.st.energy = 100;
-        MINI.start('balloon', 1);
+        MINI.start('tsypa', 1);
         // Push a low gap right in the foreground bush band (bot = 352 on ch = 391, inside ch-58..ch-10 = 333..381)
         MINI.G.cols.push({ x: 132, cy: 312, gap: 80, passed: false, vy: 0 });
         const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -178,7 +178,7 @@ function startServer() {
         const sheetDisp = getComputedStyle(document.getElementById('sheet')).display;
         return { ch: cv.height, thornPx, sheetDisp };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_balloon.png') });
+      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_tsypa.png') });
       await page.evaluate(() => __game.MINI.home());
       assert.strictEqual(r.ch, 391);
       assert.strictEqual(r.sheetDisp, 'none', '#sheet must be hidden immediately in .ingame');

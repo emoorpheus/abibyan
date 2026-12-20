@@ -108,7 +108,7 @@ c.save(${JSON.stringify(out)})
         hasRoofsGame, hasRoofsAch, hasRoofsTour, hasRoofsTrack, bestHasRoofs,
         coins: GAME.S.coins, lvl: GAME.S.lvl, xp: GAME.S.xp, achFirst: !!GAME.S.ach.first_meal,
         tourGid: tourCur ? tourCur.gid : null,
-        hasNewBestKeys: ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
+        hasNewBestKeys: ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
       };
     });
     assert.strictEqual(mig.hasRoofsGame, false, 'roofs must be removed from DATA.GAMES');

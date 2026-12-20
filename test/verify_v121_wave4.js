@@ -108,7 +108,9 @@ function startServer() {
       const gSrc = fs.readFileSync(path.join(ROOT, 'src', 'games.js'), 'utf8');
       const bongoRender = gSrc.slice(gSrc.indexOf('function Bongo()'), gSrc.indexOf('function bgGym'));
       assert(!bongoRender.includes('beginPath('), 'Bongo must not use vector beginPath() spotlight cones');
-      const gymRender = gSrc.slice(gSrc.indexOf('function Gym()'), gSrc.indexOf('function DuelCatch'));
+      const gymStart = gSrc.indexOf('function Gym()'), gymEnd = gSrc.indexOf('function DuelKeys()');
+      assert(gymStart >= 0 && gymEnd > gymStart, 'Could not isolate Gym() in src/games.js');
+      const gymRender = gSrc.slice(gymStart, gymEnd);
       assert(!gymRender.includes('beginPath('), 'Gym must not use vector beginPath() light beam');
       return { rotCount, sw: 'v121' };
     });
@@ -318,7 +320,7 @@ function startServer() {
           mgShots.push(p);
         }
       }
-      for (const gid of ['vine', 'balloon', 'stack', 'super', 'd_keys', 'd_bongo', 'd_gym', 'd_catch']) {
+      for (const gid of ['vine', 'tsypa', 'stack', 'super', 'd_keys']) {
         const launched = await page.evaluate((id) => {
           const { MINI, APP, GAME } = window.__game;
           GAME.S.st.energy = 100;

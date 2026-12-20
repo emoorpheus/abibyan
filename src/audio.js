@@ -838,7 +838,7 @@ const AUDIO = (() => {
       mel: M('C6 . A5 C6 _ A5 F5 .  D6 . Bb5 D6 _ Bb5 F5 .  E5 G5 C6 E6 _ D6 C6 Bb5  A5 _ F5 _ C5 . . .  C6 . A5 C6 . F6 E6 D6  D6 . Bb5 D6 _ F6 D6 Bb5  C6 _ G5 A5 Bb5 A5 G5 E5  F5 _ _ . F6 . . .') },
     vine: { name: 'Джунгли на лианах', bpm: 128, key: 'D dorian', lead: 'square', lv: 0.09, leg: 0.8, bass: 'drive', comp: 'stab', drum: { k: 'x.....x.', t: '..x..x.x', h: 'x.x.x.x.' }, prog: P('Dm C Dm G'),
       mel: M('D5 . F5 G5 A5 . G5 F5  E5 . G5 . C5 . E5 .  D5 . F5 G5 A5 C6 A5 G5  B5 _ A5 G5 B4 . D5 .  A5 . A5 C6 D6 . C6 A5  G5 . E5 G5 C5 _ E5 .  F5 G5 A5 . D6 . A5 F5  G5 _ B4 . D5 _ . .') },
-    balloon: { name: 'Вальс воздушного шарика', bpm: 96, key: 'G', lead: 'triangle', lv: 0.2, leg: 0.95, vib: 1, bar: 6, bass: 'waltz', comp: 'waltz', drum: { h: '..x.x.' }, prog: P('G C D G G Em C D'),
+    tsypa: { name: 'Вальс воздушного шарика', bpm: 96, key: 'G', lead: 'triangle', lv: 0.2, leg: 0.95, vib: 1, bar: 6, bass: 'waltz', comp: 'waltz', drum: { h: '..x.x.' }, prog: P('G C D G G Em C D'),
       mel: M('D5 _ G5 _ B5 _  C6 _ _ _ B5 A5  A5 _ F#5 _ D5 _  G5 _ _ _ . .  D5 _ G5 _ B5 _  E6 _ D6 _ B5 _  C6 _ A5 _ E5 G5  F#5 _ _ _ A5 _') },
     bongo: { name: 'Тёплый вечер у бонго', bpm: 90, key: 'A minor', lead: 'sine', lv: 0.2, leg: 1, vib: 1, bass: 'pad', comp: 'pad', drum: {}, prog: P('Am F C G'),
       mel: M('E5 _ _ _ A5 _ _ _  C6 _ _ _ A5 _ _ .  G5 _ _ _ E5 _ C5 _  D5 _ _ _ _ _ . .  A5 _ _ _ C6 _ B5 _  A5 _ _ _ F5 _ _ _  E5 _ G5 _ C6 _ _ _  B5 _ _ _ _ _ . .') },

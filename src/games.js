@@ -277,7 +277,7 @@ const MINI = (() => {
   const HINT = {
     catch: 'веди пальцем или ← →; прыжок — смахни вверх, тапни по Абибяну или ↑',
     vine: 'держи палец слева/справа или ← →',
-    balloon: 'тапай или пробел',
+    tsypa: 'тапай или пробел',
     bongo: 'тапай барабаны или 1–4',
     gym: 'тапай или пробел',
     stack: 'тапай или пробел — ящик падает',
@@ -285,7 +285,7 @@ const MINI = (() => {
     race: 'веди пальцем или ← →',
     space: 'веди пальцем или ← → ↑ ↓, 2-й тап / Пробел — мега-бомба',
   };
-  const MAXH = { catch: 3, vine: 3, balloon: 1, bongo: 3, gym: 3, stack: 3, super: 2, race: 3, space: 3 };
+  const MAXH = { catch: 3, vine: 3, tsypa: 3, bongo: 3, gym: 3, stack: 3, super: 3, race: 3, space: 3 };
   // Round 6 E / Round 7 #4: no game (or duel) before the tutorial is done and the phone is bought; a computer game needs its computer.
   // Checked at every way in (the sheets, the intro, a friend's duel button, «Ещё раз», MINI.start) — true = may play
   function canGo(gid) { // false (with a toast) while the games are locked or this one needs a better device
@@ -316,7 +316,7 @@ const MINI = (() => {
     HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
     const D = DUEL(gid);
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
-    st = { gid, level: L0, start: L0, coins: 0, coinRem: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
+    st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, coinRem: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
     if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
     UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); if (typeof CHEEPS !== 'undefined') { if (CHEEPS.cancelPursuit) CHEEPS.cancelPursuit(); if (CHEEPS.mg) CHEEPS.mg.reset(gid); } G.init(L0); sync();
@@ -329,7 +329,8 @@ const MINI = (() => {
       st.lvEffort = (st.lvEffort || 0) + lvEffort(st.gid, st.level);
       const effE = st.lvEffort + Math.min((st.skillPts || 0) * 0.045, Math.max(0.22, st.lvEffort * 0.45));
       const target = Math.max(st.done + 1, Math.floor(rawRunCoins(effE) * (1 + cb) + 1e-6));
-      const c = Math.max(0, target - st.coins);
+      const runCoins = st.coins - (st.directCoins || 0);
+      const c = Math.max(0, target - runCoins);
       st.coins += c; st.done++; st.level++; st.prog = 0; snd('level'); msg('Уровень ' + st.level + '!', c > 0 ? `+${c} ${coinWord(c)}` : 'Супер!');
       for (let i = 0; i < 18; i++) fx.spawn('confetti', rnd(10, 170), rnd(40, 90), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 });
       if ((st.level - 1) % 5 === 0) for (let i = 0; i < 8; i++) fx.spawn('star', rnd(30, 150), rnd(50, 100), { vx: rnd(-40, 40), vy: rnd(-50, -10), g: 120, life: 0.7, c: '#ffd23a' });
@@ -346,11 +347,21 @@ const MINI = (() => {
       const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
       const baseE = Math.max(st.lvEffort || 0, (st.prog || 0) >= 0.2 ? st.prog * lvEffort(st.gid, st.level) * 0.75 : 0);
       const effE = baseE + Math.min(st.skillPts * 0.045, Math.max(0.22, baseE * 0.45));
-      const target = Math.max(st.coins, Math.floor(rawRunCoins(effE) * (1 + cb) + 1e-6));
-      const delta = target - st.coins;
+      const runCoins = st.coins - (st.directCoins || 0);
+      const target = Math.max(runCoins, Math.floor(rawRunCoins(effE) * (1 + cb) + 1e-6));
+      const delta = target - runCoins;
       if (delta > 0) { st.coins += delta; snd('coin'); if (x !== undefined) flt(x, y, '+' + delta, UI.I('coin')); }
       else { snd('coin'); if (x !== undefined) flt(x, y, '★', UI.I('star')); }
       sync(); },
+    coin(n, x, y) {
+      if (!st || !(n > 0)) return;
+      const amt = Math.round(n);
+      st.directCoins = (st.directCoins || 0) + amt;
+      st.coins += amt;
+      snd('coin');
+      if (x !== undefined) flt(x, y, '+' + amt, UI.I('coin'));
+      sync();
+    },
     prog(v) { if (!st) return; st.prog = clamp(v, 0, 1); sync(); },
     over() { if (!st || st.over) return; st.over = true; st.overT = 1.3; if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); snd('fail'); if (G && G.onOver) G.onOver(); },
     get level() { return st ? st.level : 1; }, get hearts() { return st ? st.hearts : 0; }, get over_() { return st && st.over; },
@@ -435,7 +446,7 @@ const MINI = (() => {
     if (st.duel) return duelResults();
     const s = S(), g = DATA.GAMES.find((x) => x.id === st.gid); const prev = s.best[st.gid] || 0; const kg0 = s.kg;
     const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
-    const finalCoins = calcRunCoins(st.gid, st.done, st.prog, st.skillPts, st.start, cb);
+    const finalCoins = calcRunCoins(st.gid, st.done, st.prog, st.skillPts, st.start, cb) + (st.directCoins || 0);
     if (finalCoins > st.coins) st.coins = finalCoins;
     const reached = st.done > 0 ? st.level : 0;
     GAME.gameReward(st.gid, st.done, st.coins, reached); const rec = reached > prev; const lost = kg0 - s.kg;
@@ -487,7 +498,7 @@ const MINI = (() => {
     const keepG = G, keepSt = st, keepR = rng, keepGT = gT;
     try {
       quiet = true; gT = 0;
-      st = { gid, level: 1, start: 1, coins: 0, done: 0, hearts: 3, maxH: 3, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0 };
+      st = { gid, level: 1, start: 1, coins: 0, directCoins: 0, done: 0, hearts: 3, maxH: 3, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0 };
       const D = DUEL(gid); if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(7)); }
       const g = GAMES[gid](); g.init(1); if (g.demo) g.demo();
       for (let i = 0; i < 40; i++) { gT += 1 / 60; g.update(1 / 60); }
@@ -943,12 +954,12 @@ const MINI = (() => {
   // =====================================================================
   // 3) Обезьянка-цыпа — flappy wingless plush monkey-bird through thorny vines
   // =====================================================================
-  function bgBalloon(ch = RH) { return once('bgBal_' + ch, () => tile(RW, ch, (P) => { ROOMS.vgrad(P, 0, 0, RW, ch, ['#7cc4f0', '#a6dcf6', '#d6f0fa', '#f4e8c8']); })); }
-  function hillsBal() { return once('hillsBal', () => tile(RW, 90, (P) => {
+  function bgTsypa(ch = RH) { return once('bgTsypa_' + ch, () => tile(RW, ch, (P) => { ROOMS.vgrad(P, 0, 0, RW, ch, ['#7cc4f0', '#a6dcf6', '#d6f0fa', '#f4e8c8']); })); }
+  function hillsTsypa() { return once('hillsTsypa', () => tile(RW, 90, (P) => {
     for (let i = 0; i < RW; i++) { const h = Math.round(28 + Math.sin(i / 30 * Math.PI) * 10 + Math.sin(i / 9) * 3); P.vl(i, h, 90 - h, '#8bc2a8'); P.p(i, h, '#bce4c6'); P.p(i, h + 1, '#a4d4b6'); }
     for (let i = 0; i < RW; i++) { const h = Math.round(48 + Math.sin(i / 22 * Math.PI + 1.4) * 7 + Math.sin(i / 7) * 2); P.vl(i, h, 90 - h, '#6aa87e'); P.p(i, h, '#8ecc94'); }
   })); }
-  function jungleBal() { return once('jungleBal', () => tile(RW, 60, (P) => {
+  function jungleTsypa() { return once('jungleTsypa', () => tile(RW, 60, (P) => {
     for (let i = 0; i < RW; i++) { const h = Math.round(16 + Math.sin(i / 15 * Math.PI) * 6 + Math.sin(i / 5) * 2); P.vl(i, h, 60 - h, '#3a8b38'); P.p(i, h, '#78cf5c'); P.p(i, h + 1, '#58b448'); }
     for (let k = 0; k < 10; k++) { const x = k * 18 + 6; P.ell(x, 24, 9, 6, '#266c2e'); P.ell(x - 1, 21, 7, 4, '#3e923c'); P.ell(x - 3, 19, 4, 2, '#7ad05c'); if (k % 3 === 1) P.p(x + 2, 22, '#ffe868'); }
     P.r(0, 48, RW, 12, '#6b4423'); P.hl(0, 48, RW, '#4a2c16'); P.hl(0, 49, RW, '#8a5a34');
@@ -958,7 +969,7 @@ const MINI = (() => {
   function thornCap() { return once('thornCap', () => tile(32, 12, (P) => { P.ell(16, 6, 15, 5.5, '#18301c'); P.ell(16, 6, 14, 4.6, '#2a7230'); P.ell(14, 4.8, 10, 2.5, '#58b448'); P.hl(8, 3, 10, '#88dc6c'); for (let k = 0; k < 6; k++) { const x = 3 + k * 5; P.p(x, 1, '#ff5448'); P.p(x, 10, '#d8342e'); } })); }
   function thornTileMove() { return once('thornM', () => tile(26, 24, (P) => { P.r(4, 0, 18, 24, '#18301c'); P.r(5, 0, 16, 24, '#2a7230'); P.r(7, 0, 7, 24, '#44a040'); P.vl(8, 0, 24, '#76d45a'); P.vl(19, 0, 24, '#1e5424'); for (let y = 0; y < 24; y += 6) { P.line(5, y, 20, y + 4, '#1e5626'); P.line(6, y + 1, 19, y + 5, '#4ea848'); } P.r(0, 5, 4, 2, '#18301c'); P.p(0, 5, '#ffd23a'); P.p(1, 6, '#e69820'); P.r(22, 16, 4, 2, '#18301c'); P.p(25, 16, '#ffd23a'); P.p(24, 17, '#e69820'); P.ell(10, 9, 2, 2, '#ff9838'); P.p(10, 8, '#fff4a8'); P.ell(16, 19, 2, 2, '#ff9838'); P.p(16, 18, '#fff4a8'); })); }
   function thornCapMove() { return once('thornCapM', () => tile(32, 12, (P) => { P.ell(16, 6, 15, 5.5, '#18301c'); P.ell(16, 6, 14, 4.6, '#2a7230'); P.ell(14, 4.8, 10, 2.5, '#58b448'); P.hl(8, 3, 10, '#88dc6c'); for (let k = 0; k < 6; k++) { const x = 3 + k * 5; P.p(x, 1, '#ffd23a'); P.p(x, 10, '#ff9838'); } })); }
-  function Balloon() {
+  function Tsypa() {
     let m, cols, passed, started, dead, scroll, nextGold, sayCD, talkT, sp = mkSpring(), bAcc = 0;
     const BX = 56;
     const playH = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
@@ -974,9 +985,10 @@ const MINI = (() => {
     };
     const g = {
       snapY: 120,
-      init(L) { const mid = Math.round(playH() * 0.46); m = { y: mid, vy: 0, flap: 0, x: BX, grounded: false }; sp = mkSpring(); cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 5; sayCD = rnd(1.8, 3.2); talkT = 0; bAcc = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
+      init(L) { const mid = Math.round(playH() * 0.46); m = { y: mid, vy: 0, flap: 0, x: BX, grounded: false, inv: 0 }; sp = mkSpring(); cols = []; passed = 0; started = false; dead = false; scroll = 0; nextGold = 5; sayCD = rnd(1.8, 3.2); talkT = 0; bAcc = 0; api.prog(0); tip('Тапни, чтобы подлететь!'); },
       demo() { started = true; m.y = 182; m.vy = -195; m.flap = 0.2; cols.push(mkCol(148, 160, 88)); },
       get cols() { return cols; },
+      st: () => ({ x: m.x, y: m.y, vy: m.vy, inv: m.inv, dead, started, passed, hearts: api.hearts }),
       cheepsAnchor() {
         const nc = cols.find((c) => !c.passed && c.x >= 96 && c.x <= RW + 10);
         return nc ? { x: Math.round(nc.x), y: Math.round(nc.cy - nc.gap / 2 - 4) } : { x: 140, y: 120 };
@@ -1012,6 +1024,7 @@ const MINI = (() => {
           }
           return;
         }
+        if (m.inv > 0) m.inv = Math.max(0, m.inv - dt);
         sayCD -= dt;
         if (sayCD <= 0) { chirp(); sayCD = rnd(4.0, 6.8); }
         const speed = Math.min(165, 76 + L * 6.5); scroll += speed * dt;
@@ -1032,7 +1045,7 @@ const MINI = (() => {
         cols = cols.filter((c) => c.x > -30);
         const spacing = Math.max(84, 114 - L * 3.5); const last = cols[cols.length - 1];
         if (!last || last.x < RW + 20 - spacing) {
-          const e = easeOf('balloon');
+          const e = easeOf('tsypa');
           const gap = (Math.max(58, 92 - L * 3.5) + 5 * f) * (1 + e * 0.5);
           const prev = last ? last.cy : Math.round(ph * 0.48);
           const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), topCap + 14 + gap / 2, fy - 18 - gap / 2);
@@ -1049,21 +1062,24 @@ const MINI = (() => {
           if (c.gold && Math.abs(c.x - m.x) < 16 && Math.abs(c.cy - m.y) < 18) { c.gold = 0; gSquish(sp, 0.88, 1.16); api.bonus(1, c.x, c.cy - 10); api.stars(c.x, c.cy, '#ffd23a', 6); api.ring(c.x, c.cy, 3, 16, '#ffe066', 0.3); }
           const x0 = c.x - 10, x1 = c.x + 10, top = c.cy - c.gap / 2, bot = c.cy + c.gap / 2;
           const hitBox = (ry0, ry1) => m.x + rx > x0 + 2 && m.x - rx < x1 - 2 && m.y + ry > ry0 && m.y - ry < ry1;
-          if (hitBox(-50, top - 1) || hitBox(bot + 1, ph)) { crash(); break; }
+          if (m.inv <= 0 && (hitBox(-50, top - 1) || hitBox(bot + 1, ph))) { crash('col', c); break; }
         }
-        if (m.y + ry > fy) crash();
+        if (m.y + ry > fy) {
+          if (m.inv <= 0) crash('floor');
+          else { m.y = fy - ry; m.vy = Math.min(m.vy, -170); m.flap = 0.16; }
+        }
         if (!quiet && !dead && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg) {
           const hz = CHEEPS.mg.hazards();
           for (let i = hz.length - 1; i >= 0; i--) {
             const h = hz[i];
-            if (Math.hypot(h.x - m.x, h.y - m.y) < 13) { CHEEPS.mg.hitHazard(i); crash(); break; }
+            if (Math.hypot(h.x - m.x, h.y - m.y) < 13) { CHEEPS.mg.hitHazard(i); if (m.inv <= 0) crash('booger'); break; }
           }
         }
         if (m.y - ry < topCap) { m.y = topCap + ry; if (m.vy < -40) fx.spawn('puff', m.x, topCap, { c: '#ffffff', r0: 1.5, r1: 4, vx: -14, vy: 8, life: 0.25 }); m.vy = Math.max(0, m.vy); }
       },
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH, gndH = ch > RH ? 20 : 10, sunY = ch > RH ? 76 : 48;
-        ctx.drawImage(bgBalloon(ch), 0, 0);
+        ctx.drawImage(bgTsypa(ch), 0, 0);
         const fl = 0.94 + 0.06 * Math.sin(gT * 2.4);
         mgDiffuse(ctx, 136, sunY, 46, 36, '#fff8d4', 0.22 * fl, { core: 0.35 });
         drawSunRays(ctx, ch, gT, '#fff6d4', 0.12);
@@ -1082,12 +1098,12 @@ const MINI = (() => {
         }
         ctx.globalAlpha = 0.9; for (let k = 0; k < 4; k++) { const x = ((k * 70 - scroll * 0.15) % 260 + 260) % 260 - 40; ROOMS.cloud(P, x, (ch > RH ? 74 : 50) + k * 30, 0.6 + (k % 2) * 0.3); } ctx.globalAlpha = 1;
         const hx = -((scroll * 0.3) % RW), jx = -((scroll) % RW), gOff = gndH - 10;
-        ctx.drawImage(hillsBal(), Math.round(hx), ch - 110 - gOff); ctx.drawImage(hillsBal(), Math.round(hx + RW), ch - 110 - gOff);
-        ctx.drawImage(jungleBal(), Math.round(jx), ch - 58 - gOff); ctx.drawImage(jungleBal(), Math.round(jx + RW), ch - 58 - gOff);
+        ctx.drawImage(hillsTsypa(), Math.round(hx), ch - 110 - gOff); ctx.drawImage(hillsTsypa(), Math.round(hx + RW), ch - 110 - gOff);
+        ctx.drawImage(jungleTsypa(), Math.round(jx), ch - 58 - gOff); ctx.drawImage(jungleTsypa(), Math.round(jx + RW), ch - 58 - gOff);
         for (const c of cols) drawCol(ctx, P, c);
         // Ground soil strip covers vine bases while keeping lower thorn caps 100% visible in front of bushes
-        ctx.drawImage(jungleBal(), 0, 48, RW, 12, Math.round(jx), ch - gndH, RW, 12);
-        ctx.drawImage(jungleBal(), 0, 48, RW, 12, Math.round(jx + RW), ch - gndH, RW, 12);
+        ctx.drawImage(jungleTsypa(), 0, 48, RW, 12, Math.round(jx), ch - gndH, RW, 12);
+        ctx.drawImage(jungleTsypa(), 0, 48, RW, 12, Math.round(jx + RW), ch - gndH, RW, 12);
         if (gndH > 12) { P.r(0, ch - gndH + 12, RW, gndH - 12, '#422614'); for (let k = 0; k < 14; k++) P.p((k * 17 + Math.round(jx + RW)) % RW, ch - gndH + 14 + (k % 4), '#6b4423'); }
         // Обезьянка-цыпа (native pixel poses: climb / glide / dive / dead — zero fractional ctx.scale!)
         const tPose = dead ? 'dead' : (m.flap > 0 || m.vy < -70 || talkT > 0) ? 'climb' : m.vy > 105 ? 'dive' : 'glide';
@@ -1098,8 +1114,10 @@ const MINI = (() => {
           P.r(Math.round(m.x - 20), Math.round(m.y + 7), 4, 1, '#e8f6ff');
           ctx.globalAlpha = 1;
         }
-        const ky = clamp(Math.round((1 - sp.sy) * 10), -3, 3), kx = clamp(Math.round((1 - sp.sx) * 6), -2, 2);
-        ctx.drawImage(spr, Math.round(m.x + kx - spr.width / 2), Math.round(m.y + ky - spr.height / 2));
+        if (!(m.inv > 0 && !dead && Math.floor(gT * 14) % 2)) {
+          const ky = clamp(Math.round((1 - sp.sy) * 10), -3, 3), kx = clamp(Math.round((1 - sp.sx) * 6), -2, 2);
+          ctx.drawImage(spr, Math.round(m.x + kx - spr.width / 2), Math.round(m.y + ky - spr.height / 2));
+        }
       },
       down() {
         if (dead) return;
@@ -1110,10 +1128,28 @@ const MINI = (() => {
       key(k, d) { if (d && (k === 'Space' || k === 'ArrowUp' || k === 'KeyW' || k === 'Enter')) g.down(); },
     };
     function mkCol(x, cy, gap = 88) { return { x, cy, gap, passed: false, vy: 0 }; }
-    function crash() {
-      if (dead) return; dead = true; if (AUDIO.hush) AUDIO.hush(); snd('pop'); gSquish(sp, 1.32, 0.70); api.hitStop(0.05); api.shake(6);
-      for (let k = 0; k < 10; k++) { const a = rnd(0, Math.PI * 2); fx.spawn('leaf', m.x, m.y, { c: k % 3 === 0 ? '#e4dce4' : k % 2 ? '#b8b2bc' : '#d8c8bc', vx: Math.cos(a) * rnd(30, 75), vy: Math.sin(a) * rnd(25, 65) - 18, g: 55, drag: 1.5, wob: 7, life: rnd(0.75, 1.2) }); }
-      fx.spawn('ring', m.x, m.y, { r0: 4, r1: 16, life: 0.3 }); m.vy = -60; api.over();
+    function crash(why, col) {
+      if (dead || m.inv > 0) return;
+      const died = api.hurt();
+      gSquish(sp, 1.32, 0.70);
+      for (let k = 0; k < (died ? 10 : 6); k++) {
+        const a = rnd(0, Math.PI * 2);
+        fx.spawn('leaf', m.x, m.y, { c: k % 3 === 0 ? '#e4dce4' : k % 2 ? '#b8b2bc' : '#d8c8bc', vx: Math.cos(a) * rnd(30, 75), vy: Math.sin(a) * rnd(25, 65) - 18, g: 55, drag: 1.5, wob: 7, life: rnd(0.55, 1.0) });
+      }
+      fx.spawn('ring', m.x, m.y, { r0: 4, r1: 16, life: 0.3 });
+      if (died) {
+        dead = true; if (AUDIO.hush) AUDIO.hush(); snd('pop'); api.hitStop(0.05); api.shake(6); m.vy = -60;
+        return;
+      }
+      m.inv = 1.45;
+      const ph = playH(), fy = floorY(), topCap = ph > RH ? 60 : 34;
+      if (why === 'floor') { m.y = fy - 12; m.vy = -215; }
+      else if (col) {
+        const safeY = clamp(col.cy, topCap + 20, fy - 24);
+        m.y = m.y + (safeY - m.y) * 0.45;
+        m.vy = m.y > safeY ? -165 : -95;
+      } else { m.vy = -135; }
+      m.flap = 0.22; bAcc = 0;
     }
     function drawCol(ctx, P, c) {
       const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, mv = !!c.vy;
@@ -1249,7 +1285,7 @@ const MINI = (() => {
   // =====================================================================
   // 5) Качалка — timing meter weightlifting (burns kilos)
   // =====================================================================
-  function bgGym(ch = RH, duel = false) { return once('bgGym_' + ch + (duel ? '_d' : ''), () => tile(RW, ch, (P, x) => {
+  function bgGym(ch = RH) { return once('bgGym_' + ch, () => tile(RW, ch, (P, x) => {
     const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, flY = 236 + dy, flH = ch - flY, lampY = ch > RH ? 68 : 22;
     P.r(0, 0, RW, flY, '#6a7a96'); for (let y = 0; y < flY; y += 12) { P.hl(0, y, RW, '#5e6c88'); for (let i = (y / 12) % 2 ? 0 : 12; i < RW; i += 24) P.vl(i, y, Math.min(12, flY - y), '#5e6c88'); }
     // Overhead fluorescent gym lights (clears #ghud & reps pips)
@@ -1257,11 +1293,9 @@ const MINI = (() => {
     P.r(0, 168 + dy, RW, 68, '#4a5670'); P.hl(0, 168 + dy, RW, '#8a98b4'); P.hl(0, 169 + dy, RW, '#3a4458'); P.hl(0, flY - 2, RW, '#2a3244');
     // Brushed-metal mirror frame
     P.rbox(40, 50 + dy, 100, 92, ['#3b2433', '#7d92ad', '#b8d8ee', '#e8f6ff']); P.hl(42, 51 + dy, 96, '#ffffff');
-    if (!duel) {
-      P.rbox(8, 44 + dy, 26, 34, ['#3b2433', '#c8384a', '#e8504a', '#ff8a7a']); x.drawImage(ART.icon('barbell'), 15, 52 + dy); P.hl(12, 70 + dy, 18, '#ffd0c0'); P.hl(12, 73 + dy, 12, '#ffd0c0');
-      P.rbox(8, 86 + dy, 26, 34, ['#3b2433', '#2f6fbf', '#59a8ef', '#9cd0ff']); x.drawImage(ART.icon('star'), 15, 94 + dy); P.hl(12, 112 + dy, 18, '#d8ecff');
-      P.r(6, 196 + dy, 30, 4, '#3b3742'); P.r(6, 214 + dy, 30, 4, '#3b3742'); P.vl(8, 190 + dy, 46, '#2a2630'); P.vl(33, 190 + dy, 46, '#2a2630'); for (const [yy, c] of [[192 + dy, '#e8453c'], [210 + dy, '#3f86d8']]) for (let k = 0; k < 3; k++) { P.r(10 + k * 8, yy, 6, 4, '#3b2433'); P.r(11 + k * 8, yy + 1, 4, 2, c); }
-    }
+    P.rbox(8, 44 + dy, 26, 34, ['#3b2433', '#c8384a', '#e8504a', '#ff8a7a']); x.drawImage(ART.icon('barbell'), 15, 52 + dy); P.hl(12, 70 + dy, 18, '#ffd0c0'); P.hl(12, 73 + dy, 12, '#ffd0c0');
+    P.rbox(8, 86 + dy, 26, 34, ['#3b2433', '#2f6fbf', '#59a8ef', '#9cd0ff']); x.drawImage(ART.icon('star'), 15, 94 + dy); P.hl(12, 112 + dy, 18, '#d8ecff');
+    P.r(6, 196 + dy, 30, 4, '#3b3742'); P.r(6, 214 + dy, 30, 4, '#3b3742'); P.vl(8, 190 + dy, 46, '#2a2630'); P.vl(33, 190 + dy, 46, '#2a2630'); for (const [yy, c] of [[192 + dy, '#e8453c'], [210 + dy, '#3f86d8']]) for (let k = 0; k < 3; k++) { P.r(10 + k * 8, yy, 6, 4, '#3b2433'); P.r(11 + k * 8, yy + 1, 4, 2, c); }
     P.ell(141, 228 + dy, 8, 7, '#3b2433'); P.ell(141, 228 + dy, 7, 6, '#4a4a56'); P.r(137, 218 + dy, 8, 4, '#3b2433'); P.p(138, 225 + dy, '#8a8a98');
     P.r(0, flY, RW, flH, '#3a3a44'); for (let y = flY; y < ch; y += 21) P.hl(0, y, RW, '#2a2a32'); for (let i = 0; i < RW; i += 30) P.vl(i, flY, flH, '#2a2a32'); for (let k = 0; k < Math.round(flH * 0.8); k++) P.p(Math.floor(PX.hash(k, 1, 3) * RW), flY + 1 + Math.floor(PX.hash(k, 2, 3) * Math.max(1, flH - 2)), k % 4 ? '#4c4c58' : '#5e5e6c');
     if (flH > 32) {
@@ -1321,7 +1355,7 @@ const MINI = (() => {
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 56 : 44, lampY = ch > RH ? 68 : 22;
         const y0 = 64 + Math.round(dy * 0.45), y1 = 236 + dy, my = 268 + dy;
-        ctx.drawImage(bgGym(ch, false), 0, 0);
+        ctx.drawImage(bgGym(ch), 0, 0);
         mgDiffuse(ctx, 90, lampY + 6, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 62, 16, 0.12, '#cfe8ff'] });
         // pixel-stepped fluorescent gym light beam (zero vector polygon fill)
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.11;
@@ -1393,347 +1427,6 @@ const MINI = (() => {
   // =====================================================================
   // Duels with friends (same scenery as the solo games, a rival on screen)
   // =====================================================================
-  const gauss = () => { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-  // ---- 1) Банановая дуэль vs Пуся: shared banana rain, first to 15 points ----
-  function DuelCatch() {
-    // Round 13b & Round 54: balanced vs Pusya — slightly weakened to be fun and beatable, without being impossible or sluggish
-    const ch0 = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
-    const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.14) : 292;
-    const AIS = [0.89, 0.92, 0.96, 1.00, 1.04], REP = [0.39, 0.36, 0.33, 0.30, 0.26], DIS = [0.19, 0.17, 0.14, 0.12, 0.10], NZ = [12, 10, 8, 6, 4];
-    const VY = 1.4, SW = 18, SWW = 2.5; // fall speed ×, sway amplitude px, sway rad/s
-    const ZM = [Y - 76, Y - 34], ZP = [Y - 76, Y - 22]; let MK = 1; // catch heights: monkey (arms up) / Пуся (paws up + a hop). Round 10 #7: a small one keeps the grown-up's reach (fair vs Пуся) — he jumps for it
-    let m, p, items, spawnT, keys = {}, target = null, sg, J = null, spM = mkSpring(), spP = mkSpring(), prevJy = 0;
-    const R = (a, b) => a + rng() * (b - a);
-    const g = {
-      snapY: 180,
-      init() { sg = api.duel ? api.duel.stage : 0; MK = GK(0.7); m = { x: 124, vx: 0, step: 0, stun: 0, face: 0 }; spM = mkSpring(); spP = mkSpring(); prevJy = 0; J = jumper(m, () => !api.over_ && m.stun <= 0, Y); p = { x: 56, vx: 0, step: 0, stun: 0, tgt: 56, rep: 0, wash: 0, face: 0, hop: 0, hopH: 0 }; items = []; spawnT = 1.1; target = null; keys = {}; },
-      demo() { items.push({ type: 'banana', x: 70, y: 210, vy: 0 }, { type: 'coconut', x: 130, y: 190, vy: 0 }, { type: 'gold', x: 40, y: 230, vy: 0 }); },
-      update(dt) {
-        const over = api.over_, f = GAME.fat();
-        if (!over) { spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = R(0.42, 0.72); } }
-        const sp = 165 * (1 - 0.3 * f); const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0); if (dir) target = null;
-        const spA = sp * (m.jt > 0 ? JMP.AIR : 1);
-        if (m.stun > 0) { m.stun -= dt; m.vx = 0; } else if (target !== null) { const d = target - m.x; m.vx = Math.sign(d) * Math.min(Math.abs(d) * 12, spA); } else m.vx = dir * spA;
-        if (over) m.vx = 0; m.x = clamp(m.x + m.vx * dt, 14, RW - 14); if (Math.abs(m.vx) > 25) m.step += dt; if (m.face > 0) m.face -= dt; J.tick(dt); const jy = J.h();
-        if (prevJy === 0 && jy > 0) { gSquish(spM, 0.84, 1.20); api.dust(m.x, Y + 1, '#c8b48c', 4); }
-        else if (prevJy > 0 && jy === 0) { gSquish(spM, 1.22, 0.80); api.dust(m.x, Y + 1, '#c8b48c', 4); }
-        prevJy = jy;
-        gSpring(spM, 1, 1, m.stun > 0 ? Math.sin(gT * 36) * 0.12 : clamp(m.vx * 0.0011, -0.13, 0.13), dt);
-        gSpring(spP, 1, 1, p.stun > 0 ? Math.sin(gT * 36) * 0.12 : clamp(p.vx * 0.0011, -0.12, 0.12), dt);
-        if (!over) ai(dt); else p.vx = 0; if (p.face > 0) p.face -= dt;
-        const hwM = (18 + 10 * f) * (0.5 + 0.5 * MK), hwP = 14; if (m.hop > 0) m.hop -= dt; if (p.hop > 0) p.hop -= dt;
-        const atLeftM = m.x <= 18, atRightM = m.x >= RW - 18;
-        for (let i = items.length - 1; i >= 0; i--) {
-          const it = items[i]; it.y += it.vy * dt; if (it.x0 === undefined) { it.x0 = it.x; it.ph = 0; } if (it.vy) { it.ph += SWW * dt; it.x = clamp(it.x0 + Math.sin(it.ph) * SW, 10, 170); }
-          if (!over) {
-            const caughtM = Math.abs(it.x - m.x) < hwM || (atLeftM && it.x <= m.x + hwM) || (atRightM && it.x >= m.x - hwM);
-            const inM = m.stun <= 0 && it.y > ZM[0] - jy && it.y < ZM[1] - jy && caughtM, inP = p.stun <= 0 && it.y > ZP[0] && it.y < ZP[1] && Math.abs(it.x - p.x) < hwP;
-            if (inM || inP) { const who = inM && inP ? (Math.abs(it.x - m.x) <= Math.abs(it.x - p.x) ? 'me' : 'fr') : inM ? 'me' : 'fr'; items.splice(i, 1); got(who, it); if (who === 'me' && MK < 0.95 && !(m.jt > 0)) m.hop = 0.34; continue; }
-          }
-          if (it.y > Y + 6) { items.splice(i, 1); if (it.type !== 'coconut') for (let k = 0; k < 4; k++) fx.spawn('crumb', it.x, Y + 2, { c: '#f4d03a', vx: rnd(-30, 30), vy: rnd(-50, -20), g: 300, life: 0.5, floor: Y + 4 }); else fx.spawn('crumb', it.x, Y, { c: '#7a5236', sz: 2, vx: rnd(-20, 20), vy: -40, g: 300, life: 0.6, floor: Y + 4 }); }
-        }
-      },
-      render(ctx, P) {
-        const ch = (ctx.canvas && ctx.canvas.height) || RH;
-        const gy = (!quiet && ch > RH) ? Y : ch - 28;
-        ctx.drawImage(bgCatch(ch, gy), 0, 0);
-        for (let wx = 4; wx < RW; wx += 10) {
-          const sw = Math.round(Math.sin(gT * 2.4 + wx * 0.17));
-          P.p(wx + sw, gy - 8, wx % 20 === 4 ? '#9ee878' : '#82d660');
-        }
-        mgDiffuse(ctx, 144, ch > RH ? 78 : 56, 44, 34, '#fff4b8', 0.24, { core: 0.35, coreCol: '#fffce0' });
-        drawSunRays(ctx, gy, gT, '#fff4cc', 0.13);
-        for (const it of items) {
-          const x = Math.round(it.x), y = Math.round(it.y);
-          const hFrac = clamp(1 - (Y - it.y) / Math.max(120, Y), 0.15, 1);
-          if (it.y > 40 && it.y < Y) P.shadow(x, Y + 1, Math.round(3 + 5 * hFrac), 2, 0.12 + 0.14 * hFrac);
-          if (it.type !== 'coconut') drawGlow(ctx, x, y, it.type === 'gold' ? 13 : 8, '#ffd84a', it.type === 'gold' ? 0.52 : 0.24);
-          const fr = it.type === 'coconut' ? (Math.floor(gT * 9 + (it.ph || 0)) & 3) : (Math.floor(gT * 4.5 + (it.ph || 0)) & 3);
-          const base = it.type === 'banana' ? ART.food('banana') : it.type === 'gold' ? ARTG.gold() : ARTG.coconut();
-          const img = rot90('it_' + it.type, base, fr);
-          ctx.drawImage(img, x - Math.round(img.width / 2), y - Math.round(img.height / 2));
-          if (it.type === 'gold' && Math.floor(gT * 8) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9);
-        }
-        const over = api.over_, d = api.duel || {};
-        // Пуся
-        const pn = nearest(p.x); let pose = 'idle'; const o = {};
-        if (p.stun > 0) pose = 'dizzy'; else if (p.wash > 0) pose = 'wash'; else if (p.face > 0) pose = 'happy'; else if (Math.abs(p.vx) > 25 || (pn && pn.y > 150)) pose = 'catch';
-        if (over) { pose = d.win ? 'idle' : 'happy'; if (d.win) o.eyes = 'closed'; }
-        if (p.hop > 0 && pose !== 'dizzy') pose = 'catch';
-        if (pn && pose !== 'dizzy') o.look = [Math.abs(pn.x - p.x) < 8 ? 0 : Math.sign(pn.x - p.x), -1];
-        const pMove = Math.abs(p.vx) > 25;
-        const e = FART.sprite('pusya', Object.assign({ pose, f: pMove ? (Math.floor(p.step * 10) & 3) : (Math.floor(gT * 2.5) & 3), tail: Math.floor(gT * 6) % 6, ear: p.face > 0 ? 1 : 0 }, o)), bob = pMove ? -Math.abs(Math.sin(p.step * 18)) * 1.4 : 0;
-        const hopP = p.hop > 0 ? Math.round(Math.sin(p.hop / 0.3 * Math.PI) * p.hopH) : 0; // Round 13b: she hops for the high ones
-        const pLean = Math.round((spP.rot || 0) * 6);
-        const pPunchY = spP.sy > 1.05 ? -2 : spP.sy < 0.90 ? 1 : 0;
-        P.shadow(Math.round(p.x + pLean), Y + 1, Math.max(7, Math.round(13 * (1 - hopP / 60))), 3, Math.max(0.10, 0.25 - hopP / 200));
-        ctx.drawImage(e.cv, Math.round(p.x + pLean - e.ox), Math.round(Y + (hopP ? -hopP : bob) + pPunchY - e.oy));
-        if (p.stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(p.x + Math.cos(a) * 11 - 3), Math.round(Y - 46 + Math.sin(a) * 3 - 3)); }
-        // Абибян
-        const f = GAME.fat(), jy = J.h();
-        const near = nearest(m.x); const q = mp(0.7, { pose: 'catch', tailMood: 'happy' }); if (near) q.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), -1];
-        if (Math.abs(m.vx) > 25) { const f6 = Math.floor(m.step * 12) % 6; q.legs = 'w' + f6; q.wdir = Math.sign(m.vx); q.hatDx = -q.wdir; q.hy = (f6 === 1 || f6 === 4) ? 1 : 0; }
-        if (m.stun > 0) { q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; q.pose = 'fall'; } else if (m.face > 0) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
-        if (over) { if (d.win) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose = 'up'; } else { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.pose = 'idle'; q.tear = 1; } }
-        const hopY = Math.max(m.hop > 0 ? Math.round(Math.sin(m.hop / 0.34 * Math.PI) * 76 * (1 - MK)) : 0, Math.round(jy)); if (hopY && m.stun <= 0 && !over) { q.pose = 'up'; q.legs = 'tuck'; }
-        P.shadow(m.x, Y + 1, Math.max(7, Math.round((14 + 8 * f) * MK * (1 - hopY / 70))), 3, Math.max(0.10, 0.25 - hopY / 200));
-        drawM(ctx, q, m.x, Y - hopY, { sy: spM.sy, rot: spM.rot });
-        if (m.stun > 0) for (let i = 0; i < 3; i++) { const a = gT * 5 + i * 2.1; ctx.drawImage(FX.G.star, Math.round(m.x + Math.cos(a) * 12 - 3), Math.round(Y - 70 * MK + Math.sin(a) * 3 - 3)); }
-      },
-      down(x, y) { target = x; J.down(x, y); }, secondTap() { J.press(); }, move(x, y) { if (target !== null) target = x; J.move(x, y); }, up(x) { target = null; J.up(); },
-      key(k, dn) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = dn; if (k === 'ArrowRight' || k === 'KeyD') keys.R = dn; J.key(k, dn); },
-      get m() { return m; }, get p() { return p; }, get items() { return items; }, get jy() { return J ? J.h() : 0; },
-    };
-    function nearest(x) { let b = null; for (const it of items) if (it.type !== 'coconut' && (!b || it.y > b.y)) b = it; return b; }
-    function spawn() { const r = rng(); const type = r < 0.2 ? 'coconut' : r < 0.27 ? 'gold' : 'banana'; const x0 = R(10, 170); items.push({ type, x: x0, x0, ph: rng() * 6.28, y: -14, vy: R(95, 128) * VY }); }
-    function ai(dt) {
-      const spd = 165 * AIS[sg];
-      if (p.stun > 0) { p.stun -= dt; p.vx = 0; return; }
-      if (p.wash > 0) { p.wash -= dt; p.vx = 0; return; }
-      if (rng() < DIS[sg] * dt) { p.wash = 0.9; return; }
-      p.rep -= dt; if (p.rep <= 0) { p.rep = REP[sg]; p.tgt = plan(spd); }
-      const d = p.tgt - p.x; p.vx = Math.sign(d) * Math.min(Math.abs(d) * 10, spd); p.x = clamp(p.x + p.vx * dt, 10, 170); if (Math.abs(p.vx) > 25) p.step += dt;
-      if (p.hop <= 0) for (const it of items) if (it.type !== 'coconut' && it.y > Y - 104 && it.y < Y - 72 && Math.abs(it.x - p.x) < 16) { p.hop = 0.3; p.hopH = 22; break; }
-    }
-    function plan(spd) {
-      let best = null, bs = -1;
-      const sm = 165 * (1 - 0.3 * GAME.fat());
-      for (const it of items) {
-        if (it.type === 'coconut') continue; const tc = (ZP[1] - 6 - it.y) / it.vy; if (tc < 0) continue; const need = Math.max(0, Math.abs(it.x - p.x) - 10) / spd; if (need > tc + 0.05) continue;
-        const tm = (ZM[1] - 6 - it.y) / it.vy, nm = Math.max(0, Math.abs(it.x - m.x) - 10) / sm; // he is closer and gets there first → leave it to him
-        if (nm < tm && (ZM[0] - it.y) / it.vy < Math.max(need, (ZP[0] - it.y) / it.vy) - 0.02 && Math.abs(it.x - m.x) < Math.abs(it.x - p.x)) continue;
-        const v = it.type === 'gold' ? 3 : 1; const sc = v / (tc + 0.4 + need); if (sc > bs) { bs = sc; best = it; }
-      }
-      let tx = best ? best.x + (rng() - 0.5) * NZ[sg] : 90 + (rng() - 0.5) * 50;
-      for (const it of items) if (it.type === 'coconut') { const tc = (ZP[0] - it.y) / it.vy; if (tc > -0.3 && tc < 0.7 && Math.abs(it.x - tx) < 20 && rng() > 0.15) tx = it.x + (tx >= it.x ? 22 : -22); }
-      return clamp(tx, 10, 170);
-    }
-    function got(who, it) {
-      const c = who === 'me' ? m : p, spc = who === 'me' ? spM : spP;
-      if (it.type === 'coconut') { c.stun = 1.0; gSquish(spc, 1.28, 0.74, 0.14); if (who === 'me') { J.stop(); api.hitStop(0.04); api.shake(4.5); } snd('hit'); for (let k = 0; k < 5; k++) fx.spawn('star', c.x + rnd(-10, 10), Y - (who === 'me' ? 66 : 44), { vx: rnd(-40, 40), vy: rnd(-60, -20), g: 200, life: 0.6 }); return; }
-      const n = it.type === 'gold' ? 3 : 1; c.face = 0.35; gSquish(spc, 0.88, 1.16); snd(who === 'me' ? 'chomp' : 'pop'); if (who === 'fr' && p.hop <= 0) { p.hop = 0.3; p.hopH = 12; }
-      api.stars(it.x, it.y, it.type === 'gold' ? '#fff080' : '#ffd23a', it.type === 'gold' ? 6 : 3);
-      api.ring(it.x, it.y, 3, it.type === 'gold' ? 16 : 10, '#ffe066', 0.25);
-      flt(c.x, Y - (who === 'me' ? 84 : 58), '+' + n); api.duelPts(who, n);
-    }
-    return g;
-  }
-
-  // ---- 2) Бонго-дуэль vs Монти: he plays, you repeat + add a beat, he repeats + adds… first mistake loses ----
-  function bongoCone(h, swIdx) {
-    const sw = [-8, -4, 0, 4, 8][swIdx];
-    return once('bCone_' + h + '_' + swIdx, () => tile(96, Math.max(20, h), (P) => {
-      for (let y = 0; y < h; y++) {
-        const u = y / Math.max(1, h - 1);
-        const cx = 48 + Math.round(sw * u), hw = 14 + Math.round(30 * u);
-        for (let x = cx - hw; x <= cx + hw; x++) {
-          if (x < 0 || x >= 96) continue;
-          const edge = Math.abs(x - cx) / Math.max(1, hw);
-          const cov = (1 - edge * edge * 0.72) * (1 - u * 0.42);
-          if (cov > PX.bayer(x, y) * 0.85 + 0.12) P.p(x, y, '#fff2c0');
-        }
-      }
-    }));
-  }
-  function DuelBongo() {
-    const DX = [27, 69, 111, 153], MXA = 58, MXF = 128;
-    const dyOf = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.65) : 0;
-    let seq, phase, idx, timer, pTimer, lit, hitT, hitI, faceT, faceM, mT, mArm, mPose, mPoseT, mumbleT, sg, errs, spA = mkSpring(), spF = mkSpring(), drumSq = [];
-    const g = {
-      snapY: 160,
-      init() { sg = api.duel ? api.duel.stage : 0; seq = [Math.floor(rng() * 4), Math.floor(rng() * 4), Math.floor(rng() * 4)]; lit = [0, 0, 0, 0]; drumSq = [mkSpring(), mkSpring(), mkSpring(), mkSpring()]; spA = mkSpring(); spF = mkSpring(); phase = 'pre'; timer = 1.2; pTimer = 3.0; idx = 0; hitT = 0; faceT = 0; mT = 0; mArm = ''; mPose = 'idle'; mPoseT = 0; mumbleT = 7; errs = 0; },
-      update(dt) {
-        for (let i = 0; i < 4; i++) { lit[i] = Math.max(0, lit[i] - dt); gSpring(drumSq[i], 1, 1, 0, dt); }
-        gSpring(spA, 1, 1, 0, dt); gSpring(spF, 1, 1, 0, dt);
-        if (hitT > 0) hitT -= dt; if (faceT > 0) faceT -= dt; if (mT > 0) mT -= dt; if (mPoseT > 0) mPoseT -= dt;
-        const iv = Math.max(0.24, 0.44 - sg * 0.026 - Math.max(0, seq.length - 3) * 0.018);
-        if (phase === 'pre') { timer -= dt; if (timer <= 0) { phase = 'fshow'; idx = 0; timer = 0.2; msg('Монти играет…'); } }
-        else if (phase === 'fshow') { timer -= dt; if (timer <= 0) { if (idx < seq.length) { fhit(seq[idx]); idx++; timer = iv; } else toInput(); } }
-        else if (phase === 'pin' || phase === 'padd') {
-          pTimer -= dt;
-          if (pTimer <= 0) {
-            phase = 'pbad'; timer = 1.3; faceT = 1.3; faceM = 'bad'; mPose = 'happy'; mPoseT = 9; snd('nope'); msg('Не успел!');
-          }
-          mumbleT -= dt; if (mumbleT <= 0) { mumbleT = 7; mPose = 'talk'; mPoseT = 1; snd('mumble'); tip(phase === 'pin' ? 'Повтори ритм Монти' : 'Добавь свой удар — любой барабан'); }
-        }
-        else if (phase === 'fwait') { timer -= dt; if (timer <= 0) { phase = 'fturn'; idx = 0; timer = 0.3; msg('Ход Монти…'); } }
-        else if (phase === 'fturn') { timer -= dt; if (timer <= 0) {
-          if (idx < seq.length) { const n = seq[idx]; if (rng() < errP(idx)) { errs++; fhit((n + 1 + Math.floor(rng() * 3)) % 4); phase = 'ferr'; timer = 1.3; mPose = 'sad'; mPoseT = 9; snd('nope'); laterSfx(350, 'mumble'); } else { fhit(n); idx++; timer = iv; } }
-          else { phase = 'fadd'; timer = 0.45; } } }
-        else if (phase === 'fadd') { timer -= dt; if (timer <= 0) { const n = Math.floor(rng() * 4); seq.push(n); fhit(n); api.duelPts('fr', 1); mPose = 'happy'; mPoseT = 0.6; phase = 'fdone'; timer = 0.7; } }
-        else if (phase === 'fdone') { timer -= dt; if (timer <= 0) toInput(); }
-        else if (phase === 'ferr') { timer -= dt; if (timer <= 0) api.duelEnd(true); }
-        else if (phase === 'pbad') { timer -= dt; if (timer <= 0) api.duelEnd(false); }
-      },
-      render(ctx, P) {
-        const ch = (ctx.canvas && ctx.canvas.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.65) : 0, DY = 268 + dy, my = 250 + dy;
-        ctx.drawImage(bgBongo(ch), 0, 0);
-        for (let s0 = 0; s0 < 5; s0++) ROOMS.sparkle(P, 42 + s0 * 24, 52 + dy * 0.4 + (s0 % 2) * 26, gT, s0 * 0.65, '#ffe69a', 2.8);
-        mgDiffuse(ctx, 90, 32 + Math.round(dy * 0.6), 76, 26, '#ffe49c', 0.22, { bounce: [90, my + 4, 82, 20, 0.14, '#ffd480'] });
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18;
-        const swIdx = Math.min(4, Math.max(0, Math.round((Math.sin(gT * 1.2) + 1) * 2)));
-        const cone = bongoCone(my, swIdx);
-        for (const cx of [MXA, MXF]) ctx.drawImage(cone, cx - 48, 0);
-        ctx.restore();
-        const myTurn = phase === 'pin' || phase === 'padd', over = api.over_, d = api.duel || {};
-        // turn marker: a bouncing arrow over whoever plays now
-        if (!over && phase !== 'pre') { const ax = myTurn ? MXA : MXF, ay = (myTurn ? 156 : 186) + dy + Math.round(Math.sin(gT * 5) * 1.4); P.r(ax - 3, ay, 7, 2, '#3b2433'); P.r(ax - 2, ay + 2, 5, 2, '#3b2433'); P.r(ax - 1, ay + 4, 3, 2, '#3b2433'); P.r(ax - 2, ay, 5, 1, '#ffd23a'); P.r(ax - 1, ay + 2, 3, 1, '#ffd23a'); P.p(ax, ay + 4, '#ffd23a'); }
-        P.shadow(MXA, my, 26 * GK(0.85), 5, 0.3); P.shadow(MXF, 250 + dy, 22, 4, 0.3);
-        const q = mp(0.85, { pose: 'idle' }); q.eyes.look = [1, 1];
-        if (hitT > 0 && hitI.who === 'me') { q.pose = hitI.i < 2 ? 'drumL' : 'drumR'; q.mouth = 'o'; q.eyes.look = [hitI.i < 2 ? -1 : 1, 1]; q.ear = 1; q.hy = hitT > 0.10 ? -1 : 0; }
-        else if (!myTurn) { q.eyes.look = [1, 0]; }
-        if (faceT > 0) { if (faceM === 'ok') { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; } else { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.pose = 'shrug'; } }
-        if (over) { if (d.win) { q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.pose = 'up'; } else { q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; } }
-        drawM(ctx, q, MXA, my, spA);
-        // Монти on a crate behind the drums
-        P.r(MXF - 16, 238 + dy, 32, 12, '#3b2433'); P.r(MXF - 15, 239 + dy, 30, 10, '#8a5a32'); P.hl(MXF - 15, 239 + dy, 30, '#b07a46');
-        P.shadow(MXF, 240 + dy, 13, 2, 0.25);
-        let pose = mPoseT > 0 ? mPose : myTurn ? 'think' : 'idle'; if (over) pose = d.win ? 'sad' : 'happy';
-        const e = FART.sprite('monty', { pose, f: Math.floor(gT * (pose === 'talk' ? 8 : 5)) & 3, breath: Math.floor(gT * 2.4) % 4, nose: (Math.floor(gT * 5) % 8 === 0) ? 1 : 0, eyes: over ? (d.win ? 'sleep' : 'happy') : 'squint', arm: mT > 0 ? mArm : '' });
-        const mHop = spF.sy > 1.04 ? -2 : spF.sy < 0.92 ? 1 : 0;
-        ctx.drawImage(e.cv, Math.round(MXF - e.ox), Math.round(239 + dy + mHop - e.oy));
-        for (let i = 0; i < 4; i++) {
-          const on = lit[i] > 0, sq = lit[i] > 0.16 ? 1 : lit[i] > 0.08 ? 2 : 0, dr = ARTG.drum(i, on, sq);
-          P.shadow(DX[i], DY + 10, 14, 3, 0.28);
-          if (on) drawGlow(ctx, DX[i], DY - 14, 20, ['#ff8a80', '#ffe080', '#90f080', '#80c0ff'][i], 0.45);
-          ctx.drawImage(dr, DX[i] - 19, DY + 10 - 40 + (on ? 1 : 0));
-        }
-        if (myTurn) {
-          for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.5 + Math.sin(gT * 4 + i) * 0.2; P.r(DX[i] - 1, DY + 16, 3, 3, '#fff6d8'); ctx.globalAlpha = 1; }
-          const frac = clamp(pTimer / 3.0, 0, 1), bw = Math.round(90 * frac);
-          P.r(44, 291 + dy, 92, 6, '#3b2433');
-          P.r(45, 292 + dy, 90, 4, '#2a1824');
-          if (bw > 0) P.r(45, 292 + dy, bw, 4, frac < 0.30 ? '#ef5a5a' : frac < 0.55 ? '#ffb84a' : '#7ae868');
-        }
-        // sequence pips: neutral dots indicating rhythm length and player's progress (does not cheat-leak colors)
-        for (let i = 0; i < seq.length; i++) {
-          const x = 90 - seq.length * 3.5 + i * 7, y = 300 + dy;
-          const hit = (phase === 'pin' && i < idx) || phase === 'padd' || phase === 'fwait' || phase === 'fturn';
-          P.r(Math.round(x), y, 5, 5, '#3b2433');
-          P.r(Math.round(x) + 1, y + 1, 3, 3, hit ? '#ffd23a' : '#605868');
-        }
-      },
-      down(x, y) { if ((phase !== 'pin' && phase !== 'padd') || y < 190) return; let best = -1, bd = 99; for (let i = 0; i < 4; i++) { const dd = Math.abs(x - DX[i]); if (dd < bd) { bd = dd; best = i; } } if (bd < 22) tap(best); },
-      key(k, dn) { if (!dn || (phase !== 'pin' && phase !== 'padd')) return; const map = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 }; if (k in map) tap(map[k]); },
-      get phase() { return phase; }, get seq() { return seq; }, get idx() { return idx; }, errP: (i) => errP(i), get errs() { return errs; },
-    };
-    function errP(i) {
-      if (seq.length < 8) return 0; // buffed Monty plays cleanly up to 7 beats without early blunders
-      const lenFactor = (seq.length - 7) * 0.008;
-      return Math.min(0.10, lenFactor + (i === seq.length - 1 ? 0.022 : 0.004));
-    }
-    function toInput() { phase = 'pin'; idx = 0; pTimer = 3.0; mumbleT = 7; msg('Повтори!'); }
-    function lightUp(i, who) { const DY = 268 + dyOf(), cols = ['#ff8a80', '#ffe080', '#90f080', '#80c0ff']; lit[i] = 0.26; hitT = 0.18; hitI = { i, who }; snd('drum', i); gSquish(drumSq[i], 1.22, 0.80); gSquish(who === 'me' ? spA : spF, 0.94, 1.07); api.ring(DX[i], DY - 18, 4, 20, cols[i], 0.30, 0.55); api.stars(DX[i], DY - 24, cols[i], 2); fx.spawn('note', DX[i] + rnd(-6, 6), DY - 40, { vy: -24, vx: rnd(-8, 8), life: 0.9, wob: 4, c: i % 3 }); }
-    function fhit(i) { lightUp(i, 'fr'); mT = 0.2; mArm = i < 2 ? 'L' : 'R'; }
-    function tap(i) {
-      lightUp(i, 'me'); tip(null); mumbleT = 7; pTimer = 2.75;
-      if (phase === 'padd') { seq.push(i); api.duelPts('me', 1); faceT = 0.6; faceM = 'ok'; phase = 'fwait'; timer = 0.8; return; }
-      if (seq[idx] === i) { idx++; if (idx >= seq.length) { phase = 'padd'; msg('Добавь свой удар!'); snd('happy'); } }
-      else { phase = 'pbad'; timer = 1.3; faceT = 1.3; faceM = 'bad'; mPose = 'happy'; mPoseT = 9; snd('nope'); }
-    }
-    return g;
-  }
-
-  // ---- 3) Силач-дуэль vs Москит: two meters, first to 10 reps; centre of the zone = +2 ----
-  function DuelGym() {
-    const dyOf = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.6) : 0;
-    const MY0 = () => 64 + Math.round(dyOf() * 0.45), MY1 = () => 236 + dyOf();
-    const ZH = 26, SIG = [6, 5, 4.2, 3.5, 3], SPD = [150, 156, 162, 168, 174];
-    let A, B, sg, spd, spA = mkSpring(), spB = mkSpring();
-    const R = (a, b) => a + rng() * (b - a);
-    const mkL = (x0, ai) => ({ x0, ai, cur: MY1(), dir: -1, zone: 0, phase: 'aim', pt: 0, aim: 0, hes: false, perfect: false, clank: false });
-    const g = {
-      snapY: 140,
-      init() { sg = api.duel ? api.duel.stage : 0; spd = SPD[sg]; spA = mkSpring(); spB = mkSpring(); A = mkL(158, false); B = mkL(8, true); B.cur = MY0() + 40; B.dir = 1; newZone(A); newZone(B); },
-      update(dt) {
-        const y0 = MY0(), y1 = MY1();
-        gSpring(spA, 1, 1, 0, dt);
-        gSpring(spB, 1, 1, 0, dt);
-        for (const L of [A, B]) {
-          // the cursor keeps sliding during a miss lock — otherwise mashing becomes a systematic scan
-          const prev = L.cur; if (L.phase !== 'lift') { L.cur += L.dir * spd * dt; if (L.cur < y0) { L.cur = y0; L.dir = 1; } if (L.cur > y1) { L.cur = y1; L.dir = -1; } }
-          if (L.phase === 'aim') {
-            if (L.ai && !api.over_ && (prev - L.aim) * (L.cur - L.aim) <= 0 && prev !== L.cur) { if (L.hes) L.hes = false; else lift(L, 'fr'); }
-          } else { L.pt += dt; if (!L.ai && L.phase === 'lift' && !L.clank && L.pt >= 0.20) { L.clank = true; snd('clank'); } if ((L.phase === 'lift' && L.pt > 0.6) || (L.phase === 'fail' && L.pt > 1.0)) L.phase = 'aim'; }
-        }
-      },
-      render(ctx, P) {
-        const ch = (ctx.canvas && ctx.canvas.height) || RH, dy0 = ch > RH ? Math.round((ch - RH) * 0.6) : 0, my = 268 + dy0, lampY = ch > RH ? 68 : 22;
-        ctx.drawImage(bgGym(ch, true), 0, 0);
-        mgDiffuse(ctx, 90, lampY + 4, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 68, 16, 0.12, '#cfe8ff'] });
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.11;
-        for (let y = lampY + 6; y < my + 8; y += 3) {
-          const u = (y - (lampY + 6)) / Math.max(1, my - lampY + 2);
-          const lx = Math.round(48 - u * 18), rx = Math.round(136 + u * 24);
-          P.r(lx, y, rx - lx, 2, '#e8f8ff');
-        }
-        ctx.restore();
-        const over = api.over_, d = api.duel || {};
-        meter(P, A, dy0); meter(P, B, dy0);
-        // Москит pumps a tiny dumbbell with 4-stage press curve
-        const mK = B.phase === 'lift' ? B.pt / 0.6 : -1;
-        const up = mK >= 0.16 && mK < 0.78, by = 250 + dy0 + Math.round(Math.sin(gT * 3) * 2), bHop = spB.sy > 1.05 ? -2 : spB.sy < 0.92 ? 1 : 0;
-        const dbOff = mK < 0 ? -12 : mK < 0.16 ? -10 : mK < 0.45 ? -25 : mK < 0.78 ? -24 + (Math.floor(gT * 24) & 1) : -14;
-        P.shadow(64, my, 7, 2, 0.2);
-        const e = FART.sprite('mosq', { pose: over ? (d.win ? 'idle' : 'happy') : B.phase === 'fail' ? 'idle' : up ? 'lift' : 'idle', f: Math.floor(gT * 10) & 3, wing: Math.floor(gT * 24) % 4, ant: (Math.floor(gT * 4) % 9 === 0) ? 1 : 0, look: [1, 0], k: 1 });
-        ctx.drawImage(e.cv, Math.round(64 - e.ox), Math.round(by + bHop - e.oy));
-        const dy = by + bHop + dbOff; P.r(56, dy, 16, 2, '#3b2433'); P.hl(57, dy, 14, '#c8ccd8'); for (const sx of [54, 70]) { P.r(sx, dy - 3, 3, 7, '#3b2433'); P.r(sx + 1, dy - 2, 1, 5, '#e8453c'); }
-        if (B.phase === 'fail') for (let k = 0; k < 2; k++) P.p(60 + k * 8, by - 22 - (Math.floor(gT * 8 + k) % 3), '#bfe6ff');
-        // Абибян
-        const q = mp(0.95, { pose: 'liftLow' }); q.eyes = { mode: 'open', look: [1, 0] }; q.mouth = 'flat'; let shake = 0;
-        if (A.phase === 'aim' && (Math.floor(gT * 2.4) & 3) === 1) q.hy = 1;
-        if (A.phase === 'lift') { const k = A.pt / 0.6; q.pose = k < 0.15 ? 'liftLow' : k < 0.7 ? 'liftHigh' : 'liftLow'; q.hy = k < 0.15 ? 1 : k < 0.7 ? -1 : 0; q.ear = k < 0.7 ? 1 : 0; q.eyes = { mode: k < 0.7 ? 'closed' : 'happy', brow: k < 0.7 ? 'angry' : null }; q.mouth = k < 0.7 ? 'flat' : 'laugh'; }
-        if (A.phase === 'fail') { q.eyes = { mode: 'closed' }; q.mouth = 'wavy'; q.sweat = 1; shake = Math.round(Math.sin(gT * 50) * 1.5); }
-        if (over) { if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; } else { q.pose = 'idle'; q.eyes = { mode: 'dizzy' }; q.mouth = 'wavy'; } }
-        drawGymMirror(ctx, P, dy0, () => {
-          const rxM = 66, ryM = 136 + dy0 + Math.round((by + bHop - 250 - dy0) * 0.6);
-          ctx.drawImage(e.cv, Math.round(rxM - e.ox), Math.round(ryM - e.oy));
-          const rdy = ryM + Math.round(dbOff * 0.8); P.r(rxM - 6, rdy, 12, 1, '#3b2433'); P.r(rxM - 7, rdy - 2, 2, 5, '#e8453c'); P.r(rxM + 5, rdy - 2, 2, 5, '#e8453c');
-          const rm = SPR.get(Object.assign({}, q, { s: GS(0.56), back: 1 }), 'mirror');
-          const rx = 108 + shake, ry = 148 + dy0;
-          ctx.drawImage(rm.cv, Math.round(rx - rm.ox), Math.round(ry - rm.oy));
-          if (!over && rm.handL && rm.handR) {
-            const rby = Math.round(ry + rm.handR.y);
-            P.r(rx - 15, rby, 30, 2, '#3b2433'); P.r(rx - 16, rby - 3, 3, 7, '#e8453c'); P.r(rx + 13, rby - 3, 3, 7, '#e8453c');
-          }
-        });
-        P.shadow(110, my, 30 * GK(0.95), 6, 0.32);
-        const sprA = drawM(ctx, q, 110 + shake, my, { sy: spA.sy, rot: spA.rot });
-        if (!over && sprA.handL && sprA.handR) bar(P, 110 + shake + (sprA.handL.x + sprA.handR.x) / 2, my + sprA.handR.y + 1, Math.abs(sprA.handR.x - sprA.handL.x));
-        else bar(P, 110, my + 2, 30);
-      },
-      down() { if (A.phase === 'aim' && !api.over_) lift(A, 'me'); },
-      key(k, dn) { if (dn && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
-      get A() { return A; }, get B() { return B; },
-    };
-    function newAim(L) { L.aim = L.zone + ZH / 2 + gauss() * SIG[sg]; L.hes = rng() < 0.15; }
-    function newZone(L) { L.zone = R(MY0() + 4, MY1() - ZH - 4); if (L.ai) newAim(L); }
-    function lift(L, who) {
-      const dy0 = dyOf();
-      if (L.cur >= L.zone - 1 && L.cur <= L.zone + ZH + 1) {
-        L.perfect = Math.abs(L.cur - (L.zone + ZH / 2)) <= 3; L.phase = 'lift'; L.pt = 0; L.clank = false; const n = L.perfect ? 2 : 1;
-        if (who === 'me') { gSquish(spA, 0.85, 1.20); snd('lift'); api.dust(110, 268 + dy0, '#ece8dc', 5); api.ring(110, 254 + dy0, 4, 22, L.perfect ? '#ffd23a' : '#bfe6ff', 0.34, 0.55); if (L.perfect) { api.stars(110, 224 + dy0, '#ffd23a', 6); api.hitStop(0.032); api.shake(3); } flt(116, 150 + dy0, L.perfect ? 'Идеально! +2' : '+1'); for (let k = 0; k < 4; k++) fx.spawn('drop', 110 + rnd(-14, 14), 190 + dy0, { c: '#bfe6ff', vx: rnd(-30, 30), vy: rnd(-60, -20), g: 300, life: 0.6 }); }
-        else { gSquish(spB, 0.85, 1.20); snd('buzz'); flt(52, 170 + dy0, L.perfect ? '+2' : '+1'); }
-        newZone(L); api.duelPts(who, n);
-      } else { L.phase = 'fail'; L.pt = 0; if (who === 'me') { gSquish(spA, 1.20, 0.84); api.shake(3); snd('nope'); } else newAim(L); }
-    }
-    function meter(P, L, dy0 = 0) {
-      const x0 = L.x0, y0 = 64 + Math.round(dy0 * 0.45), y1 = 236 + dy0; P.rbox(x0 - 2, y0 - 6, 18, y1 - y0 + 12, ['#3b2433', '#2a2430', '#4a4252', '#5a5262']);
-      ROOMS.vgrad(P, x0 + 1, y0 - 3, 12, y1 - y0 + 6, ['#ef5a5a', '#ffd04a', '#ef5a5a']);
-      const zy = Math.round(L.zone); P.r(x0 + 1, zy, 12, ZH, '#3b2433'); P.r(x0 + 2, zy + 1, 10, ZH - 2, L.phase === 'fail' ? '#8a8a8a' : '#6cc24a'); P.hl(x0 + 2, zy + 1, 10, '#a8e888'); P.r(x0 + 2, Math.round(L.zone + ZH / 2) - 3, 10, 7, L.phase === 'fail' ? '#9a9a9a' : '#4fae3a'); P.hl(x0 + 2, Math.round(L.zone + ZH / 2), 10, '#ffe066');
-      const cy = Math.round(L.cur);
-      const inZ = L.cur >= L.zone - 1 && L.cur <= L.zone + ZH + 1;
-      const inPerf = Math.abs(L.cur - (L.zone + ZH / 2)) <= 3;
-      const curCol = !L.ai && L.phase === 'aim' ? (inPerf ? '#ffe066' : inZ ? '#aef898' : '#ffffff') : '#ffffff';
-      if (L.ai) { P.r(x0 + 15, cy - 2, 6, 5, '#3b2433'); P.r(x0 + 15, cy - 1, 5, 3, curCol); P.p(x0 + 21, cy, '#3b2433'); } else { P.r(x0 - 6, cy - 2, 6, 5, '#3b2433'); P.r(x0 - 5, cy - 1, 5, 3, curCol); P.p(x0 - 7, cy, '#3b2433'); }
-    }
-    function bar(P, cx, y, span) {
-      const half = Math.max(30, span / 2 + 16); P.r(Math.round(cx - half), Math.round(y) - 1, Math.round(half * 2), 3, '#3b2433'); P.hl(Math.round(cx - half) + 1, Math.round(y), Math.round(half * 2) - 2, '#c8ccd8');
-      for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) { const px = Math.round(cx + sd * (half - 4 - k * 5)) - 2, h = 18 - k * 2; P.r(px, Math.round(y - h / 2), 5, h, '#3b2433'); P.r(px + 1, Math.round(y - h / 2) + 1, 3, h - 2, ['#e8453c', '#3f86d8'][k]); }
-    }
-    return g;
-  }
-
   // ---- 4) «Ключики» vs Жучок (Round 7 #2b): memory pairs. 18 keyring tags lie face down (9 pairs). Open two: a pair is yours and you go
   // again; no pair → both flip back and it is the other one's turn. First to 5 pairs wins (9 pairs → never a draw).
   // puzzle: the board model B is the single source of truth, the view only reads it; input is locked while two tags are open.
@@ -2347,7 +2040,9 @@ const MINI = (() => {
     function stomp(e) { e.alive = 0; e.flat = 0.45; stomps++; chain++; mood = 'yay'; moodT = 0.5; snd('squeak'); m.vy = -(heldBtn ? 230 : 190); m.ground = false; gSquish(sp, 0.82, 1.24); api.hitStop(0.04); api.shake(4);
       const sx = e.x - cam, sy = GY - (e.y !== undefined ? e.y : 6);
       api.ring(sx, sy, 3, 18, '#ffd23a', 0.32, 0.5);
-      for (let k = 0; k < 5; k++) fx.spawn('spark', sx + rnd(-6, 6), sy + rnd(-4, 4), { life: 0.35, vx: -v }); if (chain >= 3) api.bonus(1, sx, sy - 24); else flt(sx, sy - 20, 'Бум!'); }
+      hop.push({ x: e.x - 6, y: (e.y !== undefined ? e.y : 6), t: 0 });
+      api.coin(1, sx, sy - 20);
+      for (let k = 0; k < 5; k++) fx.spawn('spark', sx + rnd(-6, 6), sy + rnd(-4, 4), { life: 0.35, vx: -v }); if (chain >= 3) api.bonus(1, sx, sy - 32); }
     function hurt(why) { mood = 'hurt'; moodT = 0.6; m.inv = 0.85; gSquish(sp, 1.26, 0.76, -0.14); if (api.hurt()) die(); }
     function pitFall() { const o = lv.obs.find((q) => q.type === 'pit' && m.x > q.x - SU.MW && m.x < q.x + q.w + SU.MW); mood = 'hurt'; moodT = 0.6;
       if (api.hurt()) { die(); return; } m.inv = 1.5; m.x = o ? o.x + o.w + SU.MW : m.x + 30; m.h = 64; m.vy = 0; m.ground = false; m.kb = 0; snd('whoosh'); }
@@ -4117,6 +3812,6 @@ const MINI = (() => {
     }
     return g;
   }
-  const GAMES = { catch: Catch, vine: Vine, balloon: Balloon, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, space: Space, d_catch: DuelCatch, d_bongo: DuelBongo, d_gym: DuelGym, d_keys: DuelKeys };
-  return { intro, duelIntro, coinsFor, calcRunCoins, calcDuelCoins, ecoOf, easeOf, duelParams: () => ({ pusya: { AIS: [0.89, 0.92, 0.96, 1.00, 1.04], REP: [0.39, 0.36, 0.33, 0.30, 0.26], DIS: [0.19, 0.17, 0.14, 0.12, 0.10], NZ: [12, 10, 8, 6, 4] }, monty: { startLen: 3, ivMin: 0.24, ivBase: 0.44, pStart: 3.0, pStep: 2.75, errFreeLen: 8, errCap: 0.10 } }), seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
+  const GAMES = { catch: Catch, vine: Vine, tsypa: Tsypa, bongo: Bongo, gym: Gym, stack: Stack, super: Super, race: Race, space: Space, d_keys: DuelKeys };
+  return { intro, duelIntro, coinsFor, calcRunCoins, calcDuelCoins, ecoOf, easeOf, seed: (n) => { seed = n >>> 0; }, start, update, render, down, secondTap, move, up, key, clearKeys, pause, home, api, get active() { return !!G; }, get st() { return st; }, get G() { return G; }, fx };
 })();

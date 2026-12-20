@@ -128,7 +128,7 @@ function startServer() {
           planNumIds: planNum.map((s) => s.id),
           fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
           hasV102: setHtml.includes('Версия 137'),
-          tsypaName: DATA.GAMES.find((g) => g.id === 'balloon').name,
+          tsypaName: DATA.GAMES.find((g) => g.id === 'tsypa').name,
           tsypaLines: DATA.LINES.g_tsypa,
           hasTsypaVoice: !!(SPEECH.lines['клюк-клюк'] && SPEECH.lines['клюк-клюк я птичка'] && SPEECH.lines['я не обезьянка я цыпа']),
           catchPay: DATA.GAMES.find((g) => g.id === 'catch').pay,

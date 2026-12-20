@@ -16,7 +16,7 @@ const GAME = (() => {
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
     home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' }, rackOpen: false }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
-    best: { catch: 0, vine: 0, balloon: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
+    best: { catch: 0, vine: 0, tsypa: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0 },
     stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
     // growth: care points (pts), stage index in DATA.AGES, care today (capped), days with 30+ care
     grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 }, // party: Round 17 — the growth party still to come (stage)
@@ -121,13 +121,22 @@ const GAME = (() => {
     if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
     if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
     if (!S.best || typeof S.best !== 'object') S.best = {};
+    if (Object.prototype.hasOwnProperty.call(S.best, 'balloon')) {
+      const oldB = Number(S.best.balloon), curT = Number(S.best.tsypa);
+      S.best.tsypa = Math.max(Number.isFinite(curT) && curT > 0 ? curT : 0, Number.isFinite(oldB) && oldB > 0 ? oldB : 0);
+      delete S.best.balloon;
+    }
     for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball', 'crypt']) {
       if (Object.prototype.hasOwnProperty.call(S.best, oldk)) delete S.best[oldk];
     }
-    for (const gk of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
+    for (const gk of ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
       if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
     }
     if (S.ach && typeof S.ach === 'object') {
+      if (Object.prototype.hasOwnProperty.call(S.ach, 'g_balloon')) {
+        if (!S.ach.g_tsypa && S.ach.g_balloon) S.ach.g_tsypa = S.ach.g_balloon;
+        delete S.ach.g_balloon;
+      }
       for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt']) {
         if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
       }
@@ -149,6 +158,8 @@ const GAME = (() => {
         delete S.hidden[did];
       }
     }
+    if (S.tour && S.tour.gid === 'balloon') S.tour.gid = 'tsypa';
+    if (S.tour && S.tour.res && S.tour.res.gid === 'balloon') S.tour.res.gid = 'tsypa';
     const deadTour = new Set(['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball', 'crypt']);
     if (S.tour && deadTour.has(S.tour.gid)) S.tour = null;
     if (S.tour && S.tour.res && deadTour.has(S.tour.res.gid)) S.tour.res = null;

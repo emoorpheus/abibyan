@@ -229,7 +229,7 @@ function startServer() {
       const buyout = decorHome + decorTech + ups + clothes;
 
       const avgCoins = {};
-      for (const gid of ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
+      for (const gid of ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space']) {
         const sec = MINI.ecoOf(gid).sec || 15;
         const done = 60 / sec;
         avgCoins[gid] = MINI.calcRunCoins(gid, Math.floor(done), done % 1, 5, 1, 0);

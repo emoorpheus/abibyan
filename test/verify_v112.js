@@ -306,13 +306,9 @@ out.save(sys.argv[1])
       return { step1, step2, persisted, step3 };
     });
 
-    // 4. Task 3 & Task 5: All 13 mini-games & duels render + Monty/Pusya rebalance
-    await check('4. All 13 mini-games & duels launch, tick cleanly, and Monty/Pusya duel params match rebalance', async () => {
-      const dp = await page.evaluate(() => __game.MINI.duelParams());
-      assert(dp.pusya.AIS[0] < 0.95 && dp.pusya.REP[0] > 0.34, 'Pusya must be slightly nerfed');
-      assert(dp.monty.startLen === 3 && dp.monty.ivMin <= 0.24 && dp.monty.errFreeLen >= 8 && dp.monty.errCap <= 0.10, 'Monty must be noticeably buffed');
-
-      const ids = ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'd_catch', 'd_bongo', 'd_gym', 'd_keys'];
+    // 4. All 10 active mini-games & duel render
+    await check('4. All 10 active mini-games & duel launch and tick cleanly', async () => {
+      const ids = ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'd_keys'];
       const strip1 = [], strip2 = [], strip3 = [];
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
@@ -337,7 +333,7 @@ out.save(sys.argv[1])
         makeContactStrip(strip2, 'v112_minigames_2.png');
         makeContactStrip(strip3, 'v112_minigames_3.png');
       }
-      return { count: ids.length, dp };
+      return { count: ids.length };
     });
 
     // 5. Task 6: Send friend home («Прогнать друга») + 12 non-repeating excuses + heist readiness

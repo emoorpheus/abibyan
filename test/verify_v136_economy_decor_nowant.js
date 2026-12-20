@@ -125,10 +125,10 @@ function startServer() {
   });
 
   // 3. Dynamic economy balance & shop tiers
-  await check('3. Dynamic economy across 9 games, 4 duels & tiered shop prices', async () => {
+  await check('3. Dynamic economy across 9 games, duels & tiered shop prices', async () => {
     const res = await page.evaluate(() => {
       const { MINI, DATA, GAME } = window.__game;
-      const gids = ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space'];
+      const gids = ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space'];
       const games = {};
       for (const gid of gids) {
         const eco = MINI.ecoOf(gid);

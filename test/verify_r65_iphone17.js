@@ -219,9 +219,9 @@ const SHOTS_DIR = pw.shotsDir();
   });
 
   // 7. Mini-games HUD & overlays stay clear of Dynamic Island on iPhone 17
-  await check('7.1 #ghud clears Dynamic Island (>=64px) and Stack/Brick/Race/Gym/Balloon UI stays below #ghud', async () => {
+  await check('7.1 #ghud clears Dynamic Island (>=64px) and Stack/Brick/Race/Gym/Tsypa UI stays below #ghud', async () => {
     const res = {};
-    for (const gid of ['stack', 'space', 'race', 'gym', 'balloon']) {
+    for (const gid of ['stack', 'space', 'race', 'gym', 'tsypa']) {
       await page.evaluate((id) => MINI.start(id, 1), gid);
       await page.waitForTimeout(250);
       const info = await page.evaluate((id) => {

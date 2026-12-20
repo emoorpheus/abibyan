@@ -269,7 +269,7 @@ async function main() {
     assert((await page.evaluate(() => window.__game.CHEEPS.pursuit())) === null, 'Expected pursuit cancelled after shoo');
 
     // ---------- 4. 4th-Wall Minigame Sabotage (ALL 9 Solo Games L5 vs L6 + Space Boss HP Stretch!) ----------
-    const soloGames = ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space'];
+    const soloGames = ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space'];
     for (const gid of soloGames) {
       const mgRes = await page.evaluate((id) => {
         const { MINI, CHEEPS } = window.__game;

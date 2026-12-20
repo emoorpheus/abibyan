@@ -52,7 +52,7 @@ Specifically: `APP_VER` (and `reset_token` if needed) in `build.py`, `Верси
 
 1. In `src/games.js`, any adaptation to tall screens (`cv.height > RH`) must be guarded by `!quiet`; `snapshot()` renders previews on a `180×320` canvas.
 2. `api.over()` in `MINI` must check `if (G && G.onOver)`; `G` is null during `snapshot()`.
-3. Keep the `localStorage` key `martyn_tamagotchi_v1` and the mini-game id `balloon` unchanged, or the player's saves and records are lost.
+3. Keep the `localStorage` key `martyn_tamagotchi_v1` unchanged. Legacy `balloon` records, achievement `g_balloon`, and tournament IDs migrate one-way to `tsypa` in `src/state.js` `migrate()`.
 4. In CSS written for `build.py`, always write the `u` unit with a leading digit (`0.8u`, not `.8u`).
 5. Bottom safe area on the kitchen bar must stay `>= 34px`; HUD must stay below the Dynamic Island (`ghTop >= 62`). Checked by `test/verify_r65_iphone17.js`.
 6. Keep authentic apartment details (two differently colored wall lamps in the hall, ceiling angel fresco, black guitar case, plush mouse in the fridge, glowing dark mama-duck).

@@ -186,7 +186,7 @@ function startServer() {
     });
 
     // 4. Nintendo Switch 2 "Super Abibyan" difficulty & coin nerf
-    await check('4.1 Switch2 "Super Abibyan" nerfed pay=1, 2 hearts, capped bonuses & higher speed', async () => {
+    await check('4.1 Switch2 "Super Abibyan" pay, 3 hearts, capped bonuses & higher speed', async () => {
       const res = await page.evaluate(() => {
         const { DATA, MINI, GAME } = window.__game;
         const gDef = DATA.GAMES.find((x) => x.id === 'super');
@@ -223,13 +223,87 @@ function startServer() {
         };
       });
       assert(res.pay >= 1 && res.pay <= 1.25, 'Super must use balanced dynamic pay multiplier (got ' + res.pay + ')');
-      assert.strictEqual(res.hearts, 2, 'Super must have 2 hearts (was 3)');
+      assert.strictEqual(res.hearts, 3, 'Super must have 3 hearts');
       assert(res.speed >= 72, 'Super level 1 speed (with TV+router ease) must be >= 72 px/s, got ' + res.speed);
       assert(res.len >= 1550, 'Super level 1 length must be longer (>= 1550 px), got ' + res.len);
       assert(res.clearTall, 'Tall pipes must remain clearable with held jump');
       assert(res.hasPairOrBeeL1, 'Level 1 must include harder hazards (bee or paired shrooms)');
       assert(res.usedAfter >= 3, 'Expected >= 3 bonked ? blocks in test, got ' + res.usedAfter);
       assert(res.coinCallsDelta <= 2, 'Question block coin drops must be capped at <= 2 per level, got ' + res.coinCallsDelta);
+      return res;
+    });
+
+    await check('4.2 Super mob kill gives +1 direct coin & Tsypa has 3 hearts with i-frames', async () => {
+      const res = await page.evaluate(() => {
+        const { MINI, GAME } = window.__game;
+        GAME.S.st.energy = 100;
+        MINI.start('super', 1);
+        const G = MINI.G;
+        const c0 = MINI.st.coins;
+        // Place a mushroom ahead and do a short hop right onto it
+        G.place('enemy', 22);
+        G.down();
+        for (let i = 0; i < 6; i++) window.advanceTime(16.6667);
+        G.up();
+        for (let i = 0; i < 60; i++) {
+          if (G.st().stomps > 0) break;
+          window.advanceTime(16.6667);
+        }
+        const stomps = G.st().stomps;
+        const cAfterStomp = MINI.st.coins;
+        const directAfterStomp = MINI.st.directCoins;
+        const hudCoins = document.querySelector('#g-coins span').textContent;
+        MINI.api.levelUp();
+        const cAfterLv = MINI.st.coins;
+        const lvDelta = cAfterLv - cAfterStomp;
+
+        // Tsypa 3-lives test
+        MINI.start('tsypa', 1);
+        const b = MINI.G;
+        const bHearts0 = MINI.st.hearts;
+        const bMaxH = MINI.st.maxH;
+        const bHudImgs = document.querySelectorAll('#g-hearts img').length;
+        b.down();
+        // Let fall to floor for hit #1
+        for (let i = 0; i < 120; i++) {
+          if (MINI.st.hearts < 3) break;
+          window.advanceTime(20);
+        }
+        const h1 = MINI.st.hearts, inv1 = b.st().inv, over1 = !!MINI.st.over;
+        // Advance 100ms during invincibility — must stay at 2 hearts
+        for (let i = 0; i < 5; i++) window.advanceTime(20);
+        const h1After = MINI.st.hearts;
+        // Wait out invincibility and take hit #2
+        for (let i = 0; i < 200; i++) {
+          if (MINI.st.hearts < 2) break;
+          window.advanceTime(20);
+        }
+        const h2 = MINI.st.hearts, over2 = !!MINI.st.over;
+        // Wait out invincibility and take hit #3
+        for (let i = 0; i < 200; i++) {
+          if (MINI.st.hearts < 1) break;
+          window.advanceTime(20);
+        }
+        const h3 = MINI.st.hearts, over3 = !!MINI.st.over;
+        MINI.home();
+
+        return { stomps, c0, cAfterStomp, directAfterStomp, hudCoins, lvDelta, bHearts0, bMaxH, bHudImgs, h1, inv1, over1, h1After, h2, over2, h3, over3 };
+      });
+      assert(res.stomps >= 1, 'Expected at least 1 stomped mob in Super: ' + JSON.stringify(res));
+      assert.strictEqual(res.directAfterStomp, res.stomps, 'Each mob stomp must add +1 direct coin');
+      assert.strictEqual(res.cAfterStomp - res.c0, res.stomps, 'Total coins must increase by stomp count');
+      assert.strictEqual(res.hudCoins, '+' + res.cAfterStomp, 'HUD coin counter must match st.coins');
+      assert(res.lvDelta >= 1, 'levelUp reward must not be eaten by directCoins: ' + JSON.stringify(res));
+      assert.strictEqual(res.bHearts0, 3, 'Balloon must start with 3 hearts');
+      assert.strictEqual(res.bMaxH, 3, 'Balloon maxH must be 3');
+      assert.strictEqual(res.bHudImgs, 3, 'Balloon HUD must show 3 heart icons');
+      assert.strictEqual(res.h1, 2, 'First hit in Balloon must leave 2 hearts');
+      assert(res.inv1 > 0 && !res.over1, 'First hit must grant invincibility and not end game');
+      assert.strictEqual(res.h1After, 2, 'Invincibility must prevent multi-frame heart drain');
+      assert.strictEqual(res.h2, 1, 'Second hit in Balloon must leave 1 heart');
+      assert(!res.over2, 'Second hit must not end game');
+      assert.strictEqual(res.h3, 0, 'Third hit in Balloon must leave 0 hearts');
+      assert.strictEqual(res.over3, true, 'Third hit must trigger game over');
       return res;
     });
 

@@ -46,7 +46,7 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  await check('1. Static invariants: 0 .rotate(, 0 fractional .scale(, 0 beginPath in Bongo/Gym/DuelBongo, sw.js v133', async () => {
+  await check('1. Static invariants: 0 .rotate(, 0 fractional .scale(, 0 beginPath in Bongo/Gym, sw.js v137', async () => {
     const srcDir = path.join(ROOT, 'src');
     const rotHits = [];
     for (const f of fs.readdirSync(srcDir)) {
@@ -59,7 +59,7 @@ function startServer() {
     const scaleHits = gamesTxt.match(/\.scale\([^)]*\)/g) || [];
     const badScale = scaleHits.filter((s) => s !== '.scale(-1, 1)');
     assert.deepStrictEqual(badScale, [], 'Only .scale(-1, 1) allowed in games.js, got ' + JSON.stringify(badScale));
-    for (const fnName of ['Bongo', 'Gym', 'DuelBongo']) {
+    for (const fnName of ['Bongo', 'Gym']) {
       const m = gamesTxt.match(new RegExp(`function ${fnName}\\(\\)[\\s\\S]*?\\n  function `));
       assert(m, `Could not isolate ${fnName}`);
       assert(!m[0].includes('beginPath('), `${fnName} must have 0 beginPath( calls`);
@@ -224,7 +224,7 @@ function startServer() {
       const endTrauma = MINI.st.trauma;
       MINI.home();
 
-      MINI.start('d_bongo', 1);
+      MINI.start('stack', 1);
       MINI.update(0.016);
       MINI.home();
       const activeAfterHome = MINI.active;
@@ -240,8 +240,8 @@ function startServer() {
     return res;
   });
 
-  await check('4. Gameplay & HUD regressions: stack swX drop, space #gtip, d_keys #gmsg, super 391px, balloon safeGap >= 34, all 13 games 60Hz & 120Hz', async () => {
-    const games = ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'd_catch', 'd_bongo', 'd_gym', 'd_keys'];
+  await check('4. Gameplay & HUD regressions: stack swX drop, space #gtip, d_keys #gmsg, super 391px, tsypa safeGap >= 34, all 10 games 60Hz & 120Hz', async () => {
+    const games = ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'd_keys'];
     const summary = {};
     for (const id of games) {
       const r = await page.evaluate((gid) => {
@@ -277,7 +277,7 @@ function startServer() {
           out.ghudBottom = Math.round(ghud.bottom);
           out.gmsgTop = Math.round(gmsg.top);
         }
-        if (gid === 'balloon') {
+        if (gid === 'tsypa') {
           const rect = cv.getBoundingClientRect();
           const ch = cv.height;
           const floorY = ch - 20;
@@ -292,13 +292,13 @@ function startServer() {
       }, id);
       if (id === 'stack') assert(r.dropDelta <= 0.5, `stack dropDelta ${r.dropDelta} > 0.5`);
       if (id === 'd_keys') assert(r.gmsgTop >= r.ghudBottom - 1, `d_keys #gmsg (${r.gmsgTop}) overlaps #ghud (${r.ghudBottom})`);
-      if (id === 'balloon') assert(r.safeGapBottom >= 34, `balloon safeGapBottom ${r.safeGapBottom} < 34`);
+      if (id === 'tsypa') assert(r.safeGapBottom >= 34, `tsypa safeGapBottom ${r.safeGapBottom} < 34`);
       if (id === 'super') assert(r.ch >= 390, `super ch ${r.ch} < 390`);
       if (id === 'space') assert(r.boss && r.tipHidden, `space boss active (${r.boss}) must hide #gtip (${r.tipHidden})`);
       summary[id] = r;
     }
-    assert.deepStrictEqual(errors, [], 'Zero console/page errors across all 13 games');
-    return { count: games.length, stackDelta: summary.stack.dropDelta, dKeys: summary.d_keys, balloonSafe: summary.balloon.safeGapBottom, space: summary.space };
+    assert.deepStrictEqual(errors, [], 'Zero console/page errors across all 10 games');
+    return { count: games.length, stackDelta: summary.stack.dropDelta, dKeys: summary.d_keys, tsypaSafe: summary.tsypa.safeGapBottom, space: summary.space };
   });
 
   if (SAVE_SHOTS) {
@@ -367,7 +367,6 @@ function startServer() {
             if (hook === 'gym' && f === 1) MINI.down(90, 200);
             if (hook === 'stack' && f === 1) MINI.down(90, 200);
             if (hook === 'space' && f === 2) MINI.G.probe({ bomb: true });
-            if (hook === 'd_bongo' && f === 0) for (let k = 0; k < 140; k++) MINI.update(1 / 30);
             if (hook === 'd_keys' && f === 1) {
               const c0 = MINI.G.cell(0), c1 = MINI.G.cell(1);
               MINI.down(c0[0] + 12, c0[1] + 16);
@@ -382,7 +381,7 @@ function startServer() {
       };
 
       const s2 = [];
-      for (const [gid, hk] of [['catch', null], ['vine', null], ['balloon', null], ['bongo', 'bongo'], ['gym', 'gym']]) s2.push(...await capGame4(gid, 10, hk));
+      for (const [gid, hk] of [['catch', null], ['vine', null], ['tsypa', null], ['bongo', 'bongo'], ['gym', 'gym']]) s2.push(...await capGame4(gid, 10, hk));
       await mkSheet('sheet2_arcade_5.png', 'v132 Sheet 2: 5 Arcade Mini-Games (4-frame strips, 180x391)', 4, 135, 293, s2);
 
       const s3 = [];
@@ -390,8 +389,8 @@ function startServer() {
       await mkSheet('sheet3_flagship_4.png', 'v132 Sheet 3: 4 Flagship Mini-Games (4-frame strips, 180x391)', 4, 135, 293, s3);
 
       const s4 = [];
-      for (const [gid, hk] of [['d_catch', null], ['d_bongo', 'd_bongo'], ['d_gym', null], ['d_keys', 'd_keys']]) s4.push(...await capGame4(gid, 10, hk));
-      await mkSheet('sheet4_duels_4.png', 'v132 Sheet 4: All 4 Duels (4-frame strips, 180x391)', 4, 135, 293, s4);
+      for (const [gid, hk] of [['d_keys', 'd_keys']]) s4.push(...await capGame4(gid, 10, hk));
+      await mkSheet('sheet4_duels_1.png', 'v132 Sheet 4: Duel d_keys (4-frame strip, 180x391)', 4, 135, 293, s4);
 
       // Full-viewport HUD screenshots (402x874) for space boss & d_keys
       await page.evaluate(() => {

@@ -167,8 +167,8 @@ out.save(sys.argv[1])
       return res;
     });
 
-    await check('3. All 16 mini-games launch, step at 60Hz & 120Hz, and render #gmsg/#gtip cleanly', async () => {
-      const ids = ['super', 'catch', 'vine', 'balloon', 'gym', 'd_gym', 'race', 'space', 'stack', 'bongo', 'd_bongo', 'd_keys', 'd_catch'];
+    await check('3. All 10 active mini-games launch, step at 60Hz & 120Hz, and render #gmsg/#gtip cleanly', async () => {
+      const ids = ['super', 'catch', 'vine', 'tsypa', 'gym', 'race', 'space', 'stack', 'bongo', 'd_keys'];
       const shots = {};
       for (const id of ids) {
         const launched = await page.evaluate((gid) => {
@@ -185,7 +185,7 @@ out.save(sys.argv[1])
         }, id);
         assert(launched && launched.ok, 'MINI.G must launch for ' + id + ': ' + JSON.stringify(launched));
         await page.waitForTimeout(80);
-        if (id === 'super' || id === 'balloon') {
+        if (id === 'super' || id === 'tsypa') {
           const tipCheck = await page.evaluate(() => {
             const el = document.getElementById('gtip');
             if (!el) return null;
@@ -214,14 +214,14 @@ out.save(sys.argv[1])
         await page.evaluate(() => window.__game.MINI.home());
       }
       if (SAVE_SHOTS) {
-        makeContactStrip([shots.super, shots.catch, shots.vine, shots.balloon], 'mg_strip_1.png');
-        makeContactStrip([shots.gym, shots.d_gym, shots.race, shots.space], 'mg_strip_2.png');
-        makeContactStrip([shots.stack, shots.bongo, shots.d_bongo, shots.d_keys, shots.d_catch], 'mg_strip_3.png');
+        makeContactStrip([shots.super, shots.catch, shots.vine, shots.tsypa], 'mg_strip_1.png');
+        makeContactStrip([shots.gym, shots.race, shots.space], 'mg_strip_2.png');
+        makeContactStrip([shots.stack, shots.bongo, shots.d_keys], 'mg_strip_3.png');
       }
       return { count: ids.length };
     });
 
-    await check('4. Gym & DuelGym live mirror reflection updates during lift', async () => {
+    await check('4. Gym live mirror reflection updates with level plates & lift', async () => {
       const diff = await page.evaluate(() => {
         const { MINI, APP, GAME } = window.__game;
         GAME.S.st.energy = 95;
@@ -230,15 +230,17 @@ out.save(sys.argv[1])
         const cv = document.getElementById('cv'), c = cv.getContext('2d');
         const snap = () => c.getImageData(48, 92, 84, 70).data;
         const a = snap();
-        MINI.start('d_gym', 1);
+        MINI.start('gym', 10);
         for (let i = 0; i < 6; i++) APP.advance(30);
+        MINI.down(90, 200);
+        for (let i = 0; i < 10; i++) APP.advance(30);
         const b = snap();
         let changed = 0;
         for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) changed++;
         MINI.home();
         return { changed };
       });
-      assert(diff.changed > 80, 'Gym mirror reflection pixels must differ between Gym and DuelGym (live reflection)');
+      assert(diff.changed > 80, 'Gym mirror reflection pixels must update between Lv 1 and Lv 10 (live reflection)');
       return diff;
     });
 

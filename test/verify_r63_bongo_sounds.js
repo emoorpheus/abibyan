@@ -59,37 +59,8 @@ const pw = require('./lib/pw');
   assert.strictEqual(drumAnalysis.length, 4, 'Must analyze all 4 drums');
   drumAnalysis.forEach(d => assert(d.played, `Drum ${d.index} must play successfully`));
 
-  // --- TEST 2: Verify Duel Bongo Gameplay & Drums Sounding ---
-  console.log('\n--- TEST 2: Testing Bongo Duel (d_bongo) Launch & Drum Hits ---');
-  const duelInit = await page.evaluate(() => {
-    const G = window.__game;
-    G.GAME.S.st.energy = 100;
-    // Start duel with Monty
-    G.MINI.start('d_bongo', 1);
-    const active = G.MINI.active;
-    const st = G.MINI.st;
-    return { active, gid: st && st.gid, duel: !!(st && st.duel) };
-  });
-  console.log('Duel Bongo launched:', duelInit);
-  assert(duelInit.active, 'Mini-game must be active');
-  assert.strictEqual(duelInit.gid, 'd_bongo', 'Mini-game gid must be d_bongo');
-
-  // Let Monty play or advance time to see drums light up
-  await page.waitForTimeout(1000);
-  await page.evaluate(() => {
-    // advance internal timer
-    if (window.advanceTime) window.advanceTime(1000);
-  });
-
-  // Tap all 4 drums to make sure input handles each drum
-  console.log('\n--- TEST 3: Tapping all 4 barrels in Bongo Duel ---');
-  for (const digit of ['Digit1', 'Digit2', 'Digit3', 'Digit4']) {
-    await page.keyboard.press(digit);
-    await page.waitForTimeout(150);
-  }
-
-  // --- TEST 4: Solo Bongo Game Launch & Drum Hits ---
-  console.log('\n--- TEST 4: Testing Solo Bongo (bongo) Launch & Drum Hits ---');
+  // --- TEST 2: Solo Bongo Game Launch & Drum Hits ---
+  console.log('\n--- TEST 2: Testing Solo Bongo (bongo) Launch & Drum Hits ---');
   const soloInit = await page.evaluate(() => {
     const G = window.__game;
     G.MINI.home();

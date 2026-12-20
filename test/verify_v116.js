@@ -136,7 +136,7 @@ c.save(${JSON.stringify(out)})
         coins: GAME.S.coins,
         lvl: GAME.S.lvl,
         tourGid: TOUR.cur() ? TOUR.cur().gid : null,
-        hasNewBest: ['catch', 'vine', 'balloon', 'bongo', 'gym', 'stack', 'super', 'race', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
+        hasNewBest: ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space'].every((k) => Number.isFinite(GAME.S.best[k])),
       };
     });
     assert.strictEqual(mig.anyOldGame, false);
