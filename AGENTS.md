@@ -16,7 +16,7 @@ Instructions for coding agents working on this repository. This is a private, si
 |---|---|
 | `src/*.js`, `src/style.css` | Game modules, concatenated by `build.py` (order is defined there) |
 | `build.py` | Single build script: produces `dist/` (local, git-ignored) and `site/` (committed, deployed) |
-| `site/` | Deployed artifacts: `index.html`, `test.html`, `fresh.html`, `sw.js`, `voice1.txt`, `voice2.txt`, icons, manifest |
+| `site/` | Deployed artifacts: `index.html`, `test.html`, `fresh.html`, `sw.js`, `voice1.txt`, icons, manifest |
 | `tools/` | Voice pipeline (`tts.py`, `tts_add.py`, `restore_voice.py`), secret encryption (`secret_box.py`), compat check, screenshots |
 | `test/` | `all.sh` (full regression), `verify_*.js` (Playwright/Node), `lib/` helpers, `legacy/` archived tests |
 | `assets/` | Fonts, icons, source voice samples, voice backups |
@@ -58,7 +58,7 @@ Specifically: `APP_VER` (and `reset_token` if needed) in `build.py`, `Верси
 6. Keep authentic apartment details (two differently colored wall lamps in the hall, ceiling angel fresco, black guitar case, plush mouse in the fridge, glowing dark mama-duck).
 7. Economy (`v137` balanced earning + long-term shop): all 9 solo mini-games share a unified score/effort curve targeting `~8–12` coins/min average with `RUN_CAP = 26` and `GAME.bonuses()` scaling; duels pay `10–15` win / `2–3` effort. Shop prices MUST stay high for long-term progression (`>= 42,000` total buyout excl. food, currently `47,325`) — NEVER cheapen the shop! Voice-only desires (`S.want`) restored in `v137`: Abibyan speaks existing voiced lines from `SPEECH.lines`, with ZERO floating `.want` bubble and ZERO top reward hint banner.
 8. Pure pixel-art purity: maintain **strictly `0` `.rotate(` calls** across `src/*.js` and **zero fractional `ctx.scale` mixels** in mini-games/duels and idle sprites.
-9. Voiceover protection: NEVER modify `src/speech.js`, `site/voice1.txt`, or external voice assets unless explicitly asked; always keep `test/verify_r74.js` 100% green (`0` unvoiced `say()` calls).
+9. Voiceover protection: NEVER modify `src/speech.js`, `site/voice1.txt`, or external voice assets unless explicitly asked. Current bank (`G38 Final Tempo`): `599` base + `69` new Abibyan (Cheeps, Christmas wreath, Monty's cake) = `668` synthetic/live-laugh + `37` protected = `705` total (`697` `SPEECH.lines` + `8` `SPEECH.fx`; 1-stage `Qwen3-TTS-12Hz-1.7B` `G30 ep03 + Short-ICL`, `rubberband -3` `1.10x` with `1.05x`/`1.00x` fallback, `aac_at 64k cvbr 44.1 kHz mono`). Always keep `test/verify_r74.js` 100% green (`0` unvoiced `say()` calls).
 10. Decor visibility (`v136`): `GAME.hasItem(id)` checks ownership (`S.owned[id]`, granting passive bonuses regardless of visibility), while `GAME.itemVisible(id)` / `GAME.placed(id)` checks `!S.hidden[id] && S.home.items[key] === v` for room rendering, night emissives, and hotspots.
 
 ## Secrets and private data

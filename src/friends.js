@@ -1221,7 +1221,7 @@ const FRIENDS = (() => {
     reactAll(party.room, 'shoo', h.x, h.y);
     if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine) {
       const ab = CHEEPS_LINES.cakeLine('cakeSavedAb');
-      if (ab) later(0.25, () => { if (HOME.quip && !S().sleeping) HOME.quip(ab.text, ab.mood, 2200); });
+      if (ab) later(0.25, () => { if (HOME.say && !S().sleeping) HOME.say(ab.text, ab.mood, { dur: 2200, face: true }); });
       const mo = CHEEPS_LINES.cakeLine('cakeSavedMonty');
       if (mo) later(1.0, () => { if (F.monty && F.monty.room === HOME.room) quip('monty', mo.text, mo.mood, { keepMonkey: true, dur: 2200 }); });
     }
@@ -1478,9 +1478,9 @@ const FRIENDS = (() => {
         HOME.fx.spawn('heart', HOME.mk.x, HOME.headTop() + 12, { vy: -18, life: 1 });
         for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', HOME.mk.x + rnd(-4, 4), HOME.headTop() + 30, { c: i % 2 ? '#fff0f4' : '#f2c27a', vx: rnd(-25, 25), vy: rnd(-35, -15), g: 260, life: 0.6 });
         HOME.hop(65); GAME.stat('food', 6);
-        if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine && HOME.quip && !S().sleeping) {
+        if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine && HOME.say && !S().sleeping) {
           const ln = CHEEPS_LINES.cakeLine('abibyanSlice');
-          if (ln) HOME.quip(ln.text, 'happy', 2200);
+          if (ln) HOME.say(ln.text, 'happy', { dur: 2200, face: true });
         }
         later(0.7, () => { if (party) party.abPlate = false; });
       });
@@ -1532,7 +1532,7 @@ const FRIENDS = (() => {
           reactAll(p.room, 'ambush', h.x, h.y);
           if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine) {
             const ab = CHEEPS_LINES.cakeLine('cakeStolenAb');
-            if (ab) later(0.3, () => { if (HOME.quip && !S().sleeping) HOME.quip(ab.text, ab.mood, 2400); });
+            if (ab) later(0.3, () => { if (HOME.say && !S().sleeping) HOME.say(ab.text, ab.mood, { dur: 2400, face: true }); });
             const mo = CHEEPS_LINES.cakeLine('cakeStolenMonty');
             if (mo) later(1.1, () => { if (F.monty && F.monty.room === HOME.room) quip('monty', mo.text, mo.mood, { keepMonkey: true, dur: 2400 }); });
             const fid = pick(IDS.filter((id) => id !== 'monty' && F[id].room === p.room));

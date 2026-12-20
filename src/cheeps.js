@@ -260,7 +260,7 @@ const CHEEPS = (() => {
     later(0.65, () => {
       if (HOME.room !== r || S().sleeping) return;
       if (HOME.cheepsReact) HOME.cheepsReact(kind, cx, cy);
-      if (HOME.quip && ab) HOME.quip(ab.text, ab.mood, 2700);
+      if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2700, face: true });
     });
     const present = (typeof FRIENDS !== 'undefined' && FRIENDS.reactAll)
       ? FRIENDS.reactAll(r, kind, cx, cy)
@@ -316,7 +316,7 @@ const CHEEPS = (() => {
         if (HOME.room !== r || S().sleeping) return;
         const pl = CHEEPS_LINES.abibyanLine('pursuit');
         if (HOME.cheepsReact) HOME.cheepsReact('ambush', st ? st.x : 90, st ? st.y : 240);
-        if (HOME.quip && pl) HOME.quip(pl.text, pl.mood, 2700);
+        if (HOME.say && pl) HOME.say(pl.text, pl.mood, { dur: 2700, face: true });
       });
     }
     return true;
@@ -372,7 +372,7 @@ const CHEEPS = (() => {
       const frLine = CHEEPS_LINES.friendLine(tid, 'hitMe');
       if (frLine) later(0.15, () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tid, frLine.text, frLine.mood, { keepMonkey: true, dur: 2800 }); });
       const abLine = CHEEPS_LINES.abibyanLine('friendBoogerHit');
-      later(1.25, () => { if (HOME.quip && abLine && !S().sleeping) HOME.quip(abLine.text, abLine.mood, 2700); });
+      later(1.25, () => { if (HOME.say && abLine && !S().sleeping) HOME.say(abLine.text, abLine.mood, { dur: 2700, face: true }); });
       pursuit = null;
       return;
     }
@@ -446,7 +446,7 @@ const CHEEPS = (() => {
         if (ln) later(0.35, () => {
           if (HOME.room !== st.room && !st) return;
           if (HOME.cheepsReact) HOME.cheepsReact('shoo', HOME.mk.x, HOME.mk.y - 20);
-          if (HOME.quip) HOME.quip(ln.text, ln.mood, 2600);
+          if (HOME.say) HOME.say(ln.text, ln.mood, { dur: 2600, face: true });
         });
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
         nextLurkAt = t + rnd(40, 70);
@@ -533,7 +533,7 @@ const CHEEPS = (() => {
       showBubble(CHEEPS_LINES.scream('flee'), raid.x, raid.y - 28, 2200);
       if (HOME.cheepsReact) HOME.cheepsReact('raidBusted', raid.x, raid.y);
       const ab = CHEEPS_LINES.abibyanLine('raidBusted');
-      later(0.45, () => { if (HOME.quip && ab) HOME.quip(ab.text, ab.mood, 2800); });
+      later(0.45, () => { if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2800, face: true }); });
       const tgt = raid.target;
       const frL = CHEEPS_LINES.friendLine(tgt, 'raidBusted');
       if (frL) later(1.35, () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tgt, frL.text, frL.mood, { keepMonkey: true, dur: 2800 }); });
@@ -558,7 +558,7 @@ const CHEEPS = (() => {
       showBubble(CHEEPS_LINES.scream('flee'), raid.x, raid.y - 28, 1300);
       for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', raid.x + rnd(-10, 10), raid.y - 8 + rnd(-8, 8), { vy: -18, life: 0.45 });
       const ab = CHEEPS_LINES.abibyanLine('raidDeflected');
-      if (HOME.quip && ab) HOME.quip(ab.text, ab.mood, 2300);
+      if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2300, face: true });
       const zl = CHEEPS_LINES.friendLine('zhuk', 'raidDeflected');
       if (zl) later(0.95, () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip('zhuk', zl.text, zl.mood, { keepMonkey: true, dur: 2400 }); });
       return true;
@@ -924,6 +924,7 @@ const CHEEPS = (() => {
     mgSt.msgT = 1.9;
     mgSt.abMsg = CHEEPS_LINES.abibyanLine('minigame').text;
     mgSt.abMsgT = 1.8;
+    if (typeof AUDIO !== 'undefined' && AUDIO.say) AUDIO.say(mgSt.abMsg, { mood: 'wide' });
     mgSt.timer = rnd(5.5, 8.0);
     mgSt.meddled = false;
     mgSt.pawTarget = null;

@@ -18,6 +18,17 @@ for (const k in D.GPARTY) if (Array.isArray(D.GPARTY[k])) for (const l of D.GPAR
 for (const k in D.HEIST) for (const l of D.HEIST[k]) if (Array.isArray(l) && l[0] === 'a') add(l[1]);
 // v92: sneaky heists with Жучок to Москит & Крот Монти
 for (const t in D.OUTINGS || {}) for (const k in D.OUTINGS[t]) for (const l of D.OUTINGS[t][k]) if (Array.isArray(l) && l[0] === 'a') add(l[1]);
+// Stage 0 (G38): 69 voiced Abibyan lines from CHEEPS_LINES (wreath, abibyan, cake Abibyan, fallback); friends & screams stay textOnly
+const clPath = path.join(SRC, 'cheeps_lines.js');
+if (fs.existsSync(clPath)) {
+  const clCtx = {}; vm.createContext(clCtx);
+  vm.runInContext(fs.readFileSync(clPath, 'utf8') + '\nthis.CL = CHEEPS_LINES;', clCtx);
+  const CL = clCtx.CL;
+  for (const e of CL.wreath || []) add(e.text);
+  for (const k in CL.abibyan || {}) for (const e of CL.abibyan[k]) add(e.text);
+  for (const k of ['abibyanSlice', 'cakeSavedAb', 'cakeStolenAb']) for (const e of (CL.cake && CL.cake[k]) || []) add(e.text);
+  add('Ой-ой, Чепш!');
+}
 for (const f of ['home.js', 'games.js', 'main.js', 'ui.js', 'friends.js', 'gags.js', 'tour.js']) {
   const src = fs.readFileSync(path.join(SRC, f), 'utf8'); const re = /(?:\bsay|HOME\.say|\bmonkeySay)\(/g; let m;
   while ((m = re.exec(src))) {

@@ -1151,7 +1151,7 @@ const HOME = (() => {
     if (S().sleeping) return;
     if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.abibyanLine) {
       const ln = CHEEPS_LINES.abibyanLine('boogerClean');
-      if (ln) quip(ln.text, 'sad', 2800);
+      if (ln) say(ln.text, 'sad', { dur: 2800, face: true });
     }
   }
   function cheepsReact(kind, cx, cy) {
@@ -1182,8 +1182,13 @@ const HOME = (() => {
     const r = AUDIO.say(text, { mood }); let dur = (r && r.dur) || 0; if (!dur) dur = Math.min(2.2, 0.35 + text.length * 0.045);
     if (!S().sleeping) mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env };
     const ty = topY();
-    UI.bubble(text, mk.x, headTop() + ty - 12 - camY, Math.max(2300, dur * 1000 + 1400)); bubbleOn = true;
-    if (mood === 'happy') face('happy', null, Math.max(0.8, dur));
+    UI.bubble(text, mk.x, headTop() + ty - 12 - camY, Math.max((opts && opts.dur) || 2300, dur * 1000 + 1400)); bubbleOn = true;
+    if (opts && opts.face) {
+      const fd = Math.min(1.2, Math.max(0.8, dur));
+      if (mood === 'happy') face('happy', 'smile', fd);
+      else if (mood === 'wide' || mood === 'scared') face('wide', 'o', fd);
+      else if (mood === 'sad' || mood === 'disgust') face('closed', 'wavy', fd);
+    } else if (mood === 'happy') face('happy', null, Math.max(0.8, dur));
     return dur;
   }
   function stopTalk(hideBub) {
@@ -3249,7 +3254,7 @@ const HOME = (() => {
     }
     if (!S().sleeping && typeof CHEEPS_LINES !== 'undefined') {
       const ln = CHEEPS_LINES.pickBag('wr', CHEEPS_LINES.wreath);
-      if (ln) quip(ln.text, 'happy', 2400);
+      if (ln) say(ln.text, 'happy', { dur: 2400, face: true });
     }
   }
   function hotspot0(x, y) {
@@ -3881,7 +3886,7 @@ const HOME = (() => {
     squish(0.90, 1.12); hop(55);
     if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.abibyanLine) {
       const ln = CHEEPS_LINES.abibyanLine('shivFear');
-      if (ln) quip(ln.text, 'scared', Math.round(mk.fearT * 1000));
+      if (ln) say(ln.text, 'scared', { dur: Math.round(mk.fearT * 1000), face: true });
     }
     return true;
   }

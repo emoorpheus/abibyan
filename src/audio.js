@@ -553,7 +553,7 @@ const AUDIO = (() => {
       if (SPEECH.lines && SPEECH.lines[k]) clip('L' + k, SPEECH.lines[k][0]).catch(() => { });
     }
   }
-  // Studio G2-TrueClean+ neural monkey voice (0 Silero v5, F5-Studio step_0150 -> Native Seed-VC 44.1kHz + real whispers + live studio takes -> P2.5 56k AAC-LC)
+  // Studio G38 Final Tempo neural monkey voice (1-stage Qwen3-TTS-12Hz-1.7B G30 ep03 + Short-ICL, rubberband -3 1.10x + 1.05x/1.00x fallback, 599 base + 69 new Abibyan + 37 protected = 705 clips, aac_at 64k cvbr 44.1 kHz mono)
   const TTS_UP = 1.0, WHINE = 'э-э-э-э-э';
   const normT = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\- ]+/g, ' ').replace(/(^|\s)-+|-+(\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   function b2u(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
