@@ -10,12 +10,16 @@ const HOME = (() => {
   const snapC = PX.canvas(RW, RH), snapX = snapC.getContext('2d');
   const indoorC = PX.canvas(RW, RH), indoorX = indoorC.getContext('2d'), inP = Painter(indoorX);
   const darkC = PX.canvas(RW, RH), darkX = darkC.getContext('2d');
+  const hasWear = (w) => { if (!w) return false; for (const k in w) if (w[k]) return true; return false; };
+  let ceilFadeKey = '', ceilFadeGrad = null;
   function ensureOffH(h) {
     if (off.height !== h) {
       off.height = h;
       snapC.height = h;
       indoorC.height = h;
       darkC.height = h;
+      ceilFadeKey = '';
+      ceilFadeGrad = null;
       oc.imageSmoothingEnabled = false;
       snapX.imageSmoothingEnabled = false;
       indoorX.imageSmoothingEnabled = false;
@@ -919,7 +923,7 @@ const HOME = (() => {
   function mirrorMe(pp, sp) {
     if (trans) return null;
     const s = S();
-    const hasBooger = !showerSt && !!(s.cheeps && (s.cheeps.furBooger || (s.cheeps.clothBooger && Object.values(s.wear || {}).some(Boolean))));
+    const hasBooger = !showerSt && !!(s.cheeps && (s.cheeps.furBooger || (s.cheeps.clothBooger && hasWear(s.wear))));
     if (room === 'bath') {
       const mAct = !!(mk.act && mk.act.name === 'mirror');
       if (!mAct && mk.x <= 96) return null;
@@ -1078,7 +1082,7 @@ const HOME = (() => {
       if (trip && trip.kind === 'guitar') TR.drawGuitar(tc, sp, x0, y0, true);
       if (watering) drawCan(tc, sp);
       if (foam.length) drawFoam(tc, mk.x + dx, mk.y + mk.jy);
-      if (!hid && (!showerSt || !showerSt.boogerRinsed) && s.cheeps && (s.cheeps.furBooger || (s.cheeps.clothBooger && Object.values(s.wear || {}).some(Boolean))) && typeof CHEEPS_ART !== 'undefined' && CHEEPS_ART.booger) {
+      if (!hid && (!showerSt || !showerSt.boogerRinsed) && s.cheeps && (s.cheeps.furBooger || (s.cheeps.clothBooger && hasWear(s.wear))) && typeof CHEEPS_ART !== 'undefined' && CHEEPS_ART.booger) {
         const bg = CHEEPS_ART.booger(true);
         const by = Math.round(mk.y + mk.jy + (sp && sp.body ? sp.body.y - 4 : -28));
         tc.drawImage(bg, Math.round(mk.x + dx - 6), by);
@@ -1152,12 +1156,16 @@ const HOME = (() => {
     }
     if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath')) {
       const fadeEnd = room === 'bath' ? 4 : 8;
-      const og = c.createLinearGradient(0, -pad, 0, fadeEnd);
-      og.addColorStop(0, curRoomTheme(room).ceil);
-      og.addColorStop(1, 'rgba(0,0,0,0)');
+      const fadeCol = curRoomTheme(room).ceil, fKey = room + '|' + pad + '|' + fadeCol;
+      if (fKey !== ceilFadeKey || !ceilFadeGrad) {
+        ceilFadeGrad = c.createLinearGradient(0, -pad, 0, fadeEnd);
+        ceilFadeGrad.addColorStop(0, fadeCol);
+        ceilFadeGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ceilFadeKey = fKey;
+      }
       c.save();
       c.globalAlpha = Math.min(0.95, lDark * 0.92);
-      c.fillStyle = og;
+      c.fillStyle = ceilFadeGrad;
       c.fillRect(0, -pad, RW, pad + fadeEnd);
       c.restore();
     }
@@ -2320,7 +2328,7 @@ const HOME = (() => {
     if (sh.t >= sh.dur) {
       showerSt = null; shSteam = []; shBubbles = [];
       for (const q of fx.list) if (q.layer === 2 || q.layer === 3) q.dead = 1;
-      fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead));
+      let w = 0; for (let i = 0; i < fx.list.length; i++) if (!fx.list[i].dead) fx.list[w++] = fx.list[i]; fx.list.length = w;
       const washed = sh.foam0 >= 6 || sh.soaped; foam = []; UI.updateBar(); const s = S();
       let hadBg = !!sh.hadBooger;
       if (s.cheeps && (s.cheeps.furBooger || s.cheeps.clothBooger)) {

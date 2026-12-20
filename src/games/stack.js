@@ -78,7 +78,8 @@ MINI.register('stack', (M) => {
         gSpring(landSq, 1, 1, 0, dt);
         if (moodT > 0) moodT -= dt;
         if (sawCut) { sawCut.t -= dt; if (sawCut.t <= 0) sawCut = null; }
-        for (const c of chips) { c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; } chips = chips.filter((c) => c.y + cam < 460);
+        for (const c of chips) { c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; }
+        { let w = 0; for (let i = 0; i < chips.length; i++) if (chips[i].y + cam < 460) chips[w++] = chips[i]; chips.length = w; }
         if (phase === 'aim') {
           const prevDir = dir;
           const sBoost = (!M.quiet && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn());

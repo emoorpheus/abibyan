@@ -1072,7 +1072,8 @@ const GAGS = (() => {
     if (!it.garland) V.garland = 0;
   }
   const ids = () => [...new Set(Object.values(T).flat().map((e) => e[0]))]; // every gag there is (with everything bought)
-  const active = () => !!(cook || wash || sinkWash || vac || pig || moth || fly || parcel || Object.keys(anim).length > 0);
+  const hasAnim = () => { for (const _ in anim) return true; return false; };
+  const active = () => !!(cook || wash || sinkWash || vac || pig || moth || fly || parcel || hasAnim());
   return { hit, update, draw, leave, info, ids, map, found, active, vacBody, knobPick, knobFix, sinkTap, sinkTurnOn, washTap, mothTap, ovenTap, syncItems, view: () => V, cooking: () => !!cook, cookGo, rackSet, cookPose, front: () => V.front, vacGo, vacTap, vacRiding: () => !!(vac && vac.ride),
     winClose, winOpen, winTap,
     _reset: () => { Object.assign(V.knob, { st: 'on', n: 0, nT: 0, w: 0, rot: 0, vrot: 0, bounces: 0 }); V.rad = { vib: 0, v: 0 }; V.bandaid = null; for (const id in anim) delete anim[id]; V.rack.held = false; timers = []; pig = null; moth = null; fly = null; plaster = 0; parcel = null; parcelPending = false; frontWant = 0; if (cook) cookEnd(false); wash = null; sinkWash = null; V.sinkWash = null; for (const r in WIN) Object.assign(WIN[r], { want: 0, _t: 0, pos: 0, vel: 0, h: 0 }); V.win.zal = V.win.balcony = 0; V.winH.zal = V.winH.balcony = 0; V.candles = false; V.commodeCand = false; V.commodeClock = 0; V.commodeFan = 0; V.whitebox = 0; V.garland = 0; V.rack = { a: 0, fall: 0, open: 0 }; V.bsc = true; last = null;

@@ -11,6 +11,7 @@ MINI.register('race', (M) => {
   const raV = (L) => 6000 + 900 * Math.sqrt(Math.max(0, L - 1)), raT = (v) => Math.max(0.45 * v, v - RA.REL); // top speed; the traffic's speed (he closes in on it at about the same rate on every level)
   const RSP = RA.D / RA.PZ, RY0 = RA.HZ + RSP * RA.CAMH; // the scale (px per world unit) and the screen y of the road at the car
   const ZSEG = { curve: 0, y: 0 };
+  const renderL = [];
   function raGen(L, seed) { // the track: eased curves, gentle hills, traffic groups (1–2 cars, never all 3 lanes), bananas, peels, the clock
     const r = mul(mix(seed * 7919 + L * 104729 + 13)), vmax = raV(L), Lc = Math.min(L, 10), n = 560 + 50 * Lc, len = n * RA.SEG, segs = [];
     const curve = new Array(n + 120).fill(0), ease = (t) => t * t * (3 - 2 * t);
@@ -213,20 +214,21 @@ MINI.register('race', (M) => {
           maxy = Math.min(maxy, y0);
         }
         // sprites, back to front (and the car among them)
-        const L = [];
+        renderL.length = 0;
         const at = (zw, xu, lift) => { const d = zw - zc; if (d < 120 || d > RA.DRAW * SEG - SEG) return null; const n = Math.floor(zw / SEG) - base; if (n < 0 || n >= RA.DRAW) return null; const u = zw / SEG - (base + n);
           const Xc = EX[n] + (EX[n + 1] - EX[n]) * u, Yc = EY[n] + (EY[n + 1] - EY[n]) * u, s = RA.D / d; return { d, s, k: s / RSP, sx: 90 + s * (Xc + xu * RA.RWID - camX), sy: hz + s * (camY - Yc - (lift || 0)), clip: CLIP[n] }; };
-        const put = (img, zw, xu, o) => { const q = at(zw, xu, o && o.lift); if (!q) return; L.push({ d: q.d, img, q, o: o || {} }); };
+        const put = (img, zw, xu, o) => { const q = at(zw, xu, o && o.lift); if (!q) return; renderL.push({ d: q.d, img, q, o: o || {} }); };
         for (let n = RA.DRAW - 1; n >= 1; n--) { const i = base + n; if (CLIP[n] <= hz - 40) continue; for (const it of deco(i)) { const zw = i * SEG + SEG / 2;
           if (it.k === 'palm') put(raPalm(it.f), zw, it.x, { sc: 1.6 }); else if (it.k === 'bush') put(raBush(), zw, it.x); else if (it.k === 'board') put(raBoard(), zw, it.x, { sc: 1.4 }); else put(raChev(it.k === 'chevR'), zw, it.x); } }
-        for (const gz of [300, tr.len]) { const q = at(gz, 0); if (q && q.d >= RA.PZ + 150) L.push({ d: q.d, q, gate: gz === 300 ? 'start' : 'fin' }); }
+        const qStart = at(300, 0); if (qStart && qStart.d >= RA.PZ + 150) renderL.push({ d: qStart.d, q: qStart, gate: 'start' });
+        const qFin = at(tr.len, 0); if (qFin && qFin.d >= RA.PZ + 150) renderL.push({ d: qFin.d, q: qFin, gate: 'fin' });
         const ban = ART.food('banana'), gold = ARTG.gold(), carsI = raCars();
         for (const b of bananas) if (!b.taken) put(b.gold ? gold : ban, b.z, b.x, { lift: 260 + Math.sin(step * 5 + b.z) * 50, sc: 1.6, shadow: 1 });
         for (const p of peels) put(raPeel(), p.z, p.x, { sc: 1.5 });
         for (const c of cars) put(carsI[c.type % carsI.length], c.z, c.x, { bump: c.bump, carSh: 1 });
-        L.push({ d: RA.PZ, me: 1 });
-        L.sort((a, b) => b.d - a.d);
-        for (const e of L) { if (e.me) { drawMe(ctx, P); continue; } if (e.gate) { gate(P, e.q, e.gate); continue; } spr(ctx, P, e); }
+        renderL.push({ d: RA.PZ, me: 1 });
+        renderL.sort((a, b) => b.d - a.d);
+        for (const e of renderL) { if (e.me) { drawMe(ctx, P); continue; } if (e.gate) { gate(P, e.q, e.gate); continue; } spr(ctx, P, e); }
         // nitro speed lines at high speed
         if (phase === 'race' && speed > vmax * 0.85 && !M.quiet) {
           ctx.save(); ctx.globalAlpha = 0.25 * ((speed / vmax - 0.85) / 0.15); ctx.fillStyle = '#ffffff';

@@ -216,27 +216,39 @@ const ROOMS = (() => {
       pool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : a * 0.45);
     }
   }
+  const CONE_CACHE = new WeakMap(), CONE_MAX = 64;
   function cone(ctx, x0, y0, w0, x1, y1, w1, col, a) {
     if (a <= 0.004 || y1 <= y0) return;
+    let m = CONE_CACHE.get(ctx);
+    if (!m) { m = new Map(); CONE_CACHE.set(ctx, m); }
+    const ck = y0 + '|' + y1 + '|' + col + '|' + Math.round(a * 100);
+    let pair = m.get(ck);
+    if (pair) {
+      m.delete(ck); m.set(ck, pair);
+    } else {
+      const g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, rgba(col, a * 0.68));
+      g.addColorStop(0.45, rgba(col, a * 0.36));
+      g.addColorStop(0.8, rgba(col, a * 0.12));
+      g.addColorStop(1, rgba(col, 0));
+      const g2 = ctx.createLinearGradient(0, y0, 0, y1);
+      g2.addColorStop(0, rgba(col, a * 0.45));
+      g2.addColorStop(0.55, rgba(col, a * 0.18));
+      g2.addColorStop(1, rgba(col, 0));
+      pair = [g, g2];
+      m.set(ck, pair);
+      while (m.size > CONE_MAX) m.delete(m.keys().next().value);
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, rgba(col, a * 0.68));
-    g.addColorStop(0.45, rgba(col, a * 0.36));
-    g.addColorStop(0.8, rgba(col, a * 0.12));
-    g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g;
+    ctx.fillStyle = pair[0];
     ctx.beginPath();
     ctx.moveTo(x0 - w0 / 2, y0);
     ctx.lineTo(x0 + w0 / 2, y0);
     ctx.lineTo(x1 + w1 / 2, y1);
     ctx.lineTo(x1 - w1 / 2, y1);
     ctx.closePath(); ctx.fill();
-    const g2 = ctx.createLinearGradient(0, y0, 0, y1);
-    g2.addColorStop(0, rgba(col, a * 0.45));
-    g2.addColorStop(0.55, rgba(col, a * 0.18));
-    g2.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g2;
+    ctx.fillStyle = pair[1];
     ctx.beginPath();
     ctx.moveTo(x0 - w0 * 0.28, y0);
     ctx.lineTo(x0 + w0 * 0.28, y0);

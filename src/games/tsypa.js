@@ -92,7 +92,7 @@ MINI.register('tsypa', (M) => {
             c.cy = clamp(c.cy + c.nudgeVy * dt, lo, hi);
           }
         }
-        cols = cols.filter((c) => c.x > -30);
+        { let w = 0; for (let i = 0; i < cols.length; i++) if (cols[i].x > -30) cols[w++] = cols[i]; cols.length = w; }
         const spacing = Math.max(84, 114 - L * 3.5); const last = cols[cols.length - 1];
         if (!last || last.x < RW + 20 - spacing) {
           const e = easeOf('tsypa');

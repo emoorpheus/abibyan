@@ -175,11 +175,13 @@ const APP = (() => {
     document.addEventListener('pointerdown', () => { poke(); downAt = lastIn; }, { capture: true, passive: true });
     for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { poke(); downAt = 0; }, { capture: true, passive: true });
     window.addEventListener('resize', () => { cvRect = null; }, { passive: true });
-    window.addEventListener('orientationchange', () => { cvRect = null; setTimeout(fit, 120); }, { passive: true });
+    let orientT = null, greetT = null;
+    window.addEventListener('orientationchange', () => { cvRect = null; if (orientT) clearTimeout(orientT); orientT = setTimeout(() => { orientT = null; fit(); }, 120); }, { passive: true });
     const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea,.mbox .photo'))) e.preventDefault(); };
     document.addEventListener('contextmenu', noContext, { passive: false });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        if (greetT) { clearTimeout(greetT); greetT = null; }
         stopLoop();
         GAME.save(true);
         if (scene === 'game') MINI.pause();
@@ -196,7 +198,10 @@ const APP = (() => {
         GAME.checkLaundry();
         AUDIO.resume();
         const gotDaily = checkDaily();
-        if (!gotDaily && dt > 600 && scene === 'home') setTimeout(() => { if (!UI.hasModal()) greet(); }, 400);
+        if (!gotDaily && dt > 600 && scene === 'home') {
+          if (greetT) clearTimeout(greetT);
+          greetT = setTimeout(() => { greetT = null; if (!document.hidden && scene === 'home' && !UI.hasModal()) greet(); }, 400);
+        }
         UI.refresh();
       }
     });

@@ -758,7 +758,7 @@ const UI = (() => {
   function dismissModal() { const w = modalStack[modalStack.length - 1]; if (w && w.dataset.dismiss === '1') { closeModal(w); return true; } return false; }
   const hasModal = () => modalStack.length > 0;
   // a game / duel takes the whole screen: nothing from the house (sheets, cards, bubbles) may stay on top of it
-  function reset() { closeSheet(); while (modalStack.length) closeModal(); if (toasts) toasts.innerHTML = ''; hideBubble(); fhideBubble(); chideBubble(); mgHideBubble(); clearFloats(); }
+  function reset() { closeSheet(); while (modalStack.length) closeModal(); if (toasts) toasts.innerHTML = ''; if (gmsgT) { clearTimeout(gmsgT); gmsgT = null; } const gm = $('#gmsg'); if (gm) gm.remove(); hideBubble(); fhideBubble(); chideBubble(); mgHideBubble(); clearFloats(); }
   // Round 20: iPhone / iPad (iPadOS says «Mac» but has touch), installed to the home screen, opened as a website (not a file)
   let platC = null;
   function plat() { if (platC) return platC; const n = navigator, ua = n.userAgent || ''; const ios = /iPad|iPhone|iPod/.test(ua) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
@@ -1086,6 +1086,7 @@ const UI = (() => {
       if (r._bCls !== bCls) { r._bCls = bCls; r.btn.className = bCls; }
     }
   }
-  function gmsg(text, sub) { const old = $('#gmsg'); if (old) old.remove(); const m = el('div', 'np', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); setTimeout(() => m.remove(), 1400); }
+  let gmsgT = null;
+  function gmsg(text, sub) { if (gmsgT) { clearTimeout(gmsgT); gmsgT = null; } const old = $('#gmsg'); if (old) old.remove(); const m = el('div', 'np', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); gmsgT = setTimeout(() => { m.remove(); gmsgT = null; }, 1400); }
   return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, cbubble, cbubbleTick, chideBubble, mgBubble, mgHideBubble, get mgCheepsText() { return MGC.text; }, get mgAbText() { return MGA.text; }, get cbubbleText() { return CB.text; }, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, closeRoomModals, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

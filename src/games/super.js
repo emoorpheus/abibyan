@@ -135,7 +135,8 @@ MINI.register('super', (M) => {
         step += dt; if (moodT > 0) moodT -= dt;
         gSpring(sp, 1, 1, phase === 'run' && m.kb <= 0 ? (m.ground ? 0.04 : clamp(-m.vy * 0.0003, -0.1, 0.1)) : 0, dt);
         for (const b of lv.blocks) if (b.bump > 0) b.bump = Math.max(0, b.bump - dt);
-        for (const c of hop) c.t += dt; hop = hop.filter((c) => c.t < 0.5);
+        for (const c of hop) c.t += dt;
+        { let w = 0; for (let i = 0; i < hop.length; i++) if (hop[i].t < 0.5) hop[w++] = hop[i]; hop.length = w; }
         if (phase === 'dead') { m.vy += SU.G * dt; m.h -= m.vy * dt; return; }
         if (phase === 'flag') { pt += dt; if (m.h > 0) m.h = Math.max(0, m.h - 70 * dt); else { m.x += 40 * dt; m.step += dt; } cam += (m.x - 52 - cam) * (1 - Math.exp(-3 * dt));
           if (pt > 1.5 && !api.over_) { phase = 'next'; api.levelUp(); } return; }
@@ -173,7 +174,7 @@ MINI.register('super', (M) => {
               }
             }
           }
-          bees = bees.filter((b) => b.alive && b.x > cam - 20);
+          { let w = 0; for (let i = 0; i < bees.length; i++) if (bees[i].alive && bees[i].x > cam - 20) bees[w++] = bees[i]; bees.length = w; }
           cam = Math.max(cam, m.x - 52); api.prog(Math.min(1, m.x / lv.flag));
           if (m.x >= lv.flag - 4) { phase = 'flag'; pt = 0; const n = m.h >= 46 ? 1 : 0; snd('star'); if (n) api.bonus(n, lv.flag - cam, GY - m.h - 30); flt(lv.flag - cam, GY - 70, n === 1 ? 'Высоко!' : 'Флаг!'); m.x = lv.flag - 3; m.vy = 0; break; }
         }

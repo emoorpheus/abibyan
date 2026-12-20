@@ -174,6 +174,9 @@ const AUDIO = (() => {
     for (const k in live) {
       try { stop(k); } catch (e) { }
     }
+    for (const k in liveT) {
+      clearTimeout(liveT[k]); delete liveT[k];
+    }
     if (master && ac) {
       try {
         master.gain.cancelScheduledValues(ac.currentTime);
@@ -244,10 +247,11 @@ const AUDIO = (() => {
   }
   const R = (a, b) => a + Math.random() * (b - a);
   // long appliance sounds (kettle, microwave) go through their own gain so a tap can stop them early
-  const live = {};
+  const live = {}, liveT = {};
   let hbdTimer = null, radioTimer = null;
-  function liveBus(name, dur) { stop(name); const t = now(), g = ac.createGain(); g.gain.setValueAtTime(1, t); g.connect(sfxG); live[name] = g; setTimeout(() => { if (live[name] === g) delete live[name]; }, dur * 1000 + 200); return g; }
+  function liveBus(name, dur) { stop(name); const t = now(), g = ac.createGain(); g.gain.setValueAtTime(1, t); g.connect(sfxG); live[name] = g; liveT[name] = setTimeout(() => { delete liveT[name]; if (live[name] === g) delete live[name]; }, dur * 1000 + 200); return g; }
   function stop(name) {
+    if (liveT[name]) { clearTimeout(liveT[name]); delete liveT[name]; }
     if (name === 'hbd' && hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
     if (name === 'radio' && radioTimer) { clearTimeout(radioTimer); radioTimer = null; }
     if (name === 'hbd' || name === 'disco') duck(false, name);

@@ -1110,7 +1110,8 @@ MINI.register('space', (M) => {
         }
 
         if (!boss) {
-          const nonCourier = enemies.filter((e) => e.kind !== 'mouse').length;
+          let nonCourier = 0;
+          for (let i = 0; i < enemies.length; i++) if (enemies[i].kind !== 'mouse') nonCourier++;
           if (nonCourier === 0 && !clearActive) {
             if (waveIdx + 1 < totalWaves) {
               waveIdx++;

@@ -239,7 +239,9 @@ const FRIENDS = (() => {
       cancelScene();
     }
   }
+  let cardT = null;
   function onLeaveHome() {
+    if (cardT) { clearTimeout(cardT); cardT = null; }
     UI.fhideBubble(); bub = null; offerUntil = 0; timers = [];
     if (party) PARTY.endParty();
     cancelScene();
@@ -249,6 +251,7 @@ const FRIENDS = (() => {
   // ---------- scenes: queue of ['f'|'a', text, mood] lines, ['w', sec] waits and step functions (return seconds to wait) ----------
   function run(id, lines, onEnd, opts) { scene = { id, q: lines.slice(), wait: (opts && typeof opts.wait === 'number') ? opts.wait : 0.45, onEnd, lineT: t, shoo: !!(opts && opts.shoo), isLine: false, onCancel: opts && opts.onCancel }; }
   function cancelScene() {
+    if (cardT) { clearTimeout(cardT); cardT = null; }
     if (!scene) return;
     const sid = scene.id, onCancel = scene.onCancel;
     if (F[sid]) {
@@ -269,7 +272,7 @@ const FRIENDS = (() => {
     if (heist) HEIST.endHeist();
     if (onCancel) onCancel();
   }
-  const shooWalk = () => IDS.map((k) => F[k]).find((q) => q.shooing && q.path);
+  const shooWalk = () => { for (let i = 0; i < IDS.length; i++) { const q = F[IDS[i]]; if (q && q.shooing && q.path) return q; } return null; };
   function sceneActive() { return (!!scene || !!shooWalk()) && !UI.hasModal(); }
   function tapScene() {
     if (UI.hasModal()) return false;
@@ -656,6 +659,7 @@ const FRIENDS = (() => {
     return [look, ...dl.map(([who, text, pose]) => fl(who, text, pose || 'happy'))];
   }
   function onRoom(r, prev) {
+    if (cardT) { clearTimeout(cardT); cardT = null; }
     UI.fhideBubble(); bub = null;
     if (heist) { if (F.zhuk.ride) F.zhuk.room = r; return; } // Round 15b #3: on a heist nobody greets (Жучок rides along)
     if (party) { PARTY.endParty(); UI.toast('Вечеринка закончилась — друзья разошлись по домам', UI.I('balloon')); }
@@ -1039,7 +1043,13 @@ const FRIENDS = (() => {
     AUDIO.play(SND[h.id]); f.pose = 'happy'; f.poseUntil = t + 0.9; hop(f, 90); squishF(f, 1.11, 0.90); HOME.lookAt(f.x, f.headY, 2);
     if (guest && !party && !S().sleeping && guest.ph === 'there' && guest.room === HOME.room && (h.id === guest.id || h.id === guest.host) && joinChat(h.id)) return; // Round 15
     if (h.id === 'zhuk' && t < offerUntil && !scene && HEIST.startHeist('offer')) return; // Round 15b #3: a tap on his whispered offer = «yes»
-    if (scene || party || S().sleeping) return; extend(f); setTimeout(() => { if (!scene && !party && !S().sleeping) card(h.id); }, 40);
+    if (scene || party || S().sleeping) return; extend(f);
+    const tapRoom = HOME.room;
+    if (cardT) clearTimeout(cardT);
+    cardT = setTimeout(() => {
+      cardT = null;
+      if (!scene && !party && !S().sleeping && APP.scene === 'home' && HOME.room === tapRoom && !UI.hasModal()) card(h.id);
+    }, 40);
   }
   function tapPillow(id) {
     const p = PIL[id], s = S(); s.stats.pillows = (s.stats.pillows || 0) + 1;

@@ -167,7 +167,15 @@ const SEASONS = (() => {
   function confetti(n) { const cs = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff', '#ffffff']; for (let i = 0; i < n; i++) HOME.fx.spawn('confetti', rnd(70, 130), rnd(70, 110), { c: pick(cs), vx: rnd(-40, 40), vy: rnd(-60, -10), g: 120, life: rnd(1.2, 2) }); }
 
   // ---------- weather behind the glass ----------
-  const ZPANES = () => { const [x, y, w, h] = ROOMS.WIN.zal, m = x + w / 2 - 1; return [[x, y, m - x, 18], [m + 2, y, x + w - m - 2, 18], [x, y + 20, m - x, h - 20], [m + 2, y + 20, x + w - m - 2, h - 20]]; };
+  let zPaneWin = null, zPaneCache = null;
+  const ZPANES = () => {
+    const win = ROOMS.WIN.zal;
+    if (win === zPaneWin && zPaneCache) return zPaneCache;
+    zPaneWin = win;
+    const [x, y, w, h] = win, m = x + w / 2 - 1;
+    zPaneCache = [[x, y, m - x, 18], [m + 2, y, x + w - m - 2, 18], [x, y + 20, m - x, h - 20], [m + 2, y + 20, x + w - m - 2, h - 20]];
+    return zPaneCache;
+  };
   const LEAF = ['#e8781e', '#d4561a', '#f0a030', '#c8401a', '#e89a2a'], PET = ['#ff9cc8', '#f8b4d4', '#ffa6cc', '#ffffff'], CONF = ['#ff4a5a', '#ffd23a', '#4ad06a', '#4a9aff', '#c07aff', '#ff8a3a'];
   function sky(ctx, P, room, r, tt) { // r: the glass rect; clipped to the panes in the zal
     const id = cur(), cal = (typeof ROOMS !== 'undefined' && ROOMS.calSeason) ? ROOMS.calSeason() : 'summer';
@@ -191,7 +199,8 @@ const SEASONS = (() => {
       for (let k = 0; k < n * (mode === 'newyear' ? 1.3 : 1.0); k++) { const x = fx(k, 3 + (k % 3), Math.sin(tt * 1.3 + k * 1.7) * 3), y = fy(k, 9 + (k % 5) * 3); if (k % 4 === 0) { P.p(x, y, '#ffffff'); P.p(x - 1, y, '#ffffff'); P.p(x + 1, y, '#ffffff'); P.p(x, y - 1, '#ffffff'); P.p(x, y + 1, '#ffffff'); } else P.r(x, y, k % 3 ? 1 : 2, k % 3 ? 1 : 2, '#ffffff'); }
       const snHi = ph === 'night' ? '#8ea6cc' : '#eef6ff', snLo = ph === 'night' ? '#5e769c' : '#a8c4e0';
       if (room === 'zal') {
-        for (const q of ZPANES().slice(2)) { P.r(q[0], q[1] + q[3] - 3, q[2], 3, snLo); P.r(q[0], q[1] + q[3] - 3, q[2], 2, snHi); P.hl(q[0] + 2, q[1] + q[3] - 4, q[2] - 5, snHi); }
+        const zp = ZPANES();
+        for (let pi = 2; pi < zp.length; pi++) { const q = zp[pi]; P.r(q[0], q[1] + q[3] - 3, q[2], 3, snLo); P.r(q[0], q[1] + q[3] - 3, q[2], 2, snHi); P.hl(q[0] + 2, q[1] + q[3] - 4, q[2] - 5, snHi); }
       } else {
         for (const sx of [x0 + 4, x0 + 62, x0 + 122]) { P.r(sx, y0 + h - 3, 54, 3, snLo); P.r(sx, y0 + h - 3, 54, 2, snHi); P.hl(sx + 4, y0 + h - 4, 46, snHi); }
       }
