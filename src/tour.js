@@ -1,3 +1,4 @@
+'use strict';
 // Round 18: the weekly tournament with the friends. Every week (Mon–Sun) one of his games is «the game of the week»; Пуся, Монти,
 // Москит и Жучок «play» it all week (their scores grow day by day to a total near his record in it — one of them leads at 0.95–1.15×,
 // each has a favourite game +0.15); his score is the best level he reaches in it this week. The next week, at home, the results:

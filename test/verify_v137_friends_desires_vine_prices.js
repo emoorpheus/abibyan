@@ -56,7 +56,9 @@ function startServer() {
 
     assert(buildTxt.includes('APP_VER = 137'), 'build.py APP_VER must be 137');
     assert(swTxt.includes("CACHE = 'abibyan-v137-"), 'sw.js CACHE must be abibyan-v137-');
-    assert(uiTxt.includes('Версия 137'), 'src/ui.js must display Версия 137');
+    const siteHtml = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
+    assert(uiTxt.includes('Версия /*APP_VER*/'), 'src/ui.js must use Версия /*APP_VER*/');
+    assert(siteHtml.includes('Версия 137'), 'site/index.html must display Версия 137');
     assert(!/120\s*hz|promotion/i.test(agentsTxt), 'AGENTS.md must target 60 FPS without 120Hz/ProMotion rules');
     assert(!/120\s*hz|promotion/i.test(handoffTxt), 'HANDOFF.md must target 60 FPS without 120Hz/ProMotion rules');
     assert(agentsTxt.includes('42,000') && handoffTxt.includes('APP_VER = 137'), 'Docs must lock v137 shop buyout and APP_VER = 137');

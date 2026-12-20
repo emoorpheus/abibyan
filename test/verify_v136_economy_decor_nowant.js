@@ -56,7 +56,9 @@ function startServer() {
 
     assert(buildTxt.includes('APP_VER = 137'), 'build.py APP_VER must be 136');
     assert(swTxt.includes("CACHE = 'abibyan-v137-"), 'sw.js CACHE must be abibyan-v137-');
-    assert(uiTxt.includes('Версия 137'), 'src/ui.js must display Версия 137');
+    const siteHtml = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
+    assert(uiTxt.includes('Версия /*APP_VER*/'), 'src/ui.js must use Версия /*APP_VER*/');
+    assert(siteHtml.includes('Версия 137'), 'site/index.html must display Версия 137');
     assert(agentsTxt.includes('site/test.html') && agentsTxt.includes('skipGift: true'), 'AGENTS.md must document site/test.html and skipGift: true');
     assert(handoffTxt.includes('APP_VER = 137'), 'HANDOFF.md must document APP_VER = 137');
 

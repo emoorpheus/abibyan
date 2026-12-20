@@ -69,7 +69,8 @@ const DUCKS = (() => {
   }
   const S = () => GAME.S;
   const drawnDucks = new Set();
-  function startFrame() { drawnDucks.clear(); }
+  let framePos = null;
+  function startFrame() { drawnDucks.clear(); framePos = null; }
   function laneY(x, room) {
     let dy = 0;
     if (typeof HOME !== 'undefined' && HOME.room === room && HOME.mk && typeof GAME !== 'undefined' && GAME.S && !GAME.S.sleeping) {
@@ -113,6 +114,7 @@ const DUCKS = (() => {
   function st() { const s = S(); if (!s.ducks || !ROUTE.includes(s.ducks.room)) s.ducks = { room: 'hall', x: 30, dir: 1 }; return s.ducks; }
   const width = (k) => sprite(k, 0, 1).width - 1, LEN = LINE.reduce((a, d) => a + width(d.kind) + GAP, 0);
   function pos() {
+    if (framePos) return framePos;
     const p = st(), out = []; let x = p.x, prevW = 0;
     for (const d of LINE) {
       const w = width(d.kind);
@@ -121,10 +123,11 @@ const DUCKS = (() => {
       out.push({ id: d.id, kind: d.kind, x, y, w, h: sprite(d.kind, 0, 1).height });
       prevW = w;
     }
-    return out;
+    return (framePos = out);
   }
   // past the far edge with the whole line → the next room on the route; they come in at its edge, the other way round
   function walk(dx) {
+    framePos = null;
     const p = st(); p.x += p.dir * dx;
     if (p.dir > 0 ? p.x > RW + LEN : p.x < -LEN) { const i = (ROUTE.indexOf(p.room) + 1) % ROUTE.length; p.room = ROUTE[i]; p.dir = i % 2 ? -1 : 1; p.x = p.dir > 0 ? -4 : RW + 4; }
   }
@@ -180,5 +183,5 @@ const DUCKS = (() => {
     HOME.fx.spawn('note', d.x + 2, d.y - d.h - 4, { vy: -22, vx: (Math.random() - 0.5) * 16, life: 0.9 }); // Round 10 #2: a little «кря» note pops up
     if (!GAME.ageDef().babble && Math.random() < 0.7) HOME.say(DATA.LINES.ducks[Math.floor(Math.random() * DATA.LINES.ducks.length)], 'happy');
   }
-  return { LINE, ROUTE, KIND, sprite, st, pos, update, moved, render, renderGlow, startFrame, at, tap, active: () => HOME.room === st().room, info: () => ({ room: st().room, x: st().x, dir: st().dir, hop: hop ? hop.id : null }), _place: (room, x, dir) => { Object.assign(st(), { room, x, dir }); }, _hop: (h) => { hop = h; } };
+  return { LINE, ROUTE, KIND, sprite, st, pos, update, moved, render, renderGlow, startFrame, at, tap, active: () => HOME.room === st().room, info: () => ({ room: st().room, x: st().x, dir: st().dir, hop: hop ? hop.id : null }), _place: (room, x, dir) => { framePos = null; Object.assign(st(), { room, x, dir }); }, _hop: (h) => { hop = h; } };
 })();

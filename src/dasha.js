@@ -244,62 +244,32 @@ const DASHA = (() => {
     const k = cake; if (!k || k.dim < 0.01) return;
     c.save(); c.globalAlpha = k.dim; c.fillStyle = '#140a24'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
     const n = lit(); if (!n) return; const e = 1 - Math.pow(1 - Math.min(1, k.k), 3), oy = Math.round((1 - e) * 46), a = (0.06 + 0.28 * n / k.n) * Math.min(1, k.dim / 0.5);
-    c.save(); c.globalCompositeOperation = 'lighter'; const gx = CK.x, gy = 268 + oy, R = 24 + 26 * n / k.n + Math.sin(t * 9) * 1.2;
-    const g = c.createRadialGradient(gx, gy, 2, gx, gy, R); g.addColorStop(0, `rgba(255,190,90,${a})`); g.addColorStop(0.5, `rgba(255,140,60,${a * 0.45})`); g.addColorStop(1, 'rgba(255,120,40,0)');
-    c.fillStyle = g; c.fillRect(gx - R, gy - R, R * 2, R * 2); c.restore();
+    const gx = CK.x, gy = 268 + oy, R = 24 + 26 * n / k.n + Math.sin(t * 9) * 1.2;
+    ROOMS.pool(c, gx, gy, R, R, '#ffbe5a', a);
   }
 
-  // ---------- blowing them out: the microphone or a finger ----------
-  let blow = null, mic = null, finger = null, micErr = '';
+  // ---------- blowing them out: a finger ----------
+  let blow = null, finger = null;
   const panel = () => document.getElementById('blow');
   function blowStart() {
-    if (!cake) return; blow = { mode: 'finger', lvl: 0, acc: 0, run: 0, floor: 0.005, heard: 0, quietT: 0, hint: '', weakT: 0, saidH: 0, saidA: 0, lastOut: t, done: 0 }; micErr = '';
+    if (!cake) return; blow = { mode: 'finger', saidA: 0, lastOut: t };
     let w = panel(); if (w) w.remove(); w = document.createElement('div'); w.id = 'blow'; w.className = 'notch2'; $ui().appendChild(w); render();
   }
-  function setMode(m, why) { if (!blow) return; blow.mode = m; if (why !== undefined) micErr = why; render(); }
+  function setMode(m) { if (!blow) return; blow.mode = m; render(); }
   function render() {
     const w = panel(); if (!w || !blow) return; const m = blow.mode, n = lit(), N = cake ? cake.n : 0;
     const T = { finger: ['Потуши свечки пальцем', 'Проведи пальцем по огонькам'], done: ['Ура-а-а!', 'Все свечки задуты!'] }[m] || ['Потуши свечки пальцем', 'Проведи пальцем по огонькам'];
     w.innerHTML = `<div class="b-t">${T[0]}</div><div class="b-s">${UI.esc(T[1])}</div><div class="b-n">${m === 'done' ? '' : `Горит ${n} из ${N}`}</div>`;
   }
   function count() { const e = panel() && panel().querySelector('.b-n'); if (e && cake && blow && blow.mode !== 'done') e.textContent = `Горит ${lit()} из ${cake.n}`; }
-  function micStart() {}
-  function audioSessionBack() {}
-  function micRelease() {}
-  // periodicity of a frame: the best normalized autocorrelation of the first difference (decimated to ~12 kHz) over pitch lags
-  // 60–500 Hz. A voice / a hum / music / a whistle is high (> 0.5), a blow (turbulence) is low (validated in Python: tools/blow_wavs.py)
-  let DY = null;
-  function period(x, sr) {
-    const dec = Math.max(1, Math.round(sr / 12000)), n = Math.floor(x.length / dec); if (!DY || DY.length < n) DY = new Float32Array(n);
-    let prev = 0; for (let i = 0; i < n; i++) { let s = 0; for (let q = 0; q < dec; q++) s += x[i * dec + q]; s /= dec; DY[i] = s - prev; prev = s; }
-    const fs = sr / dec, l0 = Math.floor(fs / 500), l1 = Math.min(n >> 1, Math.ceil(fs / 60)); let best = 0;
-    for (let L = l0; L <= l1; L++) { let ab = 0, aa = 0, bb = 0; for (let i = 0; i + L < n; i++) { const a = DY[i], b = DY[i + L]; ab += a * b; aa += a * a; bb += b * b; } const r = ab / Math.sqrt(aa * bb + 1e-12); if (r > best) best = r; }
-    return best;
-  }
-  function micTick(dt) {
-    const B = blow, m = mic; if (!B || B.mode !== 'mic' || !m) return;
-    const x = m.buf; if (m.an.getFloatTimeDomainData) m.an.getFloatTimeDomainData(x); else { const u = new Uint8Array(x.length); m.an.getByteTimeDomainData(u); for (let i = 0; i < x.length; i++) x[i] = (u[i] - 128) / 128; }
-    let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length);
-    B.floor += (rms - B.floor) * (1 - Math.exp(-(rms < B.floor ? 4 : 0.05) * dt));
-    const thr = Math.max(0.03, Math.min(0.12, B.floor * 4)), loud = rms > thr, per = loud ? period(x, m.sr) : 0, on = loud && per < 0.45;
-    B.run = on ? B.run + dt : 0; B.lvl = Math.max(Math.min(1, rms * 5), B.lvl - dt * 1.5);
-    if (rms > 0.012) B.heard = t;
-    const k = on ? Math.min(1, (rms - thr) / 0.2) : 0;
-    for (const q of cake.C) if (q.lit) q.lean += ((on ? 1.2 + 1.4 * k : B.lvl * 1.2) * Math.sin(q.ph + t * 3) * 0.3 + (on ? 1.6 + k : 0) - q.lean) * (1 - Math.exp(-10 * dt));
-    if (on && B.run >= 0.12) { B.acc += dt * (5 + 25 * k); if (k < 0.12) B.weakT += dt; while (B.acc >= 1 && lit()) { B.acc -= 1; outOne(); } }
-    const lv = panel() && panel().querySelector('.lv i'); if (lv) lv.style.transform = 'scaleX(' + Math.max(0, Math.min(1, B.lvl)).toFixed(4) + ')';
-    if (t - m.t0 > 8 && t - B.heard > 8 && B.hint !== 'deaf') { B.hint = 'deaf'; blow.hint = 'Потуши свечки пальцем — нажимай на огонёк!'; render(); }
-    if (!B.saidH && B.weakT > 1.2 && lit() > 4) { B.saidH = 1; HOME.say(pick(LN().dHarder), 'happy'); }
-  }
-  function outOne() { const L = cake.C.filter((q) => q.lit); if (L.length) out(L[Math.floor(Math.random() * L.length)]); }
   function out(q) {
     if (!q.lit || !blow) return; q.lit = 0; blow.lastOut = t;
-    HOME.fx.spawn('puff', q.x + rnd(-1, 1), q.y - 3, { c: '#d8d8e4', r0: 1, r1: 3, life: 0.9, alpha: 0.75, vy: -18, vx: rnd(-5, 5) + (blow.mode === 'mic' ? 6 : 0), wob: 3 });
+    HOME.fx.spawn('puff', q.x + rnd(-1, 1), q.y - 3, { c: '#d8d8e4', r0: 1, r1: 3, life: 0.9, alpha: 0.75, vy: -18, vx: rnd(-5, 5), wob: 3 });
     AUDIO.play('pff'); count();
     const n = lit(); if (!n) allOut(); else if (n <= 3 && !blow.saidA && cake.n > 6) { blow.saidA = 1; later(0.3, () => { if (blow && lit()) HOME.say(pick(LN().dAlmost), 'happy'); }); }
   }
   function allOut() {
-    micRelease(); AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); setMode('done'); AUDIO.play('tada'); later(0.25, () => AUDIO.play('cheer'));
+    AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); setMode('done'); AUDIO.play('tada'); later(0.25, () => AUDIO.play('cheer'));
     HOME.fx.spawn('ring', CK.x, 272, { r0: 4, r1: 34, life: 0.5, c: '#ffd04a', sy: 0.5 });
     for (let k = 0; k < 40; k++) HOME.fx.spawn('confetti', rnd(10, 170), rnd(20, 80), { c: pick(FLAGS), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 90, drag: 0.8, life: rnd(1.6, 2.6), wob: 5 });
     HOME.face('happy', 'laugh', 1.6); HOME.hop(170);
@@ -310,7 +280,7 @@ const DASHA = (() => {
   // ---------- input (HOME.down / move / up ask here first) ----------
   function down(x, y) {
     if (giftOn()) { giftTap(x, y); return true; }
-    if (blow && blow.mode !== 'done') { if (blow.mode === 'ask' && cake && cake.C.some((q) => q.lit && Math.abs(q.x - x) <= 6 && Math.abs(q.y - y) <= 8)) setMode('finger', ''); finger = { x, y }; fingerAt(x, y); return true; }
+    if (blow && blow.mode !== 'done') { finger = { x, y }; fingerAt(x, y); return true; }
     return busy() && (partyOn() || !!gift); // nothing else to tap during her party
   }
   function move(x, y) {
@@ -339,15 +309,14 @@ const DASHA = (() => {
     if (force) force.done = true; else D.party[b.y] = GAME.dayStr(new Date());
     const ms = S().moments || (S().moments = {}); ms['dasha:' + b.y] = 1; GAME.save(true);
   }
-  function abort() { timers.length = 0; micRelease(); AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); const w = panel(); if (w) w.remove(); blow = null; finger = null; cake = null; introUntil = t + 3; bdayGreeting = false; }
+  function abort() { timers.length = 0; AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); const w = panel(); if (w) w.remove(); blow = null; finger = null; cake = null; introUntil = t + 3; bdayGreeting = false; }
 
   // ---------- per frame / every 0.3 s ----------
   function update(dt) {
     t += dt; for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     giftTick(dt);
     if (cake) { cake.k = Math.min(1, cake.k + dt * 1.8); const want = lit() && blow ? 0.5 : lit() && cake.k < 1 ? 0.5 * cake.k : 0; cake.dim += (want - cake.dim) * (1 - Math.exp(-(want ? 2 : 1.2) * dt));
-      for (const q of cake.C) if (q.lit && (!blow || blow.mode !== 'mic')) q.lean *= Math.exp(-3 * dt); }
-    micTick(dt);
+      for (const q of cake.C) if (q.lit) q.lean *= Math.exp(-3 * dt); }
     const on = partyOn(); if (on !== partyWas) { partyWas = on; $ui().classList.toggle('bday', on); if (!on && cake) cakeOut(); if (!on && blow) abort(); }
   }
   function check() { // main.js, every 0.3 s at home: her party when it is due
@@ -366,12 +335,12 @@ const DASHA = (() => {
     if (layer === 'back') { if (room === 'zal' && decor()) drawDecor(c, P); return; }
     if (layer === 'top') {
       if (gift) { const k = gift.open ? Math.max(0, 1 - (t - gift.open) / 0.5) : 1; c.save(); c.globalAlpha = 0.5 * k; c.fillStyle = '#140a24'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.restore();
-        if (k > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(90, 248, 4, 90, 248, 70); g.addColorStop(0, `rgba(255,210,150,${0.42 * k})`); g.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = g; c.fillRect(0, 160, 180, Math.max(160, ((c.canvas && c.canvas.height) || 320) - 160)); c.restore(); }
+        if (k > 0) ROOMS.pool(c, 90, 248, 70, 70, '#ffd296', 0.42 * k);
         drawGift(c, P); }
       if (cake && room === 'zal') { drawLight(c, P); drawCake(c, P); }
     }
   }
-  function pause() { if (blow && (blow.mode === 'mic' || blow.mode === 'wait')) { micRelease(); AUDIO.quiet(false); setMode('ask'); } } // the app went to the background: let the microphone go
+  function pause() {}
   // test build: abibyan-test.html#bday (or #bday=2027) — her party right now; #gift — the gift box again
   function boot() {
     // «…/abibyan/#bday» (also in the real game): a rehearsal of her party on any day — on HIS phone, to try the microphone before
@@ -384,8 +353,8 @@ const DASHA = (() => {
     boot, update, check, draw, down, move, up, pause, giftStart, giftOn, hideMk: () => giftOn(), giftBox: () => Object.assign({}, BOX), giftTaps: () => (gift ? gift.taps : 0), openGift,
     busy, due, decor, bday, cakeIn, cakeOut, cakeLit: lit, blowStart, gifts, photo, abort,
     isGreeting: () => bdayGreeting,
-    blowInfo: () => blow && cake ? { mode: blow.mode, n: cake.n, lit: lit(), lvl: Math.round(blow.lvl * 100) / 100, err: micErr || null } : null,
-    candles: () => (cake ? cake.C.map((q) => ({ x: q.x, y: q.y, lit: !!q.lit })) : []), micOn: () => !!mic, _period: period,
+    blowInfo: () => blow && cake ? { mode: blow.mode, n: cake.n, lit: lit(), lvl: 0, err: null } : null,
+    candles: () => (cake ? cake.C.map((q) => ({ x: q.x, y: q.y, lit: !!q.lit })) : []),
     get force() { return force; },
   };
 })();

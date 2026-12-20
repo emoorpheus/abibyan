@@ -82,7 +82,6 @@ const HALL = (() => {
       const pw = w - 12;
       a.rbox(6, 9, 6 + pw, kind === 'front' ? 52 : 50, 2, IT, dl, { flat: 0.5, bulge: 0.25 });
       a.rbox(6, kind === 'front' ? 58 : 56, 6 + pw, h - 8, 2, IT, dl, { flat: 0.5, bulge: 0.25 });
-      if (kind === 'zal') a.rbox(9, 14, w - 9, 44, 2, IT, a.mat('hFrost', '#e9d9b8', 3), { flat: 0.7 });
     }, (d) => {
       d.hline(3, w - 4, 4, '#32170a'); for (let y = 4; y < h; y++) { d.px(3, y, '#32170a'); d.px(w - 4, y, '#864e2e'); }
       // crisp recessed panel molding bevels (top/left shadow, bottom/right highlight)

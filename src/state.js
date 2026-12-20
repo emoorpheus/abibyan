@@ -55,6 +55,16 @@ const GAME = (() => {
     return base;
   }
   // v1 saves (adult «Мартын») start the new growth path as a baby; coins, items and achievements stay
+  function normCheeps(s) {
+    if (!isPlainObj(s.cheeps)) s.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
+    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt']) {
+      if (!Number.isFinite(s.cheeps[ck]) || s.cheeps[ck] < 0) s.cheeps[ck] = 0;
+    }
+    if (!isPlainObj(s.cheeps.friendBoogers)) s.cheeps.friendBoogers = {};
+    for (const fk in s.cheeps.friendBoogers) {
+      if (!Number.isFinite(s.cheeps.friendBoogers[fk]) || s.cheeps.friendBoogers[fk] <= 0) delete s.cheeps.friendBoogers[fk];
+    }
+  }
   function migrate() {
     const v0 = S.v || 1; // the version the save came with (the steps below bump S.v)
     if ((S.v || 1) < 2) { if (S.name === 'Мартын') S.name = 'Абибян'; S.stats.maxKgA = S.stats.maxKg; S.kg = Math.max(DATA.KG0 * DATA.AGES[0].kg, S.kg * DATA.AGES[0].kg); S.inv.milk = (S.inv.milk || 0) + 3; S.grow.born = Date.now(); S.v = 3; }
@@ -110,14 +120,7 @@ const GAME = (() => {
     if (!S.ownedC || typeof S.ownedC !== 'object') S.ownedC = {};
     if (!S.gags || typeof S.gags !== 'object') S.gags = { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} };
     if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
-    if (!isPlainObj(S.cheeps)) S.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
-    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt']) {
-      if (!Number.isFinite(S.cheeps[ck]) || S.cheeps[ck] < 0) S.cheeps[ck] = 0;
-    }
-    if (!isPlainObj(S.cheeps.friendBoogers)) S.cheeps.friendBoogers = {};
-    for (const fk in S.cheeps.friendBoogers) {
-      if (!Number.isFinite(S.cheeps.friendBoogers[fk]) || S.cheeps.friendBoogers[fk] <= 0) delete S.cheeps.friendBoogers[fk];
-    }
+    normCheeps(S);
     if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
     if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
     if (!S.best || typeof S.best !== 'object') S.best = {};
@@ -255,14 +258,7 @@ const GAME = (() => {
         S.named = true; S.name = S.name || 'Абибян';
         const td = dayStr(new Date());
         if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
-    if (!isPlainObj(S.cheeps)) S.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
-    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt']) {
-      if (!Number.isFinite(S.cheeps[ck]) || S.cheeps[ck] < 0) S.cheeps[ck] = 0;
-    }
-    if (!isPlainObj(S.cheeps.friendBoogers)) S.cheeps.friendBoogers = {};
-    for (const fk in S.cheeps.friendBoogers) {
-      if (!Number.isFinite(S.cheeps.friendBoogers[fk]) || S.cheeps.friendBoogers[fk] <= 0) delete S.cheeps.friendBoogers[fk];
-    }
+        normCheeps(S);
         if (!S.dasha.gift) S.dasha.gift = td;
         if (!S.dasha.start) S.dasha.start = td;
         if (!S.dasha.party || typeof S.dasha.party !== 'object') S.dasha.party = {};

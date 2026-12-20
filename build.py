@@ -1,7 +1,7 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
 APP_VER = 137
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
-_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/')
+_KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*APP_VER*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
                          'return', 'case', 'typeof', 'void', 'delete', 'throw', 'in', 'of', 'new', 'else', 'do'))
 def strip_js(code):
@@ -84,12 +84,6 @@ def strip_css(code):
     code = re.sub(r'/\*[\s\S]*?\*/', '', code)
     lines = [re.sub(r'[ \t]+', ' ', ln).strip() for ln in code.splitlines()]
     return '\n'.join(ln for ln in lines if ln)
-def voice_bank():
-    sp = (src / 'speech.js').read_text(); rec = (src / 'voice_rec.js').read_text()
-    S = json.loads(sp[sp.index('const SPEECH = ') + 15:].strip().rstrip(';')); S['rec'] = json.loads(rec[rec.index('SPEECH.rec = ') + 13:].strip().rstrip(';'))
-    return S
-
-BANK = voice_bank()
 PRIORITY_KEYS = [
     'с днем рождения дашулик', 'сегодня твой праздник я позвал друзей',
     'кто там', 'открой меня', 'сегодня же праздник', 'ой сегодня же праздник',
@@ -142,20 +136,7 @@ PRIORITY_KEYS = [
 ]
 def _lisp_key(s): return s.replace('ё', 'е').replace('Ё', 'Е').replace('с', 'ш').replace('С', 'Ш')
 PRIORITY_KEYS = list(dict.fromkeys(PRIORITY_KEYS + [_lisp_key(k) for k in PRIORITY_KEYS]))
-prio_lines = {k: BANK['lines'][k] for k in PRIORITY_KEYS if k in BANK['lines']}
-prio_fx = BANK.get('fx', {})
 
-order = ['pixel', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'home', 'games', 'tut', 'routine', 'fill', 'main']
-# Round 25 (restored 2026-11-08 from the live build 43ac3ef): fill.js + <canvas id="ext"> — FILL, the room's surroundings over the rest of the phone's screen
-js = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
-assert '/*PRIO_LINES*/{}' in js
-assert '/*PRIO_FX*/{}' in js
-js = js.replace('/*PRIO_LINES*/{}', json.dumps(prio_lines, ensure_ascii=False), 1)
-js = js.replace('/*PRIO_FX*/{}', json.dumps(prio_fx, ensure_ascii=False), 1)
-print('priority voice: %d lines, %d fx embedded (zero-latency)' % (len(prio_lines), len(prio_fx)))
-subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
-# Round 19: the voice bank (src/speech.js + src/voice_rec.js) as plain text after the first frame — group 1: lines, reactions, his
-# recordings; group 2: words, syllables. '@section' then 'key\tbase64\tnumber…' (a reaction: one line per variant). Blocks ≤ 256 KB.
 def voice_chunks(S, secs, cap=262144, skip=None):
     out = []; cur = []; n = 0; skip = skip or {}
     for sec in secs:
@@ -171,10 +152,71 @@ def voice_chunks(S, secs, cap=262144, skip=None):
                 cur.append(ln); n += len(ln) + 1
     if len(cur) > 1: out.append('\n'.join(cur))
     return out
-# Round 76 & 91: exclude prio_lines and prio_fx from V1; drop legacy voice2.txt (words/syl bank removed for clean G1 bundle)
-V1 = voice_chunks(BANK, ['lines', 'fx', 'rec'], skip={'lines': prio_lines, 'fx': prio_fx})
-vblocks = ''.join('<script type="text/plain" class="vb" data-g="1">%s</script>' % c for c in V1) + '<script>AUDIO.voiceInline(1);AUDIO.voiceInline(2)</script>\n'
-assert '</script' not in ''.join(V1)
+
+def load_voice_payload():
+    sp_p = src / 'speech.js'; rec_p = src / 'voice_rec.js'
+    sp_st = sp_p.stat(); rec_st = rec_p.stat()
+    prio_hash = hashlib.sha1(json.dumps(PRIORITY_KEYS, ensure_ascii=False).encode('utf-8')).hexdigest()
+    meta_key = (1, prio_hash, sp_st.st_mtime_ns, sp_st.st_size, rec_st.st_mtime_ns, rec_st.st_size)
+    cache_p = dist / '.voice_cache'
+    def read_cache():
+        try: return json.loads(cache_p.read_text('utf-8'))
+        except Exception: return None
+    cached = read_cache()
+    if cached and tuple(cached.get('meta_key', ())) == meta_key:
+        print('voice cache: hit')
+        return cached
+    sp_bytes = sp_p.read_bytes(); rec_bytes = rec_p.read_bytes()
+    sp_sha = hashlib.sha1(sp_bytes).hexdigest(); rec_sha = hashlib.sha1(rec_bytes).hexdigest()
+    if cached and cached.get('v') == 1 and cached.get('prio_hash') == prio_hash and cached.get('sp_sha') == sp_sha and cached.get('rec_sha') == rec_sha:
+        cached['meta_key'] = list(meta_key)
+        try:
+            dist.mkdir(exist_ok=True)
+            tmp = cache_p.with_suffix('.tmp')
+            tmp.write_text(json.dumps(cached, ensure_ascii=False), 'utf-8')
+            tmp.replace(cache_p)
+        except Exception: pass
+        print('voice cache: hit (sha1)')
+        return cached
+    sp_txt = sp_bytes.decode('utf-8'); rec_txt = rec_bytes.decode('utf-8')
+    bank = json.loads(sp_txt[sp_txt.index('const SPEECH = ') + 15:].strip().rstrip(';'))
+    bank['rec'] = json.loads(rec_txt[rec_txt.index('SPEECH.rec = ') + 13:].strip().rstrip(';'))
+    prio_lines = {k: bank['lines'][k] for k in PRIORITY_KEYS if k in bank['lines']}
+    prio_fx = bank.get('fx', {})
+    # Round 76 & 91: exclude prio_lines and prio_fx from V1; drop legacy voice2.txt (words/syl bank removed for clean G1 bundle)
+    V1 = voice_chunks(bank, ['lines', 'fx', 'rec'], skip={'lines': prio_lines, 'fx': prio_fx})
+    assert '</script' not in ''.join(V1)
+    voice1_txt = '\n'.join(V1)
+    vblocks = ''.join('<script type="text/plain" class="vb" data-g="1">%s</script>' % c for c in V1) + '<script>AUDIO.voiceInline(1)</script>\n'
+    payload = {
+        'v': 1, 'meta_key': list(meta_key), 'prio_hash': prio_hash, 'sp_sha': sp_sha, 'rec_sha': rec_sha,
+        'prio_lines_json': json.dumps(prio_lines, ensure_ascii=False),
+        'prio_fx_json': json.dumps(prio_fx, ensure_ascii=False),
+        'prio_lines_n': len(prio_lines), 'prio_fx_n': len(prio_fx),
+        'vblocks': vblocks, 'voice1_txt': voice1_txt,
+        'voice_ver': hashlib.sha1(voice1_txt.encode()).hexdigest()[:10],
+    }
+    dist.mkdir(exist_ok=True)
+    tmp = cache_p.with_suffix('.tmp')
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), 'utf-8')
+    tmp.replace(cache_p)
+    print('voice cache: miss (rebuilt)')
+    return payload
+
+VP = load_voice_payload()
+
+order = ['pixel', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'home', 'games', 'tut', 'routine', 'fill', 'main']
+# Round 25 (restored 2026-11-08 from the live build 43ac3ef): fill.js + <canvas id="ext"> — FILL, the room's surroundings over the rest of the phone's screen
+js = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
+assert '/*PRIO_LINES*/{}' in js
+assert '/*PRIO_FX*/{}' in js
+assert '/*APP_VER*/' in js
+js = js.replace('/*PRIO_LINES*/{}', VP['prio_lines_json'], 1)
+js = js.replace('/*PRIO_FX*/{}', VP['prio_fx_json'], 1)
+js = js.replace('/*APP_VER*/', str(APP_VER))
+print('priority voice: %d lines, %d fx embedded (zero-latency)' % (VP['prio_lines_n'], VP['prio_fx_n']))
+subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
+vblocks = VP['vblocks']
 css = strip_css((src / 'style.css').read_text())
 css = re.sub(r'(?<![\w.#-])(-?\d+(?:\.\d+)?)u(?![a-zA-Z])', lambda m: f'calc(var(--u)*{m.group(1)})', css)
 css += '\na.btn{text-decoration:none}\n'
@@ -358,7 +400,7 @@ site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkd
 (site / 'index.html').write_text(html_site)
 (site / 'test.html').write_text(testify(html_site)) # Round 23: …/abibyan/test.html — the rehearsal on the phone (https → the microphone works)
 (site / 'fresh.html').write_text(testify(html_site, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)', skip_gift=False))
-(site / 'voice1.txt').write_text('\n'.join(V1))
+(site / 'voice1.txt').write_text(VP['voice1_txt'])
 icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 for n in icons: shutil.copy(root / 'assets' / 'icons' / n, site / n)
 manifest = {
@@ -368,7 +410,7 @@ manifest = {
   'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
             {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-voice_ver = hashlib.sha1('\n'.join(V1).encode()).hexdigest()[:10]
+voice_ver = VP['voice_ver']
 sw = '''const CACHE = 'abibyan-v%d-%s';
 const VOICE_CACHE = 'abibyan-voice-%s';
 const CORE = ['./index.html', './manifest.webmanifest', %s];

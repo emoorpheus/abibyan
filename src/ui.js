@@ -22,7 +22,7 @@ const UI = (() => {
     r: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); }),
   };
   // ---- thumbnails for decor & clothes (LRU capped at 160 entries) ----
-  const thumbs = new Map(), THUMB_MAX = 160;
+  const thumbs = new Map(), THUMB_MAX = 256;
   function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
   function thumbSet(k, v) { if (thumbs.has(k)) thumbs.delete(k); else if (thumbs.size >= THUMB_MAX) thumbs.delete(thumbs.keys().next().value); thumbs.set(k, v); return v; }
   function fitThumb(cv, box = 32) {
@@ -322,7 +322,8 @@ const UI = (() => {
   // locked by growth stage («с Детёныша») or by level
   const lockTag = (o, al) => al ? `<div class="lock age">${im(I('sprout'))}<b>${DATA.AGES[o.age].name}</b></div>` : (S().lvl < o.lvl ? `<div class="lock">${im(I('lock'))}<b>ур. ${o.lvl}</b></div>` : '');
   const ageToast = (o, name) => toast(`${name} — когда ${S().name} вырастет до этапа «${DATA.AGES[o.age].name}»`, I('sprout'));
-  const priceBtn = (price, can, lbl) => `<button class="btn sm ${can ? '' : ''}" ${can ? '' : 'disabled'} data-buy="1">${lbl || im(I('coin')) + price}</button>`;
+  const isHeist = () => typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive();
+  const priceBtn = (price, can, lbl) => `<button class="btn sm" ${can ? '' : 'disabled'} data-buy="1">${lbl || im(I('coin')) + price}</button>`;
   const rarId = (kind, idOrObj) => (DATA.itemRarity ? DATA.itemRarity(kind, idOrObj) : 'common');
   const rarCls = (kind, idOrObj) => 'rar rar-' + rarId(kind, idOrObj);
   // shop
@@ -336,12 +337,12 @@ const UI = (() => {
     return `<div class="card notch rc-${r} ${own ? 'wearing' : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? '<button class="btn sm w" data-buy="1">Есть</button>' : priceBtn(D.price, s.coins >= D.price && !lock)}${own ? '' : need ? `<div class="lock">${im(I('lock'))}<b>нужен ТВ</b></div>` : lockTag(D)}</div>`; }
   function bindTech(body) {
     body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
-      c.onclick = (e) => { const s = S(); const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id] && !hi) HOME.goTo(D.room, true); return; }
+      c.onclick = (e) => { const s = S(); const hi = isHeist(); if (!e.target.closest('[data-buy]') || s.owned[id]) { click(); if (s.owned[id] && !hi) HOME.goTo(D.room, true); return; }
         if (D.need && !GAME.hasUp(D.need)) { AUDIO.play('nope'); toast('Сначала купи телевизор', I('lock')); return; }
         if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (!hi) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); }; });
   }
   function bindUps(body) {
-    body.querySelectorAll('[data-up]').forEach((c) => c.onclick = (e) => { const k = c.dataset.up, U = DATA.UPGRADES[k]; const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (!hi) HOME.goTo(U.room, true); if (!e.target.closest('[data-buy]')) { click(); return; }
+    body.querySelectorAll('[data-up]').forEach((c) => c.onclick = (e) => { const k = c.dataset.up, U = DATA.UPGRADES[k]; const hi = isHeist(); if (!hi) HOME.goTo(U.room, true); if (!e.target.closest('[data-buy]')) { click(); return; }
       const nx = GAME.upgradeInfo(k).next; if (nx && GAME.upgrade(k)) { AUDIO.play('buy'); toast('Обновка: ' + nx.name, upIcon(k, nx.v), 'gold'); HOME.celebrate(); rerender(); justPop(`.card[data-up="${k}"]`); refresh(); } else AUDIO.play('nope'); });
   }
   // Round 6 E: tab «Техника» — the phone (the mini-games live in it), the computer and the TV
@@ -375,10 +376,10 @@ const UI = (() => {
         const ups = Object.keys(DATA.UPGRADES).filter((k) => DATA.UPGRADES[k].room === sheetSub && k !== 'tv' && k !== 'pc').map(upCard).join('');
         body.innerHTML = `<div class="tabs subs">${subs.map(([id, n]) => `<button class="tab notch ${id === sheetSub ? 'on' : ''}" data-s="${id}">${n}</button>`).join('')}</div>
           <div class="grid">${ups}${ids.map((id) => { const D = DATA.DECOR[id], own = s.owned[id], vis = own && GAME.placed(id), canHide = own && !D.fixed && D.kind === 'item', lock = !own && s.lvl < D.lvl, pt = DATA.fmtPerks(D.perk), r = rarId('decor', id); return `<div class="card notch rc-${r} ${own ? (vis ? 'wearing' : 'is-hidden') : ''}" data-id="${id}">${im(decorThumb(id), 'px ic')}<div class="nm rar rar-${r}">${D.name}</div>${D.desc ? `<div class="stp">${D.desc}</div>` : ''}${pt ? `<div class="perk ${own ? 'on' : ''}">${esc(pt)}</div>` : ''}${own ? (canHide ? `<button class="btn sm vis-tog ${vis ? 'vis-on' : 'vis-off'}" data-buy="1" role="checkbox" aria-checked="${vis ? 'true' : 'false'}" aria-label="${esc(D.name)}: ${vis ? 'видно в комнате' : 'скрыто в комнате'}"><span class="vis-chk" aria-hidden="true">${vis ? '✓' : ''}</span><span>${vis ? 'Видно' : 'Скрыто'}</span></button>` : `<button class="btn sm w" data-buy="1">Стоит</button>`) : priceBtn(D.price, s.coins >= D.price && !lock)}${lock ? `<div class="lock">${im(I('lock'))}<b>ур. ${D.lvl}</b></div>` : ''}</div>`; }).join('')}</div>`;
-                body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (hi) { AUDIO.play('nope'); return; } AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
+                body.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const hi = isHeist(); if (hi) { AUDIO.play('nope'); return; } AUDIO.play('tab'); sheetSub = b.dataset.s; HOME.goTo(sheetSub, true); rerender(); });
         bindUps(body);
         body.querySelectorAll('.card[data-id]').forEach((c) => { const id = c.dataset.id, D = DATA.DECOR[id];
-          c.onclick = (e) => { const b = e.target.closest('[data-buy]'); const hi = typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive(); if (!b) { click(); if (D.room && !hi) HOME.goTo(D.room, true); return; }
+          c.onclick = (e) => { const b = e.target.closest('[data-buy]'); const hi = isHeist(); if (!b) { click(); if (D.room && !hi) HOME.goTo(D.room, true); return; }
             if (s.owned[id]) { if (D.fixed || D.kind !== 'item') return; GAME.toggleHidden(id); AUDIO.play('pop'); if (D.room && !hi) HOME.goTo(D.room, true); }
             else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room && !hi) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); } else { AUDIO.play('nope'); return; }
             rerender(); justPop(`.card[data-id="${id}"]`); refresh(); }; });
@@ -784,7 +785,7 @@ const UI = (() => {
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 137 · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия /*APP_VER*/ · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -976,7 +977,6 @@ const UI = (() => {
     $('#g-pause', ghud).onclick = () => { click(); MINI.pause(); };
     if (o.hint) { const h = el('div', 'np', esc('Управление: ' + o.hint)); h.id = 'ghint'; root.appendChild(h); }
   }
-  const setT = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }; // Round 19: the game HUD touches the DOM only when a value changed
   function gameHudSet(o) {
     if (!gHudR) return;
     if (o.duel) {

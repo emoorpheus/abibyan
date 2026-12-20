@@ -6,7 +6,7 @@
 // stay in front. Fully shut they are part of the cached background (no radiator, night-light or sunbeam behind them); moving, dyn draws them.
 const ZAL = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS;
-  const FLOOR = R.FLOOR, GROUND = R.GROUND, RW = R.RW, hash = PX.hash, bay = PX.bayer, fur = R.fur, curve = (p, n, rf) => ART.curve(p, n, rf);
+  const FLOOR = R.FLOOR, GROUND = R.GROUND, RW = R.RW, hash = PX.hash, fur = R.fur, curve = (p, n, rf) => ART.curve(p, n, rf);
   // ---- layout (canvas px) — art, hotspots and tests all read these ----
   const CEIL = 27, PANEL = 126, GLASS = [86, 62, 28, 62], FIRE = [128, 176], FBOX = [141, 197, 26, 25], CH = [78, 25];
   const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236], DREAM = [15, 44];
@@ -29,7 +29,6 @@ const ZAL = (() => {
   const textW = (parts) => { const ch = parts.map((p) => p[0]).join(''); return [...ch].reduce((n, c) => n + GL[c][0].length, 0) + ch.length - 1; };
   function label(d, parts, cx, y) { let x = Math.round(cx - textW(parts) / 2); for (const [str, col] of parts) for (const c of str) { const g = GL[c]; g.forEach((row, j) => [...row].forEach((q, i) => { if (q === 'x') d.px(x + i, y + j, col); })); x += g[0].length + 1; } }
   const tvLvl = (it) => (TV[it.tv] ? it.tv : null); // null = no TV yet (the start)
-  const isWall = (lvl) => !lvl || !!TV[lvl].wall; // no TV or a wall TV: the mantel is free for the figurines
   R.WIN.zal = GLASS;
   const WAL = '#5a321d', WAL_L = '#764628';
 
@@ -81,11 +80,9 @@ const ZAL = (() => {
       for (let x = 14; x < 39; x += 2) d.px(x, 20, '#5a5050');                                                             // grate edge
     }),
     // flat TVs: black body, dark screen, a 7-px bottom bezel with the model; feet / pedestal / wall bracket
-    flat: (k) => { const v = TV[k], W = v.w, B = 1 + v.sh + CHIN, H = B + (v.foot === 'stand' ? 4 : v.foot ? 2 : 0);
+    flat: (k) => { const v = TV[k], W = v.w, B = 1 + v.sh + CHIN, H = B;
       return SP(W, H, (a) => {
-        const bd = a.mat('zTvB', '#1b1b21'), ft = a.mat('zTvF', '#2a2a32');
-        if (v.foot === 'feet') { a.box(4, B - 1, 9, H, IT, ft); a.box(W - 9, B - 1, W - 4, H, IT, ft); }
-        if (v.foot === 'stand') { a.box(W / 2 - 3, B - 1, W / 2 + 3, H - 1, IT, ft); a.rbox(W / 2 - 11, H - 2, W / 2 + 11, H, 1, IT, ft); }
+        const bd = a.mat('zTvB', '#1b1b21');
         a.rbox(0, 0, W, B, 1, IT, bd); a.box(1, 1, W - 1, 1 + v.sh, IT, a.mat('zScr', '#2a2e36'), { flat: 0.3 });
       }, (d) => { d.hline(1, W - 2, B - 1, '#2c2c34'); label(d, v.label, W / 2, 1 + v.sh + 1); if (v.wall) d.hline(2, W - 3, 0, '#3a3a44'); });
     },
@@ -519,7 +516,7 @@ const ZAL = (() => {
     P.r(PANEL, FLOOR - 3, RW - PANEL, 3, '#2e1a10');
     P.r(129, 158, 7, 4, '#f4f2ee'); P.p(131, 159, '#8a8a8a'); P.p(134, 159, '#8a8a8a'); P.r(129, 162, 7, 1, '#9a9690'); // white socket (as in the photo)
   }
-  function windowArt(ctx, P, ph) {
+  function windowArt(ctx, P) {
     const [gx, gy, gw, gh] = GLASS;
     ctx.clearRect(gx, gy, gw, gh); R.glassShine(P, gx, gy, gw, gh);
     const F = '#f6f4f0', FD = '#d6d2ca';
@@ -599,8 +596,8 @@ const ZAL = (() => {
     const y = FIRE[1];
     return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
   }
-  function commodeDraw(ctx, it, lvl) {
-    const pos = commodePos(lvl), P = Painter(ctx);
+  function commodeDraw(ctx, P, it) {
+    const pos = commodePos();
     if (it.commode_fan) { P.shadow(pos.fan[0] + 7, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_fan'), pos.fan[0], pos.fan[1]); }
     if (it.commode_cand) { P.shadow(pos.cand[0] + 6.5, FIRE[1] + 1, 6, 1.3, 0.26); R.sprAt(ctx, spr('commode_cand'), pos.cand[0], pos.cand[1]); }
     if (it.commode_clock) { P.shadow(pos.clock[0] + 6, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_clock'), pos.clock[0], pos.clock[1]); }
@@ -612,7 +609,7 @@ const ZAL = (() => {
     ceiling(P); wall(P); panels(P);
     R.drawFloor(ctx, P, 'cork', FLOOR, curH);
     const shut = closedK() >= 1;
-    windowArt(ctx, P, ph);
+    windowArt(ctx, P);
     if (!shut) R.sunbeam(ctx, P, 'zal', ph);
     drapes(P, closedK());
     if (!shut) R.wallAt(ctx, spr('radiator'), GLASS[0] - 1, 158, 2);
@@ -624,7 +621,7 @@ const ZAL = (() => {
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
     const tv = TV[lvl]; if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
     consoles(ctx, P, it, lvl);
-    commodeDraw(ctx, it, lvl);
+    commodeDraw(ctx, P, it);
     soundbar(ctx, it, lvl);
     if (it.nightlight && !shut) { P.shadow(GLASS[0] + 2, GLASS[1] + GLASS[3] - 2, 5, 1.2, 0.22); R.sprAt(ctx, fur('nightlight', R.FUR.nightlight), GLASS[0] - 4, GLASS[1] + GLASS[3] - 12); }
     // bed: headboard on the wall, then the bed itself
@@ -640,7 +637,7 @@ const ZAL = (() => {
     ctx.save(); ctx.beginPath(); ctx.rect(GLASS[0] - 22, GLASS[1] - 16, GLASS[2] + 44, FLOOR - GLASS[1] + 16); ctx.clip();
     R.wallAt(ctx, spr('fire'), FIRE[0], FIRE[1], 2);
     if (tv) { tvBracket(P, tv, lvl); R.wallAt(ctx, sprTV(lvl), tv.at[0], tv.at[1], 2); }
-    commodeDraw(ctx, it, lvl);
+    commodeDraw(ctx, P, it);
     soundbar(ctx, it, lvl);
     R.wallAt(ctx, spr('head'), HEAD[0], HEAD[1], 2); R.wallAt(ctx, spr('bed'), BED[0], BED[1], 3);
     if (it.commode_wreath) R.sprAt(ctx, spr('commode_wreath'), WREATH[0], WREATH[1]);
@@ -761,7 +758,7 @@ const ZAL = (() => {
     }
   }
   function drawCandFlames(ctx, P, lvl, t, bright) {
-    const [cx, cy] = commodePos(lvl).cand;
+    const [cx, cy] = commodePos().cand;
     for (const [ox, oy, i] of [[1, 2, 0], [4, 1, 1], [6, -1, 2], [8, 1, 3], [11, 2, 4]]) {
       const f4 = Math.floor(t * 9 + i * 1.7) & 3, lean = f4 === 1 ? 1 : f4 === 3 ? -1 : 0, tall = (f4 === 0 || f4 === 2);
       P.p(cx + ox, cy + oy, bright ? '#ff9a2a' : '#ff8e2a');
@@ -771,7 +768,7 @@ const ZAL = (() => {
     R.pool(ctx, cx + 6, cy + 1, bright ? 30 : 15, bright ? 24 : 12, '#ffcf6a', (bright ? 0.28 : 0.18) + Math.sin(t * 8) * 0.025);
   }
   function drawClockLed(ctx, P, lvl, g, t) {
-    const cp = commodePos(lvl), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
+    const cp = commodePos(), [lx, ly] = cp.led, c = g.commodeClock > 0 ? '#7cf6ff' : '#5ae4ff';
     P.r(lx, ly, 5, 3, '#0a0c10');
     if (g.commodeClock > 0) {
       for (let k = 0; k < 3; k++) { const h = Math.max(1, Math.min(3, Math.round(2 + Math.sin(t * 9 + k * 1.6)))); P.r(lx + k * 2, ly + 3 - h, 1, h, c); }
@@ -788,9 +785,9 @@ const ZAL = (() => {
     if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p(q[0] + SB_W - 3, q[1] + 3, '#bfe8ff'); ctx.globalAlpha = 1; }
   }
   function dyn(ctx, P, H, t, st) {
-    const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g0 = st.g || {};
+    const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g = st.g || {};
     drawZalSpots(ctx, P, spOn, false);
-    const g = st.g || {}, ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
+    const ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
     const kn = g.knob || { st: 'on' }, radDx = Math.round((g.rad && g.rad.vib) || 0);
     if (!(g.curtain >= 0.5)) knobs(P, kn, t, radDx);
     const wh = (g.winH && g.winH.zal) || 0;
@@ -804,7 +801,7 @@ const ZAL = (() => {
     if (ssn && !(st && st.skipOutdoor)) SEASONS.sky(ctx, P, 'zal', GLASS); // after casement so open window never erases weather
     if (ssn) SEASONS.draw(ctx, P, 'zal'); // … and its thing on the windowsill
     if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
-    if (it.garland) R.garland(ctx, P, t, 30, g0.garland || 0);
+    if (it.garland) R.garland(ctx, P, t, 30, g.garland || 0);
     R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
     if (on) {
       for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.diffuse(ctx, CH[0] + cx, CH[1] + y + 5, 14, 12, '#fff1c0', 0.14, { core: 0.4, coreCol: '#fffbe8' });
@@ -826,11 +823,11 @@ const ZAL = (() => {
     if (it.commode_cand && g.commodeCand) drawCandFlames(ctx, P, lvl, t, false);
     if (it.commode_clock) {
       drawClockLed(ctx, P, lvl, g, t);
-      const cp = commodePos(lvl);
+      const cp = commodePos();
       if ((st.lDark || 0) < 0.55) R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
     }
     if (it.commode_jewel && (st.lDark || 0) < 0.55) {
-      const [jx, jy] = commodePos(lvl).jewel;
+      const [jx, jy] = commodePos().jewel;
       R.sparkle(P, jx + 8, jy + 12, t, 0.8, '#fff8d8', 2.8);
     }
     if (it.commode_wreath) {
@@ -843,7 +840,7 @@ const ZAL = (() => {
       }
     }
     if (it.commode_fan) {
-      const [fx, fy] = commodePos(lvl).fan;
+      const [fx, fy] = commodePos().fan;
       if (g.commodeFan > 0) {
         const fw = Math.round(Math.sin(t * 18) * 1.5);
         ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
@@ -958,9 +955,9 @@ const ZAL = (() => {
     if (typeof SEASONS !== 'undefined' && SEASONS.night && curtainK() < 0.5) SEASONS.night(ctx, P, 'zal', t);
   }
   // blanket pulled up to the chest when he sleeps (drawn over the monkey), then the footboard / rail stay in front
-  function bedFront(ctx, H, cx, tuck) {
+  function bedFront(ctx, P, cx, tuck) {
     const tk = tuck === undefined ? 1 : Math.max(0, Math.min(1, tuck));
-    const P = Painter(ctx), bed = spr('bed'), x0 = 2, x1 = 82, y1 = 214;
+    const bed = spr('bed'), x0 = 2, x1 = 82, y1 = 214;
     const y0 = Math.round(y1 - (y1 - 199) * tk);
     const bump = (x) => (tk > 0.1 ? Math.max(0, (3 - Math.abs(x - cx) / 9) * tk) : 0);
     if (tk > 0.02) {
@@ -972,7 +969,7 @@ const ZAL = (() => {
   }
   function spots(it) {
     const kn = (() => { try { return GAGS.view().knob || { st: 'on' }; } catch (e) { return { st: 'on' }; } })(), open = curtainK() < 0.5; // (GAGS may still be in its TDZ at boot)
-    const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos(lvl);
+    const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos();
     return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 2], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] - 4, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1] /* x, top y, w, bottom y */ : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
       dreamcatcher: it.dreamcatcher ? [DREAM[0], DREAM[1], 28, 64] : null,
       commode_fan: it.commode_fan ? [cp.fan[0], cp.fan[1], 14, 17] : null,

@@ -12,10 +12,6 @@ const APP = (() => {
     if (!saProbe) { saProbe = document.createElement('div'); saProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(saProbe); }
     const c = getComputedStyle(saProbe); return { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 };
   }
-  function isIOS() {
-    const n = navigator, ua = n.userAgent || '';
-    return /iPad|iPhone|iPod/.test(ua) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
-  }
   function isStandalone() {
     try { return navigator.standalone === true || (!!window.matchMedia && matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }
   }
@@ -182,8 +178,6 @@ const APP = (() => {
     window.addEventListener('orientationchange', () => { cvRect = null; setTimeout(fit, 120); }, { passive: true });
     const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea,.mbox .photo'))) e.preventDefault(); };
     document.addEventListener('contextmenu', noContext, { passive: false });
-    window.addEventListener('contextmenu', noContext, { passive: false });
-    stage.addEventListener('contextmenu', noContext, { passive: false });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         stopLoop();

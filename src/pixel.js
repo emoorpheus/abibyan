@@ -66,7 +66,28 @@ const PX = (() => {
     const nh = (h + Math.max(-maxDeg, Math.min(maxDeg, d * Math.min(0.35, Math.abs(1 - k) * 0.5))) + 360) % 360;
     return fromHsl(nh, s, nl);
   }
-  return { hex, hash, bayer, canvas, hsl, fromHsl, ramp, shade };
+  const _rot90 = new WeakMap();
+  function rot90(src, q) {
+    q = ((q % 4) + 4) % 4;
+    if (q === 0) return src;
+    let slots = _rot90.get(src);
+    if (slots && slots[q]) return slots[q];
+    const sw = src.width, sh = src.height;
+    const dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
+    const out = canvas(dw, dh), sx = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+    const ox = out.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y;
+      const dy = q === 1 ? x : q === 2 ? sh - 1 - y : sw - 1 - x;
+      const si = (y * sw + x) * 4, di = (dy * dw + dx) * 4;
+      d[di] = sx[si]; d[di + 1] = sx[si + 1]; d[di + 2] = sx[si + 2]; d[di + 3] = sx[si + 3];
+    }
+    ox.putImageData(od, 0, 0);
+    if (!slots) { slots = [src, null, null, null]; _rot90.set(src, slots); }
+    slots[q] = out;
+    return out;
+  }
+  return { hex, hash, bayer, canvas, hsl, fromHsl, ramp, shade, rot90 };
 })();
 
 // ===== Immediate-mode pixel painter for scene art (integer coordinates) =====

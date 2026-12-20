@@ -80,8 +80,8 @@ const MONKEY = (() => {
     for (const e of E) { x0 = Math.min(x0, e[0] - e[2]); x1 = Math.max(x1, e[0] + e[2]); y0 = Math.min(y0, e[1] - e[3]); y1 = Math.max(y1, e[1] + e[3]); }
     x0 = Math.max(0, Math.floor(x0) - 1); y0 = Math.max(0, Math.floor(y0) - 1); x1 = Math.min(W - 1, Math.ceil(x1) + 1); y1 = Math.min(H - 1, Math.ceil(y1) + 1);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      let best = 9, bnx = 0, bny = 0, bvb = 0;
-      for (const e of E) { const nx = (x + 0.5 - e[0]) / e[2], ny = (y + 0.5 - e[1]) / e[3]; const d = nx * nx + ny * ny; if (d <= 1 && d - e[4] < best) { best = d - e[4]; bnx = nx; bny = ny; bvb = e[4]; } }
+      let best = 9, bnx = 0, bny = 0;
+      for (const e of E) { const nx = (x + 0.5 - e[0]) / e[2], ny = (y + 0.5 - e[1]) / e[3]; const d = nx * nx + ny * ny; if (d <= 1 && d - e[4] < best) { best = d - e[4]; bnx = nx; bny = ny; } }
       if (best === 9) continue;
       let v = lit(bnx, bny) + (o.vb || 0);
       put(y * W + x, z, kind, mat, v, bny * 0.5 + 0.5, bnx, o.side || 0, (x + 0.5 - E[0][0]) / S, (y + 0.5 - E[0][1]) / S);
@@ -355,7 +355,7 @@ const MONKEY = (() => {
     for (let x = xa; x <= xk; x++) put1(x, Math.round(yL(x + 0.5)));
     py = null; // the right stitch starts a pixel lower and overlaps the left one by a pixel
     for (let x = xk; x <= xb; x++) put1(x, Math.round(yR(x + 0.5)));
-    if (S >= 1.6) { py = null; for (let x = xa + 1; x <= xb - 1; x++) dpx(x, Math.round((x <= xk ? yL(x + 0.5) : yR(x + 0.5))) + 1, C.line, FACE_ONLY); }
+    if (S >= 1.6) { for (let x = xa + 1; x <= xb - 1; x++) dpx(x, Math.round((x <= xk ? yL(x + 0.5) : yR(x + 0.5))) + 1, C.line, FACE_ONLY); }
   }
 
   // ---------- main compose ----------
@@ -396,7 +396,6 @@ const MONKEY = (() => {
     if (!back) tail();
     // legs
     const wd = p.wdir || 0;
-    let lankY = -6, lhip = -24, rankY = -6;
     let lAnk = [-ankX, -6], rAnk = [ankX, -6];
     if (legs === 'tuck') { lAnk = [-ankX - 2, -13]; rAnk = [ankX + 2, -13]; }
     else if (legs === 'spread') { lAnk = [-ankX - 5, -7]; rAnk = [ankX + 5, -7]; }
@@ -441,7 +440,7 @@ const MONKEY = (() => {
     }
     const hood = () => { if (top && top.hood) tube([[-13 - 4 * f, -52 + bob, 4.6], [0, -48 + bob, 5], [13 + 4 * f, -52 + bob, 4.6]], K.HOOD, M[top.mat], { edge: 1 }); };
     // arms
-    const arm = (hand, side, front) => {
+    const arm = (hand, side) => {
       const sh = [side * shX, shY];
       const mid = [(sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2]; const dx = hand[0] - sh[0], dy = hand[1] - sh[1]; const len = Math.hypot(dx, dy) || 1;
       let nx = -dy / len, ny = dx / len; if (nx * side < 0) { nx = -nx; ny = -ny; }

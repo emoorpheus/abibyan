@@ -533,7 +533,7 @@ const AUDIO = (() => {
       else SP.pendWake = { text: p.text, o: p.o, t: performance.now() };
     }
   }
-  function voiceInline(g) { for (const b of document.querySelectorAll('script.vb[data-g="' + g + '"]')) { voiceText(b.textContent); b.remove(); } voiceDone(g); }
+  function voiceInline(g) { for (const b of document.querySelectorAll('script.vb[data-g="' + g + '"]')) { voiceText(b.textContent); b.remove(); } voiceDone(g === 1 ? 3 : g); }
   function voiceFetch(n = 0) { // the website: voice1.txt holds the complete G1 voice bank (no voice2.txt)
     const rev = (typeof window !== 'undefined' && window.ABI_REV) || ('v36_' + Date.now());
     const get = (f) => fetch(f + '?v=' + rev, { mode: 'cors', credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); });
@@ -738,7 +738,7 @@ const AUDIO = (() => {
       const wall = len / (r * (1 + glide) / 2); items.push({ s, t0: t, wall, len, r, glide }); t += wall - (s.cut ? 0.006 : 0);
     });
     if (!items.length) {
-      if ((!v1Done || !(SPEECH.ready & 2)) && !SP.failed) {
+      if (!v1Done && !SP.failed) {
         SP.pend = { text, o, t: performance.now() };
         return null;
       }

@@ -450,10 +450,14 @@ const CHEEPS_LINES = (() => {
   }
 
   function countAll() {
-    let ab = 0, fr = 0;
+    let ab = 0, fr = 0, ck = 0;
     for (const k in abibyan) ab += abibyan[k].length;
     for (const fid in friends) for (const k in friends[fid]) fr += friends[fid][k].length;
-    return { abibyan: ab, friends: fr, wreath: wreath.length, total: ab + fr + wreath.length };
+    for (const k in cake) {
+      if (Array.isArray(cake[k])) ck += cake[k].length;
+      else if (cake[k] && typeof cake[k] === 'object') for (const fid in cake[k]) ck += cake[k][fid].length;
+    }
+    return { abibyan: ab, friends: fr, wreath: wreath.length, cake: ck, total: ab + fr + wreath.length + ck };
   }
 
   return { lore, screams, wreath, abibyan, friends, cake, pickBag, scream, abibyanLine, friendLine, cakeLine, countAll };

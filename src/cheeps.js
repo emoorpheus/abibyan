@@ -60,7 +60,7 @@ const CHEEPS = (() => {
 
   // ---------- Ambush, Stealth Lurking & Pursuit state ----------
   let t = 0, st = null, proj = null, timers = [], pursuit = null;
-  let nextAmbushAt = 60, nextLurkAt = 14, roomEnterT = 0;
+  let nextAmbushAt = 60, nextLurkAt = 14;
   const COOLDOWN_MIN = 55, COOLDOWN_MAX = 95;
   const later = (d, fn) => timers.push({ at: t + d, fn, room: HOME.room });
   const cState = () => {
@@ -166,7 +166,6 @@ const CHEEPS = (() => {
     } else if (!st && !proj && !raid && !pursuit && t >= nextLurkAt && canAmbush() && Math.random() < 0.38) {
       startLurk(r);
     }
-    roomEnterT = t;
   }
 
   function allSpots() {
@@ -199,7 +198,7 @@ const CHEEPS = (() => {
       lurk: ls, lurkDur: rnd(8, 14), lurkRise: 0,
       blinkT: rnd(1.8, 3.6), blinking: false,
       didThrow: false, shooed: false, f: 0,
-      target: 'abibyan', firstMet: false, isPursuit: false,
+      target: 'abibyan', isPursuit: false,
       manual: !!spotId, alpha: 1,
     };
     nextLurkAt = t + rnd(35, 65);
@@ -298,13 +297,13 @@ const CHEEPS = (() => {
       room: r, spot: sp, ph: isPursuit ? 'popout' : 'telegraph', t: 0, act,
       x: isPursuit ? sp.pop[0] : sp.peek[0], y: isPursuit ? sp.pop[1] : sp.peek[1],
       didThrow: false, shooed: false, f: 0,
-      target: chosenTarget, firstMet: false, isPursuit: !!isPursuit,
+      target: chosenTarget, isPursuit: !!isPursuit,
       manual: !isPursuit, alpha: 1,
     };
     const cs = cState();
     cs.encounters++;
     cs.lastAt = Date.now();
-    if (!cs.met) { cs.met = 1; st.firstMet = true; }
+    if (!cs.met) cs.met = 1;
     GAME.save();
     if (isPursuit) {
       AUDIO.play('cheeps_scream');
@@ -893,7 +892,6 @@ const CHEEPS = (() => {
       smudge: 0, smudgeTarget: 0,
       boost: 0,
       hudShake: 0,
-      hits: 0,
       spawnPeel: 0,
       meddled: false,
       pawTarget: null,
@@ -1044,9 +1042,11 @@ const CHEEPS = (() => {
     return mgSt;
   }
 
+  let mgCtx = null, mgP = null;
   function mgDraw(c, gid, level, ch, minY) {
     if (!(level > 5) || !mgSt) return;
-    const P = Painter(c);
+    if (c !== mgCtx) { mgCtx = c; mgP = Painter(c); }
+    const P = mgP;
     // Draw active booger hazards
     const bg = CHEEPS_ART.booger(false);
     for (const h of mgSt.hazards) {
@@ -1170,7 +1170,7 @@ const CHEEPS = (() => {
       triggerNow: mgTriggerNow,
       state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget } : null,
       hazards: () => (mgSt ? mgSt.hazards : []),
-      hitHazard: (i) => { if (mgSt && mgSt.hazards[i]) { mgSt.hazards.splice(i, 1); mgSt.hits++; AUDIO.play('cheeps_splat'); } },
+      hitHazard: (i) => { if (mgSt && mgSt.hazards[i]) { mgSt.hazards.splice(i, 1); AUDIO.play('cheeps_splat'); } },
       consumePeel: () => { if (mgSt && mgSt.spawnPeel) { mgSt.spawnPeel = 0; return mgSt.smudgeTarget; } return -1; },
       boostOn: () => !!(mgSt && mgSt.boost > 0),
       smudgeLane: () => (mgSt && mgSt.smudge > 0 ? mgSt.smudgeTarget : -1),

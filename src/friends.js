@@ -915,7 +915,7 @@ const FRIENDS = (() => {
     }
     return { ok: true };
   }
-  function applyHeistOutcome(target, tf, isWin, lootFood, tlFn, isPusya) {
+  function applyHeistOutcome(target, tf, isWin, lootFood, isPusya) {
     const s = S(), sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
     const prevLvl = GAME.heistLevel(target);
     const coins = heistCoins(target, prevLvl);
@@ -1017,7 +1017,7 @@ const FRIENDS = (() => {
           HOME.fx.spawn('drop', z.x, z.headY, { vx: 12, vy: -24, g: 180, life: 0.55, c: '#bfe6ff' });
           return 0.65;
         }
-        applyHeistOutcome('pusya', p, true, heist.got, hline, true);
+        applyHeistOutcome('pusya', p, true, heist.got, true);
         return 0.4;
       },
       () => {
@@ -1027,7 +1027,7 @@ const FRIENDS = (() => {
         AUDIO.play(SND.pusya);
         if (!heist.won) {
           snatchBackVfx(p, heist.targetFood);
-          applyHeistOutcome('pusya', p, false, heist.got, hline, true);
+          applyHeistOutcome('pusya', p, false, heist.got, true);
           const scold = pickBag('scold_pusya', HL.scoldFail || ['Мяу! Попались! Это мои вкусняшки!']);
           const zfail = pickBag('zfail_pusya', HL.zhukFail || ['Жу-у! Ой, ноги в руки!']);
           scene.q.unshift(hline(['p', scold]), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['f', zfail, 'idle', 'zhuk'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(p, HOMES.pusya.x, HOMES.pusya.y, 70, 0); p.nap = false; return 0.55; });
@@ -1068,9 +1068,9 @@ const FRIENDS = (() => {
   }
 
   // ================= v92 / v105: Sneaky Interactive Heist Outings with Жучок =================
-  const OUT_CD = 40 * 60e3, OL = DATA.OUTINGS || {};
-  const mosqOutLeft = () => Math.max(0, (S().friends.mosqOutAt || 0) + OUT_CD - Date.now());
-  const montyOutLeft = () => Math.max(0, (S().friends.montyOutAt || 0) + OUT_CD - Date.now());
+  const OL = DATA.OUTINGS || {};
+  const mosqOutLeft = () => Math.max(0, (S().friends.mosqOutAt || 0) + HEIST_CD - Date.now());
+  const montyOutLeft = () => Math.max(0, (S().friends.montyOutAt || 0) + HEIST_CD - Date.now());
   const targetOK = (target, leftFn) => {
     const z = F.zhuk, tf = F[target], s = S();
     return !heist && !scene && !party && !guest && !visitorId() && !s.sleeping && APP.scene === 'home' &&
@@ -1130,7 +1130,7 @@ const FRIENDS = (() => {
           HOME.fx.spawn('drop', z.x, z.headY, { vx: 12, vy: -24, g: 180, life: 0.55, c: '#bfe6ff' });
           return 0.65;
         }
-        applyHeistOutcome(target, tf, true, heist.got, tl, false);
+        applyHeistOutcome(target, tf, true, heist.got, false);
         return 0.4;
       },
       () => {
@@ -1141,7 +1141,7 @@ const FRIENDS = (() => {
         AUDIO.play(SND[target] || 'pop');
         if (!heist.won) {
           snatchBackVfx(tf, heist.targetFood);
-          applyHeistOutcome(target, tf, false, heist.got, tl, false);
+          applyHeistOutcome(target, tf, false, heist.got, false);
           const scold = pickBag('scold_' + target, D.scoldFail || [isMosq ? 'З-з-з! Попались! Верните монеты!' : 'Бу-бу! Попались! Это моя заначка!']);
           const zfail = pickBag('zfail_' + target, HL.zhukFail || ['Жу-у! Ой, ноги в руки!']);
           scene.q.unshift(tl(['t', scold]), () => { HOME.face('wide', 'o', 2.2, { pose: 'cover' }); return 0.4; }, ['a', 'Ой-ой-ой...', 'sad'], ['f', zfail, 'idle', 'zhuk'], ['a', 'Мы… прошто мимо проходили!', 'sad'], () => { moveTo(tf, HOMES[target].x, HOMES[target].y, 70, 0); tf.nap = false; return 0.55; });
@@ -1499,7 +1499,7 @@ const FRIENDS = (() => {
     cake: () => { const order = shuffle(IDS); return [() => montyBringCake(false, 0),
       ['a', pick(DATA.LINES.pWish), 'happy'], () => { if (!party || !party.cake) return 0.2; party.cake.lit = 0; AUDIO.play('blow'); for (let k = 0; k < 6; k++) HOME.fx.spawn('puff', 82 + (k % 3) * 8, 280, { c: '#d8d8e0', r0: 1.5, r1: 4.5, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.75 }); later(0.5, () => AUDIO.play('cheer')); return 1.2; },
       () => cakeHeistStep(), waitFor(() => !party || !party.heist || party.heist.done, 5.5),
-      ...order.flatMap((id) => [() => bite(id), () => (party && party.cake && !party.cake.stolen) ? 0.05 : 0.05, () => (party && party.cake && !party.cake.stolen) ? (fsay(id, PT.cake[id]), 0.65) : 0.05]),
+      ...order.flatMap((id) => [() => bite(id), () => 0.05, () => (party && party.cake && !party.cake.stolen) ? (fsay(id, PT.cake[id]), 0.65) : 0.05]),
       () => bite(null), () => { if (party) { party.cake = null; party.abPlate = false; } return 0.3; }]; },
     photo: () => { const a = pick(IDS); return [stagePhoto, waitFor(photoReady, 3.5), fl(a, PT.photo[a]), () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14; HOME.photo({ title: 'Все вместе!', cap: S().name + ' и друзья', top, k: 'party' }); const ms = S().moments || (S().moments = {}); ms.party = 1; later(0.9, () => { if (party) party.photoStage = false; }); return 1.3; }, ['w', 0.3]]; },
@@ -1821,7 +1821,7 @@ const FRIENDS = (() => {
       const px = x0 + fLean + e.head[0], py = y0 + e.head[1] - 4;
       chainTo(P, hk.x, hk.y, px, py);
       const flipQ = f.pose === 'flip' && t < f.poseUntil ? Math.floor(((t * 5.5) % 1) * 4) % 4 : 0;
-      const cvDraw = flipQ ? rot90Spr(e, flipQ) : e.cv;
+      const cvDraw = flipQ ? PX.rot90(e.cv, flipQ) : e.cv;
       if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
         c.drawImage(cvDraw, x0 + fLean, y0);
       } else {
@@ -1879,20 +1879,6 @@ const FRIENDS = (() => {
   }
   // a little gold ball chain: bright and dark links in turn from the hook down to his head loop
   function chainTo(P, x0, y0, x1, y1) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) { const k = i / n; P.p(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), i % 2 ? '#a88420' : '#f0cc58'); } }
-  const rotF = new Map();
-  function rot90Spr(e, q) {
-    q = ((q % 4) + 4) % 4; if (!q) return e.cv;
-    const k = (e.key || e.id || 'f') + '_r' + q; let c = rotF.get(k); if (c) return c;
-    const sw = e.cv.width, sh = e.cv.height, dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
-    c = PX.canvas(dw, dh); const sx = e.cv.getContext('2d').getImageData(0, 0, sw, sh).data;
-    const ox = c.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-      const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y, dy = q === 1 ? x : q === 2 ? sh - 1 - y : sw - 1 - x;
-      const si = (y * sw + x) * 4, di = (dy * dw + dx) * 4;
-      d[di] = sx[si]; d[di + 1] = sx[si + 1]; d[di + 2] = sx[si + 2]; d[di + 3] = sx[si + 3];
-    }
-    ox.putImageData(od, 0, 0); rotF.set(k, c); if (rotF.size > 48) rotF.delete(rotF.keys().next().value); return c;
-  }
   const pilVis = (id) => !(S().hidden && S().hidden[id]);
   function pillowOpts(p, st) {
     if (typeof st === 'boolean') st = { lie: (st && p.id === 'carrot') ? 1 : st ? 0 : 1, sleeping: st, sq: 0 };
@@ -2039,7 +2025,7 @@ const FRIENDS = (() => {
   function card(id) {
     if (typeof TUT !== 'undefined') TUT.on('friend'); // Round 13: the tour waits for a friend's card
     UI.closeSheet(); // the card replaces any open sheet (the friend can be tapped above it)
-    const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = partyLeft(), hl = heistLeft();
+    const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = partyLeft();
     const w = UI.modal(`<h2>${Fd.name}</h2>
       <div class="fhead"><img class="fport" src="${FART.portrait(id)}" alt=""><div class="fst"><b>${fs.name}</b>${hearts(fs.lv)}<div class="fbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, fs.prog)).toFixed(4)})"></i></div><small>${fs.next ? `ещё ${fs.need} до «${fs.next}»` : 'дружба навсегда!'}</small></div></div>
       <p>${Fd.tag}</p>${Fd.trait ? `<p class="fsc">Характер: ${Fd.trait}</p>` : ''}

@@ -154,7 +154,7 @@ const FX = (() => {
 
 // ===== Home scene: rooms, the plush monkey and all care interactions =====
 const HOME = (() => {
-  const RW = ROOMS.RW, RH = ROOMS.RH, GY = ROOMS.GROUND, SC = 1.2, MX = 90;
+  const RW = ROOMS.RW, RH = ROOMS.RH, GY = ROOMS.GROUND, MX = 90;
   const rest = { x: MX, y: GY }; // Round 10 #4: where he stands — a tap on the floor sends him there; a new room puts him back in the middle
   const WALK = { x0: 12, x1: 168, y0: 236, y1: 304 };
   const S = () => GAME.S, L = DATA.LINES, IDS = DATA.ROOMS.map((r) => r.id);
@@ -199,20 +199,9 @@ const HOME = (() => {
     if (typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn()) return safeTop();
     return Math.max(safeTop(), ty - Math.round(camY));
   };
-  function drawTopPanel(c, hdrH) {
-    if (hdrH <= 0) return;
-    const th = curRoomTheme();
-    c.fillStyle = th.hdr;
-    c.fillRect(0, 0, RW, hdrH);
-    if (hdrH >= 3) {
-      c.fillStyle = 'rgba(' + th.rgb + ',.5)';
-      c.fillRect(0, hdrH - 1, RW, 1);
-    }
-  }
   const fx = FX.make();
   let t = 0, room = 'zal', trans = null, camY = 0, camT = 0, preview = false, tvOn = true, tryCloth = null, flash = 0, tailPh = 0;
   let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, shSteam = [], shBubbles = [], watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map(), balCeilC = null;
-  const mic = { on: false, rec: false, pb: null, pbT: 0, quiet: 0 };
   const tree = [false, false, false, false, false];
   const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, fearT: 0, fearFxT: 0, fearX: MX, fearY: GY - 20, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0, walkY: 0, walkRot: 0, petTail: 0, hatLag: 0, hatV: 0, hatDx: 0, ear: 0, earT: 2.6, hy: 0 };
   const later = (d, fn) => timers.push({ at: t + d, fn });
@@ -606,7 +595,6 @@ const HOME = (() => {
     if (th.micro) { th.micro = null; AUDIO.stop('micro'); }
     if (mk.act && mk.act.name === 'jig') { mk.act = null; AUDIO.stop('jig'); for (const q of fx.list) if (q.type === 'note') q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); } // Round 12 #1: the dance (and its tune) stays in the zal
     if (room === 'zal' && s.sleeping) wakeUp(false, true);
-    if (mic.on) micStop();
     if (showerSt) { showerSt = null; shSteam = []; shBubbles = []; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff' || q.layer === 2 || q.layer === 3) q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
     foam.length = 0; timers.length = 0;
     cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null; th.palmWet = 0; th.palmBounce = 0;
@@ -762,7 +750,6 @@ const HOME = (() => {
         p.armL = [-16, -24]; p.armR = [16, -24];
       }
     }
-    if (mic.on) { if (mic.pb) { const e = mic.pb.env(mic.pbT); p.mouth = e > 0.12 ? 'talk' : 'smile'; p.vis = e > 0.6 ? 3 : e > 0.35 ? 2 : e > 0.12 ? 1 : 0; p.open = q3(e); p.eyes.mode = 'open'; p.pose = 'idle'; } else if (mic.rec) { p.pose = 'ear'; p.eyes.look = [1, 0]; p.eyes.mode = 'open'; p.mouth = 'o'; } else { p.eyes.look = [0, 0]; } }
     if (mk.dizzy > 0) { p.eyes.mode = 'dizzy'; p.mouth = 'wavy'; p.pose = 'idle'; }
     if (bedHop) {
       p.armL = null; p.armR = null;
@@ -824,7 +811,7 @@ const HOME = (() => {
   }
 
   // ---------- update ----------
-  function busy(lax) { const s = S(); return !!((trip && !(lax && trip.kind === 'walk' && trip.filler)) || (mk.act && !(lax && mk.act.filler)) || mk.talk || mk.eat || tool || showerSt || mic.on || s.sleeping || mk.dizzy > 0 || mk.fearT > 0 || preview || trans || UI.sheetOpen || UI.hasModal() || FRIENDS.busy()); }
+  function busy(lax) { const s = S(); return !!((trip && !(lax && trip.kind === 'walk' && trip.filler)) || (mk.act && !(lax && mk.act.filler)) || mk.talk || mk.eat || tool || showerSt || s.sleeping || mk.dizzy > 0 || mk.fearT > 0 || preview || trans || UI.sheetOpen || UI.hasModal() || FRIENDS.busy()); }
   let movedT = -9, lastMX = 0, lastMY = 0, lastPh = '', bedHop = null, ovenTake = null;
   const ease = (k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
   function update(dt) {
@@ -1017,7 +1004,6 @@ const HOME = (() => {
     }
     else if (!showerSt) { const inBed = s.sleeping && room === 'zal', sl = inBed && (ROOMS.spots('zal', s.home.items) || {}).sleep; mk.x = inBed ? (sl ? sl[0] : 40) : rest.x; mk.y = inBed ? (sl ? sl[1] : 236) : rest.y; }
     if (showerSt) showerTick(dt);
-    if (mic.on) micTick(dt);
     if (tool) toolTick(dt);
     thingsTick(dt);
     if (watering) {
@@ -1467,7 +1453,7 @@ const HOME = (() => {
         tc.restore();
       }
       FRIENDS.render(tc, tP, 'fur');
-      if (inBed) ROOMS.bedFront(tc, H, mk.x, bedTuck);
+      if (inBed) ROOMS.bedFront(tc, tP, mk.x, bedTuck);
       if (room === 'zal') FRIENDS.render(tc, tP, 'hug');
       if (s.st.clean < 20 && !showerSt) drawStink(tc);
       if (typeof CHEEPS !== 'undefined' && CHEEPS.render) CHEEPS.render(tc, tP, 'front');
@@ -1643,7 +1629,7 @@ const HOME = (() => {
     const n = S().st.clean < 15 ? 3 : 2;
     for (let i = 0; i < n; i++) { const a = t * (2.2 + i * 0.4) + i * 2; const x = Math.round(mk.x + Math.cos(a * 1.3) * (rxBase + i * 3)), y = Math.round(cy + Math.sin(a * 2.1) * ry); P.r(x, y, 2, 1, '#2a2430'); P.p(x + 2, y, '#4a4450'); const w4 = Math.floor(t * 28 + i) & 3, wy = [-2, -1, 0, -1][w4]; c.globalAlpha = w4 & 1 ? 0.55 : 0.8; P.p(x, y + wy, '#e8f4ff'); P.p(x + 1, y + wy, '#e8f4ff'); c.globalAlpha = 1; }
   }
-  const canSprs = [null, null, null, null, null], banRots = [null, null, null, null];
+  const canSprs = [null, null, null, null, null];
   function getCanSpr(ph) {
     if (canSprs[ph]) return canSprs[ph];
     const dy = [0, 1, 1, 2, 2][ph], sy = [5, 8, 10, 12, 14][ph], by = [6, 7, 8, 9, 10][ph];
@@ -1683,19 +1669,7 @@ const HOME = (() => {
     c.drawImage(getCanSpr(cg.ph), cg.drawX, cg.drawY);
   }
   function drawTool(c) { const im = tool.img; const x = Math.round(tool.x - im.width / 2), y = Math.round(tool.y + tool.dy - im.height / 2); if (!tool.back) P.shadow(tool.x, tool.y + tool.dy + 10, 6, 2, 0.15); c.globalAlpha = tool.back ? Math.max(0, 1 - tool.back.t) : 1; c.drawImage(im, x, y); c.globalAlpha = 1; }
-  function getBanRot(im, q) {
-    q = ((q % 4) + 4) % 4; if (!q) return im;
-    if (banRots[q]) return banRots[q];
-    const sw = im.width, sh = im.height, dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
-    const c = PX.canvas(dw, dh), sx = im.getContext('2d').getImageData(0, 0, sw, sh).data, ox = c.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-      const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y, dy = q === 1 ? x : q === 2 ? sh - 1 - y : sw - 1 - x;
-      const si = (y * sw + x) * 4, di = (dy * dw + dx) * 4;
-      d[di] = sx[si]; d[di + 1] = sx[si + 1]; d[di + 2] = sx[si + 2]; d[di + 3] = sx[si + 3];
-    }
-    ox.putImageData(od, 0, 0); return (banRots[q] = c);
-  }
-  function drawYardBack(c) { for (const b of falling) { const base = ROOMS.fur('banana1', ROOMS.FUR.banana1), q = b.st === 'fall' ? (Math.floor((b.rot || 0) * 2) & 3) : 0, im = getBanRot(base, q); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); c.globalAlpha = 1; } }
+  function drawYardBack(c) { for (const b of falling) { const base = ROOMS.fur('banana1', ROOMS.FUR.banana1), q = b.st === 'fall' ? (Math.floor((b.rot || 0) * 2) & 3) : 0, im = PX.rot90(base, q); c.globalAlpha = b.st === 'ground' ? Math.max(0, 1 - b.t * 2) : 1; c.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); c.globalAlpha = 1; } }
   function heistRodGeom(tr, sp) {
     const s = (sp && sp.s) || GAME.ageDef().s;
     const hx = Math.round(mk.x - 14 * s), hy = Math.round(mk.y + mk.jy - 48 * s);
@@ -1726,7 +1700,7 @@ const HOME = (() => {
     }
     P.line(g.hx + 3, g.hy + 4, g.hx - 2, g.hy - 2, '#6a4020');
     P.r(g.hx - 1, g.hy - 2, 3, 3, '#2d2d36'); P.p(g.hx, g.hy - 1, '#c8a040');
-    P.line(g.hx - 2, g.hy - 2, Math.round((g.hx + g.tx) / 2 - 2), Math.round((g.hy + g.ty) / 2 - (g.tx - g.hx + 22) * 0), '#8c5a2b');
+    P.line(g.hx - 2, g.hy - 2, Math.round((g.hx + g.tx) / 2 - 2), Math.round((g.hy + g.ty) / 2), '#8c5a2b');
     P.line(Math.round((g.hx + g.tx) / 2 - 2), Math.round((g.hy + g.ty) / 2), g.tx, g.ty, '#b88446');
     c.globalAlpha = 0.85;
     P.line(g.tx, g.ty, g.midX, g.midY, '#e8f4ff'); P.line(g.midX, g.midY, g.kx, g.ky, '#e8f4ff');
@@ -2472,7 +2446,7 @@ const HOME = (() => {
   }
   function drawPhone(c, sp) { // the back of a black phone in his hands, the screen glow on his face
     const hl = sp.handL, hr = sp.handR; const x = Math.round(mk.x + (hl && hr ? (hl.x + hr.x) / 2 : 0)), y = Math.round(mk.y + mk.jy + (hr ? hr.y : -40));
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16; c.fillStyle = '#7cd0ff'; c.beginPath(); c.ellipse(x, y - 9, 9, 6, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    ROOMS.pool(c, x, y - 9, 9, 6, '#7cd0ff', 0.16);
     P.r(x - 4, y - 8, 9, 13, '#16161c'); P.r(x - 3, y - 7, 7, 11, '#34343e'); P.r(x - 3, y - 7, 7, 1, '#4a4a56'); P.r(x - 2, y - 6, 2, 2, '#0c0c10'); P.p(x - 2, y - 6, '#5a6a8a'); P.p(x + 2, y - 2, '#4a4a56');
     c.fillStyle = '#a8e4ff'; c.globalAlpha = 0.8; c.fillRect(x - 4, y - 9, 9, 1); c.globalAlpha = 1;
   }
@@ -3206,7 +3180,6 @@ const HOME = (() => {
   }
   // ---------- room hotspots ----------
   function inR(x, y, rx, ry, w, h) { return x >= rx && y >= ry && x < rx + w && y < ry + h; }
-  function furR(key, fn, x, y) { const c = ROOMS.fur(key, fn); return [x, y, c.width, c.height]; }
   // every thing in the flat: GAGS first takes a few taps before the old handlers (pigeon, bed, parcel, doorbell, stove, gnome), then the rest after them
   function hotspot(x, y) {
     const spZ = room === 'zal' ? ROOMS.spots('zal', S().home.items) : null;
@@ -3241,9 +3214,9 @@ const HOME = (() => {
     }
   }
   function hotspot0(x, y) {
-    const it = S().home.items, F = ROOMS.FUR, FL = ROOMS.FLOOR;
+    const it = S().home.items;
     const H = (r, fn) => (r && inR(x, y, ...r) ? { fn } : null);
-    const sp = ROOMS.spots(room, it) || {}, flip = () => { AUDIO.play('click'); }, tvTap = () => { tvOn = !tvOn; AUDIO.play('click'); if (S().sleeping) return; if (tvOn) act('tv'); else face('open', 'o', 0.6); };
+    const sp = ROOMS.spots(room, it) || {}, tvTap = () => { tvOn = !tvOn; AUDIO.play('click'); if (S().sleeping) return; if (tvOn) act('tv'); else face('open', 'o', 0.6); };
     if (room === 'zal') {
       return H(sp.zalSpots, () => toggleZalSpots())
         || H(sp.light, () => toggleLight())
@@ -3875,7 +3848,7 @@ const HOME = (() => {
         bedHop = { mode: 'toBed', t: 0, ph: 'walk', x0: mk.x, y0: mk.y, bx: 78, by: 254, x1: sl[0], y1: sl[1], dWalk: 0.34, dHop: 0.42, dArrange: hasPil ? 0.58 : 0, dTuck: 0.32, tuck: 0, arrU: 0, capOn: false, landed: false, pPuff: false, cPuff: false };
       }
     }
-    s.light = false; s.home.zalSpots = false; s.sleeping = true; mk.act = null; mk.talk = null; UI.hideBubble(); bubbleOn = false; mk.snoreT = 2; mk.zT = 0.6; squish(1.06, 0.93); AUDIO.play('yawn'); if (mic.on) micStop();
+    s.light = false; s.home.zalSpots = false; s.sleeping = true; mk.act = null; mk.talk = null; UI.hideBubble(); bubbleOn = false; mk.snoreT = 2; mk.zT = 0.6; squish(1.06, 0.93); AUDIO.play('yawn');
   }
   function toggleLight() {
     const s = S(); if (room !== 'zal') return; AUDIO.play('click');
@@ -3917,13 +3890,6 @@ const HOME = (() => {
     if (s.st.energy >= 99.5) wakeUp(true);
   }
 
-  // ---------- living room: mic disabled per user request ----------
-  async function micToggle() {}
-  function onMic() {}
-  function micTick() {}
-  function micStop() { mic.on = false; mic.rec = false; mic.pb = null; }
-  function micFallback() {}
-  function repeatText() {}
   // Round 14b (user: «в фотоальбоме текст налазит друг на друга», «кнопка Сохранить ничего не делает»): the caption and the date get a line
   // each (shrunk to fit), drawn only once the game font is loaded (no monospace fallback); «Сохранить» → the share sheet with the PNG
   // (on a phone: «Сохранить изображение»), else a download; the photo itself can be long-pressed on iOS.
@@ -4077,10 +4043,10 @@ const HOME = (() => {
     return true;
   }
   function key(k) { if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); }
-  function pause() { cancelTool(); if (press && press.held) FRIENDS.release(press.fr.id); press = null; if (mic.on) micStop(); }
+  function pause() { cancelTool(); if (press && press.held) FRIENDS.release(press.fr.id); press = null; }
   return {
     // Round 20 (battery): something moves on its own → main.js draws at full 60 fps (a room slide, a walk, a jump, the camera, guests)
-    lively: () => !!trans || !!bedHop || !!ovenTake || t - movedT < 0.25 || mk.jy < 0 || mk.dizzy > 0 || mk.fearT > 0 || camY !== camT || flash > 0.05 || !!trip || !!showerSt || !!watering || !!tool || !!mk.act || !!mk.eat || fx.list.some((p) => p.type !== 'z' && !p.ambient) || falling.length > 0 || (!!th.kettle && th.kettle !== 'off') || (!!th.micro && th.micro !== 'off') || (!!th.radio && th.radio !== 'off') || (typeof GAME !== 'undefined' && GAME.laundryInfo && ((room === 'bath' && (GAME.laundryInfo().st === 'wash' || GAME.laundryInfo().st === 'washReady')) || (room === 'hall' && (GAME.laundryInfo().st === 'drying' || GAME.laundryInfo().st === 'dryReady')))) || Math.abs(mk.vsx || 0) > 0.12 || Math.abs(mk.vsy || 0) > 0.12 || Math.abs(mk.vrot || 0) > 0.06 || (typeof FRIENDS !== 'undefined' && (FRIENDS.busy() || (FRIENDS.moving && FRIENDS.moving()))) || (typeof CHEEPS !== 'undefined' && CHEEPS.active && CHEEPS.active()) || (typeof GAGS !== 'undefined' && GAGS.active && GAGS.active()) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) || (typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) || (typeof SEASONS !== 'undefined' && SEASONS.busy && SEASONS.busy()),
+    lively: () => !!trans || !!bedHop || !!ovenTake || t - movedT < 0.25 || mk.jy < 0 || mk.dizzy > 0 || mk.fearT > 0 || camY !== camT || flash > 0.05 || !!trip || !!showerSt || !!watering || !!tool || !!mk.act || !!mk.eat || fx.list.some((p) => p.type !== 'z' && !p.ambient) || falling.length > 0 || !!th.kettle || !!th.micro || !!th.radio || (typeof GAME !== 'undefined' && GAME.laundryInfo && ((room === 'bath' && (GAME.laundryInfo().st === 'wash' || GAME.laundryInfo().st === 'washReady')) || (room === 'hall' && (GAME.laundryInfo().st === 'drying' || GAME.laundryInfo().st === 'dryReady')))) || Math.abs(mk.vsx || 0) > 0.12 || Math.abs(mk.vsy || 0) > 0.12 || Math.abs(mk.vrot || 0) > 0.06 || (typeof FRIENDS !== 'undefined' && (FRIENDS.busy() || (FRIENDS.moving && FRIENDS.moving()))) || (typeof CHEEPS !== 'undefined' && CHEEPS.active && CHEEPS.active()) || (typeof GAGS !== 'undefined' && GAGS.active && GAGS.active()) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) || (typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) || (typeof SEASONS !== 'undefined' && SEASONS.busy && SEASONS.busy()),
     SPR,
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
     say, sayBubble, quip, cheepsReact, onBoogerCleaned, startFear, clearFear, get fearT() { return mk.fearT; }, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, wantLine, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
@@ -4088,7 +4054,7 @@ const HOME = (() => {
     wipePawsOn,
     sleepAnim: () => bedHop ? { mode: bedHop.mode, ph: bedHop.ph, tuck: bedHop.tuck, t: bedHop.t, arrU: bedHop.arrU || 0, untU: bedHop.untU || 0 } : null,
     sleepPillowState,
-    micToggle, micActive: () => mic.on, toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
+    toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart, parcelTrip, stageHero, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide, rackLift, get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = gHeld(); return { a: g.a, sc: g.sc, small: gSmall() }; }, ignoreTapUntil,

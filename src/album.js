@@ -177,12 +177,11 @@ const ALBUM = (() => {
   // an album entry → its polaroid (the snapshot is a dataURL: load it first)
   function view(e) { return new Promise((res) => { const im = new Image(); im.onload = () => fontsReady().then(() => res(polaroid(im, e.cap, e.sub, e.d))); im.onerror = () => res(null); im.src = e.src; }); }
   // Round 14b: «Сохранить» → the share sheet with the PNG (on a phone: «Сохранить изображение»), else a download
-  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function save(url, fn, f) {
     AUDIO.play('click');
     if (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Абибян' }).catch(() => { }); return 'share'; }
     const a = document.createElement('a'); a.href = url; a.download = fn; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-    if (isIOS()) UI.toast('Если фото не сохранилось — зажми его пальцем и выбери «Сохранить»', UI.I('star'));
+    if (UI.plat().ios) UI.toast('Если фото не сохранилось — зажми его пальцем и выбери «Сохранить»', UI.I('star'));
     return 'download';
   }
   // the gag map: a 48×48 picture of the place in the room (found → in colour, not yet → a dark silhouette)

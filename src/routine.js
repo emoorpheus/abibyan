@@ -1,3 +1,4 @@
+'use strict';
 // Round 14 (plan R14 «Живёт сам» ч.1): his day by the clock, when you leave him alone for a while.
 // morning (6–11) — exercise on the balcony, once a day; day — hungry (food < 40) → to the fridge, eats the most filling thing in stock
 // or asks you to buy food (a rest of 4 min between snacks); evening (18–22) — a bit dirty → to the bathroom, asks to be washed (a wash wish);

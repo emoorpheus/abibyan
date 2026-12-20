@@ -278,39 +278,7 @@ const FART = (() => {
   }
   function mosq(o = {}) {
     const p = o.pose || 'idle', fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
-    if (!(o.k > 1)) return mosqPx(o, p, f, fatQ(o));
-    const fz = fatQ(o), eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' ? 'happy' : 'open');
-    const key = 'mosq|' + p + '|' + fr + '|' + eyes + '|' + (o.look ? o.look.join(',') : '') + '|' + fz, wx = 3 * fz, lgx = 2 * fz, kb = 1 + 0.7 * fz;
-    const wgY = [14, 18, 22, 18][fr], wgTipY = [8.5, 15, 22, 15][fr];
-    return get(key, 48, 50, 24, 49, (a) => {
-      const br = a.mat('mosqFur', '#8f5b30', 1), hd = a.mat('mosqHead', '#9e6a3a', 1), or = a.mat('mosqChest', '#ec7a2a', 1), bk = a.mat('mosqBlack', '#1f1c22'), wg = a.mat('mosqWing', '#efe2c0'), wh = a.mat('mosqEye', '#f7f3ea'), pr = a.mat('mosqNose', '#f2dcaa');
-      // 4-phase wings
-      a.tube([[19 - wx, 22, 1.3], [12 - wx, wgY, 4.4], [5.5 - wx, wgTipY, 2.2]], K.EAR, wg);
-      a.tube([[29 + wx, 22, 1.3], [36 + wx, wgY, 4.4], [42.5 + wx, wgTipY, 2.2]], K.EAR, wg);
-      // legs: black ropes with knots
-      const legs = p === 'lift' ? [[[19, 25], [12, 21], [10, 16]], [[19, 27], [11, 29], [9, 35]], [[20, 29], [15, 35], [14, 41]]] : [[[19, 25], [12, 27], [9, 33]], [[19, 27], [13, 32], [12, 39]], [[20, 29], [17, 36], [17, 43]]];
-      for (const L of legs) for (const sd of [1, -1]) { const P = L.map(([x, y]) => [sd > 0 ? x - lgx : 48 - x + lgx, y, 0.6]); a.tube(P, K.LEG, bk); const e = P[P.length - 1]; a.ell(e[0], e[1] + 0.5, 1.1, 1.1, K.FOOT, bk); }
-      a.tube([[24, 28, 4.7 * kb], [24.4, 35, 4.3 * kb], [25, 41, 2.6 * (1 + 0.6 * fz)], [25.6, 45, 1.2 * (1 + 0.4 * fz)]], K.BODY, br);
-      a.ell(24, 24, 5.8 + 2 * fz, 4.8 + 0.6 * fz, K.BELLY, or, { sp: { n: 16, a: 0.5, seed: 9 } });
-      a.tube([[21, 8, 1.4], [17.5, 3.5, 1.4], [15.5, 1.6, 1.2]], K.ACC, bk); a.tube([[27, 8, 1.4], [30.5, 3.5, 1.4], [32.5, 1.6, 1.2]], K.ACC, bk);
-      a.ell(24, 14, 7.6, 6.8, K.HEAD, hd);
-      a.ell(20, 12.5, 3.8, 4.2, K.FACE, wh); a.ell(28.2, 12.3, 3.6, 4, K.FACE, wh);
-      const tip = p === 'bite' ? [[24, 17.5, 1.9], [28, 23, 1.4], [34, 29, 0.8]] : [[24, 17.5, 2], [24, 31, 1.6], [24, 46, 1.15]]; // Round 9 #8: a long nose
-      a.tube(tip, K.NOSE, pr);
-    }, (d) => {
-      const lx = o.look ? o.look[0] : 0, ly = o.look ? o.look[1] : 0, FM = bit(K.FACE);
-      if (eyes === 'happy') { arc(d, 20, 13, 2.6, 1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, 1, '#1a1012', FM); }
-      else if (eyes === 'closed') { arc(d, 20, 13, 2.6, -1, '#1a1012', FM); arc(d, 28.2, 13, 2.5, -1, '#1a1012', FM); }
-      else { for (const [x, y] of [[20 + lx, 13 + ly], [28 + lx, 13 + ly]]) { d.pxk(x - 1, y, '#141016', FM); d.pxk(x, y, '#141016', FM); d.pxk(x - 1, y + 1, '#141016', FM); d.pxk(x, y + 1, '#141016', FM); d.pxk(x - 1, y - 1, '#141016', FM); d.pxk(x, y - 1, '#2a2430', FM); } d.pxk(19 + lx, 12 + ly, '#ffffff', FM); }
-      // abdomen rings
-      const rw = Math.round(3 * fz), vw = Math.round(wx); for (const yy of [31, 34, 37, 40]) for (let x = 20 - rw; x <= 29 + rw; x++) d.pxk(x, yy + ((x === 20 - rw || x === 29 + rw) ? -1 : 0), '#5e3818', 1 << K.BODY);
-      // wing veins
-      const WG = 1 << K.EAR; line(d, 18 - vw, 20 + (fr & 1), 8 - vw, wgTipY + 2, '#cbb88e', WG); line(d, 30 + vw, 20 + (fr & 1), 40 + vw, wgTipY + 2, '#cbb88e', WG);
-      // proboscis seam
-      if (p !== 'bite') { for (let yy = 18; yy <= 46; yy++) d.pxk(24, yy, '#f2dcaa', 1 << K.NOSE); for (let yy = 19; yy < 39; yy += 2) d.pxk(25, yy, '#c8a474', 1 << K.NOSE); } // the lit ridge of the long nose
-      if (p === 'talk' && f) { d.pxk(22, 18, '#5a2a1a', bit(K.HEAD)); d.pxk(26, 18, '#5a2a1a', bit(K.HEAD)); }
-      if (p === 'sulky' || p === 'sad') { const HM = bit(K.HEAD); d.pxk(17, 9, '#1a1012', HM); d.pxk(18, 9, '#1a1012', HM); d.pxk(19, 10, '#1a1012', HM); d.pxk(30, 9, '#1a1012', HM); d.pxk(29, 9, '#1a1012', HM); d.pxk(28, 10, '#1a1012', HM); }
-    }, { head: [24, 2], mouth: [24, 18], fly: 1 }, fz ? 4 : 0);
+    return mosqPx(o, p, f, fatQ(o));
   }
 
   // ================= Жучок (IMG_7806/7807/7808): a beige fluffy keychain bug the size of Абибян's paw =================
@@ -407,60 +375,8 @@ const FART = (() => {
     cache.set(key, e); while (cache.size > MAXC) cache.delete(cache.keys().next().value); return e;
   }
   function zhuk(o = {}) {
-    const p = o.pose || 'idle', fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0, k = o.k || 1, fz = fatQ(o);
-    if (k === 1) return zhukPx(o, p, f, fz);
-    const zEyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' ? 'happy' : 'open');
-    const key = 'zhuk|' + p + '|' + fr + '|' + (o.look ? o.look.join(',') : '') + '|' + zEyes + '|' + fz + '|' + k, wx = 1.6 * fz;
-    const W = 24, H = 24, X = 12;
-    return get(key, W * k, H * k, X * k, H * k - 1, (a) => {
-      const fur = a.matR('zhukFurR', ['#5a3a1e', '#8a6238', '#b48450', '#d8ae74', '#e4be86', '#f0d4a4'], 1), fur2 = a.matR('zhukRollR', ['#5a3a1e', '#7a5430', '#a87a48', '#cca06a', '#d8ae74', '#e6c290'], 1), felt = a.matR('zhukFeltR', ['#3a2010', '#5a3418', '#6e4420', '#8a5428', '#9a6430', '#b07840'], 4), bk = a.mat('zhukCord', '#1d1b20'), wh = a.mat('zhukEye', '#f7f4ec');
-      const E = (x, y, rx, ry, kind, m, op) => a.ell(x * k, y * k, rx * k, ry * k, kind, m, op), T = (pts, kind, m) => a.tube(pts.map(([x, y, r]) => [x * k, y * k, r * k]), kind, m);
-      // felt wings (4-phase flutter when flying / happy)
-      const wPh = (p === 'fly' || p === 'happy') ? fr : 0;
-      for (const sd of [-1, 1]) {
-        const mx = (x) => X + sd * (x - X);
-        const wPts = wPh === 0 ? [[mx(10), 11.4, 0.8], [mx(7.4 - wx), 14.4, 2.3], [mx(7.8 - wx), 18.4, 0.8]]
-          : wPh === 1 ? [[mx(10.1), 11.2, 0.8], [mx(6.6 - wx), 11.4, 2.2], [mx(4.6 - wx), 13.0, 0.8]]
-          : wPh === 2 ? [[mx(10.2), 11, 0.8], [mx(6.2 - wx), 8.6, 2.2], [mx(3.2 - wx), 8.8, 0.8]]
-          : [[mx(10.1), 11.2, 0.8], [mx(6.8 - wx), 11.8, 2.2], [mx(5.0 - wx), 14.2, 0.8]];
-        T(wPts, K.EAR, felt);
-      }
-      // cord legs + round feet (4-phase step)
-      const lg = p === 'walk' ? [[-0.9, 0], [-0.3, 0], [0, -0.9], [0, -0.3]][fr] : [0, 0];
-      for (const [sd, i] of [[-1, 0], [1, 1]]) { const x0 = X + sd * 1.5, x1 = X + sd * 1.9, y1 = 20.3 + lg[i]; T([[x0, 17.6, 0.45], [x1, y1, 0.45]], K.LEG, bk); E(x1 + sd * 0.3, y1 + 1, 1.3, 0.9, K.FOOT, bk); }
-      // cord arms with knotted ends
-      for (const sd of [-1, 1]) {
-        const up = p === 'happy' || (p === 'brush' && (sd < 0) === !f) || (p === 'fly' && f);
-        const ax = X + sd * (7.6 + wx), ay = up ? 8.6 : p === 'hang' ? 14.2 : 12.8;
-        T([[X + sd * (4.2 + wx), 12.2, 0.45], [ax, ay, 0.45]], K.ARM, bk); E(ax + sd * 0.2, ay, 0.9, 0.9, K.HAND, bk);
-      }
-      // three stitched rolls (lowest first: each one tucks under the one above), then the big head
-      E(X, 16.7, 3.1 + wx * 0.6, 1.7, K.BODY, fur2); E(X, 14.6, 4 + wx * 0.8, 2, K.BODY, fur2); E(X, 12.3, 4.6 + wx, 2.2, K.BELLY, fur2);
-      E(X, 7.7, 5.4 + wx * 0.7, 4.8, K.HEAD, fur);
-      // the googly eyes stick up over the head: black rims, white
-      for (const sd of [-1, 1]) { E(X + sd * 2.5, 4.3, 2.4, 2.3, K.ACC, bk, { edge: 0 }); E(X + sd * 2.5, 4.3, 1.5, 1.45, K.FACE, wh, { edge: 0 }); }
-    }, (d) => {
-      const B = '#141216', px = (x, y, c, m) => { for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) m ? d.pxk(x * k + u, y * k + v, c, m) : d.px(x * k + u, y * k + v, c); };
-      const FM = bit(K.FACE), lx = o.look ? Math.max(-1, Math.min(1, o.look[0])) : 0, ly = o.look ? Math.max(-1, Math.min(0, o.look[1])) : 0;
-      // pupils (or happy ^ ^ / closed sleeping lids); lashes on top of each rim
-      for (const sd of [-1, 1]) {
-        const cx = X + sd * 2.5 - 0.5;
-        if (zEyes === 'happy') { px(Math.round(cx - 1), 4, B, FM); px(Math.round(cx), 3, B, FM); px(Math.round(cx + 1), 4, B, FM); }
-        else if (zEyes === 'closed') { px(Math.round(cx - 1), 4, B, FM); px(Math.round(cx), 4, B, FM); px(Math.round(cx + 1), 4, B, FM); }
-        else { px(Math.round(cx + lx * 0.6), Math.round(4 + ly * 0.6), B, FM); if (k > 1) d.pxk(Math.round(cx + lx * 0.6) * k, Math.round(4 + ly * 0.6) * k, '#ffffff', FM); }
-        for (const q of [-1, 0, 1]) px(Math.round(cx + q * 1.2), q ? 1 : 0, B);
-      }
-      if (p === 'sulky' || p === 'sad') { px(X - 4, 2, B); px(X - 3, 3, B); px(X + 3, 2, B); px(X + 2, 3, B); }
-      // the embroidered mouth (stitches), open while he talks
-      const HM = bit(K.HEAD);
-      if (p === 'talk' && f) { px(X - 1, 9, '#5a2a1a', HM); px(X, 9, '#5a2a1a', HM); px(X - 1, 10, '#3a1810', HM); px(X, 10, '#3a1810', HM); }
-      else if (p === 'happy') { px(X - 2, 9, '#6a4024', HM); px(X - 1, 10, '#6a4024', HM); px(X, 10, '#6a4024', HM); px(X + 1, 9, '#6a4024', HM); }
-      else { px(X - 2, 9, '#6a4024', HM); px(X, 9, '#6a4024', HM); px(X + 1, 9, '#7a5030', HM); }
-      // stitches along the rolls
-      const RM = bit(K.BODY, K.BELLY); for (const [y, w] of [[13.6, 4], [15.8, 3], [17.7, 2]]) for (let x = Math.round(X - w); x < Math.round(X + w); x += 2) px(x, Math.round(y), '#a87a48', RM);
-      // the chain loop on top of the head
-      if (p !== 'fly') { px(X - 1, 1, '#c8a040'); px(X, 1, '#e8c860'); px(X - 1, 2, '#a88030'); px(X, 2, '#a88030'); }
-    }, { head: [X * k, 2 * k], mouth: [X * k, 9 * k], small: 1 }, fz ? 2 * k : 0);
+    const p = o.pose || 'idle', fr = (o.f | 0) & 3, f = (fr === 1 || fr === 2) ? 1 : 0;
+    return zhukPx(o, p, f, fatQ(o));
   }
 
   // ================= bed pillows: carrot (shy) & pepper (confident) =================

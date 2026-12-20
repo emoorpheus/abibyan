@@ -129,7 +129,6 @@ const BATH = (() => {
         d.px(24, 18, '#e8909a'); d.px(25, 18, '#e8909a'); d.px(22, 19, E); d.px(23, 20, E); d.px(24, 19, E); d.px(25, 19, E); d.px(26, 20, E); d.px(27, 19, E);
         for (const s of [-1, 1]) for (const [dx, dy] of [[13, 17], [14, 17], [15, 17], [13, 20], [14, 20], [15, 19]]) d.px(25 + s * dx - (s > 0 ? 1 : 0), dy, W);
         for (const [x, y] of [[10, 4], [10, 5], [11, 5], [39, 4], [39, 5], [38, 5]]) d.px(x, y, PK); for (const x of [12, 13, 36, 37]) d.px(x, 19, '#f4ccd0'); }),
-    wcrug: () => SP(44, 16, (a) => { a.rbox(0, 0, 44, 16, 6, IT, a.mat('bRug', '#8f97a3', 3), { flat: 0.75 }); a.ell(22, 0, 9, 6, IT, a.mat('bRugCut', '#e9dfcc'), { flat: 1 }); }, null),
     bathmat: () => SP(52, 18, (a) => {
       const c1 = a.mat('bMat1', '#6d869e', 2), c2 = a.mat('bMat2', '#5b748d', 2);
       a.rbox(0, 0, 52, 18, 5, IT, c1, { flat: 0.72, bulge: 0.12 });

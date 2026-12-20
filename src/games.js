@@ -152,35 +152,6 @@ const MINI = (() => {
     }
     ctx.restore();
   }
-  function rot90Raw(src, q) {
-    q = ((q % 4) + 4) % 4;
-    if (q === 0) return src;
-    const sw = src.width, sh = src.height;
-    const dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
-    const out = PX.canvas(dw, dh), sx = src.getContext('2d').getImageData(0, 0, sw, sh).data;
-    const ox = out.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-      const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y;
-      const dy = q === 1 ? x : q === 2 ? sh - 1 - y : sw - 1 - x;
-      const si = (y * sw + x) * 4, di = (dy * dw + dx) * 4;
-      d[di] = sx[si]; d[di + 1] = sx[si + 1]; d[di + 2] = sx[si + 2]; d[di + 3] = sx[si + 3];
-    }
-    ox.putImageData(od, 0, 0);
-    return out;
-  }
-  const rot90 = (key, src, q) => once(key + '_r' + (((q % 4) + 4) % 4), () => rot90Raw(src, q));
-  const flipSprCache = new Map();
-  function rot90Spr(sp, q) {
-    q = ((q % 4) + 4) % 4;
-    if (q === 0) return sp.cv;
-    const k = (sp.key || 'm') + '_r' + q;
-    let c = flipSprCache.get(k);
-    if (c) { flipSprCache.delete(k); flipSprCache.set(k, c); return c; }
-    c = rot90Raw(sp.cv, q);
-    flipSprCache.set(k, c);
-    if (flipSprCache.size > 120) flipSprCache.delete(flipSprCache.keys().next().value);
-    return c;
-  }
   const tile = (w, h, fn) => { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d')), c.getContext('2d')); return c; };
 
   // ---------- shared art ----------
@@ -198,7 +169,6 @@ const MINI = (() => {
       d.px(14, 8, '#2a1a10'); d.px(15, 8, '#2a1a10');
     })),
     bunch: () => once('bunch', () => { const b = ART.food('banana'), c = PX.canvas(24, 22), x = c.getContext('2d'); x.drawImage(b, 0, 4); x.drawImage(b, 8, 6); x.drawImage(b, 4, 0); return c; }),
-    balloon: () => once('balloon', () => SPX(24, 29, (a) => { const m = a.mat('balloon', '#ef4d6a'); a.ell(12, 11.5, 10, 11, IT, m); a.poly([[10, 22], [14, 22], [12, 25.5]], IT, m); }, (d) => { d.px(7, 6, '#ffffff'); d.px(8, 5, '#ffffff'); d.px(7, 7, '#ffd0da'); d.px(9, 5, '#ffd0da'); })),
     // Round 79/81: Обезьянка-цыпа — sleek smooth grey plush monkey in bird-oval pose, tucked paws at back-bottom, NO wings, NO balloon, minimal tidy fur
     tsypa: (mode) => once('tsypa_' + (mode || 'glide'), () => {
       const climb = mode === 'climb' || mode === 'flap', dive = mode === 'dive', dead = mode === 'dead';
@@ -316,7 +286,7 @@ const MINI = (() => {
     HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
     const D = DUEL(gid);
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
-    st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, coinRem: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
+    st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
     if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
     UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); if (typeof CHEEPS !== 'undefined') { if (CHEEPS.cancelPursuit) CHEEPS.cancelPursuit(); if (CHEEPS.mg) CHEEPS.mg.reset(gid); } G.init(L0); sync();
@@ -395,25 +365,20 @@ const MINI = (() => {
     }
     if (st.over && st.overT > 0) { st.overT -= dt; if (st.overT <= 0) results(); }
   }
-  function drawFloorExt(ctx, P, gid, ch) {
-    // All tall-screen mini-games now render full-height backgrounds natively
-  }
-  let shkCv = null, shkCtx = null, shkP = null;
+  let mainCtx = null, mainP = null, shkCv = null, shkCtx = null, shkP = null;
   function render(ctx) {
     if (!G) return;
     const cvEl = ctx.canvas;
     const ch = (cvEl && cvEl.height) || RH;
-    const gid = st ? st.gid : '';
     const mag = st && st.trauma > 0 ? st.trauma * st.trauma * 4.5 : 0;
     const dx = mag > 0.15 ? Math.round(Math.sin(st.shkPhase || 0) * mag) : 0;
     const dy = mag > 0.15 ? Math.round(Math.cos((st.shkPhase || 0) * 1.37) * mag * 0.8) : 0;
     if (dx === 0 && dy === 0) {
       ctx.clearRect(0, 0, RW, ch);
-      const P = Painter(ctx);
-      G.render(ctx, P);
-      fx.draw(ctx, P, 0);
+      if (ctx !== mainCtx) { mainCtx = ctx; mainP = Painter(ctx); }
+      G.render(ctx, mainP);
+      fx.draw(ctx, mainP, 0);
       if (!quiet && st && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.draw(ctx, st.gid, st.level, ch, 56);
-      if (ch > RH) drawFloorExt(ctx, P, gid, ch);
       return;
     }
     if (!shkCv || shkCv.height !== ch) {
@@ -425,7 +390,6 @@ const MINI = (() => {
     G.render(shkCtx, shkP);
     fx.draw(shkCtx, shkP, 0);
     if (!quiet && st && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.draw(shkCtx, st.gid, st.level, ch, 56);
-    if (ch > RH) drawFloorExt(shkCtx, shkP, gid, ch);
     ctx.clearRect(0, 0, RW, ch);
     ctx.drawImage(shkCv, dx, dy);
     if (dy > 0) ctx.drawImage(shkCv, 0, 0, RW, 1, dx, 0, RW, dy);
@@ -498,7 +462,7 @@ const MINI = (() => {
     const keepG = G, keepSt = st, keepR = rng, keepGT = gT;
     try {
       quiet = true; gT = 0;
-      st = { gid, level: 1, start: 1, coins: 0, directCoins: 0, done: 0, hearts: 3, maxH: 3, prog: 0, over: false, overT: 0, paused: false, shake: 0, trauma: 0, shkPhase: 0, hitStop: 0 };
+      st = { gid, level: 1, start: 1, coins: 0, directCoins: 0, done: 0, hearts: 3, maxH: 3, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0 };
       const D = DUEL(gid); if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(7)); }
       const g = GAMES[gid](); g.init(1); if (g.demo) g.demo();
       for (let i = 0; i < 40; i++) { gT += 1 / 60; g.update(1 / 60); }
@@ -725,7 +689,7 @@ const MINI = (() => {
       if (it.type === 'banana' || it.type === 'gold' || it.type === 'coconut') {
         const fr = it.type === 'coconut' ? (Math.floor(gT * 9 + it.ph) & 3) : (Math.floor(gT * 4.5 + it.ph) & 3);
         const base = it.type === 'banana' ? ART.food('banana') : it.type === 'gold' ? ARTG.gold() : ARTG.coconut();
-        const img = rot90('it_' + it.type, base, fr);
+        const img = PX.rot90(base, fr);
         ctx.drawImage(img, x - Math.round(img.width / 2), y - Math.round(img.height / 2));
         if (it.type === 'gold' && Math.floor(gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9);
       }
@@ -785,7 +749,7 @@ const MINI = (() => {
         plats.push({ x: 90, y: startY, w: 64, type: 'n' }); nextY = startY; fill(); api.prog(0); tip('Веди пальцем по экрану!');
       },
       update(dt) {
-        const L = api.level, f = GAME.fat();
+        const L = api.level;
         if (m.sq > 0) m.sq -= dt; if (m.happy > 0) m.happy -= dt;
         const VSTEP = 1 / 120;
         vAcc = Math.min(0.1, vAcc + dt);
@@ -1599,7 +1563,7 @@ const MINI = (() => {
   // row gives a coin; a full miss costs a heart. Each level = a storey: a concrete slab goes on top and the width is full again.
   // He rides the crane trolley on top of the jib and pulls the lever.
   // =====================================================================
-  const SCH = 13, SBW = 60, SGND = 300, STOP = 236, SBEAM = 80, SHANG = 106;
+  const SCH = 13, SBW = 60, SGND = 300, STOP = 236;
   function bgStack(ch = RH) { return once('bgStack_' + ch, () => tile(RW, ch, (P) => {
     ROOMS.vgrad(P, 0, 0, RW, ch, ['#5aa8e8', '#8cc8f0', '#c4e4f8', '#f4ead0']);
     for (let k = 0; k < 4; k++) ROOMS.cloud(P, 14 + k * 46, 30 + (k % 2) * 26 + k * 8, 0.6 + (k % 3) * 0.15);
@@ -1803,7 +1767,7 @@ const MINI = (() => {
   // from below = +1. The flag at the end: the higher he grabs it, the more (+2 / +1); then «Уровень N». 3 hearts: pipe sides, mushrooms,
   // bees and pits take one (a pit drops him back in after it). Pays ×3 per level (DATA.GAMES.pay).
   // =====================================================================
-  const SU = { GY: 250, MS: 0.34, MW: 12, MH: 26, JV: 250, GH: 500, G: 1100, CUT: 90, VMAX: 420, PW: 18, SHORT: 14, TALL: 30, PIT_MAX: 48, BEE_Y: 42, BEE_LOW: 37, BLOCK: 44, EW: 12, EH: 11 };
+  const SU = { GY: 250, MS: 0.34, MW: 12, MH: 26, JV: 250, GH: 500, G: 1100, CUT: 90, VMAX: 420, PW: 18, SHORT: 14, TALL: 30, PIT_MAX: 48, BEE_Y: 42, BLOCK: 44, EW: 12, EH: 11 };
   const suV = (L) => 82 + 16 * Math.sqrt(Math.max(0, L - 1));
   function suGen(L, seed) { // harder & tighter layout (bees + pairs from L1, taller pipes, faster pacing)
     const r = mul(mix(seed * 7919 + L * 104729)), v = suV(L), len = 1480 + 140 * Math.min(L, 10), obs = [], blocks = [];
@@ -1913,7 +1877,7 @@ const MINI = (() => {
     ctx.drawImage(suShrSprite(fr, false), ix - 7, gy - 13);
   }
   function Super() {
-    let lv, m, en, bees, used, cam, v, phase, pt, flagH, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop, sp = mkSpring(), sAcc = 0;
+    let lv, m, en, bees, used, cam, v, phase, pt, stomps, chain, heldBtn, buf, coy, step, mood, moodT, hop, sp = mkSpring(), sAcc = 0;
     const GY = (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height - 46 - Math.round(cv.height * 0.23) : SU.GY;
     const groundAt = (x) => !lv.obs.some((o) => o.type === 'pit' && x - SU.MW / 2 + 1 > o.x && x + SU.MW / 2 - 1 < o.x + o.w); // he stands while any part of him is over ground
     const pipeAt = (x) => lv.obs.find((o) => o.type === 'pipe' && x + SU.MW / 2 > o.x && x - SU.MW / 2 < o.x + o.w);
@@ -1926,7 +1890,7 @@ const MINI = (() => {
       onLevel(L) { setup(L); },
       demo() { m.h = 26; m.vy = -40; m.ground = false; m.x = 120; cam = m.x - 52; const p0 = lv.obs.find((o) => o.type === 'pipe'); if (p0) { p0.x = 150; p0.h = SU.TALL; } en.push({ x: 196, vx: -18, alive: 1, flat: 0, step: 0 }); lv.blocks.push({ x: 104, y: SU.BLOCK }); },
       update(dt) {
-        const L = api.level; step += dt; if (moodT > 0) moodT -= dt;
+        step += dt; if (moodT > 0) moodT -= dt;
         gSpring(sp, 1, 1, phase === 'run' && m.kb <= 0 ? (m.ground ? 0.04 : clamp(-m.vy * 0.0003, -0.1, 0.1)) : 0, dt);
         for (const b of lv.blocks) if (b.bump > 0) b.bump = Math.max(0, b.bump - dt);
         for (const c of hop) c.t += dt; hop = hop.filter((c) => c.t < 0.5);
@@ -1969,7 +1933,7 @@ const MINI = (() => {
           }
           bees = bees.filter((b) => b.alive && b.x > cam - 20);
           cam = Math.max(cam, m.x - 52); api.prog(Math.min(1, m.x / lv.flag));
-          if (m.x >= lv.flag - 4) { phase = 'flag'; pt = 0; flagH = m.h; const n = m.h >= 46 ? 1 : 0; snd('star'); if (n) api.bonus(n, lv.flag - cam, GY - m.h - 30); flt(lv.flag - cam, GY - 70, n === 1 ? 'Высоко!' : 'Флаг!'); m.x = lv.flag - 3; m.vy = 0; break; }
+          if (m.x >= lv.flag - 4) { phase = 'flag'; pt = 0; const n = m.h >= 46 ? 1 : 0; snd('star'); if (n) api.bonus(n, lv.flag - cam, GY - m.h - 30); flt(lv.flag - cam, GY - 70, n === 1 ? 'Высоко!' : 'Флаг!'); m.x = lv.flag - 3; m.vy = 0; break; }
         }
       },
       render(ctx, P) {
@@ -2572,7 +2536,7 @@ const MINI = (() => {
             d.px(6, 7, '#2a1608'); d.px(10, 8, '#2a1608');
           }
         }));
-        return rot90('spCocoR_' + (dmg || 0) + '_' + (fr % 4), base, fr % 4);
+        return PX.rot90(base, fr % 4);
       }
       return SPX(18, 14, (a) => {
         const fur = a.mat('msF', '#e6dde6', 2), ear = a.mat('msE', '#ff90b8', 2), sled = a.mat('msS', '#5ae0ff', 2);
@@ -2658,13 +2622,12 @@ const MINI = (() => {
   function Space() {
     let px = 90, py = 264, vx = 0, bank = 0;
     let bullets = [], eBullets = [], enemies = [], ups = [], loots = [], exps = [], stars = [], planets = [];
-    let boss = null, finger = null, step = 0, fireT = 0, warnT = 0;
+    let boss = null, finger = null, step = 0, fireT = 0;
     let clearActive = false, clearEl = 0, clearMin = 1.1, clearMax = 3.8;
     let wt = 0, tier = 1, shield = 0, bombs = 1, bombCharge = 0, combo = 0, comboT = 0;
     let cheerT = 0, hurtT = 0, invT = 0, bombFlashT = 0, bombX = 90, bombY = 260, courierT = 0, muzzleT = 0;
     let waveIdx = 0, totalWaves = 2;
     const keys = { L: 0, R: 0, U: 0, D: 0 };
-    const shipSp = mkSpring();
     const ch0 = () => (!quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const minY = () => (ch0() > RH ? 64 : 40);
     const maxY = () => (ch0() > RH ? ch0() - 68 : 260);
@@ -2879,7 +2842,6 @@ const MINI = (() => {
         lanes: null, stompX: null, ringDelay: 0,
         turrets: spec.id === 'fridge' ? [{ dx: -18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }, { dx: 18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }] : null,
       };
-      warnT = 1.1;
       tip(null);
       snd('spWarn');
       msg('ВНИМАНИЕ! БОСС!', spec.name);
@@ -2910,7 +2872,6 @@ const MINI = (() => {
       }
       muzzleT = 0.055;
       snd('spLaser', wt);
-      gSquish(shipSp, 1.07, 0.92, 0);
     }
 
     function executeBossAttack(ez) {
@@ -3185,7 +3146,6 @@ const MINI = (() => {
         if (hurtT > 0) hurtT = Math.max(0, hurtT - dt);
         if (invT > 0) invT = Math.max(0, invT - dt);
         if (bombFlashT > 0) bombFlashT = Math.max(0, bombFlashT - dt);
-        if (warnT > 0) warnT = Math.max(0, warnT - dt);
         if (muzzleT > 0) muzzleT = Math.max(0, muzzleT - dt);
         if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
 
@@ -3212,7 +3172,6 @@ const MINI = (() => {
         }
         vx = (px - ox) / Math.max(dt, 0.001);
         bank = vx < -22 ? -1 : vx > 22 ? 1 : 0;
-        gSpring(shipSp, 1, 1, 0, dt);
 
         if (fireT < 0) fireT = 0;
         fireT -= dt;
@@ -3799,7 +3758,7 @@ const MINI = (() => {
       const ch = ch0();
       px = 90; py = ch > RH ? ch - 76 : 254; vx = 0; bank = 0;
       bullets = []; eBullets = []; enemies = []; ups = []; loots = []; exps = []; boss = null;
-      step = 0; fireT = 0.08; warnT = 0; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; muzzleT = 0;
+      step = 0; fireT = 0.08; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; muzzleT = 0;
       clearActive = false; clearEl = 0;
       finger = null; courierT = rnd(9, 14);
       if (!keepLoadout) { wt = 0; tier = 1; shield = 0; bombs = 1; bombCharge = 0; combo = 0; comboT = 0; }

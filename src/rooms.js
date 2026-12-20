@@ -47,7 +47,6 @@ const ROOMS = (() => {
     if (!noVig) { for (let j = 0; j < 30; j++) { ctx.globalAlpha = 0.12 * (j / 30); P.r(0, H - 30 + j, RW, 1, '#2a1620'); } ctx.globalAlpha = 1; }
   }
   // ---------- sky & continuous 24h day/night cycle (v107 Req #10) ----------
-  const SKY = { day: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], morning: ['#7d9fdc', '#c3b6dc', '#f4c4c0', '#ffe0b4'], evening: ['#3e4a8f', '#8a6aa8', '#e8848a', '#ffbe7a'], night: ['#0e1430', '#172250', '#223066', '#33437c'] };
   let clockOverride = null, _clkMs = -1, _clkHr = 12, _clkSeason = 'spring', _skyKey = '', _skyObj = null;
   function syncClock() {
     const now = Date.now();
@@ -300,22 +299,6 @@ const ROOMS = (() => {
 
   // ---------- furniture sprites ----------
   const FUR = {
-    painting: () => SP(40, 34, (a) => { a.rbox(0, 0, 40, 34, 2, IT, a.mat('gold', '#f2bf33')); a.box(4, 4, 36, 30, IT, a.mat('canvasG', '#4e6a3a'), { flat: 0.6 }); }, (d) => {
-      for (let y = 5; y < 30; y++) for (let x = 5; x < 36; x++) if (bay(x, y) < (y - 5) / 25 - 0.5) d.px(x, y, '#3d5530');
-      const B = ['.......bb.', '......yYb.', '.....yYY..', '....yYYY..', '...yYYYw..', '..yYYYYw..', '.yYYYYw...', 'yYYYYw....', 'yYYw......', '.yy.......'];
-      const pal = { b: '#6b4a1f', y: '#d9a020', Y: '#f4cc3a', w: '#fff1a6' }; B.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) d.px(14 + i, 9 + j, pal[ch]); }));
-      d.px(18, 13, '#2a1810'); d.px(20, 12, '#2a1810'); d.px(17, 16, '#7a3a2a'); d.px(18, 16, '#7a3a2a'); d.px(19, 15, '#7a3a2a');
-      d.hline(8, 32, 27, '#6a4a2a'); }),
-    carpet: (W = 76, H = 62) => SP(W, H, (a) => { a.rbox(0, 0, W, H - 4, 1, IT, a.mat('carpetR', '#a8323a'), { flat: 0.68, bulge: 0.05 }); }, (d) => {
-      const pal = ['#7a1f2a', '#e0b050', '#2c3a6a', '#f2e2c0', '#a8323a', '#c8504a'];
-      for (let y = 1; y < H - 5; y++) for (let x = 1; x < W - 1; x++) {
-        let c; const u = Math.abs(x - (W - 1) / 2), v = Math.abs(y - (H - 5) / 2);
-        if (x < 5 || x > W - 6 || y < 5 || y > H - 10) { c = ((x + y) >> 1) % 3 === 0 ? pal[1] : (x < 3 || x > W - 4 || y < 3 || y > H - 8) ? pal[2] : pal[0]; }
-        else if (x < 7 || x > W - 8 || y < 7 || y > H - 12) c = pal[3];
-        else { const dd = u / ((W - 20) / 2) + v / ((H - 22) / 2); const band = Math.floor(dd * 7); c = [pal[1], pal[2], pal[4], pal[0], pal[4], pal[5], pal[4], pal[2]][Math.min(7, band)]; if (band >= 5 && ((Math.floor(u / 3) + Math.floor(v / 3)) % 2 === 0) && hash(Math.floor(u / 3), Math.floor(v / 3), 2) > 0.5) c = pal[1]; }
-        d.px(x, y, c);
-      }
-      for (let x = 2; x < W - 2; x += 2) { d.px(x, H - 4, '#f2e2c0'); d.px(x, H - 3, '#f2e2c0'); d.px(x, H - 2, '#e0d0a8'); } }),
     lamp: () => SP(24, 98, (a) => { a.ell(12, 95, 8.5, 2.8, IT, a.mat('lampB', '#5a4a3a')); a.tube([[11.5, 94, 1.1], [11.5, 22, 1.1]], IT, a.mat('brass', '#d0a040')); a.poly([[2, 26], [22, 26], [17, 4], [7, 4]], ITC, a.mat('shade', '#f3dfb0')); },
       (d) => {
         for (let y = 5; y <= 25; y++) { const u = (y - 4) / 22, xL = Math.round(7 - u * 5), xR = Math.round(17 + u * 5);
@@ -327,12 +310,6 @@ const ROOMS = (() => {
         for (let y = 27; y < 94; y++) { d.px(11, y, '#ecc464'); d.px(12, y, '#9a6e24'); }
         for (let y = 30; y < 92; y += 9) d.px(11, y, '#fff0a8');
       }),
-    plant: () => SP(32, 58, (a) => {
-      const lf = a.mat('leafD', '#3f8f3a'), lf2 = a.mat('leafL', '#5fae45');
-      a.tube([[16, 44, 1], [14, 26, 0.8], [10, 14, 0.6]], IT, a.mat('stemG', '#4a7a2a')); a.tube([[16, 44, 1], [19, 24, 0.8], [23, 12, 0.6]], IT, a.mat('stemG', '#4a7a2a'));
-      [[7, 14, 5, 3.2, lf], [24, 11, 5, 3, lf], [12, 6, 4, 3.5, lf2], [20, 20, 5, 3, lf2], [9, 25, 5, 3, lf2], [25, 29, 4.5, 2.8, lf], [6, 34, 4.4, 2.6, lf], [17, 2.8, 3.2, 2.6, lf2], [16, 14, 4, 3, lf]].forEach(([x, y, rx, ry, m]) => a.ell(x, y, rx, ry, ITC, m));
-      a.poly([[6, 42], [26, 42], [23, 57], [9, 57]], IT, a.mat('pot', '#c8643a')); a.box(5, 40, 27, 44, IT, a.mat('pot2', '#d8744a'));
-    }),
     disco: () => SP(18, 18, (a) => { a.ell(9, 9, 8, 8, IT, a.mat('mirror', '#b8c4d4')); }, (d) => { for (let y = 1; y < 17; y++) for (let x = 1; x < 17; x++) if (d.on(x, y)) { if (x % 3 === 0 || y % 3 === 0) d.shade(x, y, -1); else if (hash(x, y, 5) > 0.8) d.px(x, y, '#ffffff'); } }),
     clock: () => SP(22, 22, (a) => { a.ell(11, 11, 10, 10, IT, a.mat('clockR', '#e8504a')); a.ell(11, 11, 7.6, 7.6, IT, a.mat('clockF', '#fff8ec'), { flat: 0.8 }); }, (d) => { [[11, 4], [18, 11], [11, 18], [4, 11]].forEach(([x, y]) => d.px(x, y, '#3b3742')); for (const [x, y] of [[6, 6], [16, 6], [6, 16], [16, 16]]) d.px(x, y, '#9a9088'); d.px(7, 5, '#ffffff'); d.px(8, 4, '#ffffff'); }),
     cactus: () => SP(14, 22, (a) => { const cm = a.mat('cact', '#5fae45'); a.ell(7, 8, 3.6, 7, IT, cm); a.tube([[4, 10, 1.4], [1.4, 9, 1.2], [1.4, 5, 1.1]], IT, cm); a.tube([[10, 8, 1.3], [12.4, 7, 1.1], [12.4, 3.6, 1]], IT, cm); a.poly([[2, 14], [12, 14], [11, 21], [3, 21]], IT, a.mat('pot', '#c8643a')); a.box(1.5, 13, 12.5, 15.2, IT, a.mat('pot2', '#d8744a')); }, (d) => { d.px(7, 0, '#ff8fb1'); d.px(6, 1, '#ff6896'); d.px(8, 1, '#ff6896'); d.px(7, 1, '#ffe478'); [[5, 5], [9, 9], [6, 11], [8, 4], [2, 6], [12, 5]].forEach(([x, y]) => d.px(x, y, '#e8f8d0')); d.hline(3, 10, 15, '#964224'); }),
@@ -456,7 +433,6 @@ const ROOMS = (() => {
       if (xb > xa) P.r(Math.round(xa), y, Math.round(xb) - Math.round(xa), 1, c); }
   }
   const WIN = {}; // window glass x, y, w, h per room (rooms register their own)
-  const BEAM = { morning: ['#ffd8b8', 0.3], day: ['#fff4d2', 0.12], evening: ['#ffb46e', -0.36] };   // colour, slant (sun moves east -> west)
   function beamGeo(room, ph) {
     const w = WIN[room]; if (!w) return null; const ss = skyState(); if (ss.sunVis <= 0.15 || ss.beamA <= 0.01) return null;
     const [x, y, ww, wh] = w, sl = ss.slant, dir = Math.sign(sl) || 1;
@@ -515,14 +491,14 @@ const ROOMS = (() => {
   // ---------- animated overlays (behind the monkey) ----------
   const TV_COLS = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'];
   function dyn(ctx, room, H, t, S) {
-    const P = Painter(ctx), it = H.items;
+    const P = Painter(ctx);
     if (room !== 'zal' || !(S && S.g && S.g.curtain >= 0.5)) motes(ctx, P, room, t, phase());
     if (EXT[room] && EXT[room].dyn) EXT[room].dyn(ctx, P, H, t, S);
   }
   // blanket pulled up to the chest when the monkey sleeps in bed (drawn over the monkey)
-  function bedFront(ctx, H, cx, tuck) { if (EXT.zal && EXT.zal.bedFront) EXT.zal.bedFront(ctx, H, cx, tuck); }
+  function bedFront(ctx, P, cx, tuck) { if (EXT.zal && EXT.zal.bedFront) EXT.zal.bedFront(ctx, P, cx, tuck); }
   function front(ctx, room, H, t, st) {
-    const it = H.items, P = Painter(ctx); if (EXT[room] && EXT[room].front) EXT[room].front(ctx, P, H, t, st || {});
+    const P = Painter(ctx); if (EXT[room] && EXT[room].front) EXT[room].front(ctx, P, H, t, st || {});
   }
   function tvScreen(ctx, P, [x, y, w, h], t, on, nightMode) {
     if (!on) { P.r(x, y, w, h, '#2a2e36'); P.r(x + 2, y + 2, 4, 1, '#4a5060'); return; }
@@ -645,7 +621,7 @@ const ROOMS = (() => {
   }
   function nightDark(ctx, dk, H = RH, y0 = 0) {
     if (!(dk > 0.01)) return;
-    const P = Painter(ctx), totalH = Math.max(1, H - y0);
+    const totalH = Math.max(1, H - y0);
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
     fillPattern(ctx, nightStrip(dk, totalH), 0, y0, RW, totalH, 0, y0);
