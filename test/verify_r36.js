@@ -5,7 +5,7 @@ const assert = require('assert');
 console.log('--- Testing R36 fixes ---');
 
 // 1. Test birthday window logic
-const dataContent = fs.readFileSync(path.join(__dirname, '../src/data.js'), 'utf8');
+const dataContent = fs.readFileSync(path.join(__dirname, '../src/data_catalog.js'), 'utf8');
 const mGrace = dataContent.match(/name:\s*'Дашулик',\s*m:\s*11,\s*d:\s*21,\s*year0:\s*2026,\s*age0:\s*24,\s*grace:\s*(\d+)/);
 assert(mGrace, 'DATA.DASHA grace found');
 const grace = parseInt(mGrace[1], 10);

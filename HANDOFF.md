@@ -29,7 +29,8 @@ bash test/all.sh        # полный регресс (47 проверок: ст
 | Модуль | Назначение |
 |---|---|
 | `pixel.js` | Пиксельный движок `PX`: `PX.ramp()` (цветовые рампы с hue-shift и защитой от неоново-красных теней/мелового чёрного), `PX.shade()`, `Painter` (`rbox`, `box`, `ell`, `shadow`), `0` `.rotate()`. |
-| `data.js` | Константы `DATA`: `AGES`, `FOODS`, `CLOTHES`, `SETS`, `DECOR` (с `perk`, `tech`, `fixed`), `UPGRADES`, `GAMES` (`pay`, `sec`), `DUELS`, `ROOMS`, `ACH`, `TASKS`. |
+| `data_catalog.js` | Каталог `DATA`: `FOODS`, `CLOTHES`, `DECOR`, `UPGRADES`, `BONUS_*`, `SETS`, `RARITY_META`, `ROOMS`, `DEVS`/`CONSOLES`/`PHONE`, `GAMES`, `DUELS`, `FIDS`, `ACH`, `STAGES`, `AGES`/`AGES_V4`/`GROW`/`TASKS`, `FSHIP`, `DASHA`. |
+| `data_lines.js` | Тексты и диалоги, расширяющие `DATA`: `TUT`, `FRIENDS` (тексты, диалоги, вкусы), `PILLOW_LINES`, `HEIST`, `OUTINGS`, `GPARTY`, `GAG_NAMES`, `GAG_HINTS`, `FCHAT`, `PARTY`, `LINES`, `HELP`, `SHOO_EXCUSES`, `SHOO_REACT`. |
 | `state.js` | Игровое состояние `GAME.S` (`martyn_tamagotchi_v1`), `DEF()`, `migrate()`, `compactSaveSnapshot()`, экспорт/импорт `ABIBYAN1:`/`ABIBYAN2:`, `bonuses()`, `S.hidden` (`hasItem`, `isHidden`, `itemVisible`, `setHidden`, `toggleHidden`), голосовые желания `S.want` (`tickWant`, `wish`, `fulfill`). |
 | `audio.js` | Процедурные SFX + фоновые мелодии на Web Audio API (`AUDIO`). |
 | `speech.js` | Озвученные фразы `SPEECH.lines` и `SPEECH.fx` (`G38 Final Tempo`, НЕ изменять без явного указания; проверка `test/verify_r74.js`: строго `0` неозвученных вызовов `say()`). |

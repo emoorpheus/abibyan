@@ -1,7 +1,7 @@
 // Collects every line the monkey can say (for tools/tts.py): DATA.LINES + literals passed to say() + wantLine variants
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const SRC = path.join(__dirname, '..', 'src');
-const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(SRC, 'data.js'), 'utf8') + '\nthis.DATA = DATA;', ctx);
+const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(SRC, 'data_catalog.js'), 'utf8') + '\n' + fs.readFileSync(path.join(SRC, 'data_lines.js'), 'utf8') + '\nthis.DATA = DATA;', ctx);
 const D = ctx.DATA, out = new Set();
 const lisp = (s) => String(s).replace(/с/g, 'ш').replace(/С/g, 'Ш');
 const add = (s) => { s = lisp(String(s).trim()); if (s) out.add(s); };
