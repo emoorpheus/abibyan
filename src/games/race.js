@@ -92,6 +92,19 @@ MINI.register('race', (M) => {
     P.ell(11, 8, 3.2, 1.8, '#ead498');
     P.r(10, 1, 2, 2, '#4e2a10'); P.p(4, 7, '#4e2a10'); P.p(6, 8, '#6b3a16'); P.p(15, 8, '#4e2a10'); P.p(17, 7, '#6b3a16'); P.p(11, 5, '#4e2a10');
   })); }
+  function raBoogerSlick() { return once('raBoogerSlick', () => tile(24, 12, (P) => {
+    P.ell(12, 7, 10.5, 4.2, '#224a12');
+    P.ell(6, 8, 4.5, 2.6, '#224a12');
+    P.ell(18, 8, 4.2, 2.4, '#224a12');
+    P.ell(12, 6.8, 9.2, 3.4, '#4eb824');
+    P.ell(6.2, 7.6, 3.6, 2.0, '#4eb824');
+    P.ell(17.8, 7.6, 3.3, 1.8, '#4eb824');
+    P.ell(11, 6.2, 6.2, 2.0, '#8cf038');
+    P.r(7, 5, 3, 1, '#e8ff9a');
+    P.r(14, 7, 2, 1, '#d8ff72');
+    P.p(5, 6, '#e8ff9a');
+    P.p(19, 6, '#b8ff58');
+  })); }
   function raSky(h = RA.HZ + 2) { return once('raSky_' + h, () => tile(RW, h, (P) => { ROOMS.vgrad(P, 0, 0, RW, h, ['#2f7fd8', '#4f9ae4', '#7cbcf0', '#b4dcf6', '#e4f2f8']); })); }
   function raMtn() { return once('raMtn', () => tile(360, 46, (P) => { for (let xx = 0; xx < 360; xx++) { const a = xx / 360 * 6.2832;
       const h1 = Math.round(26 + Math.sin(a * 2 + 1) * 9 + Math.sin(a * 5 + 2) * 6 + Math.sin(a * 11) * 2), h2 = Math.round(14 + Math.sin(a * 3 + 4) * 6 + Math.sin(a * 7 + 1) * 3);
@@ -102,6 +115,7 @@ MINI.register('race', (M) => {
   function raNum(P, x, y, s, k, c, sh) { for (let j = 0; j < s.length; j++) { const g = RDG[+s[j]]; if (!g) continue; for (let q = 0; q < 15; q++) if (g[q] === '1') { const px = x + j * 4 * k + (q % 3) * k, py = y + Math.floor(q / 3) * k; if (sh) P.r(px, py + k, k, k, sh); P.r(px, py, k, k, c); } } }
   function Race() {
     let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, dustT, exhT, skidT, lastSec, flash, mood, moodT, pal, overtakes, carSq = mkSpring();
+    let cheepsModeIdx = 0, activeYank = null, cheepsStats = { yanks: 0, slicks: 0, smudges: 0 };
     const SEG = RA.SEG, segAt = (i) => (i >= 0 && i < tr.segs.length ? tr.segs[i] : ZSEG);
     const roadY = (zz) => { const i = Math.floor(zz / SEG), u = zz / SEG - i; return segAt(i).y + (segAt(i + 1).y - segAt(i).y) * u; };
     const nearLane = (v) => RA.LANES.reduce((b, l) => (Math.abs(l - v) < Math.abs(b - v) ? l : b), RA.LANES[0]);
@@ -109,18 +123,96 @@ MINI.register('race', (M) => {
     const raceH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const raceHz = () => { const ch = raceH(); return ch > RH ? RA.HZ + Math.round((ch - RH) * 0.62) : RA.HZ; };
     const raceRy0 = () => raceHz() + RSP * RA.CAMH;
+    function freeLanesNear(targetZ, ignoreCar) {
+      const busy = new Set();
+      for (const c of cars) {
+        if (c === ignoreCar || c.side) continue;
+        if (Math.abs(c.z - targetZ) < 1850) busy.add(RA.LANES.indexOf(nearLane(c.x)));
+      }
+      return [0, 1, 2].filter((l) => !busy.has(l));
+    }
+    function projRoadX(zw, xu) {
+      const d = Math.max(120, zw - (z - RA.PZ)), s = RA.D / d;
+      return { x: Math.round(clamp(90 + s * (xu - x * RA.CAMF) * RA.RWID, 8, RW - 8)), y: Math.round(clamp(raceHz() + s * RA.CAMH, raceHz() + 8, raceH() - 28)) };
+    }
     const N = RA.DRAW + 2, EZ = new Float64Array(N), EX = new Float64Array(N), ED = new Float64Array(N), EY = new Float64Array(N), SX = new Float64Array(N), SY = new Float64Array(N), SW = new Float64Array(N), CLIP = new Float64Array(N);
     const g = {
       snapY: 178, TUNE: RA,
+      cheepsCooldown() { return rnd(4.4, 6.2); },
+      cheepsPickMode(immediate) {
+        if (immediate) return cars.some((c) => !c.side && !c.yank && c.z - z >= 2400 && c.z - z <= 9200) ? 'yank' : 'slick';
+        return ['yank', 'slick', 'yank', 'smudge'][cheepsModeIdx++ % 4];
+      },
+      cheepsEdge(side, ch, minY, info) {
+        const mode = (info && info.mode) || 'yank';
+        if (mode === 'smudge') {
+          const sx = side < 0 ? 22 : 158;
+          const by = ch > RH ? ch - 30 : ch - 22;
+          return { edge: 'bottom', x: sx, y: by, ox: sx, oy: ch + 38 };
+        }
+        const sy = raceHz() + 56;
+        return { edge: side < 0 ? 'left' : 'right', x: side < 0 ? 18 : 162, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+      },
       cheepsAnchor(ev) {
+        if (activeYank && activeYank.yank && activeYank.yank.ph !== 'done') {
+          return projRoadX(activeYank.z, activeYank.x);
+        }
         const ch = raceH();
         const sx = (ev && ev.smudgeTarget === 0) ? 22 : 158;
         return { x: sx, y: ch > RH ? ch - 46 : ch - 34 };
       },
       cheepsApply(ev) {
+        const hasExplicitMode = !!(ev && ev.opts && ev.opts.mode);
+        const mode = (ev && ev.opts && ev.opts.mode) || (ev && ev.mode) || 'yank';
+        // Preserve tappable bottom-corner smudge on default triggerNow() (verify_stage2_bugfixes.js)
+        if (ev && ev.immediate && !hasExplicitMode && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) {
+          CHEEPS.mg.setSmudge(2.4, ev.side < 0 ? 1 : 0);
+          cheepsStats.smudges++;
+        }
+        if (mode === 'smudge') {
+          const lane = (ev && ev.side < 0) ? 1 : 0;
+          if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) CHEEPS.mg.setSmudge(2.6, lane);
+          cheepsStats.smudges++;
+          return { pawTarget: { x: lane === 0 ? 22 : 158, y: raceH() > RH ? raceH() - 46 : raceH() - 34 }, handledHazards: true };
+        }
+        if (mode === 'yank' && phase === 'race') {
+          const plL = RA.LANES.indexOf(nearLane(x));
+          const cands = cars.filter((c) => !c.side && !c.yank && c.z - z >= 2400 && c.z - z <= 9200).sort((a, b) => a.z - b.z);
+          for (const c of cands) {
+            const curL = RA.LANES.indexOf(nearLane(c.x));
+            const free = freeLanesNear(c.z, c);
+            const adj = [curL - 1, curL + 1].filter((l) => l >= 0 && l <= 2 && free.includes(l));
+            if (!adj.length) continue;
+            // Verify >= 1 lane remains completely open after moving c to toL
+            const safeAdj = adj.filter((toL) => free.some((fl) => fl !== toL));
+            if (!safeAdj.length) continue;
+            safeAdj.sort((a, b) => (a === plL ? -1 : b === plL ? 1 : Math.abs(a - plL) - Math.abs(b - plL)));
+            const toL = safeAdj[0];
+            c.yank = { ph: 'tel', t: 0.50, dur: 0.50, fromX: c.x, toX: RA.LANES[toL], dir: toL > curL ? 1 : -1, side: (ev && ev.side) || (toL > curL ? 1 : -1), pullT: 0, pullDur: 0.36 };
+            activeYank = c;
+            cheepsStats.yanks++;
+            snd('spWarn');
+            return { pawTarget: projRoadX(c.z, c.x), handledHazards: true };
+          }
+        }
+        if (phase === 'race' && z < tr.len - 5500) {
+          const targetZ = z + rnd(4800, 6200);
+          const plL = RA.LANES.indexOf(nearLane(x));
+          const busy = new Set(cars.filter((c) => !c.side && Math.abs(c.z - targetZ) < 1850).map((c) => RA.LANES.indexOf(nearLane(c.x))));
+          const slickBusy = new Set(peels.filter((p) => !p.hit && Math.abs(p.z - targetZ) < 1850).map((p) => RA.LANES.indexOf(nearLane(p.x))));
+          const safe = [0, 1, 2].filter((l) => !busy.has(l) && !slickBusy.has(l));
+          if (safe.length >= 2) {
+            safe.sort((a, b) => (a === plL ? -1 : b === plL ? 1 : 0));
+            const laneI = safe[0];
+            peels.push({ z: targetZ, x: RA.LANES[laneI], hit: 0, kind: 'booger' });
+            cheepsStats.slicks++;
+            snd('cheeps_splat');
+            return { pawTarget: projRoadX(targetZ, RA.LANES[laneI]), handledHazards: true };
+          }
+        }
         const ch = raceH();
         const sx = (ev && ev.smudgeTarget === 0) ? 22 : 158;
-        return { pawTarget: { x: sx, y: ch > RH ? ch - 46 : ch - 34 } };
+        return { pawTarget: { x: sx, y: ch > RH ? ch - 46 : ch - 34 }, handledHazards: true };
       },
       init(L) { crashes = 0; setup(L); },
       onLevel(L) { setup(L); },
@@ -224,11 +316,31 @@ MINI.register('race', (M) => {
         const qFin = at(tr.len, 0); if (qFin && qFin.d >= RA.PZ + 150) renderL.push({ d: qFin.d, q: qFin, gate: 'fin' });
         const ban = ART.food('banana'), gold = ARTG.gold(), carsI = raCars();
         for (const b of bananas) if (!b.taken) put(b.gold ? gold : ban, b.z, b.x, { lift: 260 + Math.sin(step * 5 + b.z) * 50, sc: 1.6, shadow: 1 });
-        for (const p of peels) put(raPeel(), p.z, p.x, { sc: 1.5 });
-        for (const c of cars) put(carsI[c.type % carsI.length], c.z, c.x, { bump: c.bump, carSh: 1 });
+        for (const p of peels) put(p.kind === 'booger' ? raBoogerSlick() : raPeel(), p.z, p.x, { sc: 1.5 });
+        for (const c of cars) put(carsI[c.type % carsI.length], c.z, c.x, { bump: c.bump, carSh: 1, yank: c.yank });
         renderL.push({ d: RA.PZ, me: 1 });
         renderL.sort((a, b) => b.d - a.d);
         for (const e of renderL) { if (e.me) { drawMe(ctx, P); continue; } if (e.gate) { gate(P, e.q, e.gate); continue; } spr(ctx, P, e); }
+        for (const c of cars) {
+          if (!c.yank || c.yank.ph === 'done') continue;
+          const qc = at(c.z, c.x, 0);
+          if (!qc) continue;
+          const dir = c.yank.dir;
+          const blink = (Math.floor(step * 18) & 1) === 0;
+          const col = blink ? '#ff4a5a' : '#ffd23a';
+          const ay = Math.round(qc.sy - 24 * qc.k - 6);
+          const ax = Math.round(qc.sx);
+          const sxSide = (c.yank.side !== undefined ? c.yank.side : dir) < 0 ? 18 : 162;
+          ctx.save();
+          ctx.globalAlpha = 0.72;
+          P.line(sxSide, hz + 52, ax, Math.round(qc.sy - 10 * qc.k), '#d8ff72');
+          ctx.restore();
+          // Blinking lane-pull warning arrow above target car
+          P.r(ax - 5, ay - 2, 10, 3, '#2a1a28');
+          P.r(ax - 4, ay - 1, 8, 1, col);
+          P.r(ax + dir * 4, ay - 3, 2, 5, col);
+          P.p(ax + dir * 6, ay - 1, col);
+        }
         // nitro speed lines at high speed
         if (phase === 'race' && speed > vmax * 0.85 && !M.quiet) {
           ctx.save(); ctx.globalAlpha = 0.25 * ((speed / vmax - 0.85) / 0.15); ctx.fillStyle = '#ffffff';
@@ -247,7 +359,7 @@ MINI.register('race', (M) => {
       up() { finger = false; tx = nearLane(x); },
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') kl = d; else if (k === 'ArrowRight' || k === 'KeyD') kr = d; else return; if (kl || kr) { tx = null; tip(null); } else tx = nearLane(x); },
       // test hooks
-      st: () => ({ phase: phase === 'next' ? 'fin' : phase, z, x, speed, vmax, time, off, crashes, why, len: tr.len, cars: cars.filter((c) => c.z - z > -2500 && c.z - z < 20000).map((c) => ({ dz: c.z - z, x: c.x })), peels: peels.filter((p) => !p.hit && p.z - z > -500).map((p) => ({ dz: p.z - z, x: p.x })) }),
+      st: () => ({ phase: phase === 'next' ? 'fin' : phase, z, x, speed, vmax, time, off, crashes, why, len: tr.len, yankedCars: cars.filter((c) => !!c.yank).length, boogerSlicks: peels.filter((p) => p.kind === 'booger' && !p.hit).length, cheepsStats: Object.assign({}, cheepsStats), cars: cars.filter((c) => c.z - z > -2500 && c.z - z < 20000).map((c) => ({ dz: c.z - z, x: c.x, lane: RA.LANES.indexOf(nearLane(c.x)), yank: c.yank ? c.yank.ph : null })), peels: peels.filter((p) => !p.hit && p.z - z > -500).map((p) => ({ dz: p.z - z, x: p.x, kind: p.kind || 'peel' })) }),
       gen: (L, seed) => raGen(L, seed),
       place(kind, a) {
         if (kind === 'clear') { cars = []; peels = []; return; }
@@ -260,14 +372,25 @@ MINI.register('race', (M) => {
     function setup(L) {
       const e = easeOf('race');
       tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = Math.round(tr.time * (1 + e * 0.95) * 10) / 10;
-      cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0, passed: 0 }));
+      cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0, passed: 0, yank: null }));
       bananas = tr.bananas.map((b) => Object.assign({ taken: 0 }, b)); peels = tr.peels.map((p) => Object.assign({ hit: 0 }, p));
       z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
+      cheepsModeIdx = 0; activeYank = null; cheepsStats = { yanks: 0, slicks: 0, smudges: 0 };
       pal = raPal(); api.prog(0); snd('beepGo');
       if (L === api.st0) tip('Веди пальцем — машина поедет за ним!');
     }
     function moveCars(dt) { // traffic keeps its lane at one speed; a car that catches up with him from behind brakes; a bumped one rolls off onto the shoulder
       for (const c of cars) { if (c.bump > 0) c.bump -= dt;
+        if (c.yank && c.yank.ph === 'tel') {
+          c.yank.t -= dt;
+          if (c.yank.t <= 0) { c.yank.ph = 'pull'; c.yank.pullT = 0; c.bump = 0.25; snd('skid'); }
+        } else if (c.yank && c.yank.ph === 'pull') {
+          c.yank.pullT += dt;
+          const u = clamp(c.yank.pullT / c.yank.pullDur, 0, 1);
+          const e = u * u * (3 - 2 * u);
+          c.x = c.yank.fromX + (c.yank.toX - c.yank.fromX) * e;
+          if (u >= 1) { c.x = c.yank.toX; c.yank.ph = 'done'; if (activeYank === c) activeYank = null; }
+        }
         if (c.side) { c.x += clamp(c.side * 1.45 - c.x, -2.2 * dt, 2.2 * dt); c.v = Math.max(0, c.v - vmax * 0.5 * dt); }
         let nz = c.z + c.v * dt; if (c.z - z <= RA.ZA && nz - z > RA.ZA && Math.abs(c.x - x) < RA.CW + 0.08) nz = z + RA.ZA - 0.5; c.z = nz;
         if (phase === 'race' && !c.passed && !c.side && c.z < z - 45 && speed > vmax * 0.72) {
@@ -287,7 +410,20 @@ MINI.register('race', (M) => {
     }
     function grab(b) { const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35; const sx = carSX(), sy = ry0 - 44; gSquish(carSq, 0.92, 1.12); api.stars(sx, ry0 - 28, '#ffd23a', b.gold ? 6 : 4); api.ring(sx, ry0 - 24, 4, 18, b.gold ? '#fff080' : '#ffe066', 0.28, 0.6);
       if (b.gold) { api.bonus(2, sx, sy); mood = 'yay'; moodT = 0.6; } else { snd('pop'); flt(sx, sy, '+1 с'); } }
-    function slip(p) { p.hit = 1; spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; gSquish(carSq, 1.18, 0.84, -0.16); api.shake(3); snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!'); }
+    function slip(p) {
+      p.hit = 1;
+      if (p.kind === 'booger') {
+        const push = x > 0.2 ? -0.38 : x < -0.2 ? 0.38 : (Math.random() < 0.5 ? -0.38 : 0.38);
+        x = clamp(x + push, -RA.XMAX, RA.XMAX);
+        spin = 0.65; speed *= 0.66; mood = 'hurt'; moodT = 0.8;
+        gSquish(carSq, 1.22, 0.80, push > 0 ? 0.2 : -0.2);
+        api.shake(3.5); snd('cheeps_splat');
+        for (let k = 0; k < 6; k++) fx.spawn('crumb', carSX() + rnd(-10, 10), raceRy0() - 12, { c: k % 2 ? '#9eff3a' : '#4eb824', sz: 2, vx: rnd(-40, 40), vy: rnd(-50, -10), g: 200, life: 0.5 });
+        flt(carSX(), raceRy0() - 42, 'Слизь!');
+        return;
+      }
+      spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; gSquish(carSq, 1.18, 0.84, -0.16); api.shake(3); snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!');
+    }
     function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 5 : left >= 4 ? 2 : 1; snd('star'); mood = 'yay'; moodT = 3;
       msg('Финиш!', 'осталось ' + Math.floor(left) + ' с' + (n ? ' · +' + n : '')); if (n) api.bonus(n, 90, raceRy0() - 73);
       for (let k = 0; k < 16; k++) fx.spawn('confetti', rnd(20, 160), rnd(60, 120), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#ffffff']), vx: rnd(-30, 30), vy: rnd(-20, 30), g: 70, drag: 0.8, life: rnd(1, 1.8), wob: 5 }); }

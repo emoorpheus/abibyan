@@ -84,5 +84,6 @@ step v137 node test/verify_v137_friends_desires_vine_prices.js
 step stage1_refactor node test/verify_stage1_duels_tsypa.js
 step stage2_bugfixes node test/verify_stage2_bugfixes.js
 step stage5_duels node test/verify_stage5_duels.js
+step polish_pass node test/verify_polish_pass.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

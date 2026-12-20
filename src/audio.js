@@ -833,7 +833,7 @@ const AUDIO = (() => {
   // mel: eighth-note steps, 'C5'… a note, '_' holds the previous one, '.' a rest. prog: a chord per bar (midi). bar: eighths per bar (6 = waltz).
   // bass / comp / drum: the groove of the track (see sched). lead: the oscillator of the tune; lv its volume; dur: fixed note length in steps (home).
   const MID = (tok) => { if (tok === '.') return -1; if (tok === '_') return 0; const m = /^([A-G])(#|b)?(\d)$/.exec(tok); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
-  const M = (str) => str.trim().split(/\s+/).map(MID), CH = { C: [60, 64, 67], Dm: [62, 65, 69], Em: [64, 67, 71], F: [65, 69, 72], G: [67, 71, 74], Am: [57, 60, 64], Bb: [70, 74, 77], Gm: [67, 70, 74], Cm: [60, 63, 67], D: [62, 66, 69], E: [64, 68, 71], F7: [65, 69, 75] };
+  const M = (str) => str.trim().split(/\s+/).map(MID), CH = { C: [60, 64, 67], Dm: [62, 65, 69], Em: [64, 67, 71], F: [65, 69, 72], G: [67, 71, 74], Am: [57, 60, 64], Bb: [70, 74, 77], Gm: [67, 70, 74], Cm: [60, 63, 67], D: [62, 66, 69], E: [64, 68, 71], F7: [65, 69, 75], Fm: [65, 68, 72], Ab: [68, 72, 75], G7: [67, 71, 77], A7: [57, 61, 67], B7: [59, 63, 69] };
   const P = (str) => str.trim().split(/\s+/).map((c) => CH[c]);
   const TRACKS = {
     home: { name: 'Домашняя укулеле', bpm: 104, key: 'C', lead: 'square', lv: 0.11, dur: 1.6, bass: 'bounce', comp: 'off', drum: { H: 'x...x...', h: '..x...x.' }, prog: P('C Am F G'),
@@ -863,6 +863,12 @@ const AUDIO = (() => {
       mel: M('F5 A5 C6 . Bb5 A5 G5 .  F5 . D5 . F5 . . .  G5 Bb5 D6 . C6 Bb5 A5 .  G5 _ E5 . C5 . . .  F5 A5 C6 D6 C6 A5 F5 .  Bb5 . D6 . Bb5 . G5 .  C6 . Bb5 A5 G5 . F5 E5  F5 _ _ . F6 . . .') },
     d_mosq: { name: 'Пузырьковый поединок', bpm: 126, key: 'D dorian', lead: 'pulse', lv: 0.09, leg: 0.72, bass: 'bounce', comp: 'arp', drum: { k: 'x...x...', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('Dm G C Am'),
       mel: M('D5 . F5 A5 D6 . A5 F5  G5 . B5 D6 G5 . . .  E5 . G5 C6 E6 . C6 G5  A5 _ G5 . E5 . . .  F5 A5 D6 . C6 A5 F5 .  G5 B5 D6 F6 E6 D6 B5 .  C6 . G5 . E5 G5 C6 .  D5 _ _ . . . . .') },
+    heist_pusya: { name: 'Крадёмся к Пусе', bpm: 102, key: 'C minor', lead: 'triangle', lv: 0.16, leg: 0.48, lp: 2100, swing: 0.28, bass: 'sneak', comp: 'noir', drum: { u: 'x.......', T: '..x...x.', p: '.x.x.x.x' }, prog: P('Cm Fm Cm G7 Cm Ab Fm G7'),
+      mel: M('C5 . Eb5 . G5 . F#5 G5  F5 . . . C5 . . .  Eb5 . G5 . Bb5 . A5 G5  G5 . F5 . D5 . B4 .  C5 . Eb5 F5 F#5 . G5 .  Ab5 . G5 . Eb5 . . .  F5 . Ab5 . G5 . F5 Eb5  D5 . B4 . C5 . . .') },
+    heist_monty: { name: 'Туннель Монти', bpm: 112, key: 'D minor', lead: 'pulse', lv: 0.085, leg: 0.45, lp: 2200, bass: 'pizz', comp: 'tick', drum: { u: 'x...x...', T: '..x..x..', p: 'x.x.x.x.' }, prog: P('Dm Gm Dm A7 Dm Bb Gm A7'),
+      mel: M('D5 . F5 . A5 . G#5 A5  G5 . Bb5 . G5 . . .  F5 . A5 . D6 . C#6 A5  A5 . G5 . E5 . C#5 .  D5 . F5 G5 G#5 . A5 .  Bb5 . A5 . F5 . D5 .  G5 . Bb5 A5 G5 . F5 E5  C#5 . E5 . D5 . . .') },
+    heist_mosq: { name: 'Миссия у Москита', bpm: 126, key: 'E minor', lead: 'square', lv: 0.075, leg: 0.42, lp: 2400, bass: 'spy', comp: 'pulse', drum: { u: 'x..x....', p: 'xxxxxxxx', T: '..x...x.' }, prog: P('Em Em Am B7 Em C Am B7'),
+      mel: M('E5 . G5 . B5 . Bb5 A5  G5 . E5 . . . B4 .  A5 . C6 . B5 . A5 G5  F#5 . D#5 . B4 . . .  E5 G5 B5 . Bb5 A5 G5 .  C6 . B5 . G5 . E5 .  A5 . G5 F#5 E5 . D#5 E5  B4 . F#5 . E5 . . .') },
   };
   const music = (() => {
     let timer = null, next = 0, step = 0, cur = 'home', pulse = null; const log = [];
@@ -880,7 +886,8 @@ const AUDIO = (() => {
     function boom(t, f0, f1, d, vol) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(musG); o.start(t); o.stop(t + d + 0.02); }
     const DRUM = { H: (t) => nz(t, 0.04, 0.12, 'highpass', 7000), h: (t) => nz(t, 0.04, 0.05, 'highpass', 7000), s: (t, i) => nz(t, 0.03, i % 2 ? 0.035 : 0.06, 'highpass', 5200), c: (t) => note(2500, t, 0.05, 'sine', 0.12),
       k: (t) => boom(t, 150, 45, 0.16, 0.7), t: (t, i) => boom(t, i % 4 < 2 ? 220 : 165, i % 4 < 2 ? 120 : 90, 0.14, 0.4), S: (t) => { nz(t, 0.12, 0.14, 'bandpass', 1800, 0.8); boom(t, 240, 160, 0.06, 0.25); },
-      b: (t) => nz(t, 0.16, 0.06, 'bandpass', 3000, 0.7), r: (t, i) => { note(i % 2 ? 4200 : 3900, t, 0.12, 'sine', 0.025); nz(t, 0.08, 0.025, 'highpass', 9000); }, n: (t) => nz(t, 0.07, 0.13, 'bandpass', 2400, 0.5) };
+      b: (t) => nz(t, 0.16, 0.06, 'bandpass', 3000, 0.7), r: (t, i) => { note(i % 2 ? 4200 : 3900, t, 0.12, 'sine', 0.025); nz(t, 0.08, 0.025, 'highpass', 9000); }, n: (t) => nz(t, 0.07, 0.13, 'bandpass', 2400, 0.5),
+      T: (t, i) => note(i % 2 ? 1320 : 1080, t, 0.032, 'triangle', 0.09), p: (t, i) => nz(t, 0.024, i % 2 ? 0.035 : 0.07, 'highpass', 8200), u: (t) => boom(t, 112, 42, 0.11, 0.42) };
     function sched() {
       if (!ac || ac.state !== 'running' || suspended || !st.music || quietF || duckSrcs.size > 0 || (typeof document !== 'undefined' && document.hidden)) return;
       if (next < ac.currentTime - 0.25) next = ac.currentTime + 0.05;
@@ -895,6 +902,9 @@ const AUDIO = (() => {
         else if (T.bass === 'waltz') { if (s8 === 0) note(N(r - 24), tt, SP * 1.9, 'triangle', 0.48); }
         else if (T.bass === 'pad') { if (s8 === 0) note(N(r - 24), tt, SP * B * 0.95, 'sine', 0.42, { a: 0.12 }); }
         else if (T.bass === 'walk') { if (s8 % 2 === 0) { const w = [r, ch[1], ch[2], nx[0] + (nx[0] > ch[2] ? -1 : 1)][s8 / 2]; note(N(w - 24 - (w - 24 > 50 ? 12 : 0)), tt, SP * 1.7, 'triangle', 0.48); } }
+        else if (T.bass === 'sneak') { if (s8 % 2 === 0) { const w = [r, ch[1], ch[2], ch[2] + (nx[0] > r ? 1 : -1)][s8 / 2]; note(N(w - 24), tt, SP * 1.1, 'triangle', 0.42, { lp: 680 }); } }
+        else if (T.bass === 'pizz') { const pat = { 0: r - 24, 3: ch[2] - 24, 4: r - 12, 6: ch[1] - 24 }; if (pat[s8]) note(N(pat[s8]), tt, SP * 0.65, 'triangle', 0.46, { a: 0.004 }); }
+        else if (T.bass === 'spy') { const pat = { 0: r - 24, 2: r - 24, 3: r - 17, 5: r - 18, 6: r - 17 }; if (pat[s8]) note(N(pat[s8]), tt, SP * 0.58, 'triangle', 0.44, { lp: 900 }); }
         // comp
         if (T.comp === 'off') { if (s8 % 2 === 1) ch.forEach((n) => note(N(n), tt, SP * 0.5, 'square', 0.05)); }
         else if (T.comp === 'marimba') { if (s8 % 2 === 1 || s8 === 2) note(N(ch[(s8 >> 1) % 3]), tt, SP * 0.6, 'sine', 0.13); }
@@ -904,6 +914,9 @@ const AUDIO = (() => {
         else if (T.comp === 'power') { if (s8 === 0 || s8 === 3 || s8 === 6) [r - 12, r - 5].forEach((n) => note(N(n), tt, SP * 0.7, 'sawtooth', 0.035, { lp: 1600 })); }
         else if (T.comp === 'swing') { if (s8 === 3 || s8 === 6) ch.forEach((n) => note(N(n - 12), tt, SP * 0.7, 'triangle', 0.08)); }
         else if (T.comp === 'arp') note(N(ch[step % 3] + 12), tt, SP * 0.5, 'square', 0.025);
+        else if (T.comp === 'noir') { if (s8 === 3 || s8 === 7) ch.forEach((n) => note(N(n - 12), tt, SP * 0.42, 'triangle', 0.065, { lp: 1500 })); }
+        else if (T.comp === 'tick') note(N(s8 % 2 === 1 ? ch[step % 3] + 12 : ch[(step + 1) % 3]), tt, SP * 0.35, 'sine', 0.05);
+        else if (T.comp === 'pulse') { if (s8 === 2 || s8 === 6) ch.forEach((n) => note(N(n), tt, SP * 0.36, 'square', 0.028, { lp: 1800 })); }
         // tune
         const m = T.mel[step % T.mel.length];
         if (m > 0) { let d = T.dur || 1; if (!T.dur) for (let k = 1; k < 8 && T.mel[(step + k) % T.mel.length] === 0; k++) d++; note(N(m), tt, SP * d * (T.leg || 1), T.lead, T.lv, { vib: T.vib && d > 1, lp: T.lp }); }
@@ -913,10 +926,29 @@ const AUDIO = (() => {
         next += SP; step++;
       }
     }
-    function track(id) { if (!TRACKS[id]) id = 'home'; if (id === cur) return; cur = id; step = 0; if (ac) { next = ac.currentTime + 0.05; if (musG) { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = st.music && !quietF && duckSrcs.size === 0 ? 0.16 : 0; } } }
+    function track(id) {
+      if (!TRACKS[id]) id = 'home';
+      if (id === cur) return;
+      cur = id; step = 0;
+      if (ac) {
+        next = ac.currentTime + 0.05;
+        if (musG) {
+          const mv = (st.music && !suspended && !quietF && duckSrcs.size === 0) ? 0.16 : 0;
+          try {
+            musG.gain.cancelScheduledValues(ac.currentTime);
+            if (mv > 0) {
+              musG.gain.setValueAtTime(0.001, ac.currentTime);
+              musG.gain.linearRampToValueAtTime(mv, ac.currentTime + 0.14);
+            } else {
+              musG.gain.setValueAtTime(0, ac.currentTime);
+            }
+          } catch (e) { musG.gain.value = mv; }
+        }
+      }
+    }
     return { start() { if (!ac) return; if (timer) clearInterval(timer); next = ac.currentTime + 0.05; timer = setInterval(sched, 50); }, stop() { if (timer) clearInterval(timer); timer = null; next = 0; }, running: () => !!timer, track, get id() { return cur; }, log };
   })();
-  function track(id) { if (!ac && st.music) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
+  function track(id) { if (!ac && st.music && !suspended) init(); music.track(id); } // a mini-game starts from a tap, so it's fine to wake the audio up here
   function set(k, v) { st[k] = !!v; if (!ac) return; if (k === 'sfx') { try { sfxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } sfxG.gain.value = v ? 0.55 : 0; if (voxG) { try { voxG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } voxG.gain.value = v ? 0.92 : 0; } } if (k === 'music') { try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } musG.gain.value = (v && !quietF && duckSrcs.size === 0) ? 0.16 : 0; v ? music.start() : music.stop(); } }
   const duckSrcs = new Set(); let quietF = false;
   function duck(on, key = 'default', dur) { if (on) duckSrcs.add(key); else duckSrcs.delete(key); const ducked = duckSrcs.size > 0; if (ac && musG) { const v = (st.music && !quietF && !ducked) ? 0.16 : 0; const d = (typeof dur === 'number' && dur >= 0) ? dur : (on ? 0.08 : 0.3); try { musG.gain.cancelScheduledValues(ac.currentTime); } catch (e) { } try { musG.gain.setValueAtTime(musG.gain.value, ac.currentTime); musG.gain.linearRampToValueAtTime(v, ac.currentTime + d); } catch (e) { musG.gain.value = v; } } }

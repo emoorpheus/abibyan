@@ -1,65 +1,106 @@
 'use strict';
 MINI.register('d_monty', (M) => {
-  const { RW, RH, once, snd, flt, SPX, IT, mp, drawM, mkSpring, gSpring, gSquish, mgDiffuse, tile, rng, api } = M;
+  const { RW, RH, once, snd, flt, clamp, fx, SPX, IT, mp, drawM, mkSpring, gSpring, gSquish, mgDiffuse, tile, rng, api } = M;
 
-  const COLS = [36, 90, 144];
-  const ROW_BASE = [146, 214];
-  const HIT_X = 24, HIT_UP = 34, HIT_DN = 16;
+  // Radial 6-hole ring around center Abibyan (90, 198 + dy) — zero occlusion!
+  const RING = [
+    [36, 134], [90, 114], [144, 134],
+    [36, 250], [90, 272], [144, 250],
+  ];
+  const HIT_X = 24, HIT_UP = 34, HIT_DN = 18;
 
-  function malletSpr(down) {
-    return once('dm_mallet_' + (down ? 1 : 0), () => SPX(28, 28, (a) => {
-      const hdl = a.mat('dmHdl', '#c48a52', 1), head = a.mat('dmHd', '#ef5350'), cap = a.mat('dmCap', '#ffd23a');
-      if (down) {
-        a.box(13, 12, 26, 16, IT, hdl);
-        a.rbox(2, 10, 15, 22, 3, IT, head);
-        a.rbox(2, 10, 5, 22, 1, IT, cap);
-        a.rbox(12, 10, 15, 22, 1, IT, cap);
-      } else {
-        a.box(12, 10, 16, 26, IT, hdl);
-        a.rbox(4, 2, 24, 13, 3, IT, head);
-        a.rbox(4, 2, 7, 13, 1, IT, cap);
-        a.rbox(21, 2, 24, 13, 1, IT, cap);
-      }
-    }, (d) => {
-      if (down) { d.px(6, 12, '#ffa4a2'); d.px(7, 12, '#ffa4a2'); }
-      else { d.px(10, 4, '#ffa4a2'); d.px(11, 4, '#ffa4a2'); }
-    }));
+  function flipXCanvas(src) {
+    const c = PX.canvas(src.width, src.height);
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.translate(src.width, 0);
+    x.scale(-1, 1);
+    x.drawImage(src, 0, 0);
+    return c;
+  }
+
+  function malletSpr(state, side) {
+    const flip = side < 0 ? 1 : 0;
+    return once('dm_mal2_' + state + '_' + flip, () => {
+      const base = SPX(38, 34, (a) => {
+        const hdl = a.mat('dmHdl2', '#c48a52', 1), head = a.mat('dmHd2', '#ef5350'), cap = a.mat('dmCap2', '#ffd23a');
+        if (state === 'ready') {
+          a.box(16, 14, 21, 32, IT, hdl);
+          a.rbox(8, 3, 30, 16, 3, IT, head);
+          a.rbox(8, 3, 12, 16, 1, IT, cap);
+          a.rbox(26, 3, 30, 16, 1, IT, cap);
+        } else if (state === 'windup') {
+          a.box(11, 13, 16, 31, IT, hdl);
+          a.rbox(4, 2, 24, 15, 3, IT, head);
+          a.rbox(4, 2, 8, 15, 1, IT, cap);
+          a.rbox(20, 2, 24, 15, 1, IT, cap);
+        } else if (state === 'smear') {
+          a.box(6, 17, 25, 22, IT, hdl);
+          a.rbox(19, 6, 35, 25, 4, IT, head);
+          a.rbox(19, 6, 35, 10, 1, IT, cap);
+          a.rbox(19, 21, 35, 25, 1, IT, cap);
+        } else {
+          // 'impact': wide squashed flat plush head slamming target
+          a.box(4, 18, 22, 22, IT, hdl);
+          a.rbox(16, 11, 37, 28, 3, IT, head);
+          a.rbox(16, 11, 37, 14, 1, IT, cap);
+          a.rbox(16, 25, 37, 28, 1, IT, cap);
+        }
+      }, (d) => {
+        if (state === 'ready') {
+          d.px(14, 5, '#ffa4a2'); d.px(15, 5, '#ffa4a2'); d.px(14, 6, '#ffffff');
+          d.px(17, 20, '#8c5a2c'); d.px(18, 25, '#8c5a2c');
+        } else if (state === 'windup') {
+          d.px(10, 4, '#ffa4a2'); d.px(11, 4, '#ffffff');
+        } else if (state === 'smear') {
+          d.hline(6, 18, 12, '#ffffff');
+          d.hline(4, 14, 10, '#fff4a8');
+          d.hline(8, 16, 11, '#ff8a80');
+          d.hline(5, 13, 8, '#ffffff');
+          d.px(22, 13, '#ffa4a2'); d.px(23, 13, '#ffffff');
+        } else {
+          d.hline(19, 13, 34, '#fff4a8');
+          d.px(21, 16, '#ffffff'); d.px(22, 16, '#ffa4a2');
+          d.px(35, 29, '#ffd23a'); d.px(15, 29, '#ffd23a');
+        }
+      });
+      return flip ? flipXCanvas(base) : base;
+    });
   }
 
   function bgMonty(dy, ch) {
-    return once('bgMonty_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
-      const sillY = 92 + dy, wallB = 104 + dy, boxY = 108 + dy, boxB = 250 + dy;
-      // Sunny balcony sky
+    return once('bgMonty2_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
+      const sillY = 66 + dy, boxY = 76 + dy, boxB = 298 + dy;
       ROOMS.vgrad(P, 0, 0, RW, sillY, ['#84c6f4', '#a8dcff', '#c8ecff']);
-      // Soft clouds
-      for (const [cx, cy, rw, rh] of [[34, 48 + dy, 22, 7], [132, 38 + dy, 26, 8], [86, 62 + dy, 18, 6]]) {
+      for (const [cx, cy, rw, rh] of [[34, 30 + dy, 22, 6], [132, 24 + dy, 26, 7], [86, 44 + dy, 18, 5]]) {
         P.ell(cx, cy, rw, rh, '#f5fbff');
         P.ell(cx - 8, cy + 2, rw * 0.55, rh * 0.7, '#ffffff');
         P.ell(cx + 9, cy + 2, rw * 0.5, rh * 0.7, '#eaf6ff');
       }
-      // White PVC window sill
       P.r(0, sillY - 4, RW, 6, '#f2f0ea');
       P.hl(0, sillY - 4, RW, '#ffffff');
       P.hl(0, sillY + 2, RW, '#c8c4b8');
-      // Warm wooden vagonka wall
       P.r(0, sillY + 3, RW, ch - (sillY + 3), '#c89660');
       for (let x = 0; x < RW; x += 12) P.vl(x, sillY + 3, ch - (sillY + 3), '#b47f48');
-      // Wooden balcony planter box
       P.rbox(6, boxY, RW - 12, boxB - boxY, ['#3b2433', '#6a4020', '#8c5a32', '#b07a46']);
       P.r(10, boxY + 6, RW - 20, boxB - boxY - 12, '#583922');
-      // Soil texture speckles
-      for (let k = 0; k < 120; k++) {
+      for (let k = 0; k < 160; k++) {
         const sx = 12 + Math.floor(PX.hash(k, 3, 19) * (RW - 24));
         const sy = boxY + 8 + Math.floor(PX.hash(k, 4, 19) * (boxB - boxY - 16));
         P.p(sx, sy, (k % 3 === 0) ? '#6e492c' : '#482c18');
       }
-      // Decorative tiny leaf tufts along planter rim
+      // Subtle radial stone border & center stepping-stone medallion for Abibyan
+      const cy = 198 + dy;
+      P.ell(90, cy + 1, 20, 8, '#3d2515');
+      P.ell(90, cy, 18, 7, '#a89680');
+      P.ell(90, cy - 1, 15, 5, '#c4b49e');
+      P.p(82, cy - 2, '#dcd0bc');
+      P.p(96, cy, '#96846e');
       for (const lx of [16, 62, 118, 160]) {
         P.r(lx, boxY + 1, 2, 4, '#4e9e4a');
         P.p(lx - 1, boxY, '#68ba5e');
         P.p(lx + 2, boxY, '#68ba5e');
       }
-      // Bottom floor strip
       if (ch > boxB) {
         P.r(0, boxB, RW, ch - boxB, '#d6b084');
         P.hl(0, boxB, RW, '#e6c8a2');
@@ -69,12 +110,17 @@ MINI.register('d_monty', (M) => {
   }
 
   function DuelMonty() {
-    let phase, phT, activeHole, decoyHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, mallet, sg, spM = mkSpring();
+    let phase, phT, activeHole, decoyHole, decoyHole2, fakePeek, laughHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, swing, sg, spM = mkSpring();
     const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
-    const holePos = (i) => [COLS[i % 3], ROW_BASE[(i / 3) | 0] + gDy()];
+    const centerY = () => 198 + gDy();
+    const holePos = (i) => [RING[i][0], RING[i][1] + gDy()];
 
-    function pickHole(avoid) {
+    function pickHole(avoid, preferOpposite) {
+      if (preferOpposite && avoid >= 0) {
+        const opp = avoid < 3 ? [3, 4, 5] : [0, 1, 2];
+        return opp[Math.floor(rng() * opp.length)];
+      }
       let idx = Math.floor(rng() * 6);
       if (idx === avoid) idx = (idx + 1 + Math.floor(rng() * 5)) % 6;
       return idx;
@@ -82,49 +128,65 @@ MINI.register('d_monty', (M) => {
 
     function scheduleNext() {
       phase = 'wait';
-      phT = Math.max(0.28, (0.42 + rng() * 0.30) / Math.sqrt(1 + round * 0.08 + sg * 0.06));
+      phT = Math.max(0.18, (0.34 + rng() * 0.24) / Math.sqrt(1 + round * 0.10 + sg * 0.08));
       activeHole = -1;
       decoyHole = -1;
+      decoyHole2 = -1;
+      fakePeek = false;
+      laughHole = -1;
       rise = 0;
     }
 
     function popMonty() {
-      activeHole = pickHole(lastHole);
+      const oppBias = lastHole >= 0 && round >= 1 && rng() < 0.55;
+      activeHole = pickHole(lastHole, oppBias);
       lastHole = activeHole;
       decoyHole = -1;
+      decoyHole2 = -1;
+      fakePeek = false;
       phase = 'up';
       rise = 0;
-      upDur = Math.max(0.62, (1.22 - sg * 0.08) / Math.sqrt(1 + round * 0.18));
+      const myPts = api.duel ? api.duel.me : 0;
+      upDur = Math.max(0.55, (0.95 - sg * 0.05) / Math.sqrt(1 + round * 0.16 + myPts * 0.10));
       upT = upDur;
+      const [hx, hy] = holePos(activeHole);
+      for (let k = 0; k < 4; k++) {
+        fx.spawn('crumb', hx + (rng() - 0.5) * 14, hy + 2, { c: k % 2 ? '#8c5e3a' : '#58371e', sz: 2, vx: (rng() - 0.5) * 34, vy: -26 - rng() * 22, g: 160, life: 0.42 });
+      }
       snd('pop');
     }
 
     function tapHole(idx) {
       if (api.over_ || lockT > 0 || phase === 'bonk' || phase === 'miss') return;
       const [hx, hy] = holePos(idx);
-      if (phase === 'up' && idx === activeHole && rise > 0.2) {
+      const isHit = (phase === 'up' && idx === activeHole && rise > 0.2);
+      swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.42, hit: isHit };
+      if (isHit) {
         phase = 'bonk';
-        bonkT = 0.52;
-        mallet = { x: hx, y: hy - 14, t: 0.24, hit: true };
+        bonkT = 0.44;
         round++;
-        gSquish(spM, 0.86, 1.18);
-        api.stars(hx, hy - 22, '#ffd23a', 8);
-        api.ring(hx, hy - 16, 4, 20, '#ffe066', 0.34);
-        api.dust(hx, hy + 2, '#8c5e3a', 5);
-        api.shake(3);
-        api.hitStop(0.04);
+        gSquish(spM, 0.82, 1.22);
+        api.stars(hx, hy - 20, '#ffd23a', 9);
+        api.ring(hx, hy - 14, 4, 22, '#ffe066', 0.34);
+        api.dust(hx, hy + 2, '#8c5e3a', 6);
+        for (let k = 0; k < 6; k++) {
+          fx.spawn('crumb', hx + (rng() - 0.5) * 16, hy, { c: k % 2 ? '#96643e' : '#4a2b18', sz: 2, vx: (rng() - 0.5) * 58, vy: -42 - rng() * 34, g: 200, life: 0.48 });
+        }
+        api.shake(3.5);
+        api.hitStop(0.045);
         snd('boop');
         snd('coin');
         flt(hx, hy - 28, 'Бонк! +1');
         api.duelPts('me', 1);
       } else {
         phase = 'miss';
-        lockT = 0.52;
-        mallet = { x: hx, y: hy - 6, t: 0.22, hit: false };
+        lockT = 0.42;
+        laughHole = activeHole >= 0 ? activeHole : pickHole(lastHole, false);
+        rise = 1;
         round++;
-        gSquish(spM, 1.1, 0.9);
+        gSquish(spM, 1.12, 0.88);
         api.ring(hx, hy - 4, 3, 15, '#ff6b6b', 0.28);
-        api.dust(hx, hy + 2, '#6e492c', 4);
+        api.dust(hx, hy + 2, '#6e492c', 5);
         snd('nope');
         snd('mumble');
         flt(hx, hy - 20, 'Мимо!');
@@ -140,14 +202,17 @@ MINI.register('d_monty', (M) => {
         lastHole = -1;
         activeHole = -1;
         decoyHole = -1;
+        decoyHole2 = -1;
+        fakePeek = false;
+        laughHole = -1;
         rise = 0;
         upT = 0;
-        upDur = 1.2;
+        upDur = 0.95;
         lockT = 0;
         bonkT = 0;
         cur = 0;
         curOn = false;
-        mallet = null;
+        swing = null;
         spM = mkSpring();
         scheduleNext();
       },
@@ -156,18 +221,19 @@ MINI.register('d_monty', (M) => {
         decoyHole = 4;
         phase = 'up';
         rise = 1;
-        upT = 0.9;
+        upT = 0.8;
+        swing = { idx: 1, tx: 90, ty: 114 + gDy(), t: 0.14, dur: 0.42, hit: true };
       },
       update(dt) {
         gSpring(spM, 1, 1, 0, dt);
-        if (mallet) {
-          mallet.t -= dt;
-          if (mallet.t <= 0) mallet = null;
+        if (swing) {
+          swing.t += dt;
+          if (swing.t >= swing.dur) swing = null;
         }
         if (api.over_) return;
 
         if (phase === 'bonk') {
-          rise = Math.max(0, rise - dt * 5.5);
+          rise = Math.max(0.18, rise - dt * 3.8);
           bonkT -= dt;
           if (bonkT <= 0) scheduleNext();
           return;
@@ -180,12 +246,18 @@ MINI.register('d_monty', (M) => {
         if (phase === 'wait') {
           phT -= dt;
           if (phT <= 0) {
-            if (round > 0 && rng() < 0.38) {
+            if (round >= 1 && rng() < 0.48) {
               phase = 'decoy';
-              decoyHole = pickHole(lastHole);
-              phT = 0.26;
+              decoyHole = pickHole(lastHole, false);
+              decoyHole2 = (round >= 2 && rng() < 0.5) ? pickHole(decoyHole, false) : -1;
+              fakePeek = round >= 2 && rng() < 0.45;
+              phT = fakePeek ? 0.24 : 0.22;
               const [dx, dy] = holePos(decoyHole);
               api.dust(dx, dy + 2, '#7a5030', 3);
+              if (decoyHole2 >= 0) {
+                const [dx2, dy2] = holePos(decoyHole2);
+                api.dust(dx2, dy2 + 2, '#7a5030', 2);
+              }
               snd('tab');
             } else {
               popMonty();
@@ -201,12 +273,14 @@ MINI.register('d_monty', (M) => {
           return;
         }
         if (phase === 'up') {
-          rise = Math.min(1, rise + dt * 7.8);
+          rise = Math.min(1, rise + dt * 9.5);
           upT -= dt;
           if (upT <= 0) {
             const [hx, hy] = holePos(activeHole);
             phase = 'miss';
-            lockT = 0.52;
+            laughHole = activeHole;
+            rise = 1;
+            lockT = 0.42;
             round++;
             snd('nope');
             snd('mumble');
@@ -216,34 +290,104 @@ MINI.register('d_monty', (M) => {
         }
       },
       render(ctx, P) {
-        const ch = gH(), dy = gDy();
+        const ch = gH(), dy = gDy(), abCY = centerY();
         ctx.drawImage(bgMonty(dy, ch), 0, 0);
-        mgDiffuse(ctx, 90, 178 + dy, 80, 62, '#fff8d6', 0.16);
+        mgDiffuse(ctx, 90, 186 + dy, 84, 72, '#fff8d6', 0.16);
 
-        for (let i = 0; i < 6; i++) {
+        // Compute Abibyan lunge & mallet swing state
+        let abX = 90, abY = abCY, malState = 'ready', malSide = 1, wdir = 0, lookY = 0;
+        let malX = 104, malY = abCY - 28;
+        if (swing) {
+          const u = clamp(swing.t / swing.dur, 0, 1);
+          malSide = swing.tx < 88 ? -1 : 1;
+          wdir = swing.tx < 88 ? -1 : swing.tx > 92 ? 1 : 0;
+          lookY = swing.ty < abCY ? -1 : 1;
+          let lunge = 0, hopArc = 0;
+          if (u < 0.15) {
+            lunge = -0.14 * Math.sin((u / 0.15) * (Math.PI * 0.5));
+            malState = 'windup';
+          } else if (u < 0.32) {
+            const k = (u - 0.15) / 0.17;
+            lunge = -0.14 + 0.60 * k;
+            hopArc = Math.sin(k * Math.PI) * 5;
+            malState = 'smear';
+          } else if (u < 0.56) {
+            lunge = 0.46;
+            malState = 'impact';
+          } else {
+            const k = (u - 0.56) / 0.44;
+            lunge = 0.46 * (1 - k);
+            hopArc = Math.sin(k * Math.PI) * 4;
+            malState = 'ready';
+          }
+          abX = Math.round(90 + (swing.tx - 90) * lunge);
+          abY = Math.round(abCY + (swing.ty - abCY) * lunge - hopArc);
+          if (malState === 'impact') {
+            malX = Math.round(swing.tx - malSide * 10);
+            malY = Math.round(swing.ty - 14);
+          } else if (malState === 'smear') {
+            malX = Math.round(abX + (swing.tx - abX) * 0.62);
+            malY = Math.round(abY + (swing.ty - abY) * 0.62 - 22);
+          } else if (malState === 'windup') {
+            malX = Math.round(abX - malSide * 14);
+            malY = Math.round(abY - 38);
+          } else {
+            malX = Math.round(abX + malSide * 14);
+            malY = Math.round(abY - 28);
+          }
+        }
+
+        function drawHole(i) {
           const [hx, hy] = holePos(i);
-          // Hole interior dark oval
           P.ell(hx, hy + 2, 19, 8, '#2b190d');
           P.ell(hx, hy + 3, 15, 6, '#1a0e07');
 
-          // Decoy soil shake hint
-          if (phase === 'decoy' && i === decoyHole) {
-            const sx = Math.round(Math.sin(M.gT * 48) * 2);
-            P.r(hx - 6 + sx, hy - 1, 4, 3, '#7a5030');
-            P.r(hx + 2 + sx, hy - 2, 3, 3, '#8c5e3a');
+          // Decoy soil shake & quick fake-out half-peek
+          if (phase === 'decoy' && (i === decoyHole || i === decoyHole2)) {
+            const sx = Math.round(Math.sin(M.gT * 52) * 2);
+            P.r(hx - 7 + sx, hy - 1, 4, 3, '#7a5030');
+            P.r(hx + 3 + sx, hy - 2, 3, 3, '#8c5e3a');
+            if (fakePeek && i === decoyHole) {
+              const mSp = FART.sprite('monty', { pose: 'peekPop', eyes: 'peek', arm: 'dig', f: Math.floor(M.gT * 10) & 3 });
+              const visH = 12;
+              ctx.drawImage(mSp.cv, 0, 0, mSp.w, visH, Math.round(hx - mSp.w / 2), Math.round(hy + 2 - visH), mSp.w, visH);
+            }
           }
 
-          // Monty popping out clipped cleanly at soil lip
-          const isTarget = i === activeHole && (phase === 'up' || phase === 'bonk' || phase === 'miss');
-          if (isTarget && rise > 0.02) {
-            const pose = phase === 'bonk' ? 'sad' : phase === 'miss' ? 'happy' : 'peekPop';
-            const eyes = phase === 'bonk' ? 'sleep' : phase === 'miss' ? 'happy' : 'peek';
-            const mSp = FART.sprite('monty', { pose, eyes, f: Math.floor(M.gT * 8) & 3 });
+          // Active Monty / Laughing Monty on miss
+          const isUp = i === activeHole && (phase === 'up' || phase === 'bonk');
+          const isLaugh = phase === 'miss' && i === laughHole;
+          if ((isUp && rise > 0.02) || isLaugh) {
+            let pose = 'peekPop', eyes = 'peek', arm = 'dig', bob = 0;
+            let showRise = rise;
+            if (phase === 'bonk') {
+              pose = 'sad'; eyes = 'sleep'; arm = null; showRise = Math.max(0.28, rise * 0.55);
+              bob = (Math.floor(M.gT * 36) & 1) ? 1 : -1;
+            } else if (isLaugh) {
+              pose = 'happy'; eyes = 'happy'; arm = 'clap'; showRise = 1;
+              bob = -Math.round(Math.abs(Math.sin(M.gT * 16)) * 4);
+            } else if (rise < 0.55) {
+              pose = 'peekPop'; eyes = 'peek'; arm = 'dig';
+            } else {
+              pose = 'peekPop'; eyes = 'peek'; arm = (Math.floor(M.gT * 14) & 1) ? 'dig' : 'both';
+            }
+            const mSp = FART.sprite('monty', { pose, eyes, arm, nose: Math.floor(M.gT * 10) & 3, f: Math.floor(M.gT * 10) & 3 });
             const maxH = Math.min(mSp.h, 38);
-            const visH = Math.max(2, Math.round(maxH * rise));
+            const visH = Math.max(2, Math.round(maxH * showRise));
             const dx = Math.round(hx - mSp.w / 2);
-            const dyM = Math.round(hy + 2 - visH);
+            const dyM = Math.round(hy + 2 - visH + bob);
             ctx.drawImage(mSp.cv, 0, 0, mSp.w, visH, dx, dyM, mSp.w, visH);
+
+            // Orbiting dizzy stars when bonked
+            if (phase === 'bonk') {
+              for (let s = 0; s < 3; s++) {
+                const a = M.gT * 9 + s * 2.094;
+                const sx = Math.round(hx + Math.cos(a) * 11);
+                const sy = Math.round(dyM - 4 + Math.sin(a) * 3);
+                P.r(sx - 1, sy, 3, 1, '#ffd23a');
+                P.r(sx, sy - 1, 1, 3, '#fff6a8');
+              }
+            }
           }
 
           // Front raised soil mound lip covering Monty's bottom edge
@@ -258,27 +402,51 @@ MINI.register('d_monty', (M) => {
           }
         }
 
-        // Plush mallet swing effect
-        if (mallet) {
-          const isDown = mallet.t < 0.16;
-          const ms = malletSpr(isDown);
-          ctx.drawImage(ms, Math.round(mallet.x - 6), Math.round(mallet.y - 16));
-        }
+        // Top arc holes behind Abibyan
+        drawHole(1); drawHole(0); drawHole(2);
 
-        // Abibyan cheering at bottom
-        const my = 304 + dy;
-        P.shadow(90, my, 20, 4, 0.24);
-        const q = mp(0.60, {
-          pose: phase === 'bonk' ? 'up' : phase === 'miss' ? 'shrug' : 'idle',
-          eyes: phase === 'bonk' ? { mode: 'happy' } : phase === 'miss' ? { mode: 'closed' } : { mode: 'open', look: [0, -1] },
+        // Center Abibyan holding big pixel plush mallet
+        P.shadow(abX, abY + 1, 16, 4, 0.28);
+        const idleBob = swing ? 0 : Math.round(Math.sin(M.gT * 5) * 1);
+        const q = mp(0.56, {
+          pose: 'idle',
+          legs: swing && malState === 'smear' ? 'spread' : 'stand',
+          wdir,
+          eyes: phase === 'bonk' ? { mode: 'happy' } : phase === 'miss' ? { mode: 'closed' } : { mode: 'open', look: [wdir, lookY] },
           mouth: phase === 'bonk' ? 'laugh' : phase === 'miss' ? 'frown' : 'smile',
+          tailMood: phase === 'bonk' ? 'happy' : 'idle',
         });
+        if (swing) {
+          if (malState === 'windup') {
+            q.armL = [-malSide * 18, -58, 1];
+            q.armR = [-malSide * 10, -54, 1];
+          } else if (malState === 'smear' || malState === 'impact') {
+            q.armL = [malSide * 20, -34, 1];
+            q.armR = [malSide * 12, -30, 1];
+          }
+        } else {
+          q.armL = [-16, -34, 1];
+          q.armR = [16, -40, 1];
+        }
         if (api.over_) {
           const d = api.duel || {};
-          if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
-          else { q.pose = 'idle'; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
+          if (d.win) { q.pose = 'up'; q.armL = null; q.armR = null; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.tailMood = 'happy'; }
+          else { q.pose = 'idle'; q.armL = null; q.armR = null; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
         }
-        drawM(ctx, q, 90, my, spM);
+        drawM(ctx, q, abX, abY + idleBob, spM);
+
+        // Draw mallet behind bottom holes if resting, or ON TOP if swinging
+        const drawMallet = () => {
+          const ms = malletSpr(malState, malSide);
+          ctx.drawImage(ms, Math.round(malX - ms.width / 2), Math.round(malY - ms.height / 2 + idleBob));
+        };
+        if (!swing || swing.idx < 3) drawMallet();
+
+        // Bottom arc holes
+        drawHole(3); drawHole(5); drawHole(4);
+
+        // Always draw swinging mallet over bottom holes for crisp impact read
+        if (swing && swing.idx >= 3) drawMallet();
       },
       down(x, y) {
         if (api.over_ || lockT > 0 || phase === 'bonk' || phase === 'miss') return;
@@ -298,6 +466,8 @@ MINI.register('d_monty', (M) => {
         if (k === 'Space' || k === 'Enter') { curOn = true; tapHole(cur); }
       },
       holePos,
+      get abCenter() { return [90, centerY()]; },
+      get swinging() { return !!swing; },
       get activeHole() { return activeHole; },
       get phase() { return phase; },
       get rise() { return rise; },

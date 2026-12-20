@@ -876,16 +876,19 @@ const CHEEPS = (() => {
   function mgReset(gid) {
     clearHudShake();
     if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble();
+    const initTimer = gid === 'space' ? rnd(2.2, 3.4) : gid === 'catch' ? rnd(3.2, 4.6) : gid === 'race' ? rnd(3.6, 5.2) : rnd(5.0, 7.5);
     mgSt = {
       gid: gid || '',
-      timer: rnd(5.0, 7.5),
+      timer: initTimer,
       active: false,
       ph: 'idle', // idle | enter | meddle | exit
       t: 0,
-      enterDur: 0.34,
+      enterDur: (gid === 'catch' || gid === 'race' || gid === 'space') ? 0.38 : 0.34,
       meddleDur: 1.38,
       exitDur: 0.56,
       x: 162, y: 118, ox: 210, oy: 118, edge: 'right', side: 1,
+      mode: null,
+      immediate: false,
       pose: 'scream',
       msg: '', msgT: 0,
       abMsg: '', abMsgT: 0,
@@ -901,46 +904,64 @@ const CHEEPS = (() => {
   mgReset('');
 
   function mgApplyEffect(gid, gObj, opts) {
-    if (!mgSt || mgSt.meddled) return;
+    if (!mgSt || mgSt.meddled) return null;
     mgSt.meddled = true;
+    let res = null;
     if (gObj && typeof gObj.cheepsApply === 'function') {
-      const res = gObj.cheepsApply({ gid, side: mgSt.side, smudgeTarget: mgSt.smudgeTarget, opts });
+      res = gObj.cheepsApply({ gid, side: mgSt.side, mode: mgSt.mode, immediate: !!mgSt.immediate, smudgeTarget: mgSt.smudgeTarget, opts });
       if (res && res.pawTarget) mgSt.pawTarget = res.pawTarget;
       if (res && res.hudShake) mgSt.hudShake = res.hudShake;
     }
+    return res;
   }
 
-  function mgTriggerNow(gid, level, opts) {
+  function mgStart(gid, level, opts, immediate) {
     if (!(level > 5)) return false;
     if (!mgSt || mgSt.gid !== gid) mgReset(gid);
+    const gObj = opts && opts.g;
+    if (gObj && typeof gObj.cheepsCanTrigger === 'function' && !gObj.cheepsCanTrigger(opts)) return false;
     const ch = (opts && opts.ch) || 391;
     const minY = (opts && opts.minY) || 56;
     mgSt.active = true;
-    mgSt.ph = 'meddle';
-    mgSt.t = 0.42;
-    mgSt.side = (gid === 'gym' || gid === 'tsypa' || gid === 'super' || gid === 'space') ? 1 : (Math.random() < 0.5 ? -1 : 1);
-    const ed = mgEdgeFor(gid, mgSt.side, ch, minY);
+    mgSt.immediate = !!immediate;
+    const isBossSpace = gid === 'space' && gObj && typeof gObj.st === 'function' && gObj.st().boss;
+    mgSt.side = (opts && opts.side) || ((gid === 'gym' || gid === 'tsypa' || gid === 'super' || isBossSpace) ? 1 : (Math.random() < 0.5 ? -1 : 1));
+    mgSt.mode = (opts && opts.mode) || ((gObj && typeof gObj.cheepsPickMode === 'function') ? gObj.cheepsPickMode(!!immediate) : null);
+    const customEdge = (gObj && typeof gObj.cheepsEdge === 'function') ? gObj.cheepsEdge(mgSt.side, ch, minY, { mode: mgSt.mode, immediate: !!immediate, opts }) : null;
+    const ed = customEdge || mgEdgeFor(gid, mgSt.side, ch, minY);
     mgSt.edge = ed.edge; mgSt.x = ed.x; mgSt.y = ed.y; mgSt.ox = ed.ox; mgSt.oy = ed.oy;
+    mgSt.enterDur = (gid === 'catch' || gid === 'race' || gid === 'space') ? 0.38 : 0.34;
     mgSt.pose = (gid === 'catch' || gid === 'stack' || gid === 'bongo' || gid === 'race' || gid === 'super') ? 'booger' : 'shiv';
     mgSt.msg = CHEEPS_LINES.scream(mgSt.pose === 'booger' ? 'booger' : 'shiv');
     mgSt.msgT = 1.9;
     mgSt.abMsg = CHEEPS_LINES.abibyanLine('minigame').text;
     mgSt.abMsgT = 1.8;
     if (typeof AUDIO !== 'undefined' && AUDIO.say) AUDIO.say(mgSt.abMsg, { mood: 'wide' });
-    mgSt.timer = rnd(5.5, 8.0);
+    mgSt.timer = (gObj && typeof gObj.cheepsCooldown === 'function') ? gObj.cheepsCooldown() : rnd(5.5, 8.0);
     mgSt.meddled = false;
     mgSt.pawTarget = null;
     AUDIO.play(mgSt.pose === 'booger' ? 'cheeps_scream' : 'cheeps_shiv');
     if (gid === 'bongo') { mgSt.smudge = 2.6; mgSt.smudgeTarget = Math.floor(Math.random() * 4); mgSt.boost = 2.0; }
     else if (gid === 'gym') { mgSt.boost = 1.4; }
     else if (gid === 'stack') { mgSt.boost = 1.8; mgSt.smudge = 1.8; }
-    else if (gid === 'race') { mgSt.smudge = 2.4; mgSt.smudgeTarget = mgSt.side < 0 ? 1 : 0; mgSt.spawnPeel = 1; }
+    else if (gid === 'race' && !(gObj && typeof gObj.cheepsPickMode === 'function')) { mgSt.smudge = 2.4; mgSt.smudgeTarget = mgSt.side < 0 ? 1 : 0; mgSt.spawnPeel = 1; }
     else if (gid === 'super') { mgSt.hudShake = 0.65; }
-    if (gid === 'catch' || gid === 'vine' || gid === 'tsypa' || gid === 'super' || gid === 'space') {
-      spawnMgHazard(gid, opts);
+    if (immediate) {
+      mgSt.ph = 'meddle';
+      mgSt.t = mgSt.enterDur + 0.08;
+      const res = gObj ? mgApplyEffect(gid, gObj, opts) : null;
+      if (!(res && res.handledHazards) && (gid === 'catch' || gid === 'vine' || gid === 'tsypa' || gid === 'super' || gid === 'space')) {
+        spawnMgHazard(gid, opts);
+      }
+    } else {
+      mgSt.ph = 'enter';
+      mgSt.t = 0;
     }
-    if (opts && opts.g) mgApplyEffect(gid, opts.g, opts);
     return true;
+  }
+
+  function mgTriggerNow(gid, level, opts) {
+    return mgStart(gid, level, opts, true);
   }
 
   function spawnMgHazard(gid, opts) {
@@ -1018,8 +1039,11 @@ const CHEEPS = (() => {
         mgSt.ph = 'enter';
       } else if (mgSt.t < mEnd) {
         mgSt.ph = 'meddle';
-        if (!mgSt.meddled && mgSt.t >= eEnd + 0.16 && opts && opts.g) {
-          mgApplyEffect(gid, opts.g, opts);
+        if (!mgSt.meddled && mgSt.t >= eEnd + 0.06) {
+          const res = (opts && opts.g) ? mgApplyEffect(gid, opts.g, opts) : null;
+          if (!(res && res.handledHazards) && (gid === 'catch' || gid === 'vine' || gid === 'tsypa' || gid === 'super' || gid === 'space')) {
+            spawnMgHazard(gid, opts);
+          }
         }
       } else if (mgSt.t < xEnd) {
         mgSt.ph = 'exit';
@@ -1032,11 +1056,11 @@ const CHEEPS = (() => {
     } else {
       mgSt.timer -= dt;
       if (mgSt.timer <= 0) {
-        mgTriggerNow(gid, level, opts);
-        // Natural spawn starts with smooth 'enter' slide-in
-        mgSt.ph = 'enter';
-        mgSt.t = 0;
-        mgSt.meddled = false;
+        if (opts && opts.g && typeof opts.g.cheepsCanTrigger === 'function' && !opts.g.cheepsCanTrigger(opts)) {
+          mgSt.timer = 1.4;
+          return mgSt;
+        }
+        mgStart(gid, level, opts, false);
       }
     }
     return mgSt;
@@ -1047,10 +1071,27 @@ const CHEEPS = (() => {
     if (!(level > 5) || !mgSt) return;
     if (c !== mgCtx) { mgCtx = c; mgP = Painter(c); }
     const P = mgP;
-    // Draw active booger hazards
+    // Draw active booger / rotten-peel hazards
     const bg = CHEEPS_ART.booger(false);
     for (const h of mgSt.hazards) {
-      c.drawImage(bg, Math.round(h.x - 6), Math.round(h.y - 5));
+      const hx = Math.round(h.x), hy = Math.round(h.y);
+      if (h.kind === 'rotten') {
+        c.save();
+        c.globalAlpha = 0.45 + 0.2 * Math.sin(t * 16);
+        P.circ(hx, hy, 8, '#9eff3a');
+        c.restore();
+        P.circ(hx, hy, 6, '#3a6e14');
+        P.circ(hx, hy, 5, '#7ee028');
+        P.r(hx - 2, hy - 3, 2, 2, '#e8ff9a');
+        P.r(hx - 4, hy + 2, 2, 3, '#7ee028');
+        P.r(hx + 2, hy + 3, 2, 2, '#9eff3a');
+      } else {
+        c.save();
+        c.globalAlpha = 0.32 + 0.14 * Math.sin(t * 14);
+        P.circ(hx, hy, 7, '#a8ff44');
+        c.restore();
+        c.drawImage(bg, hx - 6, hy - 5);
+      }
     }
     // Bongo: dynamic drum head smudge + bottom tempo badge
     if (gid === 'bongo' && mgSt.smudge > 0) {
@@ -1128,6 +1169,13 @@ const CHEEPS = (() => {
     c.save();
     c.globalAlpha = alpha;
     c.drawImage(e.cv, Math.round(px - e.ox), Math.round(py - e.oy));
+    if (mgSt.ph === 'enter') {
+      const gx = Math.round(px + (px < 90 ? 12 : -12)), gy = Math.round(py - 16);
+      const gc = (Math.floor(mgSt.t * 18) & 1) ? '#fff68a' : '#d8ff72';
+      P.r(gx - 4, gy, 9, 1, gc);
+      P.r(gx, gy - 4, 1, 9, gc);
+      P.p(gx, gy, '#ffffff');
+    }
     c.restore();
 
     if (typeof UI !== 'undefined' && UI.mgBubble && UI.mgHideBubble) {
@@ -1168,8 +1216,10 @@ const CHEEPS = (() => {
       draw: mgDraw,
       tap: mgTap,
       triggerNow: mgTriggerNow,
-      state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget } : null,
+      state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, mode: mgSt.mode, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget } : null,
       hazards: () => (mgSt ? mgSt.hazards : []),
+      addHazard: (h) => { if (mgSt && h) mgSt.hazards.push(h); },
+      setSmudge: (dur, lane) => { if (mgSt) { mgSt.smudge = Math.max(0, dur || 0); if (lane !== undefined) mgSt.smudgeTarget = lane; } },
       hitHazard: (i) => { if (mgSt && mgSt.hazards[i]) { mgSt.hazards.splice(i, 1); AUDIO.play('cheeps_splat'); } },
       consumePeel: () => { if (mgSt && mgSt.spawnPeel) { mgSt.spawnPeel = 0; return mgSt.smudgeTarget; } return -1; },
       boostOn: () => !!(mgSt && mgSt.boost > 0),

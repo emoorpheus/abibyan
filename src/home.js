@@ -1018,7 +1018,7 @@ const HOME = (() => {
       if ((mk.act && mk.act.name === 'wipePaws') || (showerSt && showerSt.ph === 'wipeMat')) dx += Math.round(Math.sin(t * 22) * 1.5);
       if (mk.dizzy > 0) dx = Math.round(Math.sin(t * 5) * 2);
       if (mk.fearT > 0) dx = (Math.floor(t * 42) & 1) ? 1 : -1;
-      if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid') dx = Math.round(Math.sin(t * 22));
+      if (trip && trip.ph === 'do' && trip.kind !== 'pc' && trip.kind !== 'stove' && trip.kind !== 'mirror' && trip.kind !== 'guitar' && trip.kind !== 'console' && trip.kind !== 'heistAid' && (!trip.heistHold || (typeof FRIENDS !== 'undefined' && FRIENDS.heistState && FRIENDS.heistState() && FRIENDS.heistState().hold))) dx = Math.round(Math.sin(t * 22));
       const inBed = (room === 'zal') && (bedHop ? (bedHop.ph === 'arrange' || bedHop.ph === 'tuck' || bedHop.ph === 'untuck') : !!s.sleeping);
       const bedTuck = bedHop ? (bedHop.tuck || 0) : (inBed ? 1 : 0);
       const lift = mk.jy + (mk.walkY || 0); const sk = Math.max(0.45, 1 + lift / 90), shY = inBed ? null : trip ? trip.shY : mk.y; mk.shY = shY;
@@ -1101,7 +1101,7 @@ const HOME = (() => {
       if (room === 'zal') FRIENDS.render(tc, tP, 'hug');
       if (s.st.clean < 20 && !showerSt) drawStink(tc);
       if (typeof CHEEPS !== 'undefined' && CHEEPS.render) CHEEPS.render(tc, tP, 'front');
-      ROOMS.front(tc, room, H, t, { mkY: mk.y, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.heistHold && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: gView });
+      ROOMS.front(tc, room, H, t, { mkY: mk.y, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.isHeist && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: gView });
       if (room === 'bath' && shIn) TR.drawStool(tc, 'bathHome');
       if (fgPar) tc.restore();
       if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) TR.drawHeistRod(tc, tP, sp);
@@ -1554,7 +1554,7 @@ const HOME = (() => {
   function tvSpot() { const sp = ROOMS.spots('zal', S().home.items) || {}, tv = sp.tv; return tv ? clampW(Math.round(tv[0] + tv[2] / 2 - 26), 262) : [90, 262]; }
   function stopTravel() { dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
   // Round 14: hungry, he opens the fridge himself: pick() at the open fridge says what he takes (or null — empty), after(id) once he is back
-  function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; TR.tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; trip.auto = { pick, after, interactive: !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive) }; trip.heistHold = !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistFor && FRIENDS.heistFor('pusya')); return true; }
+  function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; TR.tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; const isHeist = !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistFor && FRIENDS.heistFor('pusya')); trip.auto = { pick, after, interactive: !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive) }; trip.heistHold = isHeist; trip.isHeist = isHeist; return true; }
   function heistRaid(target, pickLoot, after) {
     if (trip || S().sleeping) return false;
     const kind = target === 'mosq' ? 'heistAid' : target === 'monty' ? 'heistBurrow' : null;
@@ -2721,7 +2721,7 @@ const HOME = (() => {
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
     phone, toPc, toTv, vacRide: () => TR.vacRide(), rackLift: () => TR.rackLift(), get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = TR.gHeld(); return { a: g.a, sc: g.sc, small: TR.gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; TR.mirrorPose(trip, id); } },
-    get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, setRaidVisual, finishRaid, ovenCook, takeOvenAnim: (fn) => { ovenTake = { t: 0, door: 0, popped: 0, fn }; }, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
+    get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, get chairDx() { return chairDx; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, setRaidVisual, finishRaid, ovenCook, takeOvenAnim: (fn) => { ovenTake = { t: 0, door: 0, popped: 0, fn }; }, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
     idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, -0.45); },
   };
 })();

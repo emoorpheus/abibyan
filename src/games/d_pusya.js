@@ -1,6 +1,6 @@
 'use strict';
 MINI.register('d_pusya', (M) => {
-  const { RW, RH, once, snd, flt, SPX, IT, mp, drawM, mkSpring, gSpring, gSquish, mgDiffuse, tile, rng, api } = M;
+  const { RW, RH, once, snd, flt, clamp, fx, SPX, IT, mp, drawM, mkSpring, gSpring, gSquish, mgDiffuse, tile, rng, api } = M;
 
   function bowlSpr() {
     return once('dp_bowl', () => SPX(28, 16, (a) => {
@@ -19,13 +19,11 @@ MINI.register('d_pusya', (M) => {
     return once('bgPusya_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
       const wallB = 82 + dy, ctrY = 82 + dy, flY = 114 + dy;
       ROOMS.vgrad(P, 0, 0, RW, wallB, ['#ecdcc2', '#f4e6ce', '#f8efe0']);
-      // White subway backsplash tiles
       for (let y = 32 + dy; y < ctrY; y += 10) {
         P.hl(0, y, RW, '#dfd4c2');
         const off = ((y / 10) | 0) % 2 ? 12 : 0;
         for (let x = off; x < RW; x += 24) P.vl(x, y, 10, '#dfd4c2');
       }
-      // Dark espresso kitchen counter edge (matches kitchen.js)
       P.r(0, ctrY, RW, 8, '#64391f');
       P.hl(0, ctrY, RW, '#825030');
       P.r(0, ctrY + 8, RW, flY - (ctrY + 8), '#4a2a19');
@@ -34,7 +32,6 @@ MINI.register('d_pusya', (M) => {
         P.hl(px + 1, ctrY + 13, 36, '#5c3622');
       }
       P.r(0, flY - 3, RW, 3, '#2e1a0f');
-      // Warm checkered kitchen floor
       for (let y = flY; y < ch; y += 16) {
         for (let x = 0; x < RW; x += 18) {
           const alt = ((((x / 18) | 0) + (((y - flY) / 16) | 0)) & 1) === 0;
@@ -43,55 +40,96 @@ MINI.register('d_pusya', (M) => {
           else P.hl(x, y, 18, '#d4bf98');
         }
       }
-      // Goal line rug / dashed strip in front of bowl
       const goalY = 128 + dy;
       P.r(16, goalY - 2, RW - 32, 4, '#c89b6e');
       for (let x = 20; x < RW - 20; x += 8) P.r(x, goalY - 1, 5, 2, '#fff4dc');
-      // Soft floor runner leading up to treat bowl
       P.r(56, goalY + 4, 68, ch - (goalY + 4), '#d8bfa0');
       P.vl(56, goalY + 4, ch - (goalY + 4), '#b8946e');
       P.vl(123, goalY + 4, ch - (goalY + 4), '#b8946e');
       for (let y = goalY + 16; y < ch; y += 22) P.hl(60, y, 60, '#cbb08e');
-      // Corner lamp glow fixture accents on wall
       P.r(18, 54 + dy, 10, 14, '#3a2012'); P.r(19, 55 + dy, 8, 12, '#ffd88a');
       P.r(152, 54 + dy, 10, 14, '#3a2012'); P.r(153, 55 + dy, 8, 12, '#ffd88a');
     }));
   }
 
   function DuelPusya() {
-    let phase, phT, y, holding, holdT, grace, resT, round, stepT, sprintT, sg, spM = mkSpring();
+    let phase, phT, y, holding, holdT, wasHolding, grace, resT, round, stepT, stepSide, walkDist, sprintT, sg;
+    let fakeTwitchT = -1, fakeTwitchVis = 0, didDoubleCheck = false, doubleCheckArmed = false, freezeFlashT = 0, sweatT = 0;
+    let spM = mkSpring(), spP = mkSpring();
+    const motes = [];
+    for (let i = 0; i < 10; i++) motes.push({ x: 18 + (i * 17) % 144, y: 60 + (i * 29) % 210, vx: (i % 2 ? 1 : -1) * (2.5 + (i % 3)), vy: -2.2 - (i % 4) * 0.7, ph: i * 1.1 });
+    const FP_MAX = 14;
+    const footprints = [];
+    for (let i = 0; i < FP_MAX; i++) footprints.push({ on: false, x: 90, y: 0, life: 0, side: 1 });
+    let fpIdx = 0;
+
     const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
     const goalY = () => 128 + gDy();
     const startY = () => 286 + gDy();
-    const scaleF = () => Math.sqrt(1 + round * 0.14 + sg * 0.12);
-    const MAX_SPRINT = 13;
+    const progress = () => clamp((startY() - y) / Math.max(1, startY() - goalY()), 0, 1);
+    const tension = () => 1 + round * 0.16 + sg * 0.14 + (api.duel ? api.duel.me * 0.12 : 0);
+    const maxSprint = () => Math.max(9.5, 11.5 - round * 0.35 - sg * 0.3);
 
-    function enterSafe() {
-      phase = 'safe';
-      phT = (1.35 + rng() * 0.95) / scaleF();
-      if (phT < 0.8) phT = 0.8;
+    function stampFootprint(side, py) {
+      const fp = footprints[fpIdx];
+      fpIdx = (fpIdx + 1) % FP_MAX;
+      fp.on = true;
+      fp.x = 90 + side * 6;
+      fp.y = Math.round(py) + 1;
+      fp.life = 2.4;
+      fp.side = side;
     }
 
-    function enterWarn() {
+    function clearFootprints() {
+      for (let i = 0; i < FP_MAX; i++) footprints[i].on = false;
+    }
+
+    function enterSafe(shortDoubleCheck) {
+      phase = 'safe';
+      if (shortDoubleCheck) {
+        phT = 0.34 + rng() * 0.12;
+        doubleCheckArmed = true;
+        fakeTwitchT = -1;
+      } else {
+        phT = Math.max(0.52, (1.12 + rng() * 0.82) / Math.sqrt(tension()) * (1 - progress() * 0.34));
+        doubleCheckArmed = false;
+        fakeTwitchT = (progress() > 0.22 && phT > 0.72 && rng() < 0.44) ? phT * (0.4 + rng() * 0.25) : -1;
+      }
+      fakeTwitchVis = 0;
+    }
+
+    function enterWarn(fast) {
       phase = 'warn';
-      phT = Math.max(0.42, 0.46 + rng() * 0.18);
+      phT = fast ? 0.26 : Math.max(0.30, (0.44 + rng() * 0.14 - progress() * 0.08) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
+      fakeTwitchVis = 0;
+      gSquish(spP, 1.16, 0.86);
       snd('beep');
     }
 
     function enterWatch() {
       phase = 'watch';
-      phT = Math.max(0.78, (1.05 + rng() * 0.5) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
-      grace = 0.1;
+      phT = Math.max(0.68, (0.95 + rng() * 0.62) / Math.sqrt(1 + round * 0.06 + sg * 0.06));
+      grace = Math.max(0.055, 0.085 - progress() * 0.02 - round * 0.004);
+      gSquish(spP, 0.86, 1.18);
     }
 
     function nextSprint() {
       y = startY();
       holding = false;
+      wasHolding = false;
       holdT = 0;
       sprintT = 0;
+      stepT = 0;
+      walkDist = 0;
+      didDoubleCheck = false;
+      doubleCheckArmed = false;
+      fakeTwitchT = -1;
+      fakeTwitchVis = 0;
+      freezeFlashT = 0;
+      clearFootprints();
       round++;
-      enterSafe();
+      enterSafe(false);
     }
 
     const g = {
@@ -101,22 +139,57 @@ MINI.register('d_pusya', (M) => {
         round = 0;
         y = startY();
         holding = false;
+        wasHolding = false;
         holdT = 0;
         grace = 0;
         resT = 0;
         stepT = 0;
+        stepSide = 1;
+        walkDist = 0;
         sprintT = 0;
+        didDoubleCheck = false;
+        doubleCheckArmed = false;
+        fakeTwitchT = -1;
+        fakeTwitchVis = 0;
+        freezeFlashT = 0;
+        sweatT = 0;
+        clearFootprints();
         spM = mkSpring();
-        enterSafe();
+        spP = mkSpring();
+        enterSafe(false);
       },
       demo() {
         y = 205;
         phase = 'warn';
         phT = 0.5;
         holding = false;
+        walkDist = 14;
+        stampFootprint(-1, 240);
+        stampFootprint(1, 224);
       },
       update(dt) {
         gSpring(spM, 1, 1, 0, dt);
+        gSpring(spP, 1, 1, 0, dt);
+        if (freezeFlashT > 0) freezeFlashT = Math.max(0, freezeFlashT - dt);
+        if (fakeTwitchVis > 0) fakeTwitchVis = Math.max(0, fakeTwitchVis - dt);
+
+        const ch = gH();
+        for (let i = 0; i < motes.length; i++) {
+          const mt = motes[i];
+          mt.x += (mt.vx + Math.sin(M.gT * 1.4 + mt.ph) * 2) * dt;
+          mt.y += mt.vy * dt;
+          if (mt.x < 10) mt.x = RW - 10;
+          else if (mt.x > RW - 10) mt.x = 10;
+          if (mt.y < 42) mt.y = ch - 20;
+        }
+        for (let i = 0; i < FP_MAX; i++) {
+          const fp = footprints[i];
+          if (fp.on) {
+            fp.life -= dt;
+            if (fp.life <= 0) fp.on = false;
+          }
+        }
+
         if (api.over_) return;
 
         if (phase === 'hit' || phase === 'goal') {
@@ -125,11 +198,14 @@ MINI.register('d_pusya', (M) => {
           return;
         }
 
+        const lim = maxSprint();
         sprintT += dt;
-        if (sprintT >= MAX_SPRINT) {
+        if (sprintT >= lim) {
           phase = 'hit';
-          resT = 0.85;
+          resT = 0.90;
           holding = false;
+          gSquish(spM, 1.18, 0.84);
+          gSquish(spP, 0.88, 1.16);
           snd('mew');
           snd('nope');
           flt(90, goalY() + 2, 'Не успел!');
@@ -137,25 +213,39 @@ MINI.register('d_pusya', (M) => {
           return;
         }
 
+        if (wasHolding && !holding && (phase === 'warn' || (phase === 'watch' && grace > 0))) {
+          gSquish(spM, 1.12, 0.90);
+          freezeFlashT = 0.22;
+          if (phase === 'watch') {
+            fx.spawn('drop', 98, Math.round(y) - 34, { vx: 12, vy: -18, g: 160, life: 0.45, c: '#bfe6ff' });
+            flt(90, Math.round(y) - 38, 'Фух!');
+          }
+        }
+        wasHolding = holding;
+
         if (holding) {
           holdT += dt;
-          const ramp = holdT < 0.07 ? holdT / 0.07 : 1;
-          const spd = (58 + sg * 3) * ramp;
+          const ramp = holdT < 0.06 ? holdT / 0.06 : 1;
+          const spd = (62 + sg * 3) * ramp;
           y -= spd * dt;
+          walkDist += spd * dt;
           stepT += dt;
-          if (stepT >= 0.18) {
+          if (stepT >= 0.16) {
             stepT = 0;
-            api.dust(90, Math.round(y) + 2, '#f0e2c8', 2);
+            stepSide = -stepSide;
+            stampFootprint(stepSide, y);
+            api.dust(90 + stepSide * 7, Math.round(y) + 2, '#f0e2c8', 2);
             snd('tab');
           }
           if (y <= goalY()) {
             y = goalY();
             phase = 'goal';
-            resT = 0.85;
+            resT = 0.90;
             holding = false;
-            gSquish(spM, 0.86, 1.18);
-            api.stars(90, goalY() - 10, '#ffd23a', 8);
-            api.ring(90, goalY() - 10, 4, 22, '#ffe066', 0.36);
+            gSquish(spM, 0.82, 1.24);
+            gSquish(spP, 1.24, 0.78);
+            api.stars(90, goalY() - 10, '#ffd23a', 9);
+            api.ring(90, goalY() - 10, 4, 24, '#ffe066', 0.38);
             snd('coin');
             snd('happy');
             flt(90, goalY() - 16, 'Вкусняшка! +1');
@@ -167,111 +257,277 @@ MINI.register('d_pusya', (M) => {
           stepT = 0;
         }
 
+        if (phase === 'warn') {
+          sweatT -= dt;
+          if (sweatT <= 0) {
+            sweatT = 0.22;
+            fx.spawn('drop', 99, Math.round(y) - 32, { vx: 14, vy: -14, g: 160, life: 0.42, c: '#bfe6ff' });
+          }
+        } else {
+          sweatT = 0;
+        }
+
         phT -= dt;
         if (phase === 'safe') {
-          if (phT <= 0) enterWarn();
+          if (fakeTwitchT > 0 && phT <= fakeTwitchT) {
+            fakeTwitchT = -1;
+            fakeTwitchVis = 0.28;
+            gSquish(spP, 1.09, 0.92);
+            snd('tab');
+          }
+          if (phT <= 0) enterWarn(doubleCheckArmed);
         } else if (phase === 'warn') {
           if (phT <= 0) enterWatch();
         } else if (phase === 'watch') {
           if (grace > 0) grace = Math.max(0, grace - dt);
           else if (holding) {
             phase = 'hit';
-            resT = 0.85;
+            resT = 0.90;
             holding = false;
-            gSquish(spM, 1.14, 0.86);
-            api.shake(3.5);
-            api.hitStop(0.04);
-            api.ring(90, Math.round(y) - 18, 4, 20, '#ff6b6b', 0.32);
+            gSquish(spM, 1.18, 0.82);
+            gSquish(spP, 0.82, 1.24);
+            api.shake(3.8);
+            api.hitStop(0.045);
+            api.ring(90, Math.round(y) - 18, 4, 22, '#ff6b6b', 0.34);
             snd('mew');
             snd('nope');
             flt(90, Math.round(y) - 36, 'Попался!');
             api.duelPts('fr', 1);
             return;
           }
-          if (phT <= 0) enterSafe();
+          if (phT <= 0) {
+            if (progress() > 0.28 && !didDoubleCheck && rng() < Math.min(0.48, 0.28 + round * 0.05)) {
+              didDoubleCheck = true;
+              enterSafe(true);
+            } else {
+              didDoubleCheck = false;
+              enterSafe(false);
+            }
+          }
         }
       },
       render(ctx, P) {
-        const ch = gH(), dy = gDy(), gy = goalY();
+        const ch = gH(), dy = gDy(), gy = goalY(), sy0 = startY();
         ctx.drawImage(bgPusya(dy, ch), 0, 0);
         mgDiffuse(ctx, 90, 92 + dy, 74, 46, '#fff2c4', 0.22);
 
+        // Progress chevron strip glowing on the kitchen runner
+        for (let cy = sy0 - 8; cy >= gy + 12; cy -= 18) {
+          const lit = y <= cy;
+          const col = lit ? '#ffd23a' : '#cbb08e';
+          P.r(84, cy, 4, 1, col);
+          P.r(92, cy, 4, 1, col);
+          P.r(88, cy - 2, 4, 1, col);
+        }
+
+        // Fading sneaking footprints
+        for (let i = 0; i < FP_MAX; i++) {
+          const fp = footprints[i];
+          if (!fp.on) continue;
+          ctx.save();
+          ctx.globalAlpha = clamp(fp.life / 2.4, 0, 0.55);
+          P.ell(fp.x, fp.y, 3, 2, '#9a7a56');
+          ctx.restore();
+        }
+
         // Status traffic lamp on backsplash
         const lampX = 28, lampY = 92 + dy;
-        const lampCol = phase === 'watch' || phase === 'hit' ? '#ef4444' : phase === 'warn' ? '#ffd23a' : '#42cc6c';
+        const lampCol = phase === 'watch' || phase === 'hit' ? '#ef4444' : (phase === 'warn' || fakeTwitchVis > 0) ? '#ffd23a' : '#42cc6c';
         P.rbox(lampX - 10, lampY - 8, 20, 16, ['#3b2433', '#4a3022', '#6a4630', '#8c6044']);
         P.circ(lampX, lampY, 5, lampCol);
         P.p(lampX - 2, lampY - 2, '#ffffff');
 
-        // Anti-idle sprint timer bar (top right)
+        // Anti-idle sprint timer bar
         const tbX = 128, tbY = 89 + dy, tbW = 40;
-        const tLeft = Math.max(0, 1 - sprintT / MAX_SPRINT);
+        const tLeft = Math.max(0, 1 - sprintT / maxSprint());
         P.rbox(tbX, tbY, tbW, 6, ['#3b2433', '#523426', '#6b4836', '#8a624a']);
         const fillW = Math.max(0, Math.round((tbW - 2) * tLeft));
         if (fillW > 0) P.r(tbX + 1, tbY + 1, fillW, 4, tLeft < 0.25 ? '#ef4444' : tLeft < 0.5 ? '#ffd23a' : '#58c878');
 
-        // Red scan cone (stepped pixel rectangles, axis-aligned)
+        // Red scan cone + sweeping vision rays (strictly axis-aligned pixel rectangles, zero .rotate)
         if (phase === 'watch' || phase === 'hit') {
           ctx.fillStyle = '#ff4444';
-          ctx.globalAlpha = 0.14 + 0.04 * Math.sin(M.gT * 18);
+          ctx.globalAlpha = 0.13 + 0.04 * Math.sin(M.gT * 18);
           for (let s = 0; s < 10; s++) {
             const ry = gy - 8 + s * 16;
             const hw = 18 + s * 7;
             ctx.fillRect(90 - hw, ry, hw * 2, 16);
           }
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = '#ffe866';
+          const swA = Math.sin(M.gT * 5.2);
+          const swB = Math.sin(M.gT * 5.2 + 2.1);
+          for (let s = 0; s < 10; s++) {
+            const ry = gy - 8 + s * 16;
+            const hw = 16 + s * 6;
+            ctx.fillRect(Math.round(90 + swA * hw * 0.72) - 2, ry, 4, 16);
+            ctx.fillRect(Math.round(90 + swB * hw * 0.58) - 1, ry, 3, 16);
+          }
           ctx.globalAlpha = 1;
         }
 
-        // Pusya behind the treat bowl
-        const pY = 98 + dy;
-        let pPose = 'wash', pEyes = 'closed', pLook = null, pEar = 0;
-        if (phase === 'warn') { pPose = 'sniff'; pEyes = 'open'; pLook = [0, 1]; pEar = 1; }
-        else if (phase === 'watch') { pPose = 'catch'; pEyes = 'open'; pLook = [0, 1]; }
-        else if (phase === 'hit') { pPose = 'happy'; pEyes = 'happy'; }
-        else if (phase === 'goal') { pPose = 'sad'; pEyes = 'closed'; }
-        const pSp = FART.sprite('pusya', { pose: pPose, eyes: pEyes, look: pLook, ear: pEar, f: Math.floor(M.gT * 6) & 3 });
-        P.shadow(90, pY, 16, 3, 0.22);
-        ctx.drawImage(pSp.cv, Math.round(90 - pSp.ox), Math.round(pY - pSp.oy));
+        // Pusya behind the treat bowl with rich poses & bounce
+        const pYBase = 98 + dy;
+        let pPose = (Math.floor(M.gT * 0.85) & 1) ? 'groom' : 'wash';
+        let pEyes = 'closed', pLook = null, pEar = 0, pTail = Math.floor(M.gT * 5) % 6, pBounce = 0, pMouth = null;
+        if (fakeTwitchVis > 0 && phase === 'safe') {
+          pPose = 'sniff'; pEyes = 'open'; pLook = [0, 1]; pEar = 1; pTail = 5;
+        } else if (phase === 'warn') {
+          pPose = 'sniff'; pEyes = 'open'; pLook = [0, 1]; pEar = 1; pTail = 5;
+          pBounce = -Math.round(Math.abs(Math.sin(M.gT * 20)) * 2);
+        } else if (phase === 'watch') {
+          pPose = 'catch'; pEyes = 'open'; pLook = [Math.round(Math.sin(M.gT * 4.5)), 1]; pTail = Math.floor(M.gT * 10) % 6;
+        } else if (phase === 'hit') {
+          pPose = 'happy'; pEyes = 'happy'; pMouth = 'smile'; pTail = Math.floor(M.gT * 12) % 6;
+          pBounce = -Math.round(Math.abs(Math.sin(M.gT * 15)) * 7);
+        } else if (phase === 'goal') {
+          pPose = 'arch'; pEyes = 'dizzy'; pEar = -1; pMouth = 'open'; pTail = 5;
+          pBounce = -Math.round(Math.sin(clamp((0.9 - resT) / 0.45, 0, 1) * Math.PI) * 9);
+        }
+        const pSp = FART.sprite('pusya', {
+          pose: pPose, eyes: pEyes, look: pLook, ear: pEar, tail: pTail,
+          mouth: pMouth, breath: Math.floor(M.gT * 3) & 3, f: Math.floor(M.gT * 6) & 3,
+        });
+        P.shadow(90, pYBase, 16, 3, 0.22);
+        ctx.drawImage(pSp.cv, Math.round(90 - pSp.ox), Math.round(pYBase - pSp.oy + pBounce));
 
         // Glowing yellow eye glint during watch
         if (phase === 'watch') {
           ctx.fillStyle = '#ffe866';
-          ctx.globalAlpha = 0.72 + 0.28 * Math.sin(M.gT * 20);
-          ctx.fillRect(82, pY - 27, 4, 2);
-          ctx.fillRect(94, pY - 27, 4, 2);
+          ctx.globalAlpha = 0.72 + 0.28 * Math.sin(M.gT * 22);
+          ctx.fillRect(82, pYBase - 27, 4, 2);
+          ctx.fillRect(94, pYBase - 27, 4, 2);
           ctx.globalAlpha = 1;
+        }
+
+        // Fake-out '?' badge
+        if (fakeTwitchVis > 0 && phase === 'safe') {
+          const bx = 104, by = pYBase - 42 - Math.round(Math.sin(M.gT * 26) * 2);
+          P.rbox(bx - 5, by - 7, 10, 12, ['#3b2433', '#b87414', '#ffe888', '#fffce0']);
+          P.r(bx - 1, by - 4, 3, 1, '#3b2433');
+          P.r(bx + 1, by - 3, 1, 2, '#3b2433');
+          P.p(bx, by - 1, '#3b2433');
+          P.p(bx, by + 2, '#3b2433');
         }
 
         // Fair warning telegraph '!' badge
         if (phase === 'warn') {
-          const bounce = Math.round(Math.sin(M.gT * 24) * 2);
-          const bx = 90, by = pY - 46 + bounce;
+          const bounce = Math.round(Math.sin(M.gT * 26) * 2);
+          const bx = 90, by = pYBase - 46 + bounce;
           P.rbox(bx - 6, by - 9, 12, 15, ['#3b2433', '#b87414', '#ffd23a', '#fff4a8']);
           P.r(bx - 1, by - 6, 2, 6, '#3b2433');
           P.r(bx - 1, by + 2, 2, 2, '#3b2433');
         }
 
-        // Treat bowl
+        // Treat bowl with animated milk shimmer & sparkle
         const bw = bowlSpr();
         P.shadow(90, 114 + dy, 12, 2.5, 0.22);
         ctx.drawImage(bw, 76, 100 + dy);
+        if ((Math.floor(M.gT * 5) % 4) === 0) {
+          P.p(85 + ((Math.floor(M.gT * 2) % 3) * 4), 104 + dy, '#fff6a8');
+        }
+        const spk = (Math.floor(M.gT * 8) & 3);
+        if (spk < 2) {
+          const sx = spk === 0 ? 78 : 101, sy = spk === 0 ? 102 + dy : 100 + dy;
+          P.r(sx - 2, sy, 5, 1, '#ffffff');
+          P.r(sx, sy - 2, 1, 5, '#ffffff');
+        }
 
-        // Abibyan sneaking upward (clamped cleanly so demo/start stays crisp)
+        // Abibyan with authentic sneaking / freeze / celebration / caught animations
         const my = Math.round(y);
-        const hopBob = holding && phase !== 'hit' && phase !== 'goal' ? Math.round(Math.abs(Math.sin(M.gT * 14)) * 2.5) : 0;
-        P.shadow(90, my + 2, 16, 3.5, 0.26);
+        let ax = 90, ay = my, jx = 0;
+        const isMoving = holding && phase !== 'hit' && phase !== 'goal';
         const q = mp(0.72, {
-          pose: phase === 'goal' ? 'up' : phase === 'hit' ? 'cover' : holding ? 'sneak' : 'idle',
-          legs: holding && phase !== 'hit' && phase !== 'goal' ? ((Math.floor(M.gT * 10) & 1) ? 'walk' : 'walk2') : 'stand',
-          eyes: phase === 'goal' ? { mode: 'happy' } : phase === 'hit' ? { mode: 'wide' } : { mode: 'open', look: [0, -1] },
-          mouth: phase === 'goal' ? 'laugh' : phase === 'hit' ? 'o' : holding ? 'flat' : 'smile',
+          pose: 'idle',
+          legs: 'stand',
+          eyes: { mode: 'open', look: [0, -1] },
+          mouth: 'smile',
+          tailMood: 'idle',
         });
+
+        if (phase === 'goal') {
+          const u = clamp((0.9 - resT) / 0.45, 0, 1);
+          const gj = Math.round(Math.sin(u * Math.PI) * 18);
+          ay = my - gj;
+          q.pose = 'up';
+          q.legs = gj > 3 ? 'tuck' : 'stand';
+          q.wdir = (Math.floor(M.gT * 14) & 1) ? 1 : -1;
+          q.eyes = { mode: 'happy' };
+          q.mouth = 'laugh';
+          q.tailMood = 'happy';
+          q.ear = 1;
+        } else if (phase === 'hit') {
+          const hb = Math.round(Math.min(1, (0.9 - resT) / 0.25) * 14);
+          const hj = Math.round(Math.sin(clamp((0.9 - resT) / 0.35, 0, 1) * Math.PI) * 14);
+          ay = Math.min(ch - 14, my + hb) - hj;
+          q.pose = 'cover';
+          q.legs = 'spread';
+          q.eyes = { mode: 'wide' };
+          q.mouth = 'o';
+          q.sweat = 1;
+          q.ear = -2;
+          q.tailMood = 'alert';
+          P.rbox(90 - 5, ay - 62, 10, 13, ['#3b2433', '#b8252a', '#ff5c6c', '#ffd0d4']);
+          P.r(89, ay - 59, 2, 5, '#ffffff');
+          P.r(89, ay - 52, 2, 2, '#ffffff');
+        } else if (isMoving) {
+          const sn = Math.floor(walkDist * 0.26) % 6;
+          const sw = Math.round(Math.sin(walkDist * 0.36) * 4);
+          ay = my + ((sn === 1 || sn === 4) ? -2 : 0);
+          q.legs = 'sn' + sn;
+          q.armL = [-18, -34 + sw, 1];
+          q.armR = [18, -34 - sw, 1];
+          q.bob = (sn === 1 || sn === 4) ? -2 : 0;
+          q.hatDx = (sn & 1) ? 1 : -1;
+          q.tailMood = 'sneak';
+          q.mouth = 'flat';
+          if (phase === 'warn') {
+            q.sweat = 1;
+            q.ear = -1;
+            q.eyes = { mode: 'wide', look: [0, -1] };
+            q.mouth = 'o';
+            jx = (Math.floor(M.gT * 28) & 1) ? 1 : -1;
+          }
+        } else if (phase === 'watch') {
+          q.armL = [-24, -46, 1];
+          q.armR = [24, -46, 1];
+          q.legs = 'spread';
+          q.eyes = { mode: 'wide', look: [0, -1] };
+          q.mouth = 'flat';
+          q.ear = 1;
+          q.tailMood = 'alert';
+          if (freezeFlashT > 0) {
+            ctx.save();
+            ctx.globalAlpha = freezeFlashT * 2.2;
+            P.r(70, my - 46, 40, 48, '#ffffff');
+            ctx.restore();
+          }
+        } else if (phase === 'warn') {
+          q.sweat = 1;
+          q.ear = -1;
+          q.eyes = { mode: 'wide', look: [0, -1] };
+          q.mouth = 'o';
+          q.tailMood = 'alert';
+          jx = (Math.floor(M.gT * 26) & 1) ? 1 : -1;
+        }
+
         if (api.over_) {
           const d = api.duel || {};
-          if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
-          else { q.pose = 'idle'; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
+          if (d.win) { q.pose = 'up'; q.legs = 'stand'; q.armL = null; q.armR = null; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; q.tailMood = 'happy'; }
+          else { q.pose = 'idle'; q.legs = 'stand'; q.armL = null; q.armR = null; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
         }
-        drawM(ctx, q, 90, my - hopBob, spM);
+        P.shadow(ax, my + 2, 16, 3.5, 0.26);
+        drawM(ctx, q, ax + jx, ay, spM);
+
+        // Ambient sunlit floating dust motes
+        ctx.save();
+        ctx.fillStyle = '#fff8dc';
+        for (let i = 0; i < motes.length; i++) {
+          const mt = motes[i];
+          ctx.globalAlpha = 0.25 + 0.18 * Math.sin(M.gT * 2.2 + mt.ph);
+          ctx.fillRect(Math.round(mt.x), Math.round(mt.y), (i % 3 === 0) ? 2 : 1, (i % 3 === 0) ? 2 : 1);
+        }
+        ctx.restore();
       },
       down() {
         if (api.over_ || phase === 'hit' || phase === 'goal') return;

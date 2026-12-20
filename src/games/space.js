@@ -282,6 +282,7 @@ MINI.register('space', (M) => {
     let wt = 0, tier = 1, shield = 0, bombs = 1, bombCharge = 0, combo = 0, comboT = 0;
     let cheerT = 0, hurtT = 0, invT = 0, bombFlashT = 0, bombX = 90, bombY = 260, courierT = 0, muzzleT = 0;
     let waveIdx = 0, totalWaves = 2;
+    let bossCheepsCount = 0, bossCheepsMax = 3, cheepsDrops = [], cheepsSpawned = 0;
     const keys = { L: 0, R: 0, U: 0, D: 0 };
     const ch0 = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const minY = () => (ch0() > RH ? 64 : 40);
@@ -497,6 +498,9 @@ MINI.register('space', (M) => {
         lanes: null, stompX: null, ringDelay: 0,
         turrets: spec.id === 'fridge' ? [{ dx: -18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }, { dx: 18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }] : null,
       };
+      bossCheepsCount = 0;
+      bossCheepsMax = (Math.floor(L / 3) % 2 === 1) ? 2 : 3;
+      cheepsDrops = [];
       tip(null);
       snd('spWarn');
       msg('ВНИМАНИЕ! БОСС!', spec.name);
@@ -1037,6 +1041,31 @@ MINI.register('space', (M) => {
 
         updateBoss(dt, ez);
 
+        for (let i = cheepsDrops.length - 1; i >= 0; i--) {
+          const d = cheepsDrops[i];
+          d.t += dt;
+          const u = clamp(d.t / d.dur, 0, 1);
+          d.x = d.x0 + (d.tx - d.x0) * u;
+          d.y = d.y0 + (d.ty - d.y0) * u - Math.sin(u * Math.PI) * 18;
+          if (u >= 1) {
+            cheepsDrops.splice(i, 1);
+            enemies.push({
+              kind: d.kind,
+              pat: d.kind === 'coco' ? 'meteor' : 'swoop',
+              x: d.tx, y: d.ty,
+              vx: d.tx < 90 ? 34 : -34,
+              vy: d.kind === 'coco' ? 46 : 16,
+              hp: d.hp, maxHp: d.hp,
+              shootT: d.kind === 'coco' ? 99 : 0.95,
+              ph: d.tx * 0.08, hitF: 0, tel: 0.35, alt: 0, fromCheeps: 1,
+            });
+            cheepsSpawned++;
+            api.stars(d.tx, d.ty, '#d8ff72', 5);
+            api.ring(d.tx, d.ty, 3, 14, '#d8ff72', 0.28);
+            snd('pop');
+          }
+        }
+
         for (let i = ups.length - 1; i >= 0; i--) {
           const u = ups[i];
           u.ph += dt * 4;
@@ -1112,7 +1141,7 @@ MINI.register('space', (M) => {
         if (!boss) {
           let nonCourier = 0;
           for (let i = 0; i < enemies.length; i++) if (enemies[i].kind !== 'mouse') nonCourier++;
-          if (nonCourier === 0 && !clearActive) {
+          if (nonCourier === 0 && cheepsDrops.length === 0 && !clearActive) {
             if (waveIdx + 1 < totalWaves) {
               waveIdx++;
               cheerT = 0.65;
@@ -1186,6 +1215,26 @@ MINI.register('space', (M) => {
             }
           }
           ctx.drawImage(e.hitF > 0 ? spFlash(sp) : sp, Math.round(e.x - sp.width / 2), Math.round(e.y - sp.height / 2));
+        }
+
+        if (cheepsDrops.length) {
+          const fr = Math.floor(step * 10) % 4;
+          for (const d of cheepsDrops) {
+            const dx0 = Math.round(d.x0), dy0 = Math.round(d.y0);
+            const tx = Math.round(d.tx), ty = Math.round(d.ty);
+            for (let k = 1; k < 7; k++) {
+              const q = k / 7;
+              P.p(Math.round(dx0 + (tx - dx0) * q), Math.round(dy0 + (ty - dy0) * q - Math.sin(q * Math.PI) * 18), '#d8ff72');
+            }
+            const blink = (Math.floor(step * 18) & 1) ? '#ff5c6c' : '#d8ff72';
+            P.r(tx - 6, ty - 1, 13, 1, blink);
+            P.r(tx, ty - 6, 1, 13, blink);
+            P.r(tx - 2, ty - 2, 5, 5, '#2b3a0e');
+            P.r(tx - 1, ty - 1, 3, 3, blink);
+            const sp = spEnemySpr(d.kind, fr, 0);
+            mgDiffuse(ctx, d.x, d.y, 11, 11, '#d8ff72', 0.42);
+            ctx.drawImage(sp, Math.round(d.x - sp.width / 2), Math.round(d.y - sp.height / 2));
+          }
         }
 
         if (boss) {
@@ -1359,6 +1408,7 @@ MINI.register('space', (M) => {
           boss.enterT = 0; boss.atk = cmd.forceBossAtk | 0; boss.shootT = 0; boss.lanes = null; boss.dashState = 0; boss.stompX = null;
         }
         if (cmd.damageBoss && boss) { boss.enterT = 0; damageBoss(cmd.damageBoss, boss.x, boss.y); }
+        if (cmd.setBossHp !== undefined && boss) { boss.enterT = 0; boss.hp = clamp(cmd.setBossHp, 1, boss.maxHp); }
         if (cmd.spawnPod) dropPod(px, py - 24, cmd.spawnPod);
         if (cmd.spawnLoot) loots.push({ x: px, y: py - 24, vx: 0, vy: 28, food: 'pancake', t: 0 });
         if (cmd.spawnCourier) enemies.push({ kind: 'mouse', pat: 'courier', x: 30, y: minY() + 24, vx: 60, vy: 0, hp: 1, maxHp: 1, shootT: 99, ph: 0, hitF: 0, tel: 0, alt: 0 });
@@ -1367,15 +1417,35 @@ MINI.register('space', (M) => {
         if (cmd.skipClear && clearActive) { clearEl = clearMax; }
         return g.st();
       },
-      cheepsAnchor() {
+      cheepsCanTrigger() {
+        if (clearActive) return false;
+        if (boss && (boss.enterT > 0 || bossCheepsCount >= bossCheepsMax)) return false;
+        return true;
+      },
+      cheepsCooldown() {
+        return boss ? rnd(6.5, 9.0) : rnd(3.0, 4.4);
+      },
+      cheepsEdge(side, ch, minYVal) {
+        const my = minYVal || minY();
+        if (boss) return { edge: 'top', x: 148, y: my + 28, ox: 148, oy: my - 34 };
+        const px0 = side < 0 ? 28 : 152;
+        return { edge: 'top', x: px0, y: my + 26, ox: px0, oy: my - 34 };
+      },
+      cheepsAnchor(ev) {
         if (boss && boss.enterT <= 0 && boss.hp > 0) {
           const bw = Math.max(0, Math.round(138 * (boss.hp / boss.maxHp)));
           return { x: 21 + bw, y: minY() + 11 };
         }
-        return { x: 90, y: minY() + 20 };
+        if (cheepsDrops.length) {
+          const d = cheepsDrops[cheepsDrops.length - 1];
+          return { x: Math.round(d.x), y: Math.round(d.y) };
+        }
+        return { x: (ev && ev.side < 0) ? 56 : 124, y: minY() + 38 };
       },
-      cheepsApply() {
+      cheepsApply(ev) {
         if (boss && boss.enterT <= 0 && boss.hp > 0 && !clearActive) {
+          if (bossCheepsCount >= bossCheepsMax) return { pawTarget: { x: 148, y: minY() + 11 } };
+          bossCheepsCount++;
           const heal = Math.max(4, Math.round(boss.maxHp * 0.14));
           boss.hp = Math.min(boss.maxHp, boss.hp + heal);
           api.prog(clamp(1 - boss.hp / boss.maxHp, 0, 1));
@@ -1385,13 +1455,32 @@ MINI.register('space', (M) => {
           flt(Math.max(30, Math.min(150, px0)), py0 + 10, '+' + heal + ' HP!');
           return { pawTarget: { x: px0, y: py0 } };
         }
-        if (!boss && !clearActive && enemies.length < 12) {
+        if (!boss && !clearActive && enemies.length + cheepsDrops.length < 18) {
+          const side = (ev && ev.side) || (Math.random() < 0.5 ? -1 : 1);
+          const fx0 = side < 0 ? 32 : 148, fy0 = minY() + 28;
+          const cnt = api.level >= 8 ? 3 : 2;
           const hp = 1 + Math.floor((api.level - 1) / 3);
-          for (const sideX of [44, 136]) {
-            enemies.push({ kind: 'mosq', pat: 'swoop', x: sideX, y: minY() + 22, vx: sideX < 90 ? 28 : -28, vy: 18, hp, maxHp: hp, shootT: 1.4, ph: sideX * 0.1, hitF: 0, tel: 0, alt: 0 });
+          const kinds = ['mosq', 'pigeon', 'coco'];
+          const spots = [34, 90, 146];
+          let added = 0;
+          for (let k = 0; k < cnt && enemies.length + cheepsDrops.length < 18; k++) {
+            const tx = spots[(k + (side < 0 ? 0 : 1)) % spots.length] + (k === 2 ? (side < 0 ? 6 : -6) : 0);
+            const ty = minY() + 34 + (k % 2) * 20;
+            cheepsDrops.push({
+              x: fx0, y: fy0, x0: fx0, y0: fy0,
+              tx: clamp(tx, 24, RW - 24), ty,
+              t: -k * 0.08, dur: 0.42,
+              kind: kinds[(cheepsSpawned + k) % kinds.length],
+              hp, side,
+            });
+            added++;
           }
-          api.stars(90, minY() + 22, '#d8ff72', 4);
-          return { pawTarget: { x: 90, y: minY() + 22 } };
+          if (added > 0) {
+            snd('whoosh');
+            api.stars(fx0, fy0, '#d8ff72', 5);
+            flt(90, minY() + 26, 'Подмога!');
+            return { pawTarget: { x: Math.round(cheepsDrops[0].tx), y: Math.round(cheepsDrops[0].ty) } };
+          }
         }
         return { pawTarget: { x: 90, y: minY() + 18 } };
       },
@@ -1406,6 +1495,7 @@ MINI.register('space', (M) => {
         boss: !!boss, bossId: boss ? boss.id : null, bossName: boss ? boss.name : null,
         bossAtk: boss ? boss.atk : 0,
         bossHp: boss ? boss.hp : 0, bossMaxHp: boss ? boss.maxHp : 0, bossP2: boss ? !!boss.p2 : false,
+        bossCheepsCount, bossCheepsMax, cheepsDrops: cheepsDrops.length, cheepsSpawned,
         waveIdx, totalWaves, bombBtnY: bombBtnPos().y,
       }),
     };
@@ -1414,6 +1504,7 @@ MINI.register('space', (M) => {
       const ch = ch0();
       px = 90; py = ch > RH ? ch - 76 : 254; vx = 0; bank = 0;
       bullets = []; eBullets = []; enemies = []; ups = []; loots = []; exps = []; boss = null;
+      cheepsDrops = []; cheepsSpawned = 0; bossCheepsCount = 0;
       step = 0; fireT = 0.08; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; muzzleT = 0;
       clearActive = false; clearEl = 0;
       finger = null; courierT = rnd(9, 14);

@@ -82,31 +82,96 @@ MINI.register('catch', (M) => {
     return J;
   }
   function Catch() {
-    let m, items, spawnT, caught, need, stun, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null, sp = mkSpring(), combo = 0, prevJy = 0;
+    let m, items, spawnT, caught, need, stun, invT = 0, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null, sp = mkSpring(), combo = 0, prevJy = 0;
+    let swipes = [], snatchItem = null, cheepsModeIdx = 0, cheepsStats = { swats: 0, snatches: 0, drops: 0 };
     const ch0 = (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const Y = ch0 > RH ? ch0 - 28 - Math.round(ch0 * 0.14) : 292;
     const g = {
       snapY: 180,
-      init(L) { m = { x: 90, vx: 0, step: 0 }; items = []; spawnT = 0.8; stun = 0; combo = 0; prevJy = 0; sp = mkSpring(); K = GK(0.7); J = jumper(m, () => !api.over_ && stun <= 0, Y); setup(L); },
+      init(L) { m = { x: 90, vx: 0, step: 0 }; items = []; swipes = []; snatchItem = null; cheepsModeIdx = 0; cheepsStats = { swats: 0, snatches: 0, drops: 0 }; spawnT = 0.8; stun = 0; invT = 0; combo = 0; prevJy = 0; sp = mkSpring(); K = GK(0.7); J = jumper(m, () => !api.over_ && stun <= 0, Y); setup(L); },
       zone: () => [Y - 76 * K, Y - 34 * K, (18 + 10 * GAME.fat()) * (0.5 + 0.5 * K)], // Round 10 #7 & Round 59: generous reach for edge-to-edge catching
       get jy() { return J ? J.h() : 0; }, get m() { return m; }, get items() { return items; },
+      cheepsStats: () => Object.assign({}, cheepsStats),
       onLevel(L) { setup(L); api.heal(); },
       demo() { items.push({ type: 'banana', x: 70, y: 210, vy: 0, ph: 0 }, { type: 'coconut', x: 130, y: 190, vy: 0, ph: 0 }, { type: 'gold', x: 40, y: 230, vy: 0, ph: 0 }); },
+      cheepsCooldown() { return rnd(4.2, 6.0); },
+      cheepsPickMode() {
+        const mode = ['swat', 'drop'][cheepsModeIdx++ % 2];
+        if (mode === 'swat') {
+          const hasHi = items.some((it) => (it.type === 'gold' || it.type === 'bunch') && it.y > 40 && it.y < Y - 82 && !it.snatch);
+          if (hasHi) return 'snatch';
+        }
+        return mode;
+      },
       cheepsAnchor() {
-        const tg = items.find((it) => (it.type === 'banana' || it.type === 'gold' || it.type === 'bunch') && it.y > 60 && it.y < Y - 75);
-        return tg ? { x: Math.round(tg.x), y: Math.round(tg.y) } : { x: 90, y: 120 };
+        if (snatchItem && items.indexOf(snatchItem) >= 0) {
+          return { x: Math.round(snatchItem.x), y: Math.round(snatchItem.y) };
+        }
+        const tg = items.find((it) => (it.type === 'banana' || it.type === 'gold' || it.type === 'bunch') && it.y > 44 && it.y < Y - 75);
+        return tg ? { x: Math.round(tg.x), y: Math.round(tg.y) } : { x: 90, y: 112 };
       },
       cheepsApply(ev) {
-        const tg = items.find((it) => (it.type === 'banana' || it.type === 'gold' || it.type === 'bunch') && it.y > 60 && it.y < Y - 85 && !it.swatted);
-        if (tg) {
-          const pushDir = tg.x < 48 ? 1 : tg.x > 132 ? -1 : -((ev && ev.side) || 1);
-          tg.vx = pushDir * rnd(90, 125);
-          tg.vy = Math.max(45, tg.vy * 0.85);
-          tg.swatted = 1;
-          api.stars(tg.x, tg.y, '#d8ff72', 3);
-          return { pawTarget: { x: Math.round(tg.x), y: Math.round(tg.y) } };
+        const mode = (ev && ev.opts && ev.opts.mode) || (ev && ev.mode) || 'swat';
+        const side = (ev && ev.side) || 1;
+        // Mode 1: Snatch golden/bunch banana mid-air unless player intercepts
+        if (mode === 'snatch' || mode === 'swat') {
+          const hi = items.find((it) => (it.type === 'gold' || it.type === 'bunch') && it.y > 40 && it.y < Y - 82 && !it.snatch);
+          if (hi && (mode === 'snatch' || Math.random() < 0.65)) {
+            hi.snatch = { t: 0, dur: 1.45, holdY: clamp(hi.y, 88, Y - 96), side };
+            hi.vy = -22; hi.vx = 0;
+            snatchItem = hi;
+            cheepsStats.snatches++;
+            api.ring(hi.x, hi.y, 4, 16, '#d8ff72', 0.34);
+            snd('cheeps_scream');
+            flt(hi.x, hi.y - 12, 'Моё!');
+            return { pawTarget: { x: Math.round(hi.x), y: Math.round(hi.y) }, handledHazards: true };
+          }
         }
-        return { pawTarget: { x: 90, y: 118 } };
+        // Mode 2: Swat up to 2 falling bananas sharply sideways across lanes
+        if (mode === 'swat') {
+          const cands = items.filter((it) => (it.type === 'banana' || it.type === 'gold' || it.type === 'bunch') && it.y > 36 && it.y < Y - 76 && !it.swatted && !it.snatch).slice(0, 2);
+          if (cands.length) {
+            for (const tg of cands) {
+              const pushDir = tg.x < 48 ? 1 : tg.x > 132 ? -1 : (tg.x < m.x ? -1 : 1);
+              tg.vx = pushDir * rnd(135, 175);
+              tg.vy = Math.max(52, tg.vy * 0.9);
+              tg.swatted = 1;
+              swipes.push({ x: tg.x, y: tg.y, dir: pushDir, t: 0.36, dur: 0.36 });
+              api.stars(tg.x, tg.y, '#d8ff72', 5);
+            }
+            cheepsStats.swats++;
+            snd('whoosh');
+            return { pawTarget: { x: Math.round(cands[0].x), y: Math.round(cands[0].y) }, handledHazards: true };
+          }
+        }
+        // Mode 3: Drop 1-2 distinct glowing green booger / rotten-peel hazards (always leave safe corridor >= 44px)
+        if (!M.quiet && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.addHazard) {
+          const cnt = api.level >= 8 ? 2 : 1;
+          const sx0 = clamp(side < 0 ? 52 : 128, 22, 158);
+          const bads = items.filter((it) => (it.type === 'coconut' || it.type === 'bee') && it.y < Y - 40);
+          const used = [];
+          for (let k = 0; k < cnt; k++) {
+            const lanes = [34, 72, 108, 146].filter((lx) =>
+              used.every((ux) => Math.abs(ux - lx) >= 48) &&
+              bads.every((b) => Math.abs(b.x - lx) >= 34)
+            );
+            const tx = lanes.length ? lanes[Math.floor(Math.random() * lanes.length)] : (k === 0 ? (side < 0 ? 64 : 116) : (side < 0 ? 132 : 48));
+            used.push(tx);
+            CHEEPS.mg.addHazard({
+              x: sx0, y: 74,
+              vx: clamp((tx - sx0) * 0.55, -36, 36),
+              vy: 94 + Math.min(35, api.level * 2),
+              r: 6,
+              kind: k === 1 ? 'rotten' : 'booger',
+              life: 4.5,
+            });
+          }
+          cheepsStats.drops++;
+          snd('cheeps_splat');
+          api.stars(sx0, 74, '#9eff3a', 4);
+          return { pawTarget: { x: Math.round(sx0), y: 88 }, handledHazards: true };
+        }
+        return { pawTarget: { x: 90, y: 118 }, handledHazards: true };
       },
       update(dt) {
         const L = api.level, f = GAME.fat();
@@ -114,7 +179,11 @@ MINI.register('catch', (M) => {
         const spd = 165 * (1 - 0.3 * f); let dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0); if (dir) target = null;
         const spA = spd * (m.jt > 0 ? JMP.AIR : 1);
         if (stun > 0) { stun -= dt; m.vx = 0; } else if (target !== null) { const d = target - m.x; m.vx = Math.sign(d) * Math.min(Math.abs(d) * 12, spA); } else m.vx = dir * spA;
-        if (api.over_) m.vx = 0; m.x = clamp(m.x + m.vx * dt, 6, 174); if (Math.abs(m.vx) > 25) m.step += dt; if (faceT > 0) faceT -= dt; J.tick(dt);
+        if (api.over_) m.vx = 0; m.x = clamp(m.x + m.vx * dt, 6, 174); if (Math.abs(m.vx) > 25) m.step += dt; if (faceT > 0) faceT -= dt; if (invT > 0) invT -= dt; J.tick(dt);
+        for (let i = swipes.length - 1; i >= 0; i--) {
+          swipes[i].t -= dt;
+          if (swipes[i].t <= 0) swipes.splice(i, 1);
+        }
         const hw = (18 + 10 * f) * (0.5 + 0.5 * K), jy = J.h();
         if (prevJy === 0 && jy > 0) { gSquish(sp, 0.84, 1.20); api.dust(m.x, Y + 1, '#c8b48c', 4); }
         else if (prevJy > 0 && jy === 0) { gSquish(sp, 1.22, 0.80); api.dust(m.x, Y + 1, '#c8b48c', 5); }
@@ -123,7 +192,23 @@ MINI.register('catch', (M) => {
         gSpring(sp, 1, 1, lean, dt);
         const atLeft = m.x <= 16, atRight = m.x >= 164;
         for (let i = items.length - 1; i >= 0; i--) {
-          const it = items[i]; it.y += it.vy * dt;
+          const it = items[i];
+          if (it.snatch) {
+            it.snatch.t += dt;
+            if (it.snatch.t < it.snatch.dur) {
+              it.y = it.snatch.holdY - it.snatch.t * 16 + Math.sin(M.gT * 18) * 2;
+            } else {
+              it.vy = -190;
+              it.y += it.vy * dt;
+              if (it.y < -18) {
+                if (snatchItem === it) snatchItem = null;
+                items.splice(i, 1);
+                continue;
+              }
+            }
+          } else {
+            it.y += it.vy * dt;
+          }
           if (it.vx) {
             it.x += it.vx * dt; it.vx *= Math.exp(-3.2 * dt);
             if (Math.abs(it.vx) < 2) it.vx = 0;
@@ -133,17 +218,33 @@ MINI.register('catch', (M) => {
           if (it.type === 'bee') it.x = clamp(it.x0 + Math.sin(M.gT * 3 + it.ph) * 26, 8, 172);
           const isBad = it.type === 'coconut' || it.type === 'bee';
           const hitHw = isBad ? Math.max(8, (12 + 4 * f) * K) : hw;
+          const snatchReach = (it.snatch && jy > 4) ? 14 : 0;
           const caught = isBad ? Math.abs(it.x - m.x) < hitHw : (Math.abs(it.x - m.x) < hw) || (atLeft && it.x <= m.x + hw) || (atRight && it.x >= m.x - hw);
-          if (!api.over_ && it.y > Y - (isBad ? 70 : 76) * K - jy && it.y < Y - 34 * K - jy && caught) { items.splice(i, 1); got(it); continue; }
+          if (!api.over_ && it.y > Y - (isBad ? 70 : 76) * K - jy - snatchReach && it.y < Y - 34 * K - jy + snatchReach && caught) {
+            const wasSnatch = !!it.snatch;
+            if (snatchItem === it) snatchItem = null;
+            items.splice(i, 1);
+            if (wasSnatch) {
+              api.bonus(1, it.x, it.y - 10);
+              flt(it.x, it.y - 18, 'Отбил! +1');
+              snd('happy');
+            }
+            got(it);
+            continue;
+          }
           if (it.y > Y + 6) { items.splice(i, 1); if (it.type === 'banana' || it.type === 'bunch') for (let k = 0; k < 4; k++) fx.spawn('crumb', it.x, Y + 2, { c: '#f4d03a', vx: rnd(-30, 30), vy: rnd(-50, -20), g: 300, life: 0.5, floor: Y + 4 }); if (it.type === 'coconut') { snd('hit'); fx.spawn('crumb', it.x, Y, { c: '#7a5236', sz: 2, vx: rnd(-20, 20), vy: -40, g: 300, life: 0.6, floor: Y + 4 }); } }
         }
         if (!M.quiet && !api.over_ && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg) {
           const hz = CHEEPS.mg.hazards();
           for (let i = hz.length - 1; i >= 0; i--) {
             const h = hz[i];
-            if (Math.abs(h.x - m.x) < 12 && h.y > Y - 70 * K - jy && h.y < Y - 30 * K - jy) {
-              CHEEPS.mg.hitHazard(i); stun = 0.55; combo = 0; gSquish(sp, 1.24, 0.78, 0.12);
-              for (let k = 0; k < 5; k++) fx.spawn('crumb', m.x + rnd(-6, 6), Y - 48 * K - jy, { c: k % 2 ? '#7cd82a' : '#4a8f1c', sz: 2, vx: rnd(-28, 28), vy: rnd(-34, 8), g: 180, life: 0.45 });
+            if (invT <= 0 && Math.abs(h.x - m.x) < 12 && h.y > Y - 70 * K - jy && h.y < Y - 30 * K - jy) {
+              const kind = h.kind;
+              CHEEPS.mg.hitHazard(i); invT = 0.85; stun = 0.6; combo = 0; J.stop(); gSquish(sp, 1.24, 0.78, 0.14);
+              for (let k = 0; k < 6; k++) fx.spawn('crumb', m.x + rnd(-6, 6), Y - 48 * K - jy, { c: k % 2 ? '#9eff3a' : '#4a8f1c', sz: 2, vx: rnd(-32, 32), vy: rnd(-38, 10), g: 180, life: 0.5 });
+              flt(m.x, Y - 56 * K, kind === 'rotten' ? 'Гнилушка!' : 'Фу! Козюля!');
+              api.hurt();
+              break;
             }
           }
         }
@@ -161,7 +262,25 @@ MINI.register('catch', (M) => {
         for (const it of items) {
           const hFrac = clamp(1 - (Y - it.y) / Math.max(120, Y), 0.15, 1);
           if (it.y > 40 && it.y < Y) P.shadow(Math.round(it.x), Y + 1, Math.round(3 + 5 * hFrac), 2, 0.12 + 0.14 * hFrac);
+          if (it.snatch) {
+            const ix = Math.round(it.x), iy = Math.round(it.y);
+            for (let dy = 8; dy < iy - 48; dy += 6) P.r(ix - 1, iy - dy, 2, 3, '#d8ff72');
+            drawGlow(ctx, ix, iy, 15, '#d8ff72', 0.42 + 0.2 * Math.sin(M.gT * 18));
+          }
           drawItem(ctx, P, it);
+        }
+        if (swipes.length) {
+          for (const sw of swipes) {
+            const k = clamp(sw.t / sw.dur, 0, 1);
+            const sx = Math.round(sw.x), sy = Math.round(sw.y);
+            ctx.save();
+            ctx.globalAlpha = k;
+            for (let j = -2; j <= 2; j++) {
+              const ox = Math.round((2 - Math.abs(j)) * 3 * sw.dir);
+              P.r(sx + ox - sw.dir * 6, sy + j * 4, 8, 2, j === 0 ? '#ffffff' : '#d8ff72');
+            }
+            ctx.restore();
+          }
         }
         const f = GAME.fat(), jy = J.h(); P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60) * sp.sx, 3, 0.25 - jy / 200);
         let near = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type !== 'coconut' && it.type !== 'bee') { if (!near || it.y > near.y) near = it; } }

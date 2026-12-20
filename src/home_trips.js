@@ -570,8 +570,16 @@ HOME.register('trips', (H) => {
     }
   }
   function chairTick(dt) { // slides out of his way once he is past the table's left edge, scrapes, and goes back after him
-    const want = H.room === 'kitchen' && H.trip && H.trip.kind === 'fridge' && !H.trip.climb && H.trip.mx > 108 ? CHAIR_DX : 0, d = want - H.chairDx;
-    if (Math.abs(d) < 0.01) { H.chairMv = false; return; }
+    const tr = H.trip;
+    const inHeist = !!(tr && tr.isHeist) || (typeof FRIENDS !== 'undefined' && FRIENDS.heistFor && FRIENDS.heistFor('pusya'));
+    let behindPass = false;
+    if (!inHeist && H.room === 'kitchen' && tr && tr.kind === 'fridge' && !tr.climb) {
+      if (tr.ph === 'go') behindPass = tr.i >= 1 && tr.mx > 108;
+      else if (tr.ph === 'do' || tr.ph === 'wait') behindPass = true;
+      else if (tr.ph === 'back') behindPass = !tr.left || (tr.i === 0 && tr.mx > 108);
+    }
+    const want = behindPass ? CHAIR_DX : 0, d = want - H.chairDx;
+    if (Math.abs(d) < 0.01) { H.chairDx = want; H.chairMv = false; return; }
     if (!H.chairMv) { H.chairMv = true; AUDIO.play('scrape'); }
     H.chairDx += Math.sign(d) * Math.min(Math.abs(d), dt * 48);
   }

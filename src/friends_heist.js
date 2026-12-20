@@ -55,12 +55,19 @@ FRIENDS.register('heist', (C) => {
   const hline = (l) => l[0] === 'p' ? ['f', l[1], l[2] || null, 'pusya'] : l[0] === 'f' ? ['f', l[1], l[2] || null, 'zhuk'] : l;
   function offer() { if (HOME.room !== HOMES.zhuk.room || !heistOK() || UI.hasModal() || HOME.trip) return; const z = F.zhuk; z.pose = 'happy'; z.poseUntil = C.t + 1.5; hop(z, 60); fsay('zhuk', pick(HL.offer)); C.offerUntil = C.t + 10; UI.toast('Жучок зовёт на вылазку — нажми на него!', UI.F('icecream')); }
 
+  function syncHeistMusic(target) {
+    if (typeof AUDIO !== 'undefined' && AUDIO.track) AUDIO.track('heist_' + (target || 'pusya'));
+  }
+  function restoreHomeMusic() {
+    if (typeof AUDIO !== 'undefined' && AUDIO.track && /^heist_/.test(AUDIO.trackId) && (typeof APP === 'undefined' || APP.scene === 'home')) AUDIO.track('home');
+  }
   function beginHeistGame(target) {
     const lvl = GAME.heistLevel(target);
     const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
     const lootFood = sp.pickFood(S());
     const hc = hCalm();
     if (C.heist) C.heist.targetFood = lootFood;
+    syncHeistMusic(target);
     const base = { target, lvl, title: sp.title, lootFood, prog: 0, risk: 0, hold: false, active: true, outcome: null, age: 0 };
     if (target === 'pusya') {
       Object.assign(base, { stage: 'pull', timeLeft: (14 - 0.7 * (lvl - 1)) * (1 + hc * 0.4), eye: 'sleep', eyeT: 1.9 - 0.1 * (lvl - 1), eyeCycle: 0 });
@@ -316,6 +323,7 @@ FRIENDS.register('heist', (C) => {
     }
     if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
     const z = F.zhuk, p = F.pusya, s = S(); C.offerUntil = 0; C.heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
+    syncHeistMusic('pusya');
     const stop = () => { if (C.scene) C.scene.q.length = 0; return 0.1; }; // something went wrong (a tap stopped him…): wrap up, no loot
     const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); C.heistMoving = true; const ok = HOME.travel(r, x, y, () => { C.heistMoving = false; if (C.heist) C.heist[flag] = true; }); if (!ok) C.heistMoving = false; return ok ? 0.3 : stop(); };
     const loot = () => HEIST_SPEC.pusya.pickFood(s);
@@ -383,6 +391,7 @@ FRIENDS.register('heist', (C) => {
     const z = F.zhuk; C.heist = null; C.hGame = null; C.heistMoving = false;
     if (typeof CHEEPS !== 'undefined' && CHEEPS.raidClear) CHEEPS.raidClear();
     if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null);
+    restoreHomeMusic();
     HOME.sneak(false); if (HOME.dash) HOME.dash(false);
     for (const id of ['pusya', 'mosq', 'monty']) {
       const tf = F[id]; if (!tf) continue;
@@ -423,6 +432,7 @@ FRIENDS.register('heist', (C) => {
     C.heist = { target, ph: 'plan', src: src || 'card', won: false, got: null, targetFood: null };
     s.friends[isMosq ? 'mosqOutAt' : 'montyOutAt'] = Date.now();
     GAME.save(true);
+    syncHeistMusic(target);
     const stop = () => { if (C.scene) C.scene.q.length = 0; return 0.1; };
     const go = (r, x, y, flag, dash, opts) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); C.heistMoving = true; const ok = HOME.travel(r, x, y, () => { C.heistMoving = false; if (C.heist) C.heist[flag] = true; }, opts); if (!ok) C.heistMoving = false; return ok ? 0.3 : stop(); };
     const tgtRoom = isMosq ? 'bath' : 'balcony';
