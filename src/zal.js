@@ -566,11 +566,24 @@ const ZAL = (() => {
   }
   const curtainK = () => { try { return GAGS.view().curtain || 0; } catch (e) { return 0; } }; // GAGS loads after the rooms (and may still be in its TDZ at boot)
   const closedK = () => (curtainK() >= 1 ? 1 : 0); // the cached background: either tied back or fully shut
-  let dreamSwayT = 0, lastDreamT = null, dreamAng = 0, dreamV = 0;
+  let dreamSwayT = 0, dreamAng = 0, dreamV = 0;
   function dreamTap() { dreamSwayT = 1.8; dreamV += 1.4; }
   const WREATH = [140, 178, 28, 24];
-  let wreathSwayT = 0, lastWreathT = null;
+  let wreathSwayT = 0;
   function wreathTap() { wreathSwayT = 1.6; }
+  function step(dt, t, gust) {
+    if (!(dt > 0)) return;
+    const d = Math.min(0.05, dt);
+    if (wreathSwayT > 0) wreathSwayT = Math.max(0, wreathSwayT - d);
+    let remD = d;
+    while (remD > 1e-5) {
+      const hD = Math.min(1 / 60, remD); remD -= hD;
+      const breeze = Math.sin((t || 0) * 1.35) * 0.25 + (gust || 0) * Math.sin((t || 0) * 5.5) * 1.2;
+      dreamV += (-22 * dreamAng - 2.2 * dreamV + breeze) * hD;
+      dreamAng = Math.max(-0.4, Math.min(0.4, dreamAng + dreamV * hD));
+    }
+    if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - d * 1.2);
+  }
   function tvBracket(P, tv, lvl) {
     if (!tv) return;
     const h = sprTV(lvl).height, cx = Math.round(tv.at[0] + tv.w / 2), ty = tv.at[1], by = ty + h;
@@ -821,9 +834,6 @@ const ZAL = (() => {
       R.sparkle(P, jx + 8, jy + 12, t, 0.8, '#fff8d8', 2.8);
     }
     if (it.commode_wreath) {
-      const dtW = lastWreathT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastWreathT));
-      lastWreathT = t;
-      if (wreathSwayT > 0) wreathSwayT = Math.max(0, wreathSwayT - dtW);
       const sw = wreathSwayT > 0 ? Math.round(Math.sin(t * 20) * Math.min(1, wreathSwayT)) : 0;
       ctx.globalAlpha = 0.24; P.ell(WREATH[0] + 14 + sw, WREATH[1] + 14, 11, 9, '#1a0c06'); ctx.globalAlpha = 1;
       R.sprAt(ctx, spr('commode_wreath'), WREATH[0] + sw, WREATH[1]);
@@ -842,16 +852,6 @@ const ZAL = (() => {
       }
     }
     if (it.dreamcatcher) {
-      const dtD = lastDreamT === null ? 0.016 : Math.max(0, Math.min(0.05, t - lastDreamT));
-      lastDreamT = t;
-      let remD = dtD;
-      while (remD > 1e-5) {
-        const hD = Math.min(1 / 60, remD); remD -= hD;
-        const breeze = Math.sin(t * 1.35) * 0.25 + (g.gust || 0) * Math.sin(t * 5.5) * 1.2;
-        dreamV += (-22 * dreamAng - 2.2 * dreamV + breeze) * hD;
-        dreamAng = Math.max(-0.4, Math.min(0.4, dreamAng + dreamV * hD));
-      }
-      if (dreamSwayT > 0) dreamSwayT = Math.max(0, dreamSwayT - dtD * 1.2);
       const sw1 = Math.round(dreamAng * 6 + Math.sin(t * 2.4) * 0.9);
       const sw2 = Math.round(dreamAng * 5 + Math.sin(t * 2.1 - 0.9) * 1.1);
       const sw3 = Math.round(dreamAng * 5.2 + Math.sin(t * 2.6 - 1.7) * 1.1);
@@ -992,5 +992,5 @@ const ZAL = (() => {
     commode_clock: () => spr('commode_clock'), commode_jewel: () => spr('commode_jewel'),
     commode_wreath: () => spr('commode_wreath')
   } });
-  return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr, dreamTap, WREATH, wreathTap };
+  return { KNOB, KBROWN, knobUp, TV, FBOX, GLASS, SLEEP, spots, GTR, GO, GW, GH, GK, guitarSpr, guitarHit, RUG, RUG_PAL, rugSpr, dreamTap, WREATH, wreathTap, step, phys: () => ({ dreamAng, dreamV, dreamSwayT, wreathSwayT }) };
 })();

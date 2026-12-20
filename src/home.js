@@ -211,7 +211,7 @@ const HOME = (() => {
   }
   const fx = FX.make();
   let t = 0, room = 'zal', trans = null, camY = 0, camT = 0, preview = false, tvOn = true, tryCloth = null, flash = 0, tailPh = 0;
-  let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, shDrops = [], shSplashes = [], shSteam = [], shBubbles = [], watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map(), balCeilC = null;
+  let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, shSteam = [], shBubbles = [], watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map(), balCeilC = null;
   const mic = { on: false, rec: false, pb: null, pbT: 0, quiet: 0 };
   const tree = [false, false, false, false, false];
   const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, fearT: 0, fearFxT: 0, fearX: MX, fearY: GY - 20, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0, walkY: 0, walkRot: 0, petTail: 0, hatLag: 0, hatV: 0, hatDx: 0, ear: 0, earT: 2.6, hy: 0 };
@@ -586,7 +586,7 @@ const HOME = (() => {
     syncTree(true); UI.setBar(room); updateCeilColor(room);
   }
   function finishPendingLaundryTrip(tr) {
-    if (tr && !tr.done && typeof tr.con === 'function' && (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackUnfold' || tr.kind === 'rackHang' || tr.kind === 'rackCollect')) {
+    if (tr && !tr.done && typeof tr.con === 'function' && (tr.kind === 'washCollect' || tr.kind === 'sinkCollect' || tr.kind === 'rackUnfold' || tr.kind === 'rackHang' || tr.kind === 'rackCollect' || tr.kind === 'rackFold')) {
       tr.done = true;
       try { tr.con(); } catch (e) {}
     }
@@ -607,7 +607,7 @@ const HOME = (() => {
     if (mk.act && mk.act.name === 'jig') { mk.act = null; AUDIO.stop('jig'); for (const q of fx.list) if (q.type === 'note') q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); } // Round 12 #1: the dance (and its tune) stays in the zal
     if (room === 'zal' && s.sleeping) wakeUp(false, true);
     if (mic.on) micStop();
-    if (showerSt) { showerSt = null; shDrops = []; shSplashes = []; shSteam = []; shBubbles = []; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff' || q.layer === 2 || q.layer === 3) q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
+    if (showerSt) { showerSt = null; shSteam = []; shBubbles = []; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff' || q.layer === 2 || q.layer === 3) q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
     foam.length = 0; timers.length = 0;
     cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null; th.palmWet = 0; th.palmBounce = 0;
     if (r === 'zal' && !s.light && !zalSpotsOn()) { s.light = true; s.home.zalSpots = true; }
@@ -938,6 +938,7 @@ const HOME = (() => {
     if (stool !== 'home' && !(trip && trip.stool)) stool = 'home'; // a cancelled trip: it is back by the sofa
     if (bathStool !== 'home' && !(trip && trip.bStool)) bathStool = 'home';
     chairTick(dt);
+    if (room === 'zal' && typeof ZAL !== 'undefined' && ZAL.step) ZAL.step(dt, t, (typeof GAGS !== 'undefined' && GAGS.view) ? (GAGS.view().gust || 0) : 0);
     if (trip) { bedHop = null; mk.x = trip.mx; mk.y = trip.my; }
     else if (bedHop) {
       bedHop.t += dt;
@@ -1576,26 +1577,8 @@ const HOME = (() => {
         const rr = Math.round(s.r0 + (s.r1 - s.r0) * u);
         c.fillRect(Math.round(s.x - rr), Math.round(s.y - rr * 0.7), rr * 2, Math.max(2, Math.round(rr * 1.4)));
       }
-      c.globalAlpha = 0.72;
-      for (const p of shDrops) {
-        if (p.layer !== 0) continue;
-        c.fillStyle = p.hi ? '#dff6ff' : '#80c6f4';
-        c.fillRect(Math.round(p.x), Math.round(p.y), 1, p.len);
-      }
       c.globalAlpha = 1;
       return;
-    }
-    for (const p of shDrops) {
-      if (p.layer !== 1) continue;
-      c.globalAlpha = 0.78;
-      c.fillStyle = p.hi ? '#f0fbff' : '#96d6fc';
-      c.fillRect(Math.round(p.x), Math.round(p.y), 1, p.len);
-    }
-    for (const s of shSplashes) {
-      const u = s.t / s.life;
-      c.globalAlpha = 0.75 * (1 - u);
-      c.fillStyle = s.c;
-      c.fillRect(Math.round(s.x), Math.round(s.y), s.sz, s.sz);
     }
     for (const b of shBubbles) {
       const u = b.t / b.life;
@@ -3530,7 +3513,7 @@ const HOME = (() => {
     if (room !== 'bath' || showerSt || S().sleeping || mk.fearT > 0 || (trip && trip.kind !== 'walk')) return false;
     if (trip && trip.kind === 'walk') { rest.x = trip.mx; rest.y = trip.my; trip = null; }
     mk.act = null; mk.vy = 0; mk.jy = 0;
-    shDrops = []; shSplashes = []; shSteam = []; shBubbles = [];
+    shSteam = []; shBubbles = [];
     const wm = hasBathMat();
     const hadBg = !!(S().cheeps && (S().cheeps.furBooger || S().cheeps.clothBooger));
     showerSt = {
@@ -3549,6 +3532,15 @@ const HOME = (() => {
   function shower() {
     if (room !== 'bath' || showerSt || S().sleeping || mk.fearT > 0 || (trip && trip.kind !== 'walk')) return false;
     return startShower();
+  }
+  function shBodyHit(p) {
+    const sp = mk.sp;
+    if (!showerSt || !showerSt.inside || p.y < 132 || !sp) return false;
+    if (!SPR.hit(sp, p.x - mk.x0, p.y - mk.y0) || Math.random() >= 0.42) return false;
+    if (Math.random() < 0.55) {
+      fx.spawn('crumb', p.x, p.y, { c: Math.random() < 0.5 ? '#cfeeff' : '#ffffff', vx: rnd(-32, 32), vy: rnd(-38, -10), g: 280, life: 0.28, layer: 3 });
+    }
+    return true;
   }
   function showerTick(dt) {
     const sh = showerSt; sh.t += dt; sh.snd -= dt; th.bathSteam = Math.min(1, (th.bathSteam || 0) + dt * 0.25);
@@ -3653,7 +3645,7 @@ const HOME = (() => {
         sh.dropAcc -= 1;
         const x = 83 + Math.random() * 14;
         const ly = Math.random() < 0.35 ? 2 : 3;
-        fx.spawn('drop', x, headY, { vx: (x - 90) * rnd(0.45, 0.9), vy: rnd(130, 175), g: 120, life: 1.3, floor: rnd(197, 202), layer: ly, long: 1, c: Math.random() < 0.45 ? '#dff4ff' : '#6cc0f4' });
+        fx.spawn('drop', x, headY, { vx: (x - 90) * rnd(0.45, 0.9), vy: rnd(130, 175), g: 120, life: 1.3, floor: rnd(197, 202), layer: ly, long: 1, hit: ly === 3 ? shBodyHit : null, c: Math.random() < 0.45 ? '#dff4ff' : '#6cc0f4' });
       }
       if (sh.t >= 0.72) {
         sh.bubAcc += dt;
@@ -3668,34 +3660,8 @@ const HOME = (() => {
       while (sh.dropAcc >= 1) {
         sh.dropAcc -= 1;
         const x = 87 + Math.random() * 6;
-        fx.spawn('drop', x, headY, { vx: rnd(-3, 3), vy: rnd(90, 120), g: 120, life: 1.2, floor: rnd(197, 201), layer: 3, long: 1, c: '#dff4ff' });
+        fx.spawn('drop', x, headY, { vx: rnd(-3, 3), vy: rnd(90, 120), g: 120, life: 1.2, floor: rnd(197, 201), layer: 3, long: 1, hit: shBodyHit, c: '#dff4ff' });
       }
-    }
-    const sp = mk.sp;
-    for (let i = shDrops.length - 1; i >= 0; i--) {
-      const d = shDrops[i];
-      d.vy += 260 * dt;
-      d.x = Math.max(54, Math.min(126, d.x + d.vx * dt));
-      d.y += d.vy * dt;
-      let hit = false;
-      if (d.layer === 1 && d.y >= 132 && sp && SPR.hit(sp, d.x - mk.x0, d.y - mk.y0) && Math.random() < 0.52) {
-        hit = true;
-        if (Math.random() < 0.5 && shSplashes.length < 48) {
-          shSplashes.push({ x: d.x, y: d.y, vx: rnd(-32, 32), vy: rnd(-38, -10), t: 0, life: 0.28, sz: 1, c: Math.random() < 0.5 ? '#cfeeff' : '#ffffff' });
-        }
-      } else if (d.y >= d.floor) {
-        hit = true;
-        if (Math.random() < 0.35 && shSplashes.length < 48) {
-          shSplashes.push({ x: d.x, y: Math.min(199, d.floor), vx: rnd(-20, 20), vy: rnd(-22, -8), t: 0, life: 0.22, sz: 1, c: '#dff4ff' });
-        }
-      }
-      if (hit) shDrops.splice(i, 1);
-    }
-    for (let i = shSplashes.length - 1; i >= 0; i--) {
-      const s = shSplashes[i]; s.t += dt; s.vy += 280 * dt;
-      s.x = Math.max(53, Math.min(127, s.x + s.vx * dt));
-      s.y = Math.min(200, s.y + s.vy * dt);
-      if (s.t >= s.life) shSplashes.splice(i, 1);
     }
     for (let i = shSteam.length - 1; i >= 0; i--) {
       const s = shSteam[i]; s.t += dt; s.x = Math.max(56, Math.min(124, s.x + s.vx * dt)); s.y = Math.max(44, s.y + s.vy * dt);
@@ -3720,7 +3686,7 @@ const HOME = (() => {
     }
     GAME.stat('clean', dt * 4);
     if (sh.t >= sh.dur) {
-      showerSt = null; shDrops = []; shSplashes = []; shSteam = []; shBubbles = [];
+      showerSt = null; shSteam = []; shBubbles = [];
       for (const q of fx.list) if (q.layer === 2 || q.layer === 3) q.dead = 1;
       fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead));
       const washed = sh.foam0 >= 6 || sh.soaped; foam = []; UI.updateBar(); const s = S();

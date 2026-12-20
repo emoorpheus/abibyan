@@ -244,7 +244,7 @@ const APP = (() => {
     const s = GAME.S;
     if (ev === 'levelup') { AUDIO.play('level'); UI.toast(`Уровень ${a}! Бонус +10 монет`, UI.I('star'), 'gold'); const n = unlockedAt(a); if (n.length) setTimeout(() => UI.toast('В магазине открыто: ' + n.slice(0, 4).join(', ') + (n.length > 4 ? '…' : ''), UI.I('shop')), 900); if (scene === 'home') HOME.celebrate(); }
     else if (ev === 'ach') {
-      if (typeof DASHA !== 'undefined' && (DASHA.busy() || DASHA.bday() || DASHA.force)) return;
+      if (typeof DASHA !== 'undefined' && DASHA.busy()) return;
       setTimeout(() => {
         AUDIO.play('star');
         const tier = a.tier || 'bronze';

@@ -205,9 +205,9 @@ html = f'''<!doctype html>
 <script>
 (function(){{
   var shown = false;
-  /*SW_START*/window.__pwaClearCache = function () {{
+  window.__pwaClearCache = function () {{
     var go = function () {{ location.href = location.pathname + '?_t=' + Date.now(); }};
-    try {{
+    /*SW_START*/try {{
       var p1 = ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations)
         ? navigator.serviceWorker.getRegistrations().then(function (rs) {{ return Promise.all(rs.map(function (r) {{ return r.unregister().catch(function () {{}}); }})); }})
         : Promise.resolve();
@@ -215,8 +215,10 @@ html = f'''<!doctype html>
         ? caches.keys().then(function (ks) {{ return Promise.all(ks.map(function (k) {{ return caches.delete(k).catch(function () {{}}); }})); }})
         : Promise.resolve();
       Promise.race([Promise.all([p1, p2]), new Promise(function (r) {{ setTimeout(r, 2000); }})]).then(go, go);
-    }} catch (e) {{ go(); }}
-  }};/*SW_END*/
+      return;
+    }} catch (e) {{}}/*SW_END*/
+    go();
+  }};
   window.__showBootError = function (err) {{
     if (shown) return;
     shown = true;

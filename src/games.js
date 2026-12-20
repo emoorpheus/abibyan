@@ -390,7 +390,7 @@ const MINI = (() => {
     G.update(dt); fx.update(dt);
     if (!quiet && !st.over && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) {
       const ch = (typeof cv !== 'undefined' && cv && cv.height) || RH;
-      const gy = (G && G.st && typeof G.st === 'function' && G.st().gy) || 250;
+      const gy = (G && typeof G.gy === 'number') ? G.gy : 250;
       CHEEPS.mg.update(dt, st.gid, st.level, { ch, minY: 56, gy, g: G, api });
     }
     if (st.over && st.overT > 0) { st.overT -= dt; if (st.overT <= 0) results(); }
@@ -509,7 +509,14 @@ const MINI = (() => {
     finally { G = keepG; st = keepSt; rng = keepR; gT = keepGT; quiet = false; if (!keepG) fx.clear(); }
   }
   // input routing
-  const down = (x, y) => { if (G && st && !st.over && !st.paused && G.down) G.down(x, y); };
+  const down = (x, y) => {
+    if (!G || !st || st.over || st.paused) return;
+    if (!quiet && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.tap) {
+      const ch = (typeof cv !== 'undefined' && cv && cv.height) || RH;
+      if (CHEEPS.mg.tap(x, y, ch)) { if (G.up) G.up(x, y); return; }
+    }
+    if (G.down) G.down(x, y);
+  };
   const secondTap = (x, y) => { if (G && st && !st.over && !st.paused && G.secondTap) G.secondTap(x, y); };
   const move = (x, y) => { if (G && st && !st.over && !st.paused && G.move) G.move(x, y); };
   const up = (x, y) => { if (G && st && !st.over && !st.paused && G.up) G.up(x, y); };
@@ -2010,6 +2017,7 @@ const MINI = (() => {
       up() { heldBtn = false; if (phase !== 'run') return; if (m.vy < -SU.CUT) m.vy = -SU.CUT; },
       key(k, d) { if (k === 'Space' || k === 'ArrowUp' || k === 'Enter' || k === 'KeyW') { if (d) g.down(); else g.up(); } },
       // test hooks
+      get gy() { return GY; },
       st: () => { const ah = ahead(); return { x: m.x, y: m.h, gy: GY, vy: m.vy, ground: m.ground, phase, v, len: lv.flag, cam, inv: m.inv, stomps, used: lv.blocks.filter((b) => b.used).length, ahead: ah, hearts: api.hearts }; },
       cheepsAnchor() { return { x: 168, y: GY - 6 }; },
       cheepsApply() { return { pawTarget: { x: 168, y: GY - 6 }, hudShake: 0.65 }; },

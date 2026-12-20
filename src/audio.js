@@ -169,6 +169,7 @@ const AUDIO = (() => {
     try { music.stop(); } catch (e) { }
     try { hush(); } catch (e) { }
     if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
+    if (radioTimer) { clearTimeout(radioTimer); radioTimer = null; }
     duckSrcs.clear();
     for (const k in live) {
       try { stop(k); } catch (e) { }

@@ -361,9 +361,10 @@ async function main() {
 
     // ---------- 6. V3: Sleep pillow rearranging (carrot & pepper NEVER disappear!) ----------
     await page.evaluate(() => {
-      const { HOME, GAME, CHEEPS } = window.__game;
+      const { HOME, GAME, CHEEPS, ROOMS } = window.__game;
       CHEEPS.clearAll();
       CHEEPS.cancelPursuit();
+      ROOMS.setClock(23);
       HOME.goTo('zal', true);
       GAME.S.light = true;
       GAME.S.home.zalSpots = false;
@@ -435,6 +436,7 @@ async function main() {
     assert(missingPillowWake.length === 0, 'Pillows vanished during fromBed: ' + JSON.stringify(missingPillowWake.slice(0, 5)));
     assert(wakeTrace.ps && wakeTrace.ps.carrot.x === 26 && wakeTrace.ps.carrot.y === 203 && wakeTrace.ps.pepper.x === 31 && wakeTrace.ps.pepper.y === 188, 'Pillows must restore to daytime spots: ' + JSON.stringify(wakeTrace.ps));
     await page.screenshot({ path: path.join(OUT, 'sleep_wake_pillows_restored.png') });
+    await page.evaluate(() => window.__game.ROOMS.setClock(null));
 
     // ---------- 7. V3: Guitar-playing arm/hand 100% opaque pixel-art overlay ----------
     const guitarRes = await page.evaluate(() => {

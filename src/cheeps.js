@@ -369,10 +369,11 @@ const CHEEPS = (() => {
       }
       GAME.save();
       if (typeof FRIENDS !== 'undefined' && FRIENDS.reactOne) FRIENDS.reactOne(tid, 'boogerHit', st ? st.x : 90, st ? st.y : 240);
+      const r = HOME.room;
       const frLine = CHEEPS_LINES.friendLine(tid, 'hitMe');
-      if (frLine) later(0.15, () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tid, frLine.text, frLine.mood, { keepMonkey: true, dur: 2800 }); });
+      if (frLine) later(0.15, () => { if (HOME.room !== r) return; if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tid, frLine.text, frLine.mood, { keepMonkey: true, dur: 2800 }); });
       const abLine = CHEEPS_LINES.abibyanLine('friendBoogerHit');
-      later(1.25, () => { if (HOME.say && abLine && !S().sleeping) HOME.say(abLine.text, abLine.mood, { dur: 2700, face: true }); });
+      later(1.25, () => { if (HOME.room !== r) return; if (HOME.say && abLine && !S().sleeping) HOME.say(abLine.text, abLine.mood, { dur: 2700, face: true }); });
       pursuit = null;
       return;
     }
@@ -421,8 +422,10 @@ const CHEEPS = (() => {
       staggerReactions('shoo', HOME.mk.x, HOME.mk.y - 24, savedFriend);
     }
     if (savedFriend) {
+      const r = HOME.room;
       const sv = CHEEPS_LINES.friendLine(savedFriend, 'saved');
       if (sv) later(0.95, () => {
+        if (HOME.room !== r) return;
         if (typeof FRIENDS !== 'undefined' && FRIENDS.reactOne) FRIENDS.reactOne(savedFriend, 'saved');
         if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(savedFriend, sv.text, sv.mood, { keepMonkey: true, dur: 2500 });
       });
@@ -443,8 +446,9 @@ const CHEEPS = (() => {
         showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 26, 1300);
         for (let i = 0; i < 4; i++) HOME.fx.spawn('spark', st.x + rnd(-6, 6), st.y - rnd(4, 14), { vy: -16, life: 0.45 });
         const ln = CHEEPS_LINES.abibyanLine('lurkFound');
+        const r = st.room;
         if (ln) later(0.35, () => {
-          if (HOME.room !== st.room && !st) return;
+          if (HOME.room !== r || S().sleeping) return;
           if (HOME.cheepsReact) HOME.cheepsReact('shoo', HOME.mk.x, HOME.mk.y - 20);
           if (HOME.say) HOME.say(ln.text, ln.mood, { dur: 2600, face: true });
         });

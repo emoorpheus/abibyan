@@ -590,7 +590,7 @@ const GAME = (() => {
   function stat(k, d) { S.st[k] = clamp(S.st[k] + d); emit('stat', k); }
   const ageDef = () => DATA.AGES[S.grow.stage] || DATA.AGES[0], little = () => (S.grow.stage | 0) < DATA.AGE.teen, kgK = () => ageDef().kg, adult = () => S.grow.stage >= DATA.AGE.adult;
   const form = () => DATA.stage(S.kg, kgK()), isSkuf = () => fat() >= DATA.SKUF, skufKg = () => DATA.skufKg(kgK());
-  function setKg(kg) { const k = kgK(); const before = form().name; S.kg = Math.max(DATA.KG0 * k, Math.min((DATA.KG1 + 4) * k, kg)); S.stats.maxKg = Math.max(S.stats.maxKg, S.kg); if (adult()) S.stats.maxKgA = Math.max(S.stats.maxKgA || 0, S.kg); const after = form().name; if (before !== after) emit('stage', { before, after, up: fat() > 0 }); checkAch(); }
+  function setKg(kg) { const k = kgK(); const prevKg = S.kg; const before = form().name; S.kg = Math.max(DATA.KG0 * k, Math.min((DATA.KG1 + 4) * k, kg)); S.stats.maxKg = Math.max(S.stats.maxKg, S.kg); if (adult()) S.stats.maxKgA = Math.max(S.stats.maxKgA || 0, S.kg); const after = form().name; if (before !== after) emit('stage', { before, after, up: S.kg > prevKg }); checkAch(); }
   function fat() { return DATA.fat(S.kg, kgK()); }
   // ---- growth from care (capped per day so it takes many days) ----
   const dayStr = (d = new Date()) => { const dt = d instanceof Date ? d : new Date(); return dt.getFullYear() + '-' + (dt.getMonth() + 1) + '-' + dt.getDate(); };

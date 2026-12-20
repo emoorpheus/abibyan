@@ -230,7 +230,6 @@ const HALL = (() => {
       // central pivot hinges & rubber floor feet
       d.hline(31, 34, 31, dk); d.hline(31, 34, 32, dk); d.px(32, 31, ck);
       for (const fx of [19, 43]) { d.hline(fx, fx + 4, 47, fth); d.hline(fx, fx + 4, 48, ft); }
-      for (const fx of [19, 43]) { d.hline(fx, fx + 4, 47, fth); d.hline(fx, fx + 4, 48, ft); }
       // bottom cross-brace
       d.hline(23, 42, 43, cd); d.hline(23, 42, 44, '#6a707a');
       // central drying deck outer frame (x=16..49, y=14..22)
@@ -806,7 +805,7 @@ const HALL = (() => {
     const on = it || {}, wa = null; // Round 10 #3: no wall art
     const ro = (typeof GAME !== 'undefined' && GAME.rackOpen && GAME.rackOpen()) ? true : false;
     return { wardrobe: WARD.slice(), mirror: MIRROR.slice(), doormat: [68, 230, 44, 14], rack: (ro ? RACK_OPEN : RACK).slice(), rackFolded: RACK.slice(), rackOpenRect: RACK_OPEN.slice(), sconces: SCONCES.map(([x, y]) => [x, y, 10, 18]), plafond: [68, 20, 44, 45], wallart: wa, front: FRONT.slice(),
-      etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [ETAG[0] + 1, LIPS[0] - 15, 6, 15] : null, router: on.router ? [ROUTER[0] - 1, ROUTER[1] - 14, 22, 22] : null, toys: on.toys ? [ETAG[0] + 1, TIERS[1][1], ETAG[2] - 2, LIPS[1] - TIERS[1][1]] : null,
+      etagere: ETAG.slice(), tiers: TIERS.map((r) => r.slice()), hornet: on.hornets ? [ETAG[0] + 1, LIPS[0] - 15, ETAG[2] - 2, 15] : null, router: on.router ? [ROUTER[0] + 1, ROUTER[1] - 14, 18, 22] : null, toys: on.toys ? [ETAG[0] + 1, TIERS[1][1], ETAG[2] - 2, LIPS[1] - TIERS[1][1]] : null,
       linux: on.linux && on.linux !== 'none' ? [149, LIPS[2] - 11, 23, 13] : null, figs: on.figsN || on.figsSP ? [ETAG[0] + 1, LIPS[3] - 15, ETAG[2] - 2, 15] : null, hall_painting: on.hall_painting ? PAINTING.slice() : null, vacuum: on.vacuum && on.vacuum !== 'none' ? [DOCK[0] - 6, DOCK[1] - 6, DOCK[2] + 12, 27] : null, keys: KEYS.slice(), zhuk: ZHUK.slice(), zhukHook: ZHOOK.slice(), visit: [146, 276], visitFly: [146, 276, 70], party: { pusya: [40, 278], zhuk: [70, 286], monty: [142, 278], mosq: [118, 276, 82] } };
   }
   // «Дом» thumbnails: the thing drawn where it stands, cut out of an empty room-sized canvas
