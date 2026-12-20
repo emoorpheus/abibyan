@@ -2,7 +2,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const assert = require('assert');
-const { launch } = require('./lib/pw');
+const { launch, listSrcJs } = require('./lib/pw');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = path.join(ROOT, 'site');
@@ -60,7 +60,7 @@ async function stitch(shots, outName, cols = 2) {
   await check('1. Static invariants (0 .rotate(), sw v122)', async () => {
     const srcDir = path.join(ROOT, 'src');
     let rotCount = 0;
-    for (const f of fs.readdirSync(srcDir).filter((n) => n.endsWith('.js'))) {
+    for (const f of listSrcJs(srcDir)) {
       const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
       const m = txt.match(/\.rotate\(/g);
       if (m) rotCount += m.length;

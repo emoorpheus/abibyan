@@ -51,7 +51,7 @@ bash test/all.sh        # полный регресс (47 проверок: ст
 | `routine.js` | Автономный распорядок дня Абибяна по часам (`R14`: зарядка, голод, умывание, сон при простое игрока). |
 | `fill.js` | Отключённый legacy-модуль фонового заполнения `FILL` (`R48`: холст `#cv` растягивается на весь экран). |
 | `home.js` | Игровой цикл комнаты, физика/поведение Абибяна, `FX` частицы, `HOME.lively()`, подписка на `GAME.on('home')`, потолок/подсветка HUD. |
-| `games.js` | Движок `MINI`: 9 сольных мини-игр (`catch`, `vine`, `tsypa`, `bongo`, `gym`, `stack`, `super`, `race`, `space`) и 1 дуэль (`d_keys`), динамическая экономика (`calcRunCoins`, `calcDuelCoins`, `RUN_CAP = 26`). |
+| `games/` | Движок `MINI` (разбит через `MINI.register(id, init)`): `core.js` (фреймворк, экономика `calcRunCoins`/`calcDuelCoins`, `RUN_CAP = 26`, общие хелперы `CTX`), 9 сольных мини-игр (`catch.js`, `vine.js`, `tsypa.js`, `bongo.js`, `gym.js`, `stack.js`, `super.js`, `race.js`, `space.js`) и дуэль с Жучком (`d_keys.js`). |
 | `tour.js`, `album.js`, `tut.js` | Еженедельные турниры, фотоальбом моментов, обучение/онбординг. |
 | `ui.js`, `main.js`, `style.css` | DOM HUD, модалки, магазин с тумблером «Видно / Скрыто» (`.vis-tog`), гардероб, адаптивный OLED `#ui.hud-dim` / `#ui.hud-dark`, composite-анимации, `>= 44px` зоны нажатия. |
 

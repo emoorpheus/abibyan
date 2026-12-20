@@ -51,7 +51,7 @@ c.save(${JSON.stringify(out)})
 
   try {
     // 1. Static: 0 .rotate( across src/ and updated VOICE_CACHE in site/sw.js
-    const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+    const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
     let rotCount = 0;
     for (const f of srcFiles) {
       const m = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').match(/\.rotate\(/g);

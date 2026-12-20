@@ -93,7 +93,7 @@ function startServer() {
 
     // 1. Static invariants
     await check('1. Static invariants (0 .rotate, sw v120, pixel shower & 5-phase can)', async () => {
-      const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
       let rotCount = 0;
       for (const f of srcFiles) {
         const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');

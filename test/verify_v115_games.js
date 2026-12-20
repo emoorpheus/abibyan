@@ -51,7 +51,7 @@ c.save(${JSON.stringify(out)})
 
   try {
     // 1. Static check: 0 .rotate( calls across src/
-    const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+    const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
     let rotCount = 0;
     for (const f of srcFiles) {
       const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');

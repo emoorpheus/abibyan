@@ -58,7 +58,7 @@ function rgbLum(str) {
   try {
     // 1. Static invariants: 0 .rotate(, v118 SW cache, composite-only .pbar/.fbar
     await check('1. Static invariants: 0 .rotate( in src/, sw.js v118, composite .pbar/.fbar', async () => {
-      const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
       let rotCount = 0;
       for (const f of srcFiles) {
         const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');

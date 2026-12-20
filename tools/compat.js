@@ -24,6 +24,7 @@ const JS = [
   ['AudioParam.cancelAndHoldAtTime (no Safari)', 'нет в Safari', /\.cancelAndHoldAtTime\s*\(/],
   ['CSS dvh/svh/lvh in JS styles', 'Safari 15.4', /\d(dvh|svh|lvh|dvw|svw|lvw)\b/],
   ['CSS :has() in JS', 'Safari 15.4', /:has\(/],
+  ['canvas ctx.rotate() (mixels)', 'pure pixel-art', /\.rotate\s*\(/],
 ];
 const CSS = [
   [':has()', 'Safari 15.4', /:has\(/],
@@ -46,7 +47,16 @@ function scan(file, rules) {
   }
   return out;
 }
-const files = fs.readdirSync(SRC).filter((f) => f.endsWith('.js') && !SKIP.has(f)).sort();
+function walkJs(dir, rel = '') {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const r = rel ? rel + '/' + e.name : e.name;
+    if (e.isDirectory()) out.push(...walkJs(path.join(dir, e.name), r));
+    else if (e.name.endsWith('.js') && !SKIP.has(e.name)) out.push(r);
+  }
+  return out.sort();
+}
+const files = walkJs(SRC);
 const found = [].concat(...files.map((f) => scan(path.join(SRC, f), JS)), scan(path.join(SRC, 'style.css'), CSS));
 const res = { target: 'iOS / Safari 15', files: files.length + 1, found };
 if (process.argv.includes('--json')) console.log(JSON.stringify(res));

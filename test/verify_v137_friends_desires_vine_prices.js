@@ -64,8 +64,7 @@ function startServer() {
     assert(agentsTxt.includes('42,000') && handoffTxt.includes('APP_VER = 137'), 'Docs must lock v137 shop buyout and APP_VER = 137');
 
     let rotCount = 0;
-    for (const f of fs.readdirSync(path.join(ROOT, 'src'))) {
-      if (!f.endsWith('.js')) continue;
+    for (const f of pw.listSrcJs(path.join(ROOT, 'src'))) {
       const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
       const m = txt.match(/\.rotate\(/g);
       if (m) rotCount += m.length;

@@ -99,7 +99,7 @@ function startServer() {
     await page.evaluate(() => { const { UI } = window.__game; while (UI.hasModal()) UI.closeModal(); });
 
     await check('1. Static invariants & 5-tier RPG rarity catalog completeness', async () => {
-      const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
       let rotCount = 0;
       for (const f of srcFiles) {
         const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');

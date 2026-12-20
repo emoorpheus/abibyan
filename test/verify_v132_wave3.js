@@ -49,20 +49,24 @@ function startServer() {
   await check('1. Static invariants: 0 .rotate(, 0 fractional .scale(, 0 beginPath in Bongo/Gym, sw.js v137', async () => {
     const srcDir = path.join(ROOT, 'src');
     const rotHits = [];
-    for (const f of fs.readdirSync(srcDir)) {
-      if (!f.endsWith('.js')) continue;
+    for (const f of pw.listSrcJs(srcDir)) {
       const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
       if (txt.includes('.rotate(')) rotHits.push(f);
     }
-    assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/*.js');
-    const gamesTxt = fs.readFileSync(path.join(srcDir, 'games.js'), 'utf8');
-    const scaleHits = gamesTxt.match(/\.scale\([^)]*\)/g) || [];
+    assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/**/*.js');
+    const gamesDir = path.join(srcDir, 'games');
+    const scaleHits = [];
+    for (const gf of pw.listSrcJs(gamesDir)) {
+      const gtxt = fs.readFileSync(path.join(gamesDir, gf), 'utf8');
+      scaleHits.push(...(gtxt.match(/\.scale\([^)]*\)/g) || []));
+    }
     const badScale = scaleHits.filter((s) => s !== '.scale(-1, 1)');
-    assert.deepStrictEqual(badScale, [], 'Only .scale(-1, 1) allowed in games.js, got ' + JSON.stringify(badScale));
-    for (const fnName of ['Bongo', 'Gym']) {
-      const m = gamesTxt.match(new RegExp(`function ${fnName}\\(\\)[\\s\\S]*?\\n  function `));
-      assert(m, `Could not isolate ${fnName}`);
-      assert(!m[0].includes('beginPath('), `${fnName} must have 0 beginPath( calls`);
+    assert.deepStrictEqual(badScale, [], 'Only .scale(-1, 1) allowed in src/games/*.js, got ' + JSON.stringify(badScale));
+    for (const [fnName, file] of [['Bongo', 'bongo.js'], ['Gym', 'gym.js']]) {
+      const txt = fs.readFileSync(path.join(gamesDir, file), 'utf8');
+      const idx = txt.indexOf(`function ${fnName}()`);
+      assert(idx >= 0, `Could not isolate ${fnName} in ${file}`);
+      assert(!txt.slice(idx).includes('beginPath('), `${fnName} must have 0 beginPath( calls`);
     }
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     assert(swTxt.includes("CACHE = 'abibyan-v137-"), 'sw.js CACHE must be v133');

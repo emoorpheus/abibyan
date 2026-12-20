@@ -72,14 +72,14 @@ out.save(sys.argv[1])
 
   try {
     await check('1. Static invariants (zero .rotate() in src, smooth Zal wall, no barcode rays, sparkle + 4-phase friends)', async () => {
-      const files = ['games.js', 'bath.js', 'hall.js', 'gags.js', 'home.js', 'friends.js', 'ducks.js'];
+      const files = [...pw.listSrcJs(path.join(ROOT, 'src', 'games')).map((f) => path.join('games', f)), 'bath.js', 'hall.js', 'gags.js', 'home.js', 'friends.js', 'ducks.js'];
       for (const f of files) {
         const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
         assert(!txt.includes('.rotate('), `${f} must have zero .rotate( calls`);
       }
       const zal = fs.readFileSync(path.join(ROOT, 'src/zal.js'), 'utf8');
       assert(!zal.includes('#eed8ba') && !zal.includes('#e6cca8') && !zal.includes('#f2dec2'), 'zal.js left wall must not have vertical wallpaper stripes');
-      const games = fs.readFileSync(path.join(ROOT, 'src/games.js'), 'utf8');
+      const games = fs.readFileSync(path.join(ROOT, 'src/games/core.js'), 'utf8');
       const rayFn = games.slice(games.indexOf('function drawSunRays'), games.indexOf('const tile ='));
       assert(!rayFn.includes('moveTo(') && !rayFn.includes('lineTo('), 'drawSunRays must not draw diagonal polygon beams');
       const rooms = fs.readFileSync(path.join(ROOT, 'src/rooms.js'), 'utf8');

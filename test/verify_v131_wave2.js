@@ -49,8 +49,7 @@ function startServer() {
   await check('1. Static invariants: 0 .rotate( in src/, sw.js v133', async () => {
     const srcDir = path.join(ROOT, 'src');
     const rotHits = [];
-    for (const f of fs.readdirSync(srcDir)) {
-      if (!f.endsWith('.js')) continue;
+    for (const f of pw.listSrcJs(srcDir)) {
       const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
       if (txt.includes('.rotate(')) rotHits.push(f);
     }

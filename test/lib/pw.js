@@ -62,4 +62,14 @@ function shotsDir(sub = '') {
   return dir;
 }
 
-module.exports = { resolvePlaywright, resolveChromium, launch, shotsDir };
+function listSrcJs(dir, rel = '') {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const r = rel ? path.join(rel, e.name) : e.name;
+    if (e.isDirectory()) out.push(...listSrcJs(path.join(dir, e.name), r));
+    else if (e.name.endsWith('.js')) out.push(r);
+  }
+  return out.sort();
+}
+
+module.exports = { resolvePlaywright, resolveChromium, launch, shotsDir, listSrcJs };

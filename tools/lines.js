@@ -29,7 +29,8 @@ if (fs.existsSync(clPath)) {
   for (const k of ['abibyanSlice', 'cakeSavedAb', 'cakeStolenAb']) for (const e of (CL.cake && CL.cake[k]) || []) add(e.text);
   add('Ой-ой, Чепш!');
 }
-for (const f of ['home.js', 'games.js', 'main.js', 'ui.js', 'friends.js', 'gags.js', 'tour.js']) {
+const gameFiles = fs.readdirSync(path.join(SRC, 'games')).filter((n) => n.endsWith('.js')).sort().map((n) => path.join('games', n));
+for (const f of ['home.js', ...gameFiles, 'main.js', 'ui.js', 'friends.js', 'gags.js', 'tour.js']) {
   const src = fs.readFileSync(path.join(SRC, f), 'utf8'); const re = /(?:\bsay|HOME\.say|\bmonkeySay)\(/g; let m;
   while ((m = re.exec(src))) {
     let i = m.index + m[0].length, depth = 1, j = i; while (j < src.length && depth) { const c = src[j]; if (c === '(') depth++; else if (c === ')') depth--; else if (c === "'" || c === '`') { const q = c; j++; while (j < src.length && src[j] !== q) { if (src[j] === '\\') j++; j++; } } j++; }

@@ -95,7 +95,7 @@ function startServer() {
 
     // 1. Static invariants
     await check('1. Static invariants (0 .rotate, sw v121, pixel beams in Bongo/Gym)', async () => {
-      const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
       let rotCount = 0;
       for (const f of srcFiles) {
         const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
@@ -105,12 +105,13 @@ function startServer() {
       assert.strictEqual(rotCount, 0, 'Must have 0 .rotate( calls across src/');
       const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
       assert(swTxt.includes("CACHE = 'abibyan-v137-"), 'sw.js CACHE must be v133');
-      const gSrc = fs.readFileSync(path.join(ROOT, 'src', 'games.js'), 'utf8');
-      const bongoRender = gSrc.slice(gSrc.indexOf('function Bongo()'), gSrc.indexOf('function bgGym'));
-      assert(!bongoRender.includes('beginPath('), 'Bongo must not use vector beginPath() spotlight cones');
-      const gymStart = gSrc.indexOf('function Gym()'), gymEnd = gSrc.indexOf('function DuelKeys()');
-      assert(gymStart >= 0 && gymEnd > gymStart, 'Could not isolate Gym() in src/games.js');
-      const gymRender = gSrc.slice(gymStart, gymEnd);
+      const bongoSrc = fs.readFileSync(path.join(ROOT, 'src', 'games', 'bongo.js'), 'utf8');
+      const bongoRender = bongoSrc.slice(bongoSrc.indexOf('function Bongo()'));
+      assert(bongoSrc.includes('function Bongo()') && !bongoRender.includes('beginPath('), 'Bongo must not use vector beginPath() spotlight cones');
+      const gymSrc = fs.readFileSync(path.join(ROOT, 'src', 'games', 'gym.js'), 'utf8');
+      const gymStart = gymSrc.indexOf('function Gym()');
+      assert(gymStart >= 0, 'Could not isolate Gym() in src/games/gym.js');
+      const gymRender = gymSrc.slice(gymStart);
       assert(!gymRender.includes('beginPath('), 'Gym must not use vector beginPath() light beam');
       return { rotCount, sw: 'v121' };
     });

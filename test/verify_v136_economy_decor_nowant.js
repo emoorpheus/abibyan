@@ -63,8 +63,7 @@ function startServer() {
     assert(handoffTxt.includes('APP_VER = 137'), 'HANDOFF.md must document APP_VER = 137');
 
     let rotCount = 0;
-    for (const f of fs.readdirSync(path.join(ROOT, 'src'))) {
-      if (!f.endsWith('.js')) continue;
+    for (const f of pw.listSrcJs(path.join(ROOT, 'src'))) {
       const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
       const m = txt.match(/\.rotate\(/g);
       if (m) rotCount += m.length;
