@@ -67,7 +67,7 @@ function startServer() {
   await page.waitForFunction(() => window.__game && window.__game.HOME && window.__game.MINI && window.__game.GAME);
   await page.waitForTimeout(300);
 
-  await check('1. DATA.DUELS contains only d_keys (zhuk); legacy friend duel properties removed', async () => {
+  await check('1. Legacy duels removed; 4 unique duels (d_pusya, d_monty, d_mosq, d_keys) present', async () => {
     const res = await page.evaluate(() => {
       const { DATA, MINI } = window.__game;
       return {
@@ -80,17 +80,24 @@ function startServer() {
         hasDuelistAch: DATA.ACH.some((a) => a.id === 'duelist'),
       };
     });
-    assert.deepStrictEqual(res.duels, [{ id: 'd_keys', fid: 'zhuk' }], 'Only d_keys duel must remain');
-    assert.strictEqual(res.pusyaDuel, null, 'pusya.duel must be removed');
-    assert.strictEqual(res.montyDuel, null, 'monty.duel must be removed');
-    assert.strictEqual(res.mosqDuel, null, 'mosq.duel must be removed');
+    const ids = res.duels.map((d) => d.id);
+    assert(!ids.includes('d_catch') && !ids.includes('d_bongo') && !ids.includes('d_gym'), 'Legacy duels must remain removed');
+    assert.deepStrictEqual(res.duels, [
+      { id: 'd_pusya', fid: 'pusya' },
+      { id: 'd_monty', fid: 'monty' },
+      { id: 'd_mosq', fid: 'mosq' },
+      { id: 'd_keys', fid: 'zhuk' },
+    ], 'All 4 unique duels must be registered in DATA.DUELS');
+    assert.strictEqual(res.pusyaDuel, 'd_pusya', 'pusya.duel must be d_pusya');
+    assert.strictEqual(res.montyDuel, 'd_monty', 'monty.duel must be d_monty');
+    assert.strictEqual(res.mosqDuel, 'd_mosq', 'mosq.duel must be d_mosq');
     assert.strictEqual(res.zhukDuel, 'd_keys', 'zhuk.duel must stay d_keys');
     assert.strictEqual(res.hasDuelParams, false, 'MINI.duelParams must be removed');
     assert.strictEqual(res.hasDuelistAch, true, 'duelist achievement chain must stay intact');
     return res;
   });
 
-  await check('2. Friend cards hide #fr-duel for pusya/monty/mosq and keep #fr-duel for zhuk', async () => {
+  await check('2. Friend cards render #fr-duel for all 4 friends (pusya, monty, mosq, zhuk)', async () => {
     const out = {};
     for (const fid of ['pusya', 'monty', 'mosq', 'zhuk']) {
       const hasBtn = await page.evaluate((id) => {
@@ -107,9 +114,9 @@ function startServer() {
       }
       await page.evaluate(() => { while (window.__game.UI.hasModal()) window.__game.UI.closeModal(); });
     }
-    assert.strictEqual(out.pusya, false, 'pusya card must not render #fr-duel');
-    assert.strictEqual(out.monty, false, 'monty card must not render #fr-duel');
-    assert.strictEqual(out.mosq, false, 'mosq card must not render #fr-duel');
+    assert.strictEqual(out.pusya, true, 'pusya card must render #fr-duel');
+    assert.strictEqual(out.monty, true, 'monty card must render #fr-duel');
+    assert.strictEqual(out.mosq, true, 'mosq card must render #fr-duel');
     assert.strictEqual(out.zhuk, true, 'zhuk card must render #fr-duel');
 
     const launched = await page.evaluate(() => {

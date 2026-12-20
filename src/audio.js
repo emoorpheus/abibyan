@@ -853,6 +853,12 @@ const AUDIO = (() => {
       mel: M('A5 . E6 . C6 . A5 .  F5 . C6 . A5 . F5 .  G5 . D6 . B5 . G5 .  E5 G5 B5 E6 _ . . .  A5 C6 E6 A6 _ E6 C6 A5  F5 A5 C6 F6 _ C6 A5 F5  G5 B5 D6 G6 _ D6 B5 G5  E6 _ B5 _ G#5 _ E5 .') },
     race: { name: 'Гонка на полной скорости', bpm: 160, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.6, lp: 3200, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G E'),
       mel: M('A5 . C6 . E6 . C6 A5  F5 . A5 . C6 . A5 F5  G5 . B5 . D6 . B5 G5  G#5 _ B5 _ E6 _ . .  E6 D6 C6 B5 A5 . E5 .  F5 G5 A5 C6 F6 . C6 .  D6 C6 B5 A5 G5 . B5 D6  E6 _ _ . B5 . G#5 .') },
+    d_pusya: { name: 'Тихие лапки на кухне', bpm: 112, key: 'C', lead: 'triangle', lv: 0.18, leg: 0.65, bass: 'walk', comp: 'off', drum: { h: 'x...x...', s: '..x...x.' }, prog: P('C Am F G'),
+      mel: M('E5 . G5 . C6 . G5 .  A5 . E5 . C5 . . .  F5 . A5 . C6 . A5 .  G5 . F5 . E5 . D5 .  E5 . G5 A5 G5 . E5 .  D5 . F5 A5 G5 . . .  C5 E5 G5 . F5 A5 C6 .  G5 _ _ . . . . .') },
+    d_monty: { name: 'Весёлый крот на балконе', bpm: 132, key: 'F', lead: 'square', lv: 0.08, leg: 0.7, bass: 'calypso', comp: 'marimba', drum: { k: 'x...x...', c: '..x...x.', h: '.x.x.x.x' }, prog: P('F Bb C F'),
+      mel: M('F5 A5 C6 . Bb5 A5 G5 .  F5 . D5 . F5 . . .  G5 Bb5 D6 . C6 Bb5 A5 .  G5 _ E5 . C5 . . .  F5 A5 C6 D6 C6 A5 F5 .  Bb5 . D6 . Bb5 . G5 .  C6 . Bb5 A5 G5 . F5 E5  F5 _ _ . F6 . . .') },
+    d_mosq: { name: 'Пузырьковый поединок', bpm: 126, key: 'D dorian', lead: 'pulse', lv: 0.09, leg: 0.72, bass: 'bounce', comp: 'arp', drum: { k: 'x...x...', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('Dm G C Am'),
+      mel: M('D5 . F5 A5 D6 . A5 F5  G5 . B5 D6 G5 . . .  E5 . G5 C6 E6 . C6 G5  A5 _ G5 . E5 . . .  F5 A5 D6 . C6 A5 F5 .  G5 B5 D6 F6 E6 D6 B5 .  C6 . G5 . E5 G5 C6 .  D5 _ _ . . . . .') },
   };
   const music = (() => {
     let timer = null, next = 0, step = 0, cur = 'home', pulse = null; const log = [];

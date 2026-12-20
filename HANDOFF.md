@@ -58,7 +58,7 @@ bash test/all.sh        # полный регресс (47 проверок: ст
 | `home.js` | Ядро сцены дома (`HOME`): игровой цикл, физика/параметры `mk`, рендер комнаты, ввод/навигация, свет и темы HUD, душ, сон, кормление, пальма, фото/портрет, `HOME.register(kind, init)` с живым контекстом `H`. |
 | `home_acts.js` | Таблица поз и коротких действий Абибяна (`ACTS`), регистрируется через `HOME.register('acts', ...)`. |
 | `home_trips.js` | Походы по квартире (`TRIPS`, `walkTick`, `ovenTrip`, `vacTrip`, `rackTrip`, `guitarTick`/`drawGuitar`, табуретки, удочка для вылазки, `parcelTrip`, `tripStart`/`tripTick`/`tripBusy`/`tripPose`), регистрируется через `HOME.register('trips', ...)`. |
-| `games/` | Движок `MINI` (разбит через `MINI.register(id, init)`): `core.js` (фреймворк, экономика `calcRunCoins`/`calcDuelCoins`, `RUN_CAP = 26`, общие хелперы `CTX`), 9 сольных мини-игр (`catch.js`, `vine.js`, `tsypa.js`, `bongo.js`, `gym.js`, `stack.js`, `super.js`, `race.js`, `space.js`) и дуэль с Жучком (`d_keys.js`). |
+| `games/` | Движок `MINI` (разбит через `MINI.register(id, init)`): `core.js` (фреймворк, экономика `calcRunCoins`/`calcDuelCoins`, `RUN_CAP = 26`, общие хелперы `CTX`), 9 сольных мини-игр (`catch.js`, `vine.js`, `tsypa.js`, `bongo.js`, `gym.js`, `stack.js`, `super.js`, `race.js`, `space.js`) и 4 уникальные дуэли (`d_pusya.js`, `d_monty.js`, `d_mosq.js`, `d_keys.js`). |
 | `tour.js`, `album.js`, `tut.js` | Еженедельные турниры, фотоальбом моментов, обучение/онбординг. |
 | `ui.js`, `main.js`, `style.css` | DOM HUD, модалки, магазин с тумблером «Видно / Скрыто» (`.vis-tog`), гардероб, адаптивный OLED `#ui.hud-dim` / `#ui.hud-dark`, composite-анимации, `>= 44px` зоны нажатия. |
 

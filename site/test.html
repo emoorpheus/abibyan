@@ -786,7 +786,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_f2a735492e';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_e6c7a076f3';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_test_v137", "coins": 100000, "top": true, "skipGift": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -6915,6 +6915,9 @@ const FSHIP = { at: [0, 50, 150, 350, 750], coins: [0, 15, 30, 50, 100], m: ['З
 perk: ['', 'приносит гостинцы, когда приходит в гости', 'особый приём чаще (перезарядка −25%)', 'приходит в гости чаще и с гостинцами', 'особый приём вдвое чаще'],
 mood: { happy: ['счастлив', 'счастлива'], ok: ['доволен', 'довольна'], meh: ['скучает', 'скучает'], sulky: ['обиделся', 'обиделась'] } };
 const DUELS = [
+{ id: 'd_pusya', fid: 'pusya', base: 'd_pusya', name: 'Тише едешь', first: 5, desc: 'Держи палец, чтобы красться к миске Пуси. Услышал сигнал «!» — замри! Пошевелишься, когда Пуся смотрит, — очко ей. Кто первым наберёт 5?', hint: 'держи палец / пробел — идти, отпусти — замереть' },
+{ id: 'd_monty', fid: 'monty', base: 'd_monty', name: 'Бей крота', first: 6, desc: 'Крот Монти выглядывает из нор на балконе. Тапни прямо по нему — плюшевый бонк и очко тебе! Промах по пустой норке или опоздал — очко Монти. До 6!', hint: 'тапай по норке с Монти или 1–6' },
+{ id: 'd_mosq', fid: 'mosq', base: 'd_mosq', name: 'Горячий пузырь', first: 5, desc: 'Мыльный пузырь летает между тобой и Москитом и раздувается: синий → жёлтый → красный. Отбей в нижней зоне, а на красном — мощный удар! Лопнет у Москита — очко тебе. До 5!', hint: 'тапай или пробел, когда пузырь в зоне' },
 { id: 'd_keys', fid: 'zhuk', base: 'keys', name: 'Ключики', first: 5, desc: 'Брелоки лежат рубашкой вверх. Открой два: одинаковые — пара твоя, и ходишь ещё. Запоминай, что открывал Жучок! Кто первым соберёт 5 пар?', hint: 'тапай брелоки или стрелки + пробел' },
 ];
 const xpNeed = (lvl) => 30 + lvl * 20;
@@ -6954,7 +6957,7 @@ const TUT = [
 { id: 'ach', tour: 1, t: (n) => `Кубок — достижения. Собери их все! Вот и всё — дальше сам. Удачи!`, btn: 'Готово', at: '#h-ach' },
 ];
 const FRIENDS = {
-pusya: { name: 'Пуся', she: 1, voice: 'purr', tag: 'Пушистая кошечка. Мурлычет и делает массаж.', home: 'kitchen',
+pusya: { name: 'Пуся', she: 1, voice: 'purr', tag: 'Пушистая кошечка. Мурлычет и делает массаж.', home: 'kitchen', duel: 'd_pusya',
 trait: 'добрая и ласковая кошечка. Обожает мурлыкать, дремать на кухне и делать Абибяну расслабляющий массаж.',
 sp: { id: 'massage', name: 'Массаж', icon: 'heart', cd: 1200, desc: '+бодрость, +веселье' },
 chat: [
@@ -7005,7 +7008,7 @@ visits: [
 [['f', 'Мур-р! Абибян, давай поболтаем?', 'happy'], ['a', 'Привет, Пушя! Как дела?', 'happy']]
 ],
 hi: ['Мур!', 'Мяу!', 'Мур-р…'], bye: 'Мур… Пойду вздремну. Пока!', win: 'Мур! Я быстрее! Реванш?', lose: 'Мур… Ты ловкий! Молодец!' },
-monty: { name: 'Крот Монти', short: 'Монти', voice: 'mumble', tag: 'Старенький крот. Бормочет байки.', home: 'balcony',
+monty: { name: 'Крот Монти', short: 'Монти', voice: 'mumble', tag: 'Старенький крот. Бормочет байки.', home: 'balcony', duel: 'd_monty',
 trait: 'старенький мудрый крот. Постоянно бормочет себе под нос непонятные байки, безвредный и добрый как дедушка.',
 sp: { id: 'story', name: 'Байка', icon: 'chat', cd: 600, desc: '+веселье' },
 chat: [
@@ -7060,7 +7063,7 @@ visits: [
 [['f', 'Бу-бу… Вспомнил новую байку и поспешил к тебе!', 'happy'], ['a', 'Ничего не понял, но здорово!', 'happy']]
 ],
 hi: ['Бу-бу!', 'Бу?', 'Бу-бу-бу…'], bye: 'Бу-бу… Пойду я. Пока-пока!', win: 'Бу-бу… Старый крот — не промах!', lose: 'Бу-бу… Сбился старик. Молодец!' },
-mosq: { name: 'Москит', voice: 'buzz', tag: 'Добрый доктор. Его укус бодрит!', home: 'bath',
+mosq: { name: 'Москит', voice: 'buzz', tag: 'Добрый доктор. Его укус бодрит!', home: 'bath', duel: 'd_mosq',
 trait: 'заботливый добрый доктор. Всегда готов измерить температуру и взбодрить целебным укусом.',
 sp: { id: 'bite', name: 'Укус', icon: 'energy', cd: 10800, desc: '+35 бодрости' },
 chat: [
@@ -10040,6 +10043,12 @@ space: { name: 'Космический полёт', bpm: 154, key: 'A minor', le
 mel: M('A5 . E6 . C6 . A5 .  F5 . C6 . A5 . F5 .  G5 . D6 . B5 . G5 .  E5 G5 B5 E6 _ . . .  A5 C6 E6 A6 _ E6 C6 A5  F5 A5 C6 F6 _ C6 A5 F5  G5 B5 D6 G6 _ D6 B5 G5  E6 _ B5 _ G#5 _ E5 .') },
 race: { name: 'Гонка на полной скорости', bpm: 160, key: 'A minor', lead: 'sawtooth', lv: 0.06, leg: 0.6, lp: 3200, bass: 'drive', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Am F G E'),
 mel: M('A5 . C6 . E6 . C6 A5  F5 . A5 . C6 . A5 F5  G5 . B5 . D6 . B5 G5  G#5 _ B5 _ E6 _ . .  E6 D6 C6 B5 A5 . E5 .  F5 G5 A5 C6 F6 . C6 .  D6 C6 B5 A5 G5 . B5 D6  E6 _ _ . B5 . G#5 .') },
+d_pusya: { name: 'Тихие лапки на кухне', bpm: 112, key: 'C', lead: 'triangle', lv: 0.18, leg: 0.65, bass: 'walk', comp: 'off', drum: { h: 'x...x...', s: '..x...x.' }, prog: P('C Am F G'),
+mel: M('E5 . G5 . C6 . G5 .  A5 . E5 . C5 . . .  F5 . A5 . C6 . A5 .  G5 . F5 . E5 . D5 .  E5 . G5 A5 G5 . E5 .  D5 . F5 A5 G5 . . .  C5 E5 G5 . F5 A5 C6 .  G5 _ _ . . . . .') },
+d_monty: { name: 'Весёлый крот на балконе', bpm: 132, key: 'F', lead: 'square', lv: 0.08, leg: 0.7, bass: 'calypso', comp: 'marimba', drum: { k: 'x...x...', c: '..x...x.', h: '.x.x.x.x' }, prog: P('F Bb C F'),
+mel: M('F5 A5 C6 . Bb5 A5 G5 .  F5 . D5 . F5 . . .  G5 Bb5 D6 . C6 Bb5 A5 .  G5 _ E5 . C5 . . .  F5 A5 C6 D6 C6 A5 F5 .  Bb5 . D6 . Bb5 . G5 .  C6 . Bb5 A5 G5 . F5 E5  F5 _ _ . F6 . . .') },
+d_mosq: { name: 'Пузырьковый поединок', bpm: 126, key: 'D dorian', lead: 'pulse', lv: 0.09, leg: 0.72, bass: 'bounce', comp: 'arp', drum: { k: 'x...x...', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('Dm G C Am'),
+mel: M('D5 . F5 A5 D6 . A5 F5  G5 . B5 D6 G5 . . .  E5 . G5 C6 E6 . C6 G5  A5 _ G5 . E5 . . .  F5 A5 D6 . C6 A5 F5 .  G5 B5 D6 F6 E6 D6 B5 .  C6 . G5 . E5 G5 C6 .  D5 _ _ . . . . .') },
 };
 const music = (() => {
 let timer = null, next = 0, step = 0, cur = 'home', pulse = null; const log = [];
@@ -26611,6 +26620,819 @@ if (own && ww > 12) { const c = own === 'me' ? '#e8a020' : '#8a6238'; P.r(cx + s
 return g;
 }
 return DuelKeys;
+});
+'use strict';
+MINI.register('d_pusya', (M) => {
+const { RW, RH, once, snd, flt, SPX, IT, mp, drawM, mkSpring, gSpring, gSquish, mgDiffuse, tile, rng, api } = M;
+function bowlSpr() {
+return once('dp_bowl', () => SPX(28, 16, (a) => {
+const cer = a.mat('dpCer', '#f4ede2'), rim = a.mat('dpRim', '#d9534f'), milk = a.mat('dpMilk', '#ffffff');
+a.rbox(2, 6, 26, 15, 3, IT, cer);
+a.ell(14, 6.5, 11.5, 3.8, IT, rim);
+a.ell(14, 6.8, 9.2, 2.7, IT, milk, { flat: 0.92 });
+}, (d) => {
+d.px(11, 6, '#e6f6ff'); d.px(12, 6, '#e6f6ff');
+d.px(17, 11, '#d9534f'); d.px(14, 10, '#f29cb0');
+d.px(13, 10, '#f29cb0'); d.px(15, 10, '#f29cb0'); d.px(14, 11, '#f29cb0');
+}));
+}
+function bgPusya(dy, ch) {
+return once('bgPusya_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
+const wallB = 82 + dy, ctrY = 82 + dy, flY = 114 + dy;
+ROOMS.vgrad(P, 0, 0, RW, wallB, ['#ecdcc2', '#f4e6ce', '#f8efe0']);
+for (let y = 32 + dy; y < ctrY; y += 10) {
+P.hl(0, y, RW, '#dfd4c2');
+const off = ((y / 10) | 0) % 2 ? 12 : 0;
+for (let x = off; x < RW; x += 24) P.vl(x, y, 10, '#dfd4c2');
+}
+P.r(0, ctrY, RW, 8, '#64391f');
+P.hl(0, ctrY, RW, '#825030');
+P.r(0, ctrY + 8, RW, flY - (ctrY + 8), '#4a2a19');
+for (let px = 4; px < RW - 4; px += 44) {
+P.r(px, ctrY + 12, 38, 16, '#3a2012');
+P.hl(px + 1, ctrY + 13, 36, '#5c3622');
+}
+P.r(0, flY - 3, RW, 3, '#2e1a0f');
+for (let y = flY; y < ch; y += 16) {
+for (let x = 0; x < RW; x += 18) {
+const alt = ((((x / 18) | 0) + (((y - flY) / 16) | 0)) & 1) === 0;
+P.r(x, y, 18, 16, alt ? '#eadbc0' : '#dfcca8');
+if (alt) P.hl(x, y, 18, '#f2e6cf');
+else P.hl(x, y, 18, '#d4bf98');
+}
+}
+const goalY = 128 + dy;
+P.r(16, goalY - 2, RW - 32, 4, '#c89b6e');
+for (let x = 20; x < RW - 20; x += 8) P.r(x, goalY - 1, 5, 2, '#fff4dc');
+P.r(56, goalY + 4, 68, ch - (goalY + 4), '#d8bfa0');
+P.vl(56, goalY + 4, ch - (goalY + 4), '#b8946e');
+P.vl(123, goalY + 4, ch - (goalY + 4), '#b8946e');
+for (let y = goalY + 16; y < ch; y += 22) P.hl(60, y, 60, '#cbb08e');
+P.r(18, 54 + dy, 10, 14, '#3a2012'); P.r(19, 55 + dy, 8, 12, '#ffd88a');
+P.r(152, 54 + dy, 10, 14, '#3a2012'); P.r(153, 55 + dy, 8, 12, '#ffd88a');
+}));
+}
+function DuelPusya() {
+let phase, phT, y, holding, holdT, grace, resT, round, stepT, sprintT, sg, spM = mkSpring();
+const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
+const goalY = () => 128 + gDy();
+const startY = () => 286 + gDy();
+const scaleF = () => Math.sqrt(1 + round * 0.14 + sg * 0.12);
+const MAX_SPRINT = 13;
+function enterSafe() {
+phase = 'safe';
+phT = (1.35 + rng() * 0.95) / scaleF();
+if (phT < 0.8) phT = 0.8;
+}
+function enterWarn() {
+phase = 'warn';
+phT = Math.max(0.42, 0.46 + rng() * 0.18);
+snd('beep');
+}
+function enterWatch() {
+phase = 'watch';
+phT = Math.max(0.78, (1.05 + rng() * 0.5) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
+grace = 0.1;
+}
+function nextSprint() {
+y = startY();
+holding = false;
+holdT = 0;
+sprintT = 0;
+round++;
+enterSafe();
+}
+const g = {
+snapY: 74,
+init() {
+sg = api.duel ? api.duel.stage : 0;
+round = 0;
+y = startY();
+holding = false;
+holdT = 0;
+grace = 0;
+resT = 0;
+stepT = 0;
+sprintT = 0;
+spM = mkSpring();
+enterSafe();
+},
+demo() {
+y = 205;
+phase = 'warn';
+phT = 0.5;
+holding = false;
+},
+update(dt) {
+gSpring(spM, 1, 1, 0, dt);
+if (api.over_) return;
+if (phase === 'hit' || phase === 'goal') {
+resT -= dt;
+if (resT <= 0) nextSprint();
+return;
+}
+sprintT += dt;
+if (sprintT >= MAX_SPRINT) {
+phase = 'hit';
+resT = 0.85;
+holding = false;
+snd('mew');
+snd('nope');
+flt(90, goalY() + 2, 'Не успел!');
+api.duelPts('fr', 1);
+return;
+}
+if (holding) {
+holdT += dt;
+const ramp = holdT < 0.07 ? holdT / 0.07 : 1;
+const spd = (58 + sg * 3) * ramp;
+y -= spd * dt;
+stepT += dt;
+if (stepT >= 0.18) {
+stepT = 0;
+api.dust(90, Math.round(y) + 2, '#f0e2c8', 2);
+snd('tab');
+}
+if (y <= goalY()) {
+y = goalY();
+phase = 'goal';
+resT = 0.85;
+holding = false;
+gSquish(spM, 0.86, 1.18);
+api.stars(90, goalY() - 10, '#ffd23a', 8);
+api.ring(90, goalY() - 10, 4, 22, '#ffe066', 0.36);
+snd('coin');
+snd('happy');
+flt(90, goalY() - 16, 'Вкусняшка! +1');
+api.duelPts('me', 1);
+return;
+}
+} else {
+holdT = 0;
+stepT = 0;
+}
+phT -= dt;
+if (phase === 'safe') {
+if (phT <= 0) enterWarn();
+} else if (phase === 'warn') {
+if (phT <= 0) enterWatch();
+} else if (phase === 'watch') {
+if (grace > 0) grace = Math.max(0, grace - dt);
+else if (holding) {
+phase = 'hit';
+resT = 0.85;
+holding = false;
+gSquish(spM, 1.14, 0.86);
+api.shake(3.5);
+api.hitStop(0.04);
+api.ring(90, Math.round(y) - 18, 4, 20, '#ff6b6b', 0.32);
+snd('mew');
+snd('nope');
+flt(90, Math.round(y) - 36, 'Попался!');
+api.duelPts('fr', 1);
+return;
+}
+if (phT <= 0) enterSafe();
+}
+},
+render(ctx, P) {
+const ch = gH(), dy = gDy(), gy = goalY();
+ctx.drawImage(bgPusya(dy, ch), 0, 0);
+mgDiffuse(ctx, 90, 92 + dy, 74, 46, '#fff2c4', 0.22);
+const lampX = 28, lampY = 92 + dy;
+const lampCol = phase === 'watch' || phase === 'hit' ? '#ef4444' : phase === 'warn' ? '#ffd23a' : '#42cc6c';
+P.rbox(lampX - 10, lampY - 8, 20, 16, ['#3b2433', '#4a3022', '#6a4630', '#8c6044']);
+P.circ(lampX, lampY, 5, lampCol);
+P.p(lampX - 2, lampY - 2, '#ffffff');
+const tbX = 128, tbY = 89 + dy, tbW = 40;
+const tLeft = Math.max(0, 1 - sprintT / MAX_SPRINT);
+P.rbox(tbX, tbY, tbW, 6, ['#3b2433', '#523426', '#6b4836', '#8a624a']);
+const fillW = Math.max(0, Math.round((tbW - 2) * tLeft));
+if (fillW > 0) P.r(tbX + 1, tbY + 1, fillW, 4, tLeft < 0.25 ? '#ef4444' : tLeft < 0.5 ? '#ffd23a' : '#58c878');
+if (phase === 'watch' || phase === 'hit') {
+ctx.fillStyle = '#ff4444';
+ctx.globalAlpha = 0.14 + 0.04 * Math.sin(M.gT * 18);
+for (let s = 0; s < 10; s++) {
+const ry = gy - 8 + s * 16;
+const hw = 18 + s * 7;
+ctx.fillRect(90 - hw, ry, hw * 2, 16);
+}
+ctx.globalAlpha = 1;
+}
+const pY = 98 + dy;
+let pPose = 'wash', pEyes = 'closed', pLook = null, pEar = 0;
+if (phase === 'warn') { pPose = 'sniff'; pEyes = 'open'; pLook = [0, 1]; pEar = 1; }
+else if (phase === 'watch') { pPose = 'catch'; pEyes = 'open'; pLook = [0, 1]; }
+else if (phase === 'hit') { pPose = 'happy'; pEyes = 'happy'; }
+else if (phase === 'goal') { pPose = 'sad'; pEyes = 'closed'; }
+const pSp = FART.sprite('pusya', { pose: pPose, eyes: pEyes, look: pLook, ear: pEar, f: Math.floor(M.gT * 6) & 3 });
+P.shadow(90, pY, 16, 3, 0.22);
+ctx.drawImage(pSp.cv, Math.round(90 - pSp.ox), Math.round(pY - pSp.oy));
+if (phase === 'watch') {
+ctx.fillStyle = '#ffe866';
+ctx.globalAlpha = 0.72 + 0.28 * Math.sin(M.gT * 20);
+ctx.fillRect(82, pY - 27, 4, 2);
+ctx.fillRect(94, pY - 27, 4, 2);
+ctx.globalAlpha = 1;
+}
+if (phase === 'warn') {
+const bounce = Math.round(Math.sin(M.gT * 24) * 2);
+const bx = 90, by = pY - 46 + bounce;
+P.rbox(bx - 6, by - 9, 12, 15, ['#3b2433', '#b87414', '#ffd23a', '#fff4a8']);
+P.r(bx - 1, by - 6, 2, 6, '#3b2433');
+P.r(bx - 1, by + 2, 2, 2, '#3b2433');
+}
+const bw = bowlSpr();
+P.shadow(90, 114 + dy, 12, 2.5, 0.22);
+ctx.drawImage(bw, 76, 100 + dy);
+const my = Math.round(y);
+const hopBob = holding && phase !== 'hit' && phase !== 'goal' ? Math.round(Math.abs(Math.sin(M.gT * 14)) * 2.5) : 0;
+P.shadow(90, my + 2, 16, 3.5, 0.26);
+const q = mp(0.72, {
+pose: phase === 'goal' ? 'up' : phase === 'hit' ? 'cover' : holding ? 'sneak' : 'idle',
+legs: holding && phase !== 'hit' && phase !== 'goal' ? ((Math.floor(M.gT * 10) & 1) ? 'walk' : 'walk2') : 'stand',
+eyes: phase === 'goal' ? { mode: 'happy' } : phase === 'hit' ? { mode: 'wide' } : { mode: 'open', look: [0, -1] },
+mouth: phase === 'goal' ? 'laugh' : phase === 'hit' ? 'o' : holding ? 'flat' : 'smile',
+});
+if (api.over_) {
+const d = api.duel || {};
+if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
+else { q.pose = 'idle'; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
+}
+drawM(ctx, q, 90, my - hopBob, spM);
+},
+down() {
+if (api.over_ || phase === 'hit' || phase === 'goal') return;
+holding = true;
+},
+up() {
+holding = false;
+},
+key(k, dn) {
+if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW') {
+if (dn) g.down(); else g.up();
+}
+},
+get phase() { return phase; },
+get y() { return y; },
+get goalY() { return goalY(); },
+get startY() { return startY(); },
+get holding() { return holding; },
+get grace() { return grace; },
+get round() { return round; },
+};
+return g;
+}
+return DuelPusya;
+});
+'use strict';
+MINI.register('d_monty', (M) => {
+const { RW, RH, once, snd, flt, SPX, IT, mp, drawM, mkSpring, gSpring, gSquish, mgDiffuse, tile, rng, api } = M;
+const COLS = [36, 90, 144];
+const ROW_BASE = [146, 214];
+const HIT_X = 24, HIT_UP = 34, HIT_DN = 16;
+function malletSpr(down) {
+return once('dm_mallet_' + (down ? 1 : 0), () => SPX(28, 28, (a) => {
+const hdl = a.mat('dmHdl', '#c48a52', 1), head = a.mat('dmHd', '#ef5350'), cap = a.mat('dmCap', '#ffd23a');
+if (down) {
+a.box(13, 12, 26, 16, IT, hdl);
+a.rbox(2, 10, 15, 22, 3, IT, head);
+a.rbox(2, 10, 5, 22, 1, IT, cap);
+a.rbox(12, 10, 15, 22, 1, IT, cap);
+} else {
+a.box(12, 10, 16, 26, IT, hdl);
+a.rbox(4, 2, 24, 13, 3, IT, head);
+a.rbox(4, 2, 7, 13, 1, IT, cap);
+a.rbox(21, 2, 24, 13, 1, IT, cap);
+}
+}, (d) => {
+if (down) { d.px(6, 12, '#ffa4a2'); d.px(7, 12, '#ffa4a2'); }
+else { d.px(10, 4, '#ffa4a2'); d.px(11, 4, '#ffa4a2'); }
+}));
+}
+function bgMonty(dy, ch) {
+return once('bgMonty_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
+const sillY = 92 + dy, wallB = 104 + dy, boxY = 108 + dy, boxB = 250 + dy;
+ROOMS.vgrad(P, 0, 0, RW, sillY, ['#84c6f4', '#a8dcff', '#c8ecff']);
+for (const [cx, cy, rw, rh] of [[34, 48 + dy, 22, 7], [132, 38 + dy, 26, 8], [86, 62 + dy, 18, 6]]) {
+P.ell(cx, cy, rw, rh, '#f5fbff');
+P.ell(cx - 8, cy + 2, rw * 0.55, rh * 0.7, '#ffffff');
+P.ell(cx + 9, cy + 2, rw * 0.5, rh * 0.7, '#eaf6ff');
+}
+P.r(0, sillY - 4, RW, 6, '#f2f0ea');
+P.hl(0, sillY - 4, RW, '#ffffff');
+P.hl(0, sillY + 2, RW, '#c8c4b8');
+P.r(0, sillY + 3, RW, ch - (sillY + 3), '#c89660');
+for (let x = 0; x < RW; x += 12) P.vl(x, sillY + 3, ch - (sillY + 3), '#b47f48');
+P.rbox(6, boxY, RW - 12, boxB - boxY, ['#3b2433', '#6a4020', '#8c5a32', '#b07a46']);
+P.r(10, boxY + 6, RW - 20, boxB - boxY - 12, '#583922');
+for (let k = 0; k < 120; k++) {
+const sx = 12 + Math.floor(PX.hash(k, 3, 19) * (RW - 24));
+const sy = boxY + 8 + Math.floor(PX.hash(k, 4, 19) * (boxB - boxY - 16));
+P.p(sx, sy, (k % 3 === 0) ? '#6e492c' : '#482c18');
+}
+for (const lx of [16, 62, 118, 160]) {
+P.r(lx, boxY + 1, 2, 4, '#4e9e4a');
+P.p(lx - 1, boxY, '#68ba5e');
+P.p(lx + 2, boxY, '#68ba5e');
+}
+if (ch > boxB) {
+P.r(0, boxB, RW, ch - boxB, '#d6b084');
+P.hl(0, boxB, RW, '#e6c8a2');
+for (let y = boxB + 12; y < ch; y += 14) P.hl(0, y, RW, '#c0986c');
+}
+}));
+}
+function DuelMonty() {
+let phase, phT, activeHole, decoyHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, mallet, sg, spM = mkSpring();
+const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
+const holePos = (i) => [COLS[i % 3], ROW_BASE[(i / 3) | 0] + gDy()];
+function pickHole(avoid) {
+let idx = Math.floor(rng() * 6);
+if (idx === avoid) idx = (idx + 1 + Math.floor(rng() * 5)) % 6;
+return idx;
+}
+function scheduleNext() {
+phase = 'wait';
+phT = Math.max(0.28, (0.42 + rng() * 0.30) / Math.sqrt(1 + round * 0.08 + sg * 0.06));
+activeHole = -1;
+decoyHole = -1;
+rise = 0;
+}
+function popMonty() {
+activeHole = pickHole(lastHole);
+lastHole = activeHole;
+decoyHole = -1;
+phase = 'up';
+rise = 0;
+upDur = Math.max(0.62, (1.22 - sg * 0.08) / Math.sqrt(1 + round * 0.18));
+upT = upDur;
+snd('pop');
+}
+function tapHole(idx) {
+if (api.over_ || lockT > 0 || phase === 'bonk' || phase === 'miss') return;
+const [hx, hy] = holePos(idx);
+if (phase === 'up' && idx === activeHole && rise > 0.2) {
+phase = 'bonk';
+bonkT = 0.52;
+mallet = { x: hx, y: hy - 14, t: 0.24, hit: true };
+round++;
+gSquish(spM, 0.86, 1.18);
+api.stars(hx, hy - 22, '#ffd23a', 8);
+api.ring(hx, hy - 16, 4, 20, '#ffe066', 0.34);
+api.dust(hx, hy + 2, '#8c5e3a', 5);
+api.shake(3);
+api.hitStop(0.04);
+snd('boop');
+snd('coin');
+flt(hx, hy - 28, 'Бонк! +1');
+api.duelPts('me', 1);
+} else {
+phase = 'miss';
+lockT = 0.52;
+mallet = { x: hx, y: hy - 6, t: 0.22, hit: false };
+round++;
+gSquish(spM, 1.1, 0.9);
+api.ring(hx, hy - 4, 3, 15, '#ff6b6b', 0.28);
+api.dust(hx, hy + 2, '#6e492c', 4);
+snd('nope');
+snd('mumble');
+flt(hx, hy - 20, 'Мимо!');
+api.duelPts('fr', 1);
+}
+}
+const g = {
+snapY: 98,
+init() {
+sg = api.duel ? api.duel.stage : 0;
+round = 0;
+lastHole = -1;
+activeHole = -1;
+decoyHole = -1;
+rise = 0;
+upT = 0;
+upDur = 1.2;
+lockT = 0;
+bonkT = 0;
+cur = 0;
+curOn = false;
+mallet = null;
+spM = mkSpring();
+scheduleNext();
+},
+demo() {
+activeHole = 1;
+decoyHole = 4;
+phase = 'up';
+rise = 1;
+upT = 0.9;
+},
+update(dt) {
+gSpring(spM, 1, 1, 0, dt);
+if (mallet) {
+mallet.t -= dt;
+if (mallet.t <= 0) mallet = null;
+}
+if (api.over_) return;
+if (phase === 'bonk') {
+rise = Math.max(0, rise - dt * 5.5);
+bonkT -= dt;
+if (bonkT <= 0) scheduleNext();
+return;
+}
+if (phase === 'miss') {
+lockT = Math.max(0, lockT - dt);
+if (lockT <= 0) scheduleNext();
+return;
+}
+if (phase === 'wait') {
+phT -= dt;
+if (phT <= 0) {
+if (round > 0 && rng() < 0.38) {
+phase = 'decoy';
+decoyHole = pickHole(lastHole);
+phT = 0.26;
+const [dx, dy] = holePos(decoyHole);
+api.dust(dx, dy + 2, '#7a5030', 3);
+snd('tab');
+} else {
+popMonty();
+}
+}
+return;
+}
+if (phase === 'decoy') {
+phT -= dt;
+if (phT <= 0) {
+popMonty();
+}
+return;
+}
+if (phase === 'up') {
+rise = Math.min(1, rise + dt * 7.8);
+upT -= dt;
+if (upT <= 0) {
+const [hx, hy] = holePos(activeHole);
+phase = 'miss';
+lockT = 0.52;
+round++;
+snd('nope');
+snd('mumble');
+flt(hx, hy - 26, 'Бу-бу! +1');
+api.duelPts('fr', 1);
+}
+}
+},
+render(ctx, P) {
+const ch = gH(), dy = gDy();
+ctx.drawImage(bgMonty(dy, ch), 0, 0);
+mgDiffuse(ctx, 90, 178 + dy, 80, 62, '#fff8d6', 0.16);
+for (let i = 0; i < 6; i++) {
+const [hx, hy] = holePos(i);
+P.ell(hx, hy + 2, 19, 8, '#2b190d');
+P.ell(hx, hy + 3, 15, 6, '#1a0e07');
+if (phase === 'decoy' && i === decoyHole) {
+const sx = Math.round(Math.sin(M.gT * 48) * 2);
+P.r(hx - 6 + sx, hy - 1, 4, 3, '#7a5030');
+P.r(hx + 2 + sx, hy - 2, 3, 3, '#8c5e3a');
+}
+const isTarget = i === activeHole && (phase === 'up' || phase === 'bonk' || phase === 'miss');
+if (isTarget && rise > 0.02) {
+const pose = phase === 'bonk' ? 'sad' : phase === 'miss' ? 'happy' : 'peekPop';
+const eyes = phase === 'bonk' ? 'sleep' : phase === 'miss' ? 'happy' : 'peek';
+const mSp = FART.sprite('monty', { pose, eyes, f: Math.floor(M.gT * 8) & 3 });
+const maxH = Math.min(mSp.h, 38);
+const visH = Math.max(2, Math.round(maxH * rise));
+const dx = Math.round(hx - mSp.w / 2);
+const dyM = Math.round(hy + 2 - visH);
+ctx.drawImage(mSp.cv, 0, 0, mSp.w, visH, dx, dyM, mSp.w, visH);
+}
+P.ell(hx, hy + 8, 20, 6, '#6a4428');
+P.ell(hx, hy + 7, 17, 4, '#7d5232');
+P.p(hx - 8, hy + 6, '#96643e'); P.p(hx + 6, hy + 7, '#58371e');
+if (curOn && cur === i && !api.over_) {
+P.r(hx - 21, hy - 24, 42, 1, '#ffe066');
+P.r(hx - 21, hy + 13, 42, 1, '#ffe066');
+}
+}
+if (mallet) {
+const isDown = mallet.t < 0.16;
+const ms = malletSpr(isDown);
+ctx.drawImage(ms, Math.round(mallet.x - 6), Math.round(mallet.y - 16));
+}
+const my = 304 + dy;
+P.shadow(90, my, 20, 4, 0.24);
+const q = mp(0.60, {
+pose: phase === 'bonk' ? 'up' : phase === 'miss' ? 'shrug' : 'idle',
+eyes: phase === 'bonk' ? { mode: 'happy' } : phase === 'miss' ? { mode: 'closed' } : { mode: 'open', look: [0, -1] },
+mouth: phase === 'bonk' ? 'laugh' : phase === 'miss' ? 'frown' : 'smile',
+});
+if (api.over_) {
+const d = api.duel || {};
+if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
+else { q.pose = 'idle'; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
+}
+drawM(ctx, q, 90, my, spM);
+},
+down(x, y) {
+if (api.over_ || lockT > 0 || phase === 'bonk' || phase === 'miss') return;
+for (let i = 0; i < 6; i++) {
+const [hx, hy] = holePos(i);
+if (x >= hx - HIT_X && x <= hx + HIT_X && y >= hy - HIT_UP && y <= hy + HIT_DN) {
+tapHole(i);
+return;
+}
+}
+},
+key(k, dn) {
+if (!dn || api.over_) return;
+if (k >= 'Digit1' && k <= 'Digit6') { tapHole((+k[5]) - 1); return; }
+const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[k];
+if (mv) { curOn = true; cur = (cur + mv + 6) % 6; snd('tab'); return; }
+if (k === 'Space' || k === 'Enter') { curOn = true; tapHole(cur); }
+},
+holePos,
+get activeHole() { return activeHole; },
+get phase() { return phase; },
+get rise() { return rise; },
+get lockT() { return lockT; },
+get round() { return round; },
+};
+return g;
+}
+return DuelMonty;
+});
+'use strict';
+MINI.register('d_mosq', (M) => {
+const { RW, RH, once, snd, flt, mp, drawM, mkSpring, gSpring, gSquish, drawGlow, mgDiffuse, tile, clamp, rng, api } = M;
+function bgMosq(dy, ch) {
+return once('bgMosq_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
+const flY = 258 + dy;
+P.r(0, 0, RW, flY, '#e6ecea');
+for (let y = 0; y < flY; y += 22) {
+P.hl(0, y, RW, '#c2d2d0');
+for (let x = 0; x < RW; x += 30) {
+P.vl(x, y, 22, '#c8d6d4');
+if (((x / 30 + y / 22) | 0) % 2 === 0) P.r(x + 1, y + 1, 28, 20, '#dce6e4');
+}
+}
+const by = 122 + dy;
+P.r(0, by, RW, 6, '#90b2ae');
+for (let x = 4; x < RW; x += 12) {
+P.r(x, by + 1, 4, 4, '#f2e8d8');
+P.p(x + 1, by + 2, '#e89aa8');
+}
+P.rbox(22, 56 + dy, 136, 198, ['#333e4c', '#404d5e', '#4c5c70', '#607288']);
+P.r(26, 60 + dy, 128, 190, '#3a4a5a');
+P.r(22, 56 + dy, 136, 4, '#c2c8d0');
+P.r(22, 56 + dy, 4, 198, '#c2c8d0');
+P.r(154, 56 + dy, 4, 198, '#c2c8d0');
+P.ell(90, 68 + dy, 11, 3, '#c2c8d0');
+P.vl(42, 70 + dy, 170, '#4d5f72');
+P.vl(138, 70 + dy, 170, '#4d5f72');
+P.r(0, flY, RW, ch - flY, '#cfd8d6');
+P.hl(0, flY, RW, '#f2f6f5');
+for (let y = flY + 14; y < ch; y += 16) P.hl(0, y, RW, '#b4c2c0');
+for (let x = 0; x < RW; x += 26) P.vl(x, flY, ch - flY, '#b4c2c0');
+}));
+}
+function DuelMosq() {
+let phase, spawnT, popT, bx, by, vx, vy, pressure, popAt, holdT, mosqX, mosqPoseT, lastHitPower, whiffT, tickT, round, sg, spM = mkSpring();
+const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
+const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
+const mosqY = () => 98 + gDy();
+const midY = () => 176 + gDy();
+const catchTop = () => 196 + gDy();
+const sweetY = () => 226 + gDy();
+const catchBot = () => 256 + gDy();
+const abY = () => 298 + gDy();
+function spawnBubble() {
+phase = 'spawn';
+spawnT = 0.42;
+bx = 90;
+by = 152 + gDy();
+vx = (rng() - 0.5) * 26;
+vy = 0;
+pressure = 0.08;
+popAt = 0.88 + rng() * 0.24;
+holdT = 0;
+mosqX = 90;
+mosqPoseT = 0;
+lastHitPower = false;
+whiffT = 0;
+tickT = 0.34;
+}
+function triggerPop(onMosq) {
+phase = 'pop';
+popT = 0.78;
+snd('pop');
+snd('splash');
+api.shake(4);
+api.hitStop(0.045);
+api.dust(bx, by, '#f0fbff', 9);
+api.stars(bx, by, onMosq ? '#ffe066' : '#9be4ff', 8);
+api.ring(bx, by, 6, 26, onMosq ? '#ffd23a' : '#ff6b6b', 0.38);
+if (onMosq) {
+snd('buzz');
+mosqPoseT = 0.8;
+gSquish(spM, 0.86, 1.18);
+flt(bx, by - 14, 'Лопнул! +1');
+api.duelPts('me', 1);
+} else {
+snd('nope');
+gSquish(spM, 1.14, 0.86);
+flt(bx, by - 14, 'Плюх!');
+api.duelPts('fr', 1);
+}
+}
+function batBubble() {
+if (api.over_ || phase !== 'play' || whiffT > 0) return;
+if (vy > 0 && by >= catchTop() && by <= catchBot()) {
+const isPower = pressure >= 0.62 || by >= sweetY();
+if (isPower) {
+vy = -215;
+pressure += 0.14;
+snd('spring');
+api.stars(bx, by, '#ffd23a', 7);
+api.ring(bx, by, 5, 24, '#ffd23a', 0.36);
+api.shake(2.5);
+api.hitStop(0.03);
+gSquish(spM, 0.84, 1.2);
+flt(bx, by - 16, 'Мощно!');
+} else {
+vy = -152;
+pressure += 0.10;
+snd('bubble');
+api.ring(bx, by, 4, 16, '#9be4ff', 0.28);
+gSquish(spM, 0.9, 1.12);
+}
+vx = clamp((mosqX - bx) * 0.9 + (rng() - 0.5) * 32, -48, 48);
+lastHitPower = isPower;
+if (pressure >= popAt) pressure = popAt - 0.04;
+} else {
+whiffT = 0.28;
+snd('whoosh');
+gSquish(spM, 1.08, 0.92);
+}
+}
+const g = {
+snapY: 92,
+init() {
+sg = api.duel ? api.duel.stage : 0;
+round = 0;
+spM = mkSpring();
+spawnBubble();
+},
+demo() {
+phase = 'play';
+bx = 92;
+by = 178;
+vx = 18;
+vy = 110;
+pressure = 0.64;
+},
+update(dt) {
+gSpring(spM, 1, 1, 0, dt);
+if (whiffT > 0) whiffT = Math.max(0, whiffT - dt);
+if (mosqPoseT > 0) mosqPoseT = Math.max(0, mosqPoseT - dt);
+if (api.over_) return;
+if (phase === 'spawn') {
+spawnT -= dt;
+if (spawnT <= 0) {
+phase = 'play';
+vy = 118 + sg * 8 + round * 4;
+snd('bubble');
+}
+return;
+}
+if (phase === 'pop') {
+popT -= dt;
+if (popT <= 0) {
+round++;
+spawnBubble();
+}
+return;
+}
+mosqX += (clamp(bx, 48, 132) - mosqX) * Math.min(1, dt * 6);
+tickT -= dt;
+if (tickT <= 0) {
+tickT = clamp(0.36 - pressure * 0.24, 0.12, 0.36);
+snd(pressure >= 0.75 ? 'beep' : 'bubble');
+}
+if (holdT > 0) {
+holdT -= dt;
+pressure += 0.26 * dt;
+bx = mosqX;
+by = mosqY() + 20;
+if (pressure >= popAt) { triggerPop(true); return; }
+if (holdT <= 0) {
+vy = 138 + sg * 8 + round * 5;
+vx = (rng() - 0.5) * 44;
+pressure += 0.10;
+lastHitPower = false;
+mosqPoseT = 0.28;
+snd('flap');
+if (pressure >= popAt) { triggerPop(true); return; }
+}
+return;
+}
+pressure += (0.085 + round * 0.008 + sg * 0.008) * dt;
+bx += vx * dt;
+by += vy * dt;
+if (bx < 42) { bx = 42; vx = Math.abs(vx); }
+if (bx > 138) { bx = 138; vx = -Math.abs(vx); }
+if (pressure >= popAt) {
+triggerPop(by < midY());
+return;
+}
+if (by > catchBot()) {
+triggerPop(false);
+return;
+}
+if (vy < 0 && by <= mosqY() + 22) {
+by = mosqY() + 22;
+vy = 0;
+holdT = Math.max(0.10, (lastHitPower ? 0.26 : 0.15) + rng() * 0.14 - sg * 0.015);
+}
+},
+render(ctx, P) {
+const ch = gH(), dy = gDy();
+ctx.drawImage(bgMosq(dy, ch), 0, 0);
+mgDiffuse(ctx, 90, 152 + dy, 66, 78, '#b8f0ff', 0.16);
+const cTop = catchTop(), cSw = sweetY(), cBot = catchBot();
+const inZone = phase === 'play' && vy > 0 && by >= cTop && by <= cBot;
+const inSweet = inZone && (by >= cSw || pressure >= 0.62);
+ctx.globalAlpha = inSweet ? 0.30 : inZone ? 0.20 : 0.10;
+ctx.fillStyle = inSweet ? '#ffd23a' : '#80dcff';
+ctx.fillRect(30, cTop, 120, cBot - cTop);
+ctx.globalAlpha = 1;
+for (let x = 30; x < 148; x += 8) {
+P.r(x, cTop, 4, 1, inZone ? '#ffffff' : '#9ac4d4');
+P.r(x, cBot, 4, 1, inZone ? '#ffd23a' : '#80a8b8');
+}
+const px = 166, py = 92 + dy, ph = 112;
+P.rbox(px, py, 8, ph, ['#2c343e', '#3e4c5a', '#526476', '#72889e']);
+const pct = clamp(pressure / Math.max(0.5, popAt), 0, 1);
+const fh = Math.round((ph - 4) * pct);
+const pCol = pressure >= 0.75 ? '#ef4444' : pressure >= 0.45 ? '#ffd23a' : '#59c1ff';
+if (fh > 0) P.r(px + 2, py + ph - 2 - fh, 4, fh, pCol);
+const mPose = phase === 'pop' && by < midY() ? 'startled' : mosqPoseT > 0 ? 'bite' : holdT > 0 ? 'lift' : 'idle';
+const mSp = FART.sprite('mosq', { pose: mPose, wing: Math.floor(M.gT * 20) % 4, f: Math.floor(M.gT * 8) & 3 });
+const mBob = Math.round(Math.sin(M.gT * 8) * 2);
+P.shadow(Math.round(mosqX), mosqY() + 14, 10, 2, 0.16);
+ctx.drawImage(mSp.cv, Math.round(mosqX - mSp.ox), Math.round(mosqY() - mSp.oy + mBob));
+if (phase !== 'pop') {
+const r = 11 + Math.round(pressure * 10);
+const wob = (0.6 + pressure * 2.4);
+const rx = r + Math.sin(M.gT * (10 + pressure * 16)) * wob;
+const ry = r - Math.sin(M.gT * (10 + pressure * 16)) * wob;
+const bFill = pressure >= 0.75 ? '#ff5a5f' : pressure >= 0.45 ? '#ffd84d' : '#7dd8ff';
+const bCore = pressure >= 0.75 ? '#ff9aa0' : pressure >= 0.45 ? '#fff09c' : '#c6f0ff';
+const bRim = pressure >= 0.75 ? '#b8252a' : pressure >= 0.45 ? '#c49014' : '#3a8fc4';
+drawGlow(ctx, Math.round(bx), Math.round(by), r + 6, bFill, 0.25 + pressure * 0.28);
+P.ell(Math.round(bx), Math.round(by), rx + 1, ry + 1, bRim);
+P.ell(Math.round(bx), Math.round(by), rx, ry, bFill);
+P.ell(Math.round(bx - 2), Math.round(by - 2), Math.max(3, rx * 0.62), Math.max(3, ry * 0.62), bCore);
+P.r(Math.round(bx - rx * 0.45), Math.round(by - ry * 0.45), 3, 2, '#ffffff');
+P.p(Math.round(bx + rx * 0.35), Math.round(by + ry * 0.35), '#ffffff');
+}
+const ay = abY();
+P.shadow(90, ay, 20, 4, 0.24);
+const q = mp(0.72, {
+pose: phase === 'pop' && by >= midY() ? 'cover' : whiffT > 0 ? 'shrug' : (vy < 0 && by > midY()) ? 'up' : 'idle',
+eyes: phase === 'pop' && by >= midY() ? { mode: 'wide' } : { mode: 'open', look: [0, -1] },
+mouth: phase === 'pop' && by >= midY() ? 'o' : 'smile',
+});
+if (api.over_) {
+const d = api.duel || {};
+if (d.win) { q.pose = 'up'; q.eyes = { mode: 'happy' }; q.mouth = 'laugh'; }
+else { q.pose = 'idle'; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
+}
+drawM(ctx, q, 90, ay, spM);
+},
+down() {
+batBubble();
+},
+key(k, dn) {
+if (!dn) return;
+if (k === 'Space' || k === 'Enter' || k === 'ArrowUp' || k === 'KeyW') batBubble();
+},
+get phase() { return phase; },
+get bx() { return bx; },
+get by() { return by; },
+get vy() { return vy; },
+get pressure() { return pressure; },
+get popAt() { return popAt; },
+get catchTop() { return catchTop(); },
+get catchBot() { return catchBot(); },
+get whiffT() { return whiffT; },
+get round() { return round; },
+};
+return g;
+}
+return DuelMosq;
 });
 'use strict';
 const TUT = (() => {
