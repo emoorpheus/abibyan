@@ -1,7 +1,7 @@
 'use strict';
 // ===== Friend parties, growth/Dasha celebrations, cake heist & group photos =====
 FRIENDS.register('party', (C) => {
-  const { F, FLY, FLYUP, HOMES, IDS, S, SND, VSPOT, anchor, canVisit, cancelScene, enterRoom, fl, fsay, goAway, goHome, hop, later, leave, moveTo, pairTalk, pick, quip, reactAll, rnd, run, waitFor, walkTo } = C;
+  const { F, FLY, FLYUP, HOMES, IDS, S, SND, VSPOT, anchor, canVisit, cancelScene, enterRoom, fl, fsay, goAway, goHome, hop, later, leave, moveTo, pairTalk, pick, quip, reactAll, rnd, run, squishF, waitFor, walkTo } = C;
   // ---------- «Все вместе»: all three come over to his room and hang out (disco / cake / group photo / jokes), then go home ----------
   const PT = DATA.PARTY, PARTY_CD = 2 * 3600e3, PKINDS = ['disco', 'cake', 'photo', 'jokes'], PSPOT = {};
   for (const r of DATA.ROOMS) PSPOT[r.id] = (ROOMS.spots(r.id, {}) || {}).party || {};
@@ -173,7 +173,7 @@ FRIENDS.register('party', (C) => {
           if (r === 'cloth') UI.toast('Подарок от друзей: ' + C.name + '!', UI.clothThumb(gid), 'gold'); else UI.toast('Подарок от друзей: 30 монет!', UI.I('coin'), 'gold');
           HOME.face('happy', 'laugh', 1.6); C.scene && C.scene.q.unshift(['a', pick(r === 'cloth' ? GP.thanks : GP.coins), 'happy']); });
         return T + 0.5; },
-      () => bite(ord[0]), () => bite(ord[1]), () => bite(ord[2]), () => bite(ord[3]), () => bite(null), ['a', pick(DATA.LINES.pYum), 'happy'], () => { C.party.cake = null; return 0.3; },
+      ...biteSteps(ord[0]), ...biteSteps(ord[1]), ...biteSteps(ord[2]), ...biteSteps(ord[3]), ...biteSteps(null), ['a', pick(DATA.LINES.pYum), 'happy'], () => { C.party.cake = null; C.party.abPlate = false; C.party.abCake = null; return 0.3; },
       phase('photo'), stagePhoto, waitFor(photoReady, 3.5), ['a', pick(GP.photo), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); HOME.photo({ title: 'Праздник: ' + A.name, cap: S().name + ' и друзья', top, k: 'grow:' + st });
         const ms = S().moments || (S().moments = {}); ms['grow:' + st] = 1; later(0.9, () => { if (C.party) C.party.photoStage = false; }); return 1.3; }, ['w', 0.3]];
@@ -206,7 +206,7 @@ FRIENDS.register('party', (C) => {
         return 1.0;
       },
       phase('gift'), fl(giver, DP.gift[giver]),
-      () => bite(ord[0]), () => bite(ord[1]), () => bite(ord[2]), () => bite(ord[3]), () => bite(null),
+      ...biteSteps(ord[0]), ...biteSteps(ord[1]), ...biteSteps(ord[2]), ...biteSteps(ord[3]), ...biteSteps(null),
       () => DASHA.gifts(F[giver]), ['a', pick(LN.dGifts), 'happy'], ['a', pick(LN.pYum), 'happy'],
       phase('photo'), stagePhoto, waitFor(photoReady, 3.5), ['a', pick(LN.dPhoto), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); DASHA.photo(top); later(0.9, () => { if (C.party) C.party.photoStage = false; }); return 1.3; }, ['w', 0.3]];
@@ -222,13 +222,13 @@ FRIENDS.register('party', (C) => {
   function finishParty() {
     if (!C.party) return; const r = C.party.room; C.party = null; AUDIO.stop('disco'); AUDIO.duck(false, 'disco'); if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); let k = 0;
     for (const id of IDS) {
-      const f = F[id]; f.plate = false; f.carryCake = null; if (f.mode !== 'party') continue;
+      const f = F[id]; f.plate = false; f.plateEat = false; f.carryCake = null; if (f.mode !== 'party') continue;
       if (HOMES[id].room === r) { const h = HOMES[id]; f.mode = 'home'; if (Math.hypot(h.x - f.x, h.y - f.y) > 2) walkTo(f, h.x, h.y, 55, 0, () => goHome(f)); continue; }
       f.mode = 'leave'; later(0.15 + 0.55 * k++, () => goAway(f));
     }
     S().friends.visitAt = Date.now();
   }
-  function endParty() { if (!C.party) return; const was = C.party.kind; C.party = null; C.forceCakeHeist = null; if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); if (was === 'dasha') DASHA.abort(); if (C.scene && C.scene.id === 'party') cancelScene(); AUDIO.stop('disco'); AUDIO.duck(false, 'disco'); for (const id of IDS) { F[id].plate = false; F[id].carryCake = null; if (F[id].mode === 'party' || F[id].mode === 'leave') goHome(F[id]); } }
+  function endParty() { if (!C.party) return; const was = C.party.kind; C.party = null; C.forceCakeHeist = null; if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); if (was === 'dasha') DASHA.abort(); if (C.scene && C.scene.id === 'party') cancelScene(); AUDIO.stop('disco'); AUDIO.duck(false, 'disco'); for (const id of IDS) { F[id].plate = false; F[id].plateEat = false; F[id].carryCake = null; if (F[id].mode === 'party' || F[id].mode === 'leave') goHome(F[id]); } }
   // once a day they come over by themselves. Round 15: any time from 10:00 to 21:59 (was only 17–22, so many never saw it), a few
   // minutes into the visit home (partyAfter: 1.5–4 min of this session), never at night, never twice a day
   let partyAfter = rnd(90, 240);
@@ -239,50 +239,86 @@ FRIENDS.register('party', (C) => {
   }
   // ---- the activities ----
   function count(n) { const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0; const ht = HOME.headTop() + ty - (HOME.camY || 0); UI.float(HOME.mk.x, ht - 26, n ? String(n) : 'Банан!', n ? null : UI.I('camera')); AUDIO.play(n ? 'beep' : 'beepGo'); return 0.8; }
-  function bite(id) {
-    const ck = C.party && C.party.cake; if (!ck || ck.stolen) return 0.05;
+  const BITE_STAND = { monty: 16, pusya: 12, zhuk: 7, mosq: 5 };
+  const BITE_YOFF = { zhuk: 1, monty: 2, pusya: 3 };
+  function cakeReachPos(f, ck, origX) {
+    const plateHalfW = ck.dasha ? 30 : 18;
+    const side = origX <= ck.x ? -1 : 1;
+    const stand = BITE_STAND[f.id] || 12;
+    const rx = Math.max(16, Math.min(164, ck.x + side * (plateHalfW + stand)));
+    const ry = FLY[f.id] ? ck.y - 8 : ck.y - (BITE_YOFF[f.id] || 2);
+    return [rx, ry];
+  }
+  function biteSteps(id) {
+    return [() => startBite(id), waitFor(() => !C.party || !C.party.cake || C.party.cake.stolen || C.party.biteDone, 5.5)];
+  }
+  function startBite(id) {
+    const ck = C.party && C.party.cake;
+    if (!ck || ck.stolen) { if (C.party) C.party.biteDone = true; return 0.05; }
+    C.party.biteDone = false;
     const f = id && F[id];
     if (f) {
-      const orig = anchor(f), origX = orig[0], origY = orig[1], dir = Math.sign(ck.x - f.x) || 1;
-      const stepX = origX + dir * Math.min(24, Math.abs(ck.x - origX) - 10);
-      const stepY = FLY[f.id] ? Math.min(origY + 14, 236) : origY;
-      f.look = [dir, 0]; f.lookUntil = C.t + 2.5;
-      moveTo(f, stepX, stepY, FLY[f.id] ? 58 : 46, 0, () => {
-        if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; return; }
-        C.party.bites++; AUDIO.play('pop'); f.plate = true;
-        f.pose = 'eat'; f.poseUntil = C.t + 0.9;
-        moveTo(f, origX, origY, FLY[f.id] ? 50 : 38, 0, () => {
-          if (!C.party) { f.plate = false; return; }
-          AUDIO.play('chomp'); later(0.25, () => AUDIO.play('chomp'));
-          HOME.fx.spawn('heart', f.x, f.headY - 8, { vy: -16, life: 1 });
-          for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', f.x + rnd(-4, 4), f.headY + 12, { c: i % 2 ? '#fff0f4' : '#f2c27a', vx: rnd(-25, 25), vy: rnd(-35, -15), g: 260, life: 0.6 });
-          f.pose = 'happy'; f.poseUntil = C.t + 1.4; hop(f, 75);
-          later(0.7, () => { f.plate = false; });
+      const orig = anchor(f), origX = orig[0], origY = orig[1], origGy = f.gy;
+      const [rx, ry] = cakeReachPos(f, ck, origX);
+      const spGo = FLY[f.id] ? 118 : f.id === 'pusya' ? 72 : f.id === 'monty' ? 68 : 64;
+      const spBack = FLY[f.id] ? 110 : f.id === 'pusya' ? 66 : f.id === 'monty' ? 62 : 58;
+      f.look = [Math.sign(ck.x - rx) || 1, 1]; f.lookUntil = C.t + 3.0;
+      if (FLY[f.id]) f.gy = ck.y + 2;
+      moveTo(f, rx, ry, spGo, 0, () => {
+        if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; f.plateEat = false; f.gy = origGy; if (C.party) C.party.biteDone = true; return; }
+        f.look = [Math.sign(ck.x - f.x) || 1, 1]; f.lookUntil = C.t + 1.2;
+        squishF(f, 1.08, 0.93);
+        later(0.28, () => {
+          if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; f.plateEat = false; f.gy = origGy; if (C.party) C.party.biteDone = true; return; }
+          C.party.bites++; AUDIO.play('pop'); f.plate = true; f.plateEat = false; f.pose = null; f.poseUntil = 0;
+          const sx = ck.x + (Math.sign(f.x - ck.x) || 1) * 8;
+          for (let i = 0; i < 3; i++) HOME.fx.spawn('spark', sx + rnd(-4, 4), ck.y - rnd(6, 14), { vy: -16, life: 0.45 });
+          moveTo(f, origX, origY, spBack, 0, () => {
+            f.gy = origGy;
+            if (!C.party) { f.plate = false; f.plateEat = false; return; }
+            f.plateEat = true; f.pose = 'eat'; f.poseUntil = C.t + 1.15;
+            AUDIO.play('chomp'); later(0.25, () => AUDIO.play('chomp'));
+            HOME.fx.spawn('heart', f.x, f.headY - 8, { vy: -16, life: 1 });
+            for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', f.x + rnd(-4, 4), f.headY + 12, { c: i % 2 ? '#fff0f4' : '#f2c27a', vx: rnd(-25, 25), vy: rnd(-35, -15), g: 260, life: 0.6 });
+            later(0.30, () => { if (C.party) C.party.biteDone = true; });
+            later(1.15, () => {
+              f.plateEat = false; f.plate = false;
+              if (C.party) { f.pose = 'happy'; f.poseUntil = C.t + 1.1; hop(f, 75); }
+            });
+          });
         });
       });
-      return Math.max(1.4, (f.path ? f.path.dur * 2.1 : 1.0) + 0.7);
+      return 0.05;
     }
     const hx0 = HOME.mk.x, hy0 = HOME.mk.y;
-    if (HOME.walkTo) HOME.walkTo(ck.x, Math.min(286, ck.y - 20), null, true);
-    later(0.28, () => {
-      if (!C.party || !C.party.cake || C.party.cake.stolen) return;
-      C.party.bites++; C.party.abPlate = true; AUDIO.play('pop');
-      HOME.face('happy', 'smile', 1.6);
-      if (HOME.walkTo) HOME.walkTo(hx0, hy0, null, true);
-      later(0.22, () => {
-        if (!C.party) return;
-        AUDIO.play('chomp'); later(0.25, () => AUDIO.play('chomp'));
-        HOME.fx.spawn('heart', HOME.mk.x, HOME.headTop() + 12, { vy: -18, life: 1 });
-        for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', HOME.mk.x + rnd(-4, 4), HOME.headTop() + 30, { c: i % 2 ? '#fff0f4' : '#f2c27a', vx: rnd(-25, 25), vy: rnd(-35, -15), g: 260, life: 0.6 });
-        HOME.hop(65); GAME.stat('food', 6);
-        if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine && HOME.say && !S().sleeping) {
-          const ln = CHEEPS_LINES.cakeLine('abibyanSlice');
-          if (ln) HOME.say(ln.text, 'happy', { dur: 2200, face: true });
-        }
-        later(0.7, () => { if (C.party) C.party.abPlate = false; });
+    const onArrive = () => {
+      if (!C.party || !C.party.cake || C.party.cake.stolen) { if (C.party) { C.party.abCake = null; C.party.abPlate = false; C.party.biteDone = true; } return; }
+      C.party.abCake = { ph: 'reach', t: C.t };
+      later(0.28, () => {
+        if (!C.party || !C.party.cake || C.party.cake.stolen) { if (C.party) { C.party.abCake = null; C.party.abPlate = false; C.party.biteDone = true; } return; }
+        C.party.bites++; C.party.abPlate = true; C.party.abCake = { ph: 'hold', t: C.t };
+        AUDIO.play('pop'); HOME.face('happy', 'smile', 1.8);
+        for (let i = 0; i < 3; i++) HOME.fx.spawn('spark', ck.x + rnd(-6, 6), ck.y - rnd(6, 14), { vy: -16, life: 0.45 });
+        const onBack = () => {
+          if (!C.party) return;
+          C.party.abCake = { ph: 'eat', t: C.t };
+          AUDIO.play('chomp'); later(0.25, () => AUDIO.play('chomp'));
+          HOME.fx.spawn('heart', HOME.mk.x, HOME.headTop() + 12, { vy: -18, life: 1 });
+          for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', HOME.mk.x + rnd(-4, 4), HOME.headTop() + 30, { c: i % 2 ? '#fff0f4' : '#f2c27a', vx: rnd(-25, 25), vy: rnd(-35, -15), g: 260, life: 0.6 });
+          HOME.hop(65); GAME.stat('food', 6);
+          if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine && HOME.say && !S().sleeping) {
+            const ln = CHEEPS_LINES.cakeLine('abibyanSlice');
+            if (ln) HOME.say(ln.text, 'happy', { dur: 2200, face: true });
+          }
+          later(0.95, () => {
+            if (C.party) { C.party.abPlate = false; C.party.abCake = null; C.party.biteDone = true; }
+          });
+        };
+        if (!HOME.walkTo || !HOME.walkTo(hx0, hy0, onBack, true)) onBack();
       });
-    });
-    return 1.5;
+    };
+    if (!HOME.walkTo || !HOME.walkTo(ck.x, ck.y - 6, onArrive, true)) onArrive();
+    return 0.05;
   }
   function laugh(teller) {
     AUDIO.play('giggle'); HOME.face('happy', 'laugh', 1.8); HOME.hop(70); let k = 0;
@@ -296,8 +332,8 @@ FRIENDS.register('party', (C) => {
     cake: () => { const order = shuffle(IDS); return [() => montyBringCake(false, 0),
       ['a', pick(DATA.LINES.pWish), 'happy'], () => { if (!C.party || !C.party.cake) return 0.2; C.party.cake.lit = 0; AUDIO.play('blow'); for (let k = 0; k < 6; k++) HOME.fx.spawn('puff', 82 + (k % 3) * 8, 280, { c: '#d8d8e0', r0: 1.5, r1: 4.5, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.75 }); later(0.5, () => AUDIO.play('cheer')); return 1.2; },
       () => cakeHeistStep(), waitFor(() => !C.party || !C.party.heist || C.party.heist.done, 5.5),
-      ...order.flatMap((id) => [() => bite(id), () => 0.05, () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(id, PT.cake[id]), 0.65) : 0.05]),
-      () => bite(null), () => { if (C.party) { C.party.cake = null; C.party.abPlate = false; } return 0.3; }]; },
+      ...order.flatMap((id) => [...biteSteps(id), () => 0.05, () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(id, PT.cake[id]), 0.65) : 0.05]),
+      ...biteSteps(null), () => { if (C.party) { C.party.cake = null; C.party.abPlate = false; C.party.abCake = null; } return 0.3; }]; },
     photo: () => { const a = pick(IDS); return [stagePhoto, waitFor(photoReady, 3.5), fl(a, PT.photo[a]), () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14; HOME.photo({ title: 'Все вместе!', cap: S().name + ' и друзья', top, k: 'party' }); const ms = S().moments || (S().moments = {}); ms.party = 1; later(0.9, () => { if (C.party) C.party.photoStage = false; }); return 1.3; }, ['w', 0.3]]; },
     jokes: () => { const [a, b] = shuffle(IDS.filter((id) => PT.jokes[id])), ja = joke(a), jb = joke(b), [l1, l2] = shuffle(DATA.LINES.pLaugh);
@@ -364,12 +400,6 @@ FRIENDS.register('party', (C) => {
   function drawParty(c, P) {
     const p = C.party; if (!p) return;
     if (p.cake && !p.cake.dasha) drawCake(P, p.cake); // Round 22: her cake is drawn by dasha.js
-    if (p.abPlate) {
-      const px = Math.round(HOME.mk.x + 14), py = Math.round(HOME.mk.y - 26);
-      P.ell(px, py + 1, 7, 2.5, '#3b2433'); P.ell(px, py, 6, 2, '#ffffff');
-      P.r(px - 4, py - 7, 8, 6, '#3b2433'); P.r(px - 3, py - 6, 6, 4, '#ff8fb6'); P.r(px - 3, py - 6, 6, 2, '#fff4e2');
-      P.p(px - 1, py - 7, '#e83a4a'); P.p(px, py - 7, '#6cc24a');
-    }
     if (p.heist && !p.heist.done && typeof CHEEPS_ART !== 'undefined') {
       const h = p.heist;
       const pose = h.ph === 'approach' ? 'scream' : 'flee';

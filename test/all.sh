@@ -85,5 +85,6 @@ step stage1_refactor node test/verify_stage1_duels_tsypa.js
 step stage2_bugfixes node test/verify_stage2_bugfixes.js
 step stage5_duels node test/verify_stage5_duels.js
 step polish_pass node test/verify_polish_pass.js
+step cake_party node test/verify_cake_party.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

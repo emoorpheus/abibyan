@@ -443,9 +443,22 @@ const HOME = (() => {
       p.tailMood = 'alert';
     }
     if (p.eyes.mode === 'wide' && !p.eyes.brow) p.eyes.brow = 'up';
+    const abCk = (typeof FRIENDS !== 'undefined' && FRIENDS.abCakeState) ? FRIENDS.abCakeState() : null;
     if (trip) TR.tripPose(p);
-    else if (phoneOn()) { p.pose = 'hold'; p.armL = null; p.armR = null; p.eyes.look = [0, 1]; if (!mk.talk) p.mouth = 'smile'; }
-    if (!trip && !s.sleeping && !phoneOn() && p.pose === 'idle' && !p.armL && !p.armR) {
+    if (abCk && !s.sleeping && (!trip || trip.kind === 'walk')) {
+      if (abCk.ph === 'reach') {
+        p.pose = 'hold'; p.armL = [-10, -28, 1]; p.armR = [10, -28, 1];
+        if (p.eyes && p.eyes.mode === 'open') p.eyes.look = [0, 1];
+      } else if (abCk.ph === 'hold' || abCk.ph === 'eat') {
+        const chew = (abCk.ph === 'eat' && (Math.floor(t * 7) & 1)) ? -6 : 0;
+        const hy = (abCk.ph === 'eat' ? -40 : -36) + chew;
+        p.pose = 'hold'; p.armOv = 1;
+        p.armL = [-11, hy, 1]; p.armR = [11, hy, 1];
+        if (abCk.ph === 'eat' && !mk.talk) p.mouth = (Math.floor(t * 7) & 1) ? 'o' : 'smile';
+        if (abCk.ph === 'hold' && p.eyes && p.eyes.mode === 'open') p.eyes.look = [0, 1];
+      }
+    } else if (!trip && phoneOn()) { p.pose = 'hold'; p.armL = null; p.armR = null; p.eyes.look = [0, 1]; if (!mk.talk) p.mouth = 'smile'; }
+    if (!trip && !abCk && !s.sleeping && !phoneOn() && p.pose === 'idle' && !p.armL && !p.armR) {
       const bArmX = Math.round(17 + p.bob * 1.5), bArmY = Math.round(-15 - p.bob * 3);
       p.armL = [-bArmX, bArmY];
       p.armR = [bArmX, bArmY];
@@ -1073,6 +1086,23 @@ const HOME = (() => {
           tc.scale(mk.sx, mk.sy);
           tc.drawImage(sp.cv, -sp.ox, -sp.oy);
           tc.restore();
+        }
+        const abCk = (typeof FRIENDS !== 'undefined' && FRIENDS.abCakeState) ? FRIENDS.abCakeState() : null;
+        if (abCk && (abCk.ph === 'hold' || abCk.ph === 'eat') && FRIENDS.drawSlice) {
+          const hl = sp.handL, hr = sp.handR;
+          const lx = hl && hr ? (hl.x + hr.x) * 0.5 : 0;
+          const ly = hl && hr ? (hl.y + hr.y) * 0.5 + 2 : -36;
+          const ax = Math.round(mk.x + dx + leanX + lx * (mk.sx || 1));
+          const ay = Math.round(mk.y + mk.jy + wy + ly * (mk.sy || 1));
+          FRIENDS.drawSlice(tP, ax, ay, 'abibyan');
+          if (sp.armOv) {
+            if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
+              tc.drawImage(sp.armOv, x0 + leanX, y0 + wy);
+            } else {
+              const bx = Math.round(mk.x + dx + leanX), by = Math.round(mk.y + mk.jy + wy);
+              tc.save(); tc.imageSmoothingEnabled = false; tc.translate(bx, by); tc.scale(mk.sx, mk.sy); tc.drawImage(sp.armOv, -sp.ox, -sp.oy); tc.restore();
+            }
+          }
         }
       }
       if (trip && trip.kind === 'oven' && trip.oven && trip.oven.pot === 'held') { const pi = ART.food('roast'); if (pi) tc.drawImage(pi, Math.round(mk.x + dx - pi.width / 2), Math.round(mk.y + mk.jy - 42 * GAME.ageDef().s)); }
