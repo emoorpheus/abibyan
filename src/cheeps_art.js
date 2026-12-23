@@ -128,15 +128,17 @@ const CHEEPS_ART = (() => {
     });
   }
 
-  function buildLurk(f, blink) {
+  function buildLurk(f, blink, look, ear) {
     // 22×16 compact stealth-peeking head: curly olive wool tuft, tiny horizontal black ear tips, googly eyes
     const fr = (f | 0) & 3;
-    const lx = [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
+    const lk = look ? (look < 0 ? -1 : 1) : 0;
+    const er = ear === 1 ? 1 : ear === 2 ? 2 : 0;
+    const lx = lk || [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
     const cv = MONKEY.sprite(22, 16, (a) => {
       const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
       a.ell(11, 5.5, 4.8, 3.8, K.TUFT, ol, { sp: { n: 9, a: 0.9, seed: 19 } });
-      a.tube([[7, 7, 1.5], [2.5, 8.8, 1.6]], K.EAR, bk);
-      a.tube([[15, 7, 1.5], [19.5, 8.8, 1.6]], K.EAR, bk);
+      a.tube([[7, 7, 1.5], [2.5, er === 1 ? 7.3 : 8.8, 1.6]], K.EAR, bk);
+      a.tube([[15, 7, 1.5], [19.5, er === 2 ? 7.3 : 8.8, 1.6]], K.EAR, bk);
       a.ell(11, 11, 5.0, 4.2, K.HEAD, bk);
     }, (d) => {
       const FM = bit(K.HEAD, K.TUFT, K.EAR);
@@ -147,7 +149,7 @@ const CHEEPS_ART = (() => {
         drawGooglyEyes(d, lx, ly, 11, 9.2, false, FM);
       }
     }, { ox: 0, s: 1 });
-    return { cv, w: 22, h: 16, ox: 11, oy: 15, head: [11, 2], key: 'ch_lurk_' + fr + (blink ? '_b' : '') };
+    return { cv, w: 22, h: 16, ox: 11, oy: 15, head: [11, 2], key: 'ch_lurk_' + fr + (blink ? '_b' : '') + '_' + lk + '_' + er };
   }
 
   function buildPeek(f) {
@@ -295,7 +297,8 @@ const CHEEPS_ART = (() => {
 
   function sprite(o = {}) {
     const pose = o.pose || 'idle', f = (o.f | 0) & 3, blink = !!o.blink;
-    if (pose === 'lurk') return cached('spr|lurk|' + f + '|' + (blink ? 1 : 0), () => buildLurk(f, blink));
+    const lk = o.look ? (o.look < 0 ? -1 : 1) : 0, er = o.ear === 1 ? 1 : o.ear === 2 ? 2 : 0;
+    if (pose === 'lurk') return cached('spr|lurk|' + f + '|' + (blink ? 1 : 0) + '|' + lk + '|' + er, () => buildLurk(f, blink, lk, er));
     if (pose === 'peek') return cached('spr|peek|' + f, () => buildPeek(f));
     return cached('spr|' + pose + '|' + f, () => buildFull(pose, f));
   }

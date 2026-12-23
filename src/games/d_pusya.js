@@ -92,16 +92,17 @@ MINI.register('d_pusya', (M) => {
         doubleCheckArmed = true;
         fakeTwitchT = -1;
       } else {
-        phT = Math.max(0.52, (1.12 + rng() * 0.82) / Math.sqrt(tension()) * (1 - progress() * 0.34));
+        phT = Math.max(0.58, (1.16 + rng() * 0.82) / Math.sqrt(tension()) * (1 - progress() * 0.28));
         doubleCheckArmed = false;
-        fakeTwitchT = (progress() > 0.22 && phT > 0.72 && rng() < 0.44) ? phT * (0.4 + rng() * 0.25) : -1;
+        const earlyPt = round === 0 && (!api.duel || api.duel.me === 0);
+        fakeTwitchT = (progress() > 0.28 && phT > 0.74 && rng() < (earlyPt ? 0.24 : 0.38)) ? phT * (0.4 + rng() * 0.25) : -1;
       }
       fakeTwitchVis = 0;
     }
 
     function enterWarn(fast) {
       phase = 'warn';
-      phT = fast ? 0.26 : Math.max(0.30, (0.44 + rng() * 0.14 - progress() * 0.08) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
+      phT = fast ? 0.33 : Math.max(0.37, (0.51 + rng() * 0.14 - progress() * 0.07) / Math.sqrt(1 + round * 0.07 + sg * 0.07));
       fakeTwitchVis = 0;
       gSquish(spP, 1.16, 0.86);
       snd('beep');
@@ -110,7 +111,7 @@ MINI.register('d_pusya', (M) => {
     function enterWatch() {
       phase = 'watch';
       phT = Math.max(0.68, (0.95 + rng() * 0.62) / Math.sqrt(1 + round * 0.06 + sg * 0.06));
-      grace = Math.max(0.055, 0.085 - progress() * 0.02 - round * 0.004);
+      grace = Math.max(0.09, 0.125 - progress() * 0.02 - round * 0.004);
       gSquish(spP, 0.86, 1.18);
     }
 
@@ -296,7 +297,7 @@ MINI.register('d_pusya', (M) => {
             return;
           }
           if (phT <= 0) {
-            if (progress() > 0.28 && !didDoubleCheck && rng() < Math.min(0.48, 0.28 + round * 0.05)) {
+            if (progress() > 0.32 && !didDoubleCheck && rng() < Math.min(0.44, 0.22 + round * 0.05)) {
               didDoubleCheck = true;
               enterSafe(true);
             } else {

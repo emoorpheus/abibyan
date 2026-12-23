@@ -6,7 +6,7 @@ const GAME = (() => {
   const BAK_KEY = KEY + '_bak';
   if (TEST && typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (/(^|[#&])fresh\b/.test(location.hash)) location.reload(); }); // Round 23: «#fresh» typed into an open test build
   // a friend: chats, duel wins/losses, special cooldown (ms timestamp); friendship points/level, mood (60 = calm; drifts back), discovered tastes, today's whim, chats today, treats in the last minutes
-  const FDEF = () => ({ chat: 0, w: 0, l: 0, cd: 0, fp: 0, lv: 0, md: 60, mdAt: 0, known: {}, crave: null, cday: '', cn: 0, eat: [], gday: '', gn: 0 });
+  const FDEF = () => ({ chat: 0, w: 0, l: 0, cd: 0, duelCd: 0, fp: 0, lv: 0, md: 60, mdAt: 0, known: {}, crave: null, cday: '', cn: 0, eat: [], gday: '', gn: 0 });
   const DEF = () => ({
     v: 9, name: 'Абибян', created: Date.now(), last: Date.now(), named: false, season: null /* Round 10 #8: { id, day } of the seasonal event going on */,
     coins: 60, xp: 0, lvl: 1, totalCoins: 0,
@@ -114,6 +114,7 @@ const GAME = (() => {
     if (!S.friends || typeof S.friends !== 'object') S.friends = { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } };
     if (!S.friends.heistLvl || typeof S.friends.heistLvl !== 'object') S.friends.heistLvl = { pusya: 1, mosq: 1, monty: 1 };
     for (const hk of ['pusya', 'mosq', 'monty']) { const hv = Math.round(Number(S.friends.heistLvl[hk])); S.friends.heistLvl[hk] = Number.isFinite(hv) ? Math.max(1, Math.min(6, hv)) : 1; }
+    for (const id of DATA.FIDS) { const f = S.friends[id]; if (f && typeof f === 'object' && (!Number.isFinite(f.duelCd) || f.duelCd < 0)) f.duelCd = 0; }
     if (!S.wear || typeof S.wear !== 'object') S.wear = { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null };
     if (!S.inv || typeof S.inv !== 'object') S.inv = { milk: 3, puree: 1, banana: 2 };
     if (!S.owned || typeof S.owned !== 'object') S.owned = {};
@@ -549,6 +550,8 @@ const GAME = (() => {
         if (f.mdAt > n) f.mdAt = n;
         const maxCd = ((DATA.FRIENDS[id] && DATA.FRIENDS[id].sp && DATA.FRIENDS[id].sp.cd) || 3600) * 1000;
         if (f.cd > n + maxCd) f.cd = n + maxCd;
+        const maxDuelCd = DATA.DUEL_CD || 3600e3;
+        if (f.duelCd > n + maxDuelCd) f.duelCd = n + maxDuelCd;
       }
     }
     if (S.oven && typeof S.oven === 'object') {
@@ -788,6 +791,7 @@ const GAME = (() => {
   // ---- friends ----
   const FCD = (id) => { const f = S.friends[id] || (S.friends[id] = FDEF()), d = FDEF(); for (const k in d) if (f[k] === undefined || (k === 'known' && !f.known)) f[k] = d[k]; return f; };
   function spLeft(id) { return Math.max(0, (FCD(id).cd || 0) - Date.now()); }
+  function duelLeft(id) { return Math.max(0, (FCD(id).duelCd || 0) - Date.now()); }
   // mood 0–100: treats/chats/games move it, it slowly drifts back to a calm 60 (6 points an hour)
   const MD0 = 60, MDH = 6;
   function fmood(id) { const f = FCD(id), n = Date.now(); if (!f.mdAt) f.mdAt = n; const d = MDH * (n - f.mdAt) / 3600e3; if (d > 0) { f.md = f.md > MD0 ? Math.max(MD0, f.md - d) : Math.min(MD0, f.md + d); f.mdAt = n; } return f.md; }
@@ -845,7 +849,7 @@ const GAME = (() => {
     care(2, 'friend'); fgain(id, 2); moodAdd(id, 6); checkAch(); save(true); return true;
   }
   function duelReward(fid, win, coins) {
-    const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
+    const f = FCD(fid); if (win) f.w++; else f.l++; f.duelCd = Date.now() + (DATA.DUEL_CD || 3600e3); S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
     const eCost = Math.max(2, Math.round(6 * (1 - bonuses().vals.gameEnergy)));
     stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
   }
@@ -1135,7 +1139,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, duelLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

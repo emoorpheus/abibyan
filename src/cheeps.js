@@ -20,33 +20,40 @@ const CHEEPS = (() => {
     return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
   };
 
-  // 16 distinct room-native ambush spots across all 5 rooms (with stealth lurk clip metadata)
+  // 23 distinct room-native ambush/peek spots across all 5 rooms (with stealth lurk clip metadata)
   const SPOTS = {
     hall: [
       { id: 'wardrobe', label: 'шкаф', peek: [22, 146], pop: [44, 248], dir: 1, lurk: { x: 18, y: 74, dx: 0, dy: 14, clip: [0, 0, 180, 72] } },
+      { id: 'hallMirror', label: 'зеркало', peek: [51, 122], pop: [56, 248], dir: 1, lurk: { x: 51, y: 122, dx: 0, dy: 14, clip: [0, 0, 180, 120] } },
       { id: 'frontDoor', label: 'входная дверь', peek: [88, 174], pop: [90, 246], dir: 1, lurk: { x: 90, y: 110, dx: 0, dy: 14, clip: [0, 0, 180, 108] } },
       { id: 'etagere', label: 'этажерка', peek: [142, 186], pop: [130, 248], dir: -1, lurk: { x: 141, y: 186, dx: 14, dy: 0, clip: [0, 0, 141, 320] } },
     ],
     bath: [
       { id: 'showerCabin', label: 'душевая кабинка', peek: [90, 162], pop: [90, 208], dir: 1, inShower: true, lurk: { x: 90, y: 199, dx: 0, dy: 14, clip: [51, 38, 78, 162] } },
-      { id: 'toilet', label: 'унитаз', peek: [26, 196], pop: [42, 250], dir: 1, lurk: { x: 20, y: 200, dx: 0, dy: 14, clip: [0, 0, 180, 198] } },
-      { id: 'washer', label: 'стиралка', peek: [138, 194], pop: [132, 252], dir: -1, lurk: { x: 156, y: 171, dx: 0, dy: 14, clip: [0, 0, 180, 169] } },
+      { id: 'toilet', label: 'унитаз', peek: [26, 196], pop: [42, 250], dir: 1, lurk: { x: 20, y: 202, dx: 0, dy: 14, clip: [0, 0, 180, 200] } },
+      { id: 'washer', label: 'стиралка', peek: [138, 194], pop: [132, 252], dir: -1, lurk: { x: 166, y: 171, dx: 0, dy: 14, clip: [0, 0, 180, 169] } },
+      { id: 'mirror', label: 'зеркало', peek: [154, 84], pop: [132, 252], dir: -1, lurk: { x: 154, y: 84, dx: 0, dy: 14, clip: [0, 0, 180, 82] } },
+      { id: 'towelRail', label: 'полотенцесушитель', peek: [17, 78], pop: [44, 252], dir: 1, lurk: { x: 17, y: 78, dx: 0, dy: 14, clip: [0, 0, 180, 76] } },
     ],
     zal: [
-      { id: 'commode', label: 'комод', peek: [154, 178], pop: [148, 250], dir: -1, lurk: { x: 154, y: 179, dx: 0, dy: 14, clip: [0, 0, 180, 176] } },
+      { id: 'commode', label: 'комод', peek: [154, 178], pop: [148, 250], dir: -1, lurk: { x: 127, y: 204, dx: 14, dy: 0, clip: [0, 0, 128, 320] } },
       { id: 'bed', label: 'кровать', peek: [46, 232], pop: [54, 260], dir: 1, lurk: { x: 52, y: 132, dx: 0, dy: 14, clip: [0, 0, 180, 129] } },
+      { id: 'bedFoot', label: 'изножье кровати', peek: [96, 204], pop: [108, 256], dir: 1, lurk: { x: 96, y: 204, dx: -14, dy: 0, clip: [94, 0, 86, 320] } },
       { id: 'curtains', label: 'шторы', peek: [72, 148], pop: [90, 244], dir: 1, lurk: { x: 86, y: 144, dx: -14, dy: 0, clip: [84, 0, 96, 320] } },
       { id: 'tv', label: 'телевизор', peek: [136, 126], pop: [134, 246], dir: -1, lurk: { x: 153, y: 112, dx: 0, dy: 14, clip: [0, 0, 180, 108] } },
     ],
     kitchen: [
       { id: 'fridge', label: 'холодильник', peek: [138, 152], pop: [126, 248], dir: -1, lurk: { x: 138, y: 124, dx: 14, dy: 0, clip: [0, 0, 138, 320] } },
       { id: 'cabinet', label: 'шкафчик', peek: [102, 92], pop: [102, 244], dir: 1, lurk: { x: 96, y: 71, dx: 0, dy: 14, clip: [0, 0, 180, 68] } },
+      { id: 'cabLeft', label: 'полка', peek: [66, 92], pop: [78, 246], dir: -1, lurk: { x: 67, y: 92, dx: 14, dy: 0, clip: [0, 0, 68, 320] } },
       { id: 'sofa', label: 'диван', peek: [48, 182], pop: [58, 252], dir: 1, lurk: { x: 52, y: 183, dx: 0, dy: 14, clip: [0, 0, 180, 180] } },
+      { id: 'table', label: 'стол', peek: [112, 224], pop: [104, 254], dir: -1, lurk: { x: 113, y: 224, dx: 14, dy: 0, clip: [0, 0, 114, 320] } },
     ],
     balcony: [
       { id: 'planter', label: 'кашпо', peek: [34, 224], pop: [96, 286], dir: 1, lurk: { x: 64, y: 247, dx: 0, dy: 14, clip: [0, 0, 180, 244] } },
-      { id: 'desk', label: 'стол', peek: [136, 224], pop: [110, 288], dir: -1, lurk: { x: 132, y: 206, dx: 14, dy: 0, clip: [0, 0, 132, 320] } },
-      { id: 'tulle', label: 'тюль', peek: [152, 118], pop: [104, 284], dir: -1, lurk: { x: 148, y: 135, dx: 0, dy: 14, clip: [0, 0, 180, 132] } },
+      { id: 'planterSide', label: 'борт кашпо', peek: [80, 260], pop: [100, 286], dir: 1, lurk: { x: 80, y: 260, dx: -14, dy: 0, clip: [78, 0, 102, 320] } },
+      { id: 'desk', label: 'стол', peek: [136, 224], pop: [110, 288], dir: -1, lurk: { x: 131, y: 206, dx: 14, dy: 0, clip: [0, 0, 132, 320] } },
+      { id: 'tulle', label: 'тюль', peek: [152, 118], pop: [104, 284], dir: -1, lurk: { x: 123, y: 78, dx: 14, dy: 0, clip: [0, 0, 124, 320] } },
     ],
   };
 
@@ -59,9 +66,11 @@ const CHEEPS = (() => {
   const FRIEND_BOOGER_MS = 15 * 60e3;
 
   // ---------- Ambush, Stealth Lurking & Pursuit state ----------
-  let t = 0, st = null, proj = null, timers = [], pursuit = null;
-  let nextAmbushAt = 60, nextLurkAt = 14;
-  const COOLDOWN_MIN = 55, COOLDOWN_MAX = 95;
+  let t = 0, st = null, proj = null, timers = [], pursuit = null, deferredSpeech = null;
+  let nextAmbushAt = 42, nextLurkAt = 10;
+  const COOLDOWN_MIN = 38, COOLDOWN_MAX = 66;
+  const LURK_CD_MIN = 22, LURK_CD_MAX = 42;
+  const LURK_SPAWN_WEIGHT = 0.65;
   const later = (d, fn) => timers.push({ at: t + d, fn, room: HOME.room });
   const cState = () => {
     const s = S();
@@ -118,6 +127,13 @@ const CHEEPS = (() => {
         return { x: Math.round(tv[0] + tv[2] / 2), y: tv[1] + 2, dx: 0, dy: 14, clip: [0, 0, 180, tv[1]] };
       }
     }
+    if (room === 'zal' && sp.id === 'commode') {
+      const rs = typeof ROOMS !== 'undefined' && ROOMS.spots ? ROOMS.spots('zal', S().home.items) : null;
+      if (rs && rs.guitar) {
+        const gx = Math.round(rs.guitar[0]) + 1;
+        return { x: gx, y: 214, dx: 14, dy: 0, clip: [0, 0, gx, 320] };
+      }
+    }
     if (room === 'zal' && sp.id === 'curtains') {
       const gv = typeof GAGS !== 'undefined' && GAGS.view ? GAGS.view() : {};
       if ((gv.curtain || 0) >= 0.5) return { x: 66, y: 144, dx: 14, dy: 0, clip: [0, 0, 68, 320] };
@@ -137,11 +153,21 @@ const CHEEPS = (() => {
     if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble();
   }
 
+  function cancelDeferredSpeech() {
+    deferredSpeech = null;
+  }
+
   function clearAll() {
-    st = null; proj = null; timers = [];
-    nextLurkAt = Math.max(nextLurkAt, t + 12);
+    st = null; proj = null; timers = []; deferredSpeech = null;
+    nextLurkAt = Math.max(nextLurkAt, t + 10);
     hideBubble();
     if (typeof HOME !== 'undefined' && HOME.clearFear) HOME.clearFear();
+  }
+
+  function onLeaveHome() {
+    pursuit = null;
+    raidClear();
+    clearAll();
   }
 
   function cancelPursuit() {
@@ -149,6 +175,7 @@ const CHEEPS = (() => {
   }
 
   function onRoomChange(r) {
+    deferredSpeech = null;
     if (st && st.room !== r) {
       const canChase = st.ph !== 'flee' && !isLurkPh(st.ph) && !st.shooed && !st.didThrow;
       const prevHops = pursuit ? pursuit.count : 0;
@@ -163,7 +190,7 @@ const CHEEPS = (() => {
     } else if (pursuit && pursuit.room !== r) {
       pursuit.room = r;
       pursuit.delay = 0.55;
-    } else if (!st && !proj && !raid && !pursuit && t >= nextLurkAt && canAmbush() && Math.random() < 0.38) {
+    } else if (!st && !proj && !raid && !pursuit && t >= nextLurkAt && canAmbush() && Math.random() < 0.52) {
       startLurk(r);
     }
   }
@@ -195,13 +222,15 @@ const CHEEPS = (() => {
     st = {
       room: r, spot: sp, ph: 'lurk', t: 0, act: Math.random() < 0.58 ? 'booger' : 'shiv',
       x: ls.x + ls.dx, y: ls.y + ls.dy,
-      lurk: ls, lurkDur: rnd(8, 14), lurkRise: 0,
-      blinkT: rnd(1.8, 3.6), blinking: false,
+      lurk: ls, lurkDur: rnd(4.5, 7.0), lurkRise: 0,
+      blinkT: rnd(1.5, 3.0), blinkLeft: 0,
+      earT: rnd(1.4, 2.8), earTwitch: 0, earLeft: 0,
+      dartT: rnd(1.2, 2.3), dartDir: 0,
       didThrow: false, shooed: false, f: 0,
       target: 'abibyan', isPursuit: false,
       manual: !!spotId, alpha: 1,
     };
-    nextLurkAt = t + rnd(35, 65);
+    nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
     return true;
   }
 
@@ -253,14 +282,68 @@ const CHEEPS = (() => {
     return true;
   }
 
-  function staggerReactions(kind, cx, cy, skipFriend) {
-    const r = HOME.room;
+  function isDeferredBlocked(room) {
+    if (APP.scene !== 'home' || HOME.room !== room) return true;
+    if (S().sleeping || (HOME.sleepAnim && HOME.sleepAnim())) return true;
+    if (typeof UI !== 'undefined' && (UI.hasModal() || UI.sheetOpen)) return true;
+    if (typeof HOME !== 'undefined' && HOME.showerOn && HOME.showerOn()) return true;
+    if (typeof FRIENDS !== 'undefined' && ((FRIENDS.busy && FRIENDS.busy()) || (FRIENDS.heistActive && FRIENDS.heistActive()) || (FRIENDS.partyOn && FRIENDS.partyOn()))) return true;
+    if (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) return true;
+    return false;
+  }
+
+  function queueBoogerSpeech(kind, cx, cy, minDelay) {
     const ab = CHEEPS_LINES.abibyanLine(kind);
-    later(0.65, () => {
-      if (HOME.room !== r || S().sleeping) return;
-      if (HOME.cheepsReact) HOME.cheepsReact(kind, cx, cy);
-      if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2700, face: true });
-    });
+    if (!ab) return;
+    deferredSpeech = {
+      kind, line: ab, room: HOME.room, cx, cy,
+      minAt: t + (minDelay || 0.35),
+      beat: rnd(0.26, 0.38),
+      beatLeft: -1,
+      sawSpeaking: false,
+      maxWaitAt: t + 7.5,
+    };
+  }
+
+  function tickDeferredSpeech(dt) {
+    if (!deferredSpeech) return;
+    if (isDeferredBlocked(deferredSpeech.room) || t >= deferredSpeech.maxWaitAt) {
+      deferredSpeech = null;
+      return;
+    }
+    const spk = !!(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking());
+    if (spk) {
+      if (deferredSpeech.beatLeft >= 0) {
+        deferredSpeech = null;
+        return;
+      }
+      deferredSpeech.sawSpeaking = true;
+      return;
+    }
+    if (t < deferredSpeech.minAt) return;
+    if (deferredSpeech.sawSpeaking) {
+      if (deferredSpeech.beatLeft < 0) {
+        deferredSpeech.beatLeft = deferredSpeech.beat;
+        return;
+      }
+      deferredSpeech.beatLeft -= dt;
+      if (deferredSpeech.beatLeft > 0) return;
+    }
+    const d = deferredSpeech;
+    deferredSpeech = null;
+    if (HOME.say && d.line) HOME.say(d.line.text, d.line.mood, { dur: 2700, face: true });
+  }
+
+  function staggerReactions(kind, cx, cy, skipFriend, skipAbibyan) {
+    const r = HOME.room;
+    if (!skipAbibyan) {
+      const ab = CHEEPS_LINES.abibyanLine(kind);
+      later(0.65, () => {
+        if (HOME.room !== r || S().sleeping) return;
+        if (HOME.cheepsReact) HOME.cheepsReact(kind, cx, cy);
+        if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2700, face: true });
+      });
+    }
     const present = (typeof FRIENDS !== 'undefined' && FRIENDS.reactAll)
       ? FRIENDS.reactAll(r, kind, cx, cy)
       : [];
@@ -371,8 +454,7 @@ const CHEEPS = (() => {
       const r = HOME.room;
       const frLine = CHEEPS_LINES.friendLine(tid, 'hitMe');
       if (frLine) later(0.15, () => { if (HOME.room !== r) return; if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tid, frLine.text, frLine.mood, { keepMonkey: true, dur: 2800 }); });
-      const abLine = CHEEPS_LINES.abibyanLine('friendBoogerHit');
-      later(1.25, () => { if (HOME.room !== r) return; if (HOME.say && abLine && !S().sleeping) HOME.say(abLine.text, abLine.mood, { dur: 2700, face: true }); });
+      queueBoogerSpeech('friendBoogerHit', fxX, fxY, 1.25);
       pursuit = null;
       return;
     }
@@ -395,7 +477,10 @@ const CHEEPS = (() => {
     }
     GAME.save();
     pursuit = null;
-    staggerReactions(soiledAny ? 'boogerHit' : 'boogerHitNaked', mx, my);
+    const hitKind = soiledAny ? 'boogerHit' : 'boogerHitNaked';
+    if (HOME.cheepsReact) HOME.cheepsReact(hitKind, mx, my);
+    queueBoogerSpeech(hitKind, mx, my, 0.35);
+    staggerReactions(hitKind, mx, my, null, true);
   }
 
   function shoo(deflected) {
@@ -431,7 +516,7 @@ const CHEEPS = (() => {
     }
     if (deflected) AUDIO.play('pop');
     nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-    nextLurkAt = t + rnd(35, 65);
+    nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
     return true;
   }
 
@@ -452,7 +537,7 @@ const CHEEPS = (() => {
           if (HOME.say) HOME.say(ln.text, ln.mood, { dur: 2600, face: true });
         });
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-        nextLurkAt = t + rnd(40, 70);
+        nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
         return true;
       }
     }
@@ -584,6 +669,7 @@ const CHEEPS = (() => {
         try { fn(); } catch (e) { console.error(e); }
       }
     }
+    tickDeferredSpeech(dt);
     if (raid && raid.fleeing) {
       raid.fleeT += dt;
       if (raid.fleeT >= 0.48) raid.fleeing = false;
@@ -601,15 +687,18 @@ const CHEEPS = (() => {
           const pAct = pursuit.act;
           trigger(HOME.room, null, pAct, null, true);
           nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-          nextLurkAt = t + rnd(35, 65);
+          nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
         }
       }
     } else if (!st && !proj && !raid && !pursuit && canAmbush()) {
       if (t >= nextAmbushAt) {
-        trigger(HOME.room);
-        if (st) st.manual = false;
+        if (Math.random() < LURK_SPAWN_WEIGHT) startLurk(HOME.room);
+        else { trigger(HOME.room); if (st) st.manual = false; }
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-        nextLurkAt = t + rnd(35, 65);
+        nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
+      } else if (t >= nextLurkAt) {
+        if (Math.random() < 0.55) startLurk(HOME.room);
+        else nextLurkAt = t + rnd(10, 18);
       }
     }
     if (st) {
@@ -617,17 +706,31 @@ const CHEEPS = (() => {
       st.f = Math.floor(t * 7) & 3;
       if (st.ph === 'lurk') {
         const ls = st.lurk;
-        const ru = Math.min(1, st.t / 0.45);
+        const ru = Math.min(1, st.t / 0.42);
         const ke = 1 - Math.pow(1 - ru, 3);
         st.lurkRise = ke;
+        const bob = st.t > 0.42 ? Math.sin((st.t - 0.42) * 3.1) * 0.8 : 0;
         st.x = ls.x + ls.dx * (1 - ke);
-        st.y = ls.y + ls.dy * (1 - ke);
-        st.blinkT -= dt;
-        if (st.blinkT <= 0) { st.blinking = true; st.blinkT = rnd(2.2, 4.2); }
-        else if (st.blinking && st.t > 0.16 && (st.blinkT < 2.04 || st.blinkT > 4.05)) st.blinking = false;
-        if (st.blinking && Math.sin(st.t * 28) > 0.4) st.blinking = false;
+        st.y = ls.y + ls.dy * (1 - ke) + bob;
+        if (st.blinkLeft > 0) st.blinkLeft = Math.max(0, st.blinkLeft - dt);
+        else {
+          st.blinkT -= dt;
+          if (st.blinkT <= 0) { st.blinkLeft = 0.14; st.blinkT = rnd(1.6, 3.2); }
+        }
+        if (st.earLeft > 0) {
+          st.earLeft = Math.max(0, st.earLeft - dt);
+          if (st.earLeft === 0) st.earTwitch = 0;
+        } else {
+          st.earT -= dt;
+          if (st.earT <= 0) { st.earTwitch = st.earTwitch === 1 ? 2 : 1; st.earLeft = 0.18; st.earT = rnd(1.4, 2.8); }
+        }
+        st.dartT -= dt;
+        if (st.dartT <= 0) {
+          st.dartDir = Math.random() < 0.45 ? 0 : (Math.random() < 0.5 ? -1 : 1);
+          st.dartT = rnd(0.9, 1.9);
+        }
         if (st.t >= st.lurkDur) {
-          if (Math.random() < 0.5) {
+          if (Math.random() < 0.78) {
             st.ph = 'lurkHide'; st.t = 0;
           } else {
             st.ph = 'telegraph'; st.t = 0;
@@ -756,7 +859,8 @@ const CHEEPS = (() => {
     if (layer === 'back') {
       if (st && st.room === HOME.room && isLurkPh(st.ph)) {
         const ls = st.lurk;
-        const e = CHEEPS_ART.sprite({ pose: 'lurk', f: st.f, blink: !!st.blinking && st.ph === 'lurk' });
+        const lk = st.dartDir !== 0 ? st.dartDir : Math.sign((HOME.mk ? HOME.mk.x : 90) - st.x);
+        const e = CHEEPS_ART.sprite({ pose: 'lurk', f: st.f, blink: st.blinkLeft > 0 && st.ph === 'lurk', look: lk, ear: st.ph === 'lurk' ? (st.earTwitch || 0) : 0 });
         c.save();
         if (ls && ls.clip) { c.beginPath(); c.rect(ls.clip[0], ls.clip[1], ls.clip[2], ls.clip[3]); c.clip(); }
         c.globalAlpha = st.ph === 'lurk' ? 1 : Math.max(0, Math.min(1, st.alpha));
@@ -1199,8 +1303,9 @@ const CHEEPS = (() => {
   return {
     SPOTS, SWITCH_AT, allSpots,
     active, inShower, showerDoor, getCollider, mirrorSprite,
-    cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX] }),
-    trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, onRoomChange, update, positionUI, render,
+    cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX], lurkRange: [LURK_CD_MIN, LURK_CD_MAX], lurkWeight: LURK_SPAWN_WEIGHT }),
+    trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, onLeaveHome, onRoomChange, update, positionUI, render,
+    deferredSpeech: () => deferredSpeech ? { kind: deferredSpeech.kind, room: deferredSpeech.room, beatLeft: deferredSpeech.beatLeft, sawSpeaking: deferredSpeech.sawSpeaking } : null,
     friendHasBooger, cleanFriendBooger,
     pursuit: () => pursuit ? Object.assign({}, pursuit) : null,
     onRaidStart, raidTick, raidTap, raidClear, forceNextRaid,

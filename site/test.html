@@ -220,6 +220,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mbox .fbt-sec .btn.out-cta{background:#fff3d6;border-color:#d4a64a;color:#5c3a14}
 .mbox .fbt .btn small{font-size:calc(var(--u)*5.4);opacity:.85;line-height:1.1}
 .mbox .fbt #fr-feed small,.mbox .fbt #fr-party small{display:none}
+.mbox .fbt .btn.cd,.mbox .bt .btn.cd{filter:grayscale(.65);opacity:.72}
 .mbox .fsc{font-size:calc(var(--u)*6.2);color:var(--ink2);line-height:1.25}
 .mbox .fhead{display:flex;align-items:center;gap:calc(var(--u)*3.5);width:100%;padding:calc(var(--u)*2) calc(var(--u)*2.5);background:var(--card);border:1px solid var(--bdrS);border-radius:3px}
 .mbox .fhead img.fport{height:calc(var(--u)*38);width:auto;padding:calc(var(--u)*1);background:var(--cream);border:1px solid var(--cream3);border-radius:3px}
@@ -781,7 +782,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_91f33dfd98';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_1fc9cc9ffd';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_test_v137", "coins": 100000, "top": true, "skipGift": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -6921,6 +6922,7 @@ if (AGES[i] && AGES[i].perk) n.push(AGES[i].perk); return n;
 const FSHIP = { at: [0, 50, 150, 350, 750], coins: [0, 15, 30, 50, 100], m: ['Знакомый', 'Приятель', 'Друг', 'Лучший друг', 'Друг навек'], f: ['Знакомая', 'Приятельница', 'Подруга', 'Лучшая подруга', 'Подруга навек'],
 perk: ['', 'приносит гостинцы, когда приходит в гости', 'особый приём чаще (перезарядка −25%)', 'приходит в гости чаще и с гостинцами', 'особый приём вдвое чаще'],
 mood: { happy: ['счастлив', 'счастлива'], ok: ['доволен', 'довольна'], meh: ['скучает', 'скучает'], sulky: ['обиделся', 'обиделась'] } };
+const DUEL_CD = 3600e3;
 const DUELS = [
 { id: 'd_pusya', fid: 'pusya', base: 'd_pusya', name: 'Тише едешь', first: 5, desc: 'Держи палец, чтобы красться к миске Пуси. Услышал сигнал «!» — замри! Пошевелишься, когда Пуся смотрит, — очко ей. Кто первым наберёт 5?', hint: 'держи палец / пробел — идти, отпусти — замереть' },
 { id: 'd_monty', fid: 'monty', base: 'd_monty', name: 'Бей крота', first: 6, desc: 'Крот Монти выглядывает из нор на балконе. Тапни прямо по нему — плюшевый бонк и очко тебе! Промах по пустой норке или опоздал — очко Монти. До 6!', hint: 'тапай по норке с Монти или 1–6' },
@@ -6942,7 +6944,7 @@ DASHA, GIFT, DEVS, DEV_NAME, BOUGHT9, CONSOLES, PHONE, SKUF, skufKg,
 FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER,
 BONUS_META, fmtPerks, SETS, ITEM_SET, RARITY_META, itemRarity, ROOMS, GAMES,
 ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, KG0, KG1, AGES,
-AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FIDS, DUELS, FSHIP,
+AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FIDS, DUELS, DUEL_CD, FSHIP,
 };
 })();
 'use strict';
@@ -9412,6 +9414,7 @@ navigator.audioSession.type = 'ambient';
 } catch (e) { }
 try { music.stop(); } catch (e) { }
 try { hush(); } catch (e) { }
+if (typeof CHEEPS !== 'undefined' && CHEEPS.cancelDeferredSpeech) CHEEPS.cancelDeferredSpeech();
 if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
 if (radioTimer) { clearTimeout(radioTimer); radioTimer = null; }
 duckSrcs.clear();
@@ -9981,6 +9984,10 @@ voice(text, base);
 SP.busy = t0 + t + 0.1; return res;
 }
 const free = () => now() > SP.busy;
+function speaking() {
+if (suspended || !st.sfx || !ac || ac.state !== 'running') return false;
+return SP.active.length > 0 || now() < SP.busy;
+}
 function fx(kind, rate, o = {}) {
 const L = SPEECH.fx[kind]; if (!L || !L.length) return false;
 if (!ac || ac.state !== 'running') {
@@ -10155,7 +10162,7 @@ playback: () => null,
 level: () => 0,
 get active() { return false; }
 };
-return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], setCheepsHook, stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, duckKeys: () => [...duckSrcs], musGain: () => (musG ? musG.gain.value : 0), quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
+return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], setCheepsHook, stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, speaking, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, duckKeys: () => [...duckSrcs], musGain: () => (musG ? musG.gain.value : 0), quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
 })();
 'use strict';
 const GAME = (() => {
@@ -10163,7 +10170,7 @@ const TEST = typeof window !== 'undefined' && window.ABI_TEST ? window.ABI_TEST 
 const KEY = TEST ? (TEST.key || 'martyn_tamagotchi_test_v1') : 'martyn_tamagotchi_v1';
 const BAK_KEY = KEY + '_bak';
 if (TEST && typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (/(^|[#&])fresh\b/.test(location.hash)) location.reload(); });
-const FDEF = () => ({ chat: 0, w: 0, l: 0, cd: 0, fp: 0, lv: 0, md: 60, mdAt: 0, known: {}, crave: null, cday: '', cn: 0, eat: [], gday: '', gn: 0 });
+const FDEF = () => ({ chat: 0, w: 0, l: 0, cd: 0, duelCd: 0, fp: 0, lv: 0, md: 60, mdAt: 0, known: {}, crave: null, cday: '', cn: 0, eat: [], gday: '', gn: 0 });
 const DEF = () => ({
 v: 9, name: 'Абибян', created: Date.now(), last: Date.now(), named: false, season: null  ,
 coins: 60, xp: 0, lvl: 1, totalCoins: 0,
@@ -10253,6 +10260,7 @@ if (!S.tree || typeof S.tree !== 'object') S.tree = { n: 2, t: Date.now(), water
 if (!S.friends || typeof S.friends !== 'object') S.friends = { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } };
 if (!S.friends.heistLvl || typeof S.friends.heistLvl !== 'object') S.friends.heistLvl = { pusya: 1, mosq: 1, monty: 1 };
 for (const hk of ['pusya', 'mosq', 'monty']) { const hv = Math.round(Number(S.friends.heistLvl[hk])); S.friends.heistLvl[hk] = Number.isFinite(hv) ? Math.max(1, Math.min(6, hv)) : 1; }
+for (const id of DATA.FIDS) { const f = S.friends[id]; if (f && typeof f === 'object' && (!Number.isFinite(f.duelCd) || f.duelCd < 0)) f.duelCd = 0; }
 if (!S.wear || typeof S.wear !== 'object') S.wear = { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null };
 if (!S.inv || typeof S.inv !== 'object') S.inv = { milk: 3, puree: 1, banana: 2 };
 if (!S.owned || typeof S.owned !== 'object') S.owned = {};
@@ -10678,6 +10686,8 @@ if (!f || typeof f !== 'object') continue;
 if (f.mdAt > n) f.mdAt = n;
 const maxCd = ((DATA.FRIENDS[id] && DATA.FRIENDS[id].sp && DATA.FRIENDS[id].sp.cd) || 3600) * 1000;
 if (f.cd > n + maxCd) f.cd = n + maxCd;
+const maxDuelCd = DATA.DUEL_CD || 3600e3;
+if (f.duelCd > n + maxDuelCd) f.duelCd = n + maxDuelCd;
 }
 }
 if (S.oven && typeof S.oven === 'object') {
@@ -10908,6 +10918,7 @@ addXP(3 * levelsDone); if (levelsDone > 0) fulfill('play'); S.stats.gameCoins = 
 }
 const FCD = (id) => { const f = S.friends[id] || (S.friends[id] = FDEF()), d = FDEF(); for (const k in d) if (f[k] === undefined || (k === 'known' && !f.known)) f[k] = d[k]; return f; };
 function spLeft(id) { return Math.max(0, (FCD(id).cd || 0) - Date.now()); }
+function duelLeft(id) { return Math.max(0, (FCD(id).duelCd || 0) - Date.now()); }
 const MD0 = 60, MDH = 6;
 function fmood(id) { const f = FCD(id), n = Date.now(); if (!f.mdAt) f.mdAt = n; const d = MDH * (n - f.mdAt) / 3600e3; if (d > 0) { f.md = f.md > MD0 ? Math.max(MD0, f.md - d) : Math.min(MD0, f.md + d); f.mdAt = n; } return f.md; }
 function moodAdd(id, d) { const f = FCD(id); fmood(id); const fb = d > 0 ? (1 + bonuses().vals.friendBoost * 0.5) : 1; f.md = clamp(f.md + d * fb); f.mdAt = Date.now(); return f.md; }
@@ -10961,7 +10972,7 @@ if (id === 'pusya') { stat('energy', 12); stat('fun', 10); } else if (id === 'mo
 care(2, 'friend'); fgain(id, 2); moodAdd(id, 6); checkAch(); save(true); return true;
 }
 function duelReward(fid, win, coins) {
-const f = FCD(fid); if (win) f.w++; else f.l++; S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
+const f = FCD(fid); if (win) f.w++; else f.l++; f.duelCd = Date.now() + (DATA.DUEL_CD || 3600e3); S.stats.duels = (S.stats.duels || 0) + 1; S.stats.games++;
 const eCost = Math.max(2, Math.round(6 * (1 - bonuses().vals.gameEnergy)));
 stat('fun', 6); stat('energy', -eCost); stat('food', -1.5); stat('clean', -2); soilWorn(8); addXP(win ? 4 : 2); fulfill('play'); care(3, 'game'); fgain(fid, 2); moodAdd(fid, 3); addCoins(coins, 'duel'); checkAch(); save(true);
 }
@@ -11245,7 +11256,7 @@ return { lostCoins, lostFood };
 }
 function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
 return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
-tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, duelLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
 treeStage, treeMax, treeNextMin, checkTreeGrow,
 clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
 _ownAll: () => { ownAll(); emit('home'); },
@@ -11374,15 +11385,16 @@ grow: $('#h-grow'), growB: $('#h-grow .gb b'), growBadge: $('#h-grow .badge'),
 updDot: $('#upd-dot'), stats: {},
 };
 ['food', 'fun', 'energy', 'clean'].forEach((k) => { const e = $('#s-' + k); hudR.stats[k] = { el: e, f: e.firstChild, col: '', low: null }; });
-$('#h-shop').onclick = () => { click(); openShop('food'); };
-$('#h-phone').onclick = () => { click(); HOME.phone(); };
-$('#h-ach').onclick = () => { click(); openAch(); };
-$('#h-grow').onclick = () => { click(); openGrow(); };
-$('#h-set').onclick = () => { click(); openSettings(); };
-$('#h-kg').onclick = () => { click(); openProfile(); };
-$('#h-name').onclick = () => { click(); openProfile(); };
-$('#h-di').onclick = (e) => { if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
-['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в зале', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
+const heistBlock = () => typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive();
+$('#h-shop').onclick = () => { if (heistBlock()) return; click(); openShop('food'); };
+$('#h-phone').onclick = () => { if (heistBlock()) return; click(); HOME.phone(); };
+$('#h-ach').onclick = () => { if (heistBlock()) return; click(); openAch(); };
+$('#h-grow').onclick = () => { if (heistBlock()) return; click(); openGrow(); };
+$('#h-set').onclick = () => { if (heistBlock()) return; click(); openSettings(); };
+$('#h-kg').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
+$('#h-name').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
+$('#h-di').onclick = (e) => { if (heistBlock()) return; if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
+['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { if (heistBlock()) return; click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в зале', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
 refresh();
 if (typeof window !== 'undefined' && window.__pwaUpdateReady) onUpdateReady();
 }
@@ -11472,6 +11484,7 @@ bar.innerHTML = `<div class="carousel"><button class="arr notch" id="c-l" aria-l
 $('#c-l').onclick = () => { click(); carStep(-1); };
 $('#c-r').onclick = () => { click(); carStep(1); };
 $('#c-slot').addEventListener('pointerdown', (e) => {
+if (typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive()) return;
 e.preventDefault();
 const id = carItems()[carIdx];
 if (id && S().inv[id] > 0) HOME.startTool('food', e, id);
@@ -13004,6 +13017,7 @@ if (scene && scene.id !== v) cancelScene();
 } else if (heist && !heistMoving) {
 cancelScene();
 }
+if (!heist && F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
 }
 let cardT = null;
 function onLeaveHome() {
@@ -13011,6 +13025,8 @@ if (cardT) { clearTimeout(cardT); cardT = null; }
 UI.fhideBubble(); bub = null; offerUntil = 0; timers = [];
 if (party) PARTY.endParty();
 cancelScene();
+if (heist || hGame) HEIST.endHeist();
+if (F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
 }
 function monkeySay(text, mood) { if (S().sleeping || (APP.scene !== 'home' && APP.scene !== 'boot')) return 0; UI.fhideBubble(); bub = null; const d = HOME.say(text, mood) || 1.8; return Math.max(2.2, d); }
 function run(id, lines, onEnd, opts) { scene = { id, q: lines.slice(), wait: (opts && typeof opts.wait === 'number') ? opts.wait : 0.45, onEnd, lineT: t, shoo: !!(opts && opts.shoo), isLine: false, onCancel: opts && opts.onCancel }; }
@@ -13020,6 +13036,7 @@ if (!scene) return;
 const sid = scene.id, onCancel = scene.onCancel;
 if (F[sid]) {
 F[sid].onFur = false;
+F[sid].ride = false;
 F[sid].plate = false;
 F[sid].plateEat = false;
 F[sid].carryCake = null;
@@ -13034,7 +13051,8 @@ scene = null;
 if (typeof AUDIO !== 'undefined' && AUDIO.hush) AUDIO.hush();
 if (typeof HOME !== 'undefined' && HOME.stopTalk) HOME.stopTalk(false);
 UI.fhideBubble(); bub = null;
-if (heist) HEIST.endHeist();
+if (heist || hGame) HEIST.endHeist();
+if (!heist && F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
 if (onCancel) onCancel();
 }
 const shooWalk = () => { for (let i = 0; i < IDS.length; i++) { const q = F[IDS[i]]; if (q && q.shooing && q.path) return q; } return null; };
@@ -13415,6 +13433,7 @@ function onRoom(r, prev) {
 if (cardT) { clearTimeout(cardT); cardT = null; }
 UI.fhideBubble(); bub = null;
 if (heist) { if (F.zhuk.ride) F.zhuk.room = r; return; }
+if (F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
 if (party) { PARTY.endParty(); UI.toast('Вечеринка закончилась — друзья разошлись по домам', UI.I('balloon')); }
 for (const id of IDS) if (F[id].mode === 'leave') goHome(F[id]);
 const v = visitorId();
@@ -13438,6 +13457,7 @@ const CALL = { pusya: [['Пуся, как я рад!'], ['Привет, Пуся
 let greetNow = false;
 function tickFriend(f, dt) {
 if (f.ride) {
+if (!heist || (f.id === 'zhuk' && !scene)) { goHome(f); return; }
 const q = HEIST.ridePos(), walking = HOME.walking || (HOME.trip && HOME.trip.ph === 'go');
 f.x = q[0]; f.y = q[1] - (walking ? Math.abs(Math.sin(t * 9.5)) * 1.8 : Math.abs(Math.sin(t * 3.8)) * 0.8);
 f.room = HOME.room; f.jy = 0; f.vy = 0;
@@ -13838,10 +13858,16 @@ if (Math.random() < 0.5) fsay(id, id === 'carrot' ? PL.carrotHug : PL.pepperHug,
 }
 function release(id) { const p = PIL[id]; if (!p || !p.held) return; p.held = false; p.anim = { t: 0, seq: [1, 0, -1, -1, 0] }; p.moodUntil = t + 0.8; AUDIO.play('boop'); }
 const foodTxt = (k) => `${UI.im(UI.F(k))}${DATA.FOODS[k] ? DATA.FOODS[k].name : k}`;
+function duelCdTxt(ms) {
+const sec = Math.ceil(ms / 1000);
+if (sec >= 3600) return '60м';
+if (sec >= 60) { const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+return sec + 'с';
+}
 function card(id) {
 if (typeof TUT !== 'undefined') TUT.on('friend');
 UI.closeSheet();
-const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = PARTY.partyLeft();
+const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), dl = D && GAME.duelLeft ? GAME.duelLeft(id) : 0, fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = PARTY.partyLeft();
 const w = UI.modal(`<h2>${Fd.name}</h2>
       <div class="fhead"><img class="fport" src="${FART.portrait(id)}" alt=""><div class="fst"><b>${fs.name}</b>${hearts(fs.lv)}<div class="fbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, fs.prog)).toFixed(4)})"></i></div><small>${fs.next ? `ещё ${fs.need} до «${fs.next}»` : 'дружба навсегда!'}</small></div></div>
       <p>${Fd.tag}</p>${Fd.trait ? `<p class="fsc">Характер: ${Fd.trait}</p>` : ''}
@@ -13853,7 +13879,7 @@ const w = UI.modal(`<h2>${Fd.name}</h2>
           <button class="btn b" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}${Fd.sp.name}<small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
         </div>
         <div class="fbt-sec">
-          ${D ? `<button class="btn w sm" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
+          ${D ? `<button class="btn w sm${dl > 0 ? ' cd' : ''}" id="fr-duel"${dl > 0 ? ' aria-disabled="true"' : ''}>${UI.im(UI.I('game'))}${D.name}${dl > 0 ? `<small>· ${duelCdTxt(dl)}</small>` : ''}</button>` : ''}
           <button class="btn w sm" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
           <button class="btn w sm ${D ? 'full' : ''}" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!${pl > 0 ? ` <small>· через ${spLeftTxt(pl)}</small>` : ''}</button>
           ${id === 'zhuk' ? `<button class="btn w sm full out-cta" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком<small>· к Пусе, Москиту и Монти</small></button>` : ''}
@@ -13865,7 +13891,13 @@ const openT = performance.now();
 let down = false;
 w.addEventListener('pointerdown', () => { down = true; }, true);
 const b = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (e && e.isTrusted && !down && performance.now() - openT < 350) return; AUDIO.play('click'); UI.closeModal(w); if (typeof HOME !== 'undefined' && HOME.ignoreTapUntil) HOME.ignoreTapUntil(performance.now() + 350); fn(); }; };
-b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
+b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id));
+b('#fr-duel', () => {
+const rem = GAME.duelLeft ? GAME.duelLeft(id) : 0;
+if (rem > 0) { AUDIO.play('nope'); UI.toast('Дуэль будет доступна через ' + spLeftTxt(rem), UI.I('game')); return; }
+MINI.duelIntro(id);
+});
+b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
 b('#fr-outings', () => HEIST.openOutings());
 b('#fr-shoo', () => shoo(id));
 b('#fr-party', () => { if (!PARTY.startParty()) { AUDIO.play('nope'); const q = PARTY.partyLeft(); UI.toast(q > 0 ? 'Все вместе — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('balloon')); } });
@@ -13963,8 +13995,8 @@ function register(kind, init) {
 if (kind === 'heist') HEIST = init(C);
 else if (kind === 'party') PARTY = init(C);
 }
-return { register, behindTable, levelUp, boxes, _gift: gift, party: (o) => PARTY.startParty(o), _party: (o) => PARTY.startParty(Object.assign({ force: true }, o)), _endParty: () => PARTY.endParty(), _tryParty: () => PARTY.tryParty(), partyOn: () => !!party, partyKind: () => (party ? party.kind : null), cakeHeistTap: (x, y) => PARTY.cakeHeistTap(x, y), _forceCakeHeist: (v) => { forceCakeHeist = v; }, _cakeHeist: () => (party && party.heist) ? Object.assign({}, party.heist) : null, _abPlate: () => !!(party && party.abPlate), abCakeState: () => (party && party.abCake) ? party.abCake : null, drawSlice: drawHeldSlice, dashaParty: (b) => PARTY.startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings: () => HEIST.openOutings(), canShoo, shoo, _lastShoo: () => lastShoo, busy: () => !!scene, moving: () => IDS.some((id) => { const f = F[id]; return f.room === (typeof HOME !== 'undefined' ? HOME.room : '') && (!!f.path || f.jy < 0 || f.vy !== 0 || t < f.talkUntil || (f.pose && f.pose !== 'idle' && t < f.poseUntil) || Math.abs(f.vsx || 0) > 0.08 || Math.abs(f.vsy || 0) > 0.08 || Math.abs(f.vrot || 0) > 0.04); }), sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => PARTY.startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => HEIST.startHeist(src || 'api'), heistOK: () => HEIST.heistOK(), heistLeft: () => HEIST.heistLeft(), heistLightCheck: (target) => HEIST.heistLightCheck(target), heistCoins: (target, lvl) => HEIST.heistCoins(target, lvl), heistEnergy: (target, lvl) => HEIST.heistEnergy(target, lvl), heistInteractive: () => HEIST.heistInteractive(), heistFor: (tId) => HEIST.heistFor(tId), heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: (type) => HEIST.heistAction(type), outingMosq: () => HEIST.startMosqOuting(), outingMonty: () => HEIST.startMontyOuting(), mosqOutOK: () => HEIST.mosqOutOK(), montyOutOK: () => HEIST.montyOutOK(), mosqOutLeft: () => HEIST.mosqOutLeft(), montyOutLeft: () => HEIST.montyOutLeft(), PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, quip, reactAll, reactOne, targetsInRoom, leaveRoom, onLeaveHome,
-_joke: (id) => PARTY.joke(id), _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: () => PARTY.stagePhoto(), _photoReady: () => PARTY.photoReady(), CALL, _reset: () => { party = null; forceCakeHeist = null; guest = null; heist = null; hGame = null; heistMoving = false; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); if (typeof AUDIO !== 'undefined' && /^heist_/.test(AUDIO.trackId)) AUDIO.track('home'); cancelScene(); timers = []; for (const id of IDS) { F[id].carryCake = null; F[id].plate = false; F[id].plateEat = false; goHome(F[id]); } }, _skip: (s) => { t += s; }, _setPose: (id, pose, dur = 2) => { if (F[id]) { F[id].pose = pose; F[id].poseUntil = t + dur; } }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
+return { register, behindTable, levelUp, boxes, _gift: gift, party: (o) => PARTY.startParty(o), _party: (o) => PARTY.startParty(Object.assign({ force: true }, o)), _endParty: () => PARTY.endParty(), _tryParty: () => PARTY.tryParty(), partyOn: () => !!party, partyKind: () => (party ? party.kind : null), cakeHeistTap: (x, y) => PARTY.cakeHeistTap(x, y), _forceCakeHeist: (v) => { forceCakeHeist = v; }, _cakeHeist: () => (party && party.heist) ? Object.assign({}, party.heist) : null, _abPlate: () => !!(party && party.abPlate), abCakeState: () => (party && party.abCake) ? party.abCake : null, drawSlice: drawHeldSlice, dashaParty: (b) => PARTY.startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings: () => HEIST.openOutings(), canShoo, shoo, _lastShoo: () => lastShoo, busy: () => !!scene, moving: () => IDS.some((id) => { const f = F[id]; return f.room === (typeof HOME !== 'undefined' ? HOME.room : '') && (!!f.path || f.jy < 0 || f.vy !== 0 || t < f.talkUntil || (f.pose && f.pose !== 'idle' && t < f.poseUntil) || Math.abs(f.vsx || 0) > 0.08 || Math.abs(f.vsy || 0) > 0.08 || Math.abs(f.vrot || 0) > 0.04); }), sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => PARTY.startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => HEIST.startHeist(src || 'api'), heistOK: () => HEIST.heistOK(), heistLeft: () => HEIST.heistLeft(), heistLightCheck: (target) => HEIST.heistLightCheck(target), heistCoins: (target, lvl) => HEIST.heistCoins(target, lvl), heistEnergy: (target, lvl) => HEIST.heistEnergy(target, lvl), heistInteractive: () => HEIST.heistInteractive(), heistActive: () => HEIST.heistActive(), heistFor: (tId) => HEIST.heistFor(tId), heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: (type) => HEIST.heistAction(type), outingMosq: () => HEIST.startMosqOuting(), outingMonty: () => HEIST.startMontyOuting(), mosqOutOK: () => HEIST.mosqOutOK(), montyOutOK: () => HEIST.montyOutOK(), mosqOutLeft: () => HEIST.mosqOutLeft(), montyOutLeft: () => HEIST.montyOutLeft(), PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, quip, reactAll, reactOne, targetsInRoom, leaveRoom, onLeaveHome,
+_joke: (id) => PARTY.joke(id), _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: () => PARTY.stagePhoto(), _photoReady: () => PARTY.photoReady(), CALL, _reset: () => { party = null; forceCakeHeist = null; guest = null; heist = null; hGame = null; heistMoving = false; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; F.zhuk.onFur = false; AUDIO.stop('disco'); if (typeof AUDIO !== 'undefined' && /^heist_/.test(AUDIO.trackId)) AUDIO.track('home'); cancelScene(); timers = []; for (const id of IDS) { F[id].carryCake = null; F[id].plate = false; F[id].plateEat = false; goHome(F[id]); } }, _skip: (s) => { t += s; }, _setPose: (id, pose, dur = 2) => { if (F[id]) { F[id].pose = pose; F[id].poseUntil = t + dur; } }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();
 'use strict';
 FRIENDS.register('heist', (C) => {
@@ -14014,6 +14046,7 @@ return arr[bag.pop()];
 }
 const heistLeft = () => Math.max(0, (S().friends.heistAt || 0) + HEIST_CD - Date.now());
 const heistInteractive = () => !!C.hGame;
+const heistActive = () => !!(C.heist || C.hGame);
 const heistFor = (tId) => !!(C.heist && (C.heist.target || 'pusya') === tId);
 function heistOK() { const z = F.zhuk, p = F.pusya, s = S(); return !C.heist && !C.scene && !C.party && !C.guest && !visitorId() && !s.sleeping && APP.scene === 'home' && z.mode === 'home' && z.room === HOMES.zhuk.room && !z.onFur && !z.path && p.mode === 'home' && p.room === HOMES.pusya.room && !p.path && heistLeft() <= 0; }
 function ridePos() { const mk = HOME.mk, ht = HOME.headTop(); return [mk.x + 2, ht + 6 + (mk.jy || 0)]; }
@@ -14277,7 +14310,7 @@ return basePlan.map((l, idx) => mapFn(idx === 1 ? ['f', pair[0]] : idx === 3 ? [
 }
 function startHeist(src) {
 if (!heistOK() || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
-if (HOME.stopTravel) HOME.stopTravel();
+if (HOME.stopTravel) HOME.stopTravel(true);
 const lchk = heistLightCheck('pusya');
 if (!lchk.ok) {
 AUDIO.play('nope');
@@ -14285,7 +14318,7 @@ zhukLightSay(lchk.hint);
 return false;
 }
 if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
-const z = F.zhuk, p = F.pusya, s = S(); C.offerUntil = 0; C.heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
+const z = F.zhuk, p = F.pusya, s = S(); z.ride = false; z.onFur = false; z.path = null; C.offerUntil = 0; C.heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
 syncHeistMusic('pusya');
 const stop = () => { if (C.scene) C.scene.q.length = 0; return 0.1; };
 const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); C.heistMoving = true; const ok = HOME.travel(r, x, y, () => { C.heistMoving = false; if (C.heist) C.heist[flag] = true; }); if (!ok) C.heistMoving = false; return ok ? 0.3 : stop(); };
@@ -14294,7 +14327,7 @@ const planSeq = src === 'offer' ? HL.yes.map(hline) : buildPlanLines(HL.plan, HL
 const tipSeq = [...HL.tiptoe.map(hline), ['f', pickBag('tip_pusya', HL.tiptoeZhuk), 'idle', 'zhuk']];
 run('zhuk', [...planSeq,
 () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
-() => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
+() => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
 () => { C.heist.ph = 'sneak'; p.nap = true; return go('kitchen', 118, 258, 'at')(); }, waitFor(() => C.heist && C.heist.at, 45),
 () => HOME.room === 'kitchen' && C.heist.at ? 0.1 : stop(), ...tipSeq,
 () => { C.heist.ph = 'fridge'; HOME.squish(0.90, 1.13); if (!HOME.fridgeSnack(loot, () => { if (C.heist) C.heist.back = true; })) return stop(); return 0.3; },
@@ -14333,9 +14366,9 @@ C.scene.q.unshift(hline(ex[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cov
 }
 return 0.2;
 },
-() => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
+() => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
 () => { HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => C.heist && C.heist.home, 45),
-() => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
+() => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; z.onFur = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
 () => {
 if (C.heist && C.heist.won && HOME.room === 'hall') {
 const wline = pickBag('win_pusya', HL.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
@@ -14361,7 +14394,10 @@ const tf = F[id]; if (!tf) continue;
 tf.nap = false;
 if (tf.room !== HOMES[id].room || tf.mode !== 'home' || tf.path) goHome(tf);
 }
-if (z.ride || z.onFur || z.room !== HOMES.zhuk.room || z.mode !== 'home' || z.path || z.x !== HOMES.zhuk.x || z.y !== HOMES.zhuk.y) goHome(z);
+if (z.ride || z.onFur || z.room !== HOMES.zhuk.room || z.mode !== 'home' || z.path || z.x !== HOMES.zhuk.x || z.y !== HOMES.zhuk.y) {
+z.ride = false; z.onFur = false; z.path = null;
+goHome(z);
+}
 }
 const OL = DATA.OUTINGS || {};
 const mosqOutLeft = () => Math.max(0, (S().friends.mosqOutAt || 0) + HEIST_CD - Date.now());
@@ -14379,7 +14415,7 @@ function startHeistTarget(target, src) {
 if (target === 'pusya') return startHeist(src || 'card');
 const isMosq = target === 'mosq';
 if (!(isMosq ? mosqOutOK() : montyOutOK()) || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
-if (HOME.stopTravel) HOME.stopTravel();
+if (HOME.stopTravel) HOME.stopTravel(true);
 const lchk = heistLightCheck(target);
 if (!lchk.ok) {
 AUDIO.play('nope');
@@ -14389,6 +14425,7 @@ return false;
 if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
 const z = F.zhuk, tf = F[target], s = S(), D = OL[target];
 if (!D) return false;
+z.ride = false; z.onFur = false; z.path = null;
 C.offerUntil = 0;
 C.heist = { target, ph: 'plan', src: src || 'card', won: false, got: null, targetFood: null };
 s.friends[isMosq ? 'mosqOutAt' : 'montyOutAt'] = Date.now();
@@ -14406,7 +14443,7 @@ const tipSeq = [...D.tiptoe.map(tl), ['f', pickBag('tip_' + target, HL.tiptoeZhu
 run('zhuk', [
 ...planSeq,
 () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
-() => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
+() => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
 () => { C.heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at', false, enterOpts)(); }, waitFor(() => C.heist && C.heist.at, 45),
 () => HOME.room === tgtRoom && C.heist && C.heist.at ? 0.1 : stop(),
 ...tipSeq,
@@ -14447,9 +14484,9 @@ C.scene.q.unshift(tl(ex[0]), () => { HOME.face('wide', 'o', 2.4, { pose: 'cover'
 }
 return 0.2;
 },
-() => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
+() => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
 () => { HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => C.heist && C.heist.home, 45),
-() => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
+() => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; z.onFur = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
 () => {
 if (C.heist && C.heist.won && HOME.room === 'hall') {
 const wline = pickBag('win_' + target, D.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
@@ -14498,7 +14535,7 @@ bind('#out-monty', () => startMontyOuting());
 return w;
 }
 return {
-endHeist, heistAction, heistCoins, heistEnergy, heistFor, heistInteractive,
+endHeist, heistAction, heistActive, heistCoins, heistEnergy, heistFor, heistInteractive,
 heistLeft, heistLightCheck, heistOK, heistTick, montyOutLeft, montyOutOK,
 mosqOutLeft, mosqOutOK, offer, openOutings, ridePos, startHeist,
 startMontyOuting, startMosqOuting,
@@ -15527,14 +15564,16 @@ if (pal[ch]) d.px(cx - 3 + rx, cy - 3 + ry, pal[ch]);
 }
 });
 }
-function buildLurk(f, blink) {
+function buildLurk(f, blink, look, ear) {
 const fr = (f | 0) & 3;
-const lx = [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
+const lk = look ? (look < 0 ? -1 : 1) : 0;
+const er = ear === 1 ? 1 : ear === 2 ? 2 : 0;
+const lx = lk || [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
 const cv = MONKEY.sprite(22, 16, (a) => {
 const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
 a.ell(11, 5.5, 4.8, 3.8, K.TUFT, ol, { sp: { n: 9, a: 0.9, seed: 19 } });
-a.tube([[7, 7, 1.5], [2.5, 8.8, 1.6]], K.EAR, bk);
-a.tube([[15, 7, 1.5], [19.5, 8.8, 1.6]], K.EAR, bk);
+a.tube([[7, 7, 1.5], [2.5, er === 1 ? 7.3 : 8.8, 1.6]], K.EAR, bk);
+a.tube([[15, 7, 1.5], [19.5, er === 2 ? 7.3 : 8.8, 1.6]], K.EAR, bk);
 a.ell(11, 11, 5.0, 4.2, K.HEAD, bk);
 }, (d) => {
 const FM = bit(K.HEAD, K.TUFT, K.EAR);
@@ -15545,7 +15584,7 @@ for (const ex of [8, 13]) { d.pxk(ex - 1, 9, '#ffffff', FM); d.pxk(ex, 9, '#2a22
 drawGooglyEyes(d, lx, ly, 11, 9.2, false, FM);
 }
 }, { ox: 0, s: 1 });
-return { cv, w: 22, h: 16, ox: 11, oy: 15, head: [11, 2], key: 'ch_lurk_' + fr + (blink ? '_b' : '') };
+return { cv, w: 22, h: 16, ox: 11, oy: 15, head: [11, 2], key: 'ch_lurk_' + fr + (blink ? '_b' : '') + '_' + lk + '_' + er };
 }
 function buildPeek(f) {
 const fr = (f | 0) & 3;
@@ -15669,7 +15708,8 @@ return { cv, w: W, h: H, ox: 22, oy: 44, head: [22, 7], key: 'ch_' + pose + '_' 
 }
 function sprite(o = {}) {
 const pose = o.pose || 'idle', f = (o.f | 0) & 3, blink = !!o.blink;
-if (pose === 'lurk') return cached('spr|lurk|' + f + '|' + (blink ? 1 : 0), () => buildLurk(f, blink));
+const lk = o.look ? (o.look < 0 ? -1 : 1) : 0, er = o.ear === 1 ? 1 : o.ear === 2 ? 2 : 0;
+if (pose === 'lurk') return cached('spr|lurk|' + f + '|' + (blink ? 1 : 0) + '|' + lk + '|' + er, () => buildLurk(f, blink, lk, er));
 if (pose === 'peek') return cached('spr|peek|' + f, () => buildPeek(f));
 return cached('spr|' + pose + '|' + f, () => buildFull(pose, f));
 }
@@ -15740,29 +15780,36 @@ return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
 const SPOTS = {
 hall: [
 { id: 'wardrobe', label: 'шкаф', peek: [22, 146], pop: [44, 248], dir: 1, lurk: { x: 18, y: 74, dx: 0, dy: 14, clip: [0, 0, 180, 72] } },
+{ id: 'hallMirror', label: 'зеркало', peek: [51, 122], pop: [56, 248], dir: 1, lurk: { x: 51, y: 122, dx: 0, dy: 14, clip: [0, 0, 180, 120] } },
 { id: 'frontDoor', label: 'входная дверь', peek: [88, 174], pop: [90, 246], dir: 1, lurk: { x: 90, y: 110, dx: 0, dy: 14, clip: [0, 0, 180, 108] } },
 { id: 'etagere', label: 'этажерка', peek: [142, 186], pop: [130, 248], dir: -1, lurk: { x: 141, y: 186, dx: 14, dy: 0, clip: [0, 0, 141, 320] } },
 ],
 bath: [
 { id: 'showerCabin', label: 'душевая кабинка', peek: [90, 162], pop: [90, 208], dir: 1, inShower: true, lurk: { x: 90, y: 199, dx: 0, dy: 14, clip: [51, 38, 78, 162] } },
-{ id: 'toilet', label: 'унитаз', peek: [26, 196], pop: [42, 250], dir: 1, lurk: { x: 20, y: 200, dx: 0, dy: 14, clip: [0, 0, 180, 198] } },
-{ id: 'washer', label: 'стиралка', peek: [138, 194], pop: [132, 252], dir: -1, lurk: { x: 156, y: 171, dx: 0, dy: 14, clip: [0, 0, 180, 169] } },
+{ id: 'toilet', label: 'унитаз', peek: [26, 196], pop: [42, 250], dir: 1, lurk: { x: 20, y: 202, dx: 0, dy: 14, clip: [0, 0, 180, 200] } },
+{ id: 'washer', label: 'стиралка', peek: [138, 194], pop: [132, 252], dir: -1, lurk: { x: 166, y: 171, dx: 0, dy: 14, clip: [0, 0, 180, 169] } },
+{ id: 'mirror', label: 'зеркало', peek: [154, 84], pop: [132, 252], dir: -1, lurk: { x: 154, y: 84, dx: 0, dy: 14, clip: [0, 0, 180, 82] } },
+{ id: 'towelRail', label: 'полотенцесушитель', peek: [17, 78], pop: [44, 252], dir: 1, lurk: { x: 17, y: 78, dx: 0, dy: 14, clip: [0, 0, 180, 76] } },
 ],
 zal: [
-{ id: 'commode', label: 'комод', peek: [154, 178], pop: [148, 250], dir: -1, lurk: { x: 154, y: 179, dx: 0, dy: 14, clip: [0, 0, 180, 176] } },
+{ id: 'commode', label: 'комод', peek: [154, 178], pop: [148, 250], dir: -1, lurk: { x: 127, y: 204, dx: 14, dy: 0, clip: [0, 0, 128, 320] } },
 { id: 'bed', label: 'кровать', peek: [46, 232], pop: [54, 260], dir: 1, lurk: { x: 52, y: 132, dx: 0, dy: 14, clip: [0, 0, 180, 129] } },
+{ id: 'bedFoot', label: 'изножье кровати', peek: [96, 204], pop: [108, 256], dir: 1, lurk: { x: 96, y: 204, dx: -14, dy: 0, clip: [94, 0, 86, 320] } },
 { id: 'curtains', label: 'шторы', peek: [72, 148], pop: [90, 244], dir: 1, lurk: { x: 86, y: 144, dx: -14, dy: 0, clip: [84, 0, 96, 320] } },
 { id: 'tv', label: 'телевизор', peek: [136, 126], pop: [134, 246], dir: -1, lurk: { x: 153, y: 112, dx: 0, dy: 14, clip: [0, 0, 180, 108] } },
 ],
 kitchen: [
 { id: 'fridge', label: 'холодильник', peek: [138, 152], pop: [126, 248], dir: -1, lurk: { x: 138, y: 124, dx: 14, dy: 0, clip: [0, 0, 138, 320] } },
 { id: 'cabinet', label: 'шкафчик', peek: [102, 92], pop: [102, 244], dir: 1, lurk: { x: 96, y: 71, dx: 0, dy: 14, clip: [0, 0, 180, 68] } },
+{ id: 'cabLeft', label: 'полка', peek: [66, 92], pop: [78, 246], dir: -1, lurk: { x: 67, y: 92, dx: 14, dy: 0, clip: [0, 0, 68, 320] } },
 { id: 'sofa', label: 'диван', peek: [48, 182], pop: [58, 252], dir: 1, lurk: { x: 52, y: 183, dx: 0, dy: 14, clip: [0, 0, 180, 180] } },
+{ id: 'table', label: 'стол', peek: [112, 224], pop: [104, 254], dir: -1, lurk: { x: 113, y: 224, dx: 14, dy: 0, clip: [0, 0, 114, 320] } },
 ],
 balcony: [
 { id: 'planter', label: 'кашпо', peek: [34, 224], pop: [96, 286], dir: 1, lurk: { x: 64, y: 247, dx: 0, dy: 14, clip: [0, 0, 180, 244] } },
-{ id: 'desk', label: 'стол', peek: [136, 224], pop: [110, 288], dir: -1, lurk: { x: 132, y: 206, dx: 14, dy: 0, clip: [0, 0, 132, 320] } },
-{ id: 'tulle', label: 'тюль', peek: [152, 118], pop: [104, 284], dir: -1, lurk: { x: 148, y: 135, dx: 0, dy: 14, clip: [0, 0, 180, 132] } },
+{ id: 'planterSide', label: 'борт кашпо', peek: [80, 260], pop: [100, 286], dir: 1, lurk: { x: 80, y: 260, dx: -14, dy: 0, clip: [78, 0, 102, 320] } },
+{ id: 'desk', label: 'стол', peek: [136, 224], pop: [110, 288], dir: -1, lurk: { x: 131, y: 206, dx: 14, dy: 0, clip: [0, 0, 132, 320] } },
+{ id: 'tulle', label: 'тюль', peek: [152, 118], pop: [104, 284], dir: -1, lurk: { x: 123, y: 78, dx: 14, dy: 0, clip: [0, 0, 124, 320] } },
 ],
 };
 const SWITCH_AT = {
@@ -15771,9 +15818,11 @@ bath: [154, 108],
 balcony: [92, 156],
 };
 const FRIEND_BOOGER_MS = 15 * 60e3;
-let t = 0, st = null, proj = null, timers = [], pursuit = null;
-let nextAmbushAt = 60, nextLurkAt = 14;
-const COOLDOWN_MIN = 55, COOLDOWN_MAX = 95;
+let t = 0, st = null, proj = null, timers = [], pursuit = null, deferredSpeech = null;
+let nextAmbushAt = 42, nextLurkAt = 10;
+const COOLDOWN_MIN = 38, COOLDOWN_MAX = 66;
+const LURK_CD_MIN = 22, LURK_CD_MAX = 42;
+const LURK_SPAWN_WEIGHT = 0.65;
 const later = (d, fn) => timers.push({ at: t + d, fn, room: HOME.room });
 const cState = () => {
 const s = S();
@@ -15830,6 +15879,13 @@ const tv = rs.tv;
 return { x: Math.round(tv[0] + tv[2] / 2), y: tv[1] + 2, dx: 0, dy: 14, clip: [0, 0, 180, tv[1]] };
 }
 }
+if (room === 'zal' && sp.id === 'commode') {
+const rs = typeof ROOMS !== 'undefined' && ROOMS.spots ? ROOMS.spots('zal', S().home.items) : null;
+if (rs && rs.guitar) {
+const gx = Math.round(rs.guitar[0]) + 1;
+return { x: gx, y: 214, dx: 14, dy: 0, clip: [0, 0, gx, 320] };
+}
+}
 if (room === 'zal' && sp.id === 'curtains') {
 const gv = typeof GAGS !== 'undefined' && GAGS.view ? GAGS.view() : {};
 if ((gv.curtain || 0) >= 0.5) return { x: 66, y: 144, dx: 14, dy: 0, clip: [0, 0, 68, 320] };
@@ -15846,16 +15902,25 @@ UI.cbubble(txt, x, y + ty - camY, durMs || 2200);
 function hideBubble() {
 if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble();
 }
+function cancelDeferredSpeech() {
+deferredSpeech = null;
+}
 function clearAll() {
-st = null; proj = null; timers = [];
-nextLurkAt = Math.max(nextLurkAt, t + 12);
+st = null; proj = null; timers = []; deferredSpeech = null;
+nextLurkAt = Math.max(nextLurkAt, t + 10);
 hideBubble();
 if (typeof HOME !== 'undefined' && HOME.clearFear) HOME.clearFear();
+}
+function onLeaveHome() {
+pursuit = null;
+raidClear();
+clearAll();
 }
 function cancelPursuit() {
 pursuit = null;
 }
 function onRoomChange(r) {
+deferredSpeech = null;
 if (st && st.room !== r) {
 const canChase = st.ph !== 'flee' && !isLurkPh(st.ph) && !st.shooed && !st.didThrow;
 const prevHops = pursuit ? pursuit.count : 0;
@@ -15870,7 +15935,7 @@ pursuit = null;
 } else if (pursuit && pursuit.room !== r) {
 pursuit.room = r;
 pursuit.delay = 0.55;
-} else if (!st && !proj && !raid && !pursuit && t >= nextLurkAt && canAmbush() && Math.random() < 0.38) {
+} else if (!st && !proj && !raid && !pursuit && t >= nextLurkAt && canAmbush() && Math.random() < 0.52) {
 startLurk(r);
 }
 }
@@ -15899,13 +15964,15 @@ const ls = lurkSpec(r, sp);
 st = {
 room: r, spot: sp, ph: 'lurk', t: 0, act: Math.random() < 0.58 ? 'booger' : 'shiv',
 x: ls.x + ls.dx, y: ls.y + ls.dy,
-lurk: ls, lurkDur: rnd(8, 14), lurkRise: 0,
-blinkT: rnd(1.8, 3.6), blinking: false,
+lurk: ls, lurkDur: rnd(4.5, 7.0), lurkRise: 0,
+blinkT: rnd(1.5, 3.0), blinkLeft: 0,
+earT: rnd(1.4, 2.8), earTwitch: 0, earLeft: 0,
+dartT: rnd(1.2, 2.3), dartDir: 0,
 didThrow: false, shooed: false, f: 0,
 target: 'abibyan', isPursuit: false,
 manual: !!spotId, alpha: 1,
 };
-nextLurkAt = t + rnd(35, 65);
+nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
 return true;
 }
 function beginFlee(shooed) {
@@ -15953,14 +16020,65 @@ FRIENDS.quip(id, ln.text, ln.mood, { keepMonkey: true, dur: 2700 });
 }
 return true;
 }
-function staggerReactions(kind, cx, cy, skipFriend) {
+function isDeferredBlocked(room) {
+if (APP.scene !== 'home' || HOME.room !== room) return true;
+if (S().sleeping || (HOME.sleepAnim && HOME.sleepAnim())) return true;
+if (typeof UI !== 'undefined' && (UI.hasModal() || UI.sheetOpen)) return true;
+if (typeof HOME !== 'undefined' && HOME.showerOn && HOME.showerOn()) return true;
+if (typeof FRIENDS !== 'undefined' && ((FRIENDS.busy && FRIENDS.busy()) || (FRIENDS.heistActive && FRIENDS.heistActive()) || (FRIENDS.partyOn && FRIENDS.partyOn()))) return true;
+if (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) return true;
+return false;
+}
+function queueBoogerSpeech(kind, cx, cy, minDelay) {
+const ab = CHEEPS_LINES.abibyanLine(kind);
+if (!ab) return;
+deferredSpeech = {
+kind, line: ab, room: HOME.room, cx, cy,
+minAt: t + (minDelay || 0.35),
+beat: rnd(0.26, 0.38),
+beatLeft: -1,
+sawSpeaking: false,
+maxWaitAt: t + 7.5,
+};
+}
+function tickDeferredSpeech(dt) {
+if (!deferredSpeech) return;
+if (isDeferredBlocked(deferredSpeech.room) || t >= deferredSpeech.maxWaitAt) {
+deferredSpeech = null;
+return;
+}
+const spk = !!(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking());
+if (spk) {
+if (deferredSpeech.beatLeft >= 0) {
+deferredSpeech = null;
+return;
+}
+deferredSpeech.sawSpeaking = true;
+return;
+}
+if (t < deferredSpeech.minAt) return;
+if (deferredSpeech.sawSpeaking) {
+if (deferredSpeech.beatLeft < 0) {
+deferredSpeech.beatLeft = deferredSpeech.beat;
+return;
+}
+deferredSpeech.beatLeft -= dt;
+if (deferredSpeech.beatLeft > 0) return;
+}
+const d = deferredSpeech;
+deferredSpeech = null;
+if (HOME.say && d.line) HOME.say(d.line.text, d.line.mood, { dur: 2700, face: true });
+}
+function staggerReactions(kind, cx, cy, skipFriend, skipAbibyan) {
 const r = HOME.room;
+if (!skipAbibyan) {
 const ab = CHEEPS_LINES.abibyanLine(kind);
 later(0.65, () => {
 if (HOME.room !== r || S().sleeping) return;
 if (HOME.cheepsReact) HOME.cheepsReact(kind, cx, cy);
 if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2700, face: true });
 });
+}
 const present = (typeof FRIENDS !== 'undefined' && FRIENDS.reactAll)
 ? FRIENDS.reactAll(r, kind, cx, cy)
 : [];
@@ -16067,8 +16185,7 @@ if (typeof FRIENDS !== 'undefined' && FRIENDS.reactOne) FRIENDS.reactOne(tid, 'b
 const r = HOME.room;
 const frLine = CHEEPS_LINES.friendLine(tid, 'hitMe');
 if (frLine) later(0.15, () => { if (HOME.room !== r) return; if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tid, frLine.text, frLine.mood, { keepMonkey: true, dur: 2800 }); });
-const abLine = CHEEPS_LINES.abibyanLine('friendBoogerHit');
-later(1.25, () => { if (HOME.room !== r) return; if (HOME.say && abLine && !S().sleeping) HOME.say(abLine.text, abLine.mood, { dur: 2700, face: true }); });
+queueBoogerSpeech('friendBoogerHit', fxX, fxY, 1.25);
 pursuit = null;
 return;
 }
@@ -16091,7 +16208,10 @@ HOME.fx.spawn('crumb', mx + rnd(-8, 8), my + rnd(-8, 8), { c: i % 2 ? '#7cd82a' 
 }
 GAME.save();
 pursuit = null;
-staggerReactions(soiledAny ? 'boogerHit' : 'boogerHitNaked', mx, my);
+const hitKind = soiledAny ? 'boogerHit' : 'boogerHitNaked';
+if (HOME.cheepsReact) HOME.cheepsReact(hitKind, mx, my);
+queueBoogerSpeech(hitKind, mx, my, 0.35);
+staggerReactions(hitKind, mx, my, null, true);
 }
 function shoo(deflected) {
 if (!st && !proj) return false;
@@ -16126,7 +16246,7 @@ if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(savedFriend, sv
 }
 if (deflected) AUDIO.play('pop');
 nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-nextLurkAt = t + rnd(35, 65);
+nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
 return true;
 }
 function tap(x, y) {
@@ -16145,7 +16265,7 @@ if (HOME.cheepsReact) HOME.cheepsReact('shoo', HOME.mk.x, HOME.mk.y - 20);
 if (HOME.say) HOME.say(ln.text, ln.mood, { dur: 2600, face: true });
 });
 nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-nextLurkAt = t + rnd(40, 70);
+nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
 return true;
 }
 }
@@ -16268,6 +16388,7 @@ timers.splice(i, 1);
 try { fn(); } catch (e) { console.error(e); }
 }
 }
+tickDeferredSpeech(dt);
 if (raid && raid.fleeing) {
 raid.fleeT += dt;
 if (raid.fleeT >= 0.48) raid.fleeing = false;
@@ -16284,15 +16405,18 @@ if (pursuit.delay <= 0) {
 const pAct = pursuit.act;
 trigger(HOME.room, null, pAct, null, true);
 nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-nextLurkAt = t + rnd(35, 65);
+nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
 }
 }
 } else if (!st && !proj && !raid && !pursuit && canAmbush()) {
 if (t >= nextAmbushAt) {
-trigger(HOME.room);
-if (st) st.manual = false;
+if (Math.random() < LURK_SPAWN_WEIGHT) startLurk(HOME.room);
+else { trigger(HOME.room); if (st) st.manual = false; }
 nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
-nextLurkAt = t + rnd(35, 65);
+nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
+} else if (t >= nextLurkAt) {
+if (Math.random() < 0.55) startLurk(HOME.room);
+else nextLurkAt = t + rnd(10, 18);
 }
 }
 if (st) {
@@ -16300,17 +16424,31 @@ st.t += dt;
 st.f = Math.floor(t * 7) & 3;
 if (st.ph === 'lurk') {
 const ls = st.lurk;
-const ru = Math.min(1, st.t / 0.45);
+const ru = Math.min(1, st.t / 0.42);
 const ke = 1 - Math.pow(1 - ru, 3);
 st.lurkRise = ke;
+const bob = st.t > 0.42 ? Math.sin((st.t - 0.42) * 3.1) * 0.8 : 0;
 st.x = ls.x + ls.dx * (1 - ke);
-st.y = ls.y + ls.dy * (1 - ke);
+st.y = ls.y + ls.dy * (1 - ke) + bob;
+if (st.blinkLeft > 0) st.blinkLeft = Math.max(0, st.blinkLeft - dt);
+else {
 st.blinkT -= dt;
-if (st.blinkT <= 0) { st.blinking = true; st.blinkT = rnd(2.2, 4.2); }
-else if (st.blinking && st.t > 0.16 && (st.blinkT < 2.04 || st.blinkT > 4.05)) st.blinking = false;
-if (st.blinking && Math.sin(st.t * 28) > 0.4) st.blinking = false;
+if (st.blinkT <= 0) { st.blinkLeft = 0.14; st.blinkT = rnd(1.6, 3.2); }
+}
+if (st.earLeft > 0) {
+st.earLeft = Math.max(0, st.earLeft - dt);
+if (st.earLeft === 0) st.earTwitch = 0;
+} else {
+st.earT -= dt;
+if (st.earT <= 0) { st.earTwitch = st.earTwitch === 1 ? 2 : 1; st.earLeft = 0.18; st.earT = rnd(1.4, 2.8); }
+}
+st.dartT -= dt;
+if (st.dartT <= 0) {
+st.dartDir = Math.random() < 0.45 ? 0 : (Math.random() < 0.5 ? -1 : 1);
+st.dartT = rnd(0.9, 1.9);
+}
 if (st.t >= st.lurkDur) {
-if (Math.random() < 0.5) {
+if (Math.random() < 0.78) {
 st.ph = 'lurkHide'; st.t = 0;
 } else {
 st.ph = 'telegraph'; st.t = 0;
@@ -16436,7 +16574,8 @@ const drawExposedInBack = isExposed && (isSh || st.y <= HOME.mk.y);
 if (layer === 'back') {
 if (st && st.room === HOME.room && isLurkPh(st.ph)) {
 const ls = st.lurk;
-const e = CHEEPS_ART.sprite({ pose: 'lurk', f: st.f, blink: !!st.blinking && st.ph === 'lurk' });
+const lk = st.dartDir !== 0 ? st.dartDir : Math.sign((HOME.mk ? HOME.mk.x : 90) - st.x);
+const e = CHEEPS_ART.sprite({ pose: 'lurk', f: st.f, blink: st.blinkLeft > 0 && st.ph === 'lurk', look: lk, ear: st.ph === 'lurk' ? (st.earTwitch || 0) : 0 });
 c.save();
 if (ls && ls.clip) { c.beginPath(); c.rect(ls.clip[0], ls.clip[1], ls.clip[2], ls.clip[3]); c.clip(); }
 c.globalAlpha = st.ph === 'lurk' ? 1 : Math.max(0, Math.min(1, st.alpha));
@@ -16855,8 +16994,9 @@ UI.mgHideBubble('abibyan');
 return {
 SPOTS, SWITCH_AT, allSpots,
 active, inShower, showerDoor, getCollider, mirrorSprite,
-cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX] }),
-trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, onRoomChange, update, positionUI, render,
+cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX], lurkRange: [LURK_CD_MIN, LURK_CD_MAX], lurkWeight: LURK_SPAWN_WEIGHT }),
+trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, onLeaveHome, onRoomChange, update, positionUI, render,
+deferredSpeech: () => deferredSpeech ? { kind: deferredSpeech.kind, room: deferredSpeech.room, beatLeft: deferredSpeech.beatLeft, sawSpeaking: deferredSpeech.sawSpeaking } : null,
 friendHasBooger, cleanFriendBooger,
 pursuit: () => pursuit ? Object.assign({}, pursuit) : null,
 onRaidStart, raidTick, raidTap, raidClear, forceNextRaid,
@@ -19524,16 +19664,17 @@ UI.setBar(r); updateCeilColor(r); if (!instant) UI.showRoomTitle(DATA.ROOMS.find
 mk.nextIdle = Math.min(mk.nextIdle, rnd(1, 3));
 DUCKS.moved();
 }
+const heistLocked = () => typeof FRIENDS !== 'undefined' && ((FRIENDS.heistActive && FRIENDS.heistActive()) || (FRIENDS.heistInteractive && FRIENDS.heistInteractive()));
 function go(d) {
 if (trans || APP.scene !== 'home' || DASHA.busy()) return;
-if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+if (heistLocked()) return;
 const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
 const fromDark = roomDarkFactor(room);
 snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0);
 AUDIO.play('whoosh'); setRoom(r); squish(1.07, 0.93, d * 0.04);
 trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) };
 }
-function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (!instant && typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.07, 0.93, d * 0.04); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
+function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (!instant && heistLocked()) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.07, 0.93, d * 0.04); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
 function clothes() {
 const w = Object.assign({}, S().wear);
 if (tryCloth && DATA.CLOTHES[tryCloth]) w[DATA.CLOTHES[tryCloth].slot] = tryCloth;
@@ -19836,7 +19977,7 @@ mk.glanceT -= dt; if (mk.glanceT <= 0) { mk.glance = Math.random() < 0.5 ? null 
 if (hoverPt && t - hoverPt.t < 1.2) lookAt(hoverPt.x, hoverPt.y, 0.3);
 if (mk.act) { const a = mk.act; a.t += dt; if (a.def.tick) a.def.tick(a, dt); if (a.t >= a.dur) { mk.act = null; if (a.def.end) a.def.end(a); if (a.then) a.then(); } }
 if (mk.face && t > mk.face.until) mk.face = null;
-if (mk.talk) { mk.talk.t += dt; if (mk.talk.t >= mk.talk.dur) mk.talk = null; }
+if (mk.talk) { if (mk.talk.ref && mk.talk.ref.dur > mk.talk.dur) mk.talk.dur = mk.talk.ref.dur; mk.talk.t += dt; if (mk.talk.t >= mk.talk.dur) mk.talk = null; }
 if (mk.eat) eatTick(dt);
 if (mk.dizzy > 0) mk.dizzy -= dt;
 if (mk.fearT > 0) {
@@ -20095,7 +20236,7 @@ lastSay = t;
 text = lisp(text);
 if (!mood && S().st.energy < 20) mood = 'tired';
 const r = AUDIO.say(text, { mood }); let dur = (r && r.dur) || 0; if (!dur) dur = Math.min(2.2, 0.35 + text.length * 0.045);
-if (!S().sleeping) mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env };
+if (!S().sleeping) mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env, ref: r };
 const ty = topY();
 UI.bubble(text, mk.x, headTop() + ty - 12 - camY, Math.max((opts && opts.dur) || 2300, dur * 1000 + 1400)); bubbleOn = true;
 if (opts && opts.face) {
@@ -20109,6 +20250,10 @@ return dur;
 function stopTalk(hideBub) {
 mk.talk = null;
 if (hideBub) { UI.hideBubble(); bubbleOn = false; }
+}
+function speaking() {
+if (mk.talk && mk.talk.t < mk.talk.dur) return true;
+return !!(typeof AUDIO !== 'undefined' && AUDIO.speaking && AUDIO.speaking());
 }
 function whine(o) {
 if ((APP.scene !== 'home' && APP.scene !== 'boot') || S().sleeping) return; lastSay = t;
@@ -20625,7 +20770,7 @@ function down(x, y, e) {
 if (performance.now() < ignoreUntil) { press = null; return; }
 if (typeof CHEEPS !== 'undefined' && CHEEPS.raidTap && CHEEPS.raidTap(x, sceneY(y))) { press = null; AUDIO.init(); return; }
 if (typeof FRIENDS !== 'undefined' && FRIENDS.cakeHeistTap && FRIENDS.cakeHeistTap(x, sceneY(y))) { press = null; AUDIO.init(); return; }
-if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) { press = null; return; }
+if (heistLocked()) { press = null; return; }
 if (!(typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn()) && y < curHeaderY()) { press = null; return; }
 if (typeof FRIENDS !== 'undefined' && FRIENDS.sceneActive && FRIENDS.sceneActive()) {
 if (FRIENDS.tapScene && FRIENDS.tapScene()) { press = null; return; }
@@ -20675,7 +20820,7 @@ if (y >= ROOMS.FLOOR + 6) {
 if (walkTo(x, y)) { if (typeof TUT !== 'undefined') TUT.on('walk'); return; }
 }
 }
-if (!pr.part && Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.15 && camY < 1 && !(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive())) { go(dx < 0 ? 1 : -1); return; }
+if (!pr.part && Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.15 && camY < 1 && !heistLocked()) { go(dx < 0 ? 1 : -1); return; }
 if (pr.part === 'head' && pr.moved >= 10 && pr.moved < 22) pet(x, y);
 }
 const maxWalkY = () => {
@@ -20770,7 +20915,9 @@ return t0 <= t1 ? t0 : -1;
 }
 function walkTo(x, y, then, quiet) {
 const s = S(); if (s.sleeping || trans || tool || APP.scene !== 'home' || mk.eat || showerSt || mk.fearT > 0) return false;
+if (heistLocked()) return false;
 if (trip && trip.kind !== 'walk') return false;
+if (trip && trip.travel && heistLocked()) return false;
 [x, y] = clampToWalkBounds(x, y);
 const col = cheepsCol();
 if (col) {
@@ -20836,7 +20983,7 @@ return true;
 }
 function watchTv() { if (room !== 'zal' || !GAME.hasUp('tv') || S().sleeping) return false; if (!tvOn) { tvOn = true; AUDIO.play('click'); } act('tv', { keep: true, then: () => act('tv', { keep: true }) }); return true; }
 function tvSpot() { const sp = ROOMS.spots('zal', S().home.items) || {}, tv = sp.tv; return tv ? clampW(Math.round(tv[0] + tv[2] / 2 - 26), 262) : [90, 262]; }
-function stopTravel() { dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
+function stopTravel(force) { if (!force && heistLocked()) return false; dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
 function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; TR.tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; const isHeist = !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistFor && FRIENDS.heistFor('pusya')); trip.auto = { pick, after, interactive: !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive) }; trip.heistHold = isHeist; trip.isHeist = isHeist; return true; }
 function heistRaid(target, pickLoot, after) {
 if (trip || S().sleeping) return false;
@@ -21089,7 +21236,7 @@ fx.spawn('spark', r[0] + r[2] / 2, r[1] + 6, { life: 0.55, vy: -8 });
 let phoneT = -1;
 const phoneOn = () => phoneT >= 0 && APP.scene === 'home' && !trip && (t - phoneT < 0.7 || (UI.sheetKind === 'games' && UI.gamesDev === 'phone'));
 function phone() {
-if (APP.scene !== 'home' || trans || mk.fearT > 0) return; const s = S();
+if (APP.scene !== 'home' || trans || mk.fearT > 0 || heistLocked()) return; const s = S();
 if (s.sleeping) { UI.toast('Тсс, ' + s.name + ' спит', UI.I('moon')); return; }
 if (!GAME.hasPhone()) { AUDIO.play('nope'); later(0.2, () => say(pick(DATA.LINES.noPhone))); UI.openShop('tech'); return; }
 if (trip) return; mk.act = null; cancelTool(); phoneT = t; AUDIO.play('phone'); if (Math.random() < 0.5) say(pick(DATA.LINES.phone));
@@ -21099,7 +21246,7 @@ const conOf = (con) => { const ok = (k) => GAME.placed(k) && GAME.hasUp('tv'); r
 function conOn(tr) { tvOn = true; AUDIO.play(tr.con === 'ps5' ? 'bootPs' : 'bootSw'); if (!GAME.ageDef().babble && Math.random() < 0.5) later(0.5, () => { if (!mk.talk) say(pick(DATA.LINES.console), 'happy'); }); }
 const tvGame = () => (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait') ? 'menu' : null);
 function toTv(con, gid) {
-if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+if (heistLocked()) return;
 if (!conOf(con)) return; phoneT = -1; say(pick(DATA.LINES.toTv), 'happy'); goTo('zal', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'zal').name); TR.tripStart('console', con);
 if (trip && gid) trip.gid = gid;
 }
@@ -21110,7 +21257,7 @@ else { P.r(xl + 1, y - 3, w, 5, '#e8403a'); P.p(xl + 1, y - 3, '#ff7a6a'); P.r(x
 }
 function noPc() { AUDIO.play('nope'); say(pick(DATA.LINES.noPc), 'sad'); UI.openShop('tech'); }
 function toPc(gid) {
-if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+if (heistLocked()) return;
 if (!GAME.hasUp('pc')) { noPc(); return; }
 phoneT = -1; say(pick(DATA.LINES.toPc), 'happy'); goTo('balcony', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'balcony').name); TR.tripStart('pc');
 if (trip && gid) trip.gid = gid;
@@ -21297,7 +21444,7 @@ AUDIO.play('star'); for (let i = 0; i < 14; i++) fx.spawn('spark', 30 + rnd(-24,
 UI.toast('Удобрено! На дереве выросли бананы', UI.F('fertilizer')); syncTree(); UI.setBar('balcony');
 }
 function startTool(kind, e, id) {
-if (tool || trans || APP.scene !== 'home' || trip || mk.fearT > 0) return; AUDIO.init();
+if (tool || trans || APP.scene !== 'home' || trip || mk.fearT > 0 || heistLocked()) return; AUDIO.init();
 if (APP.resetRect) APP.resetRect();
 const p = (e && e.clientX !== undefined) ? APP.toLogical(e.clientX, e.clientY) : (id && id.x ? id : { x: 90, y: 160 });
 const from = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : null;
@@ -21928,7 +22075,7 @@ if (then) then();
 }
 return true;
 }
-function key(k) { if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); }
+function key(k) { if (heistLocked()) return; if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); }
 function pause() { cancelTool(); if (press && press.held) FRIENDS.release(press.fr.id); press = null; }
 const H = {
 GY, MX, L, S, rest, mk, fx, th, CHAIR_DX,
@@ -21967,7 +22114,7 @@ lively: () => !!trans || !!bedHop || !!ovenTake || t - movedT < 0.25 || mk.jy < 
 register,
 SPR,
 init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null),
-say, sayBubble, quip, cheepsReact, onBoogerCleaned, startFear, clearFear, get fearT() { return mk.fearT; }, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, wantLine, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+say, sayBubble, quip, cheepsReact, onBoogerCleaned, startFear, clearFear, get fearT() { return mk.fearT; }, stopTalk, speaking, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, wantLine, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
 showerState: () => showerSt ? { ph: showerSt.ph, t: showerSt.t, door: showerSt.door, inside: showerSt.inside, wipeMat: showerSt.wipeMat } : null,
 wipePawsOn,
 sleepAnim: () => bedHop ? { mode: bedHop.mode, ph: bedHop.ph, tuck: bedHop.tuck, t: bedHop.t, arrU: bedHop.arrU || 0, untU: bedHop.untU || 0 } : null,
@@ -22363,6 +22510,9 @@ const TRIP_FOOD = ['banana', 'apple', 'milk', 'salad', 'porridge', 'puree', 'cak
 const CLOTH_C = [['#e9e2d6', '#c4baa8'], ['#c94f6b', '#8f2f48'], ['#8fa6c8', '#5d7090'], ['#f0d0a8', '#c8a070'], ['#5d6a80', '#3a4456'], ['#ffffff', '#c8c8d0'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12']];
 function tripStart(kind, con, quiet) {
 if (mk.fearT > 0) return;
+if (typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive()) {
+if (!(quiet === true && (kind === 'fridge' || kind === 'heistAid' || kind === 'heistBurrow'))) return;
+}
 if (H.trip && H.trip.kind === 'walk') { rest.x = H.trip.mx; rest.y = H.trip.my; H.trip = null; }
 if (H.trip) {
 if (H.trip.kind === kind && !H.trip.opened && (H.trip.ph === 'go' || H.trip.ph === 'sit' || H.trip.ph === 'do') && !(H.trip.stool && H.trip.ph !== 'do') && !(H.trip.bStool && H.trip.ph !== 'do')) tripOpen();
@@ -23454,8 +23604,11 @@ const mul = (a) => () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>
 const mix = (x) => { x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); return (x ^ (x >>> 16)) >>> 0; };
 const DUEL = (gid) => DATA.DUELS.find((d) => d.id === gid), stg = () => Math.round((S().grow.stage || 0) * 4 / (DATA.AGES.length - 1));
 const fname = (fid) => DATA.FRIENDS[fid].short || DATA.FRIENDS[fid].name;
+const fmtDuelCd = (ms) => { const sec = Math.ceil(ms / 1000); return sec >= 60 ? Math.ceil(ms / 60000) + ' мин' : sec + ' сек'; };
 function duelIntro(fid) {
 const D = DATA.DUELS.find((d) => d.fid === fid), s = S(), rec = s.friends[fid] || {}; if (!D) return;
+const dl = GAME.duelLeft ? GAME.duelLeft(fid) : 0;
+if (dl > 0) { snd('nope'); UI.toast('Дуэль будет доступна через ' + fmtDuelCd(dl), UI.I('game')); return; }
 if (!canGo(D.id)) return;
 if (s.st.energy < 10) { const l = pick(DATA.LINES.tooTired); UI.toast(l + ' Сначала поспи.', UI.I('energy')); HOME.say(l, 'sad'); return; }
 const shot = snapshot(D.id);
@@ -23467,9 +23620,15 @@ return w;
 function start(gid, L0) {
 if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) { u.classList.toggle('g-keys', gid === 'd_keys'); u.classList.toggle('g-space', gid === 'space'); } }
 const s = S(); if (!canGo(gid)) { if (G) home(); return; }
-if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
-HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
 const D = DUEL(gid);
+if (D && GAME.duelLeft && GAME.duelLeft(D.fid) > 0) {
+if (G) home();
+snd('nope');
+UI.toast('Дуэль будет доступна через ' + fmtDuelCd(GAME.duelLeft(D.fid)), UI.I('game'));
+return;
+}
+if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
+HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); if (typeof CHEEPS !== 'undefined' && CHEEPS.onLeaveHome) CHEEPS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
 AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home');
 st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
 st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0;
@@ -23614,12 +23773,18 @@ const d = st.duel, Fd = DATA.FRIENDS[d.fid];
 const cb = (d.win && typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
 const coins = calcDuelCoins(d, cb);
 GAME.duelReward(d.fid, d.win, coins);
+const dl = GAME.duelLeft ? GAME.duelLeft(d.fid) : 0;
+const againTxt = dl > 0 ? 'Реванш · 60м' : 'Реванш';
 const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
-      <div class="bt"><button class="btn g" id="r-again">Реванш</button><button class="btn w" id="r-home">Домой</button></div>`);
+      <div class="bt"><button class="btn ${dl > 0 ? 'w cd' : 'g'}" id="r-again"${dl > 0 ? ' aria-disabled="true"' : ''}>${againTxt}</button><button class="btn w" id="r-home">Домой</button></div>`);
 if (d.win) { snd('star'); for (let i = 0; i < 24; i++) fx.spawn('confetti', rnd(10, 170), rnd(30, 80), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 }); }
-const gid = st.gid; G.done = true;
-w.querySelector('#r-again').onclick = () => { snd('click'); UI.closeModal(w); start(gid, 1); };
+const gid = st.gid, fid = d.fid; G.done = true;
+w.querySelector('#r-again').onclick = () => {
+const rem = GAME.duelLeft ? GAME.duelLeft(fid) : 0;
+if (rem > 0) { snd('nope'); UI.toast('Дуэль будет доступна через ' + fmtDuelCd(rem), UI.I('game')); return; }
+snd('click'); UI.closeModal(w); start(gid, 1);
+};
 w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
 }
 function clearKeys() { if (!G) return; if (G.up) G.up(90, 160); if (G.key) for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Enter']) G.key(k, false); }
@@ -27291,15 +27456,16 @@ phT = 0.34 + rng() * 0.12;
 doubleCheckArmed = true;
 fakeTwitchT = -1;
 } else {
-phT = Math.max(0.52, (1.12 + rng() * 0.82) / Math.sqrt(tension()) * (1 - progress() * 0.34));
+phT = Math.max(0.58, (1.16 + rng() * 0.82) / Math.sqrt(tension()) * (1 - progress() * 0.28));
 doubleCheckArmed = false;
-fakeTwitchT = (progress() > 0.22 && phT > 0.72 && rng() < 0.44) ? phT * (0.4 + rng() * 0.25) : -1;
+const earlyPt = round === 0 && (!api.duel || api.duel.me === 0);
+fakeTwitchT = (progress() > 0.28 && phT > 0.74 && rng() < (earlyPt ? 0.24 : 0.38)) ? phT * (0.4 + rng() * 0.25) : -1;
 }
 fakeTwitchVis = 0;
 }
 function enterWarn(fast) {
 phase = 'warn';
-phT = fast ? 0.26 : Math.max(0.30, (0.44 + rng() * 0.14 - progress() * 0.08) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
+phT = fast ? 0.33 : Math.max(0.37, (0.51 + rng() * 0.14 - progress() * 0.07) / Math.sqrt(1 + round * 0.07 + sg * 0.07));
 fakeTwitchVis = 0;
 gSquish(spP, 1.16, 0.86);
 snd('beep');
@@ -27307,7 +27473,7 @@ snd('beep');
 function enterWatch() {
 phase = 'watch';
 phT = Math.max(0.68, (0.95 + rng() * 0.62) / Math.sqrt(1 + round * 0.06 + sg * 0.06));
-grace = Math.max(0.055, 0.085 - progress() * 0.02 - round * 0.004);
+grace = Math.max(0.09, 0.125 - progress() * 0.02 - round * 0.004);
 gSquish(spP, 0.86, 1.18);
 }
 function nextSprint() {
@@ -27483,7 +27649,7 @@ api.duelPts('fr', 1);
 return;
 }
 if (phT <= 0) {
-if (progress() > 0.28 && !didDoubleCheck && rng() < Math.min(0.48, 0.28 + round * 0.05)) {
+if (progress() > 0.32 && !didDoubleCheck && rng() < Math.min(0.44, 0.22 + round * 0.05)) {
 didDoubleCheck = true;
 enterSafe(true);
 } else {
@@ -27818,41 +27984,59 @@ for (let y = boxB + 12; y < ch; y += 14) P.hl(0, y, RW, '#c0986c');
 }));
 }
 function DuelMonty() {
-let phase, phT, activeHole, decoyHole, decoyHole2, fakePeek, laughHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, swing, sg, spM = mkSpring();
+let phase, phT, activeHole, decoyHole, decoyHole2, fakePeek, feintHole, feintDone, laughHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, swing, sg, spM = mkSpring();
 const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
 const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
 const centerY = () => 198 + gDy();
 const holePos = (i) => [RING[i][0], RING[i][1] + gDy()];
-function pickHole(avoid, preferOpposite) {
+const DIAG_OPP = [5, 4, 3, 2, 1, 0];
+function pickHole(avoid, preferOpposite, avoid2, avoid3) {
 if (preferOpposite && avoid >= 0) {
-const opp = avoid < 3 ? [3, 4, 5] : [0, 1, 2];
-return opp[Math.floor(rng() * opp.length)];
+const diag = DIAG_OPP[avoid];
+if (rng() < 0.65 && diag !== avoid2 && diag !== avoid3) return diag;
+const row = avoid < 3 ? [3, 4, 5] : [0, 1, 2];
+const opp = [];
+for (let k = 0; k < row.length; k++) {
+const h = row[k];
+if (h !== avoid && h !== avoid2 && h !== avoid3) opp.push(h);
 }
+if (opp.length) return opp[Math.floor(rng() * opp.length)];
+return row[Math.floor(rng() * row.length)];
+}
+const cands = [];
+for (let h = 0; h < 6; h++) {
+if (h !== avoid && h !== avoid2 && h !== avoid3) cands.push(h);
+}
+if (cands.length) return cands[Math.floor(rng() * cands.length)];
 let idx = Math.floor(rng() * 6);
 if (idx === avoid) idx = (idx + 1 + Math.floor(rng() * 5)) % 6;
 return idx;
 }
 function scheduleNext() {
 phase = 'wait';
-phT = Math.max(0.18, (0.34 + rng() * 0.24) / Math.sqrt(1 + round * 0.10 + sg * 0.08));
+phT = Math.max(0.11, (0.24 + rng() * 0.16) / Math.sqrt(1 + round * 0.14 + sg * 0.10));
 activeHole = -1;
 decoyHole = -1;
 decoyHole2 = -1;
 fakePeek = false;
+feintHole = -1;
+feintDone = false;
 laughHole = -1;
 rise = 0;
 }
-function popMonty() {
-const oppBias = lastHole >= 0 && round >= 1 && rng() < 0.55;
-activeHole = pickHole(lastHole, oppBias);
+function popMonty(forceOpp) {
+const av1 = decoyHole, av2 = decoyHole2;
+const oppBias = !!forceOpp || (lastHole >= 0 && rng() < 0.74);
+activeHole = pickHole(lastHole, oppBias, av1, av2);
 lastHole = activeHole;
 decoyHole = -1;
 decoyHole2 = -1;
 fakePeek = false;
+feintHole = -1;
 phase = 'up';
 rise = 0;
 const myPts = api.duel ? api.duel.me : 0;
-upDur = Math.max(0.55, (0.95 - sg * 0.05) / Math.sqrt(1 + round * 0.16 + myPts * 0.10));
+upDur = Math.max(0.40, (0.76 - sg * 0.035) / Math.sqrt(1 + round * 0.22 + myPts * 0.18));
 upT = upDur;
 const [hx, hy] = holePos(activeHole);
 for (let k = 0; k < 4; k++) {
@@ -27864,10 +28048,10 @@ function tapHole(idx) {
 if (api.over_ || lockT > 0 || phase === 'bonk' || phase === 'miss') return;
 const [hx, hy] = holePos(idx);
 const isHit = (phase === 'up' && idx === activeHole && rise > 0.2);
-swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.42, hit: isHit };
+swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.36, hit: isHit };
 if (isHit) {
 phase = 'bonk';
-bonkT = 0.44;
+bonkT = 0.36;
 round++;
 gSquish(spM, 0.82, 1.22);
 api.stars(hx, hy - 20, '#ffd23a', 9);
@@ -27884,8 +28068,9 @@ flt(hx, hy - 28, 'Бонк! +1');
 api.duelPts('me', 1);
 } else {
 phase = 'miss';
-lockT = 0.42;
-laughHole = activeHole >= 0 ? activeHole : pickHole(lastHole, false);
+lockT = 0.36;
+laughHole = activeHole >= 0 ? activeHole : (feintHole >= 0 ? feintHole : pickHole(lastHole, false));
+feintHole = -1;
 rise = 1;
 round++;
 gSquish(spM, 1.12, 0.88);
@@ -27907,10 +28092,12 @@ activeHole = -1;
 decoyHole = -1;
 decoyHole2 = -1;
 fakePeek = false;
+feintHole = -1;
+feintDone = false;
 laughHole = -1;
 rise = 0;
 upT = 0;
-upDur = 0.95;
+upDur = 0.76;
 lockT = 0;
 bonkT = 0;
 cur = 0;
@@ -27948,12 +28135,12 @@ return;
 if (phase === 'wait') {
 phT -= dt;
 if (phT <= 0) {
-if (round >= 1 && rng() < 0.48) {
+if ((round >= 1 && rng() < 0.66) || (round === 0 && rng() < 0.35)) {
 phase = 'decoy';
 decoyHole = pickHole(lastHole, false);
-decoyHole2 = (round >= 2 && rng() < 0.5) ? pickHole(decoyHole, false) : -1;
-fakePeek = round >= 2 && rng() < 0.45;
-phT = fakePeek ? 0.24 : 0.22;
+decoyHole2 = (round >= 1 && rng() < 0.62) ? pickHole(decoyHole, false) : -1;
+fakePeek = round >= 1 && rng() < 0.60;
+phT = fakePeek ? 0.21 : 0.17;
 const [dx, dy] = holePos(decoyHole);
 api.dust(dx, dy + 2, '#7a5030', 3);
 if (decoyHole2 >= 0) {
@@ -27961,8 +28148,17 @@ const [dx2, dy2] = holePos(decoyHole2);
 api.dust(dx2, dy2 + 2, '#7a5030', 2);
 }
 snd('tab');
+} else if (!feintDone && round >= 2 && rng() < 0.32) {
+phase = 'feint';
+feintDone = true;
+feintHole = pickHole(lastHole, false);
+activeHole = -1;
+phT = 0.22;
+const [fxX, fxY] = holePos(feintHole);
+api.dust(fxX, fxY + 2, '#7a5030', 3);
+snd('tab');
 } else {
-popMonty();
+popMonty(false);
 }
 }
 return;
@@ -27970,19 +28166,28 @@ return;
 if (phase === 'decoy') {
 phT -= dt;
 if (phT <= 0) {
-popMonty();
+popMonty(false);
+}
+return;
+}
+if (phase === 'feint') {
+phT -= dt;
+if (phT <= 0) {
+lastHole = feintHole;
+feintHole = -1;
+popMonty(true);
 }
 return;
 }
 if (phase === 'up') {
-rise = Math.min(1, rise + dt * 9.5);
+rise = Math.min(1, rise + dt * 13.5);
 upT -= dt;
 if (upT <= 0) {
 const [hx, hy] = holePos(activeHole);
 phase = 'miss';
 laughHole = activeHole;
 rise = 1;
-lockT = 0.42;
+lockT = 0.36;
 round++;
 snd('nope');
 snd('mumble');
@@ -28050,11 +28255,16 @@ const visH = 12;
 ctx.drawImage(mSp.cv, 0, 0, mSp.w, visH, Math.round(hx - mSp.w / 2), Math.round(hy + 2 - visH), mSp.w, visH);
 }
 }
+if (phase === 'feint' && i === feintHole) {
+const mSp = FART.sprite('monty', { pose: 'peekPop', eyes: 'peek', arm: 'dig', f: Math.floor(M.gT * 12) & 3 });
+const visH = Math.max(2, Math.round(16 * Math.sin(clamp(phT / 0.22, 0, 1) * Math.PI)));
+ctx.drawImage(mSp.cv, 0, 0, mSp.w, visH, Math.round(hx - mSp.w / 2), Math.round(hy + 2 - visH), mSp.w, visH);
+}
 const isUp = i === activeHole && (phase === 'up' || phase === 'bonk');
 const isLaugh = phase === 'miss' && i === laughHole;
 if ((isUp && rise > 0.02) || isLaugh) {
 let pose = 'peekPop', eyes = 'peek', arm = 'dig', bob = 0;
-let showRise = rise;
+let showRise = (phase === 'up' && upT < 0.11) ? rise * (0.45 + 0.55 * Math.max(0, upT / 0.11)) : rise;
 if (phase === 'bonk') {
 pose = 'sad'; eyes = 'sleep'; arm = null; showRise = Math.max(0.28, rise * 0.55);
 bob = (Math.floor(M.gT * 36) & 1) ? 1 : -1;
@@ -28825,7 +29035,7 @@ say('rt_nightGo', 'tired'); if (!HOME.travel('zal', 66, 252, () => { if (live())
 } });
 }
 }
-function poke() { idle = 0; if (cur) { cur = null; HOME.stopTravel(); } }
+function poke() { idle = 0; if (typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive()) return; if (cur) { cur = null; HOME.stopTravel(); } }
 if (typeof window !== 'undefined') { window.addEventListener('pointerdown', poke, true); window.addEventListener('keydown', poke, true); }
 return { tick, poke, period, get cur() { return cur ? cur.id : null; }, get off() { return off; }, set off(v) { off = !!v; },
 _reset: () => { idle = 0; cur = null; chk = 0; snackCD = 0; nightCD = 0; freeCD = 0; lastFree = null; }, FREE, _force: (id) => { force = id; }, _idle: (v) => { idle = v; } };

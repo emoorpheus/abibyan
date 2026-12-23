@@ -269,8 +269,11 @@ const MINI = (() => {
   const mix = (x) => { x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); return (x ^ (x >>> 16)) >>> 0; }; // scramble small seeds (mulberry32 correlates them)
   const DUEL = (gid) => DATA.DUELS.find((d) => d.id === gid), stg = () => Math.round((S().grow.stage || 0) * 4 / (DATA.AGES.length - 1)); // 7 growth stages → duel difficulty 0..4
   const fname = (fid) => DATA.FRIENDS[fid].short || DATA.FRIENDS[fid].name;
+  const fmtDuelCd = (ms) => { const sec = Math.ceil(ms / 1000); return sec >= 60 ? Math.ceil(ms / 60000) + ' мин' : sec + ' сек'; };
   function duelIntro(fid) {
     const D = DATA.DUELS.find((d) => d.fid === fid), s = S(), rec = s.friends[fid] || {}; if (!D) return;
+    const dl = GAME.duelLeft ? GAME.duelLeft(fid) : 0;
+    if (dl > 0) { snd('nope'); UI.toast('Дуэль будет доступна через ' + fmtDuelCd(dl), UI.I('game')); return; }
     if (!canGo(D.id)) return;
     if (s.st.energy < 10) { const l = pick(DATA.LINES.tooTired); UI.toast(l + ' Сначала поспи.', UI.I('energy')); HOME.say(l, 'sad'); return; }
     const shot = snapshot(D.id);
@@ -282,9 +285,15 @@ const MINI = (() => {
   function start(gid, L0) {
     if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) { u.classList.toggle('g-keys', gid === 'd_keys'); u.classList.toggle('g-space', gid === 'space'); } }
     const s = S(); if (!canGo(gid)) { if (G) home(); return; }
-    if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
-    HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
     const D = DUEL(gid);
+    if (D && GAME.duelLeft && GAME.duelLeft(D.fid) > 0) {
+      if (G) home();
+      snd('nope');
+      UI.toast('Дуэль будет доступна через ' + fmtDuelCd(GAME.duelLeft(D.fid)), UI.I('game'));
+      return;
+    }
+    if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
+    HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); if (typeof CHEEPS !== 'undefined' && CHEEPS.onLeaveHome) CHEEPS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
     st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
@@ -430,12 +439,18 @@ const MINI = (() => {
     const cb = (d.win && typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
     const coins = calcDuelCoins(d, cb);
     GAME.duelReward(d.fid, d.win, coins);
+    const dl = GAME.duelLeft ? GAME.duelLeft(d.fid) : 0;
+    const againTxt = dl > 0 ? 'Реванш · 60м' : 'Реванш';
     const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
-      <div class="bt"><button class="btn g" id="r-again">Реванш</button><button class="btn w" id="r-home">Домой</button></div>`);
+      <div class="bt"><button class="btn ${dl > 0 ? 'w cd' : 'g'}" id="r-again"${dl > 0 ? ' aria-disabled="true"' : ''}>${againTxt}</button><button class="btn w" id="r-home">Домой</button></div>`);
     if (d.win) { snd('star'); for (let i = 0; i < 24; i++) fx.spawn('confetti', rnd(10, 170), rnd(30, 80), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 }); }
-    const gid = st.gid; G.done = true;
-    w.querySelector('#r-again').onclick = () => { snd('click'); UI.closeModal(w); start(gid, 1); };
+    const gid = st.gid, fid = d.fid; G.done = true;
+    w.querySelector('#r-again').onclick = () => {
+      const rem = GAME.duelLeft ? GAME.duelLeft(fid) : 0;
+      if (rem > 0) { snd('nope'); UI.toast('Дуэль будет доступна через ' + fmtDuelCd(rem), UI.I('game')); return; }
+      snd('click'); UI.closeModal(w); start(gid, 1);
+    };
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
   function clearKeys() { if (!G) return; if (G.up) G.up(90, 160); if (G.key) for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Enter']) G.key(k, false); }

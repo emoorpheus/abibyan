@@ -72,7 +72,7 @@ const ROUTINE = (() => {
       } });
     }
   }
-  function poke() { idle = 0; if (cur) { cur = null; HOME.stopTravel(); } }
+  function poke() { idle = 0; if (typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive()) return; if (cur) { cur = null; HOME.stopTravel(); } }
   if (typeof window !== 'undefined') { window.addEventListener('pointerdown', poke, true); window.addEventListener('keydown', poke, true); }
   return { tick, poke, period, get cur() { return cur ? cur.id : null; }, get off() { return off; }, set off(v) { off = !!v; },
     _reset: () => { idle = 0; cur = null; chk = 0; snackCD = 0; nightCD = 0; freeCD = 0; lastFree = null; }, FREE, _force: (id) => { force = id; }, _idle: (v) => { idle = v; } };

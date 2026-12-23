@@ -110,17 +110,31 @@ MINI.register('d_monty', (M) => {
   }
 
   function DuelMonty() {
-    let phase, phT, activeHole, decoyHole, decoyHole2, fakePeek, laughHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, swing, sg, spM = mkSpring();
+    let phase, phT, activeHole, decoyHole, decoyHole2, fakePeek, feintHole, feintDone, laughHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, swing, sg, spM = mkSpring();
     const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
     const centerY = () => 198 + gDy();
     const holePos = (i) => [RING[i][0], RING[i][1] + gDy()];
+    const DIAG_OPP = [5, 4, 3, 2, 1, 0];
 
-    function pickHole(avoid, preferOpposite) {
+    function pickHole(avoid, preferOpposite, avoid2, avoid3) {
       if (preferOpposite && avoid >= 0) {
-        const opp = avoid < 3 ? [3, 4, 5] : [0, 1, 2];
-        return opp[Math.floor(rng() * opp.length)];
+        const diag = DIAG_OPP[avoid];
+        if (rng() < 0.65 && diag !== avoid2 && diag !== avoid3) return diag;
+        const row = avoid < 3 ? [3, 4, 5] : [0, 1, 2];
+        const opp = [];
+        for (let k = 0; k < row.length; k++) {
+          const h = row[k];
+          if (h !== avoid && h !== avoid2 && h !== avoid3) opp.push(h);
+        }
+        if (opp.length) return opp[Math.floor(rng() * opp.length)];
+        return row[Math.floor(rng() * row.length)];
       }
+      const cands = [];
+      for (let h = 0; h < 6; h++) {
+        if (h !== avoid && h !== avoid2 && h !== avoid3) cands.push(h);
+      }
+      if (cands.length) return cands[Math.floor(rng() * cands.length)];
       let idx = Math.floor(rng() * 6);
       if (idx === avoid) idx = (idx + 1 + Math.floor(rng() * 5)) % 6;
       return idx;
@@ -128,26 +142,30 @@ MINI.register('d_monty', (M) => {
 
     function scheduleNext() {
       phase = 'wait';
-      phT = Math.max(0.18, (0.34 + rng() * 0.24) / Math.sqrt(1 + round * 0.10 + sg * 0.08));
+      phT = Math.max(0.11, (0.24 + rng() * 0.16) / Math.sqrt(1 + round * 0.14 + sg * 0.10));
       activeHole = -1;
       decoyHole = -1;
       decoyHole2 = -1;
       fakePeek = false;
+      feintHole = -1;
+      feintDone = false;
       laughHole = -1;
       rise = 0;
     }
 
-    function popMonty() {
-      const oppBias = lastHole >= 0 && round >= 1 && rng() < 0.55;
-      activeHole = pickHole(lastHole, oppBias);
+    function popMonty(forceOpp) {
+      const av1 = decoyHole, av2 = decoyHole2;
+      const oppBias = !!forceOpp || (lastHole >= 0 && rng() < 0.74);
+      activeHole = pickHole(lastHole, oppBias, av1, av2);
       lastHole = activeHole;
       decoyHole = -1;
       decoyHole2 = -1;
       fakePeek = false;
+      feintHole = -1;
       phase = 'up';
       rise = 0;
       const myPts = api.duel ? api.duel.me : 0;
-      upDur = Math.max(0.55, (0.95 - sg * 0.05) / Math.sqrt(1 + round * 0.16 + myPts * 0.10));
+      upDur = Math.max(0.40, (0.76 - sg * 0.035) / Math.sqrt(1 + round * 0.22 + myPts * 0.18));
       upT = upDur;
       const [hx, hy] = holePos(activeHole);
       for (let k = 0; k < 4; k++) {
@@ -160,10 +178,10 @@ MINI.register('d_monty', (M) => {
       if (api.over_ || lockT > 0 || phase === 'bonk' || phase === 'miss') return;
       const [hx, hy] = holePos(idx);
       const isHit = (phase === 'up' && idx === activeHole && rise > 0.2);
-      swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.42, hit: isHit };
+      swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.36, hit: isHit };
       if (isHit) {
         phase = 'bonk';
-        bonkT = 0.44;
+        bonkT = 0.36;
         round++;
         gSquish(spM, 0.82, 1.22);
         api.stars(hx, hy - 20, '#ffd23a', 9);
@@ -180,8 +198,9 @@ MINI.register('d_monty', (M) => {
         api.duelPts('me', 1);
       } else {
         phase = 'miss';
-        lockT = 0.42;
-        laughHole = activeHole >= 0 ? activeHole : pickHole(lastHole, false);
+        lockT = 0.36;
+        laughHole = activeHole >= 0 ? activeHole : (feintHole >= 0 ? feintHole : pickHole(lastHole, false));
+        feintHole = -1;
         rise = 1;
         round++;
         gSquish(spM, 1.12, 0.88);
@@ -204,10 +223,12 @@ MINI.register('d_monty', (M) => {
         decoyHole = -1;
         decoyHole2 = -1;
         fakePeek = false;
+        feintHole = -1;
+        feintDone = false;
         laughHole = -1;
         rise = 0;
         upT = 0;
-        upDur = 0.95;
+        upDur = 0.76;
         lockT = 0;
         bonkT = 0;
         cur = 0;
@@ -246,12 +267,12 @@ MINI.register('d_monty', (M) => {
         if (phase === 'wait') {
           phT -= dt;
           if (phT <= 0) {
-            if (round >= 1 && rng() < 0.48) {
+            if ((round >= 1 && rng() < 0.66) || (round === 0 && rng() < 0.35)) {
               phase = 'decoy';
               decoyHole = pickHole(lastHole, false);
-              decoyHole2 = (round >= 2 && rng() < 0.5) ? pickHole(decoyHole, false) : -1;
-              fakePeek = round >= 2 && rng() < 0.45;
-              phT = fakePeek ? 0.24 : 0.22;
+              decoyHole2 = (round >= 1 && rng() < 0.62) ? pickHole(decoyHole, false) : -1;
+              fakePeek = round >= 1 && rng() < 0.60;
+              phT = fakePeek ? 0.21 : 0.17;
               const [dx, dy] = holePos(decoyHole);
               api.dust(dx, dy + 2, '#7a5030', 3);
               if (decoyHole2 >= 0) {
@@ -259,8 +280,17 @@ MINI.register('d_monty', (M) => {
                 api.dust(dx2, dy2 + 2, '#7a5030', 2);
               }
               snd('tab');
+            } else if (!feintDone && round >= 2 && rng() < 0.32) {
+              phase = 'feint';
+              feintDone = true;
+              feintHole = pickHole(lastHole, false);
+              activeHole = -1;
+              phT = 0.22;
+              const [fxX, fxY] = holePos(feintHole);
+              api.dust(fxX, fxY + 2, '#7a5030', 3);
+              snd('tab');
             } else {
-              popMonty();
+              popMonty(false);
             }
           }
           return;
@@ -268,19 +298,28 @@ MINI.register('d_monty', (M) => {
         if (phase === 'decoy') {
           phT -= dt;
           if (phT <= 0) {
-            popMonty();
+            popMonty(false);
+          }
+          return;
+        }
+        if (phase === 'feint') {
+          phT -= dt;
+          if (phT <= 0) {
+            lastHole = feintHole;
+            feintHole = -1;
+            popMonty(true);
           }
           return;
         }
         if (phase === 'up') {
-          rise = Math.min(1, rise + dt * 9.5);
+          rise = Math.min(1, rise + dt * 13.5);
           upT -= dt;
           if (upT <= 0) {
             const [hx, hy] = holePos(activeHole);
             phase = 'miss';
             laughHole = activeHole;
             rise = 1;
-            lockT = 0.42;
+            lockT = 0.36;
             round++;
             snd('nope');
             snd('mumble');
@@ -354,12 +393,19 @@ MINI.register('d_monty', (M) => {
             }
           }
 
+          // Quick feint / double-pop teaser
+          if (phase === 'feint' && i === feintHole) {
+            const mSp = FART.sprite('monty', { pose: 'peekPop', eyes: 'peek', arm: 'dig', f: Math.floor(M.gT * 12) & 3 });
+            const visH = Math.max(2, Math.round(16 * Math.sin(clamp(phT / 0.22, 0, 1) * Math.PI)));
+            ctx.drawImage(mSp.cv, 0, 0, mSp.w, visH, Math.round(hx - mSp.w / 2), Math.round(hy + 2 - visH), mSp.w, visH);
+          }
+
           // Active Monty / Laughing Monty on miss
           const isUp = i === activeHole && (phase === 'up' || phase === 'bonk');
           const isLaugh = phase === 'miss' && i === laughHole;
           if ((isUp && rise > 0.02) || isLaugh) {
             let pose = 'peekPop', eyes = 'peek', arm = 'dig', bob = 0;
-            let showRise = rise;
+            let showRise = (phase === 'up' && upT < 0.11) ? rise * (0.45 + 0.55 * Math.max(0, upT / 0.11)) : rise;
             if (phase === 'bonk') {
               pose = 'sad'; eyes = 'sleep'; arm = null; showRise = Math.max(0.28, rise * 0.55);
               bob = (Math.floor(M.gT * 36) & 1) ? 1 : -1;

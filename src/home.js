@@ -248,16 +248,17 @@ const HOME = (() => {
     mk.nextIdle = Math.min(mk.nextIdle, rnd(1, 3));
     DUCKS.moved(); // Round 9 #12: the duck parade shuffles on while he changes rooms
   }
+  const heistLocked = () => typeof FRIENDS !== 'undefined' && ((FRIENDS.heistActive && FRIENDS.heistActive()) || (FRIENDS.heistInteractive && FRIENDS.heistInteractive()));
   function go(d) {
     if (trans || APP.scene !== 'home' || DASHA.busy()) return;
-    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+    if (heistLocked()) return;
     const i = IDS.indexOf(room); const r = IDS[(i + d + IDS.length) % IDS.length];
     const fromDark = roomDarkFactor(room);
     snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0);
     AUDIO.play('whoosh'); setRoom(r); squish(1.07, 0.93, d * 0.04);
     trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) };
   }
-  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (!instant && typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.07, 0.93, d * 0.04); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
+  function goTo(r, instant) { if (r === room || !IDS.includes(r)) return; if (!instant && heistLocked()) return; if (instant) { trans = null; setRoom(r, true); } else { const d = (IDS.indexOf(r) > IDS.indexOf(room)) ? 1 : -1; const fromDark = roomDarkFactor(room); snapX.clearRect(0, 0, RW, off.height); snapX.drawImage(off, 0, 0); setRoom(r); squish(1.07, 0.93, d * 0.04); trans = { dir: d, t: 0, dur: 0.28, fromDark, toDark: roomDarkFactor(r) }; } }
 
   // ---------- compose params ----------
   function clothes() {
@@ -564,7 +565,7 @@ const HOME = (() => {
     if (hoverPt && t - hoverPt.t < 1.2) lookAt(hoverPt.x, hoverPt.y, 0.3);
     if (mk.act) { const a = mk.act; a.t += dt; if (a.def.tick) a.def.tick(a, dt); if (a.t >= a.dur) { mk.act = null; if (a.def.end) a.def.end(a); if (a.then) a.then(); } }
     if (mk.face && t > mk.face.until) mk.face = null;
-    if (mk.talk) { mk.talk.t += dt; if (mk.talk.t >= mk.talk.dur) mk.talk = null; }
+    if (mk.talk) { if (mk.talk.ref && mk.talk.ref.dur > mk.talk.dur) mk.talk.dur = mk.talk.ref.dur; mk.talk.t += dt; if (mk.talk.t >= mk.talk.dur) mk.talk = null; }
     if (mk.eat) eatTick(dt);
     if (mk.dizzy > 0) mk.dizzy -= dt;
     if (mk.fearT > 0) {
@@ -824,7 +825,7 @@ const HOME = (() => {
     text = lisp(text);
     if (!mood && S().st.energy < 20) mood = 'tired';
     const r = AUDIO.say(text, { mood }); let dur = (r && r.dur) || 0; if (!dur) dur = Math.min(2.2, 0.35 + text.length * 0.045);
-    if (!S().sleeping) mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env };
+    if (!S().sleeping) mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env, ref: r };
     const ty = topY();
     UI.bubble(text, mk.x, headTop() + ty - 12 - camY, Math.max((opts && opts.dur) || 2300, dur * 1000 + 1400)); bubbleOn = true;
     if (opts && opts.face) {
@@ -838,6 +839,10 @@ const HOME = (() => {
   function stopTalk(hideBub) {
     mk.talk = null;
     if (hideBub) { UI.hideBubble(); bubbleOn = false; }
+  }
+  function speaking() {
+    if (mk.talk && mk.talk.t < mk.talk.dur) return true;
+    return !!(typeof AUDIO !== 'undefined' && AUDIO.speaking && AUDIO.speaking());
   }
   // Кроха and Малыш don't talk yet: a whiny «Э-э-э-э-э!» (synth cry, no voice clip) and the head shaking
   function whine(o) {
@@ -1365,7 +1370,7 @@ const HOME = (() => {
     if (performance.now() < ignoreUntil) { press = null; return; }
     if (typeof CHEEPS !== 'undefined' && CHEEPS.raidTap && CHEEPS.raidTap(x, sceneY(y))) { press = null; AUDIO.init(); return; }
     if (typeof FRIENDS !== 'undefined' && FRIENDS.cakeHeistTap && FRIENDS.cakeHeistTap(x, sceneY(y))) { press = null; AUDIO.init(); return; }
-    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) { press = null; return; }
+    if (heistLocked()) { press = null; return; }
     if (!(typeof DASHA !== 'undefined' && DASHA.giftOn && DASHA.giftOn()) && y < curHeaderY()) { press = null; return; }
     if (typeof FRIENDS !== 'undefined' && FRIENDS.sceneActive && FRIENDS.sceneActive()) {
       if (FRIENDS.tapScene && FRIENDS.tapScene()) { press = null; return; }
@@ -1415,7 +1420,7 @@ const HOME = (() => {
         if (walkTo(x, y)) { if (typeof TUT !== 'undefined') TUT.on('walk'); return; } // Round 10 #4: the bare floor (Round 13: a tour step)
       }
     }
-    if (!pr.part && Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.15 && camY < 1 && !(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive())) { go(dx < 0 ? 1 : -1); return; }
+    if (!pr.part && Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.15 && camY < 1 && !heistLocked()) { go(dx < 0 ? 1 : -1); return; }
     if (pr.part === 'head' && pr.moved >= 10 && pr.moved < 22) pet(x, y);
   }
   const maxWalkY = () => {
@@ -1512,7 +1517,9 @@ const HOME = (() => {
   }
   function walkTo(x, y, then, quiet) { // Round 10 #4: tap on the floor → he walks over there (in scene coords); Round 11 #6: then() when he is there
     const s = S(); if (s.sleeping || trans || tool || APP.scene !== 'home' || mk.eat || showerSt || mk.fearT > 0) return false;
+    if (heistLocked()) return false;
     if (trip && trip.kind !== 'walk') return false;
+    if (trip && trip.travel && heistLocked()) return false;
     [x, y] = clampToWalkBounds(x, y);
     const col = cheepsCol();
     if (col) {
@@ -1582,7 +1589,7 @@ const HOME = (() => {
   // Round 14b: his own TV time in the zal — he switches it on and watches (two rounds of the 'tv' face); stands left of the screen, looking right at it
   function watchTv() { if (room !== 'zal' || !GAME.hasUp('tv') || S().sleeping) return false; if (!tvOn) { tvOn = true; AUDIO.play('click'); } act('tv', { keep: true, then: () => act('tv', { keep: true }) }); return true; }
   function tvSpot() { const sp = ROOMS.spots('zal', S().home.items) || {}, tv = sp.tv; return tv ? clampW(Math.round(tv[0] + tv[2] / 2 - 26), 262) : [90, 262]; }
-  function stopTravel() { dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
+  function stopTravel(force) { if (!force && heistLocked()) return false; dashing = false; if (mk.act && mk.act.keep) { mk.act = null; if (!trip) return true; } if (!trip || !trip.travel) return false; const [x, y] = clampW(trip.mx, trip.my); trip.path = [[x, y]]; trip.i = 0; trip.then = null; trip.travel = false; return true; }
   // Round 14: hungry, he opens the fridge himself: pick() at the open fridge says what he takes (or null — empty), after(id) once he is back
   function fridgeSnack(pick, after) { if (trip || S().sleeping || room !== 'kitchen') return false; TR.tripStart('fridge', null, true); if (!trip || trip.kind !== 'fridge') return false; const isHeist = !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistFor && FRIENDS.heistFor('pusya')); trip.auto = { pick, after, interactive: !!(typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive) }; trip.heistHold = isHeist; trip.isHeist = isHeist; return true; }
   function heistRaid(target, pickLoot, after) {
@@ -1842,7 +1849,7 @@ const HOME = (() => {
   let phoneT = -1;
   const phoneOn = () => phoneT >= 0 && APP.scene === 'home' && !trip && (t - phoneT < 0.7 || (UI.sheetKind === 'games' && UI.gamesDev === 'phone'));
   function phone() {
-    if (APP.scene !== 'home' || trans || mk.fearT > 0) return; const s = S();
+    if (APP.scene !== 'home' || trans || mk.fearT > 0 || heistLocked()) return; const s = S();
     if (s.sleeping) { UI.toast('Тсс, ' + s.name + ' спит', UI.I('moon')); return; }
     if (!GAME.hasPhone()) { AUDIO.play('nope'); later(0.2, () => say(pick(DATA.LINES.noPhone))); UI.openShop('tech'); return; }
     if (trip) return; mk.act = null; cancelTool(); phoneT = t; AUDIO.play('phone'); if (Math.random() < 0.5) say(pick(DATA.LINES.phone));
@@ -1853,7 +1860,7 @@ const HOME = (() => {
   function conOn(tr) { tvOn = true; AUDIO.play(tr.con === 'ps5' ? 'bootPs' : 'bootSw'); if (!GAME.ageDef().babble && Math.random() < 0.5) later(0.5, () => { if (!mk.talk) say(pick(DATA.LINES.console), 'happy'); }); }
   const tvGame = () => (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait') ? 'menu' : null);
   function toTv(con, gid) { // «К ТВ» in the phone's console tab: he runs to the zal and sits down at the TV
-    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+    if (heistLocked()) return;
     if (!conOf(con)) return; phoneT = -1; say(pick(DATA.LINES.toTv), 'happy'); goTo('zal', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'zal').name); TR.tripStart('console', con);
     if (trip && gid) trip.gid = gid;
   }
@@ -1864,7 +1871,7 @@ const HOME = (() => {
   }
   function noPc() { AUDIO.play('nope'); say(pick(DATA.LINES.noPc), 'sad'); UI.openShop('tech'); }
   function toPc(gid) { // «К ПК» in the phone's computer tab: he runs to the balcony and sits down at the computer
-    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive()) return;
+    if (heistLocked()) return;
     if (!GAME.hasUp('pc')) { noPc(); return; }
     phoneT = -1; say(pick(DATA.LINES.toPc), 'happy'); goTo('balcony', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'balcony').name); TR.tripStart('pc');
     if (trip && gid) trip.gid = gid;
@@ -2057,7 +2064,7 @@ const HOME = (() => {
 
   // ---------- tools: food & soap ----------
   function startTool(kind, e, id) {
-    if (tool || trans || APP.scene !== 'home' || trip || mk.fearT > 0) return; AUDIO.init();
+    if (tool || trans || APP.scene !== 'home' || trip || mk.fearT > 0 || heistLocked()) return; AUDIO.init();
     if (APP.resetRect) APP.resetRect();
     const p = (e && e.clientX !== undefined) ? APP.toLogical(e.clientX, e.clientY) : (id && id.x ? id : { x: 90, y: 160 });
     const from = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : null;
@@ -2701,7 +2708,7 @@ const HOME = (() => {
     }
     return true;
   }
-  function key(k) { if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); }
+  function key(k) { if (heistLocked()) return; if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); }
   function pause() { cancelTool(); if (press && press.held) FRIENDS.release(press.fr.id); press = null; }
   const H = {
     GY, MX, L, S, rest, mk, fx, th, CHAIR_DX,
@@ -2741,7 +2748,7 @@ const HOME = (() => {
     register,
     SPR,
     init, update, render, down, move, up, hover, key, pause, go, goTo, slide: () => (trans ? { e: 1 - Math.pow(1 - Math.min(1, trans.t / trans.dur), 3), dir: trans.dir } : null), // Round 25: FILL slides the floor below along
-    say, sayBubble, quip, cheepsReact, onBoogerCleaned, startFear, clearFear, get fearT() { return mk.fearT; }, stopTalk, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, wantLine, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
+    say, sayBubble, quip, cheepsReact, onBoogerCleaned, startFear, clearFear, get fearT() { return mk.fearT; }, stopTalk, speaking, wake: (silent) => wakeUp(false, silent), react, celebrate, squish, onWant, onWantDone, wantLine, stageFx, growFx, portrait, photo, snap, inTrans: () => !!trans, flashOn: (v) => { flash = Math.max(flash, v); },
     showerState: () => showerSt ? { ph: showerSt.ph, t: showerSt.t, door: showerSt.door, inside: showerSt.inside, wipeMat: showerSt.wipeMat } : null,
     wipePawsOn,
     sleepAnim: () => bedHop ? { mode: bedHop.mode, ph: bedHop.ph, tuck: bedHop.tuck, t: bedHop.t, arrU: bedHop.arrU || 0, untU: bedHop.untU || 0 } : null,

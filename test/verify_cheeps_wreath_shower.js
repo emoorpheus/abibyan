@@ -194,7 +194,7 @@ async function main() {
       GAME.S.cheeps.furBooger = 0;
       GAME.S.cheeps.clothBooger = 0;
       CHEEPS.trigger('zal', 'commode', 'booger', 'abibyan');
-      window.advanceTime(3700);
+      window.advanceTime(4700);
     });
     const fuuuTxt = await page.evaluate(() => {
       const b = document.querySelector('.bubble:not(.fb):not(.cb)');
@@ -573,7 +573,7 @@ async function main() {
       return { st: CHEEPS.state(), col: CHEEPS.getCollider(), cd };
     });
     assert(lurkRes.st && lurkRes.st.ph === 'lurk' && lurkRes.col === null, 'Stealth lurk must have no collider: ' + JSON.stringify(lurkRes));
-    assert(lurkRes.cd && lurkRes.cd.baseRange[0] >= 55, 'Ambush cooldown base must be >= 55s: ' + JSON.stringify(lurkRes.cd));
+    assert(lurkRes.cd && lurkRes.cd.baseRange[0] >= 35 && lurkRes.cd.baseRange[0] <= 45 && lurkRes.cd.baseRange[1] >= 60 && lurkRes.cd.baseRange[1] <= 75 && lurkRes.cd.lurkRange && lurkRes.cd.lurkRange[0] >= 20, 'Ambush/lurk cooldown bounds out of range: ' + JSON.stringify(lurkRes.cd));
     await page.screenshot({ path: path.join(OUT, 'cheeps_stealth_peek.png') });
 
     const lurkBust = await page.evaluate(() => {

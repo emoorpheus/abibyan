@@ -49,6 +49,7 @@ FRIENDS.register('heist', (C) => {
   }
   const heistLeft = () => Math.max(0, (S().friends.heistAt || 0) + HEIST_CD - Date.now());
   const heistInteractive = () => !!C.hGame;
+  const heistActive = () => !!(C.heist || C.hGame);
   const heistFor = (tId) => !!(C.heist && (C.heist.target || 'pusya') === tId);
   function heistOK() { const z = F.zhuk, p = F.pusya, s = S(); return !C.heist && !C.scene && !C.party && !C.guest && !visitorId() && !s.sleeping && APP.scene === 'home' && z.mode === 'home' && z.room === HOMES.zhuk.room && !z.onFur && !z.path && p.mode === 'home' && p.room === HOMES.pusya.room && !p.path && heistLeft() <= 0; }
   function ridePos() { const mk = HOME.mk, ht = HOME.headTop(); return [mk.x + 2, ht + 6 + (mk.jy || 0)]; } // on top of his head, in the fur
@@ -314,7 +315,7 @@ FRIENDS.register('heist', (C) => {
   }
   function startHeist(src) {
     if (!heistOK() || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
-    if (HOME.stopTravel) HOME.stopTravel();
+    if (HOME.stopTravel) HOME.stopTravel(true);
     const lchk = heistLightCheck('pusya');
     if (!lchk.ok) {
       AUDIO.play('nope');
@@ -322,7 +323,7 @@ FRIENDS.register('heist', (C) => {
       return false;
     }
     if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
-    const z = F.zhuk, p = F.pusya, s = S(); C.offerUntil = 0; C.heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
+    const z = F.zhuk, p = F.pusya, s = S(); z.ride = false; z.onFur = false; z.path = null; C.offerUntil = 0; C.heist = { target: 'pusya', ph: 'plan', src, won: false, got: null, targetFood: null }; s.friends.heistAt = Date.now(); GAME.save(true);
     syncHeistMusic('pusya');
     const stop = () => { if (C.scene) C.scene.q.length = 0; return 0.1; }; // something went wrong (a tap stopped him…): wrap up, no loot
     const go = (r, x, y, flag, dash) => () => { HOME.sneak(!dash); if (HOME.dash) HOME.dash(!!dash); C.heistMoving = true; const ok = HOME.travel(r, x, y, () => { C.heistMoving = false; if (C.heist) C.heist[flag] = true; }); if (!ok) C.heistMoving = false; return ok ? 0.3 : stop(); };
@@ -331,7 +332,7 @@ FRIENDS.register('heist', (C) => {
     const tipSeq = [...HL.tiptoe.map(hline), ['f', pickBag('tip_pusya', HL.tiptoeZhuk), 'idle', 'zhuk']];
     run('zhuk', [...planSeq,
       () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
-      () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
+      () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
       () => { C.heist.ph = 'sneak'; p.nap = true; return go('kitchen', 118, 258, 'at')(); }, waitFor(() => C.heist && C.heist.at, 45),
       () => HOME.room === 'kitchen' && C.heist.at ? 0.1 : stop(), ...tipSeq,
       () => { C.heist.ph = 'fridge'; HOME.squish(0.90, 1.13); if (!HOME.fridgeSnack(loot, () => { if (C.heist) C.heist.back = true; })) return stop(); return 0.3; },
@@ -370,9 +371,9 @@ FRIENDS.register('heist', (C) => {
         }
         return 0.2;
       },
-      () => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
+      () => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
       () => { HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => C.heist && C.heist.home, 45),
-      () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
+      () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); p.nap = false; z.ride = false; z.onFur = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       () => {
         if (C.heist && C.heist.won && HOME.room === 'hall') {
           const wline = pickBag('win_pusya', HL.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
@@ -398,7 +399,10 @@ FRIENDS.register('heist', (C) => {
       tf.nap = false;
       if (tf.room !== HOMES[id].room || tf.mode !== 'home' || tf.path) goHome(tf);
     }
-    if (z.ride || z.onFur || z.room !== HOMES.zhuk.room || z.mode !== 'home' || z.path || z.x !== HOMES.zhuk.x || z.y !== HOMES.zhuk.y) goHome(z);
+    if (z.ride || z.onFur || z.room !== HOMES.zhuk.room || z.mode !== 'home' || z.path || z.x !== HOMES.zhuk.x || z.y !== HOMES.zhuk.y) {
+      z.ride = false; z.onFur = false; z.path = null;
+      goHome(z);
+    }
   }
 
   // ================= v92 / v105: Sneaky Interactive Heist Outings with Жучок =================
@@ -418,7 +422,7 @@ FRIENDS.register('heist', (C) => {
     if (target === 'pusya') return startHeist(src || 'card');
     const isMosq = target === 'mosq';
     if (!(isMosq ? mosqOutOK() : montyOutOK()) || (HOME.trip && HOME.trip.kind !== 'walk') || UI.hasModal()) return false;
-    if (HOME.stopTravel) HOME.stopTravel();
+    if (HOME.stopTravel) HOME.stopTravel(true);
     const lchk = heistLightCheck(target);
     if (!lchk.ok) {
       AUDIO.play('nope');
@@ -428,6 +432,7 @@ FRIENDS.register('heist', (C) => {
     if (HOME.room !== HOMES.zhuk.room) HOME.goTo(HOMES.zhuk.room, true);
     const z = F.zhuk, tf = F[target], s = S(), D = OL[target];
     if (!D) return false;
+    z.ride = false; z.onFur = false; z.path = null;
     C.offerUntil = 0;
     C.heist = { target, ph: 'plan', src: src || 'card', won: false, got: null, targetFood: null };
     s.friends[isMosq ? 'mosqOutAt' : 'montyOutAt'] = Date.now();
@@ -445,7 +450,7 @@ FRIENDS.register('heist', (C) => {
     run('zhuk', [
       ...planSeq,
       () => { AUDIO.play('jingle'); HOME.lookAt(z.x, z.headY, 0.8); z.look = [Math.sign(HOME.mk.x - z.x) || 1, 0]; squishF(z, 1.18, 0.84); hop(z, 85); HOME.squish(1.06, 0.95, 0.05); HOME.hop(45); HOME.fx.spawn('spark', z.x, z.headY, { life: 0.45 }); return 0.25; },
-      () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { z.ride = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
+      () => { const q = ridePos(); z.onFur = true; z.pose = 'fly'; z.poseUntil = C.t + 1; moveTo(z, q[0], q[1], 75, 28, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.10, 0.91); squishF(z, 1.15, 0.86); HOME.fx.spawn('puff', q[0], q[1], { r0: 1, r1: 3, life: 0.35, alpha: 0.5, c: '#dfd3c0' }); }); return z.path.dur + 0.15; },
       () => { C.heist.ph = 'sneak'; tf.nap = true; return go(tgtRoom, tgtAt[0], tgtAt[1], 'at', false, enterOpts)(); }, waitFor(() => C.heist && C.heist.at, 45),
       () => HOME.room === tgtRoom && C.heist && C.heist.at ? 0.1 : stop(),
       ...tipSeq,
@@ -486,9 +491,9 @@ FRIENDS.register('heist', (C) => {
         }
         return 0.2;
       },
-      () => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
+      () => { C.heist.ph = 'run'; if (!z.ride && z.room !== 'hall') { const q = ridePos(); moveTo(z, q[0], q[1], 140, 22, () => { if (!C.heist || C.heist.ph === 'done') { goHome(z); return; } z.ride = true; z.onFur = true; HOME.squish(1.06, 0.94); }); return (z.path ? z.path.dur : 0.22); } return 0.05; },
       () => { HOME.hop(85); HOME.squish(0.88, 1.15); HOME.fx.spawn('drop', HOME.mk.x, HOME.headTop() + 4, { vx: -18, vy: -26, g: 200, life: 0.45, c: '#bfe6ff' }); return go('hall', 90, 262, 'home', true)(); }, waitFor(() => C.heist && C.heist.home, 45),
-      () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
+      () => { HOME.sneak(false); if (HOME.dash) HOME.dash(false); tf.nap = false; z.ride = false; z.onFur = false; const h = HOMES.zhuk; AUDIO.play('jingle'); moveTo(z, h.x, h.y, 70, 24, () => goHome(z)); return z.path.dur + 0.2; },
       () => {
         if (C.heist && C.heist.won && HOME.room === 'hall') {
           const wline = pickBag('win_' + target, D.homeWin || ['Жу-хи-хи! Удачная вылазка!']);
@@ -538,7 +543,7 @@ FRIENDS.register('heist', (C) => {
   }
 
   return {
-    endHeist, heistAction, heistCoins, heistEnergy, heistFor, heistInteractive,
+    endHeist, heistAction, heistActive, heistCoins, heistEnergy, heistFor, heistInteractive,
     heistLeft, heistLightCheck, heistOK, heistTick, montyOutLeft, montyOutOK,
     mosqOutLeft, mosqOutOK, offer, openOutings, ridePos, startHeist,
     startMontyOuting, startMosqOuting,

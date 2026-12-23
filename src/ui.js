@@ -125,15 +125,16 @@ const UI = (() => {
       updDot: $('#upd-dot'), stats: {},
     };
     ['food', 'fun', 'energy', 'clean'].forEach((k) => { const e = $('#s-' + k); hudR.stats[k] = { el: e, f: e.firstChild, col: '', low: null }; });
-    $('#h-shop').onclick = () => { click(); openShop('food'); };
-    $('#h-phone').onclick = () => { click(); HOME.phone(); };
-    $('#h-ach').onclick = () => { click(); openAch(); };
-    $('#h-grow').onclick = () => { click(); openGrow(); };
-    $('#h-set').onclick = () => { click(); openSettings(); };
-    $('#h-kg').onclick = () => { click(); openProfile(); };
-    $('#h-name').onclick = () => { click(); openProfile(); };
-    $('#h-di').onclick = (e) => { if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
-    ['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в зале', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
+    const heistBlock = () => typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive();
+    $('#h-shop').onclick = () => { if (heistBlock()) return; click(); openShop('food'); };
+    $('#h-phone').onclick = () => { if (heistBlock()) return; click(); HOME.phone(); };
+    $('#h-ach').onclick = () => { if (heistBlock()) return; click(); openAch(); };
+    $('#h-grow').onclick = () => { if (heistBlock()) return; click(); openGrow(); };
+    $('#h-set').onclick = () => { if (heistBlock()) return; click(); openSettings(); };
+    $('#h-kg').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
+    $('#h-name').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
+    $('#h-di').onclick = (e) => { if (heistBlock()) return; if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
+    ['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { if (heistBlock()) return; click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в зале', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
     refresh();
     if (typeof window !== 'undefined' && window.__pwaUpdateReady) onUpdateReady();
   }
@@ -225,6 +226,7 @@ const UI = (() => {
       $('#c-l').onclick = () => { click(); carStep(-1); };
       $('#c-r').onclick = () => { click(); carStep(1); };
       $('#c-slot').addEventListener('pointerdown', (e) => {
+        if (typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive()) return;
         e.preventDefault();
         const id = carItems()[carIdx];
         if (id && S().inv[id] > 0) HOME.startTool('food', e, id);

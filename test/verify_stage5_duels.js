@@ -264,7 +264,50 @@ function startServer() {
     return r;
   });
 
-  await check('6. Zero console or page errors', async () => {
+  await check('6. 1-hour per-friend duel cooldown activates, persists, dims #fr-duel, and resets cleanly', async () => {
+    const r = await page.evaluate(() => {
+      const { GAME, FRIENDS, UI, MINI } = window.__game;
+      while (UI.hasModal()) UI.closeModal();
+      const leftPusya = GAME.duelLeft('pusya');
+      const leftZhuk = GAME.duelLeft('zhuk');
+      const raw = JSON.parse(localStorage.getItem(GAME.saveKey()) || '{}');
+      const savedCd = (raw.friends && raw.friends.pusya && raw.friends.pusya.duelCd) || 0;
+      FRIENDS.card('pusya');
+      const btn = document.querySelector('#fr-duel');
+      const hasCdCls = !!(btn && btn.classList.contains('cd'));
+      const ariaDisabled = btn ? btn.getAttribute('aria-disabled') : '';
+      const btnText = btn ? btn.textContent : '';
+      btn.click();
+      const openedIntro = !!document.querySelector('#d-go');
+      const toastTxt = Array.from(document.querySelectorAll('.toast')).map((e) => e.textContent).join(' | ');
+      // Reset cooldown cleanly and confirm #fr-duel re-enables immediately
+      GAME.S.friends.pusya.duelCd = 0;
+      while (UI.hasModal()) UI.closeModal();
+      FRIENDS.card('pusya');
+      const btn2 = document.querySelector('#fr-duel');
+      const enabledAfterReset = !!(btn2 && !btn2.classList.contains('cd') && !btn2.getAttribute('aria-disabled'));
+      while (UI.hasModal()) UI.closeModal();
+      // Confirm direct MINI.duelIntro blocked when on cooldown
+      GAME.S.friends.monty.duelCd = Date.now() + 3600e3;
+      MINI.duelIntro('monty');
+      const introBlocked = !document.querySelector('#d-go');
+      GAME.S.friends.monty.duelCd = 0;
+      GAME.S.friends.mosq.duelCd = 0;
+      return { leftPusya, leftZhuk, savedCd, hasCdCls, ariaDisabled, btnText, openedIntro, toastTxt, enabledAfterReset, introBlocked };
+    });
+    assert(r.leftPusya > 3500e3 && r.leftPusya <= 3600e3, 'Expected ~3600s duel cooldown for pusya: ' + r.leftPusya);
+    assert.strictEqual(r.leftZhuk, 0, 'Expected unrelated friend zhuk to have 0 duel cooldown');
+    assert(r.savedCd > 0, 'Expected duelCd persisted in localStorage, got: ' + JSON.stringify({ savedCd: r.savedCd, leftPusya: r.leftPusya }));
+    assert.strictEqual(r.hasCdCls, true, 'Expected #fr-duel to have .cd class during cooldown');
+    assert.strictEqual(r.ariaDisabled, 'true', 'Expected #fr-duel aria-disabled="true" during cooldown');
+    assert(/:\d{2}|\d+м|\d+с/.test(r.btnText), 'Expected remaining time label on #fr-duel, got: ' + r.btnText);
+    assert.strictEqual(r.openedIntro, false, 'Clicking #fr-duel on cooldown must not open duelIntro');
+    assert.strictEqual(r.enabledAfterReset, true, 'Resetting duelCd=0 must re-enable #fr-duel');
+    assert.strictEqual(r.introBlocked, true, 'MINI.duelIntro must block when friend is on duel cooldown');
+    return r;
+  });
+
+  await check('7. Zero console or page errors', async () => {
     assert.deepStrictEqual(errors, []);
     return { errors: 0 };
   });

@@ -238,6 +238,7 @@ const FRIENDS = (() => {
     } else if (heist && !heistMoving) {
       cancelScene();
     }
+    if (!heist && F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
   }
   let cardT = null;
   function onLeaveHome() {
@@ -245,6 +246,8 @@ const FRIENDS = (() => {
     UI.fhideBubble(); bub = null; offerUntil = 0; timers = [];
     if (party) PARTY.endParty();
     cancelScene();
+    if (heist || hGame) HEIST.endHeist();
+    if (F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
   }
   function monkeySay(text, mood) { if (S().sleeping || (APP.scene !== 'home' && APP.scene !== 'boot')) return 0; UI.fhideBubble(); bub = null; const d = HOME.say(text, mood) || 1.8; return Math.max(2.2, d); }
 
@@ -256,6 +259,7 @@ const FRIENDS = (() => {
     const sid = scene.id, onCancel = scene.onCancel;
     if (F[sid]) {
       F[sid].onFur = false;
+      F[sid].ride = false;
       F[sid].plate = false;
       F[sid].plateEat = false;
       F[sid].carryCake = null;
@@ -270,7 +274,8 @@ const FRIENDS = (() => {
     if (typeof AUDIO !== 'undefined' && AUDIO.hush) AUDIO.hush();
     if (typeof HOME !== 'undefined' && HOME.stopTalk) HOME.stopTalk(false);
     UI.fhideBubble(); bub = null;
-    if (heist) HEIST.endHeist();
+    if (heist || hGame) HEIST.endHeist();
+    if (!heist && F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
     if (onCancel) onCancel();
   }
   const shooWalk = () => { for (let i = 0; i < IDS.length; i++) { const q = F[IDS[i]]; if (q && q.shooing && q.path) return q; } return null; };
@@ -663,6 +668,7 @@ const FRIENDS = (() => {
     if (cardT) { clearTimeout(cardT); cardT = null; }
     UI.fhideBubble(); bub = null;
     if (heist) { if (F.zhuk.ride) F.zhuk.room = r; return; } // Round 15b #3: on a heist nobody greets (Жучок rides along)
+    if (F.zhuk && (F.zhuk.ride || F.zhuk.onFur)) goHome(F.zhuk);
     if (party) { PARTY.endParty(); UI.toast('Вечеринка закончилась — друзья разошлись по домам', UI.I('balloon')); }
     for (const id of IDS) if (F[id].mode === 'leave') goHome(F[id]);
     const v = visitorId();
@@ -689,6 +695,7 @@ const FRIENDS = (() => {
   // ---------- per-frame ----------
   function tickFriend(f, dt) {
     if (f.ride) {
+      if (!heist || (f.id === 'zhuk' && !scene)) { goHome(f); return; }
       const q = HEIST.ridePos(), walking = HOME.walking || (HOME.trip && HOME.trip.ph === 'go');
       f.x = q[0]; f.y = q[1] - (walking ? Math.abs(Math.sin(t * 9.5)) * 1.8 : Math.abs(Math.sin(t * 3.8)) * 0.8);
       f.room = HOME.room; f.jy = 0; f.vy = 0;
@@ -1101,10 +1108,16 @@ const FRIENDS = (() => {
 
   // ---------- friend card: friendship level (hearts + bar), mood, discovered favourite, today's whim; chat / special / treat / duel ----------
   const foodTxt = (k) => `${UI.im(UI.F(k))}${DATA.FOODS[k] ? DATA.FOODS[k].name : k}`;
+  function duelCdTxt(ms) {
+    const sec = Math.ceil(ms / 1000);
+    if (sec >= 3600) return '60м';
+    if (sec >= 60) { const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+    return sec + 'с';
+  }
   function card(id) {
     if (typeof TUT !== 'undefined') TUT.on('friend'); // Round 13: the tour waits for a friend's card
     UI.closeSheet(); // the card replaces any open sheet (the friend can be tapped above it)
-    const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = PARTY.partyLeft();
+    const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), dl = D && GAME.duelLeft ? GAME.duelLeft(id) : 0, fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = PARTY.partyLeft();
     const w = UI.modal(`<h2>${Fd.name}</h2>
       <div class="fhead"><img class="fport" src="${FART.portrait(id)}" alt=""><div class="fst"><b>${fs.name}</b>${hearts(fs.lv)}<div class="fbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, fs.prog)).toFixed(4)})"></i></div><small>${fs.next ? `ещё ${fs.need} до «${fs.next}»` : 'дружба навсегда!'}</small></div></div>
       <p>${Fd.tag}</p>${Fd.trait ? `<p class="fsc">Характер: ${Fd.trait}</p>` : ''}
@@ -1116,7 +1129,7 @@ const FRIENDS = (() => {
           <button class="btn b" id="fr-sp" style="${left > 0 || fs.mood === 'sulky' ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I(Fd.sp.icon))}${Fd.sp.name}<small>· ${fs.mood === 'sulky' ? (Fd.she ? 'обиделась' : 'обиделся') : left > 0 ? 'через ' + spLeftTxt(left) : Fd.sp.desc}</small></button>
         </div>
         <div class="fbt-sec">
-          ${D ? `<button class="btn w sm" id="fr-duel">${UI.im(UI.I('game'))}${D.name}</button>` : ''}
+          ${D ? `<button class="btn w sm${dl > 0 ? ' cd' : ''}" id="fr-duel"${dl > 0 ? ' aria-disabled="true"' : ''}>${UI.im(UI.I('game'))}${D.name}${dl > 0 ? `<small>· ${duelCdTxt(dl)}</small>` : ''}</button>` : ''}
           <button class="btn w sm" id="fr-menu">${UI.im(UI.I('star'))}Блокнот вкусов</button>
           <button class="btn w sm ${D ? 'full' : ''}" id="fr-party" style="${pl > 0 ? 'filter:grayscale(.6)' : ''}">${UI.im(UI.I('balloon'))}Все вместе!${pl > 0 ? ` <small>· через ${spLeftTxt(pl)}</small>` : ''}</button>
           ${id === 'zhuk' ? `<button class="btn w sm full out-cta" id="fr-outings">${UI.im(UI.I('star'))}Вылазки с Жучком<small>· к Пусе, Москиту и Монти</small></button>` : ''}
@@ -1128,7 +1141,13 @@ const FRIENDS = (() => {
     let down = false;
     w.addEventListener('pointerdown', () => { down = true; }, true);
     const b = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (e && e.isTrusted && !down && performance.now() - openT < 350) return; AUDIO.play('click'); UI.closeModal(w); if (typeof HOME !== 'undefined' && HOME.ignoreTapUntil) HOME.ignoreTapUntil(performance.now() + 350); fn(); }; };
-    b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id)); b('#fr-duel', () => MINI.duelIntro(id)); b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
+    b('#fr-chat', () => chat(id)); b('#fr-sp', () => special(id));
+    b('#fr-duel', () => {
+      const rem = GAME.duelLeft ? GAME.duelLeft(id) : 0;
+      if (rem > 0) { AUDIO.play('nope'); UI.toast('Дуэль будет доступна через ' + spLeftTxt(rem), UI.I('game')); return; }
+      MINI.duelIntro(id);
+    });
+    b('#fr-feed', () => feedPick(id)); b('#fr-menu', () => openMenuBook());
     b('#fr-outings', () => HEIST.openOutings());
     b('#fr-shoo', () => shoo(id));
     b('#fr-party', () => { if (!PARTY.startParty()) { AUDIO.play('nope'); const q = PARTY.partyLeft(); UI.toast(q > 0 ? 'Все вместе — через ' + spLeftTxt(q) : 'Сейчас не получится', UI.I('balloon')); } });
@@ -1229,6 +1248,6 @@ const FRIENDS = (() => {
     if (kind === 'heist') HEIST = init(C);
     else if (kind === 'party') PARTY = init(C);
   }
-  return { register, behindTable, levelUp, boxes, _gift: gift, party: (o) => PARTY.startParty(o), _party: (o) => PARTY.startParty(Object.assign({ force: true }, o)), _endParty: () => PARTY.endParty(), _tryParty: () => PARTY.tryParty(), partyOn: () => !!party, partyKind: () => (party ? party.kind : null), cakeHeistTap: (x, y) => PARTY.cakeHeistTap(x, y), _forceCakeHeist: (v) => { forceCakeHeist = v; }, _cakeHeist: () => (party && party.heist) ? Object.assign({}, party.heist) : null, _abPlate: () => !!(party && party.abPlate), abCakeState: () => (party && party.abCake) ? party.abCake : null, drawSlice: drawHeldSlice, dashaParty: (b) => PARTY.startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings: () => HEIST.openOutings(), canShoo, shoo, _lastShoo: () => lastShoo, busy: () => !!scene, moving: () => IDS.some((id) => { const f = F[id]; return f.room === (typeof HOME !== 'undefined' ? HOME.room : '') && (!!f.path || f.jy < 0 || f.vy !== 0 || t < f.talkUntil || (f.pose && f.pose !== 'idle' && t < f.poseUntil) || Math.abs(f.vsx || 0) > 0.08 || Math.abs(f.vsy || 0) > 0.08 || Math.abs(f.vrot || 0) > 0.04); }), sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => PARTY.startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => HEIST.startHeist(src || 'api'), heistOK: () => HEIST.heistOK(), heistLeft: () => HEIST.heistLeft(), heistLightCheck: (target) => HEIST.heistLightCheck(target), heistCoins: (target, lvl) => HEIST.heistCoins(target, lvl), heistEnergy: (target, lvl) => HEIST.heistEnergy(target, lvl), heistInteractive: () => HEIST.heistInteractive(), heistFor: (tId) => HEIST.heistFor(tId), heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: (type) => HEIST.heistAction(type), outingMosq: () => HEIST.startMosqOuting(), outingMonty: () => HEIST.startMontyOuting(), mosqOutOK: () => HEIST.mosqOutOK(), montyOutOK: () => HEIST.montyOutOK(), mosqOutLeft: () => HEIST.mosqOutLeft(), montyOutLeft: () => HEIST.montyOutLeft(), PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, quip, reactAll, reactOne, targetsInRoom, leaveRoom, onLeaveHome,
-    _joke: (id) => PARTY.joke(id), _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: () => PARTY.stagePhoto(), _photoReady: () => PARTY.photoReady(), CALL, _reset: () => { party = null; forceCakeHeist = null; guest = null; heist = null; hGame = null; heistMoving = false; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; AUDIO.stop('disco'); if (typeof AUDIO !== 'undefined' && /^heist_/.test(AUDIO.trackId)) AUDIO.track('home'); cancelScene(); timers = []; for (const id of IDS) { F[id].carryCake = null; F[id].plate = false; F[id].plateEat = false; goHome(F[id]); } }, _skip: (s) => { t += s; }, _setPose: (id, pose, dur = 2) => { if (F[id]) { F[id].pose = pose; F[id].poseUntil = t + dur; } }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
+  return { register, behindTable, levelUp, boxes, _gift: gift, party: (o) => PARTY.startParty(o), _party: (o) => PARTY.startParty(Object.assign({ force: true }, o)), _endParty: () => PARTY.endParty(), _tryParty: () => PARTY.tryParty(), partyOn: () => !!party, partyKind: () => (party ? party.kind : null), cakeHeistTap: (x, y) => PARTY.cakeHeistTap(x, y), _forceCakeHeist: (v) => { forceCakeHeist = v; }, _cakeHeist: () => (party && party.heist) ? Object.assign({}, party.heist) : null, _abPlate: () => !!(party && party.abPlate), abCakeState: () => (party && party.abCake) ? party.abCake : null, drawSlice: drawHeldSlice, dashaParty: (b) => PARTY.startParty({ kind: 'dasha', force: true, bday: b }), doorT: () => 0, update, render, at, tap, hold, release, card, chat, special, hereCoords, info, feed, feedPick, openMenuBook, openOutings: () => HEIST.openOutings(), canShoo, shoo, _lastShoo: () => lastShoo, busy: () => !!scene, moving: () => IDS.some((id) => { const f = F[id]; return f.room === (typeof HOME !== 'undefined' ? HOME.room : '') && (!!f.path || f.jy < 0 || f.vy !== 0 || t < f.talkUntil || (f.pose && f.pose !== 'idle' && t < f.poseUntil) || Math.abs(f.vsx || 0) > 0.08 || Math.abs(f.vsy || 0) > 0.08 || Math.abs(f.vrot || 0) > 0.04); }), sceneActive, tapScene, hosting: () => !!(party || visitorId() || heist), growParty: (st) => PARTY.startParty({ kind: 'grow', stage: st, force: true }), _cake: () => (party && party.cake) || null, heist: (src) => HEIST.startHeist(src || 'api'), heistOK: () => HEIST.heistOK(), heistLeft: () => HEIST.heistLeft(), heistLightCheck: (target) => HEIST.heistLightCheck(target), heistCoins: (target, lvl) => HEIST.heistCoins(target, lvl), heistEnergy: (target, lvl) => HEIST.heistEnergy(target, lvl), heistInteractive: () => HEIST.heistInteractive(), heistActive: () => HEIST.heistActive(), heistFor: (tId) => HEIST.heistFor(tId), heistState: () => hGame ? Object.assign({}, hGame) : null, heistAct: (type) => HEIST.heistAction(type), outingMosq: () => HEIST.startMosqOuting(), outingMonty: () => HEIST.startMontyOuting(), mosqOutOK: () => HEIST.mosqOutOK(), montyOutOK: () => HEIST.montyOutOK(), mosqOutLeft: () => HEIST.mosqOutLeft(), montyOutLeft: () => HEIST.montyOutLeft(), PAIR, _guest: startGuest, HOMES, VSPOT, IDS, say: fsay, quip, reactAll, reactOne, targetsInRoom, leaveRoom, onLeaveHome,
+    _joke: (id) => PARTY.joke(id), _visit: startVisit, _greetNow: () => { greetNow = true; greetT = -1; }, _photoStageInfo: () => ({ hero: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) }, heroFront: !!(party && (party.photoStage || party.act === 'photo')), friends: IDS.filter((id) => F[id].room === HOME.room).map((id) => ({ id, x: Math.round(F[id].x), y: Math.round(F[id].y) })) }), _stagePhoto: () => PARTY.stagePhoto(), _photoReady: () => PARTY.photoReady(), CALL, _reset: () => { party = null; forceCakeHeist = null; guest = null; heist = null; hGame = null; heistMoving = false; if (typeof UI !== 'undefined' && UI.setHeistHud) UI.setHeistHud(null); if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); offerUntil = 0; offerT = 0; HOME.sneak(false); F.pusya.nap = false; F.mosq.nap = false; F.monty.nap = false; F.zhuk.ride = false; F.zhuk.onFur = false; AUDIO.stop('disco'); if (typeof AUDIO !== 'undefined' && /^heist_/.test(AUDIO.trackId)) AUDIO.track('home'); cancelScene(); timers = []; for (const id of IDS) { F[id].carryCake = null; F[id].plate = false; F[id].plateEat = false; goHome(F[id]); } }, _skip: (s) => { t += s; }, _setPose: (id, pose, dur = 2) => { if (F[id]) { F[id].pose = pose; F[id].poseUntil = t + dur; } }, _F: F, _PIL: PIL, get t() { return t; }, get drawn() { return drawn; } };
 })();

@@ -405,6 +405,7 @@ const DATA = (() => {
   const FSHIP = { at: [0, 50, 150, 350, 750], coins: [0, 15, 30, 50, 100], m: ['Знакомый', 'Приятель', 'Друг', 'Лучший друг', 'Друг навек'], f: ['Знакомая', 'Приятельница', 'Подруга', 'Лучшая подруга', 'Подруга навек'],
     perk: ['', 'приносит гостинцы, когда приходит в гости', 'особый приём чаще (перезарядка −25%)', 'приходит в гости чаще и с гостинцами', 'особый приём вдвое чаще'],
     mood: { happy: ['счастлив', 'счастлива'], ok: ['доволен', 'довольна'], meh: ['скучает', 'скучает'], sulky: ['обиделся', 'обиделась'] } };
+  const DUEL_CD = 3600e3;
   const DUELS = [
     { id: 'd_pusya', fid: 'pusya', base: 'd_pusya', name: 'Тише едешь', first: 5, desc: 'Держи палец, чтобы красться к миске Пуси. Услышал сигнал «!» — замри! Пошевелишься, когда Пуся смотрит, — очко ей. Кто первым наберёт 5?', hint: 'держи палец / пробел — идти, отпусти — замереть' },
     { id: 'd_monty', fid: 'monty', base: 'd_monty', name: 'Бей крота', first: 6, desc: 'Крот Монти выглядывает из нор на балконе. Тапни прямо по нему — плюшевый бонк и очко тебе! Промах по пустой норке или опоздал — очко Монти. До 6!', hint: 'тапай по норке с Монти или 1–6' },
@@ -428,6 +429,6 @@ const DATA = (() => {
     FOODS, FOOD_ORDER, SLOTS, CLOTHES, DECOR, UPGRADES, BONUS_CAPS, BONUS_ORDER,
     BONUS_META, fmtPerks, SETS, ITEM_SET, RARITY_META, itemRarity, ROOMS, GAMES,
     ACH, achList, visibleAchs, STAGES, fat, stage, xpNeed, KG0, KG1, AGES,
-    AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FIDS, DUELS, FSHIP,
+    AGES_V4, AGE, GROW, TASKS, TASK, unlocks, FIDS, DUELS, DUEL_CD, FSHIP,
   };
 })();

@@ -227,6 +227,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mbox .fbt-sec .btn.out-cta{background:#fff3d6;border-color:#d4a64a;color:#5c3a14}
 .mbox .fbt .btn small{font-size:5.4u;opacity:.85;line-height:1.1}
 .mbox .fbt #fr-feed small,.mbox .fbt #fr-party small{display:none}
+.mbox .fbt .btn.cd,.mbox .bt .btn.cd{filter:grayscale(.65);opacity:.72}
 .mbox .fsc{font-size:6.2u;color:var(--ink2);line-height:1.25}
 .mbox .fhead{display:flex;align-items:center;gap:3.5u;width:100%;padding:2u 2.5u;background:var(--card);border:1px solid var(--bdrS);border-radius:3px}
 .mbox .fhead img.fport{height:38u;width:auto;padding:1u;background:var(--cream);border:1px solid var(--cream3);border-radius:3px}

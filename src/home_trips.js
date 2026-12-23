@@ -192,6 +192,9 @@ HOME.register('trips', (H) => {
   const CLOTH_C = [['#e9e2d6', '#c4baa8'], ['#c94f6b', '#8f2f48'], ['#8fa6c8', '#5d7090'], ['#f0d0a8', '#c8a070'], ['#5d6a80', '#3a4456'], ['#ffffff', '#c8c8d0'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12']];
   function tripStart(kind, con, quiet) {
     if (mk.fearT > 0) return;
+    if (typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive()) {
+      if (!(quiet === true && (kind === 'fridge' || kind === 'heistAid' || kind === 'heistBurrow'))) return;
+    }
     if (H.trip && H.trip.kind === 'walk') { rest.x = H.trip.mx; rest.y = H.trip.my; H.trip = null; } // a thing tapped on the way: he goes from where he is
     if (H.trip) {
       if (H.trip.kind === kind && !H.trip.opened && (H.trip.ph === 'go' || H.trip.ph === 'sit' || H.trip.ph === 'do') && !(H.trip.stool && H.trip.ph !== 'do') && !(H.trip.bStool && H.trip.ph !== 'do')) tripOpen(); // impatient second tap

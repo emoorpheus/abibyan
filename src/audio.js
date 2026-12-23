@@ -168,6 +168,7 @@ const AUDIO = (() => {
     } catch (e) { }
     try { music.stop(); } catch (e) { }
     try { hush(); } catch (e) { }
+    if (typeof CHEEPS !== 'undefined' && CHEEPS.cancelDeferredSpeech) CHEEPS.cancelDeferredSpeech();
     if (hbdTimer) { clearTimeout(hbdTimer); hbdTimer = null; }
     if (radioTimer) { clearTimeout(radioTimer); radioTimer = null; }
     duckSrcs.clear();
@@ -779,6 +780,10 @@ const AUDIO = (() => {
   }
   // short non-verbal reactions (giggle, squeal, sigh, yawn, "ой"); return true when handled (otherwise the synth SFX plays)
   const free = () => now() > SP.busy;
+  function speaking() {
+    if (suspended || !st.sfx || !ac || ac.state !== 'running') return false;
+    return SP.active.length > 0 || now() < SP.busy;
+  }
   function fx(kind, rate, o = {}) {
     const L = SPEECH.fx[kind]; if (!L || !L.length) return false;
     if (!ac || ac.state !== 'running') {
@@ -964,5 +969,5 @@ const AUDIO = (() => {
     level: () => 0,
     get active() { return false; }
   };
-  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], setCheepsHook, stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, duckKeys: () => [...duckSrcs], musGain: () => (musG ? musG.gain.value : 0), quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
+  return { get unlockedN() { return unlockedN; }, voiceInline, voiceState: () => ({ ready: SPEECH.ready, pend: SP.pend ? 1 : 0, played: SP.played }), TRACKS, track, get trackId() { return music.id; }, _musLog: music.log, init, suspend, resume, isSuspended: () => suspended, play, has: (n) => !!SFX[n], setCheepsHook, stop, stopLive, liveOn: (n) => !!live[n], voice, chat, say, speaking, setRate, hush, set, duck, duckOn: () => duckSrcs.size > 0, duckKeys: () => [...duckSrcs], musGain: () => (musG ? musG.gain.value : 0), quiet, quietOn: () => quietF, mic, st, get ctx() { return ac; }, get voiceReady() { return SP.ok; }, get _out() { return master; }, _sp: SP, _plan: (t) => SP.ok ? plan(t) : [], _norm: normT, _prep: prep };
 })();

@@ -404,7 +404,138 @@ function startServer() {
     await page.evaluate(() => window.__game.MINI.home());
   }
 
-  await check('7. Zero console/page errors', async () => {
+  await check('7. Heist tap lock blocks stray floor taps/swipes in all phases & Zhuk never sticks on head', async () => {
+    const r = await page.evaluate(() => {
+      const { HOME, FRIENDS, GAME, CHEEPS, ROUTINE, UI } = window.__game;
+      while (UI.hasModal()) UI.closeModal();
+      CHEEPS.clearAll();
+      FRIENDS._reset();
+      GAME.S.friends.heistAt = 0;
+      HOME.setRoomLight('kitchen', false);
+      HOME.setRoomLight('hall', false);
+      HOME.goTo('hall', true);
+      const started = FRIENDS.heist('card');
+      const activeAtPlan = FRIENDS.heistActive();
+      const sawPhases = new Set();
+      let roomSwipedEarly = false, canceledEarly = false, maxZhukRideOutsideHeist = 0;
+      for (let i = 0; i < 1200; i++) {
+        const hi = FRIENDS.info().heist;
+        if (hi) sawPhases.add(hi.ph);
+        if (i % 15 === 0) {
+          ROUTINE.poke();
+          HOME.down(30, 270);
+          HOME.up(30, 270);
+          // Attempt competing swipe left/right
+          HOME.go(1);
+          HOME.go(-1);
+          HOME.walkTo(140, 275);
+        }
+        if (hi && (hi.ph === 'plan' || hi.ph === 'sneak') && HOME.room === 'balcony') roomSwipedEarly = true;
+        if (FRIENDS.heistActive() === false && sawPhases.size < 2) canceledEarly = true;
+        HOME.update(1 / 30);
+        if (FRIENDS.heistInteractive && FRIENDS.heistInteractive()) break;
+      }
+      const interactiveReached = !!(FRIENDS.heistInteractive && FRIENDS.heistInteractive());
+      const activeAtGame = FRIENDS.heistActive();
+      FRIENDS._reset();
+      // Force Zhuk stuck state outside heist and verify tickFriend auto-detaches him
+      FRIENDS._F.zhuk.ride = true;
+      FRIENDS._F.zhuk.onFur = true;
+      FRIENDS._F.zhuk.room = 'zal';
+      FRIENDS.update(1 / 30);
+      const zhukDetached = !FRIENDS._F.zhuk.ride && !FRIENDS._F.zhuk.onFur && FRIENDS._F.zhuk.room === 'hall';
+      // Also verify after reset
+      return { started, activeAtPlan, activeAtGame, interactiveReached, roomSwipedEarly, canceledEarly, sawPhases: [...sawPhases], zhukDetached };
+    });
+    assert.strictEqual(r.started, true, 'Heist must start');
+    assert.strictEqual(r.activeAtPlan, true, 'heistActive() must be true during planning phase');
+    assert.strictEqual(r.canceledEarly, false, 'Floor taps/ROUTINE.poke must not cancel heist');
+    assert.strictEqual(r.roomSwipedEarly, false, 'Swipes must not switch rooms during heist');
+    assert.strictEqual(r.interactiveReached, true, 'Heist must reach interactive raid despite stray floor taps');
+    assert.strictEqual(r.activeAtGame, true, 'heistActive() must remain true during raid');
+    assert.strictEqual(r.zhukDetached, true, 'Zhuk must auto-detach back to hall hook if ride=true outside heist');
+    return r;
+  });
+
+  await check('8. Cheeps booger hit waits for active Abibyan speech (no mid-sentence cut-off) & cancels on suspend/room leave', async () => {
+    const r = await page.evaluate(() => {
+      const { HOME, CHEEPS, GAME, AUDIO, UI } = window.__game;
+      while (UI.hasModal()) UI.closeModal();
+      CHEEPS.clearAll(); CHEEPS.cancelPursuit();
+      HOME.goTo('zal', true);
+      GAME.S.wear = {};
+      GAME.S.cheeps.furBooger = 0;
+      GAME.S.cheeps.clothBooger = 0;
+      const origLine = 'Привет, я говорю длинную фразу!';
+      HOME.say(origLine, 'happy', { dur: 2400 });
+      const speakingBefore = HOME.speaking();
+      CHEEPS.trigger('zal', 'commode', 'booger', 'abibyan');
+      // Advance past startPopout ambush line (~1.85s), then start a long Abibyan phrase right before booger impact (~2.97s)
+      window.advanceTime(2550);
+      HOME.say('Сейчас я ещё договариваю!', 'happy', { dur: 2600 });
+      window.advanceTime(650); // booger hits at ~2.97s while Abibyan is mid-sentence
+      const midBub = (document.querySelector('.bubble:not(.fb):not(.cb)') || {}).textContent || '';
+      const defWhileTalking = CHEEPS.deferredSpeech();
+      // Finish active WebAudio clip (real ac.currentTime doesn't advance during synchronous advanceTime)
+      AUDIO.hush();
+      // Wait for simulated mk.talk phrase + natural ~0.26..0.38s beat to finish
+      window.advanceTime(2600);
+      const afterBub = (document.querySelector('.bubble:not(.fb):not(.cb)') || {}).textContent || '';
+      const defAfter = CHEEPS.deferredSpeech();
+      // Verify AUDIO.suspend() cancels deferred speech cleanly
+      CHEEPS.clearAll();
+      CHEEPS.trigger('zal', 'commode', 'booger', 'abibyan');
+      window.advanceTime(2550);
+      HOME.say('Ещё одна длинная фраза для проверки!', 'happy', { dur: 2600 });
+      window.advanceTime(650);
+      const pendingBeforeSuspend = !!CHEEPS.deferredSpeech();
+      AUDIO.suspend();
+      const pendingAfterSuspend = !!CHEEPS.deferredSpeech();
+      AUDIO.resume();
+      return { speakingBefore, midBub, defWhileTalking, afterBub, defAfter, pendingBeforeSuspend, pendingAfterSuspend };
+    });
+    assert.strictEqual(r.speakingBefore, true, 'HOME.speaking() must be true after HOME.say()');
+    assert(/договариваю/i.test(r.midBub), 'Booger hit must NOT cut off active speech mid-sentence, got: ' + r.midBub);
+    assert(r.defWhileTalking && r.defWhileTalking.sawSpeaking === true, 'Expected deferredSpeech waiting for active speech: ' + JSON.stringify(r.defWhileTalking));
+    assert(/Фуу/i.test(r.afterBub), 'Expected booger reaction after phrase finished, got: ' + r.afterBub + ' | defAfter=' + JSON.stringify(r.defAfter));
+    assert.strictEqual(r.defAfter, null, 'deferredSpeech must clear once delivered');
+    assert.strictEqual(r.pendingAfterSuspend, false, 'AUDIO.suspend() must cancel pending deferredSpeech');
+    return r;
+  });
+
+  await check('9. Cheeps lurk spots across all 5 rooms (>=4 each, valid clip rects, tighter cooldowns & lurk weight)', async () => {
+    const r = await page.evaluate(() => {
+      const { HOME, CHEEPS } = window.__game;
+      CHEEPS.clearAll(); CHEEPS.cancelPursuit();
+      const cd = CHEEPS.cooldown();
+      const counts = {}, okRooms = {};
+      for (const rm of ['hall', 'bath', 'zal', 'kitchen', 'balcony']) {
+        const list = CHEEPS.SPOTS[rm] || [];
+        counts[rm] = list.length;
+        HOME.goTo(rm, true);
+        let allValid = true;
+        for (const sp of list) {
+          CHEEPS.clearAll();
+          const ok = CHEEPS.triggerLurk(rm, sp.id);
+          const st = CHEEPS.state();
+          if (!ok || !st || st.ph !== 'lurk' || !sp.lurk || !Array.isArray(sp.lurk.clip)) allValid = false;
+        }
+        okRooms[rm] = allValid;
+      }
+      CHEEPS.clearAll();
+      return { cd, counts, okRooms };
+    });
+    assert(r.cd.baseRange[0] === 38 && r.cd.baseRange[1] === 66, 'Expected tightened ambush cooldown [38,66], got: ' + JSON.stringify(r.cd.baseRange));
+    assert(r.cd.lurkRange[0] === 22 && r.cd.lurkRange[1] === 42, 'Expected lurk cooldown [22,42], got: ' + JSON.stringify(r.cd.lurkRange));
+    assert(r.cd.lurkWeight >= 0.6, 'Expected lurk-weighted spawn >= 0.6, got: ' + r.cd.lurkWeight);
+    for (const rm of ['hall', 'bath', 'zal', 'kitchen', 'balcony']) {
+      assert(r.counts[rm] >= 4, `Room ${rm} must have >= 4 hiding spots, got ${r.counts[rm]}`);
+      assert.strictEqual(r.okRooms[rm], true, `Room ${rm} has invalid lurk spot config`);
+    }
+    return r;
+  });
+
+  await check('10. Zero console/page errors', async () => {
     assert.strictEqual(errors.length, 0, 'Unexpected errors: ' + JSON.stringify(errors));
     return { errors: 0 };
   });
