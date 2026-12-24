@@ -69,7 +69,7 @@ MINI.register('d_pusya', (M) => {
     const startY = () => 286 + gDy();
     const progress = () => clamp((startY() - y) / Math.max(1, startY() - goalY()), 0, 1);
     const tension = () => 1 + round * 0.16 + sg * 0.14 + (api.duel ? api.duel.me * 0.12 : 0);
-    const maxSprint = () => Math.max(9.5, 11.5 - round * 0.35 - sg * 0.3);
+    const maxSprint = () => Math.max(8.8, 10.8 - round * 0.38 - sg * 0.3);
 
     function stampFootprint(side, py) {
       const fp = footprints[fpIdx];
@@ -88,21 +88,21 @@ MINI.register('d_pusya', (M) => {
     function enterSafe(shortDoubleCheck) {
       phase = 'safe';
       if (shortDoubleCheck) {
-        phT = 0.34 + rng() * 0.12;
+        phT = 0.30 + rng() * 0.11;
         doubleCheckArmed = true;
         fakeTwitchT = -1;
       } else {
-        phT = Math.max(0.58, (1.16 + rng() * 0.82) / Math.sqrt(tension()) * (1 - progress() * 0.28));
+        phT = Math.max(0.54, (1.10 + rng() * 0.78) / Math.sqrt(tension()) * (1 - progress() * 0.32));
         doubleCheckArmed = false;
         const earlyPt = round === 0 && (!api.duel || api.duel.me === 0);
-        fakeTwitchT = (progress() > 0.28 && phT > 0.74 && rng() < (earlyPt ? 0.24 : 0.38)) ? phT * (0.4 + rng() * 0.25) : -1;
+        fakeTwitchT = (progress() > 0.24 && phT > 0.70 && rng() < (earlyPt ? 0.30 : 0.44)) ? phT * (0.4 + rng() * 0.25) : -1;
       }
       fakeTwitchVis = 0;
     }
 
     function enterWarn(fast) {
       phase = 'warn';
-      phT = fast ? 0.33 : Math.max(0.37, (0.51 + rng() * 0.14 - progress() * 0.07) / Math.sqrt(1 + round * 0.07 + sg * 0.07));
+      phT = fast ? 0.29 : Math.max(0.33, (0.47 + rng() * 0.13 - progress() * 0.08) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
       fakeTwitchVis = 0;
       gSquish(spP, 1.16, 0.86);
       snd('beep');
@@ -111,7 +111,7 @@ MINI.register('d_pusya', (M) => {
     function enterWatch() {
       phase = 'watch';
       phT = Math.max(0.68, (0.95 + rng() * 0.62) / Math.sqrt(1 + round * 0.06 + sg * 0.06));
-      grace = Math.max(0.09, 0.125 - progress() * 0.02 - round * 0.004);
+      grace = Math.max(0.07, 0.105 - progress() * 0.02 - round * 0.004);
       gSquish(spP, 0.86, 1.18);
     }
 
@@ -297,7 +297,7 @@ MINI.register('d_pusya', (M) => {
             return;
           }
           if (phT <= 0) {
-            if (progress() > 0.32 && !didDoubleCheck && rng() < Math.min(0.44, 0.22 + round * 0.05)) {
+            if (progress() > 0.28 && !didDoubleCheck && rng() < Math.min(0.48, 0.28 + round * 0.05)) {
               didDoubleCheck = true;
               enterSafe(true);
             } else {
