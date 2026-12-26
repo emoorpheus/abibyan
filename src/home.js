@@ -2624,6 +2624,7 @@ const HOME = (() => {
       const draw = () => {
         const p = ALBUM.polaroid(shot, e.cap, e.sub, e.d); lastPhoto = p;
         later(0.35, () => {
+          if (APP.scene !== 'home' || UI.sheetOpen || UI.hasModal()) { UI.toast('Фото сохранено в Альбом!', UI.I('camera')); return; }
           const safeUrl = (UI.safeImg && UI.safeImg(p.url)) || p.url;
           const w = UI.modal(`<h2>${UI.esc(e.title)}</h2><img class="photo" src="${safeUrl}" alt="Фото"><div class="bt"><button class="btn g" data-save>Сохранить</button><button class="btn w" data-close>Закрыть</button></div>`, { dismiss: true });
           const b = w.querySelector('[data-save]'); if (b) b.addEventListener('click', () => ALBUM.save(p.url, p.fn, p.file));
@@ -2633,11 +2634,16 @@ const HOME = (() => {
     });
   }
   let lastPhoto = null;
-  function portrait(stage) {
+  function portrait(stage, mood) {
     const s = S(); const cur = stage === undefined || stage === s.grow.stage, A = DATA.AGES[cur ? s.grow.stage : stage] || DATA.AGES[0];
-    const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), k = JSON.stringify(s.wear) + '|' + f.toFixed(2) + '|' + A.id;
+    const f = cur ? GAME.fat() : Math.min(0.6, GAME.fat()), mKey = mood || '', k = JSON.stringify(s.wear) + '|' + f.toFixed(2) + '|' + A.id + '|' + mKey;
     if (portraitC.has(k)) return portraitC.get(k);
-    const sp = MONKEY.compose({ s: 0.6 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: s.wear, pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1, noStubble: A.age < 1 ? 1 : 0 });
+    const expr = mKey === 'laugh'
+      ? { pose: 'up', eyes: { mode: 'happy' }, mouth: 'laugh', blush: 1 }
+      : mKey === 'sad'
+        ? { pose: 'idle', eyes: { mode: 'open', look: [0, 1], brow: 'sad' }, mouth: 'frown', ear: -1, blush: 0 }
+        : { pose: 'wave', eyes: { mode: 'happy' }, mouth: 'smile', blush: 1 };
+    const sp = MONKEY.compose(Object.assign({ s: 0.6 * (0.8 + 0.2 * A.age), age: A.age, f, cloth: s.wear, noStubble: A.age < 1 ? 1 : 0 }, expr));
     const c = PX.canvas(64, 64), x = c.getContext('2d'), Pp = Painter(x);
     Pp.circ(32, 32, 31, '#3b2433'); Pp.circ(32, 32, 30, '#ffd98a'); Pp.circ(32, 30, 25, '#ffe6a8'); Pp.circ(32, 28, 19, '#fff0c8');
     const m = PX.canvas(64, 64), mx = m.getContext('2d'); mx.drawImage(sp.cv, Math.round(32 - sp.ox), Math.round(61 - sp.oy)); const mk2 = PX.canvas(64, 64); Painter(mk2.getContext('2d')).circ(32, 32, 30, '#000'); mx.globalCompositeOperation = 'destination-in'; mx.drawImage(mk2, 0, 0);
@@ -2709,7 +2715,21 @@ const HOME = (() => {
     return true;
   }
   function key(k) { if (heistLocked()) return; if (k === 'ArrowLeft') go(-1); else if (k === 'ArrowRight') go(1); }
-  function pause() { cancelTool(); if (press && press.held) FRIENDS.release(press.fr.id); press = null; }
+  function pause() {
+    cancelTool();
+    if (press && press.held) FRIENDS.release(press.fr.id);
+    press = null;
+    if (showerSt) {
+      showerSt = null; shSteam = []; shBubbles = []; AUDIO.stop('shower');
+      for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff' || q.layer === 2 || q.layer === 3) q.dead = 1;
+      fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead));
+      bathStool = 'home'; mk.x = rest.x; mk.y = rest.y;
+    }
+    if (trip && trip.kind !== 'pc' && trip.kind !== 'console' && !(typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive())) {
+      finishPendingLaundryTrip(trip);
+      trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; mk.x = rest.x; mk.y = rest.y;
+    }
+  }
   const H = {
     GY, MX, L, S, rest, mk, fx, th, CHAIR_DX,
     pick, rnd, q3, ease,

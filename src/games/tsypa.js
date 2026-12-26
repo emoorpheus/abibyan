@@ -39,6 +39,10 @@ MINI.register('tsypa', (M) => {
       demo() { started = true; m.y = 182; m.vy = -195; m.flap = 0.2; cols.push(mkCol(148, 160, 88)); },
       get cols() { return cols; },
       st: () => ({ x: m.x, y: m.y, vy: m.vy, inv: m.inv, dead, started, passed, hearts: api.hearts }),
+      cheepsOpts() {
+        const next = cols.find((c) => c.x >= m.x - 10);
+        return { gapY: next ? Math.round(next.cy) : Math.round(playH() * 0.5) };
+      },
       cheepsAnchor() {
         const nc = cols.find((c) => !c.passed && c.x >= 96 && c.x <= RW + 10);
         return nc ? { x: Math.round(nc.x), y: Math.round(nc.cy - nc.gap / 2 - 4) } : { x: 140, y: 120 };

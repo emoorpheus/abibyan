@@ -187,7 +187,7 @@ const DASHA = (() => {
 
   // the cake: two tiers (pink and cream), «24» in icing, the candles in two rows on top
   const CK = { x: 90, base: 309 };
-  let cake = null; // { n, age, C: [{x, y, lit, ph, lean, col}], k (slide-in), dim, glow }
+  let cake = null, hbdPaused = false; // { n, age, C: [{x, y, lit, ph, lean, col}], k (slide-in), dim, glow }
   const CANDLE = ['#ff7aa8', '#7ad0ff', '#ffd04a', '#9ee07a', '#c9a0ff', '#9ce4ff'];
   function cakeIn(b) {
     const defB = force || bday() || { age: C().age0, y: new Date().getFullYear() };
@@ -202,7 +202,7 @@ const DASHA = (() => {
     later(0.5, () => AUDIO.play('hbd')); return 1.3;
   }
   const lit = () => (cake ? cake.C.filter((q) => q.lit).length : 0);
-  function cakeOut() { if (!cake) return; AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); for (let k = 0; k < 8; k++) HOME.fx.spawn('puff', CK.x + rnd(-26, 26), 292 + rnd(-10, 10), { c: '#ffffff', r0: 2, r1: 7, life: 0.5, alpha: 0.8 }); cake = null; }
+  function cakeOut() { if (!cake) return; hbdPaused = false; AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); for (let k = 0; k < 8; k++) HOME.fx.spawn('puff', CK.x + rnd(-26, 26), 292 + rnd(-10, 10), { c: '#ffffff', r0: 2, r1: 7, life: 0.5, alpha: 0.8 }); cake = null; }
   function drawCake(c, P) {
     const k = cake, e = 1 - Math.pow(1 - Math.min(1, k.k), 3), oy = Math.round((1 - e) * 46), x = CK.x, y = CK.base + oy;
     P.ell(x, y + 1, 33, 4, 'rgba(30,14,30,0.35)'); P.ell(x, y, 32, 4, '#5c243a'); P.ell(x, y - 0.5, 31, 3.2, '#f4f4f0'); P.ell(x, y - 1, 26, 2, '#ffffff');
@@ -309,11 +309,11 @@ const DASHA = (() => {
     if (force) force.done = true; else D.party[b.y] = GAME.dayStr(new Date());
     const ms = S().moments || (S().moments = {}); ms['dasha:' + b.y] = 1; GAME.save(true);
   }
-  function abort() { timers.length = 0; AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); const w = panel(); if (w) w.remove(); blow = null; finger = null; cake = null; introUntil = t + 3; bdayGreeting = false; }
+  function abort() { timers.length = 0; hbdPaused = false; AUDIO.quiet(false); AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); const w = panel(); if (w) w.remove(); blow = null; finger = null; cake = null; introUntil = t + 3; bdayGreeting = false; }
 
   // ---------- per frame / every 0.3 s ----------
   function update(dt) {
-    t += dt; for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
+    t += dt; if (hbdPaused && !(typeof document !== 'undefined' && document.hidden)) resume(); for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { const f = timers[i].fn; timers.splice(i, 1); try { f(); } catch (e) { console.error(e); } }
     giftTick(dt);
     if (cake) { cake.k = Math.min(1, cake.k + dt * 1.8); const want = lit() && blow ? 0.5 : lit() && cake.k < 1 ? 0.5 * cake.k : 0; cake.dim += (want - cake.dim) * (1 - Math.exp(-(want ? 2 : 1.2) * dt));
       for (const q of cake.C) if (q.lit) q.lean *= Math.exp(-3 * dt); }
@@ -340,7 +340,8 @@ const DASHA = (() => {
       if (cake && room === 'zal') { drawLight(c, P); drawCake(c, P); }
     }
   }
-  function pause() {}
+  function pause() { if (cake && lit() > 0) { hbdPaused = true; AUDIO.stop('hbd'); } }
+  function resume() { if (hbdPaused && !(typeof document !== 'undefined' && document.hidden)) { hbdPaused = false; if (cake && lit() > 0) AUDIO.play('hbd'); } }
   // test build: abibyan-test.html#bday (or #bday=2027) — her party right now; #gift — the gift box again
   function boot() {
     // «…/abibyan/#bday» (also in the real game): a rehearsal of her party on any day — on HIS phone, to try the microphone before
@@ -350,7 +351,7 @@ const DASHA = (() => {
     if (TEST() && !st().gift) st().gift = GAME.dayStr(new Date());
   }
   return {
-    boot, update, check, draw, down, move, up, pause, giftStart, giftOn, hideMk: () => giftOn(), giftBox: () => Object.assign({}, BOX), giftTaps: () => (gift ? gift.taps : 0), openGift,
+    boot, update, check, draw, down, move, up, pause, resume, giftStart, giftOn, hideMk: () => giftOn(), giftBox: () => Object.assign({}, BOX), giftTaps: () => (gift ? gift.taps : 0), openGift,
     busy, due, decor, bday, cakeIn, cakeOut, cakeLit: lit, blowStart, gifts, photo, abort,
     isGreeting: () => bdayGreeting,
     blowInfo: () => blow && cake ? { mode: blow.mode, n: cake.n, lit: lit(), lvl: 0, err: null } : null,

@@ -227,7 +227,7 @@ def ff(file, w, fam='Pixelify Sans', fmt='woff'):
 fonts = ff('pix400.woff', 400) + ff('pix700.woff', 700)
 html = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d1622"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Абибян">
@@ -289,7 +289,7 @@ function pwa() {{
   if (location.search.indexOf('_t=') !== -1 && window.history && history.replaceState) {{
     try {{ history.replaceState(null, '', location.pathname + location.hash); }} catch (e) {{}}
   }}
-  var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+  if (!document.querySelector('link[rel=manifest]')) {{ var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }}
   var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icon-192.png'; document.head.appendChild(i);
   if ('serviceWorker' in navigator) {{
     /*SW_START*/var refreshing = false, updTimer = 0;
@@ -348,7 +348,7 @@ if (/^https?:$/.test(location.protocol)) {{
 }}
 </script></body></html>'''
 ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
-preloads = f'<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
+preloads = f'<link rel="manifest" href="manifest.webmanifest">\n<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
 html_site = html.replace('</head>', preloads + '</head>', 1)
 html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1.txt
 assert "ABI_VOICE = 'files'" in html_site

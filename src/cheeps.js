@@ -960,7 +960,9 @@ const CHEEPS = (() => {
 
   function mgEdgeFor(gid, side, ch, minY) {
     if (gid === 'catch' || gid === 'stack' || gid === 'space') {
-      return { edge: 'top', x: gid === 'space' ? 148 : (side < 0 ? 34 : 146), y: (minY || 56) + 28, ox: gid === 'space' ? 148 : (side < 0 ? 34 : 146), oy: (minY || 56) - 34 };
+      const topY = Math.max(98, (minY || 56) + 42);
+      const tx = gid === 'space' ? 148 : (side < 0 ? 34 : 146);
+      return { edge: 'top', x: tx, y: topY, ox: tx, oy: (minY || 56) - 34 };
     }
     if (gid === 'bongo') {
       const by = ch > 320 ? ch - 26 : ch - 18;
@@ -972,8 +974,8 @@ const CHEEPS = (() => {
       return { edge: 'bottom', x: cornerX, y: by, ox: cornerX, oy: ch + 38 };
     }
     // vine, tsypa, gym, super -> lean out from side bezel
-    const sy = gid === 'gym' ? 156 : gid === 'super' ? 132 : 118;
-    const sx = side < 0 ? 18 : 162;
+    const sy = gid === 'gym' ? 148 : gid === 'super' ? 132 : 118;
+    const sx = side < 0 ? (gid === 'gym' ? 22 : 18) : 162;
     return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
   }
 
@@ -1029,7 +1031,7 @@ const CHEEPS = (() => {
     mgSt.active = true;
     mgSt.immediate = !!immediate;
     const isBossSpace = gid === 'space' && gObj && typeof gObj.st === 'function' && gObj.st().boss;
-    mgSt.side = (opts && opts.side) || ((gid === 'gym' || gid === 'tsypa' || gid === 'super' || isBossSpace) ? 1 : (Math.random() < 0.5 ? -1 : 1));
+    mgSt.side = (opts && opts.side) || (gid === 'gym' ? -1 : ((gid === 'tsypa' || gid === 'super' || isBossSpace) ? 1 : (Math.random() < 0.5 ? -1 : 1)));
     mgSt.mode = (opts && opts.mode) || ((gObj && typeof gObj.cheepsPickMode === 'function') ? gObj.cheepsPickMode(!!immediate) : null);
     const customEdge = (gObj && typeof gObj.cheepsEdge === 'function') ? gObj.cheepsEdge(mgSt.side, ch, minY, { mode: mgSt.mode, immediate: !!immediate, opts }) : null;
     const ed = customEdge || mgEdgeFor(gid, mgSt.side, ch, minY);
@@ -1285,14 +1287,14 @@ const CHEEPS = (() => {
     if (typeof UI !== 'undefined' && UI.mgBubble && UI.mgHideBubble) {
       if (mgSt.msgT > 0 && mgSt.msg && mgSt.ph !== 'exit') {
         const bx = mgSt.edge === 'top' ? (px < 90 ? px + 48 : px - 48) : px;
-        const by = gid === 'space' ? Math.max((minY || 56) + 40, py + 12) : mgSt.edge === 'top' ? Math.max((minY || 56) + 24, py - 10) : Math.max((minY || 56) + 20, py - 48);
+        const by = gid === 'space' ? Math.max((minY || 56) + 40, py + 12) : gid === 'bongo' ? Math.max((minY || 56) + 24, py - 52) : mgSt.edge === 'top' ? Math.max((minY || 56) + 24, py - 10) : Math.max((minY || 56) + 20, py - 48);
         UI.mgBubble('cheeps', mgSt.msg, bx, by);
       } else {
         UI.mgHideBubble('cheeps');
       }
       if (mgSt.abMsgT > 0 && mgSt.abMsg && mgSt.ph !== 'exit') {
-        const ax = px < 90 ? 128 : 52;
-        const ay = gid === 'space' ? Math.min(ch - 14, (minY || 56) + 66) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
+        const ax = gid === 'bongo' ? 90 : (px < 90 ? 128 : 52);
+        const ay = gid === 'space' ? Math.min(ch - 14, (minY || 56) + 66) : gid === 'bongo' ? (ch > 320 ? 152 : 126) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
         UI.mgBubble('abibyan', mgSt.abMsg, ax, ay);
       } else {
         UI.mgHideBubble('abibyan');

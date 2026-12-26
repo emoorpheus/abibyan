@@ -3,7 +3,14 @@
 const MINI = (() => {
   const RW = 180, RH = 320; const S = () => GAME.S;
   const pick = (a) => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const fx = FX.make(); const cache = {}; const once = (k, fn) => cache[k] || (cache[k] = fn());
+  const fx = FX.make(); const cache = new Map(), CACHE_MAX = 96;
+  const once = (k, fn) => {
+    if (cache.has(k)) { const v = cache.get(k); cache.delete(k); cache.set(k, v); return v; }
+    const v = fn();
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(k, v);
+    return v;
+  };
   const SPX = (w, h, d, dc) => MONKEY.sprite(w, h, d, dc); const IT = MONKEY.K.IT;
   let G = null, st = null, gT = 0, quiet = false, sfxQ = [];
   const snd = (n, a) => { if (!quiet) AUDIO.play(n, a); }, laterSfx = (ms, n, okFn) => { if (!quiet && G) sfxQ.push({ t: Math.max(0, ms) / 1000, n, cur: G, okFn }); }, msg = (a, b) => { if (!quiet) UI.gmsg(a, b); }, tip = (t) => { if (!quiet) UI.gtip(t); }, flt = (x, y, t, i) => { if (!quiet) UI.float(x, y, t, i); };
@@ -63,11 +70,73 @@ const MINI = (() => {
     const bl = gT % 3.7, em = bl > 3.50 && bl < 3.58 ? 'closed' : bl > 3.45 ? 'half' : 'open';
     return Object.assign({ s, age: GAME.ageDef().age, f: fat(), cloth: Object.assign({}, S().wear), pose: 'idle', legs: 'stand', eyes: { mode: em }, mouth: 'smile', tail: (Math.floor(gT * 3.2) % 8) * (Math.PI / 4), tailMood: 'idle' }, o);
   }
+  const _mVar = new WeakMap(), _mFlash = new WeakMap();
+  let _rCv = null, _rCtx = null;
+  function resampleInt(src, nw, nh) {
+    const sw = src.width, sh = src.height;
+    if (!_rCv || _rCv.width < sw || _rCv.height < sh) {
+      _rCv = PX.canvas(Math.max(sw, _rCv ? _rCv.width : 0), Math.max(sh, _rCv ? _rCv.height : 0), true);
+      _rCtx = _rCv.getContext('2d', { willReadFrequently: true });
+    }
+    _rCtx.clearRect(0, 0, sw, sh);
+    _rCtx.drawImage(src, 0, 0);
+    const sd = _rCtx.getImageData(0, 0, sw, sh).data;
+    const out = PX.canvas(nw, nh), ox = out.getContext('2d'), od = ox.createImageData(nw, nh), dd = od.data;
+    for (let y = 0; y < nh; y++) {
+      const sy = Math.floor(y * sh / nh) * sw;
+      for (let x = 0; x < nw; x++) {
+        const sx = Math.floor(x * sw / nw);
+        const si = (sy + sx) * 4, di = (y * nw + x) * 4;
+        dd[di] = sd[si]; dd[di + 1] = sd[si + 1]; dd[di + 2] = sd[si + 2]; dd[di + 3] = sd[si + 3];
+      }
+    }
+    ox.putImageData(od, 0, 0);
+    return out;
+  }
+  function flashOf(cv) {
+    let f = _mFlash.get(cv);
+    if (f) return f;
+    f = PX.canvas(cv.width, cv.height);
+    const fx2 = f.getContext('2d');
+    fx2.drawImage(cv, 0, 0);
+    fx2.globalCompositeOperation = 'source-atop';
+    fx2.fillStyle = '#ffffff';
+    fx2.fillRect(0, 0, cv.width, cv.height);
+    _mFlash.set(cv, f);
+    return f;
+  }
   function drawM(ctx, p, x, y, xf) {
     const sp = SPR.get(p, 'game');
     const leanX = xf && xf.rot ? Math.round(xf.rot * 6) : 0;
-    const punchY = xf && xf.sy ? clamp(Math.round((1 - xf.sy) * 9), -3, 2) : 0;
-    ctx.drawImage(sp.cv, Math.round(x + leanX - sp.ox), Math.round(y + punchY - sp.oy));
+    const sqOn = !!(xf && (xf.sy <= 0.90 || xf.sx >= 1.10));
+    const stOn = !!(xf && !sqOn && (xf.sy >= 1.10 || xf.sx <= 0.90));
+    let drawCv = sp.cv, drawX, drawY;
+    if (sqOn || stOn) {
+      let vr = _mVar.get(sp.cv);
+      if (!vr) { vr = { sq: null, st: null }; _mVar.set(sp.cv, vr); }
+      if (sqOn) {
+        if (!vr.sq) vr.sq = resampleInt(sp.cv, sp.cv.width + 2, Math.max(4, sp.cv.height - 2));
+        drawCv = vr.sq;
+        drawX = Math.round(x + leanX - sp.ox - 1);
+        drawY = Math.round(y - (sp.oy - 2));
+      } else {
+        if (!vr.st) vr.st = resampleInt(sp.cv, Math.max(4, sp.cv.width - 2), sp.cv.height + 2);
+        drawCv = vr.st;
+        drawX = Math.round(x + leanX - sp.ox + 1);
+        drawY = Math.round(y - (sp.oy + 2));
+      }
+    } else {
+      const punchY = xf && xf.sy ? clamp(Math.round((1 - xf.sy) * 9), -3, 2) : 0;
+      drawX = Math.round(x + leanX - sp.ox);
+      drawY = Math.round(y + punchY - sp.oy);
+    }
+    ctx.drawImage(drawCv, drawX, drawY);
+    if (xf && xf.flash > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = clamp(xf.flash, 0, 1);
+      ctx.drawImage(flashOf(drawCv), drawX, drawY);
+      ctx.restore();
+    }
     return sp;
   }
   function mkSpring() { return { sx: 1, sy: 1, rot: 0, svx: 0, svy: 0, srot: 0 }; }
@@ -105,15 +174,62 @@ const MINI = (() => {
     'Э': [7, 1, 3, 1, 7], 'Ю': [5, 7, 7, 7, 5], 'Я': [7, 5, 7, 3, 5],
     '·': [0, 0, 2, 0, 0], '-': [0, 0, 7, 0, 0], '!': [2, 2, 2, 0, 2], '+': [0, 2, 7, 2, 0], ' ': [0, 0, 0, 0, 0],
   };
-  function pxText(P, str, x, y, col, align = 'left') {
+  const PX_FONT_57 = {
+    '0': [14, 17, 19, 21, 25, 17, 14], '1': [4, 12, 4, 4, 4, 4, 14], '2': [14, 17, 1, 2, 4, 8, 31], '3': [30, 1, 1, 14, 1, 1, 30], '4': [2, 6, 10, 18, 31, 2, 2],
+    '5': [31, 16, 16, 30, 1, 1, 30], '6': [14, 16, 16, 30, 17, 17, 14], '7': [31, 1, 2, 4, 8, 8, 8], '8': [14, 17, 17, 14, 17, 17, 14], '9': [14, 17, 17, 15, 1, 1, 14],
+    'A': [14, 17, 17, 31, 17, 17, 17], 'B': [30, 17, 17, 30, 17, 17, 30], 'C': [14, 17, 16, 16, 16, 17, 14], 'D': [28, 18, 17, 17, 17, 18, 28], 'E': [31, 16, 16, 30, 16, 16, 31],
+    'F': [31, 16, 16, 30, 16, 16, 16], 'G': [14, 17, 16, 23, 17, 17, 15], 'H': [17, 17, 17, 31, 17, 17, 17], 'I': [14, 4, 4, 4, 4, 4, 14], 'J': [7, 2, 2, 2, 18, 18, 12],
+    'K': [17, 18, 20, 24, 20, 18, 17], 'L': [16, 16, 16, 16, 16, 16, 31], 'M': [17, 27, 21, 21, 17, 17, 17], 'N': [17, 25, 21, 19, 17, 17, 17], 'O': [14, 17, 17, 17, 17, 17, 14],
+    'P': [30, 17, 17, 30, 16, 16, 16], 'Q': [14, 17, 17, 17, 21, 18, 13], 'R': [30, 17, 17, 30, 20, 18, 17], 'S': [15, 16, 16, 14, 1, 1, 30], 'T': [31, 4, 4, 4, 4, 4, 4],
+    'U': [17, 17, 17, 17, 17, 17, 14], 'V': [17, 17, 17, 17, 17, 10, 4], 'W': [17, 17, 17, 21, 21, 27, 17], 'X': [17, 17, 10, 4, 10, 17, 17], 'Y': [17, 17, 10, 4, 4, 4, 4], 'Z': [31, 1, 2, 4, 8, 16, 31],
+    'А': [14, 17, 17, 31, 17, 17, 17], 'Б': [31, 16, 16, 30, 17, 17, 30], 'В': [30, 17, 17, 30, 17, 17, 30], 'Г': [31, 16, 16, 16, 16, 16, 16], 'Д': [14, 10, 10, 10, 10, 31, 17],
+    'Е': [31, 16, 16, 30, 16, 16, 31], 'Ё': [10, 31, 16, 30, 16, 16, 31], 'Ж': [21, 21, 14, 4, 14, 21, 21], 'З': [14, 17, 1, 6, 1, 17, 14], 'И': [17, 17, 19, 21, 25, 17, 17],
+    'Й': [10, 4, 17, 19, 21, 25, 17], 'К': [17, 18, 20, 24, 20, 18, 17], 'Л': [7, 9, 9, 9, 9, 9, 17], 'М': [17, 27, 21, 21, 17, 17, 17], 'Н': [17, 17, 17, 31, 17, 17, 17],
+    'О': [14, 17, 17, 17, 17, 17, 14], 'П': [31, 17, 17, 17, 17, 17, 17], 'Р': [30, 17, 17, 30, 16, 16, 16], 'С': [14, 17, 16, 16, 16, 17, 14], 'Т': [31, 4, 4, 4, 4, 4, 4],
+    'У': [17, 17, 17, 15, 1, 17, 14], 'Ф': [4, 14, 21, 21, 21, 14, 4], 'Х': [17, 17, 10, 4, 10, 17, 17], 'Ц': [18, 18, 18, 18, 18, 31, 1], 'Ч': [17, 17, 17, 15, 1, 1, 1],
+    'Ш': [21, 21, 21, 21, 21, 21, 31], 'Щ': [21, 21, 21, 21, 21, 31, 1], 'Ъ': [24, 8, 14, 9, 9, 9, 14], 'Ы': [17, 17, 25, 21, 21, 25, 17], 'Ь': [16, 16, 30, 17, 17, 17, 30],
+    'Э': [14, 17, 1, 7, 1, 17, 14], 'Ю': [22, 25, 25, 29, 25, 25, 22], 'Я': [15, 17, 17, 15, 5, 9, 17],
+    '·': [0, 0, 0, 4, 0, 0, 0], '-': [0, 0, 0, 31, 0, 0, 0], '!': [4, 4, 4, 4, 4, 0, 4], '+': [0, 4, 4, 31, 4, 4, 0], ':': [0, 4, 0, 0, 0, 4, 0], '/': [1, 1, 2, 4, 8, 16, 16], ' ': [0, 0, 0, 0, 0, 0, 0],
+  };
+  function pxText(P, str, x, y, col, align = 'left', opts) {
     const s = String(str || '').toUpperCase();
-    const w = s.length * 4 - 1;
+    const big = opts && opts.font === '57';
+    const gw = big ? 5 : 3, gh = big ? 7 : 5, step = big ? 6 : 4, font = big ? PX_FONT_57 : PX_FONT;
+    const w = s.length * step - 1;
     let x0 = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x);
     const y0 = Math.round(y);
+    const out = opts && opts.out;
+    if (out) {
+      let xo = x0;
+      for (let i = 0; i < s.length; i++) {
+        const g = font[s[i]] || font[' '];
+        for (let r = 0; r < gh; r++) for (let c = 0; c < gw; c++) if ((g[r] >> (gw - 1 - c)) & 1) {
+          const px = xo + c, py = y0 + r;
+          P.p(px - 1, py, out); P.p(px + 1, py, out); P.p(px, py - 1, out); P.p(px, py + 1, out);
+        }
+        xo += step;
+      }
+    }
     for (let i = 0; i < s.length; i++) {
-      const g = PX_FONT[s[i]] || PX_FONT[' '];
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if ((g[r] >> (2 - c)) & 1) P.p(x0 + c, y0 + r, col);
-      x0 += 4;
+      const g = font[s[i]] || font[' '];
+      for (let r = 0; r < gh; r++) for (let c = 0; c < gw; c++) if ((g[r] >> (gw - 1 - c)) & 1) P.p(x0 + c, y0 + r, col);
+      x0 += step;
+    }
+  }
+  function mgSkyBand(P, y0, h, stops, w = RW) {
+    if (!stops || !stops.length || h <= 0) return;
+    const n = stops.length, iy0 = Math.round(y0), ih = Math.round(h), iw = Math.round(w);
+    if (n === 1) { P.r(0, iy0, iw, ih, stops[0]); return; }
+    for (let i = 0; i < n; i++) {
+      const a = Math.round(iy0 + ih * i / n), b = Math.round(iy0 + ih * (i + 1) / n);
+      if (b > a) P.r(0, a, iw, b - a, stops[i]);
+      if (i < n - 1 && b - a >= 4) {
+        const nxt = stops[i + 1];
+        for (let dy = 0; dy < 4; dy++) {
+          const ry = b - 4 + dy, thr = (dy + 1) / 5 - 0.5;
+          for (let rx = 0; rx < iw; rx++) if (PX.bayer(rx, ry) < thr) P.p(rx, ry, nxt);
+        }
+      }
     }
   }
   function drawGlow(ctx, x, y, r, col, a) {
@@ -295,7 +411,7 @@ const MINI = (() => {
     if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
     HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); if (typeof CHEEPS !== 'undefined' && CHEEPS.onLeaveHome) CHEEPS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
     AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
-    st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kg0: s.kg };
+    st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kickX: 0, kickY: 0, inBuf: null, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
     if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
     UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); if (typeof CHEEPS !== 'undefined') { if (CHEEPS.cancelPursuit) CHEEPS.cancelPursuit(); if (CHEEPS.mg) CHEEPS.mg.reset(gid); } G.init(L0); sync();
@@ -318,6 +434,8 @@ const MINI = (() => {
     shake(v) { if (!st || quiet) return; st.trauma = Math.min(1, (st.trauma || 0) + Math.min(0.95, (v || 3) * 0.14)); },
     addTrauma(a) { if (!st || quiet) return; st.trauma = Math.min(1, (st.trauma || 0) + (a || 0)); },
     hitStop(sec) { if (!st || quiet) return; st.hitStop = Math.max(st.hitStop || 0, Math.min(0.065, sec || 0.04)); },
+    kick(kx, ky) { if (!st || quiet) return; st.kickX = clamp((st.kickX || 0) + (kx || 0), -4, 4); st.kickY = clamp((st.kickY || 0) + (ky || 0), -4, 4); },
+    popnum(x, y, txt, c, life) { if (quiet) return; fx.spawn('popnum', x, y, { txt: String(txt), c: c || '#fff8e0', vy: -22, drag: 2.2, life: life || 0.65 }); },
     dust(x, y, c, n) { if (quiet) return; const kN = n || 4; for (let k = 0; k < kN; k++) fx.spawn('puff', x + rnd(-6, 6), y + rnd(-2, 2), { c: c || '#e8dcc0', r0: 1.4, r1: 4.2, vx: rnd(-24, 24), vy: rnd(-26, -6), life: rnd(0.24, 0.38), alpha: 0.75 }); },
     stars(x, y, c, n) { if (quiet) return; const kN = n || 5; for (let k = 0; k < kN; k++) fx.spawn(k % 2 ? 'star' : 'spark', x + rnd(-8, 8), y + rnd(-8, 8), { vx: rnd(-46, 46), vy: rnd(-58, -12), g: 120, life: rnd(0.32, 0.52), c: c || '#ffd23a' }); },
     ring(x, y, r0, r1, c, life, sy) { if (quiet) return; fx.spawn('ring', x, y, { r0: r0 || 3, r1: r1 || 16, c: c || '#ffe066', life: life || 0.34, sy: sy || 1 }); },
@@ -353,12 +471,25 @@ const MINI = (() => {
     if (!G || !st || !(dt > 0)) return; if (st.paused || UI.hasModal()) return; dt = Math.min(dt, 0.05);
     if (st.hitStop > 0) {
       st.hitStop = Math.max(0, st.hitStop - dt);
+      if (st.inBuf) { st.inBuf.ttl -= dt; if (st.inBuf.ttl <= 0) st.inBuf = null; }
       fx.update(dt);
       if (st.over && st.overT > 0) { st.overT -= dt; if (st.overT <= 0) results(); }
       return;
     }
+    if (st.inBuf) {
+      const b = st.inBuf; st.inBuf = null;
+      if (!st.over) {
+        if (b.kind === 'down') { if (G.down) G.down(b.a, b.b); }
+        else if (b.kind === 'key') { if (G.key) G.key(b.a, b.b); }
+      }
+    }
     gT += dt;
     if (st.trauma > 0) { st.trauma = Math.max(0, st.trauma - dt * 2.6); st.shkPhase = (st.shkPhase || 0) + dt * 64; }
+    if (st.kickX || st.kickY) {
+      const kd = Math.exp(-26 * dt);
+      st.kickX = Math.abs(st.kickX * kd) < 0.12 ? 0 : st.kickX * kd;
+      st.kickY = Math.abs(st.kickY * kd) < 0.12 ? 0 : st.kickY * kd;
+    }
     for (let i = sfxQ.length - 1; i >= 0; i--) {
       const q = sfxQ[i]; q.t -= dt;
       if (q.t <= 0) {
@@ -370,7 +501,9 @@ const MINI = (() => {
     if (!quiet && !st.over && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) {
       const ch = (typeof cv !== 'undefined' && cv && cv.height) || RH;
       const gy = (G && typeof G.gy === 'number') ? G.gy : 250;
-      CHEEPS.mg.update(dt, st.gid, st.level, { ch, minY: 56, gy, g: G, api });
+      const opts = { ch, minY: 56, gy, g: G, api };
+      if (G && typeof G.cheepsOpts === 'function') Object.assign(opts, G.cheepsOpts());
+      CHEEPS.mg.update(dt, st.gid, st.level, opts);
     }
     if (st.over && st.overT > 0) { st.overT -= dt; if (st.overT <= 0) results(); }
   }
@@ -380,14 +513,14 @@ const MINI = (() => {
     const cvEl = ctx.canvas;
     const ch = (cvEl && cvEl.height) || RH;
     const mag = st && st.trauma > 0 ? st.trauma * st.trauma * 4.5 : 0;
-    const dx = mag > 0.15 ? Math.round(Math.sin(st.shkPhase || 0) * mag) : 0;
-    const dy = mag > 0.15 ? Math.round(Math.cos((st.shkPhase || 0) * 1.37) * mag * 0.8) : 0;
+    const dx = st ? clamp((mag > 0.15 ? Math.round(Math.sin(st.shkPhase || 0) * mag) : 0) + Math.round(st.kickX || 0), -4, 4) : 0;
+    const dy = st ? clamp((mag > 0.15 ? Math.round(Math.cos((st.shkPhase || 0) * 1.37) * mag * 0.8) : 0) + Math.round(st.kickY || 0), -4, 4) : 0;
     if (dx === 0 && dy === 0) {
       ctx.clearRect(0, 0, RW, ch);
       if (ctx !== mainCtx) { mainCtx = ctx; mainP = Painter(ctx); }
       G.render(ctx, mainP);
       fx.draw(ctx, mainP, 0);
-      if (!quiet && st && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.draw(ctx, st.gid, st.level, ch, 56);
+      if (!quiet && st && !st.over && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.draw(ctx, st.gid, st.level, ch, 56);
       return;
     }
     if (!shkCv || shkCv.height !== ch) {
@@ -398,7 +531,7 @@ const MINI = (() => {
     shkCtx.clearRect(0, 0, RW, ch);
     G.render(shkCtx, shkP);
     fx.draw(shkCtx, shkP, 0);
-    if (!quiet && st && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.draw(shkCtx, st.gid, st.level, ch, 56);
+    if (!quiet && st && !st.over && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.draw(shkCtx, st.gid, st.level, ch, 56);
     ctx.clearRect(0, 0, RW, ch);
     ctx.drawImage(shkCv, dx, dy);
     if (dy > 0) ctx.drawImage(shkCv, 0, 0, RW, 1, dx, 0, RW, dy);
@@ -425,7 +558,7 @@ const MINI = (() => {
     GAME.gameReward(st.gid, st.done, st.coins, reached); const rec = reached > prev; const lost = kg0 - s.kg;
     const tr = (st.done > 0 && typeof TOUR !== 'undefined') ? TOUR.onResult(st.gid, reached) : null; // Round 18: the game of the week → his place in the tournament
     const newBest = Math.max(prev, reached);
-    const w = UI.modal(`<h2>${rec ? 'Новый рекорд!' : 'Игра окончена'}</h2><img class="px hero" src="${HOME.portrait()}" alt="">
+    const w = UI.modal(`<h2>${rec ? 'Новый рекорд!' : 'Игра окончена'}</h2><img class="px hero" src="${HOME.portrait(undefined, rec ? 'laugh' : st.done === 0 ? 'sad' : undefined)}" alt="">
       <div class="kv"><span>Игра</span><b>${g.name}</b><span>Уровень</span><b>${st.level}</b><span>Пройдено уровней</span><b>${st.done}</b><span>Рекорд</span><b>${newBest ? 'ур. ' + newBest : '—'}</b></div>
       <div class="big">${UI.im(UI.I('coin'))}+${st.coins}</div>${lost > 0.01 ? `<p>Сброшено ${(Math.round(lost * 100) / 100).toString().replace('.', ',')} кг</p>` : ''}${tr ? `<p class="tour">${UI.im(UI.I('trophy'))}Турнир недели: ${tr.place}-е место</p>` : ''}
       <div class="bt"><button class="btn g" id="r-again">Ещё раз</button><button class="btn w" id="r-home">Домой</button></div>`);
@@ -441,7 +574,7 @@ const MINI = (() => {
     GAME.duelReward(d.fid, d.win, coins);
     const dl = GAME.duelLeft ? GAME.duelLeft(d.fid) : 0;
     const againTxt = dl > 0 ? 'Реванш · 60м' : 'Реванш';
-    const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
+    const w = UI.modal(`<h2>${d.win ? 'Победа!' : fname(d.fid) + (Fd.she ? ' победила!' : ' победил!')}</h2><div class="duo"><img class="px" src="${HOME.portrait(undefined, d.win ? 'laugh' : 'sad')}" alt=""><b>${d.me} : ${d.fr}</b><img src="${FART.portrait(d.fid)}" alt=""></div>
       <p>${fname(d.fid)}: «${d.win ? Fd.lose : Fd.win}»</p><div class="big">${UI.im(UI.I('coin'))}+${coins}</div>
       <div class="bt"><button class="btn ${dl > 0 ? 'w cd' : 'g'}" id="r-again"${dl > 0 ? ' aria-disabled="true"' : ''}>${againTxt}</button><button class="btn w" id="r-home">Домой</button></div>`);
     if (d.win) { snd('star'); for (let i = 0; i < 24; i++) fx.spawn('confetti', rnd(10, 170), rnd(30, 80), { c: pick(['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff']), vx: rnd(-30, 30), vy: rnd(-10, 40), g: 80, drag: 0.8, life: rnd(1.2, 2), wob: 5 }); }
@@ -454,11 +587,11 @@ const MINI = (() => {
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
   function clearKeys() { if (!G) return; if (G.up) G.up(90, 160); if (G.key) for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Enter']) G.key(k, false); }
-  function home() { if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) u.classList.remove('g-keys', 'g-space'); const gh = document.getElementById('ghud'); if (gh) gh.style.transform = ''; } if (AUDIO.hush) AUDIO.hush(); AUDIO.track('home'); if (typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.reset(''); G = null; st = null; fx.clear(); sfxQ.length = 0; const gm = document.getElementById('gmsg'); if (gm) gm.remove(); if (UI.clearFloats) UI.clearFloats(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
+  function home() { if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) u.classList.remove('g-keys', 'g-space'); const gh = document.getElementById('ghud'); if (gh) gh.style.transform = ''; } if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(false, 'pause'); AUDIO.track('home'); if (typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.reset(''); G = null; st = null; fx.clear(); sfxQ.length = 0; const gm = document.getElementById('gmsg'); if (gm) gm.remove(); if (UI.clearFloats) UI.clearFloats(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
   function pause() {
-    if (!st || st.over || st.paused) return; st.paused = true; if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); clearKeys(); if (AUDIO.hush) AUDIO.hush(); const g = DATA.GAMES.find((x) => x.id === st.gid) || DUEL(st.gid);
+    if (!st || st.over || st.paused) return; st.paused = true; if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); const gm = document.getElementById('gmsg'); if (gm) gm.remove(); clearKeys(); if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(true, 'pause'); const g = DATA.GAMES.find((x) => x.id === st.gid) || DUEL(st.gid);
     const w = UI.modal(`<h2>Пауза</h2>${st.duel ? `<p>${g.name} · счёт ${st.duel.me} : ${st.duel.fr}</p><p style="opacity:.75">Если выйти — дуэль не засчитается.</p>` : `<p>${g.name} · уровень ${st.level}</p><p>Заработано: ${st.coins} ${coinWord(st.coins)}</p>`}<div class="bt"><button class="btn g" id="p-go">Продолжить</button><button class="btn r" id="p-exit">Выйти</button></div>`);
-    w.querySelector('#p-go').onclick = () => { snd('click'); UI.closeModal(w); if (st) st.paused = false; };
+    w.querySelector('#p-go').onclick = () => { snd('click'); UI.closeModal(w); if (st) st.paused = false; if (AUDIO.duck) AUDIO.duck(false, 'pause'); };
     w.querySelector('#p-exit').onclick = () => {
       snd('click'); UI.closeModal(w);
       if (st.duel) { if (st.duel.me + st.duel.fr > 0) { GAME.stat('energy', -4); GAME.save(true); } home(); return; }
@@ -477,7 +610,7 @@ const MINI = (() => {
     const keepG = G, keepSt = st, keepR = rng, keepGT = gT;
     try {
       quiet = true; gT = 0;
-      st = { gid, level: 1, start: 1, coins: 0, directCoins: 0, done: 0, hearts: 3, maxH: 3, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0 };
+      st = { gid, level: 1, start: 1, coins: 0, directCoins: 0, done: 0, hearts: 3, maxH: 3, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kickX: 0, kickY: 0, inBuf: null };
       const D = DUEL(gid); if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(7)); }
       const g = GAMES[gid](); g.init(1); if (g.demo) g.demo();
       for (let i = 0; i < 40; i++) { gT += 1 / 60; g.update(1 / 60); }
@@ -494,18 +627,19 @@ const MINI = (() => {
       const ch = (typeof cv !== 'undefined' && cv && cv.height) || RH;
       if (CHEEPS.mg.tap(x, y, ch)) { if (G.up) G.up(x, y); return; }
     }
+    if (st.hitStop > 0) { st.inBuf = { kind: 'down', a: x, b: y, ttl: 0.14 }; return; }
     if (G.down) G.down(x, y);
   };
   const secondTap = (x, y) => { if (G && st && !st.over && !st.paused && G.secondTap) G.secondTap(x, y); };
   const move = (x, y) => { if (G && st && !st.over && !st.paused && G.move) G.move(x, y); };
   const up = (x, y) => { if (G && st && !st.over && !st.paused && G.up) G.up(x, y); };
-  const key = (k, d) => { if (k === 'Escape' && d) { pause(); return; } if (G && st && G.key && (!d || (!st.over && !st.paused))) G.key(k, d); };
+  const key = (k, d) => { if (k === 'Escape' && d) { pause(); return; } if (G && st && G.key && (!d || (!st.over && !st.paused))) { if (d && st.hitStop > 0) { st.inBuf = { kind: 'key', a: k, b: d, ttl: 0.14 }; return; } G.key(k, d); } };
 
   const GAMES = {};
   const CTX = {
     RW, RH, S, pick, rnd, clamp, fx, once, SPX, IT,
     snd, laterSfx, msg, tip, flt, easeOf, GS, GK, mp, drawM,
-    mkSpring, gSpring, gSquish, PX_FONT, pxText, drawGlow, mgDiffuse, drawSunRays,
+    mkSpring, gSpring, gSquish, PX_FONT, PX_FONT_57, pxText, mgSkyBand, drawGlow, mgDiffuse, drawSunRays,
     tile, ARTG, mul, mix, api,
     rng: () => rng(),
     get gT() { return gT; },

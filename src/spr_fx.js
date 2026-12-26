@@ -62,12 +62,72 @@ const FX = (() => {
     sparkC.set(col, g); if (sparkC.size > 32) sparkC.delete(sparkC.keys().next().value);
     return g;
   };
+  const POP_FONT = {
+    '0': [7, 5, 5, 5, 7], '1': [2, 6, 2, 2, 7], '2': [7, 1, 7, 4, 7], '3': [7, 1, 7, 1, 7], '4': [5, 5, 7, 1, 1],
+    '5': [7, 4, 7, 1, 7], '6': [7, 4, 7, 5, 7], '7': [7, 1, 1, 2, 2], '8': [7, 5, 7, 5, 7], '9': [7, 5, 7, 1, 7],
+    '+': [0, 2, 7, 2, 0], '-': [0, 0, 7, 0, 0], '−': [0, 0, 7, 0, 0], '×': [0, 5, 2, 5, 0], 'X': [0, 5, 2, 5, 0],
+    '!': [2, 2, 2, 0, 2], '*': [5, 2, 7, 2, 5], '.': [0, 0, 0, 0, 2], '%': [5, 1, 2, 4, 5], ' ': [0, 0, 0, 0, 0],
+  };
+  function drawPopNum(P, str, cx, cy, col, out) {
+    const s = String(str || '').toUpperCase();
+    if (!s.length) return;
+    const w = s.length * 4 - 1, x0 = Math.round(cx - w / 2), y0 = Math.round(cy - 2);
+    const oc = out || '#2a1628', fc = col || '#fff8e0';
+    for (let i = 0; i < s.length; i++) {
+      const g = POP_FONT[s[i]] || POP_FONT[' '];
+      const gx = x0 + i * 4;
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if ((g[r] >> (2 - c)) & 1) {
+        const px = gx + c, py = y0 + r;
+        P.p(px - 1, py, oc); P.p(px + 1, py, oc); P.p(px, py - 1, oc); P.p(px, py + 1, oc);
+      }
+    }
+    for (let i = 0; i < s.length; i++) {
+      const g = POP_FONT[s[i]] || POP_FONT[' '];
+      const gx = x0 + i * 4;
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if ((g[r] >> (2 - c)) & 1) P.p(gx + c, y0 + r, fc);
+    }
+  }
+  const MAX_FX = 220;
   function make() {
     const list = [];
-    function spawn(type, x, y, o) { const p = Object.assign({ type, x, y, vx: 0, vy: 0, g: 0, life: 1, age: 0, seed: Math.random() * 10 }, o); list.push(p); if (list.length > 300) list.shift(); return p; }
+    const pool = [];
+    for (let i = 0; i < MAX_FX; i++) pool.push({});
+    function resetSlot(p, type, x, y, o) {
+      p.type = type; p.x = x; p.y = y; p.vx = 0; p.vy = 0; p.g = 0; p.drag = 0; p.wob = 0;
+      p.life = 1; p.age = 0; p.seed = Math.random() * 10; p.c = ''; p.d = '';
+      p.r = 0; p.r0 = 0; p.r1 = 0; p.sy = 1; p.sz = 1; p.long = 0; p.alpha = 1; p.fadeIn = 0;
+      p.layer = 0; p.floor = undefined; p.dead = 0; p.hit = null; p.img = null; p.fn = null;
+      p.shape = ''; p.ambient = 0; p.txt = ''; p.len = 0; p.out = '';
+      if (o) { for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) p[k] = o[k]; }
+      return p;
+    }
+    function recycle(p) {
+      p.img = null; p.fn = null; p.hit = null; p.dead = 0; p.txt = '';
+      if (pool.length < MAX_FX) pool.push(p);
+    }
+    function spawn(type, x, y, o) {
+      let p;
+      if (list.length >= MAX_FX) {
+        p = list[0];
+        list[0] = list[list.length - 1];
+        list.length--;
+        p.img = null; p.fn = null; p.hit = null;
+      } else {
+        p = pool.pop() || {};
+      }
+      resetSlot(p, type, x, y, o);
+      list.push(p);
+      return p;
+    }
     function update(dt, onFloor) {
       for (let i = list.length - 1; i >= 0; i--) {
-        const p = list[i]; p.age += dt; if (p.age >= p.life || p.dead) { list.splice(i, 1); continue; }
+        const p = list[i]; p.age += dt;
+        if (p.age >= p.life || p.dead) {
+          const last = list.pop();
+          if (i < list.length) list[i] = last;
+          recycle(p);
+          continue;
+        }
         p.vy += p.g * dt; if (p.drag) { const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy *= d; }
         p.x += p.vx * dt + (p.wob ? Math.sin(p.age * p.wob + p.seed) * 21 * dt : 0); p.y += p.vy * dt;
         if (p.floor !== undefined && p.y > p.floor) { p.y = p.floor; if (p.type === 'drop') { p.dead = 1; if (onFloor) onFloor(p); continue; } p.vy *= -0.35; p.vx *= 0.6; if (Math.abs(p.vy) < 14) { p.vy = 0; p.g = 0; p.vx *= 0.5; } }
@@ -77,7 +137,7 @@ const FX = (() => {
     function draw(ctx, P, layer) {
       for (const p of list) {
         if ((p.layer || 0) !== (layer || 0)) continue;
-        const k = p.age / p.life; let a = k > 0.7 ? (1 - k) / 0.3 : 1; if (p.fadeIn && p.age < p.fadeIn) a *= p.age / p.fadeIn; ctx.globalAlpha = Math.max(0, Math.min(1, a * (p.alpha || 1)));
+        const k = p.age / p.life; let a = p.type === 'popnum' ? (k > 0.75 ? (1 - k) / 0.25 : 1) : (k > 0.7 ? (1 - k) / 0.3 : 1); if (p.fadeIn && p.age < p.fadeIn) a *= p.age / p.fadeIn; ctx.globalAlpha = Math.max(0, Math.min(1, a * (p.alpha || 1)));
         const x = Math.round(p.x), y = Math.round(p.y);
         switch (p.type) {
           case 'heart': ctx.drawImage(G.heart, x - 4, y - 4); break;
@@ -121,6 +181,8 @@ const FX = (() => {
             break;
           }
           case 'leaf': P.r(x, y, 2, 1, p.c || '#4f9a4a'); P.p(x + 1, y + 1, '#2f6a32'); break;
+          case 'streak': { const l = p.len || 0.045; P.line(x, y, x - Math.round(p.vx * l), y - Math.round(p.vy * l), p.c || '#ffffff'); break; }
+          case 'popnum': { const rise = k < 0.25 ? Math.round(-6 * (1 - Math.pow(1 - k / 0.25, 2))) : -6; drawPopNum(P, p.txt, x, y + rise, p.c, p.out); break; }
           case 'img': ctx.drawImage(p.img, Math.round(x - p.img.width / 2), Math.round(y - p.img.height / 2)); break;
           case 'fn': p.fn(ctx, P, p, x, y, k); break; // a one-off drawer (gags: the falling pot lid, a paper plane…)
           case 'cloth': {
@@ -147,7 +209,7 @@ const FX = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    return { list, spawn, update, draw, clear() { list.length = 0; } };
+    return { list, spawn, update, draw, clear() { for (let i = 0; i < list.length; i++) recycle(list[i]); list.length = 0; } };
   }
   return { make, G, glyph };
 })();

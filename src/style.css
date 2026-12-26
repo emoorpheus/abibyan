@@ -1,4 +1,4 @@
-:root{--u:2px;--ink:#4a313a;--ink2:#7d606a;--bdr:#8a685e;--bdrS:#d4b795;--cream:#fff7ea;--cream2:#f5e5cc;--cream3:#e2c6a1;--card:#fffcf6;--hudbg:rgba(88,58,64,.74);--hudbdr:rgba(122,86,84,.65);--hudhi:rgba(255,244,226,.28);--yel:#ffd966;--yelD:#dca52a;--yelB:#9c7026;--yelH:#fff2b8;--grn:#6cc452;--grnD:#469438;--grnB:#3e7834;--grnH:#aef098;--red:#ea6464;--redD:#bc3e3e;--redB:#963838;--redH:#ffadad;--blu:#5ca8ed;--bluD:#3476be;--bluB:#30649e;--bluH:#add8ff;--pur:#9a7cd8;--purD:#6a4ca8}
+:root{--u:2px;--ink:#4a313a;--ink2:#7d606a;--bdr:#8a685e;--bdrS:#d4b795;--cream:#fff7ea;--cream2:#f5e5cc;--cream3:#e2c6a1;--card:#fffcf6;--hudbg:rgba(88,58,64,.74);--hudbdr:rgba(122,86,84,.65);--hudhi:rgba(255,244,226,.28);--yel:#ffd966;--yelD:#dca52a;--yelB:#9c7026;--yelH:#fff2b8;--grn:#3a7d2b;--grnD:#265a1c;--grnB:#214e18;--grnH:#58a646;--red:#c43434;--redD:#962222;--redB:#781b1b;--redH:#e66868;--blu:#2669ad;--bluD:#1a4b82;--bluB:#163d6b;--bluH:#5698dc;--pur:#9a7cd8;--purD:#6a4ca8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 html,body{margin:0;height:100%;min-height:100%;min-height:var(--vh,100%);overflow:hidden;overscroll-behavior:none;background:var(--ceil-bg,#1d1622);touch-action:none;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
@@ -154,7 +154,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .card.is-hidden img.ic{opacity:0.55;filter:saturate(0.65)}
 .vis-tog{display:inline-flex;align-items:center;justify-content:center;gap:2u;width:100%}
 .vis-chk{display:inline-flex;align-items:center;justify-content:center;width:6.2u;height:6.2u;border:1px solid currentColor;border-radius:1.5px;font-size:4.6u;line-height:1;font-weight:900;background:rgba(255,255,255,.35)}
-.vis-tog.vis-on{background:#66bd4f;border-color:#2a7d2e;color:#fff}
+.vis-tog.vis-on{background:#3a7d2b;border-color:#214e18;color:#fff}
 .vis-tog.vis-on .vis-chk{background:#2a7d2e;border-color:#1a521d;color:#fff}
 .vis-tog.vis-off{background:#e7dfd4;border-color:#9e8d7f;color:#52444d}
 .vis-tog.vis-off .vis-chk{background:#fff8ef;border-color:#8a786b}
@@ -204,7 +204,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 /* friend bubble + compact friend card + duel HUD */
 .bubble.fb .bi{background:#fff4dc}
 .bubble.fb:after{filter:sepia(.25)}
-@keyframes cheepsBubShake{0%,100%{margin-left:0}25%{margin-left:-1px}75%{margin-left:1px}}
+@keyframes cheepsBubShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
 .bubble.cb .bi{background:#f2fae0;color:#1b2208;border:1.5px solid #49561b;font-weight:700;animation:cheepsBubShake .22s ease-in-out infinite;box-shadow:inset 0 -1px 0 #d6e4a8,0 1px 0 rgba(34,44,12,.3)}
 .bubble.cb:after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='%2349561b' d='M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM3 3h1v1H3z'/%3E%3Cpath fill='%23f2fae0' d='M1 0h5v1H1zM2 1h3v1H2zM3 2h1v1H3z'/%3E%3C/svg%3E") no-repeat;background-size:100% 100%;image-rendering:pixelated}
 #ui.hud-dim:not(.ingame) .bubble.cb .bi{background:rgba(38,44,24,.96);color:#eaf6c6;border-color:#7b8b33}
@@ -644,7 +644,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .hi-btn{width:100%;min-height:46px;font-size:8.4u;font-weight:700;letter-spacing:.02em;touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 @media (prefers-reduced-motion:reduce){#heist-ui,#heist-ui.danger,#h-coins.loss{animation:none!important}}
 /* soft adaptive OLED night/dim HUD & bubbles */
-#ui.hud-dim:not(.ingame){--ink:#f0e3d4;--ink2:#c0aec0;--bdr:#765e7a;--bdrS:#5a4664;--cream:#2a2232;--cream2:#352b3f;--cream3:#463954;--card:#32283c;--yel:#7a5820;--yelD:#543a10;--yelB:#a87e34;--yelH:#a88038}
+#ui.hud-dim:not(.ingame){--ink:#f0e3d4;--ink2:#c0aec0;--bdr:#765e7a;--bdrS:#5a4664;--cream:#2a2232;--cream2:#352b3f;--cream3:#463954;--card:#32283c;--yel:#7a5820;--yelD:#543a10;--yelB:#a87e34;--yelH:#a88038;--grn:#2f6b36;--grnD:#1e4a24;--grnB:#4f9a56;--grnH:#488f4f;--red:#842e38;--redD:#5c1e26;--redB:#b04c56;--redH:#a84650;--blu:#2a5888;--bluD:#1c3d62;--bluB:#5088c2;--bluH:#467ab2}
 #ui.hud-dim:not(.ingame) #hud .pill,#ui.hud-dim:not(.ingame) #hud .ibtn,#ui.hud-dim:not(.ingame) #bar .abtn,#ui.hud-dim:not(.ingame) #bar .carousel .slot,#ui.hud-dim:not(.ingame) #bar .flabel,#ui.hud-dim:not(.ingame) #roomt,#ui.hud-dim:not(.ingame) #c-lab{background:rgba(48,38,58,.92);color:#f0e3d4;border-color:#765e7a;text-shadow:0 1px 0 rgba(12,8,18,.8)}
 #ui.hud-dim:not(.ingame) #hud #h-shop,#ui.hud-dim:not(.ingame) #bar .abtn.on,#ui.hud-dim:not(.ingame) #bar .nav,#ui.hud-dim:not(.ingame) #bar .carousel .arr{background:#7a5820;border-color:#a87e34;color:#fff2cc}
 #ui.hud-dim:not(.ingame) .bubble .bi{background:rgba(46,36,56,.95);color:#f0e3d4;border-color:#8a6e7e}
@@ -681,100 +681,102 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #ui.hud-dark:not(.ingame) .tabs.subs{background:transparent}
 #ui.hud-dark:not(.ingame) .tab{background:#261e32;color:#c8b6c4;border-color:#4c3b56;box-shadow:inset 0 -2px 0 #16101e}
 #ui.hud-dark:not(.ingame) .tab.on{background:#6e4f1a;color:#fff2cc;border-color:#9e762c;text-shadow:0 1px 0 rgba(16,10,6,.85);box-shadow:inset 0 1px 0 rgba(255,226,154,.2),inset 0 -2px 0 #4a330e}
-#ui.hud-dark:not(.ingame) .btn{background:#6e4f1a;color:#fff2cc;border-color:#9e762c;text-shadow:0 1px 0 rgba(16,10,6,.85);box-shadow:inset 0 1px 0 rgba(255,226,154,.2),inset 0 -2px 0 #4a330e,0 1px 0 rgba(6,4,12,.5)}
-#ui.hud-dark:not(.ingame) .btn.g{background:#285e30;color:#e8fce6;border-color:#468c4e;text-shadow:0 1px 0 #102a14;box-shadow:inset 0 1px 0 rgba(174,240,152,.18),inset 0 -2px 0 #1b4422,0 1px 0 rgba(6,4,12,.5)}
-#ui.hud-dark:not(.ingame) .btn.r,#ui.hud-dark:not(.ingame) .x{background:#782b34;color:#ffe8ea;border-color:#a4444e;text-shadow:0 1px 0 #380e14;box-shadow:inset 0 1px 0 rgba(255,173,173,.18),inset 0 -2px 0 #541b22,0 1px 0 rgba(6,4,12,.5)}
-#ui.hud-dark:not(.ingame) .btn.b{background:#264d78;color:#e6f2ff;border-color:#487cb2;text-shadow:0 1px 0 #10243d;box-shadow:inset 0 1px 0 rgba(173,216,255,.18),inset 0 -2px 0 #1a3656,0 1px 0 rgba(6,4,12,.5)}
-#ui.hud-dark:not(.ingame) .btn.w{background:#2d2338;color:#ebdccc;border-color:#584664;text-shadow:0 1px 0 rgba(8,6,14,.85);box-shadow:inset 0 1px 0 rgba(255,236,206,.1),inset 0 -2px 0 #1b1424,0 1px 0 rgba(6,4,12,.5)}
-#ui.hud-dark:not(.ingame) .btn.shoo{background:#543326;color:#f6d4c2;border-color:#8c5842;text-shadow:0 1px 0 #26120c;box-shadow:inset 0 1px 0 rgba(248,220,203,.14),inset 0 -2px 0 #3a2118,0 1px 0 rgba(6,4,12,.5)}
-#ui.hud-dark:not(.ingame) .btn[disabled]{background:#2b2333;color:#c2b2c8;border-color:#564862;filter:none;opacity:.9;text-shadow:none;box-shadow:none}
+#ui.hud-dim:not(.ingame) .btn,#ui.hud-dark:not(.ingame) .btn{background:#6e4f1a;color:#fff2cc;border-color:#9e762c;text-shadow:0 1px 0 rgba(16,10,6,.85);box-shadow:inset 0 1px 0 rgba(255,226,154,.2),inset 0 -2px 0 #4a330e,0 1px 0 rgba(6,4,12,.5)}
+#ui.hud-dim:not(.ingame) .btn.g,#ui.hud-dark:not(.ingame) .btn.g{background:#285e30;color:#e8fce6;border-color:#468c4e;text-shadow:0 1px 0 #102a14;box-shadow:inset 0 1px 0 rgba(174,240,152,.18),inset 0 -2px 0 #1b4422,0 1px 0 rgba(6,4,12,.5)}
+#ui.hud-dim:not(.ingame) .btn.r,#ui.hud-dim:not(.ingame) .x,#ui.hud-dark:not(.ingame) .btn.r,#ui.hud-dark:not(.ingame) .x{background:#782b34;color:#ffe8ea;border-color:#a4444e;text-shadow:0 1px 0 #380e14;box-shadow:inset 0 1px 0 rgba(255,173,173,.18),inset 0 -2px 0 #541b22,0 1px 0 rgba(6,4,12,.5)}
+#ui.hud-dim:not(.ingame) .btn.b,#ui.hud-dark:not(.ingame) .btn.b{background:#264d78;color:#e6f2ff;border-color:#487cb2;text-shadow:0 1px 0 #10243d;box-shadow:inset 0 1px 0 rgba(173,216,255,.18),inset 0 -2px 0 #1a3656,0 1px 0 rgba(6,4,12,.5)}
+#ui.hud-dim:not(.ingame) .btn.w,#ui.hud-dark:not(.ingame) .btn.w{background:#2d2338;color:#ebdccc;border-color:#584664;text-shadow:0 1px 0 rgba(8,6,14,.85);box-shadow:inset 0 1px 0 rgba(255,236,206,.1),inset 0 -2px 0 #1b1424,0 1px 0 rgba(6,4,12,.5)}
+#ui.hud-dim:not(.ingame) .btn.shoo,#ui.hud-dark:not(.ingame) .btn.shoo{background:#543326;color:#f6d4c2;border-color:#8c5842;text-shadow:0 1px 0 #26120c;box-shadow:inset 0 1px 0 rgba(248,220,203,.14),inset 0 -2px 0 #3a2118,0 1px 0 rgba(6,4,12,.5)}
+#ui.hud-dim:not(.ingame) .btn[disabled],#ui.hud-dark:not(.ingame) .btn[disabled]{background:#2b2333;color:#c2b2c8;border-color:#564862;filter:none;opacity:.9;text-shadow:none;box-shadow:none}
+#ui.hud-dim:not(.ingame) .card,#ui.hud-dim:not(.ingame) .set-card,#ui.hud-dim:not(.ingame) .outfit-head,#ui.hud-dim:not(.ingame) .outfit-card,#ui.hud-dim:not(.ingame) .gtop,#ui.hud-dim:not(.ingame) .li,#ui.hud-dim:not(.ingame) .cal-today,#ui.hud-dim:not(.ingame) .cal-box,#ui.hud-dim:not(.ingame) .trow,#ui.hud-dim:not(.ingame) .alb .ph,#ui.hud-dim:not(.ingame) .mb-row,#ui.hud-dim:not(.ingame) .out-row{background:var(--card);color:#f0e3d4;border-color:var(--bdrS);box-shadow:inset 0 1px 0 rgba(255,236,206,.08),inset 0 -2px 0 #201928}
 #ui.hud-dark:not(.ingame) .card,#ui.hud-dark:not(.ingame) .set-card,#ui.hud-dark:not(.ingame) .outfit-head,#ui.hud-dark:not(.ingame) .outfit-card,#ui.hud-dark:not(.ingame) .gtop,#ui.hud-dark:not(.ingame) .li,#ui.hud-dark:not(.ingame) .cal-today,#ui.hud-dark:not(.ingame) .cal-box,#ui.hud-dark:not(.ingame) .trow,#ui.hud-dark:not(.ingame) .alb .ph,#ui.hud-dark:not(.ingame) .mb-row,#ui.hud-dark:not(.ingame) .out-row{background:#241c2e;color:#f2e6d8;border-color:#4c3b56;box-shadow:inset 0 1px 0 rgba(255,236,206,.08),inset 0 -2px 0 #16101e}
-#ui.hud-dark:not(.ingame) .card .nm,#ui.hud-dark:not(.ingame) .li .t1,#ui.hud-dark:not(.ingame) .set-head b,#ui.hud-dark:not(.ingame) .cal-date,#ui.hud-dark:not(.ingame) .mbox h2,#ui.hud-dark:not(.ingame) .mbox .fst b{text-shadow:0 1px 0 rgba(8,6,14,.85)}
-#ui.hud-dark:not(.ingame) .card.sel,#ui.hud-dark:not(.ingame) .li.cur{background:#362a1d;border-color:#9e762c}
-#ui.hud-dark:not(.ingame) .card.wearing,#ui.hud-dark:not(.ingame) .set-card.on,#ui.hud-dark:not(.ingame) .outfit-card.on,#ui.hud-dark:not(.ingame) .gtoday{background:#1c3223;border-color:#468c4e}
+#ui.hud-dim:not(.ingame) .card .nm,#ui.hud-dim:not(.ingame) .li .t1,#ui.hud-dim:not(.ingame) .set-head b,#ui.hud-dim:not(.ingame) .cal-date,#ui.hud-dim:not(.ingame) .mbox h2,#ui.hud-dim:not(.ingame) .mbox .fst b,#ui.hud-dark:not(.ingame) .card .nm,#ui.hud-dark:not(.ingame) .li .t1,#ui.hud-dark:not(.ingame) .set-head b,#ui.hud-dark:not(.ingame) .cal-date,#ui.hud-dark:not(.ingame) .mbox h2,#ui.hud-dark:not(.ingame) .mbox .fst b{text-shadow:0 1px 0 rgba(8,6,14,.85)}
+#ui.hud-dim:not(.ingame) .card.sel,#ui.hud-dim:not(.ingame) .li.cur,#ui.hud-dark:not(.ingame) .card.sel,#ui.hud-dark:not(.ingame) .li.cur{background:#362a1d;border-color:#9e762c}
+#ui.hud-dim:not(.ingame) .card.wearing,#ui.hud-dim:not(.ingame) .set-card.on,#ui.hud-dim:not(.ingame) .outfit-card.on,#ui.hud-dim:not(.ingame) .gtoday,#ui.hud-dark:not(.ingame) .card.wearing,#ui.hud-dark:not(.ingame) .set-card.on,#ui.hud-dark:not(.ingame) .outfit-card.on,#ui.hud-dark:not(.ingame) .gtoday{background:#1c3223;border-color:#468c4e}
 #ui.hud-dim:not(.ingame) .card.is-hidden,#ui.hud-dark:not(.ingame) .card.is-hidden{background:#1e1826;border-color:#40324a}
 #ui.hud-dim:not(.ingame) .vis-tog.vis-on,#ui.hud-dark:not(.ingame) .vis-tog.vis-on{background:#2c6b36;border-color:#56a862;color:#eefce8}
 #ui.hud-dim:not(.ingame) .vis-tog.vis-on .vis-chk,#ui.hud-dark:not(.ingame) .vis-tog.vis-on .vis-chk{background:#1b4722;border-color:#74cf80;color:#fff}
 #ui.hud-dim:not(.ingame) .vis-tog.vis-off,#ui.hud-dark:not(.ingame) .vis-tog.vis-off{background:#2a2234;border-color:#544663;color:#c7b8ce}
 #ui.hud-dim:not(.ingame) .vis-tog.vis-off .vis-chk,#ui.hud-dark:not(.ingame) .vis-tog.vis-off .vis-chk{background:#181220;border-color:#685878}
-#ui.hud-dark:not(.ingame) .li.done{background:#1c3223!important;border-color:#42804a!important;box-shadow:inset 0 -2px 0 #132218!important}
-#ui.hud-dark:not(.ingame) .li .okm{color:#7ee076}
-#ui.hud-dark:not(.ingame) .card.dirty{background:#332520;border-color:#8c6648}
-#ui.hud-dark:not(.ingame) .card .dtag{background:#5c422c;color:#f8e8d4;border-color:#8c6648}
-#ui.hud-dark:not(.ingame) .card .lock{background:rgba(18,14,26,.82)}
-#ui.hud-dark:not(.ingame) .card .lock b{background:#3a2a3e;color:#f4e6d6}
-#ui.hud-dark:not(.ingame) .card .lock.age b{background:#285e30;color:#e8fce6}
-#ui.hud-dark:not(.ingame) .card .perk{background:#203220;border-color:#42683a;color:#b8e896}
-#ui.hud-dark:not(.ingame) .card .perk.on{background:#1d3d24;border-color:#488a4e;color:#a2f29c}
-#ui.hud-dark:not(.ingame) .card .perk.off{background:#292134;border-color:#483a54;color:#a898ac}
-#ui.hud-dark:not(.ingame) .card .perk.dirty-off{background:#34231e;border-color:#74503c;color:#c89476}
-#ui.hud-dark:not(.ingame) .card .stag{background:#2f2338;border-color:#5c4668;color:#d8bce2}
-#ui.hud-dark:not(.ingame) .card .stag.on,#ui.hud-dark:not(.ingame) .outfit-set,#ui.hud-dark:not(.ingame) .bset-pill{background:#3c2e18;border-color:#8e6a2a;color:#f6d47e}
-#ui.hud-dark:not(.ingame) .card .gtag{color:#f28eb6}
-#ui.hud-dark:not(.ingame) .wbar,#ui.hud-dark:not(.ingame) .wstatus,#ui.hud-dark:not(.ingame) .sbar,#ui.hud-dark:not(.ingame) .thead{background:#30261b;border-color:#7c5e28;color:#f4e2be;box-shadow:inset 0 -2px 0 #1f1810}
-#ui.hud-dark:not(.ingame) .wstatus.dirty-only{background:#32241f;border-color:#805c44;color:#e8c4a8}
-#ui.hud-dark:not(.ingame) .set-cnt{background:#2b2236;border-color:#4e3d5a;color:#cbb8c8}
-#ui.hud-dark:not(.ingame) .set-cnt.on{background:#285e30;border-color:#468c4e;color:#e8fce6}
-#ui.hud-dark:not(.ingame) .set-piece{background:#211a2b;border-color:#4c3b56;color:#e6d8cc}
-#ui.hud-dark:not(.ingame) .set-piece.worn{background:#1d3c24;border-color:#468c4e;color:#a2f29c}
-#ui.hud-dark:not(.ingame) .set-piece.dirty{background:#38261c;border-color:#8a6244;color:#ebb892}
-#ui.hud-dark:not(.ingame) .set-piece.own{background:#382d18;border-color:#8c6c2c;color:#f4d884}
-#ui.hud-dark:not(.ingame) .set-piece.miss{background:#1e1726;color:#c2b2c8}
-#ui.hud-dark:not(.ingame) .set-tier.on{color:#8be680}
-#ui.hud-dark:not(.ingame) .outfit-prev,#ui.hud-dark:not(.ingame) .mbox .fhead img.fport{background:#191322;border-color:#443550}
-#ui.hud-dark:not(.ingame) .outfit-tags span{background:#2b2236;border-color:#4a3a56;color:#dccbc4}
-#ui.hud-dark:not(.ingame) .cal-pill{background:#2a2134;border-color:#4a3a56;color:#e2d4cc}
-#ui.hud-dark:not(.ingame) .cal-pill.act{background:#1e3825;border-color:#468c4e;color:#c2f4b8}
-#ui.hud-dark:not(.ingame) .cal-d{background:#1f182a;color:#e8dcd0}
-#ui.hud-dark:not(.ingame) .cal-d.empty{background:transparent;border-color:transparent}
-#ui.hud-dark:not(.ingame) .cal-d.has{background:#30261c;border-color:#6c5434}
-#ui.hud-dark:not(.ingame) .cal-d.today{background:#664c1a!important;border-color:#a67e2c!important;color:#fff4cc!important}
-#ui.hud-dark:not(.ingame) .cal-day-info,#ui.hud-dark:not(.ingame) .cal-cd{background:#2a2134;border-color:#4a3a56;color:#e2d4cc}
-#ui.hud-dark:not(.ingame) .li.done .cal-cd{background:#22442a;border-color:#4c9054;color:#c6f6be}
-#ui.hud-dark:not(.ingame) #sheet .gm{background:#221a2d;color:#f2e6d8;border-color:#4c3b56}
-#ui.hud-dark:not(.ingame) #sheet .gm.on{background:#292036;border-color:#468c4e}
-#ui.hud-dark:not(.ingame) .gm .gq{background:repeating-conic-gradient(#2d2438 0% 25%,#231b2e 0% 50%) 0 0 / 8u 8u}
-#ui.hud-dark:not(.ingame) .trow.me{background:#3b2f19;border-color:#9e762c;box-shadow:inset 0 -2px 0 #261e10}
-#ui.hud-dark:not(.ingame) .trow:first-child .pl{color:#ffd258}
+#ui.hud-dim:not(.ingame) .li.done,#ui.hud-dark:not(.ingame) .li.done{background:#1c3223!important;border-color:#42804a!important;box-shadow:inset 0 -2px 0 #132218!important}
+#ui.hud-dim:not(.ingame) .li .okm,#ui.hud-dark:not(.ingame) .li .okm{color:#7ee076}
+#ui.hud-dim:not(.ingame) .card.dirty,#ui.hud-dark:not(.ingame) .card.dirty{background:#332520;border-color:#8c6648}
+#ui.hud-dim:not(.ingame) .card .dtag,#ui.hud-dark:not(.ingame) .card .dtag{background:#5c422c;color:#f8e8d4;border-color:#8c6648}
+#ui.hud-dim:not(.ingame) .card .lock,#ui.hud-dark:not(.ingame) .card .lock{background:rgba(18,14,26,.82)}
+#ui.hud-dim:not(.ingame) .card .lock b,#ui.hud-dark:not(.ingame) .card .lock b{background:#3a2a3e;color:#f4e6d6}
+#ui.hud-dim:not(.ingame) .card .lock.age b,#ui.hud-dark:not(.ingame) .card .lock.age b{background:#285e30;color:#e8fce6}
+#ui.hud-dim:not(.ingame) .card .perk,#ui.hud-dark:not(.ingame) .card .perk{background:#203220;border-color:#42683a;color:#b8e896}
+#ui.hud-dim:not(.ingame) .card .perk.on,#ui.hud-dark:not(.ingame) .card .perk.on{background:#1d3d24;border-color:#488a4e;color:#a2f29c}
+#ui.hud-dim:not(.ingame) .card .perk.off,#ui.hud-dark:not(.ingame) .card .perk.off{background:#292134;border-color:#483a54;color:#a898ac}
+#ui.hud-dim:not(.ingame) .card .perk.dirty-off,#ui.hud-dark:not(.ingame) .card .perk.dirty-off{background:#34231e;border-color:#74503c;color:#c89476}
+#ui.hud-dim:not(.ingame) .card .stag,#ui.hud-dark:not(.ingame) .card .stag{background:#2f2338;border-color:#5c4668;color:#d8bce2}
+#ui.hud-dim:not(.ingame) .card .stag.on,#ui.hud-dim:not(.ingame) .outfit-set,#ui.hud-dim:not(.ingame) .bset-pill,#ui.hud-dark:not(.ingame) .card .stag.on,#ui.hud-dark:not(.ingame) .outfit-set,#ui.hud-dark:not(.ingame) .bset-pill{background:#3c2e18;border-color:#8e6a2a;color:#f6d47e}
+#ui.hud-dim:not(.ingame) .card .gtag,#ui.hud-dark:not(.ingame) .card .gtag{color:#f28eb6}
+#ui.hud-dim:not(.ingame) .wbar,#ui.hud-dim:not(.ingame) .wstatus,#ui.hud-dim:not(.ingame) .sbar,#ui.hud-dim:not(.ingame) .thead,#ui.hud-dark:not(.ingame) .wbar,#ui.hud-dark:not(.ingame) .wstatus,#ui.hud-dark:not(.ingame) .sbar,#ui.hud-dark:not(.ingame) .thead{background:#30261b;border-color:#7c5e28;color:#f4e2be;box-shadow:inset 0 -2px 0 #1f1810}
+#ui.hud-dim:not(.ingame) .wstatus.dirty-only,#ui.hud-dark:not(.ingame) .wstatus.dirty-only{background:#32241f;border-color:#805c44;color:#e8c4a8}
+#ui.hud-dim:not(.ingame) .set-cnt,#ui.hud-dark:not(.ingame) .set-cnt{background:#2b2236;border-color:#4e3d5a;color:#cbb8c8}
+#ui.hud-dim:not(.ingame) .set-cnt.on,#ui.hud-dark:not(.ingame) .set-cnt.on{background:#285e30;border-color:#468c4e;color:#e8fce6}
+#ui.hud-dim:not(.ingame) .set-piece,#ui.hud-dark:not(.ingame) .set-piece{background:#211a2b;border-color:#4c3b56;color:#e6d8cc}
+#ui.hud-dim:not(.ingame) .set-piece.worn,#ui.hud-dark:not(.ingame) .set-piece.worn{background:#1d3c24;border-color:#468c4e;color:#a2f29c}
+#ui.hud-dim:not(.ingame) .set-piece.dirty,#ui.hud-dark:not(.ingame) .set-piece.dirty{background:#38261c;border-color:#8a6244;color:#ebb892}
+#ui.hud-dim:not(.ingame) .set-piece.own,#ui.hud-dark:not(.ingame) .set-piece.own{background:#382d18;border-color:#8c6c2c;color:#f4d884}
+#ui.hud-dim:not(.ingame) .set-piece.miss,#ui.hud-dark:not(.ingame) .set-piece.miss{background:#1e1726;color:#c2b2c8}
+#ui.hud-dim:not(.ingame) .set-tier.on,#ui.hud-dark:not(.ingame) .set-tier.on{color:#8be680}
+#ui.hud-dim:not(.ingame) .outfit-prev,#ui.hud-dim:not(.ingame) .mbox .fhead img.fport,#ui.hud-dark:not(.ingame) .outfit-prev,#ui.hud-dark:not(.ingame) .mbox .fhead img.fport{background:#191322;border-color:#443550}
+#ui.hud-dim:not(.ingame) .outfit-tags span,#ui.hud-dark:not(.ingame) .outfit-tags span{background:#2b2236;border-color:#4a3a56;color:#dccbc4}
+#ui.hud-dim:not(.ingame) .cal-pill,#ui.hud-dark:not(.ingame) .cal-pill{background:#2a2134;border-color:#4a3a56;color:#e2d4cc}
+#ui.hud-dim:not(.ingame) .cal-pill.act,#ui.hud-dark:not(.ingame) .cal-pill.act{background:#1e3825;border-color:#468c4e;color:#c2f4b8}
+#ui.hud-dim:not(.ingame) .cal-d,#ui.hud-dark:not(.ingame) .cal-d{background:#1f182a;color:#e8dcd0}
+#ui.hud-dim:not(.ingame) .cal-d.empty,#ui.hud-dark:not(.ingame) .cal-d.empty{background:transparent;border-color:transparent}
+#ui.hud-dim:not(.ingame) .cal-d.has,#ui.hud-dark:not(.ingame) .cal-d.has{background:#30261c;border-color:#6c5434}
+#ui.hud-dim:not(.ingame) .cal-d.today,#ui.hud-dark:not(.ingame) .cal-d.today{background:#664c1a!important;border-color:#a67e2c!important;color:#fff4cc!important}
+#ui.hud-dim:not(.ingame) .cal-day-info,#ui.hud-dim:not(.ingame) .cal-cd,#ui.hud-dark:not(.ingame) .cal-day-info,#ui.hud-dark:not(.ingame) .cal-cd{background:#2a2134;border-color:#4a3a56;color:#e2d4cc}
+#ui.hud-dim:not(.ingame) .li.done .cal-cd,#ui.hud-dark:not(.ingame) .li.done .cal-cd{background:#22442a;border-color:#4c9054;color:#c6f6be}
+#ui.hud-dim:not(.ingame) #sheet .gm,#ui.hud-dark:not(.ingame) #sheet .gm{background:#221a2d;color:#f2e6d8;border-color:#4c3b56}
+#ui.hud-dim:not(.ingame) #sheet .gm.on,#ui.hud-dark:not(.ingame) #sheet .gm.on{background:#292036;border-color:#468c4e}
+#ui.hud-dim:not(.ingame) .gm .gq,#ui.hud-dark:not(.ingame) .gm .gq{background:repeating-conic-gradient(#2d2438 0% 25%,#231b2e 0% 50%) 0 0 / 8u 8u}
+#ui.hud-dim:not(.ingame) .trow.me,#ui.hud-dark:not(.ingame) .trow.me{background:#3b2f19;border-color:#9e762c;box-shadow:inset 0 -2px 0 #261e10}
+#ui.hud-dim:not(.ingame) .trow:first-child .pl,#ui.hud-dark:not(.ingame) .trow:first-child .pl{color:#ffd258}
+#ui.hud-dim:not(.ingame) .mbox{background:#2a2232;color:#f0e3d4;border-color:#765e7a;box-shadow:inset 0 1px 0 rgba(255,236,206,.1),inset 0 -3px 0 #1b1422,0 4px 14px rgba(4,3,10,.72)}
 #ui.hud-dark:not(.ingame) .mbox{background:#1e1728;color:#f2e6d8;border-color:#5e4866;box-shadow:inset 0 1px 0 rgba(255,236,206,.1),inset 0 -3px 0 #130e1b,0 4px 14px rgba(4,3,10,.72)}
-#ui.hud-dark:not(.ingame) .mbox input[type=text],#ui.hud-dark:not(.ingame) .mbox textarea{background:#15101e;color:#f2e6d8;border-color:#5c4668}
-#ui.hud-dark:not(.ingame) .mbox .kv,#ui.hud-dark:not(.ingame) .mbox .pkv,#ui.hud-dark:not(.ingame) .mbox .fhead,#ui.hud-dark:not(.ingame) .mbox .finfo,#ui.hud-dark:not(.ingame) .mbox .bonus-sum{background:#271f33;color:#f2e6d8;border-color:#4e3d5a}
-#ui.hud-dark:not(.ingame) .mbox .bkv{background:#1f182a;color:#f2e6d8;border-color:#4a3a56}
-#ui.hud-dark:not(.ingame) .bkv b{color:#8ee682}
-#ui.hud-dark:not(.ingame) .bonus-sum summary b{background:#223620;border-color:#466e3c;color:#b8e896}
-#ui.hud-dark:not(.ingame) .bdirty-warn{background:#44271b;border-color:#8c5636;color:#f4bc94}
-#ui.hud-dark:not(.ingame) .mbox .finfo .md-happy{color:#ff82b0}
-#ui.hud-dark:not(.ingame) .mbox .finfo .md-sulky{color:#a8ace4}
-#ui.hud-dark:not(.ingame) .mbox .fbt-sec .btn.out-cta{background:#3a2d18;border-color:#8c6a2c;color:#f4d896}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd{background:#261e32;border-color:#4e3d5a;color:#f2e6d8;box-shadow:inset 0 -2px 0 #171120}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.fav{background:#4a3816;border-color:#9e762c;color:#ffe69c;box-shadow:inset 0 -2px 0 #30220a}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.like{background:#442235;border-color:#8e4868;color:#ffc0d6;box-shadow:inset 0 -2px 0 #2d1422}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.bad{background:#2b232e;border-color:#5c4e64;color:#d6c8dc;box-shadow:inset 0 -2px 0 #1b161e}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.fav .tg{color:#ffbd4a}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.like .tg{color:#ff7aa8}
-#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.bad .tg{color:#e87a7a}
-#ui.hud-dark:not(.ingame) .out-cd{background:#2b2236;color:#cbb8c8}
-#ui.hud-dark:not(.ingame) .out-cd.ok,#ui.hud-dark:not(.ingame) .out-b.ok{background:#1e3d24;border-color:#468c4e;color:#a6f09e}
-#ui.hud-dark:not(.ingame) .out-b{background:#2b2236;border-color:#4c3b56;color:#e8dcd0}
-#ui.hud-dark:not(.ingame) .out-b.bad{background:#4c2024;border-color:#8c3c44;color:#ffb0b0}
-#ui.hud-dark:not(.ingame) #tut{background:#1e1728;border-color:#5e4866;color:#f2e6d8}
-#ui.hud-dark:not(.ingame) #tut .btn.sure{background:#582226;color:#ffc4be;border-color:#944046}
-#ui.hud-dark:not(.ingame) #blow{background:#1e1728;border-color:#5e4866;color:#f2e6d8;box-shadow:inset 0 -2px 0 #130e1b,0 2px 8px rgba(4,3,10,.65)}
-#ui.hud-dark:not(.ingame) #blow .lv{background:rgba(12,10,20,.75)}
-#ui.hud-dark:not(.ingame) #gift .g-s{background:rgba(30,23,40,.92);color:#f2e6d8;border-color:#5e4866}
-#ui.hud-dark:not(.ingame) .rot-card{background:#1e1728;border-color:#5e4866;color:#f2e6d8;box-shadow:inset 0 -3px 0 #130e1b}
-#ui.hud-dark:not(.ingame) .pbar,#ui.hud-dark:not(.ingame) .mbox .fbar{background:#171220;border-color:#4c3b56}
-#ui.hud-dark:not(.ingame) .toggle{border-bottom-color:rgba(110,88,120,.38)}
+#ui.hud-dim:not(.ingame) .mbox input[type=text],#ui.hud-dim:not(.ingame) .mbox textarea,#ui.hud-dark:not(.ingame) .mbox input[type=text],#ui.hud-dark:not(.ingame) .mbox textarea{background:#15101e;color:#f2e6d8;border-color:#5c4668}
+#ui.hud-dim:not(.ingame) .mbox .kv,#ui.hud-dim:not(.ingame) .mbox .pkv,#ui.hud-dim:not(.ingame) .mbox .fhead,#ui.hud-dim:not(.ingame) .mbox .finfo,#ui.hud-dim:not(.ingame) .mbox .bonus-sum,#ui.hud-dark:not(.ingame) .mbox .kv,#ui.hud-dark:not(.ingame) .mbox .pkv,#ui.hud-dark:not(.ingame) .mbox .fhead,#ui.hud-dark:not(.ingame) .mbox .finfo,#ui.hud-dark:not(.ingame) .mbox .bonus-sum{background:#271f33;color:#f2e6d8;border-color:#4e3d5a}
+#ui.hud-dim:not(.ingame) .mbox .bkv,#ui.hud-dark:not(.ingame) .mbox .bkv{background:#1f182a;color:#f2e6d8;border-color:#4a3a56}
+#ui.hud-dim:not(.ingame) .bkv b,#ui.hud-dark:not(.ingame) .bkv b{color:#8ee682}
+#ui.hud-dim:not(.ingame) .bonus-sum summary b,#ui.hud-dark:not(.ingame) .bonus-sum summary b{background:#223620;border-color:#466e3c;color:#b8e896}
+#ui.hud-dim:not(.ingame) .bdirty-warn,#ui.hud-dark:not(.ingame) .bdirty-warn{background:#44271b;border-color:#8c5636;color:#f4bc94}
+#ui.hud-dim:not(.ingame) .mbox .finfo .md-happy,#ui.hud-dark:not(.ingame) .mbox .finfo .md-happy{color:#ff82b0}
+#ui.hud-dim:not(.ingame) .mbox .finfo .md-sulky,#ui.hud-dark:not(.ingame) .mbox .finfo .md-sulky{color:#a8ace4}
+#ui.hud-dim:not(.ingame) .mbox .fbt-sec .btn.out-cta,#ui.hud-dark:not(.ingame) .mbox .fbt-sec .btn.out-cta{background:#3a2d18;border-color:#8c6a2c;color:#f4d896}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd{background:#261e32;border-color:#4e3d5a;color:#f2e6d8;box-shadow:inset 0 -2px 0 #171120}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd.fav,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.fav{background:#4a3816;border-color:#9e762c;color:#ffe69c;box-shadow:inset 0 -2px 0 #30220a}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd.like,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.like{background:#442235;border-color:#8e4868;color:#ffc0d6;box-shadow:inset 0 -2px 0 #2d1422}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd.bad,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.bad{background:#2b232e;border-color:#5c4e64;color:#d6c8dc;box-shadow:inset 0 -2px 0 #1b161e}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd.fav .tg,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.fav .tg{color:#ffbd4a}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd.like .tg,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.like .tg{color:#ff7aa8}
+#ui.hud-dim:not(.ingame) .mbox .fgrid .btn.fd.bad .tg,#ui.hud-dark:not(.ingame) .mbox .fgrid .btn.fd.bad .tg{color:#e87a7a}
+#ui.hud-dim:not(.ingame) .out-cd,#ui.hud-dark:not(.ingame) .out-cd{background:#2b2236;color:#cbb8c8}
+#ui.hud-dim:not(.ingame) .out-cd.ok,#ui.hud-dim:not(.ingame) .out-b.ok,#ui.hud-dark:not(.ingame) .out-cd.ok,#ui.hud-dark:not(.ingame) .out-b.ok{background:#1e3d24;border-color:#468c4e;color:#a6f09e}
+#ui.hud-dim:not(.ingame) .out-b,#ui.hud-dark:not(.ingame) .out-b{background:#2b2236;border-color:#4c3b56;color:#e8dcd0}
+#ui.hud-dim:not(.ingame) .out-b.bad,#ui.hud-dark:not(.ingame) .out-b.bad{background:#4c2024;border-color:#8c3c44;color:#ffb0b0}
+#ui.hud-dim:not(.ingame) #tut,#ui.hud-dark:not(.ingame) #tut{background:#1e1728;border-color:#5e4866;color:#f2e6d8}
+#ui.hud-dim:not(.ingame) #tut .btn.sure,#ui.hud-dark:not(.ingame) #tut .btn.sure{background:#582226;color:#ffc4be;border-color:#944046}
+#ui.hud-dim:not(.ingame) #blow,#ui.hud-dark:not(.ingame) #blow{background:#1e1728;border-color:#5e4866;color:#f2e6d8;box-shadow:inset 0 -2px 0 #130e1b,0 2px 8px rgba(4,3,10,.65)}
+#ui.hud-dim:not(.ingame) #blow .lv,#ui.hud-dark:not(.ingame) #blow .lv{background:rgba(12,10,20,.75)}
+#ui.hud-dim:not(.ingame) #gift .g-s,#ui.hud-dark:not(.ingame) #gift .g-s{background:rgba(30,23,40,.92);color:#f2e6d8;border-color:#5e4866}
+#ui.hud-dim:not(.ingame) .rot-card,#ui.hud-dark:not(.ingame) .rot-card{background:#1e1728;border-color:#5e4866;color:#f2e6d8;box-shadow:inset 0 -3px 0 #130e1b}
+#ui.hud-dim:not(.ingame) .pbar,#ui.hud-dim:not(.ingame) .mbox .fbar,#ui.hud-dark:not(.ingame) .pbar,#ui.hud-dark:not(.ingame) .mbox .fbar{background:#171220;border-color:#4c3b56}
+#ui.hud-dim:not(.ingame) .toggle,#ui.hud-dark:not(.ingame) .toggle{border-bottom-color:rgba(110,88,120,.38)}
 .err-tx{color:#b83a3a}
-#ui.hud-dark:not(.ingame) .err-tx{color:#ff8a8a}
-#ui.hud-dark:not(.ingame) #sheet .stp,#ui.hud-dark:not(.ingame) #sheet .pd,#ui.hud-dark:not(.ingame) .mbox .sub,#ui.hud-dark:not(.ingame) .mbox p{color:#cbb8c8}
+#ui.hud-dim:not(.ingame) .err-tx,#ui.hud-dark:not(.ingame) .err-tx{color:#ff8a8a}
+#ui.hud-dim:not(.ingame) #sheet .stp,#ui.hud-dim:not(.ingame) #sheet .pd,#ui.hud-dim:not(.ingame) .mbox .sub,#ui.hud-dim:not(.ingame) .mbox p,#ui.hud-dark:not(.ingame) #sheet .stp,#ui.hud-dark:not(.ingame) #sheet .pd,#ui.hud-dark:not(.ingame) .mbox .sub,#ui.hud-dark:not(.ingame) .mbox p{color:#cbb8c8}
 .set-sec{background:rgba(138,104,94,.08);border:1px solid var(--bdrS);border-radius:3px;padding:2.2u 2.6u;margin:2u 0;text-align:left}
 .set-sec .bt{margin-top:1.8u}
 .set-sec .toggle{margin:0.8u 0}
 .set-h{font-size:5.8u;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:0.04em;margin:0 0 1.4u}
 .set-ver{text-align:center;font-size:6u;color:var(--ink2);opacity:0.82;margin:2u 0 1.5u}
-#ui.hud-dark:not(.ingame) .mbox .set-sec{background:rgba(255,244,226,.05);border-color:#5a445e}
-#ui.hud-dark:not(.ingame) .mbox .set-h,#ui.hud-dark:not(.ingame) .mbox .set-ver{color:#d4c0b4}
+#ui.hud-dim:not(.ingame) .mbox .set-sec,#ui.hud-dark:not(.ingame) .mbox .set-sec{background:rgba(255,244,226,.05);border-color:#5a445e}
+#ui.hud-dim:not(.ingame) .mbox .set-h,#ui.hud-dim:not(.ingame) .mbox .set-ver,#ui.hud-dark:not(.ingame) .mbox .set-h,#ui.hud-dark:not(.ingame) .mbox .set-ver{color:#d4c0b4}
 .li.cal-past{opacity:.68}
 
 /* Shop/Wardrobe perks, Clothing Sets & Active Bonuses summary */

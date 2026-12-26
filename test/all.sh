@@ -86,5 +86,7 @@ step stage2_bugfixes node test/verify_stage2_bugfixes.js
 step stage5_duels node test/verify_stage5_duels.js
 step polish_pass node test/verify_polish_pass.js
 step cake_party node test/verify_cake_party.js
+step cheeps_wreath_shower node test/verify_cheeps_wreath_shower.js
+step wave1 node test/verify_wave1.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

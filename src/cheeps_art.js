@@ -320,20 +320,39 @@ const CHEEPS_ART = (() => {
   }
 
   function drawPawReach(c, P, x0, y0, x1, y1, grabbed, f) {
-    // 4th-wall long thin jet-black plush arm reaching from screen bezel/HUD to target (x1, y1).
-    // Pure integer pixel art (zero canvas rotation calls).
+    // 4th-wall smooth curved jet-black plush arm reaching from screen bezel/HUD to target (x1, y1).
+    // Two-pass integer quadratic Bezier tube + olive wool cuff (zero canvas rotation calls).
     const sx = Math.round(x0), sy = Math.round(y0), tx = Math.round(x1), ty = Math.round(y1);
     const dx = tx - sx, dy = ty - sy;
     const dist = Math.max(1, Math.hypot(dx, dy));
-    const steps = Math.max(4, Math.ceil(dist / 2));
+    const nx = -dy / dist, ny = dx / dist;
+    const bend = Math.abs(dy) < 22 ? 6 : Math.min(7, dist * 0.12) * (dx >= 0 ? -1 : 1);
+    const mx = (sx + tx) * 0.5 + nx * bend;
+    const my = (sy + ty) * 0.5 + ny * bend;
+    const steps = Math.max(12, Math.ceil(dist * 1.6));
+    // Pass 1: continuous outer ink silhouette
     for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      const cx = Math.round(sx + dx * u);
-      const cy = Math.round(sy + dy * u + Math.sin(u * Math.PI) * (Math.abs(dy) < 20 ? 3 : 0));
-      P.circ(cx, cy, 2, '#0a0a0e');
-      P.p(cx, cy - 1, '#2b2b34');
-      if ((i & 3) === 0) P.p(cx - 1, cy - 1, '#4c4c58');
+      const u = i / steps, iu = 1 - u;
+      const px = Math.round(iu * iu * sx + 2 * iu * u * mx + u * u * tx);
+      const py = Math.round(iu * iu * sy + 2 * iu * u * my + u * u * ty);
+      P.r(px - 2, py - 1, 5, 3, '#0a0a0e');
+      P.r(px - 1, py - 2, 3, 5, '#0a0a0e');
     }
+    // Pass 2: inner plush body + continuous upper highlight ridge
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, iu = 1 - u;
+      const px = Math.round(iu * iu * sx + 2 * iu * u * mx + u * u * tx);
+      const py = Math.round(iu * iu * sy + 2 * iu * u * my + u * u * ty);
+      P.r(px - 1, py - 1, 3, 3, '#22222c');
+      P.p(px, py - 1, '#444452');
+      P.p(px - 1, py - 1, '#363642');
+    }
+    // Olive wool sweater cuff at shoulder (sx, sy)
+    P.r(sx - 3, sy - 3, 7, 6, '#364212');
+    P.r(sx - 2, sy - 2, 5, 4, '#6b7f2c');
+    P.r(sx - 2, sy - 2, 5, 1, '#8ca040');
+    P.p(sx - 1, sy, '#546620'); P.p(sx + 1, sy, '#546620');
+    P.r(sx - 2, sy + 1, 5, 1, '#48581a');
     // Rounded black hoof-paw nub at (tx, ty)
     P.circ(tx, ty, 4, '#0a0a0e');
     P.circ(tx, ty, 3, '#1e1e26');

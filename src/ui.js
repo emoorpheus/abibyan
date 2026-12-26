@@ -25,8 +25,19 @@ const UI = (() => {
   const thumbs = new Map(), THUMB_MAX = 256;
   function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
   function thumbSet(k, v) { if (thumbs.has(k)) thumbs.delete(k); else if (thumbs.size >= THUMB_MAX) thumbs.delete(thumbs.keys().next().value); thumbs.set(k, v); return v; }
+  let _rdCv = null, _rdCtx = null;
+  function readData(cv) {
+    const w = cv.width, h = cv.height;
+    if (!_rdCv || _rdCv.width < w || _rdCv.height < h) {
+      _rdCv = PX.canvas(Math.max(w, _rdCv ? _rdCv.width : 0), Math.max(h, _rdCv ? _rdCv.height : 0), true);
+      _rdCtx = _rdCv.getContext('2d', { willReadFrequently: true });
+    }
+    _rdCtx.clearRect(0, 0, w, h);
+    _rdCtx.drawImage(cv, 0, 0);
+    return _rdCtx.getImageData(0, 0, w, h).data;
+  }
   function fitThumb(cv, box = 32) {
-  const sx = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  const sx = readData(cv);
   let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
   for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
     if (sx[(y * cv.width + x) * 4 + 3] > 16) {
@@ -48,7 +59,7 @@ const UI = (() => {
 }
   const SPX = MONKEY.sprite, IT = MONKEY.K.IT;
   function trim(cv) { // cut a canvas down to its opaque pixels (so a thing drawn in a bigger box fills its thumbnail)
-    const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    const w = cv.width, h = cv.height, d = readData(cv); let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return cv; const c = PX.canvas(x1 - x0 + 1, y1 - y0 + 1, true); c.getContext('2d').drawImage(cv, -x0, -y0); return c;
   }
@@ -553,7 +564,7 @@ const UI = (() => {
       const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
       body.innerHTML = `${statusHtml}<div class="grid wgrid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
         const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id], r = rarId('cloth', id);
-        return `<div class="card notch rc-${r} ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязн. · 0 стат</span>' : ''}<div class="nm rar rar-${r}">${C.name}</div>${pt ? `<div class="perk ${dirty ? 'dirty-off' : on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && al && C.gift !== undefined ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи не дают бонусы до стирки — постирай в стиралке в ванной!' : 'Грязные вещи не дают бонусы до стирки — постирай в раковине в ванной!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
+        return `<div class="card notch rc-${r} ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязн. · 0 стат</span>' : ''}<div class="nm rar rar-${r}">${C.name}</div>${pt ? `<div class="perk ${dirty ? 'dirty-off' : on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && C.gift !== undefined && (al || s.grow.stage <= C.gift || s.grow.party >= C.gift) ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи не дают бонусы до стирки — постирай в стиралке в ванной!' : 'Грязные вещи не дают бонусы до стирки — постирай в раковине в ванной!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
       const goSets = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
       const gs = $('#w-gosets', body); if (gs) gs.onclick = goSets;
@@ -570,6 +581,14 @@ const UI = (() => {
           }
           if (s.ownedC[id]) { HOME.clearTry(); GAME.wear(id); AUDIO.play('pop'); if (!S().sleeping) HOME.act('twirl'); announceNewSets(prev); }
           else if (!GAME.ageOK(C)) { AUDIO.play('nope'); ageToast(C, C.name); return; }
+          else if (C.gift !== undefined && (s.grow.stage <= C.gift || s.grow.party >= C.gift)) {
+            click();
+            const gAge = (DATA.AGES[C.gift] && DATA.AGES[C.gift].name) || 'празднике';
+            const mw = modal(`<h2>Бесплатный подарок!</h2><p>«${esc(C.name)}» дарят бесплатно на этапе «${esc(gAge)}». Точно купить сейчас за ${C.price} монет?</p><div class="bt"><button class="btn g" id="cg-buy">Купить всё равно</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
+            const gb = $('#cg-buy', mw);
+            if (gb) gb.onclick = () => { closeModal(mw); if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); announceNewSets(prev); } else AUDIO.play('nope'); rerender(); refresh(); };
+            return;
+          }
           else if (GAME.buyCloth(id)) { AUDIO.play('buy'); toast('Обновка: ' + C.name, clothThumb(id), 'gold'); HOME.clearTry(); HOME.celebrate(); announceNewSets(prev); } else { AUDIO.play('nope'); return; }
           rerender(); refresh(); }; });
     });
@@ -787,7 +806,7 @@ const UI = (() => {
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия /*APP_VER*/ · Озвучка G4.6-BestOf (VoxCPM2 48 kHz), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия /*APP_VER*/ · Озвучка G39 Paced (Qwen3-TTS, 705 фраз), Космо-Абибян, мини-игры, сушилка и балкон</div>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
@@ -944,9 +963,10 @@ const UI = (() => {
       ['Уровней игр', s.stats.levels], ['Достижения', done + '/' + achs.length],
       ['Стрик входов', s.daily.streak + ' дн.'],
     ];
+    const showCheeps = !!(s.cheeps && s.cheeps.met > 0);
     const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="pkv">${stats.map(([k, v]) => `<div class="pkv-it"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
       ${bHtml}
-      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button><button class="btn w" id="p-cheeps">Чепс</button><button class="btn" data-close>Ок</button></div>`, { dismiss: true });
+      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button>${showCheeps ? '<button class="btn w" id="p-cheeps">Чепс</button>' : ''}<button class="btn" data-close>Ок</button></div>`, { dismiss: true });
     $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
     const chBtn = $('#p-cheeps', w);
     if (chBtn) chBtn.onclick = () => { click(); closeModal(w); if (typeof CHEEPS !== 'undefined' && CHEEPS.openDossier) CHEEPS.openDossier(); };

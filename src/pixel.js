@@ -67,6 +67,7 @@ const PX = (() => {
     return fromHsl(nh, s, nl);
   }
   const _rot90 = new WeakMap();
+  let _r90Cv = null, _r90Ctx = null;
   function rot90(src, q) {
     q = ((q % 4) + 4) % 4;
     if (q === 0) return src;
@@ -74,7 +75,13 @@ const PX = (() => {
     if (slots && slots[q]) return slots[q];
     const sw = src.width, sh = src.height;
     const dw = (q & 1) ? sh : sw, dh = (q & 1) ? sw : sh;
-    const out = canvas(dw, dh), sx = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+    if (!_r90Cv || _r90Cv.width < sw || _r90Cv.height < sh) {
+      _r90Cv = canvas(Math.max(sw, _r90Cv ? _r90Cv.width : 0), Math.max(sh, _r90Cv ? _r90Cv.height : 0), true);
+      _r90Ctx = _r90Cv.getContext('2d', { willReadFrequently: true });
+    }
+    _r90Ctx.clearRect(0, 0, sw, sh);
+    _r90Ctx.drawImage(src, 0, 0);
+    const out = canvas(dw, dh), sx = _r90Ctx.getImageData(0, 0, sw, sh).data;
     const ox = out.getContext('2d'), od = ox.createImageData(dw, dh), d = od.data;
     for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
       const dx = q === 1 ? sh - 1 - y : q === 2 ? sw - 1 - x : y;

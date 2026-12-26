@@ -8,10 +8,15 @@ const ROOMS = (() => {
   const bay = PX.bayer, hash = PX.hash;
   // ---------- painter helpers ----------
   function dither(P, x, y, w, h, c1, c2, t) { P.r(x, y, w, h, c1); P.ctx.fillStyle = c2; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (bay(x + i, y + j) < t - 0.5) P.ctx.fillRect(x + i, y + j, 1, 1); }
+  function vgradOff(P, w, h, cols, ox, oy) {
+    const n = cols.length - 1; for (let j = 0; j < h; j++) { const tt = j / Math.max(1, h - 1) * n; const k = Math.min(n - 1, Math.floor(tt)), fr = tt - k;
+      for (let i = 0; i < w; i++) { P.ctx.fillStyle = (fr > bay(ox + i, oy + j) + 0.5) ? cols[k + 1] : cols[k]; P.ctx.fillRect(i, j, 1, 1); } }
+  }
   function vgrad(P, x, y, w, h, cols) {
     const n = cols.length - 1; for (let j = 0; j < h; j++) { const tt = j / Math.max(1, h - 1) * n; const k = Math.min(n - 1, Math.floor(tt)), fr = tt - k;
       for (let i = 0; i < w; i++) { P.ctx.fillStyle = (fr > bay(x + i, y + j) + 0.5) ? cols[k + 1] : cols[k]; P.ctx.fillRect(x + i, y + j, 1, 1); } }
   }
+  const skyCache = new Map(), SKY_MAX = 16; let skyHits = 0, skyMiss = 0;
   function tile(w, h, fn) { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d')), w, h); return c; }
   const patMap = new WeakMap();
   function fillPattern(ctx, tl, x, y, w, h, ox = 0, oy = 0) {
@@ -269,7 +274,23 @@ const ROOMS = (() => {
   }
   function drawSky(ctx, P, x, y, w, h, ph, big) {
     const ss = skyState();
-    vgrad(P, x, y, w, h, ss.sky);
+    const ix = Math.round(x), iy = Math.round(y), iw = Math.round(w), ih = Math.round(h);
+    if (iw > 0 && ih > 0) {
+      const sk = (ix & 3) + '|' + (iy & 3) + '|' + iw + '|' + ih + '|' + ss.sky.join(',');
+      let scv = skyCache.get(sk);
+      if (scv) {
+        skyHits++;
+        skyCache.delete(sk);
+        skyCache.set(sk, scv);
+      } else {
+        skyMiss++;
+        scv = PX.canvas(iw, ih);
+        vgradOff(Painter(scv.getContext('2d')), iw, ih, ss.sky, ix & 3, iy & 3);
+        if (skyCache.size >= SKY_MAX) skyCache.delete(skyCache.keys().next().value);
+        skyCache.set(sk, scv);
+      }
+      ctx.drawImage(scv, ix, iy);
+    }
     if (ss.starA > 0.04) {
       ctx.globalAlpha = ss.starA;
       for (let k = 0; k < (big ? 60 : 14); k++) { const sx = x + Math.floor(hash(k, 3, 1) * w), sy = y + Math.floor(hash(k, 4, 1) * h * 0.8); P.p(sx, sy, k % 5 ? '#c8d2ff' : '#ffffff'); }
@@ -694,5 +715,5 @@ const ROOMS = (() => {
     if (ext && ext.nightBack) ext.nightBack(ctx, Painter(ctx), H_state, t, st, H);
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, _skyCacheStats: () => ({ size: skyCache.size, hits: skyHits, misses: skyMiss }), cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();
