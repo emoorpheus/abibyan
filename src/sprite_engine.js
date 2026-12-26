@@ -4,31 +4,52 @@ const SPRITE_ENGINE = (() => {
   const K = { TAIL: 1, LEG: 2, FOOT: 3, BODY: 4, BELLY: 5, ARM: 6, HAND: 7, EAR: 8, HEAD: 9, FACE: 10, NOSE: 11, HOOD: 12, HAT: 13, ACC: 14, TUFT: 15, IT: 20, ITC: 21, ITR: 22 };
   const bit = (...ks) => ks.reduce((a, k) => a | (1 << k), 0);
   const mats = [], extM = {}; const M = {};
-  function defMat(name, cols, fur = 0) { if (M[name] !== undefined) return M[name]; M[name] = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur, tex: fur }); return M[name]; }
-  const cmat = (name, base, fur = 0) => (M[name] !== undefined ? M[name] : defMat(name, PX.ramp(base), fur));
+  function defMat(name, cols, fur = 0, opt = null) {
+    if (M[name] !== undefined) return M[name];
+    M[name] = mats.length;
+    mats.push({
+      ramp: cols.map(PX.hex), hx: cols, fur,
+      tex: (opt && opt.tex !== undefined) ? opt.tex : fur,
+      spec: (opt && opt.spec) || 0,
+      specPow: (opt && opt.specPow) || 12,
+      rim: (opt && opt.rim) || 0,
+      bounce: (opt && opt.bounce) || 0,
+    });
+    return M[name];
+  }
+  const cmat = (name, base, fur = 0, opt = null) => (M[name] !== undefined ? M[name] : defMat(name, PX.ramp(base, opt && opt.kind), fur, opt));
+  const OPT_METAL = { kind: 'metal', tex: 6, spec: 0.34, specPow: 16, rim: 0.14 };
+  const OPT_NEON = { kind: 'neon', spec: 0.22, specPow: 10, rim: 0.18 };
+  const OPT_CLOTH = { kind: 'matte', tex: 5, rim: 0.06 };
+  const OPT_PLUSH = { kind: 'matte', tex: 7, rim: 0.05 };
+  const OPT_SATIN = { spec: 0.18, specPow: 12, rim: 0.14, bounce: 0.08 };
+  const OPT_FUR = { kind: 'fur', rim: 0.14, bounce: 0.06 };
+  const OPT_SKIN = { rim: 0.05 };
   defMat('none', Array(6).fill('#ff00ff'));
-  defMat('fur', ['#2a2228', '#4f464c', '#6a6166', '#867d80', '#a49a9b', '#c2b8b6'], 1);
-  defMat('furL', ['#2a2228', '#5a5157', '#756c70', '#91888a', '#aea4a4', '#cbc1be'], 1);
-  defMat('skin', ['#4a362f', '#8a7163', '#a68b7b', '#c1a794', '#d8c1ad', '#ecdccb']);
-  defMat('skinD', ['#45332d', '#7b6458', '#957e6e', '#ae9683', '#c6ae9a', '#dac7b5']);
-  // cloth
-  cmat('red', '#d8453f'); cmat('white', '#e9e6e0'); cmat('green', '#4f9a4a'); cmat('navy', '#2f4a8a'); cmat('teal', '#2aa5a0');
-  cmat('black', '#3a3540'); cmat('navy2', '#2d3550'); cmat('denim', '#4d78b5'); cmat('maroon', '#8f3446'); cmat('yellow', '#f0c43a');
-  cmat('gold', '#e8b830'); cmat('brownfur', '#7a5236', 1); cmat('sheep', '#d9c7a8', 1); cmat('tan', '#a86f3c'); cmat('pink', '#e98aa8');
-  cmat('purple', '#7c5ab8'); cmat('orange', '#ee8a2e'); cmat('grey', '#8a8f98'); cmat('sky', '#5cb6e8');
+  defMat('fur', ['#2a2228', '#4f464c', '#6a6166', '#867d80', '#a49a9b', '#c2b8b6'], 1, OPT_FUR);
+  defMat('furL', ['#2a2228', '#5a5157', '#756c70', '#91888a', '#aea4a4', '#cbc1be'], 1, OPT_FUR);
+  defMat('skin', ['#4a362f', '#8a7163', '#a68b7b', '#c1a794', '#d8c1ad', '#ecdccb'], 0, OPT_SKIN);
+  defMat('skinD', ['#45332d', '#7b6458', '#957e6e', '#ae9683', '#c6ae9a', '#dac7b5'], 0, OPT_SKIN);
+  // cloth & materials
+  cmat('red', '#d8453f', 0, OPT_CLOTH); cmat('white', '#e9e6e0', 0, OPT_PLUSH); cmat('green', '#4f9a4a', 0, OPT_CLOTH); cmat('navy', '#2f4a8a', 0, OPT_CLOTH); cmat('teal', '#2aa5a0', 0, OPT_CLOTH);
+  cmat('black', '#3a3540', 0, OPT_SATIN); cmat('navy2', '#2d3550', 0, OPT_CLOTH); cmat('denim', '#4d78b5', 0, OPT_CLOTH); cmat('maroon', '#8f3446', 0, OPT_CLOTH); cmat('yellow', '#f0c43a', 0, OPT_CLOTH);
+  cmat('gold', '#e8b830', 0, OPT_METAL); cmat('brownfur', '#7a5236', 1, OPT_FUR); cmat('sheep', '#d9c7a8', 1, OPT_FUR); cmat('tan', '#a86f3c', 0, OPT_CLOTH); cmat('pink', '#e98aa8', 0, OPT_CLOTH);
+  cmat('purple', '#7c5ab8', 0, OPT_CLOTH); cmat('orange', '#ee8a2e', 0, OPT_CLOTH); cmat('grey', '#8a8f98', 0, OPT_CLOTH); cmat('sky', '#5cb6e8', 0, OPT_CLOTH);
   // Round 17: the stage gifts
-  cmat('babyblue', '#a6cdf2'); cmat('khaki', '#d9c78e'); cmat('leather', '#4b3129'); cmat('blue', '#3e6fd2'); cmat('felt', '#6b5847'); cmat('cape', '#c8283a'); cmat('capeIn', '#7e1a2c'); cmat('silver', '#c8ccd4');
-  cmat('neon', '#00f0ff'); cmat('royal', '#521888'); cmat('iron', '#707886'); cmat('mint', '#7ed4cf');
+  cmat('babyblue', '#a6cdf2', 0, OPT_PLUSH); cmat('khaki', '#d9c78e', 0, OPT_CLOTH); cmat('leather', '#4b3129', 0, OPT_SATIN); cmat('blue', '#3e6fd2', 0, OPT_CLOTH); cmat('felt', '#6b5847', 0, OPT_PLUSH); cmat('cape', '#c8283a', 0, OPT_CLOTH); cmat('capeIn', '#7e1a2c', 0, OPT_CLOTH); cmat('silver', '#c8ccd4', 0, OPT_METAL);
+  cmat('neon', '#00f0ff', 0, OPT_NEON); cmat('royal', '#521888', 0, OPT_CLOTH); cmat('iron', '#707886', 0, OPT_METAL); cmat('mint', '#7ed4cf', 0, OPT_CLOTH);
 
   const LX = -0.446, LY = -0.595, LZ = 0.669, AMB = 0.1, DIF = 0.92;
+  const HX = -0.258, HY = -0.344, HZ = 0.903; // precomputed Blinn-Phong half-vector
   let W = 0, H = 0, S = 1, OX = 0, OY = 0, zc = 0;
-  let gk, gm, gv, gt, gu, gz, gcol, gside, gla, glb, gq, mark, gslot, curSlot = 0;
-  const zKind = new Uint8Array(256), zEdge = new Uint8Array(256), zEM = new Uint32Array(256);
+  let gk, gm, gv, gt, gu, gz, gcol, gside, gla, glb, gnx, gny, gq, mark, gslot, curSlot = 0;
+  const zKind = new Uint8Array(512), zEdge = new Uint8Array(512), zEM = new Uint32Array(512);
+  let _imgCache = null, _imgW = 0, _imgH = 0;
   function alloc(w, h) {
     if (w !== W || h !== H) {
       W = w; H = h; const n = w * h;
-      gk = new Uint8Array(n); gm = new Uint16Array(n); /* Round 13b: material ids go past 255 in a long session (shop, wardrobe, games) — a Uint8 wrapped them into other colours (the bongo drums) */ gv = new Float32Array(n); gt = new Float32Array(n); gu = new Float32Array(n);
-      gz = new Uint8Array(n); gcol = new Uint32Array(n); gside = new Int8Array(n); gla = new Float32Array(n); glb = new Float32Array(n); gq = new Uint8Array(n); mark = new Uint8Array(n); gslot = new Uint8Array(n);
+      gk = new Uint8Array(n); gm = new Uint16Array(n); /* Round 13b: material ids go past 255 in a long session */ gv = new Float32Array(n); gt = new Float32Array(n); gu = new Float32Array(n);
+      gz = new Uint16Array(n); gcol = new Uint32Array(n); gside = new Int8Array(n); gla = new Float32Array(n); glb = new Float32Array(n); gnx = new Float32Array(n); gny = new Float32Array(n); gq = new Uint8Array(n); mark = new Uint8Array(n); gslot = new Uint8Array(n);
     } else { gk.fill(0); gz.fill(0); gcol.fill(0); gslot.fill(0); }
     curSlot = 0;
   }
@@ -45,8 +66,8 @@ const SPRITE_ENGINE = (() => {
     return v;
   }
   function jitf(along, side, seed) { const a = along / 2.3, k = Math.floor(a), fr = a - k; const tri = 1 - Math.abs(fr - 0.5) * 2; return PX.hash(k, side * 31 + 5, seed) * tri * tri; }
-  function newZ(kind, edge, em) { const z = ++zc; zKind[z] = kind; zEdge[z] = edge === undefined ? 1 : edge; zEM[z] = em || 0; return z; }
-  function put(i, z, kind, mat, v, t, u, side, la, lb) { gk[i] = kind; gm[i] = mat; gv[i] = v; gz[i] = z; gt[i] = t; gu[i] = u; gside[i] = side; gla[i] = la; glb[i] = lb; }
+  function newZ(kind, edge, em) { const z = zc < 511 ? ++zc : 511; zKind[z] = kind; zEdge[z] = edge === undefined ? 1 : edge; zEM[z] = em || 0; return z; }
+  function put(i, z, kind, mat, v, t, u, side, la, lb, nx = 0, ny = 0) { gk[i] = kind; gm[i] = mat; gv[i] = v; gz[i] = z; gt[i] = t; gu[i] = u; gside[i] = side; gla[i] = la; glb[i] = lb; gnx[i] = nx; gny[i] = ny; }
   const lit = (nx, ny) => { const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return AMB + DIF * Math.max(0, nx * LX + ny * LY + nz * LZ); };
 
   // ellipse part (model coords)
@@ -66,7 +87,7 @@ const SPRITE_ENGINE = (() => {
         if (o.clip && !o.clip((x + 0.5 - OX) / S, (y + 0.5 - OY) / S)) continue;
         nx /= lim; ny /= lim;
         let v = o.flat !== undefined ? o.flat + ny * -0.12 : lit(nx, ny); if (o.vb) v += o.vb;
-        put(y * W + x, z, kind, mat, v, ny * 0.5 + 0.5, nx, o.side || 0, px / S, py / S);
+        put(y * W + x, z, kind, mat, v, ny * 0.5 + 0.5, nx, o.side || 0, px / S, py / S, nx, ny);
       }
     }
     return z;
@@ -83,7 +104,7 @@ const SPRITE_ENGINE = (() => {
       for (const e of E) { const nx = (x + 0.5 - e[0]) / e[2], ny = (y + 0.5 - e[1]) / e[3]; const d = nx * nx + ny * ny; if (d <= 1 && d - e[4] < best) { best = d - e[4]; bnx = nx; bny = ny; } }
       if (best === 9) continue;
       let v = lit(bnx, bny) + (o.vb || 0);
-      put(y * W + x, z, kind, mat, v, bny * 0.5 + 0.5, bnx, o.side || 0, (x + 0.5 - E[0][0]) / S, (y + 0.5 - E[0][1]) / S);
+      put(y * W + x, z, kind, mat, v, bny * 0.5 + 0.5, bnx, o.side || 0, (x + 0.5 - E[0][0]) / S, (y + 0.5 - E[0][1]) / S, bnx, bny);
     }
     return z;
   }
@@ -110,8 +131,9 @@ const SPRITE_ENGINE = (() => {
       if (J) rr += J * jitf(tpos * tot / S, cross >= 0 ? 1 : 0, o.seed || 3);
       const d = Math.sqrt(best); if (d > rr) continue;
       if (o.clip && !o.clip((qx - OX) / S, (qy - OY) / S)) continue;
-      const v = (o.flat !== undefined ? o.flat - cross / rr * 0.1 : lit(bdx / rr, bdy / rr)) + (o.vb || 0);
-      put(y * W + x, z, kind, mat, v, tpos, cross / rr, o.side || 0, tpos * tot / S, cross / S);
+      const nx = bdx / rr, ny = bdy / rr;
+      const v = (o.flat !== undefined ? o.flat - cross / rr * 0.1 : lit(nx, ny)) + (o.vb || 0);
+      put(y * W + x, z, kind, mat, v, tpos, cross / rr, o.side || 0, tpos * tot / S, cross / S, nx, ny);
     }
     return z;
   }
@@ -124,7 +146,7 @@ const SPRITE_ENGINE = (() => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (o.clip && !o.clip((x + 0.5 - OX) / S, (y + 0.5 - OY) / S)) continue;
       const nx = (x + 0.5 - cx) / hw * 0.85; const v = (o.flat !== undefined ? o.flat : lit(nx, -0.15)) + (o.vb || 0) - ((y - y0) / Math.max(1, y1 - y0)) * (o.vgrad || 0);
-      put(y * W + x, z, kind, mat, v, (y - y0) / Math.max(1, y1 - y0), nx, 0, (x - cx) / S, (y - y0) / S);
+      put(y * W + x, z, kind, mat, v, (y - y0) / Math.max(1, y1 - y0), nx, 0, (x - cx) / S, (y - y0) / S, nx, -0.15);
     }
     return z;
   }
@@ -139,7 +161,7 @@ const SPRITE_ENGINE = (() => {
       if (o.clip && !o.clip((qx - OX) / S, (qy - OY) / S)) continue;
       let nx = dx * 0.9 + (qx - cx) / hw * bl, ny = dy * 0.9 + (qy - cy) / hh * bl; const nn = Math.hypot(nx, ny); if (nn > 0.98) { nx *= 0.98 / nn; ny *= 0.98 / nn; }
       const v = (o.flat !== undefined ? o.flat + ny * -0.15 : lit(nx, ny)) + (o.vb || 0);
-      put(y * W + x, z, kind, mat, v, (qy - Y0) / (Y1 - Y0), (qx - cx) / hw, 0, (qx - OX) / S, (qy - OY) / S);
+      put(y * W + x, z, kind, mat, v, (qy - Y0) / (Y1 - Y0), (qx - cx) / hw, 0, (qx - OX) / S, (qy - OY) / S, nx, ny);
     }
     return z;
   }
@@ -154,10 +176,31 @@ const SPRITE_ENGINE = (() => {
       const i = y * W + x, k = gk[i]; if (!k) continue;
       const m = mats[gm[i]]; let v = gv[i];
       if (k === K.BODY || k === K.LEG) v = 0.08 + (v - 0.1) * 1.06;
-      if ((k === K.ARM || k === K.LEG || k === K.BODY || k === K.HEAD) && v < 0.32 && gu[i] > 0.65) v += 0.05;
+      const nx = gnx[i], ny = gny[i], nz2 = 1 - nx * nx - ny * ny, nz = nz2 > 0 ? Math.sqrt(nz2) : 0;
+      if (m.spec > 0) {
+        const ndh = nx * HX + ny * HY + nz * HZ;
+        if (ndh > 0) v += m.spec * Math.pow(ndh, m.specPow);
+      }
+      if (m.rim > 0 && nz < 0.56) {
+        const graze = (1 - nz) * (1 - nz);
+        if (nx > 0.15 || ny > 0.2) v += m.rim * graze * 0.72;
+        else if (nx < -0.2 && ny < -0.1) v += m.rim * graze * 0.35;
+      }
+      if ((k === K.ARM || k === K.LEG || k === K.BODY || k === K.HEAD) && v < 0.32 && gu[i] > 0.65) v += 0.05 + (m.bounce || 0) * 0.4;
       if (m.tex === 2) { const n = PX.hash(Math.floor(gla[i] / 7 + PX.hash(0, Math.floor(glb[i] / 1.6), gz[i]) * 5), Math.floor(glb[i] / 1.6), gz[i] + 3); if (n < 0.22) v -= 0.11; else if (n > 0.9) v += 0.07; }
       else if (m.tex === 3) v += PX.bayer(x, y) * 0.13;
       else if (m.tex === 4) { const n = PX.hash(x >> 1, y >> 1, gz[i]); if (n < 0.2) v -= 0.08; else if (n > 0.85) v += 0.06; }
+      else if (m.tex === 5) {
+        const la = Math.floor(gla[i] * NS), lb = Math.floor(glb[i] * NS);
+        if (((la + lb) & 3) === 0) v -= 0.045 * NA;
+        else if (PX.hash(la >> 1, lb >> 1, k + 11) > 0.82) v += 0.03 * NA;
+      } else if (m.tex === 6) {
+        const row = Math.floor(glb[i] * NS * 1.4), n = PX.hash(row, 17, k + 13);
+        if (n < 0.28) v -= 0.055 * NA; else if (n > 0.72) v += 0.055 * NA;
+      } else if (m.tex === 7) {
+        const n = PX.hash(Math.floor(gla[i] * NS * 0.7), Math.floor(glb[i] * NS * 0.7), k + 19);
+        if (n < 0.24) v -= 0.065 * NA; else if (n > 0.78) v += 0.055 * NA;
+      }
       if (m.tex === 1) {
         const la = gla[i] * NS, lb = glb[i] * NS; let n;
         if (k === K.ARM || k === K.LEG || k === K.TAIL) n = PX.hash(Math.round(lb * 1.25), Math.floor(la / 2.4), k);
@@ -168,6 +211,7 @@ const SPRITE_ENGINE = (() => {
       if (SHADOW_RECV[k]) {
         const z = gz[i];
         if ((x > 0 && y > 0 && gz[i - W - 1] > z && SHADOW_CAST[gk[i - W - 1]] && gk[i - W - 1] !== k) || (x > 0 && y > 1 && gz[i - 2 * W - 1] > z && SHADOW_CAST[gk[i - 2 * W - 1]] && gk[i - 2 * W - 1] !== k)) q = Math.max(1, q - 1);
+        else if (y > 0 && (gk[i - W] === K.HAT || gk[i - W] === K.HEAD) && gk[i - W] !== k && (k === K.HEAD || k === K.FACE || k === K.BODY || k === K.BELLY || k === K.HOOD)) q = Math.max(1, q - 1);
       }
       gq[i] = q; gcol[i] = m.ramp[q];
     }
@@ -182,10 +226,6 @@ const SPRITE_ENGINE = (() => {
     for (let i = 0; i < W * H; i++) if (mark[i]) gcol[i] = mats[gm[i]].ramp[mark[i] === 2 ? 0 : Math.min(gq[i], 1)];
   }
   let ocBuf = null;
-  function mix32(a, b, t) {
-    const u = 1 - t;
-    return ((0xff << 24) | (Math.round(((a >> 16) & 255) * u + ((b >> 16) & 255) * t) << 16) | (Math.round(((a >> 8) & 255) * u + ((b >> 8) & 255) * t) << 8) | Math.round((a & 255) * u + (b & 255) * t)) >>> 0;
-  }
   function outlinePass() {
     mark.fill(0);
     if (!ocBuf || ocBuf.length < W * H) ocBuf = new Uint32Array(W * H);
@@ -198,7 +238,7 @@ const SPRITE_ENGINE = (() => {
         mark[i] = 1;
         const litTopLeft = (!(x > 0 && gk[i - 1]) && !(y > 0 && gk[i - W])) &&
           ((x < W - 1 && gk[i + 1] && gz[i + 1] === bz && gq[i + 1] >= 4) || (y < H - 1 && gk[i + W] && gz[i + W] === bz && gq[i + W] >= 4));
-        oc[i] = litTopLeft ? mix32(mats[bm].ramp[0], mats[bm].ramp[1], 0.56) : mats[bm].ramp[0];
+        oc[i] = litTopLeft ? mats[bm].ramp[1] : mats[bm].ramp[0];
       }
     }
     for (let i = 0; i < W * H; i++) if (mark[i]) { gcol[i] = oc[i]; gk[i] = 31; gz[i] = 0; }
@@ -214,15 +254,15 @@ const SPRITE_ENGINE = (() => {
       const qx = x + 0.5, qy = y + 0.5; let inside = false;
       for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if (((yi > qy) !== (yj > qy)) && qx < (xj - xi) * (qy - yi) / (yj - yi) + xi) inside = !inside; }
       if (!inside) continue; const nx = (qx - (x0 + x1) / 2) / ((x1 - x0) / 2 + 0.01) * 0.8;
-      put(y * W + x, z, kind, mat, (o.flat !== undefined ? o.flat : lit(nx, -0.2) + 0.05) + (o.vb || 0), (qy - y0) / (y1 - y0 + 0.01), nx, 0, (qx - OX) / S, (qy - OY) / S);
+      put(y * W + x, z, kind, mat, (o.flat !== undefined ? o.flat : lit(nx, -0.2) + 0.05) + (o.vb || 0), (qy - y0) / (y1 - y0 + 0.01), nx, 0, (qx - OX) / S, (qy - OY) / S, nx, -0.2);
     }
   }
 
   // ---------- generic shaded sprite builder (items, icons, furniture) ----------
   const hcache = {}; const hc = (c) => hcache[c] || (hcache[c] = PX.hex(c));
   const API = { ell, ellU, tube, box, rbox, poly: (pts, kind, mat, o) => polyPart(pts, kind, mat, o), bez, M, K,
-    mat: (name, base, tex = 0) => { const k = name + '|' + base + '|' + tex; if (extM[k] !== undefined) return extM[k]; const id = mats.length, cols = PX.ramp(base); mats.push({ ramp: cols.map(PX.hex), hx: cols, fur: tex, tex }); return (extM[k] = id); },
-    matR: (name, cols, tex = 0) => { const k = name + '|' + cols.join(',') + '|' + tex; if (extM[k] !== undefined) return extM[k]; const id = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur: tex, tex }); return (extM[k] = id); } };
+    mat: (name, base, tex = 0, opt = null) => { const k = name + '|' + base + '|' + tex; if (extM[k] !== undefined) return extM[k]; const id = mats.length, cols = PX.ramp(base, opt && opt.kind); mats.push({ ramp: cols.map(PX.hex), hx: cols, fur: tex, tex, spec: (opt && opt.spec) || 0, specPow: (opt && opt.specPow) || 12, rim: (opt && opt.rim) || 0, bounce: (opt && opt.bounce) || 0 }); return (extM[k] = id); },
+    matR: (name, cols, tex = 0, opt = null) => { const k = name + '|' + cols.join(',') + '|' + tex; if (extM[k] !== undefined) return extM[k]; const id = mats.length; mats.push({ ramp: cols.map(PX.hex), hx: cols, fur: tex, tex, spec: (opt && opt.spec) || 0, specPow: (opt && opt.specPow) || 12, rim: (opt && opt.rim) || 0, bounce: (opt && opt.bounce) || 0 }); return (extM[k] = id); } };
   const DAPI = { px: (x, y, c) => dpx(x, y, hc(c), 0), pxk: (x, y, c, mask) => dpx(x, y, hc(c), mask), on: (x, y) => x >= 0 && y >= 0 && x < W && y < H && gk[(y | 0) * W + (x | 0)] !== 0,
     shade: (x, y, k) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (!gk[i] || gk[i] === 31) return; const q = Math.max(0, Math.min(5, gq[i] + k)); gcol[i] = mats[gm[i]].ramp[q]; },
     col: (name, q) => mats[M[name]].hx[q], hline: (x0, x1, y, c, mask) => { for (let x = x0; x <= x1; x++) dpx(x, y, hc(c), mask || 0); } };
@@ -230,7 +270,9 @@ const SPRITE_ENGINE = (() => {
     alloc(w, h); zc = 0; S = o.s || 1; OX = o.ox || 0; OY = o.oy || 0;
     draw(API); shadePass(); edgePass(); if (!o.noOutline) outlinePass();
     if (decal) decal(DAPI);
-    const cv = PX.canvas(W, H); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(gcol.buffer.slice(0)), W, H), 0, 0);
+    if (!_imgCache || _imgW !== W || _imgH !== H) { _imgW = W; _imgH = H; _imgCache = new ImageData(W, H); }
+    _imgCache.data.set(new Uint8ClampedArray(gcol.buffer, 0, W * H * 4));
+    const cv = PX.canvas(W, H); cv.getContext('2d').putImageData(_imgCache, 0, 0);
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) {
       const row = y * W;

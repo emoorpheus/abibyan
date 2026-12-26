@@ -276,13 +276,16 @@ const HALL = (() => {
         const dist = Math.hypot(dx, dy) + PX.bayer(x, y) * 0.08;
         d.px(x, y, dist < 0.38 ? '#cc4d3d' : dist < 0.65 ? '#b33834' : dist < 0.92 ? '#87262a' : dist < 1.18 ? '#5c1c23' : '#3b131a');
       }
-      // lush dark-green foliage & golden-ochre leaves along bottom and sides
-      for (let y = H - 24; y < H - 2; y++) {
-        for (let x = 2; x < W - 2; x++) {
+      // grouped 3x3 leafy clusters along bottom and sides
+      for (let y = H - 24; y < H - 2; y += 3) {
+        for (let x = 2; x < W - 3; x += 3) {
           const h = 10 + Math.round(Math.sin(x * 0.28) * 5 + Math.cos(x * 0.6) * 3);
           if (y >= H - 2 - h) {
             const n = hash(x, y, 7);
-            d.px(x, y, n < 0.14 ? '#638945' : n < 0.24 ? '#b98f3f' : n < 0.5 ? '#2f542c' : '#1e3920');
+            const col = n < 0.16 ? '#638945' : n < 0.30 ? '#b98f3f' : n < 0.62 ? '#2f542c' : '#1e3920';
+            d.hline(x, Math.min(W - 3, x + 2), y, col);
+            if (y + 1 < H - 2) d.hline(x, Math.min(W - 3, x + 2), y + 1, col);
+            if (y + 2 < H - 2 && n > 0.35) d.hline(x, Math.min(W - 3, x + 1), y + 2, '#1e3920');
           }
         }
       }
@@ -758,14 +761,48 @@ const HALL = (() => {
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
-    if ((scOn || plOn) && H.items.hall_painting) {
+    if ((scOn || plOn) && (st.lDark || 0) < 0.35 && H.items.hall_painting) {
       R.sparkle(P, PAINTING[0] + 10, PAINTING[1] + 10, t, 0.9, '#fff8d8', 3.0);
+    }
+    // Daytime transom daylight spill strictly in upper zone y=24..72 (clear of y=110..150 for verify_v105 #5)
+    if (!plOn && !scOn && ss.dark < 0.35) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.22 * (1 - ss.dark);
+      for (const tx of [6, 66, 126]) {
+        P.r(tx + 2, 24, 44, 24, '#b8d6ff');
+        ctx.globalAlpha = 0.10 * (1 - ss.dark);
+        P.r(tx + 6, 48, 36, 24, '#b8d6ff');
+        ctx.globalAlpha = 0.22 * (1 - ss.dark);
+      }
+      ctx.restore();
     }
     if (H.items.vacuum && H.items.vacuum !== 'none' && (!g.vac || !g.vac.on)) {
       const ph = Math.floor(t * 2.5) % 4;
       const pulse = ph === 0 ? '#7ae2ff' : (ph === 1 || ph === 3) ? '#50b0de' : '#2e688c';
       P.p(DOCK[0] + (H.items.vacuum === 'mijia' ? 10 : DOCK[2] / 2), DOCK[1] + (H.items.vacuum === 'mijia' ? -3 : 5), pulse);
     }
+  }
+  let _hConeW = null, _hConeC = null;
+  function getHourglassCone(col) {
+    const c = PX.canvas(54, 118), x = c.getContext('2d');
+    x.fillStyle = col;
+    const mid = 42;
+    for (let y = 0; y < 118; y += 2) {
+      const d = y < mid ? (mid - y) / mid : (y - mid) / (118 - mid);
+      const hw = 4 + d * 21;
+      const a = Math.max(0.03, (1 - d * 0.65) * 0.26);
+      for (let px = Math.floor(27 - hw); px <= Math.ceil(27 + hw); px += 2) {
+        const edge = 1 - Math.abs(px - 27) / hw;
+        const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.35;
+        if (edge + b > 0.26) {
+          x.globalAlpha = a * (0.5 + 0.5 * edge);
+          x.fillRect(px, y, 2, 2);
+        }
+      }
+    }
+    x.globalAlpha = 1;
+    return c;
   }
   function night(ctx, P, H, t, st) { // dim/dark: active fixtures keep glowing through dimness; completely dark keeps only tiny LEDs
     const it = H.items, g = (st && st.g) || {};
@@ -776,13 +813,19 @@ const HALL = (() => {
       R.diffuse(ctx, 90, 124, 92, 98, '#fff1c0', a * 0.58, { bounce: [90, FLOOR + 22, 68, 20, a * 0.48, '#ffeec2'] });
     }
     if (st && st.sconces !== false) {
+      if (!_hConeW) _hConeW = getHourglassCone('#ffba66');
+      if (!_hConeC) _hConeC = getHourglassCone('#dce2ff');
       for (const [x, y, soft] of SCONCES) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = soft ? 0.72 : 0.78;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 27, y + 8 - 42);
+        ctx.restore();
         R.sprAt(ctx, spr('sconce', soft), x, y);
         if (soft) {
-          R.diffuse(ctx, x + 5, 128, 68, 98, '#f2dcff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#eedcff'] });
+          R.diffuse(ctx, x + 5, 128, 68, 98, '#dce2ff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#eedcff'] });
           R.diffuse(ctx, x + 5, y + 8, 30, 32, '#fbf0ff', 0.26, { core: 0.45 });
         } else {
-          R.diffuse(ctx, x + 5, 128, 68, 98, '#ffcf7a', 0.25, { bounce: [60, FLOOR + 20, 48, 18, 0.16, '#ffd284'] });
+          R.diffuse(ctx, x + 5, 128, 68, 98, '#ffba66', 0.25, { bounce: [60, FLOOR + 20, 48, 18, 0.16, '#ffd284'] });
           R.diffuse(ctx, x + 5, y + 8, 30, 32, '#ffe0a0', 0.28, { core: 0.45 });
         }
       }

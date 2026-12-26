@@ -23,17 +23,29 @@ const PX = (() => {
     let r, g, b; if (s === 0) r = g = b = l; else { const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; r = f(p, q, h + 1 / 3); g = f(p, q, h); b = f(p, q, h - 1 / 3); }
     const t = (v) => Math.round(v * 255).toString(16).padStart(2, '0'); return '#' + t(r) + t(g) + t(b);
   }
-  // 6-step ramp: [outline, dark2, dark1, base, light1, light2] with smooth hue shifting
-  function ramp(base) {
+  // 6-step ramp: [outline, dark2, dark1, base, light1, light2] with smooth hue shifting & material profiles
+  function ramp(base, kind) {
     const [h, s, l] = hsl(base);
     const c0 = (1 - Math.abs(2 * l - 1)) * s;
-    const dl1 = l < 0.25 ? 0.14 : 0.28, dl2 = l < 0.25 ? 0.26 : 0.55;
+    let dl1 = l < 0.25 ? 0.14 : 0.28, dl2 = l < 0.25 ? 0.26 : 0.55;
+    let outK = 0.28, d2K = 0.62, d1K = 0.81;
+    if (kind === 'metal') { outK = 0.22; d2K = 0.48; d1K = 0.74; dl1 = 0.40; dl2 = 0.78; }
+    else if (kind === 'neon') { outK = 0.30; d2K = 0.70; d1K = 0.86; dl1 = 0.45; dl2 = 0.82; }
+    else if (kind === 'matte') { outK = 0.28; d2K = 0.64; d1K = 0.84; dl1 = 0.20; dl2 = 0.38; }
+    else if (kind === 'fur') { outK = 0.28; d2K = 0.60; d1K = 0.80; dl1 = 0.26; dl2 = 0.50; }
     const l4 = Math.max(l, Math.min(0.985, l + (1 - l) * dl1));
     const l5 = Math.max(l4, Math.min(0.995, l + (1 - l) * dl2));
+    if (kind === 'neon') {
+      const ns = Math.max(0.85, s);
+      return [fromHsl((h + 25) % 360, ns, l * outK), fromHsl((h + 15) % 360, ns, l * d2K), fromHsl((h + 6) % 360, ns, l * d1K), base,
+        fromHsl((h - 8 + 360) % 360, Math.min(1, ns * 0.90), l4), fromHsl((h - 12 + 360) % 360, Math.max(0.18, ns * 0.45), l5)];
+    }
     if (s < 0.08) {
-      const sOut = l < 0.25 ? 0.05 : 0.10, sD2 = l < 0.25 ? 0.04 : 0.06, sD1 = l < 0.25 ? 0.03 : 0.04;
-      return [fromHsl(235, sOut, l * 0.28), fromHsl(235, sD2, l * 0.62), fromHsl(235, sD1, l * 0.81), base,
-        fromHsl(52, s * 0.6, l4), fromHsl(52, s * 0.4, l5)];
+      const sOut = kind === 'metal' ? 0.14 : (l < 0.25 ? 0.05 : 0.10);
+      const sD2 = kind === 'metal' ? 0.10 : (l < 0.25 ? 0.04 : 0.06);
+      const sD1 = kind === 'metal' ? 0.07 : (l < 0.25 ? 0.03 : 0.04);
+      return [fromHsl(235, sOut, l * outK), fromHsl(235, sD2, l * d2K), fromHsl(235, sD1, l * d1K), base,
+        fromHsl(52, kind === 'metal' ? 0.08 : s * 0.6, l4), fromHsl(52, kind === 'metal' ? 0.04 : s * 0.4, l5)];
     }
     const shiftC = (h0, tgt, amt, maxDeg = 20) => {
       const d = ((tgt - h0 + 540) % 360) - 180;
@@ -42,19 +54,23 @@ const PX = (() => {
     };
     if (l > 0.85 && c0 < 0.16) {
       const hSh = shiftC(h, 30, 0.25, 16);
-      return [fromHsl(hSh, Math.min(0.32, c0 * 2.0 + 0.08), l * 0.28), fromHsl(hSh, Math.min(0.34, c0 * 2.1 + 0.08), l * 0.64),
-        fromHsl(hSh, Math.min(0.30, c0 * 1.9 + 0.06), l * 0.82), base,
+      return [fromHsl(hSh, Math.min(0.32, c0 * 2.0 + 0.08), l * outK), fromHsl(hSh, Math.min(0.34, c0 * 2.1 + 0.08), l * d2K),
+        fromHsl(hSh, Math.min(0.30, c0 * 1.9 + 0.06), l * d1K), base,
         fromHsl(shiftC(h, 50, 0.15, 12), Math.min(1, s * 0.80), l4), fromHsl(shiftC(h, 52, 0.22, 16), Math.min(1, s * 0.65), l5)];
     }
     const warmAmber = h >= 18 && h <= 72;
-    const hOut = warmAmber ? Math.max(14, h - Math.min(20, (h - 14) * 0.55 + 6)) : shiftC(h, 245, 0.30, 20);
-    const hD2 = warmAmber ? Math.max(14, h - Math.min(16, (h - 14) * 0.42 + 4)) : shiftC(h, 245, 0.22, 20);
-    const hD1 = warmAmber ? Math.max(14, h - Math.min(10, (h - 14) * 0.25 + 2)) : shiftC(h, 245, 0.11, 20);
+    const shScale = kind === 'metal' ? 1.25 : 1.0;
+    const hOut = warmAmber ? Math.max(14, h - Math.min(24, ((h - 14) * 0.55 + 6) * shScale)) : shiftC(h, 245, 0.30 * shScale, kind === 'metal' ? 26 : 20);
+    const hD2 = warmAmber ? Math.max(14, h - Math.min(18, ((h - 14) * 0.42 + 4) * shScale)) : shiftC(h, 245, 0.22 * shScale, kind === 'metal' ? 24 : 20);
+    const hD1 = warmAmber ? Math.max(14, h - Math.min(12, ((h - 14) * 0.25 + 2) * shScale)) : shiftC(h, 245, 0.11 * shScale, kind === 'metal' ? 20 : 20);
     const effS = Math.min(s, Math.max(0.20, c0 * 1.45 + 0.14));
     const sOut = l < 0.25 ? Math.min(0.55, effS * 0.85) : Math.min(1, effS * 0.92 + 0.06);
     const sD2 = l < 0.25 ? Math.min(0.65, effS * 0.95) : Math.min(1, effS * 1.04);
-    return [fromHsl(hOut, sOut, l * 0.28), fromHsl(hD2, sD2, l * 0.62), fromHsl(hD1, effS, l * 0.81), base,
-      fromHsl(shiftC(h, 52, 0.09, 14), Math.min(1, s * 0.96), l4), fromHsl(shiftC(h, 52, 0.18, 18), Math.min(1, s * 0.90), l5)];
+    const sL1 = kind === 'metal' ? Math.min(1, s * 0.86) : Math.min(1, s * 0.96);
+    const sL2 = kind === 'metal' ? Math.min(1, s * 0.58) : Math.min(1, s * 0.90);
+    return [fromHsl(hOut, sOut, l * outK), fromHsl(hD2, sD2, l * d2K), fromHsl(hD1, effS, l * d1K), base,
+      fromHsl(shiftC(h, 52, kind === 'metal' ? 0.14 : 0.09, kind === 'metal' ? 18 : 14), sL1, l4),
+      fromHsl(shiftC(h, 52, kind === 'metal' ? 0.26 : 0.18, kind === 'metal' ? 22 : 18), sL2, l5)];
   }
   function shade(hexc, k) {
     const [h, s, l] = hsl(hexc);

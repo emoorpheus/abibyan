@@ -9,7 +9,7 @@ const ZAL = (() => {
   const FLOOR = R.FLOOR, GROUND = R.GROUND, RW = R.RW, hash = PX.hash, fur = R.fur, curve = (p, n, rf) => ART.curve(p, n, rf);
   // ---- layout (canvas px) — art, hotspots and tests all read these ----
   const CEIL = 27, PANEL = 126, GLASS = [86, 62, 28, 62], FIRE = [128, 176], FBOX = [141, 197, 26, 25], CH = [78, 25];
-  const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 236], DREAM = [15, 44];
+  const HEAD = [-6, 120], BED = [-6, 168], SLEEP = [44, 231], DREAM = [15, 44];
   const TV = {
     // all 5 real models hang on the wall on a dark-steel bracket above the fireplace mantel (commode stays 100% free)
     hiper: { at: [136, 113], w: 36, sh: 19, wall: 1, label: [['HIPER', '#eceef2']] },
@@ -86,16 +86,16 @@ const ZAL = (() => {
         a.rbox(0, 0, W, B, 1, IT, bd); a.box(1, 1, W - 1, 1 + v.sh, IT, a.mat('zScr', '#2a2e36'), { flat: 0.3 });
       }, (d) => { d.hline(1, W - 2, B - 1, '#2c2c34'); label(d, v.label, W / 2, 1 + v.sh + 1); if (v.wall) d.hline(2, W - 3, 0, '#3a3a44'); });
     },
-    chand: (on) => SP(44, 41, (a) => { // crystal chandelier, five white shades (short ceiling drop)
-      const br = a.mat('zBrass', '#b08c48'), cr = a.mat('zCrys', '#cfe2ec'), sh = a.mat(on ? 'zShadeOn' : 'zShadeOff', on ? '#fbf6ea' : '#d6cfc4', 3), rose = a.mat('zRose', '#f1ece4');
+    chand: (on) => SP(44, 41, (a) => { // crystal chandelier, five white shades (short ceiling drop, warm champagne-silver stem)
+      const br = a.mat('zBrass', '#b08c48'), cr = a.mat('zCrys', '#eae4d8'), crD = a.mat('zCrysD', '#c8c0b4'), sh = a.mat(on ? 'zShadeOn' : 'zShadeOff', on ? '#fbf6ea' : '#d6cfc4', 3), rose = a.mat('zRose', '#f1ece4');
       a.ell(22, 2.5, 8, 2.6, IT, rose);
       a.tube([[22, 4, 0.8], [22, 16, 0.8]], IT, br); a.ell(22, 10, 1.5, 1.8, IT, cr);
       const SH = [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]];
       const shade = ([cx, y]) => { a.ell(cx, y + 8, 2.2, 1.3, IT, br); a.poly([[cx - 3, y], [cx + 3, y], [cx + 4.6, y + 8], [cx - 4.6, y + 8]], ITC, sh); };
-      for (const [cx, y] of SH.slice(0, 2)) { a.tube(curve([[22, 19], [(22 + cx) / 2, y + 15], [cx, y + 9]], 8, () => 0.6), IT, br); shade([cx, y]); a.ell((22 + cx) / 2, y + 17, 0.9, 1.5, IT, cr); }
+      for (const [cx, y] of SH.slice(0, 2)) { a.tube(curve([[22, 19], [(22 + cx) / 2, y + 15], [cx, y + 9]], 8, () => 0.6), IT, br); shade([cx, y]); a.ell((22 + cx) / 2, y + 17, 0.9, 1.5, IT, crD); }
       a.ell(22, 19, 5.2, 3.2, IT, br);
-      for (const [cx, y] of SH.slice(2, 4)) { a.tube(curve([[22, 19], [(22 + cx) / 2, y + 15], [cx, y + 9]], 8, () => 0.65), IT, br); shade([cx, y]); a.ell((22 + cx) / 2 + (cx < 22 ? -1 : 1), y + 16, 0.9, 1.6, IT, cr); }
-      a.ell(22, 24, 3.6, 2.8, IT, cr); a.ell(22, 29.5, 2.6, 2.6, IT, cr); a.ell(22, 34.5, 1.7, 2.2, IT, cr); a.ell(22, 38.4, 1, 1.4, IT, cr);
+      for (const [cx, y] of SH.slice(2, 4)) { a.tube(curve([[22, 19], [(22 + cx) / 2, y + 15], [cx, y + 9]], 8, () => 0.65), IT, br); shade([cx, y]); a.ell((22 + cx) / 2 + (cx < 22 ? -1 : 1), y + 16, 0.9, 1.6, IT, crD); }
+      a.ell(22, 24, 3.6, 2.8, IT, cr); a.ell(22, 29.5, 2.6, 2.6, IT, crD); a.ell(22, 34.5, 1.7, 2.2, IT, cr); a.ell(22, 38.4, 1, 1.4, IT, cr);
       shade(SH[4]);
     }, (d) => {
       for (const [x, y] of [[21, 22], [23, 28], [21, 33], [22, 38], [21, 9], [10, 26], [34, 26], [17, 23], [27, 23]]) if (d.on(x, y)) d.px(x, y, '#ffffff');
@@ -594,10 +594,16 @@ const ZAL = (() => {
   }
   function commodePos() {
     const y = FIRE[1];
-    return { fan: [127, y - 17], cand: [141, y - 21], clock: [154, y - 14], jewel: [166, y - 17], led: [159, y - 4] };
+    return { fan: [125, y - 17], cand: [140, y - 21], clock: [154, y - 14], jewel: [167, y - 17], led: [159, y - 4] };
   }
   function commodeDraw(ctx, P, it) {
     const pos = commodePos();
+    ctx.globalAlpha = 0.22;
+    if (it.commode_fan) P.r(pos.fan[0] + 1, pos.fan[1] + 2, 12, 15, '#1a0c06');
+    if (it.commode_cand) P.r(pos.cand[0] + 1, pos.cand[1] + 2, 11, 19, '#1a0c06');
+    if (it.commode_clock) P.r(pos.clock[0] + 1, pos.clock[1] + 2, 10, 12, '#1a0c06');
+    if (it.commode_jewel) P.r(pos.jewel[0] + 1, pos.jewel[1] + 2, 11, 15, '#1a0c06');
+    ctx.globalAlpha = 1;
     if (it.commode_fan) { P.shadow(pos.fan[0] + 7, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_fan'), pos.fan[0], pos.fan[1]); }
     if (it.commode_cand) { P.shadow(pos.cand[0] + 6.5, FIRE[1] + 1, 6, 1.3, 0.26); R.sprAt(ctx, spr('commode_cand'), pos.cand[0], pos.cand[1]); }
     if (it.commode_clock) { P.shadow(pos.clock[0] + 6, FIRE[1] + 1, 6.5, 1.3, 0.26); R.sprAt(ctx, spr('commode_clock'), pos.clock[0], pos.clock[1]); }
@@ -667,18 +673,47 @@ const ZAL = (() => {
     ctx.globalAlpha = 1;
   }
   const SPOTS_X = [30, 90, 150];
+  let _zConeCv = null;
+  function getZalCone() {
+    if (_zConeCv) return _zConeCv;
+    const w = 52, h = 148;
+    _zConeCv = PX.canvas(w, h);
+    const x = _zConeCv.getContext('2d');
+    x.fillStyle = '#fff0b8';
+    for (let y = 0; y < h; y += 2) {
+      const u = y / h, hw = 4 + u * 21;
+      const a = Math.max(0.02, 0.22 * (1 - u * 0.78));
+      for (let px = Math.floor(w / 2 - hw); px <= Math.ceil(w / 2 + hw); px += 2) {
+        const edge = 1 - Math.abs(px - w / 2) / hw;
+        const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.35;
+        if (edge + b > 0.28) {
+          x.globalAlpha = a * (0.55 + 0.45 * edge);
+          x.fillRect(px, y, 2, 2);
+        }
+      }
+    }
+    x.globalAlpha = 1;
+    return _zConeCv;
+  }
   function drawZalSpots(ctx, P, on, inNight) {
     for (const x of SPOTS_X) {
       if (on) {
         P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4');
-        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', inNight ? 0.24 : 0.16, { core: 0.45, coreCol: '#fffbe6' });
-        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', inNight ? 0.12 : 0.08);
-        if (inNight) R.diffuse(ctx, x, 48, 38, 36, '#ffefc0', 0.14);
+        if (inNight) {
+          const cone = getZalCone();
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.65;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cone, x - (cone.width >> 1), 11);
+          ctx.restore();
+        }
+        R.diffuse(ctx, x, 14, 22, 14, '#fff4cc', inNight ? 0.24 : 0.14, { core: 0.45, coreCol: '#fffbe6' });
+        if (inNight) R.diffuse(ctx, x, 64, 38, 52, '#ffefc0', 0.11);
+        else R.diffuse(ctx, x, 148, 44, 68, '#fff2c4', 0.07);
       } else {
         P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c');
       }
     }
-    if (on) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.065);
+    if (on) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.06);
   }
   function glow(ctx, P, t, a) { // balanced multi-wave flickering hearth glow (keeps flame hue distinct, zero footboard blowout)
     const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
@@ -811,7 +846,7 @@ const ZAL = (() => {
     if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN, kn.rot, kn.st === 'fall');
     if (tv) {
       if (st.tvOn !== false) {
-        R.pool(ctx, tv.scr[0] + tv.scr[2] / 2, tv.scr[1] + tv.scr[3] / 2, tv.scr[2] * 0.8, tv.scr[3] * 0.85, '#7cc4ff', 0.11);
+        R.pool(ctx, tv.scr[0] + tv.scr[2] / 2, tv.scr[1] + tv.scr[3] / 2, tv.scr[2] * 0.72, tv.scr[3] * 0.75, '#7cc4ff', (st.lDark || 0) === 0 ? 0.06 : 0.11);
       }
       R.tvScreen(ctx, P, tv.scr, t, st.tvOn !== false);
       if (st.tvGame && st.tvOn !== false) conMenu(P, tv.scr, st.con, t);
@@ -824,9 +859,9 @@ const ZAL = (() => {
     if (it.commode_clock) {
       drawClockLed(ctx, P, lvl, g, t);
       const cp = commodePos();
-      if ((st.lDark || 0) < 0.55) R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
+      if ((st.lDark || 0) < 0.35) R.sparkle(P, cp.clock[0] + 5, cp.clock[1] + 9, t, 1.2, '#fff8e0', 3.4);
     }
-    if (it.commode_jewel && (st.lDark || 0) < 0.55) {
+    if (it.commode_jewel && (st.lDark || 0) < 0.35) {
       const [jx, jy] = commodePos().jewel;
       R.sparkle(P, jx + 8, jy + 12, t, 0.8, '#fff8d8', 2.8);
     }
@@ -844,7 +879,7 @@ const ZAL = (() => {
       if (g.commodeFan > 0) {
         const fw = Math.round(Math.sin(t * 18) * 1.5);
         ctx.globalAlpha = 0.45; P.r(fx + 2 + fw, fy + 2, 7, 1, '#fff4dc'); P.r(fx + 3 - fw, fy + 5, 5, 1, '#ffe4b8'); ctx.globalAlpha = 1;
-      } else if ((st.lDark || 0) < 0.55) {
+      } else if ((st.lDark || 0) < 0.35) {
         R.sparkle(P, fx + 5, fy + 4, t, 1.5, '#fff8e8', 3.0);
       }
     }
@@ -871,12 +906,12 @@ const ZAL = (() => {
       drawFeather(DREAM[0] + 21, DREAM[1] + 54, sw3, '#7aa88a', '#a8c8d8');
       ctx.globalAlpha = 1;
     }
-    if (on && !(g.curtain >= 0.5) && (ph === 'day' || ph === 'morning')) {
-      ctx.globalAlpha = 0.25;
-      for (let i = 0; i < 3; i++) {
-        const mx = Math.round(GLASS[0] + 6 + ((t * (2.5 + i * 0.8) + i * 11) % (GLASS[2] - 8)));
-        const my = Math.round(GLASS[1] + 18 + i * 16 + Math.sin(t * 1.3 + i * 2) * 3);
-        P.p(mx, my, '#fff6d8');
+    if (on && !(g.curtain >= 0.5) && (st.lDark || 0) < 0.35 && (ph === 'day' || ph === 'morning')) {
+      ctx.globalAlpha = 0.28;
+      for (let i = 0; i < 4; i++) {
+        const mx = Math.round(GLASS[0] + 4 + ((t * (2.2 + i * 0.7) + i * 9) % (GLASS[2] - 6)));
+        const my = Math.round(GLASS[1] + 16 + i * 18 + Math.sin(t * 1.25 + i * 1.9) * 3);
+        P.p(mx, my, i % 2 ? '#fff6d8' : '#ffe8a8');
       }
       ctx.globalAlpha = 1;
     }
@@ -891,6 +926,19 @@ const ZAL = (() => {
     conLights(ctx, P, H.items, st || {});
     drawSbLed(ctx, P, H.items, lvl, st);
     fire(ctx, P, t, true); glow(ctx, P, t, st && st.dim ? 0.085 : 0.135);
+    // Warm flickering hearth bounce across the floor & rim-lighting the black guitar case / PS5
+    const hFlick = 0.09 + 0.03 * Math.sin(t * 6.8) + 0.018 * Math.sin(t * 13.4);
+    R.pool(ctx, 134, FLOOR + 18, 44, 16, '#ff9438', hFlick);
+    if (H.items.guitar) {
+      ctx.globalAlpha = Math.min(0.42, hFlick * 2.6);
+      P.r(GTR[0] + GW - 2, GTR[1] + 8, 1, GH - 14, '#ffb060');
+      ctx.globalAlpha = 1;
+    }
+    if (hasCon(H.items, 'ps5')) {
+      ctx.globalAlpha = Math.min(0.38, hFlick * 2.4);
+      P.r(PS5[0] + 1, PS5[1] + 4, 1, 16, '#ffaa58');
+      ctx.globalAlpha = 1;
+    }
     if (H.items.commode_cand && (typeof GAGS !== 'undefined' && GAGS.view && GAGS.view().commodeCand)) drawCandFlames(ctx, P, lvl, t, true);
     if (H.items.commode_clock) drawClockLed(ctx, P, lvl, g, t);
     if (H.items.commode_wreath) {

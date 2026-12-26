@@ -723,7 +723,7 @@ const GAGS = (() => {
     if (Math.abs(v.x - x0) > 1e-3) v.dx = Math.sign(v.x - x0);
     const mk = HOME.mk; // it drives right under his feet: he hops over it
     if (!v.hop && here('hall') && Math.abs(v.x - mk.x) < 18 && Math.abs(v.y - mk.y) < 12 && !zzz()) { v.hop = true; HOME.hop(115); later(0.2, () => line('g_vacuumHop')); }
-    if (v.ride && Math.random() < dt * 5) fxs('puff', v.x + rnd(-12, 12), v.y + 4, { c: '#d8d2c4', r0: 1, r1: 3, vy: rnd(-6, -2), vx: -v.dx * rnd(4, 10), life: 0.6, alpha: 0.45 }); // a little dust trail
+    if (v.ride && Math.random() < dt * 5) fxs('puff', v.x + rnd(-12, 12), v.y + 4, { c: Math.random() < 0.5 ? '#e8e0d2' : '#b4aa9a', r0: 1, r1: 3, vy: rnd(-6, -2), vx: -v.dx * rnd(4, 10), life: 0.6, alpha: 0.52 }); // higher-contrast dust trail
     Object.assign(o, { x: v.x, y: v.y, on: true, t: v.t, dx: v.dx, lean: v.lean });
     if (v.i >= VAC_PATH.length - 1 || v.totalT >= 16) { vac = null; AUDIO.stop('vacuum'); sfx('beep'); }
   }
@@ -747,6 +747,9 @@ const GAGS = (() => {
       P.p(x + 4, y - 4, on ? ledC : '#2aa8cc');
       P.p(x - 2, y + 1, '#d4b46a'); P.p(x + 1, y + 1, '#d4b46a'); // brass charging contacts
       if (on) {
+        if (vac && vac.ride) {
+          P.ctx.globalAlpha = 0.35; P.r(x - 6, y - 5, 13, 2, '#64e8ff'); P.ctx.globalAlpha = 1;
+        }
         for (const sx of [-12, 12]) { P.p(x + sx + (sx < 0 ? brX : -brX), y + brY, '#d8dde4'); P.p(x + sx, y + 4 - f, '#9aa4b2'); }
         if (f4 === 1 || f4 === 3) { P.p(x - 13 + f4, y + 4, '#c8bca8'); P.p(x + 11 - f4, y + 4, '#c8bca8'); }
       }

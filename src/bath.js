@@ -5,7 +5,7 @@
 // machine under it (Round 5), mirror between two sconces (= зеркало); floor: big beige tiles, the cat rug.
 const BATH = (() => {
   const SP = MONKEY.sprite, K = MONKEY.K, IT = K.IT, ITC = K.ITC, R = ROOMS, RW = R.RW, RH = R.RH, FLOOR = R.FLOOR, GROUND = R.GROUND, fur = R.fur, hash = PX.hash;
-  const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 50], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [130, 171], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
+  const CEIL = 27, CAB = [48, 34, 84, 200], HEAD = [90, 50], VAN = [136, 168, 44, 60], WASH = [136, 176, 44, 52], PORT = [158, 204], SINK = [135, 158], SCX = [128, 172], TOP_SCX = [34, 154], TOP_SCY = 44, CATRUG = [127, 232, 50, 28], MIR = [137, 82, 34, 54], WC = [0, 192, 42, 50], RAIL = [6, 76, 22, 62], BORDER = 122, SPONGE = [31, 95, 16, 20];
   const S = {
     cabinBack: () => SP(CAB[2], CAB[3], (a) => { // rear interior: smoky rear wall, inner tile panel, shower column with jets, rain head, chrome outer frame, recessed tray floor
       const ch = a.mat('chrome', '#c2c8d0'), gl = a.mat('bGlass', '#333e4c', 0), gi = a.mat('bGlassIn', '#404d5e', 0), wh = a.mat('bTray', '#eef0f2'), wb = a.mat('bTrayIn', '#dce2ea');
@@ -148,8 +148,64 @@ const BATH = (() => {
   };
   const spr = (k, ...a) => fur('bath_' + k + a.join('_'), () => S[k](...a));
   // ---------- painted parts ----------
-  function ceiling(P) { // warm plaster ceiling with the oval angel fresco (clustered clouds, sculpted molding, celestial gold & blue sky, cherubs, robes)
+  let _tallFrescoCv = null, _tallFrescoPad = 0;
+  function drawTallCeil(ctx, P, pad) {
+    if (pad < 36) return;
+    // Uniform top 28px (#efebe6) preserved strictly for Dynamic Island sampling (verify_r65 #4.1)
+    // Entire baroque oval angel fresco sits strictly BELOW HUD bottom (room y = 1..25) so ZERO HUD icons cover it!
+    if (!_tallFrescoCv || _tallFrescoPad !== pad) {
+      _tallFrescoPad = pad;
+      const fh = pad + 27; // spans room y = -pad .. +27
+      _tallFrescoCv = PX.canvas(RW, fh);
+      const fc = _tallFrescoCv.getContext('2d'), Pf = Painter(fc);
+      Pf.r(0, 0, RW, fh, '#efebe6');
+      // subtle plaster cove framing right below HUD
+      Pf.r(8, pad - 1, RW - 16, 1, '#e0d8cc');
+      const cx = 90, cy = pad + 13, rx = 56, ry = 12;
+      for (let y = Math.max(pad, cy - ry - 3); y <= Math.min(fh - 1, cy + ry + 3); y++) {
+        for (let x = cx - rx - 4; x <= cx + rx + 4; x++) {
+          const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+          if (q < 1) {
+            const v = (y - cy + ry) / (2 * ry);
+            const pocket = Math.sin(x * 0.095 + 0.4) * Math.cos((y - cy) * 0.24 - 0.3) > 0.32;
+            if (pocket) Pf.p(x, y, v < 0.45 ? '#88a6ce' : '#708eb8');
+            else Pf.p(x, y, v < 0.28 ? '#f4dca6' : v < 0.56 ? '#e8c488' : v < 0.80 ? '#dca874' : '#d2a26c');
+          } else if (q < 1.07) Pf.p(x, y, '#8f6c2e');
+          else if (q < 1.15) Pf.p(x, y, '#e8c86a');
+          else if (q < 1.24) Pf.p(x, y, '#b89444');
+          else if (q < 1.32) Pf.p(x, y, '#ffffff');
+          else if (q < 1.40) Pf.p(x, y, '#d8d0c4');
+        }
+      }
+      // lush cumulus clouds inside the oval mural
+      for (const [ox, oy, w] of [[-32, 1, 9], [32, -1, 9], [-2, 6, 12], [12, -5, 8]]) {
+        Pf.ell(cx + ox, cy + oy + 1, w, 2.3, '#e2cfa8');
+        Pf.ell(cx + ox, cy + oy, w * 0.9, 2.0, '#f8f2e4');
+        Pf.ell(cx + ox - w * 0.3, cy + oy - 1, w * 0.42, 1.5, '#fffdf6');
+      }
+      // baroque robes + sunlit cherub wings + golden halos
+      Pf.ell(cx + 8, cy + 2, 9, 3.0, '#b8342c'); Pf.ell(cx + 5, cy + 1, 4.5, 1.9, '#d8584a');
+      Pf.ell(cx - 18, cy + 3, 7, 2.5, '#3e5a9a'); Pf.ell(cx - 20, cy + 2, 3.5, 1.5, '#5a78b8');
+      Pf.ell(cx + 22, cy - 2, 6.5, 2.0, '#eef0f4'); Pf.ell(cx + 25, cy - 3, 3.5, 1.5, '#ffffff');
+      Pf.ell(cx - 4, cy - 3, 5.5, 1.8, '#eef0f4'); Pf.ell(cx - 7, cy - 4, 3, 1.3, '#ffffff');
+      for (const [ox, oy] of [[-28, -3], [-6, -5], [20, 3], [2, -1]]) {
+        Pf.ell(cx + ox, cy + oy + 1, 3.0, 1.9, '#efbe9c');
+        Pf.circ(cx + ox - 1.5, cy + oy - 1, 1.6, '#f6d4b6');
+        Pf.p(cx + ox - 2, cy + oy - 2, '#c89a3a'); Pf.p(cx + ox - 1, cy + oy - 2, '#ffd86a');
+        Pf.ell(cx + ox + 2, cy + oy - 1, 2.0, 1.1, '#ffffff');
+      }
+    }
+    ctx.drawImage(_tallFrescoCv, 0, -pad);
+    // Keep corner ceiling spots crisp outside the oval rim
+    for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#fbfaf8'); P.p(x, 20, '#c8c0b4'); }
+  }
+  function ceiling(P) { // compact fresco fallback for non-tall screens
     R.vgrad(P, 0, 0, RW, CEIL, ['#efebe6', '#f2ede6']);
+    const tall = typeof HOME !== 'undefined' && HOME.topY && HOME.topY() >= 36;
+    if (tall) {
+      for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#fbfaf8'); P.p(x, 20, '#c8c0b4'); }
+      return;
+    }
     const cx = 90, cy = 13, rx = 78, ry = 11.5;
     for (let y = 0; y < CEIL; y++) for (let x = 0; x < RW; x++) {
       const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
@@ -229,21 +285,21 @@ const BATH = (() => {
     ctx.fillStyle = inside ? 'rgba(42,54,68,0.24)' : 'rgba(42,54,68,0.34)';
     ctx.fillRect(x0 + 3, glassY, 21, glassH);
     ctx.fillRect(x0 + 60, glassY, 21, glassH);
-    // Fixed side diagonal glass reflections
-    ctx.globalAlpha = inside ? 0.55 : 0.72;
-    for (let k = 0; k < 16; k++) { P.p(x0 + 5 + k, y0 + 28 + k, '#6c829c'); P.p(x0 + 6 + k, y0 + 28 + k, '#8ba4c0'); if (k > 3 && k < 12) P.p(x0 + 7 + k, y0 + 28 + k, '#b4cadf'); }
-    for (let k = 0; k < 14; k++) { P.p(x0 + 62 + k, y0 + 46 + k, '#6c829c'); P.p(x0 + 63 + k, y0 + 46 + k, '#8ba4c0'); }
+    // Fixed side soft stepped vertical glass specular ribbons (no harsh diagonal scratches)
+    ctx.globalAlpha = inside ? 0.34 : 0.46;
+    P.r(x0 + 6, glassY + 8, 2, glassH - 24, '#8ba4c0');
+    P.r(x0 + 8, glassY + 12, 1, glassH - 34, '#b4cadf');
+    P.r(x0 + 64, glassY + 16, 2, glassH - 32, '#8ba4c0');
+    P.r(x0 + 66, glassY + 20, 1, glassH - 42, '#b4cadf');
     // Two sliding center glass doors (clipped inside cabin frame)
     ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.rect(x0 + 3, glassY, w - 6, glassH); ctx.clip();
     const drawDoor = (dx, isLeft) => {
       ctx.fillStyle = inside ? 'rgba(54,68,86,0.22)' : 'rgba(51,62,76,0.28)';
       ctx.fillRect(dx, glassY, 15, glassH);
-      ctx.globalAlpha = inside ? 0.42 : 0.52;
-      for (let k = 0; k < 11; k++) {
-        P.p(dx + 2 + k, y0 + 62 + k, '#a4c2de');
-        if (k < 8) P.p(dx + 3 + k, y0 + 114 + k, '#7b9ab8');
-      }
+      ctx.globalAlpha = inside ? 0.30 : 0.38;
+      P.r(dx + (isLeft ? 3 : 9), glassY + 16, 1, glassH - 36, '#a4c2de');
+      P.r(dx + (isLeft ? 4 : 10), glassY + 26, 1, glassH - 58, '#d4e8fa');
       ctx.globalAlpha = 1;
       // Chrome inner edge stile + handle
       const ex = isLeft ? dx + 13 : dx;
@@ -277,7 +333,11 @@ const BATH = (() => {
     }
     // Opaque 3D sculpted white front tray apron (covers y=200..234, hiding feet & lower tray splashes)
     R.sprAt(ctx, spr('trayApron'), x0 - 2, y0 + 166);
-    if (H.items.duck) R.sprAt(ctx, fur('duck', () => UI_DUCK()), x0 + 8, y0 + 150);
+    if (H.items.duck) {
+      const bob = (wet > 0.25 && Math.sin(t * 7.5) > 0.65) ? -1 : 0;
+      P.shadow(x0 + 17, y0 + 166, 7.5, 1.5, 0.24);
+      R.sprAt(ctx, fur('duck', () => UI_DUCK()), x0 + 8, y0 + 151 + bob);
+    }
   }
   function front(ctx, P, H, t, st) {
     if (st && st.showerInside) {
@@ -495,6 +555,14 @@ const BATH = (() => {
       const dph = (t * 6) % 1; P.p(149 - Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff'); P.p(156 + Math.round(dph * 2), 167 - Math.round(Math.sin(dph * Math.PI) * 2), '#e8f8ff');
       if (!g.sinkWash) { for (let i = 0; i < 4; i++) P.ell(147 + i * 4, 169 - (i & 1), 1.6, 1.1, i % 2 ? '#ffffff' : '#dff2ff'); }
       ctx.globalAlpha = 1;
+    } else {
+      // slow ambient faucet water droplet (~8s cycle)
+      const dc = t % 8;
+      if (dc < 0.72) {
+        const dy = Math.round(163 + (dc / 0.72) * (dc / 0.72) * 7);
+        P.p(152, dy, '#bfe8ff');
+        if (dc > 0.58) { P.p(151, 169, '#d8f4ff'); P.p(153, 169, '#d8f4ff'); }
+      }
     }
     if (g.rail > 0) railHeat(ctx, P, g.rail, t);
     { // hinged wooden toilet lid: 4 crisp integer-pixel steps (closed, 30 deg, 60 deg, upright open — zero ctx.rotate)
@@ -526,7 +594,7 @@ const BATH = (() => {
       }
     }
     drawCatEyes(P, g, t, st, false);
-    if (blOn && H.items.duck) R.sparkle(P, CAB[0] + 14, CAB[1] + 153, t, 0.4, '#fff8c8', 2.8);
+    if (blOn && (st.lDark || 0) < 0.35 && H.items.duck) R.sparkle(P, CAB[0] + 14, CAB[1] + 153, t, 0.4, '#fff8c8', 2.8);
   }
   function litSconce(ctx, P, x, y, rList, alpha) {
     R.sprAt(ctx, spr('sconce', 1), x, y);
@@ -573,5 +641,5 @@ const BATH = (() => {
       kit: [8, 44], mosq: [30, 168, 254], visit: [150, 278], visitFly: [146, 276, 70], party: { pusya: [150, 252], monty: [52, 282], zhuk: [130, 290] } };
   }
   R.register('bath', { bg, floor, dyn, front, night, spots, thumbs: { washer: () => spr('washer'), bathmat: () => spr('bathmat'), duck: () => fur('duck', () => UI_DUCK()) } });
-  return { spots, CAB, HEAD, drawCabinFront };
+  return { spots, CAB, HEAD, drawCabinFront, drawTallCeil };
 })();

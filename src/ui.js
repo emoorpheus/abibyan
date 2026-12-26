@@ -268,7 +268,9 @@ const UI = (() => {
   // speech bubbles: the monkey's (.bubble) + one for friends/pillows (.bubble.fb), each follows its speaker
   function mkBubble(cls) {
     let b = null, until = 0, minBottomVirt = 46;
-    function pos(x, y) {
+    const st = { active: false, cx: 90, hw: 30, baseY: 120, y: 120, h: 14, minY: 46, maxY: 260, prio: 1, el: null, rawX: 90 };
+    function apply(x, y) {
+      if (!b) return;
       const u = APP.lay.ux || APP.lay.u || 2, half = ((b._w || 0) * 1.04) / 2 / u, pad = 4;
       const cx = Math.max(half + pad, Math.min(180 - half - pad, x));
       const cy = Math.max(minBottomVirt, y);
@@ -277,10 +279,25 @@ const UI = (() => {
       if (b._lx !== cxQ) { b._lx = cxQ; b.style.setProperty('--bx', UX(cxQ)); }
       if (b._ly !== yQ) { b._ly = yQ; b.style.setProperty('--by', UY(yQ)); }
       if (b._ltx !== txQ) { b._ltx = txQ; b.style.setProperty('--tx', UX(txQ)); }
+      st.cx = cxQ; st.hw = half; st.y = yQ;
+    }
+    function pos(x, y) {
+      const uy = APP.lay.uy || APP.lay.u || 2;
+      const u = APP.lay.ux || APP.lay.u || 2;
+      st.active = !!(b && b._hidden !== true);
+      st.rawX = x; st.baseY = y;
+      st.hw = ((b && b._w ? b._w : 60) * 1.04) / 2 / u;
+      st.h = ((b && b._h ? b._h : 26)) / uy;
+      st.minY = minBottomVirt;
+      st.maxY = 278;
+      st.cx = Math.max(st.hw + 4, Math.min(180 - st.hw - 4, x));
+      apply(x, y);
     }
     return {
+      _st: st,
+      _apply: apply,
       show(text, x, y, dur = 2600) {
-        if (!b) { b = el('div', cls, '<div class="bi notch"></div>'); fx.appendChild(b); }
+        if (!b) { b = el('div', cls, '<div class="bi notch"></div>'); fx.appendChild(b); st.el = b; }
         const changed = b.firstChild.textContent !== text;
         if (changed) b.firstChild.textContent = text;
         if (b._hidden !== false) { b._hidden = false; b.classList.remove('hidden'); }
@@ -297,20 +314,66 @@ const UI = (() => {
         const hudB = topEl ? Math.max(62, Math.ceil(topEl.getBoundingClientRect().bottom)) : 62;
         minBottomVirt = (Math.max(0, hudB - viewTop) + 4 + (b._h || 26)) / uy;
         b.style.transform = ''; b._lx = b._ly = b._ltx = null; pos(x, y); b.style.animation = ''; until = performance.now() + dur;
+        resolveBubbles();
       },
-      tick(x, y) { if (!b) return false; if (performance.now() > until) { if (b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); } return false; } pos(x, y); return b._hidden !== true; },
-      hide() { if (b && b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); } until = 0; },
+      tick(x, y) {
+        if (!b) { st.active = false; return false; }
+        if (performance.now() > until) {
+          if (b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); }
+          st.active = false;
+          return false;
+        }
+        pos(x, y);
+        return b._hidden !== true;
+      },
+      hide() {
+        if (b && b._hidden !== true) { b._hidden = true; b.classList.add('hidden'); }
+        st.active = false;
+        until = 0;
+      },
       get text() { return b && b._hidden !== true ? b.firstChild.textContent : ''; },
     };
   }
   const MB = mkBubble('bubble'), FB = mkBubble('bubble fb'), CB = mkBubble('bubble cb');
   const MGC = mkBubble('bubble cb mg-bub'), MGA = mkBubble('bubble mg-bub');
+  const _BUBS = [MB, FB, CB, MGC, MGA], _ACT_B = [];
+  MB._st.prio = 2; FB._st.prio = 1; CB._st.prio = 3; MGC._st.prio = 3; MGA._st.prio = 2;
+  function resolveBubbles() {
+    _ACT_B.length = 0;
+    for (let i = 0; i < _BUBS.length; i++) {
+      const b = _BUBS[i];
+      if (b._st.active && b._st.el) _ACT_B.push(b);
+    }
+    if (_ACT_B.length < 2) return;
+    // Sort bottom-to-top by baseY (lower on screen placed first, upper pushed upward cleanly)
+    _ACT_B.sort((a, b) => (b._st.baseY - a._st.baseY) || (a._st.prio - b._st.prio));
+    for (let i = 0; i < _ACT_B.length; i++) _ACT_B[i]._st.y = Math.max(_ACT_B[i]._st.minY, _ACT_B[i]._st.baseY);
+    for (let i = 1; i < _ACT_B.length; i++) {
+      const hi = _ACT_B[i]._st;
+      for (let j = 0; j < i; j++) {
+        const lo = _ACT_B[j]._st;
+        if (Math.abs(hi.cx - lo.cx) >= hi.hw + lo.hw + 4) continue;
+        const gap = (lo.y - lo.h) - hi.y;
+        if (gap < 6) {
+          const wantY = lo.y - lo.h - 6;
+          if (wantY >= hi.minY) {
+            hi.y = wantY;
+          } else {
+            hi.y = hi.minY;
+            const pushDown = hi.y + lo.h + 6;
+            if (pushDown <= lo.maxY) lo.y = pushDown;
+          }
+        }
+      }
+    }
+    for (let i = 0; i < _ACT_B.length; i++) _ACT_B[i]._apply(_ACT_B[i]._st.rawX, _ACT_B[i]._st.y);
+  }
   const bubble = (text, x, y, dur) => MB.show(text, x, y, dur), bubbleTick = (x, y) => MB.tick(x, y), hideBubble = () => MB.hide();
   const fbubble = (text, x, y, dur) => FB.show(text, x, y, dur), fbubbleTick = (x, y) => FB.tick(x, y), fhideBubble = () => FB.hide();
   const cbubble = (text, x, y, dur) => CB.show(text, x, y, dur), cbubbleTick = (x, y) => CB.tick(x, y), chideBubble = () => CB.hide();
   const mgBubble = (who, text, x, y) => {
     const B = who === 'cheeps' ? MGC : MGA;
-    if (B.text === text) B.tick(x, y);
+    if (B.text === text) { B.tick(x, y); resolveBubbles(); }
     else B.show(text, x, y, 8000);
   };
   const mgHideBubble = (who) => {
@@ -1112,5 +1175,5 @@ const UI = (() => {
   }
   let gmsgT = null;
   function gmsg(text, sub) { if (gmsgT) { clearTimeout(gmsgT); gmsgT = null; } const old = $('#gmsg'); if (old) old.remove(); const m = el('div', 'np', `<span class="gm-in">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`); m.id = 'gmsg'; view.appendChild(m); gmsgT = setTimeout(() => { m.remove(); gmsgT = null; }, 1400); }
-  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, cbubble, cbubbleTick, chideBubble, mgBubble, mgHideBubble, get mgCheepsText() { return MGC.text; }, get mgAbText() { return MGA.text; }, get cbubbleText() { return CB.text; }, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, closeRoomModals, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
+  return { plat, onUpdateReady, get gamesDev() { return gamesDev; }, esc, safeImg, reset, init, refresh, coinLoss, setHeistHud, setBar, updateBar, carUpdate, showRoomTitle, homeVisible, toast, float, clearFloats, bubble, bubbleTick, hideBubble, fbubble, fbubbleTick, fhideBubble, cbubble, cbubbleTick, chideBubble, mgBubble, mgHideBubble, resolveBubbles, get mgCheepsText() { return MGC.text; }, get mgAbText() { return MGA.text; }, get cbubbleText() { return CB.text; }, get fbubbleText() { return FB.text; }, get bubbleText() { return MB.text; }, openShop, openWardrobe, openGrow, openCalendar, growUp, openGames, openConsolePicker, openAch, openAlbum, bigPhoto, openSettings, openProfile, closeSheet, rerender, modal, closeModal, closeRoomModals, dismissModal, hasModal, askName, help, daily, gameHud, gameHudSet, gmsg, gtip, im, I, F, U, clothThumb, get sheetOpen() { return !!sheetKind; }, get sheetKind() { return sheetKind; }, get sheetTab() { return sheetTab; } };
 })();

@@ -11,15 +11,133 @@ const HOME = (() => {
   const indoorC = PX.canvas(RW, RH), indoorX = indoorC.getContext('2d'), inP = Painter(indoorX);
   const darkC = PX.canvas(RW, RH), darkX = darkC.getContext('2d');
   const hasWear = (w) => { if (!w) return false; for (const k in w) if (w[k]) return true; return false; };
-  let ceilFadeKey = '', ceilFadeGrad = null;
+  const _dynSt = {}, _dynStSkip = {}, _nightSt = {}, _nightStSplit = {}, _frontSt = {};
+  const tallCeilCache = new Map(), ceilFadeCache = new Map(), homeSquashCache = new WeakMap();
+  function getHomeSquash(cv, ox, oy, mode) {
+    let slot = homeSquashCache.get(cv);
+    if (!slot) { slot = { sq: null, st: null }; homeSquashCache.set(cv, slot); }
+    if (slot[mode]) return slot[mode];
+    const sw = cv.width, sh = cv.height;
+    const sx = mode === 'sq' ? 1.10 : 0.92;
+    const sy = mode === 'sq' ? 0.90 : 1.09;
+    const dw = Math.max(1, Math.round(sw * sx));
+    const dh = Math.max(1, Math.round(sh * sy));
+    const nox = Math.round(ox * (dw / sw));
+    const noy = Math.round(oy * (dh / sh));
+    const out = PX.canvas(dw, dh);
+    const ox2 = out.getContext('2d');
+    ox2.imageSmoothingEnabled = false;
+    ox2.drawImage(cv, 0, 0, sw, sh, 0, 0, dw, dh);
+    const entry = { cv: out, ox: nox, oy: noy };
+    slot[mode] = entry;
+    return entry;
+  }
+  function getTallCeil(rm, bgCv, pad) {
+    const k = rm + '|' + pad;
+    let c = tallCeilCache.get(k);
+    if (c) return c;
+    c = PX.canvas(RW, pad);
+    const x = c.getContext('2d'), Pc = Painter(x);
+    if (rm === 'kitchen') {
+      Pc.r(0, 0, RW, pad, '#ece7e0');
+      // Uniform top 28px preserved for Dynamic Island sampling (verify_r65 #4.1)
+      if (pad > 34) {
+        Pc.r(0, pad - 10, RW, 2, '#f5f2ec');
+        Pc.r(0, pad - 8, RW, 1, '#d8d0c4');
+        Pc.r(0, pad - 6, RW, 2, '#e2dbd2');
+        Pc.r(0, pad - 3, RW, 2, '#d4cbc0');
+        Pc.r(0, pad - 1, RW, 1, '#c8beb0');
+        // subtle recessed plaster cove panels
+        for (const [bx, bw] of [[8, 46], [64, 52], [126, 46]]) {
+          if (pad > 50) {
+            Pc.r(bx, 34, bw, pad - 48, '#e6e0d8');
+            Pc.r(bx + 1, 35, bw - 2, 1, '#f4f0ea');
+            Pc.r(bx + 1, pad - 15, bw - 2, 1, '#d6cec2');
+          }
+        }
+      }
+    } else if (rm === 'bath') {
+      Pc.r(0, 0, RW, pad, '#efebe6');
+      if (pad > 34) {
+        Pc.r(0, pad - 6, RW, 1, '#ddd6cc');
+        Pc.r(0, pad - 4, RW, 1, '#f8f5f0');
+        Pc.r(0, pad - 2, RW, 2, '#d6cfc4');
+      }
+    } else if (rm === 'hall') {
+      Pc.r(0, 0, RW, pad, '#3e2416');
+      // Uniform top 28px preserved for Dynamic Island sampling
+      if (pad > 36) {
+        Pc.r(0, 32, RW, 2, '#4f2f1d');
+        Pc.r(0, 34, RW, 1, '#2a170e');
+        for (const bx of [16, 62, 118, 162]) {
+          Pc.r(bx, 35, 3, pad - 35, '#2c180f');
+          Pc.r(bx + 3, 35, 2, pad - 35, '#4c2d1c');
+          Pc.r(bx + 5, 35, 1, pad - 35, '#331c11');
+        }
+        for (const [px, pw] of [[24, 34], [70, 44], [126, 32]]) {
+          Pc.r(px, 39, pw, Math.max(8, pad - 46), '#361f13');
+          Pc.r(px + 1, 40, pw - 2, 1, '#4a2b1a');
+          Pc.r(px + 1, pad - 8, pw - 2, 1, '#26140c');
+        }
+        Pc.r(0, pad - 3, RW, 2, '#4e2e1b');
+        Pc.r(0, pad - 1, RW, 1, '#28150c');
+      }
+    } else {
+      // zal: uniform top row for y=0..27 behind Dynamic Island, subtle plaster coffer molding below
+      x.drawImage(bgCv, 0, 0, RW, 1, 0, 0, RW, pad);
+      if (pad > 42) {
+        x.globalAlpha = 0.08; Pc.r(0, pad - 6, RW, 2, '#ffffff');
+        x.globalAlpha = 0.14; Pc.r(0, pad - 4, RW, 1, '#2c1e16');
+        x.globalAlpha = 0.09; Pc.r(0, pad - 2, RW, 2, '#241812');
+        x.globalAlpha = 0.07;
+        for (const [bx, bw] of [[8, 66], [126, 46]]) {
+          Pc.r(bx, 34, bw, pad - 44, '#000000');
+          Pc.r(bx + 1, 35, bw - 2, 1, '#ffffff');
+        }
+        x.globalAlpha = 1;
+      }
+    }
+    tallCeilCache.set(k, c);
+    return c;
+  }
+  function getCeilFade(rm, pad, fadeEnd, fadeCol) {
+    const k = rm + '|' + pad + '|' + fadeEnd + '|' + fadeCol;
+    let c = ceilFadeCache.get(k);
+    if (c) return c;
+    const h = pad + fadeEnd;
+    c = PX.canvas(RW, h);
+    const x = c.getContext('2d');
+    x.fillStyle = fadeCol;
+    for (let y = 0; y < h; y++) {
+      const u = h > 1 ? y / (h - 1) : 1;
+      // 4-band Bayer-dithered fade (pixel pure, zero smooth linear gradient wash)
+      const q = 1 - u;
+      let a = 0;
+      if (q > 0.72) a = 1;
+      else if (q > 0.48) a = 0.75;
+      else if (q > 0.25) a = 0.48;
+      else if (q > 0.06) a = 0.24;
+      if (a <= 0) continue;
+      for (let px = 0; px < RW; px += 2) {
+        const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.24;
+        if (q + b > 0.08) {
+          x.globalAlpha = Math.max(0, Math.min(1, a));
+          x.fillRect(px, y, 2, 1);
+        }
+      }
+    }
+    x.globalAlpha = 1;
+    ceilFadeCache.set(k, c);
+    return c;
+  }
   function ensureOffH(h) {
     if (off.height !== h) {
       off.height = h;
       snapC.height = h;
       indoorC.height = h;
       darkC.height = h;
-      ceilFadeKey = '';
-      ceilFadeGrad = null;
+      tallCeilCache.clear();
+      ceilFadeCache.clear();
       oc.imageSmoothingEnabled = false;
       snapX.imageSmoothingEnabled = false;
       indoorX.imageSmoothingEnabled = false;
@@ -861,6 +979,7 @@ const HOME = (() => {
     const ty = topY();
     if (bubbleOn) bubbleOn = UI.bubbleTick(mk.x, headTop() + ty - 12 - camY);
     if (typeof CHEEPS !== 'undefined' && CHEEPS.positionUI) CHEEPS.positionUI();
+    if (typeof UI.resolveBubbles === 'function') UI.resolveBubbles();
   }
 
   // ---------- render ----------
@@ -980,21 +1099,15 @@ const HOME = (() => {
     const shIn = !!(showerSt && showerSt.inside), shDoor = showerSt ? (showerSt.door || 0) : 0;
     const chInSh = typeof CHEEPS !== 'undefined' && CHEEPS.inShower ? CHEEPS.inShower() : false;
     const chDoor = typeof CHEEPS !== 'undefined' && CHEEPS.showerDoor ? CHEEPS.showerDoor() : 0;
-    const dynSt = { lDark, me: (room === 'hall' || room === 'bath') ? mirrorMe(pp, sp) : null, cheepsRef: (typeof CHEEPS !== 'undefined' && CHEEPS.mirrorSprite) ? CHEEPS.mirrorSprite(room) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: gView, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: TR.guitarCase(), bagDx: TR.bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0 };
-    const nightSt = { g: gView, th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x };
+    const dynSt = Object.assign(_dynSt, { lDark, me: (room === 'hall' || room === 'bath') ? mirrorMe(pp, sp) : null, cheepsRef: (typeof CHEEPS !== 'undefined' && CHEEPS.mirrorSprite) ? CHEEPS.mirrorSprite(room) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: gView, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: TR.guitarCase(), bagDx: TR.bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0, skipOutdoor: false, splitSky: false });
+    const nightSt = Object.assign(_nightSt, { g: gView, th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x, splitNightBack: false });
     const curt = (gView && gView.curtain) || 0;
     const splitSky = lDark > 0.01 && (room === 'balcony' || (room === 'zal' && curt < 0.95));
 
     const drawBackdrop = (tc, tP) => {
       if (!(splitSky && room === 'balcony')) tc.drawImage(bgCv, 0, 0);
       if (pad > 0) {
-        if (room === 'kitchen') {
-          tc.fillStyle = '#ece7e0'; tc.fillRect(0, -pad, RW, pad);
-        } else if (room === 'bath') {
-          tc.fillStyle = '#efebe6'; tc.fillRect(0, -pad, RW, pad);
-        } else if (room === 'hall') {
-          tc.fillStyle = '#3e2416'; tc.fillRect(0, -pad, RW, pad);
-        } else if (room === 'balcony') {
+        if (room === 'balcony') {
           if (!balCeilC || balCeilC.height !== pad) {
             balCeilC = PX.canvas(RW, pad);
             const bc = balCeilC.getContext('2d'), Pb = Painter(bc);
@@ -1011,10 +1124,14 @@ const HOME = (() => {
           }
           tc.drawImage(balCeilC, 0, -pad);
         } else {
-          tc.drawImage(bgCv, 0, 0, RW, 1, 0, -pad, RW, pad);
+          tc.drawImage(getTallCeil(room, bgCv, pad), 0, -pad);
+          if (room === 'bath' && typeof BATH !== 'undefined' && BATH.drawTallCeil) {
+            BATH.drawTallCeil(tc, tP, pad);
+          }
         }
       }
-      ROOMS.dyn(tc, room, H, t, splitSky ? Object.assign({}, dynSt, { skipOutdoor: true }) : dynSt);
+      if (splitSky) { Object.assign(_dynStSkip, dynSt); _dynStSkip.skipOutdoor = true; ROOMS.dyn(tc, room, H, t, _dynStSkip); }
+      else ROOMS.dyn(tc, room, H, t, dynSt);
       if (room === 'balcony') drawYardBack(tc);
     };
     const drawActors = (tc, tP) => {
@@ -1083,31 +1200,40 @@ const HOME = (() => {
         const rUse = inBed ? 0 : mk.rot;
         const leanX = noXform ? 0 : Math.round((rUse || 0) * 8);
         const wy = Math.round(mk.walkY);
-        if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
+        const sqMode = noXform ? null : (mk.sy < 0.965 ? 'sq' : mk.sy > 1.035 ? 'st' : null);
+        if (!sqMode) {
           tc.drawImage(sp.cv, x0 + leanX, y0 + wy);
         } else {
-          const ax = Math.round(mk.x + dx + leanX), ay = Math.round(mk.y + mk.jy + wy);
-          tc.save();
-          tc.imageSmoothingEnabled = false;
-          tc.translate(ax, ay);
-          tc.scale(mk.sx, mk.sy);
-          tc.drawImage(sp.cv, -sp.ox, -sp.oy);
-          tc.restore();
+          const sq = getHomeSquash(sp.cv, sp.ox, sp.oy, sqMode);
+          tc.drawImage(sq.cv, Math.round(mk.x + dx + leanX - sq.ox), Math.round(mk.y + mk.jy + wy - sq.oy));
         }
         const abCk = (typeof FRIENDS !== 'undefined' && FRIENDS.abCakeState) ? FRIENDS.abCakeState() : null;
         if (abCk && (abCk.ph === 'hold' || abCk.ph === 'eat') && FRIENDS.drawSlice) {
           const hl = sp.handL, hr = sp.handR;
           const lx = hl && hr ? (hl.x + hr.x) * 0.5 : 0;
           const ly = hl && hr ? (hl.y + hr.y) * 0.5 + 2 : -36;
-          const ax = Math.round(mk.x + dx + leanX + lx * (mk.sx || 1));
-          const ay = Math.round(mk.y + mk.jy + wy + ly * (mk.sy || 1));
+          const ax = Math.round(mk.x + dx + leanX + lx * (sqMode === 'sq' ? 1.06 : sqMode === 'st' ? 0.95 : 1));
+          const ay = Math.round(mk.y + mk.jy + wy + ly * (sqMode === 'sq' ? 0.94 : sqMode === 'st' ? 1.06 : 1));
           FRIENDS.drawSlice(tP, ax, ay, 'abibyan');
           if (sp.armOv) {
-            if (noXform || (Math.abs(mk.sx - 1) <= 0.003 && Math.abs(mk.sy - 1) <= 0.003)) {
+            if (!sqMode) {
               tc.drawImage(sp.armOv, x0 + leanX, y0 + wy);
             } else {
-              const bx = Math.round(mk.x + dx + leanX), by = Math.round(mk.y + mk.jy + wy);
-              tc.save(); tc.imageSmoothingEnabled = false; tc.translate(bx, by); tc.scale(mk.sx, mk.sy); tc.drawImage(sp.armOv, -sp.ox, -sp.oy); tc.restore();
+              const sqOv = getHomeSquash(sp.armOv, sp.ox, sp.oy, sqMode);
+              tc.drawImage(sqOv.cv, Math.round(mk.x + dx + leanX - sqOv.ox), Math.round(mk.y + mk.jy + wy - sqOv.oy));
+            }
+          }
+        }
+        // Subtle periodic jewelry/crown glint in lit rooms
+        if (!inBed && lDark < 0.4 && s.wear && (s.wear.neck === 'diamond_chain' || s.wear.hat === 'crown' || s.wear.hat === 'halo')) {
+          const gu = t % 3.2;
+          if (gu < 0.25) {
+            const gx = Math.round(mk.x + dx + leanX + (s.wear.neck === 'diamond_chain' ? 0 : 3));
+            const gy = Math.round(mk.y + mk.jy + wy + (s.wear.neck === 'diamond_chain' ? (sp.body ? sp.body.y - 10 : -44) : (sp.head ? sp.head.y - sp.head.ry - 3 : -96)));
+            tP.p(gx, gy, '#ffffff');
+            if (gu > 0.06 && gu < 0.19) {
+              tP.p(gx - 1, gy, '#d8f6ff'); tP.p(gx + 1, gy, '#d8f6ff');
+              tP.p(gx, gy - 1, '#d8f6ff'); tP.p(gx, gy + 1, '#d8f6ff');
             }
           }
         }
@@ -1138,7 +1264,8 @@ const HOME = (() => {
       if (room === 'zal') FRIENDS.render(tc, tP, 'hug');
       if (s.st.clean < 20 && !showerSt) drawStink(tc);
       if (typeof CHEEPS !== 'undefined' && CHEEPS.render) CHEEPS.render(tc, tP, 'front');
-      ROOMS.front(tc, room, H, t, { mkY: mk.y, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.isHeist && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: gView });
+      Object.assign(_frontSt, { mkY: mk.y, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, behind: !!((trip && trip.kind === 'fridge' && !trip.climb && !trip.isHeist && trip.my < 250) || (room === 'kitchen' && FRIENDS.behindTable && FRIENDS.behindTable())), seat: trip && trip.kind === 'pc' ? trip.seat : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, aidTaken: !!(trip && trip.kind === 'heistAid' && trip.aidTaken), chairDx, g: gView });
+      ROOMS.front(tc, room, H, t, _frontSt);
       if (room === 'bath' && shIn) TR.drawStool(tc, 'bathHome');
       if (fgPar) tc.restore();
       if (trip && trip.kind === 'heistAid' && (trip.ph === 'do' || trip.ph === 'wait')) TR.drawHeistRod(tc, tP, sp);
@@ -1169,7 +1296,8 @@ const HOME = (() => {
     };
     if (useNightBack) {
       if (splitSky) {
-        ROOMS.outdoor(c, room, H, t, Object.assign({}, dynSt, { splitSky: true }));
+        Object.assign(_dynStSkip, dynSt); _dynStSkip.splitSky = true; _dynStSkip.skipOutdoor = false;
+        ROOMS.outdoor(c, room, H, t, _dynStSkip);
         drawDarkPass(drawBackdrop);
       } else {
         if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
@@ -1177,12 +1305,13 @@ const HOME = (() => {
         ROOMS.ambient(c, room, lDark, roomH, -pad);
         ROOMS.nightDark(c, lDark, roomH, -pad);
       }
-      const splitSt = Object.assign({}, nightSt, { splitNightBack: true });
-      ROOMS.nightBack(c, H, t, roomH, -pad, room, splitSt);
+      Object.assign(_nightStSplit, nightSt); _nightStSplit.splitNightBack = true;
+      ROOMS.nightBack(c, H, t, roomH, -pad, room, _nightStSplit);
       drawDarkPass(drawActors);
-      ROOMS.nightEmissives(c, H, t, roomH, -pad, room, splitSt);
+      ROOMS.nightEmissives(c, H, t, roomH, -pad, room, _nightStSplit);
     } else if (splitSky) {
-      ROOMS.outdoor(c, room, H, t, Object.assign({}, dynSt, { splitSky: true }));
+      Object.assign(_dynStSkip, dynSt); _dynStSkip.splitSky = true; _dynStSkip.skipOutdoor = false;
+      ROOMS.outdoor(c, room, H, t, _dynStSkip);
       drawDarkPass(drawIndoor);
       ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
     } else {
@@ -1191,19 +1320,13 @@ const HOME = (() => {
       ROOMS.ambient(c, room, lDark, roomH, -pad);
       if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
     }
-    if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath')) {
+    if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath' || room === 'hall')) {
       const fadeEnd = room === 'bath' ? 4 : 8;
-      const fadeCol = curRoomTheme(room).ceil, fKey = room + '|' + pad + '|' + fadeCol;
-      if (fKey !== ceilFadeKey || !ceilFadeGrad) {
-        ceilFadeGrad = c.createLinearGradient(0, -pad, 0, fadeEnd);
-        ceilFadeGrad.addColorStop(0, fadeCol);
-        ceilFadeGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ceilFadeKey = fKey;
-      }
+      const fadeCol = curRoomTheme(room).ceil;
       c.save();
       c.globalAlpha = Math.min(0.95, lDark * 0.92);
-      c.fillStyle = ceilFadeGrad;
-      c.fillRect(0, -pad, RW, pad + fadeEnd);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(getCeilFade(room, pad, fadeEnd, fadeCol), 0, -pad);
       c.restore();
     }
     if (roomLightMode(room) === 'dark' && typeof DUCKS !== 'undefined' && DUCKS.renderGlow) DUCKS.renderGlow(c, P);

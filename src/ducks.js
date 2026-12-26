@@ -17,6 +17,27 @@ const DUCKS = (() => {
     lash: { body: [3.6, 4.3, 3.4, 1.8], tail: [0.9, 2.8, 0.9, 1.1], head: [4.9, 2.0, 1.9, 1.85], beak: [[6, 2, 'b'], [6, 3, 'B']], eye: [5, 1], lash: [[4, 1], [3, 0]], wing: [[2, 4], [3, 4]] },
   };
   const cache = new Map();
+  let mamaAuraCv = null;
+  function getMamaAura() {
+    if (mamaAuraCv) return mamaAuraCv;
+    const rx = 18, ry = 14, w = rx * 2 + 1, h = ry * 2 + 1;
+    mamaAuraCv = PX.canvas(w, h);
+    const x = mamaAuraCv.getContext('2d');
+    for (let py = 0; py < h; py++) {
+      const ny = (py + 0.5 - (ry + 0.5)) / ry;
+      for (let px = 0; px < w; px++) {
+        const nx = (px + 0.5 - (rx + 0.5)) / rx;
+        const d = Math.sqrt(nx * nx + ny * ny);
+        if (d > 1) continue;
+        const b = PX.bayer(px, py) * 0.16;
+        if (d + b < 0.38) { x.globalAlpha = 0.72; x.fillStyle = '#eef6ff'; x.fillRect(px, py, 1, 1); }
+        else if (d + b < 0.70) { x.globalAlpha = 0.46; x.fillStyle = '#a8d0ff'; x.fillRect(px, py, 1, 1); }
+        else if (d + b < 1.0) { x.globalAlpha = 0.24; x.fillStyle = '#5a86c8'; x.fillRect(px, py, 1, 1); }
+      }
+    }
+    x.globalAlpha = 1;
+    return mamaAuraCv;
+  }
   function grid(kind, dark) {
     const K = KIND[kind], M = 1, topExtra = K.tuft ? 1 : 0, shapes = [K.body, K.tail, [K.head[0], K.head[1], K.head[2], K.head[3]]];
     const W = Math.ceil(Math.max(...shapes.map((e) => e[0] + e[2]), ...K.beak.map(([x, , s]) => x + s.length))) + M * 2, H = Math.ceil(Math.max(...shapes.map((e) => e[1] + e[3]))) + M * 2 + topExtra;
@@ -113,17 +134,18 @@ const DUCKS = (() => {
   }
   function st() { const s = S(); if (!s.ducks || !ROUTE.includes(s.ducks.room)) s.ducks = { room: 'hall', x: 30, dir: 1 }; return s.ducks; }
   const width = (k) => sprite(k, 0, 1).width - 1, LEN = LINE.reduce((a, d) => a + width(d.kind) + GAP, 0);
+  const _posOut = LINE.map((d) => ({ id: d.id, kind: d.kind, x: 0, y: 0, w: 0, h: 0 }));
   function pos() {
     if (framePos) return framePos;
-    const p = st(), out = []; let x = p.x, prevW = 0;
-    for (const d of LINE) {
-      const w = width(d.kind);
-      if (out.length) x -= p.dir * (prevW / 2 + GAP + w / 2);
-      const y = laneY(x, p.room);
-      out.push({ id: d.id, kind: d.kind, x, y, w, h: sprite(d.kind, 0, 1).height });
+    const p = st(); let x = p.x, prevW = 0;
+    for (let i = 0; i < LINE.length; i++) {
+      const d = LINE[i], w = width(d.kind);
+      if (i > 0) x -= p.dir * (prevW / 2 + GAP + w / 2);
+      const o = _posOut[i];
+      o.x = x; o.y = laneY(x, p.room); o.w = w; o.h = sprite(d.kind, 0, 1).height;
       prevW = w;
     }
-    return (framePos = out);
+    return (framePos = _posOut);
   }
   // past the far edge with the whole line → the next room on the route; they come in at its edge, the other way round
   function walk(dx) {
@@ -162,17 +184,16 @@ const DUCKS = (() => {
     if (wave) { const wk = wave.t / 0.36; if (wk > 0 && wk < 1) waveUp = Math.round(Math.sin(wk * Math.PI) * 3.5); }
     const step = Math.floor(t * 4.8) % 4, hopping = hop && hop.id === d.id, peck = !hopping && !waveUp && Math.sin(t * 1.3) > 0.95 ? 1 : 0;
     const up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (((step === 1 || step === 3) ? 1 : 0) - peck), cv = sprite(d.kind, step, p.dir, true);
-    const cx = Math.round(d.x), cy = d.y - Math.round(cv.height / 2) + 1 - up, pulse = 0.85 + 0.15 * Math.sin(t * 2.4);
+    const cx = Math.round(d.x), cy = d.y - Math.round(cv.height / 2) + 1 - up, pulse = 0.85 + 0.15 * Math.sin(t * 2.6);
     P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18), 1.5, 0.22);
-    if (typeof ROOMS !== 'undefined' && ROOMS.diffuse) {
-      ROOMS.diffuse(c, cx, cy, 20, 18, '#dceaff', 0.38 * pulse, { core: 0.55, coreCol: '#ffffff' });
-    } else {
-      c.save(); c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = 0.08 * pulse; P.circ(cx, cy, 13, '#cce0ff');
-      c.globalAlpha = 0.09 * pulse; P.circ(cx, cy, 8, '#e6f0ff');
-      c.restore();
-    }
-    c.save(); c.globalAlpha = 0.95; c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up); c.restore();
+    const aura = getMamaAura();
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.imageSmoothingEnabled = false;
+    c.globalAlpha = 0.56 * pulse;
+    c.drawImage(aura, cx - (aura.width >> 1), cy - (aura.height >> 1));
+    c.restore();
+    c.save(); c.globalAlpha = 0.96; c.drawImage(cv, Math.round(d.x - cv.width / 2), d.y - cv.height + 1 - up); c.restore();
   }
   // a finger is fat: a few pixels round each duck count, the nearest one wins
   function at(x, y) { if (HOME.room !== st().room) return null; const c = pos().filter((q) => Math.abs(x - q.x) <= q.w / 2 + 3 && y <= q.y + 5 && y >= q.y - q.h - 4).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x)); return c.length ? c[0].id : null; }

@@ -87,10 +87,10 @@ const KITCHEN = (() => {
       a.box(0, 6, W, H - 4, IT, w); a.box(0, H - 4, W, H, IT, a.mat('kPlinth', WD_D));
       for (const [x0, x1] of [[2, 22], [24, 44], [46, 66]]) { a.rbox(x0, 9, x1, 20, 1, IT, wl, { flat: 0.5, bulge: 0.2 }); a.rbox(x0, 23, x1, H - 7, 1, IT, wl, { flat: 0.5, bulge: 0.2 }); }
     }, (d) => { const W = CAB[1] - CAB[0]; d.hline(-1, W, 1, '#efe4d0'); for (const x of [8, 30, 52]) { d.hline(x, x + 6, 14, '#c8ccd4'); d.px(x + 13, 30, '#c8ccd4'); d.px(x + 13, 31, '#c8ccd4'); } }),
-    fridge: (mag) => SP(FRIDGE[2], FRIDGE[3], (a) => { // tall white fridge, freezer drawer at the bottom
-      const wh = a.mat('kFr', '#eff1f2'), ch = a.mat('chrome', '#bcc4ce');
+    fridge: (mag) => SP(FRIDGE[2], FRIDGE[3], (a) => { // tall cool-enamel fridge, freezer drawer at the bottom
+      const wh = a.mat('kFr', '#dde4ea'), ch = a.mat('chrome', '#bcc4ce');
       a.rbox(0, 0, 38, 142, 3, IT, wh, { bulge: 0.22 });
-      a.box(1, 91, 37, 94, IT, a.mat('kFrGap', '#9aa0a8'));
+      a.box(1, 91, 37, 94, IT, a.mat('kFrGap', '#8894a0'));
       a.rbox(30, 22, 33.5, 60, 1, IT, ch); a.rbox(30, 99, 33.5, 118, 1, IT, ch);
       if (mag) {
         // mini heart magnet (red), polaroid photo, mini banana magnet (yellow), mini cat-head magnet (blue/white)
@@ -100,11 +100,11 @@ const KITCHEN = (() => {
         a.ell(8, 59, 3, 2.8, IT, a.mat('magB', '#59a8ef'));
       }
     }, (d) => {
-      // directional enamel bevel & glossy left reflection streak
+      // cooler enamel bevel & glossy left reflection streak separating fridge cleanly from warm backsplash
       for (let y = 3; y < 139; y++) {
         if (y >= 91 && y <= 93) continue;
-        d.px(2, y, '#ffffff'); d.px(3, y, '#fafaf8');
-        d.px(35, y, '#dcdfe4'); d.px(36, y, '#c8ccd4');
+        d.px(2, y, '#f4f8fc'); d.px(3, y, '#eef3f8');
+        d.px(35, y, '#b8c4ce'); d.px(36, y, '#a4b2be');
       }
       d.hline(3, 34, 1, '#ffffff');
       d.hline(2, 35, 91, '#7a808a'); d.hline(2, 35, 92, '#b4bac2'); d.hline(2, 35, 94, '#ffffff');
@@ -254,8 +254,9 @@ const KITCHEN = (() => {
       P.r(x, y, 2 + (k % 4), 1, gold ? '#f6d482' : k % 3 === 0 ? '#dfb676' : k % 2 ? '#a2ae8c' : '#404e3a');
     }
     // static moored gondola moved to dyn() so live gondola never collides with it
-    // warm sunlit haze at top + crisp corner shadow next to beige plaster wall
+    // warm sunlit haze at top + 2px vertical wood trim bead & crisp corner shadow next to beige plaster wall
     P.ctx.globalAlpha = 0.14; P.r(0, y0, W, 44, '#fff4d8'); P.ctx.globalAlpha = 0.24; P.r(W - 3, y0, 3, y1 - y0, '#3a2030'); P.ctx.globalAlpha = 1;
+    P.r(W - 2, y0, 2, y1 - y0, '#6a4228'); P.r(W - 2, y0, 1, y1 - y0, '#8f5e3b');
   }
   function backsplash(P) { const x0 = CAB[0], w = CAB[1] - CAB[0], y0 = UP[1], h = CTR - UP[1];
     P.r(x0, y0, w, h, '#f2efe8'); for (let y = y0; y < y0 + h; y += 6) P.r(x0, y, w, 1, '#d9d3c8'); for (let y = y0; y < y0 + h; y += 6) for (let x = x0 + ((y - y0) / 6 % 2) * 4; x < x0 + w; x += 8) P.r(x, y, 1, 6, '#d9d3c8');
@@ -301,7 +302,7 @@ const KITCHEN = (() => {
     P.r(0, 0, RW, CEIL, '#ece7e0');
     if (tall) { ctx.globalAlpha = 0.06; P.r(0, CEIL - 3, RW, 3, '#3a2030'); ctx.globalAlpha = 1; }
     else R.dither(P, 0, 0, RW, 10, '#e0dad2', '#ece7e0', 0.5);
-    for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4'); }
+    for (const x of [30, 90, 150]) { P.r(x - 3, 8, 7, 3, '#6e6a64'); P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4'); }
     R.plaster(P, MURAL, CEIL + 10, RW - MURAL, FLOOR - CEIL - 10, '#e9d3b4', '#dfc6a4', '#f0dcc0', 61);
     mural(P);
     R.cornice(P, CEIL);
@@ -320,7 +321,9 @@ const KITCHEN = (() => {
     floor(ctx, P, curH);
     if (it.lamp) { P.shadow(62, FLOOR + 4, 10, 2.5, 0.28); R.wallAt(ctx, fur('lamp', R.FUR.lamp), 50, FLOOR - 92, 3); }
     P.shadow(32, SOFA[1] + SOFA[3] - 1, 36, 4, 0.3); R.sprAt(ctx, spr('sofa'), SOFA[0], SOFA[1]);
-    P.shadow(TABLE[0] + 23, TABLE[1] + 44, 28, 3, 0.25); // (the chairs and the table are live: the right chair slides aside for the fridge trip, the left one creaks, the candles light)
+    P.shadow(TABLE[0] + 23, TABLE[1] + 44, 28, 3, 0.25);
+    P.shadow(TABLE[0] + 4, TABLE[1] + 44, 4, 1.4, 0.30); P.shadow(TABLE[0] + 42, TABLE[1] + 44, 4, 1.4, 0.30);
+    P.shadow(STOOL[0] + 10, STOOL[1] + 1, 10, 2.2, 0.26);
   }
   // ---------- live things: the kettle boils (blue LED lights the water, bubbles, then steam), the microwave runs (warm window, turntable) ----------
   function kettleLive(ctx, P, t, k) {
@@ -389,27 +392,27 @@ const KITCHEN = (() => {
   // ---------- the fridge opens while he rummages in it (walk-to trip): cold light, glass shelves with food;
   // the door (hinge on the left, handle on the right) swings toward us and ends up as a narrow panel left of the fridge ----------
   function fridgeOpen(ctx, P, t, k, mouseK = -1) {
-    const [x0, y0, W] = FRIDGE, DH = 92, e = 1 - Math.pow(1 - Math.min(1, k), 2), ix = x0 + 2, iw = W - 4, iy = y0 + 2, ih = DH - 3;
-    P.r(ix, iy, iw, ih, '#bfd5e2'); P.r(ix, iy, iw, 3, '#e6f4fa'); P.r(ix, iy + 3, iw, 2, '#d2e4ee');
-    P.r(ix, iy, 1, ih, '#b4cad6'); P.r(ix + iw - 1, iy, 1, ih, '#b4cad6'); P.r(ix, iy + ih - 1, iw, 1, '#a8bcc8');
+    const [x0, y0, W] = FRIDGE, DH = 92, e = 1 - Math.pow(1 - Math.min(1, k), 2), ix = x0 + 2, iw = W - 4, iy = y0 + 2, ih = DH - 3, OL = '#2a3d52';
+    P.r(ix, iy, iw, ih, '#7fa0b8'); P.r(ix, iy, iw, 3, '#b8d0e2'); P.r(ix, iy + 3, iw, 2, '#9ab6cc');
+    P.r(ix, iy, 1, ih, '#6a8ba4'); P.r(ix + iw - 1, iy, 1, ih, '#6a8ba4'); P.r(ix, iy + ih - 1, iw, 1, '#587890');
     // Top thermostat dial & cold ceiling bulb housing (IMG_1074 / 1075)
     P.r(ix + 10, iy + 1, 13, 4, '#eef3f6'); P.r(ix + 11, iy + 2, 3, 3, '#d4dbe0'); P.p(ix + 12, iy + 3, '#9aa4ae'); P.r(ix + 16, iy + 1, 6, 3, '#fff9d6'); P.r(ix + 17, iy + 2, 4, 1, '#ffffff');
-    for (const r of [27, 51, 73]) { P.r(ix + 1, y0 + r, iw - 2, 1, '#9fbccb'); P.r(ix + 1, y0 + r - 1, iw - 2, 1, '#f4fbff'); }
-    // top shelf: milk, cheese, eggs
-    P.r(ix + 3, y0 + 16, 5, 11, '#ffffff'); P.r(ix + 3, y0 + 20, 5, 3, '#4f8ee8'); P.r(ix + 4, y0 + 14, 3, 2, '#dcdcdc');
-    P.r(ix + 11, y0 + 22, 7, 5, '#ffd23a'); P.r(ix + 11, y0 + 22, 7, 1, '#ffe88a'); P.p(ix + 13, y0 + 24, '#e0a91a'); P.p(ix + 16, y0 + 25, '#e0a91a');
-    for (const ex of [21, 25, 29]) { P.r(ix + ex, y0 + 23, 3, 4, '#fbf2e4'); P.p(ix + ex, y0 + 23, '#ffffff'); }
+    for (const r of [27, 51, 73]) { P.r(ix + 1, y0 + r, iw - 2, 1, '#5a7890'); P.r(ix + 1, y0 + r - 1, iw - 2, 1, '#e8f6ff'); }
+    // top shelf: milk, cheese, eggs (crisp 1px dark outlines)
+    P.r(ix + 2, y0 + 15, 7, 12, OL); P.r(ix + 3, y0 + 16, 5, 10, '#ffffff'); P.r(ix + 3, y0 + 20, 5, 3, '#4f8ee8'); P.r(ix + 4, y0 + 14, 3, 2, '#dcdcdc');
+    P.r(ix + 10, y0 + 21, 9, 6, OL); P.r(ix + 11, y0 + 22, 7, 4, '#ffd23a'); P.r(ix + 11, y0 + 22, 7, 1, '#ffe88a'); P.p(ix + 13, y0 + 24, '#e0a91a'); P.p(ix + 16, y0 + 25, '#e0a91a');
+    for (const ex of [21, 25, 29]) { P.r(ix + ex - 1, y0 + 22, 4, 5, OL); P.r(ix + ex, y0 + 23, 2, 3, '#fbf2e4'); P.p(ix + ex, y0 + 23, '#ffffff'); }
     // second shelf: jam, apples, bananas
-    P.r(ix + 3, y0 + 42, 6, 9, '#c8304a'); P.r(ix + 3, y0 + 40, 6, 2, '#e8b830'); P.p(ix + 4, y0 + 44, '#ff7a8a');
-    for (const ax of [13, 18]) { P.circ(ix + ax, y0 + 47.5, 2.5, '#e8453c'); P.p(ix + ax - 1, y0 + 46, '#ff9a8a'); P.p(ix + ax, y0 + 44, '#5a3a20'); }
-    P.r(ix + 23, y0 + 47, 9, 3, '#f4d03a'); P.r(ix + 23, y0 + 47, 9, 1, '#ffe88a'); P.p(ix + 22, y0 + 48, '#6b4a1f');
+    P.r(ix + 2, y0 + 41, 8, 10, OL); P.r(ix + 3, y0 + 42, 6, 8, '#c8304a'); P.r(ix + 3, y0 + 40, 6, 2, '#e8b830'); P.p(ix + 4, y0 + 44, '#ff7a8a');
+    for (const ax of [13, 18]) { P.circ(ix + ax, y0 + 47.5, 3.0, OL); P.circ(ix + ax, y0 + 47.5, 2.2, '#e8453c'); P.p(ix + ax - 1, y0 + 46, '#ff9a8a'); P.p(ix + ax, y0 + 44, '#5a3a20'); }
+    P.r(ix + 22, y0 + 46, 11, 4, OL); P.r(ix + 23, y0 + 47, 9, 2, '#f4d03a'); P.r(ix + 23, y0 + 47, 9, 1, '#ffe88a'); P.p(ix + 22, y0 + 48, '#6b4a1f');
     // third shelf: cake, sausage, a bottle
-    P.r(ix + 3, y0 + 66, 9, 7, '#fff4e2'); P.r(ix + 3, y0 + 66, 9, 2, '#ff9ab8'); P.p(ix + 7, y0 + 65, '#e8453c');
-    P.r(ix + 15, y0 + 69, 10, 4, '#b04a3a'); P.r(ix + 15, y0 + 69, 10, 1, '#d8705a'); P.p(ix + 15, y0 + 70, '#e8c0a0');
-    P.r(ix + 28, y0 + 59, 4, 14, '#3f9a4a'); P.r(ix + 29, y0 + 56, 2, 3, '#3f9a4a'); P.p(ix + 29, y0 + 61, '#8fd36c');
+    P.r(ix + 2, y0 + 65, 11, 8, OL); P.r(ix + 3, y0 + 66, 9, 6, '#fff4e2'); P.r(ix + 3, y0 + 66, 9, 2, '#ff9ab8'); P.p(ix + 7, y0 + 65, '#e8453c');
+    P.r(ix + 14, y0 + 68, 12, 5, OL); P.r(ix + 15, y0 + 69, 10, 3, '#b04a3a'); P.r(ix + 15, y0 + 69, 10, 1, '#d8705a'); P.p(ix + 15, y0 + 70, '#e8c0a0');
+    P.r(ix + 27, y0 + 58, 6, 15, OL); P.r(ix + 28, y0 + 59, 4, 13, '#3f9a4a'); P.r(ix + 29, y0 + 56, 2, 3, '#3f9a4a'); P.p(ix + 29, y0 + 61, '#8fd36c');
     // crisper with greens and a carrot
-    P.r(ix + 2, y0 + 76, iw - 4, 12, '#bfe0cc'); P.r(ix + 2, y0 + 76, iw - 4, 1, '#e8f8ee');
-    for (let j = 0; j < 5; j++) P.circ(ix + 6 + j * 6, y0 + 80, 2.6, j % 2 ? '#6cc24a' : '#4f9a3a');
+    P.r(ix + 2, y0 + 76, iw - 4, 12, '#8ab49c'); P.r(ix + 2, y0 + 76, iw - 4, 1, '#e8f8ee');
+    for (let j = 0; j < 5; j++) { P.circ(ix + 6 + j * 6, y0 + 80, 3.0, '#2a4a36'); P.circ(ix + 6 + j * 6, y0 + 80, 2.3, j % 2 ? '#6cc24a' : '#4f9a3a'); }
     P.r(ix + 9, y0 + 82, 6, 2, '#f08a2a');
     // Plush dark-grey toy mouse tucked left of the thermostat (bounces/dangles on its black cord tail when tapped)
     if (e > 0.35) {
@@ -614,19 +617,32 @@ const KITCHEN = (() => {
     if (st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 30, 42, '#f4fcff', 0.24 * fk);
-      R.pool(ctx, FRIDGE[0] + 4, FRIDGE[1] + 48, 52, 54, '#dcf4ff', 0.16 * fk);
-      R.pool(ctx, FRIDGE[0] - 2, FLOOR + 14, 48, 16, '#cceeff', 0.14 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 28, 38, '#d8f0ff', 0.09 * fk);
+      R.pool(ctx, FRIDGE[0] - 2, FLOOR + 14, 46, 16, '#cceeff', 0.10 * fk);
       // spilling cold mist curls down onto the floor
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
-        ctx.globalAlpha = 0.28 * (1 - phM) * fk;
+        ctx.globalAlpha = 0.24 * (1 - phM) * fk;
         P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM * 40, 3 + phM * 4, '#e6f6ff');
       }
       ctx.globalAlpha = 1;
     }
-    if (it.friendMenu && (st.lDark || 0) < 0.55) {
+    if (it.kettle && (!st.th || !st.th.kettle)) {
+      const phI = (t * 0.32) % 1;
+      ctx.globalAlpha = 0.32 * Math.sin(phI * Math.PI);
+      P.p(KET[0] + 1 + Math.round(Math.sin(t * 2.5) * 1), KET[1] + 2 - Math.round(phI * 10), '#ffffff');
+      ctx.globalAlpha = 1;
+    }
+    if (it.friendMenu && (st.lDark || 0) < 0.35) {
       R.sparkle(P, FRIEND_MENU[0] + 12, FRIEND_MENU[1] + 10, t, 0.5, '#fff6c8', 2.8);
+    }
+    // subtle Venice canal water shimmer on mural
+    if ((st.lDark || 0) < 0.5) {
+      for (let ws = 0; ws < 3; ws++) {
+        if (Math.sin(t * 1.8 + ws * 2.3) > 0.3) {
+          P.r(10 + ws * 16 + Math.round(Math.sin(t * 0.9 + ws) * 2), 146 + ws * 6, 3, 1, '#f4e09c');
+        }
+      }
     }
     if (g.gondola === undefined || g.gondola < 0) {
       for (let x = 24; x < 41; x++) { const y = 160 + Math.round(Math.pow((x - 32.5) / 8.5, 2) * -2.2); P.r(x, y, 1, 2, '#1a1416'); }
@@ -688,15 +704,26 @@ const KITCHEN = (() => {
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 46, '#f6fdff', 0.44 * fk);
-      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 68, 62, '#d8f2ff', 0.32 * fk);
-      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 60, 20, '#bce6ff', 0.24 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 30, 40, '#e6f6ff', 0.28 * fk);
+      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 74, 72, '#d8f2ff', 0.48 * fk);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 68, 22, '#bce6ff', 0.34 * fk);
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
         ctx.globalAlpha = 0.22 * (1 - phM) * fk;
         P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM * 40, 3 + phM * 4, '#e6f6ff');
       }
       ctx.globalAlpha = 1;
+    }
+    // Midday corridor doorway light spill strictly along left edge x=0..18 (clear of table x=110..144)
+    const ssK = R.skyState ? R.skyState() : { dark: 0 };
+    if ((!st || st.lamp === false) && ssK.dark < 0.35 && (!st || !st.kitchenFloorLamp)) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.14 * (1 - ssK.dark);
+      P.r(0, 120, 10, 100, '#ffe8b8');
+      ctx.globalAlpha = 0.08 * (1 - ssK.dark);
+      P.r(10, 124, 8, 92, '#ffe8b8');
+      ctx.restore();
     }
     if (it.lamp && st && st.kitchenFloorLamp) {
       ctx.drawImage(fur('lamp', R.FUR.lamp), 0, 0, 24, 27, 50, FLOOR - 92, 24, 27);
