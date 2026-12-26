@@ -751,13 +751,24 @@ const HALL = (() => {
       }
     }
     R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
-    const ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+    const eveK = Math.max(st.lDark || 0, Math.min(1, ss.dark * 1.1));
+    const ga = 0.03 + 0.06 * eveK;
     if (plOn) {
       R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', ga * 2.1, { core: 0.45, coreCol: '#fffbe6' });
       R.diffuse(ctx, 90, 124, 88, 96, '#fff1c0', ga * 1.15, { bounce: [90, FLOOR + 22, 68, 20, ga * 0.95, '#ffeec2'] });
     }
     if (scOn) {
-      for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
+      if (eveK > 0.25) {
+        if (!_hConeW) _hConeW = getHourglassCone('#ffba66');
+        if (!_hConeC) _hConeC = getHourglassCone('#d6e2ff');
+        for (const [x, y, soft] of SCONCES) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.30 * eveK;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 26, y + 8 - 42);
+          ctx.restore();
+        }
+      }
+      for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#e8ecff' : '#ffcf7a', ga * 1.85, { core: 0.4 });
     } else {
       for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); } // switched off: plain frosted glass
     }
@@ -785,23 +796,27 @@ const HALL = (() => {
   }
   let _hConeW = null, _hConeC = null;
   function getHourglassCone(col) {
-    const c = PX.canvas(54, 118), x = c.getContext('2d');
-    x.fillStyle = col;
-    const mid = 42;
-    for (let y = 0; y < 118; y += 2) {
-      const d = y < mid ? (mid - y) / mid : (y - mid) / (118 - mid);
-      const hw = 4 + d * 21;
-      const a = Math.max(0.03, (1 - d * 0.65) * 0.26);
-      for (let px = Math.floor(27 - hw); px <= Math.ceil(27 + hw); px += 2) {
-        const edge = 1 - Math.abs(px - 27) / hw;
-        const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.35;
-        if (edge + b > 0.26) {
-          x.globalAlpha = a * (0.5 + 0.5 * edge);
-          x.fillRect(px, y, 2, 2);
-        }
+    const w = 52, h = 116, mid = 42, halfW = w * 0.5;
+    const c = PX.canvas(w, h), x = c.getContext('2d');
+    const img = x.createImageData(w, h), d = img.data;
+    const n = parseInt(String(col || '#ffba66').replace('#', ''), 16);
+    const cr = (n >> 16) & 255, cg = (n >> 8) & 255, cb = n & 255;
+    for (let y = 0; y < h; y++) {
+      const dist = y < mid ? (mid - y) / mid : (y - mid) / (h - mid);
+      const hw = 3.5 + dist * 20.5;
+      const axial = Math.pow(Math.max(0, 1 - dist * 0.78), 1.3) * 0.25;
+      for (let px = 0; px < w; px++) {
+        const dx = Math.abs(px + 0.5 - halfW);
+        if (dx >= hw) continue;
+        const edge = 1 - dx / hw;
+        const a = axial * Math.pow(edge, 1.65);
+        if (a <= 0.003) continue;
+        const idx = (y * w + px) * 4;
+        d[idx] = cr; d[idx + 1] = cg; d[idx + 2] = cb;
+        d[idx + 3] = Math.min(255, Math.round(a * 255));
       }
     }
-    x.globalAlpha = 1;
+    x.putImageData(img, 0, 0);
     return c;
   }
   function night(ctx, P, H, t, st) { // dim/dark: active fixtures keep glowing through dimness; completely dark keeps only tiny LEDs
@@ -814,16 +829,16 @@ const HALL = (() => {
     }
     if (st && st.sconces !== false) {
       if (!_hConeW) _hConeW = getHourglassCone('#ffba66');
-      if (!_hConeC) _hConeC = getHourglassCone('#dce2ff');
+      if (!_hConeC) _hConeC = getHourglassCone('#d6e2ff');
       for (const [x, y, soft] of SCONCES) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = soft ? 0.72 : 0.78;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = soft ? 0.64 : 0.70;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 27, y + 8 - 42);
+        ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 26, y + 8 - 42);
         ctx.restore();
         R.sprAt(ctx, spr('sconce', soft), x, y);
         if (soft) {
-          R.diffuse(ctx, x + 5, 128, 68, 98, '#dce2ff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#eedcff'] });
-          R.diffuse(ctx, x + 5, y + 8, 30, 32, '#fbf0ff', 0.26, { core: 0.45 });
+          R.diffuse(ctx, x + 5, 128, 68, 98, '#d6e2ff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#e8e0ff'] });
+          R.diffuse(ctx, x + 5, y + 8, 30, 32, '#f4f6ff', 0.26, { core: 0.45 });
         } else {
           R.diffuse(ctx, x + 5, 128, 68, 98, '#ffba66', 0.25, { bounce: [60, FLOOR + 20, 48, 18, 0.16, '#ffd284'] });
           R.diffuse(ctx, x + 5, y + 8, 30, 32, '#ffe0a0', 0.28, { core: 0.45 });

@@ -524,9 +524,11 @@ const BALCONY = (() => {
       ctx.globalAlpha = 0.14; P.r(BOX[0] + 4, BOX[1] - 2, BOX[2] - 8, 3, '#c86a22'); ctx.globalAlpha = 1;
     }
     if (lvl) {
-      pcScreen(ctx, P, lvl, t, ss.dark);
+      const pcDk = Math.max(st.lDark || 0, ss.dark * 0.65);
+      pcScreen(ctx, P, lvl, t, pcDk);
       const [px, py, pw, ph0] = PCS[lvl].scr;
-      R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
+      const litSheen = ss.dark > 0.25 && (st.lDark || 0) <= 0.02 ? 0.05 : 0.02;
+      R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 0.65, ph0 * 0.65, lvl === 'old' ? '#68e890' : '#6cc8ff', litSheen);
     }
     if (it.lava) lava(ctx, P, t, !!st.balLamp, ph, (st.lDark || 0) > 0.02);
     if (it.telescope) {
@@ -569,8 +571,7 @@ const BALCONY = (() => {
     R.wallAt(ctx, spr('lantern', botOn ? 1 : 0), LANTERN_BOT[0], LANTERN_BOT[1] + botDy, 2);
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
     if (ss.dark <= 0.15) {
-      if (topOn) R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 22 + topDy, 12, 8, '#ffe49c', 0.04 * flk);
-      if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 16, 12, '#ffe49c', 0.07 * flk);
+      if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 14, 10, '#ffe49c', 0.03 * flk);
     }
     const rimA = Math.min(0.18, (ss.sunVis || 0) * (ss.ambA || 0) * 0.65);
     if (rimA > 0.015) {
@@ -583,6 +584,57 @@ const BALCONY = (() => {
       ctx.restore();
     }
   }
+  // Zero-alloc vertical window-feathered blitter: 0.0 bleed on sky glass (y=34..125), smooth 10px fade over frame (24..33) & sill (126..134)
+  function drawBalSpr(ctx, spr, x0, y0, a) {
+    if (a <= 0.004) return;
+    const sw = spr.width, sh = spr.height, y1 = y0 + sh;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.imageSmoothingEnabled = false;
+    // Solid upper header slice (y < 24)
+    if (y0 < 24) {
+      const h = Math.min(24, y1) - y0;
+      ctx.globalAlpha = a;
+      ctx.drawImage(spr, 0, 0, sw, h, x0, y0, sw, h);
+    }
+    // Smooth top frame feather (y = 24..33: 1 -> 0)
+    const tf0 = Math.max(y0, 24), tf1 = Math.min(y1, 34);
+    for (let wy = tf0; wy < tf1; wy++) {
+      const u = (34 - wy) / 11;
+      ctx.globalAlpha = a * u * u;
+      ctx.drawImage(spr, 0, wy - y0, sw, 1, x0, wy, sw, 1);
+    }
+    // Smooth sill/bezel feather (y = 126..134: 0 -> 1)
+    const bf0 = Math.max(y0, 126), bf1 = Math.min(y1, 135);
+    for (let wy = bf0; wy < bf1; wy++) {
+      const u = (wy - 125) / 10;
+      ctx.globalAlpha = a * u * u;
+      ctx.drawImage(spr, 0, wy - y0, sw, 1, x0, wy, sw, 1);
+    }
+    // Solid lower wall/desk/floor slice (y >= 135)
+    if (y1 > 135) {
+      const sy = Math.max(0, 135 - y0), h = y1 - (y0 + sy);
+      ctx.globalAlpha = a;
+      ctx.drawImage(spr, 0, sy, sw, h, x0, y0 + sy, sw, h);
+    }
+    ctx.restore();
+  }
+  function balPool(ctx, x, y, rx, ry, col, a) {
+    if (a <= 0.004 || rx <= 0 || ry <= 0) return;
+    const spr = R.radPix(rx, ry, col, 'p');
+    drawBalSpr(ctx, spr, Math.round(x - (spr.width >> 1)), Math.round(y - (spr.height >> 1)), Math.max(0, Math.min(1, a)));
+  }
+  function balDiffuse(ctx, x, y, rx, ry, col, a, opts) {
+    if (a <= 0.004 || rx <= 0 || ry <= 0) return;
+    const o = opts || {}, spr = R.radPix(rx, ry, col, 'd');
+    const ac = Math.max(0, Math.min(1, a));
+    drawBalSpr(ctx, spr, Math.round(x - (spr.width >> 1)), Math.round(y - (spr.height >> 1)), ac);
+    if (o.core) balPool(ctx, Math.round(x), Math.round(y), Math.max(3, rx * 0.34), Math.max(3, ry * 0.34), o.coreCol || col, ac * o.core);
+    if (o.bounce) {
+      const b = o.bounce;
+      balPool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : ac * 0.45);
+    }
+  }
   function night(ctx, P, H, t, st, curH = RH) {
     const it = H.items || {}, lvl = pcLvl(it), g = (st && st.g) || {}, wb = (g.win && g.win.balcony) || 0, ph = R.phase();
     const topOn = st && st.balTop !== undefined ? !!st.balTop : !!(st && st.balLantern);
@@ -590,39 +642,23 @@ const BALCONY = (() => {
     const topDy = popDy(st, 'balTopPop'), botDy = popDy(st, 'balBotPop');
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
     const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
-    const dkAmt = (st && typeof st.dark === 'number' && st.dark > 0.01) ? st.dark : ss.dark;
-    const glowK = Math.min(1, dkAmt * 1.6);
-    // Clip balcony lantern night pools strictly OFF window glass (y = 32..128) so zero frost bleeds over night sky!
-    const clipIndoor = (fn) => {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, -100, RW, 132);
-      ctx.rect(0, 129, RW, curH + 40);
-      ctx.clip();
-      fn();
-      ctx.restore();
-    };
+    const roomDk = (st && typeof st.dark === 'number') ? st.dark : ss.dark;
+    const glowK = Math.min(1, Math.max(roomDk, ss.dark) * 1.55);
     if (topOn && botOn && ss.dark > 0.15) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
       const k = Math.min(1, ss.dark);
-      clipIndoor(() => {
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 56, 46, '#ffe49c', (0.16 + 0.24 * k) * flk, { core: 0.48, coreCol: '#fff4c8' });
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 72 + topDy, 86, 56, '#ffd68c', (0.10 + 0.14 * k) * flk);
-        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 64, 54, '#ffe49c', (0.16 + 0.26 * k) * flk, { core: 0.48, coreCol: '#fff4c8', bounce: [90, FLOOR + 22, 92, 34, (0.12 + 0.24 * k) * flk, '#ffd278'] });
-      });
+      balDiffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 48, 28, '#ffe49c', (0.14 + 0.18 * k) * flk, { core: 0.45, coreCol: '#fff4c8' });
+      balDiffuse(ctx, LANTERN_TOP[0] + 10, 152 + topDy, 76, 44, '#ffd68c', (0.08 + 0.10 * k) * flk);
+      balDiffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 64, 48, '#ffe49c', (0.16 + 0.22 * k) * flk, { core: 0.45, coreCol: '#fff4c8', bounce: [90, FLOOR + 22, 88, 32, (0.12 + 0.20 * k) * flk, '#ffd278'] });
     } else if (topOn && !botOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
-      clipIndoor(() => {
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 58, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
-        R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 92 + topDy, 88, 84, '#ffd68c', 0.40 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.19 * flk * glowK, '#ffdfa0'] });
-      });
+      balDiffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 56, 36, '#ffe49c', 0.42 * flk * glowK, { core: 0.50, coreCol: '#fff6d0' });
+      balDiffuse(ctx, LANTERN_TOP[0] + 10, 186 + topDy, 88, 68, '#ffd68c', 0.36 * flk * glowK, { bounce: [90, FLOOR + 14, 78, 28, 0.24 * flk * glowK, '#ffdfa0'] });
     } else if (botOn && !topOn) {
       R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
-      clipIndoor(() => {
-        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 60, 52, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
-        R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 50 + botDy, 82, 62, '#ffd68c', 0.32 * flk * glowK, { bounce: [90, FLOOR + 22, 86, 32, 0.34 * flk * glowK, '#ffdfa0'] });
-      });
+      balDiffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 62, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.50, coreCol: '#fff6d0' });
+      balDiffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 54 + botDy, 84, 60, '#ffd68c', 0.34 * flk * glowK, { bounce: [90, FLOOR + 22, 86, 32, 0.36 * flk * glowK, '#ffdfa0'] });
     }
     if (ph === 'night' && !st.dim && wb > 0.05) {
       R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
@@ -636,23 +672,23 @@ const BALCONY = (() => {
       ctx.globalAlpha = 1;
     }
     if (lvl) {
-      pcScreen(ctx, P, lvl, t, dkAmt);
+      pcScreen(ctx, P, lvl, t, Math.max(roomDk, ss.dark * 0.65));
       if (lvl === 'tower') {
         const tx0 = PCS.tower.at[0], ty0 = PCS.tower.at[1];
         for (let yy = 12; yy < 42; yy++) P.p(tx0 + 13, ty0 + yy, yy % 6 < 3 ? '#4aa0ff' : '#7ae0ff');
         const KC = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'];
         for (let xx = 22; xx < 60; xx += 2) P.p(tx0 + xx, ty0 + 42, KC[(xx / 2) % 5]);
-        R.pool(ctx, tx0 + 13, ty0 + 27, 18, 22, '#4ea8ff', 0.22);
+        if (roomDk > 0.02) balPool(ctx, tx0 + 13, ty0 + 27, 16, 20, '#4ea8ff', 0.18 * Math.min(1, roomDk * 1.35));
       }
-      const [px, py, pw, ph0] = PCS[lvl].scr;
-      const cx = px + pw / 2, cy = py + ph0 / 2;
-      const [cHi, cLo] = lvl === 'old' ? ['#68e898', '#42c474'] : lvl === 'laptop' ? ['#74c8ff', '#4da8f2'] : ['#7ad0ff', '#52b4ff'];
-      const dk = Math.min(1, dkAmt * 1.4);
-      clipIndoor(() => {
-        R.pool(ctx, cx, cy, pw * 1.45, ph0 * 1.45, cHi, 0.38 * dk);
-        R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
-        R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
-      });
+      if (roomDk > 0.02) {
+        const [px, py, pw, ph0] = PCS[lvl].scr;
+        const cx = px + pw / 2, cy = py + ph0 / 2;
+        const [cHi, cLo] = lvl === 'old' ? ['#68e898', '#42c474'] : lvl === 'laptop' ? ['#74c8ff', '#4da8f2'] : ['#7ad0ff', '#52b4ff'];
+        const dk = Math.min(1, roomDk * 1.35);
+        balPool(ctx, cx, cy + 2, pw * 1.15, ph0 * 1.10, cHi, 0.30 * dk);
+        balPool(ctx, cx - 8, cy + 24, 56, 38, cLo, 0.22 * dk);
+        balPool(ctx, 134, FLOOR + 18, 60, 22, cLo, 0.15 * dk);
+      }
     }
     if (it.lava && st && st.balLamp && (st.dark || 0) > 0.02) {
       lava(ctx, P, t, true, ph, false);

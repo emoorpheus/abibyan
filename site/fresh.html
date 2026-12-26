@@ -809,7 +809,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_675d69b900';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_ec6259982b';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261112_clean1", "key": "martyn_tamagotchi_fresh_v1"};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -2550,7 +2550,8 @@ const SKY_KEYS = [
 { h: 8.5, sky: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], beamCol: '#fff0ca', beamA: 0.10, patchA: 0.22, slant: 0.22, amb: '#fff8ec', ambA: 0.03, dark: 0.04, starA: 0.0, sunVis: 1.0, moonVis: 0 },
 { h: 12.5, sky: ['#5eb2eb', '#88caf2', '#bce4f8', '#e8f6fc'], beamCol: '#fff4d2', beamA: 0.08, patchA: 0.20, slant: 0.08, amb: '#ffffff', ambA: 0.0, dark: 0.0, starA: 0.0, sunVis: 1.0, moonVis: 0 },
 { h: 16.0, sky: ['#6cb4e8', '#a0c8ee', '#dcdcf0', '#ffeac6'], beamCol: '#ffdfaa', beamA: 0.10, patchA: 0.23, slant: -0.18, amb: '#ffebd0', ambA: 0.09, dark: 0.06, starA: 0.0, sunVis: 1.0, moonVis: 0 },
-{ h: 18.5, sky: ['#4a5296', '#9c6fa6', '#ec8886', '#ffbe7a'], beamCol: '#ff9e52', beamA: 0.16, patchA: 0.32, slant: -0.34, amb: '#ffc886', ambA: 0.28, dark: 0.34, starA: 0.18, sunVis: 0.8, moonVis: 0.1 },
+{ h: 18.5, sky: ['#4a5296', '#9c6fa6', '#ec8886', '#ffbe7a'], beamCol: '#ff9e52', beamA: 0.16, patchA: 0.32, slant: -0.34, amb: '#ffc886', ambA: 0.28, dark: 0.36, starA: 0.18, sunVis: 0.8, moonVis: 0.1 },
+{ h: 19.5, sky: ['#363e7e', '#6e5696', '#ac6c8c', '#c89086'], beamCol: '#cc9ee8', beamA: 0.09, patchA: 0.18, slant: -0.32, amb: '#e6bed4', ambA: 0.23, dark: 0.53, starA: 0.45, sunVis: 0.32, moonVis: 0.42 },
 { h: 20.5, sky: ['#262e66', '#464284', '#6c528e', '#926a8e'], beamCol: '#98a6e8', beamA: 0.06, patchA: 0.10, slant: -0.30, amb: '#d4b8dc', ambA: 0.18, dark: 0.72, starA: 0.72, sunVis: 0.0, moonVis: 0.75 },
 { h: 22.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.0, patchA: 0.0, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
 { h: 24.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.0, patchA: 0.0, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
@@ -2576,7 +2577,7 @@ for (let i = 0; i < SKY_KEYS.length - 1; i++) {
 if (hr >= SKY_KEYS[i].h && hr <= SKY_KEYS[i + 1].h) { a = SKY_KEYS[i]; b = SKY_KEYS[i + 1]; break; }
 }
 const span = Math.max(0.001, b.h - a.h);
-const u = (hr - a.h) / span, k = u * u * (3 - 2 * u);
+const u = (hr - a.h) / span, k = u * u * (3 - 2 * u), kd = (hr >= 16.0 && hr <= 22.0) ? (0.6 * u + 0.4 * k) : k;
 const sunProg = Math.max(0, Math.min(1, (hr - 5.5) / 14.0));
 const moonProg = hr >= 19.5 ? (hr - 19.5) / 10.5 : (hr + 4.5) / 10.5;
 const sky = [lerpHex(a.sky[0], b.sky[0], k), lerpHex(a.sky[1], b.sky[1], k), lerpHex(a.sky[2], b.sky[2], k), lerpHex(a.sky[3], b.sky[3], k)];
@@ -2590,7 +2591,7 @@ patchA: sunVis > 0.15 ? lerp(a.patchA, b.patchA, k) : 0,
 slant: lerp(a.slant, b.slant, k),
 amb: lerpHex(a.amb, b.amb, k),
 ambA: lerp(a.ambA, b.ambA, k),
-dark: lerp(a.dark, b.dark, k),
+dark: lerp(a.dark, b.dark, kd),
 starA: lerp(a.starA, b.starA, k),
 sunVis,
 moonVis: lerp(a.moonVis, b.moonVis, k),
@@ -2639,32 +2640,38 @@ if (c) { RAD_CACHE.delete(k); RAD_CACHE.set(k, c); return c; }
 const w = rxi * 2 + 1, h = ryi * 2 + 1;
 c = PX.canvas(w, h);
 const x = c.getContext('2d');
-const a0 = kind === 'd' ? 0.90 : 0.84;
-const a1 = kind === 'd' ? 0.62 : 0.56;
-const a2 = kind === 'd' ? 0.34 : 0.28;
-const a3 = kind === 'd' ? 0.14 : 0.10;
-const pCol = col;
+const img = x.createImageData(w, h), d = img.data;
+const [cr, cg, cb] = parseHex(col);
+const hr = lerp(cr, 255, 0.22), hg = lerp(cg, 253, 0.22), hb = lerp(cb, 242, 0.22);
+const warm = cr >= cb;
+const tr = lerp(cr, warm ? 255 : 54, warm ? 0.26 : 0.24);
+const tg = lerp(cg, warm ? 132 : 108, warm ? 0.26 : 0.24);
+const tb = lerp(cb, warm ? 52 : 232, warm ? 0.26 : 0.24);
+const peak = kind === 'd' ? 0.76 : 0.72;
 for (let py = 0; py < h; py++) {
-const ny = (py + 0.5 - (ryi + 0.5)) / ryi;
-const ny2 = ny * ny;
+const ny = (py - ryi) / ryi, ny2 = ny * ny;
 for (let px = 0; px < w; px++) {
-const nx = (px + 0.5 - (rxi + 0.5)) / rxi;
-const d = Math.sqrt(nx * nx + ny2);
-if (d > 1) continue;
-const b = PX.bayer(px, py) * 0.14;
-let alpha = 0;
-if (d + b < 0.34) alpha = a0;
-else if (d + b < 0.62) alpha = a1;
-else if (d + b < 0.84) alpha = a2;
-else if (d + b < 1.0) alpha = a3;
-if (alpha > 0) {
-x.globalAlpha = alpha;
-x.fillStyle = pCol;
-x.fillRect(px, py, 1, 1);
+const nx = (px - rxi) / rxi, r2 = nx * nx + ny2;
+if (r2 >= 1) continue;
+const dist = Math.sqrt(r2), t = 1 - r2;
+const a = peak * t * t * (0.58 + 0.42 * t);
+if (a <= 0.004) continue;
+let r, g, b;
+if (dist < 0.42) {
+const u = dist / 0.42;
+r = lerp(hr, cr, u); g = lerp(hg, cg, u); b = lerp(hb, cb, u);
+} else {
+const u = (dist - 0.42) / 0.58;
+r = lerp(cr, tr, u); g = lerp(cg, tg, u); b = lerp(cb, tb, u);
+}
+const idx = (py * w + px) * 4;
+d[idx] = Math.round(r);
+d[idx + 1] = Math.round(g);
+d[idx + 2] = Math.round(b);
+d[idx + 3] = Math.min(255, Math.round(a * 255));
 }
 }
-}
-x.globalAlpha = 1;
+x.putImageData(img, 0, 0);
 RAD_CACHE.set(k, c);
 while (RAD_CACHE.size > RAD_MAX) RAD_CACHE.delete(RAD_CACHE.keys().next().value);
 return c;
@@ -3073,37 +3080,77 @@ P.r(x - 1, y, 3, 3, on ? c : PX.shade(c, mode === 3 ? 0.4 : 0.55)); if (on) P.p(
 }
 function steam(ctx, P, x, y, t, col = '#ffffff') { for (let k = 0; k < 3; k++) { const ph = (t * 0.5 + k / 3) % 1; ctx.globalAlpha = 0.55 * (1 - ph); P.circ(x + Math.sin(ph * 6 + k) * 3, y - ph * 22, 1.5 + ph * 2.5, col); } ctx.globalAlpha = 1; }
 const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-function ambient(ctx, room, lightOrDark, H = RH, y0 = 0) {
+const EVE_CACHE = new Map(), EVE_MAX = 8;
+function eveVig(roomH) {
+const h = Math.max(1, Math.round(roomH));
+let c = EVE_CACHE.get(h);
+if (c) { EVE_CACHE.delete(h); EVE_CACHE.set(h, c); return c; }
+c = PX.canvas(RW, h);
+const x = c.getContext('2d'), img = x.createImageData(RW, h), d = img.data;
+const cx = RW * 0.5, cy = Math.min(h * 0.48, 148), rx = 76, ry = Math.max(90, Math.min(h * 0.44, 122));
+for (let py = 0; py < h; py++) {
+const ny = (py - cy) / ry, ny2 = ny * ny;
+for (let px = 0; px < RW; px++) {
+const nx = (px - cx) / rx;
+const r = Math.sqrt(nx * nx + ny2);
+if (r <= 0.58) continue;
+const u = Math.min(1, (r - 0.58) / 0.96);
+const a = Math.min(0.34, u * u * 0.34);
+if (a <= 0.003) continue;
+const idx = (py * RW + px) * 4;
+d[idx] = 32; d[idx + 1] = 22; d[idx + 2] = 52;
+d[idx + 3] = Math.round(a * 255);
+}
+}
+x.putImageData(img, 0, 0);
+EVE_CACHE.set(h, c);
+while (EVE_CACHE.size > EVE_MAX) EVE_CACHE.delete(EVE_CACHE.keys().next().value);
+return c;
+}
+function ambient(ctx, room, lightOrDark, H = RH, y0 = 0, roomY0) {
 const dk = typeof lightOrDark === 'number' ? Math.max(0, Math.min(1, lightOrDark)) : (lightOrDark ? 0 : 1);
 const ss = skyState();
-if (ss.dark > 0.45 && dk <= 0.02 && room !== 'balcony') {
-const wk = Math.min(1, (ss.dark - 0.45) / 0.40);
+const vigY = roomY0 !== undefined ? roomY0 : (y0 < 0 ? 0 : y0);
+const vigH = Math.max(0, H - vigY);
+const hasMain = y0 <= 0 && vigH > 60;
+if (ss.dark > 0.38 && dk <= 0.03) {
+const wk = sm(0.38, 0.88, ss.dark);
+if (wk <= 0.005) return;
 ctx.save();
-ctx.globalCompositeOperation = 'source-over';
-ctx.globalAlpha = 0.095 * wk;
-ctx.fillStyle = '#ffb868';
-ctx.fillRect(0, y0, RW, H - y0);
 ctx.globalCompositeOperation = 'multiply';
-ctx.globalAlpha = 0.085 * wk;
-ctx.fillStyle = '#2b2436';
-ctx.fillRect(0, y0, RW, Math.min(18, H - y0));
-ctx.fillRect(0, Math.max(y0, H - 20), RW, Math.min(20, H - y0));
+ctx.globalAlpha = (room === 'balcony' ? 0.22 : 0.14) * wk;
+ctx.fillStyle = room === 'balcony' ? '#d4c0b4' : '#dcc6b8';
+ctx.fillRect(0, y0, RW, H - y0);
+if (hasMain) {
+ctx.globalAlpha = (room === 'balcony' ? 0.82 : 0.76) * wk;
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(eveVig(vigH), 0, vigY);
+const glow = radPix(82, 98, '#ffbe72', 'd');
+ctx.globalCompositeOperation = 'source-over';
+ctx.globalAlpha = (room === 'balcony' ? 0.095 : 0.095) * wk;
+ctx.drawImage(glow, Math.round(90 - (glow.width >> 1)), Math.round(vigY + 154 - (glow.height >> 1)));
+}
 ctx.restore();
 return;
 }
 const vis = Math.max(0, 1 - dk / 0.55);
 if (vis <= 0.01) return;
 if (ss.ambA <= 0.005) return;
-const rw = room === 'balcony' ? 1.25 : room === 'zal' ? 1.05 : room === 'kitchen' ? 0.35 : 0.10;
+const rw = room === 'balcony' ? 1.18 : room === 'zal' ? 0.95 : room === 'kitchen' ? 0.35 : 0.12;
 ctx.save();
 ctx.globalCompositeOperation = 'multiply';
-ctx.globalAlpha = Math.min(0.62, ss.ambA * 1.65 * vis * rw);
+ctx.globalAlpha = Math.min(0.24, ss.ambA * 0.95 * vis * rw);
 ctx.fillStyle = ss.amb;
 ctx.fillRect(0, y0, RW, H - y0);
+if (hasMain && ss.dark > 0.14 && ss.dark <= 0.45) {
+ctx.globalAlpha = 0.38 * sm(0.14, 0.38, ss.dark) * vis * Math.min(1, rw + 0.25);
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(eveVig(vigH), 0, vigY);
+}
 const warmK = sm(0.08, 0.45, ss.sunVis) * sm(0.03, 0.24, ss.dark);
 if (warmK > 0.01 && (room === 'balcony' || room === 'zal')) {
 ctx.globalCompositeOperation = 'source-over';
-ctx.globalAlpha = Math.min(0.075, ss.ambA * 0.24 * vis * warmK * (room === 'balcony' ? 1.15 : 0.90));
+ctx.globalAlpha = Math.min(0.065, ss.ambA * 0.20 * vis * warmK * (room === 'balcony' ? 1.1 : 0.85));
 ctx.fillStyle = '#ff9c48';
 ctx.fillRect(0, y0, RW, H - y0);
 }
@@ -3116,21 +3163,23 @@ let c = VIG_CACHE.get(k);
 if (c) { VIG_CACHE.delete(k); VIG_CACHE.set(k, c); return c; }
 c = PX.canvas(RW, totalH);
 const x = c.getContext('2d'), dkQ = q / 20;
-x.fillStyle = '#11132e';
-for (let y = 0; y < totalH; y += 2) {
-const ny = (y + 1) / totalH * 2 - 1;
-for (let px = 0; px < RW; px += 2) {
-const nx = (px + 1) / RW * 2 - 1;
-const d = Math.max(0, nx * nx * 0.72 + ny * ny * 0.56 - 0.52);
-if (d <= 0) continue;
-const th = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.55;
-if (d > th) {
-x.globalAlpha = Math.min(0.32, (0.14 + d * 0.22) * dkQ);
-x.fillRect(px, y, 2, 2);
+const img = x.createImageData(RW, totalH), d = img.data;
+for (let y = 0; y < totalH; y++) {
+const ny = (y + 0.5) / totalH * 2 - 1;
+const ny2 = ny * ny * 0.54;
+const hBlend = y < 36 ? 0 : y < 72 ? (y - 36) / 36 : 1;
+for (let px = 0; px < RW; px++) {
+const nx = ((px + 0.5) / RW * 2 - 1) * hBlend;
+const dd = Math.max(0, nx * nx * 0.70 + ny2 - 0.36);
+if (dd <= 0) continue;
+const a = Math.min(0.30, dd * dd * 0.34 * dkQ);
+if (a <= 0.003) continue;
+const idx = (y * RW + px) * 4;
+d[idx] = 14; d[idx + 1] = 17; d[idx + 2] = 42;
+d[idx + 3] = Math.round(a * 255);
 }
 }
-}
-x.globalAlpha = 1;
+x.putImageData(img, 0, 0);
 VIG_CACHE.set(k, c);
 while (VIG_CACHE.size > VIG_MAX) VIG_CACHE.delete(VIG_CACHE.keys().next().value);
 return c;
@@ -3220,7 +3269,7 @@ const ext = EXT[room];
 if (ext && ext.nightBack) ext.nightBack(ctx, Painter(ctx), H_state, t, st, H);
 }
 const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, _skyCacheStats: () => ({ size: skyCache.size, hits: skyHits, misses: skyMiss }), cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, radPix, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, _skyCacheStats: () => ({ size: skyCache.size, hits: skyHits, misses: skyMiss }), cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();
 'use strict';
 const ZAL = (() => {
@@ -3825,44 +3874,59 @@ const SPOTS_X = [30, 90, 150];
 let _zConeCv = null;
 function getZalCone() {
 if (_zConeCv) return _zConeCv;
-const w = 52, h = 148;
+const w = 48, h = 144, halfW = w * 0.5;
 _zConeCv = PX.canvas(w, h);
-const x = _zConeCv.getContext('2d');
-x.fillStyle = '#fff0b8';
-for (let y = 0; y < h; y += 2) {
-const u = y / h, hw = 4 + u * 21;
-const a = Math.max(0.02, 0.22 * (1 - u * 0.78));
-for (let px = Math.floor(w / 2 - hw); px <= Math.ceil(w / 2 + hw); px += 2) {
-const edge = 1 - Math.abs(px - w / 2) / hw;
-const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.35;
-if (edge + b > 0.28) {
-x.globalAlpha = a * (0.55 + 0.45 * edge);
-x.fillRect(px, y, 2, 2);
+const x = _zConeCv.getContext('2d'), img = x.createImageData(w, h), d = img.data;
+for (let y = 0; y < h; y++) {
+const u = y / h, hw = 3.2 + u * 20.5;
+const axial = Math.pow(Math.max(0, 1 - u * 0.84), 1.35) * 0.24;
+for (let px = 0; px < w; px++) {
+const dx = Math.abs(px + 0.5 - halfW);
+if (dx >= hw) continue;
+const edge = 1 - dx / hw;
+const a = axial * Math.pow(edge, 1.55);
+if (a <= 0.003) continue;
+const idx = (y * w + px) * 4;
+d[idx] = 255; d[idx + 1] = 238; d[idx + 2] = 192;
+d[idx + 3] = Math.min(255, Math.round(a * 255));
 }
 }
-}
-x.globalAlpha = 1;
+x.putImageData(img, 0, 0);
 return _zConeCv;
 }
-function drawZalSpots(ctx, P, on, inNight) {
+function drawZalSpots(ctx, P, on, inNight, eveK = 0) {
 for (const x of SPOTS_X) {
 if (on) {
-P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4');
+P.r(x - 3, 19, 7, 1, '#b8b0a4');
+P.r(x - 2, 20, 5, 1, '#fff8dc');
 if (inNight) {
 const cone = getZalCone();
-ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.65;
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.56;
 ctx.imageSmoothingEnabled = false;
-ctx.drawImage(cone, x - (cone.width >> 1), 11);
+ctx.drawImage(cone, x - (cone.width >> 1), 21);
 ctx.restore();
-}
-R.diffuse(ctx, x, 14, 22, 14, '#fff4cc', inNight ? 0.24 : 0.14, { core: 0.45, coreCol: '#fffbe6' });
-if (inNight) R.diffuse(ctx, x, 64, 38, 52, '#ffefc0', 0.11);
-else R.diffuse(ctx, x, 148, 44, 68, '#fff2c4', 0.07);
+R.diffuse(ctx, x, 30, 20, 14, '#fff2c4', 0.18, { core: 0.40, coreCol: '#fffbe6' });
+R.diffuse(ctx, x, 96, 38, 56, '#ffefc0', 0.11);
+} else if (eveK < 0.12) {
+R.pool(ctx, x, 22, 8, 5, '#fff6d8', 0.045);
 } else {
-P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c');
+const cone = getZalCone();
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.26 * eveK;
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(cone, x - (cone.width >> 1), 21);
+ctx.restore();
+R.diffuse(ctx, x, 34, 24, 16, '#fff2c4', 0.12 * eveK, { core: 0.35, coreCol: '#fffbe6' });
+R.diffuse(ctx, x, 112, 42, 64, '#ffefc0', 0.08 * eveK);
+}
+} else {
+P.r(x - 3, 19, 7, 1, '#7a746c');
+P.r(x - 2, 20, 5, 1, '#5a544c');
 }
 }
-if (on) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.06);
+if (on) {
+if (inNight || eveK >= 0.12) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.06 * eveK);
+else R.diffuse(ctx, 90, 130, 74, 68, '#fff4cc', 0.03);
+}
 }
 function glow(ctx, P, t, a) {
 const cx = FBOX[0] + FBOX[2] / 2, cy = FBOX[1] + FBOX[3] - 8;
@@ -3968,7 +4032,9 @@ if (on) { ctx.globalAlpha = 0.35; P.p(q[0] + SB_W - 5, q[1] + 3, '#bfe8ff'); P.p
 }
 function dyn(ctx, P, H, t, st) {
 const it = H.items, on = st.light !== false, spOn = !!st.zalSpots, lvl = tvLvl(it), tv = TV[lvl], g = st.g || {};
-drawZalSpots(ctx, P, spOn, false);
+const ssZ = R.skyState ? R.skyState() : { dark: 0 };
+const eveK = Math.max(st.lDark || 0, Math.min(1, ssZ.dark * 1.1));
+drawZalSpots(ctx, P, spOn, false, eveK);
 const ssn = typeof SEASONS !== 'undefined' && !(g.curtain >= 1);
 const kn = g.knob || { st: 'on' }, radDx = Math.round((g.rad && g.rad.vib) || 0);
 if (!(g.curtain >= 0.5)) knobs(P, kn, t, radDx);
@@ -3986,14 +4052,19 @@ if (g.curtain > 0 && g.curtain < 1) curtainsMoving(ctx, P, H, g.curtain);
 if (it.garland) R.garland(ctx, P, t, 30, g.garland || 0);
 R.sprAt(ctx, spr('chand', on ? 1 : 0), CH[0], CH[1]);
 if (on) {
-for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.diffuse(ctx, CH[0] + cx, CH[1] + y + 5, 14, 12, '#fff1c0', 0.14, { core: 0.4, coreCol: '#fffbe8' });
-R.diffuse(ctx, CH[0] + 22, CH[1] + 54, 72, 68, '#fff1b0', 0.13, { bounce: [90, GROUND + 10, 68, 18, 0.09, '#ffeec2'] });
+if (eveK < 0.12) {
+for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.pool(ctx, CH[0] + cx, CH[1] + y + 5, 8, 7, '#fff6d8', 0.05);
+R.diffuse(ctx, 90, 128, 74, 68, '#fff2c4', 0.03);
+} else {
+for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.diffuse(ctx, CH[0] + cx, CH[1] + y + 5, 12, 10, '#fff1c0', 0.05 + 0.11 * eveK, { core: 0.35, coreCol: '#fffbe8' });
+R.diffuse(ctx, CH[0] + 22, CH[1] + 58, 72, 68, '#ffebb0', 0.13 * eveK, { bounce: [90, GROUND + 10, 68, 18, 0.08 * eveK, '#ffe8b8'] });
+}
 }
 if (it.guitar) { P.shadow(GTR[0] + GW / 2, GTR[1] + GH, 14, 2.8, 0.3); P.shadow(GTR[0] + 7, GTR[1] + GH, 4, 1.4, 0.28); P.shadow(GTR[0] + 19, GTR[1] + GH, 4, 1.4, 0.28); ctx.drawImage(spr('bag', st.guitar === 'open' ? 1 : 0), GTR[0] + (st.bagDx || 0), GTR[1]); }
 if (kn.st === 'fall' || kn.st === 'floor') knobSide(P, Math.round(kn.x), Math.round(kn.y), KBROWN, kn.rot, kn.st === 'fall');
 if (tv) {
 if (st.tvOn !== false) {
-R.pool(ctx, tv.scr[0] + tv.scr[2] / 2, tv.scr[1] + tv.scr[3] / 2, tv.scr[2] * 0.72, tv.scr[3] * 0.75, '#7cc4ff', (st.lDark || 0) === 0 ? 0.06 : 0.11);
+R.pool(ctx, tv.scr[0] + tv.scr[2] / 2, tv.scr[1] + tv.scr[3] / 2, tv.scr[2] * 0.72, tv.scr[3] * 0.75, '#7cc4ff', 0.02 + 0.07 * eveK);
 }
 R.tvScreen(ctx, P, tv.scr, t, st.tvOn !== false);
 if (st.tvGame && st.tvOn !== false) conMenu(P, tv.scr, st.con, t);
@@ -4104,7 +4175,7 @@ R.sprAt(ctx, spr('chand', 1), CH[0], CH[1]);
 for (const [cx, y] of [[14, 6], [30, 6], [5, 10], [39, 10], [22, 12]]) R.diffuse(ctx, CH[0] + cx, CH[1] + y + 5, 16, 14, '#fff1c0', 0.21, { core: 0.45, coreCol: '#fffbe8' });
 R.diffuse(ctx, 90, 108, 72, 74, '#ffefc0', 0.18, { bounce: [90, GROUND + 10, 70, 20, 0.12, '#ffeec2'] });
 } else if (spOn) {
-drawZalSpots(ctx, P, true, true);
+drawZalSpots(ctx, P, true, true, 1);
 }
 const ph = R.phase(), g = (st && st.g) || {}, wz = (g.win && g.win.zal) || 0, curt = g.curtain || 0;
 const ss = R.skyState ? R.skyState() : { moonVis: ph === 'night' ? 1 : 0 };
@@ -4160,7 +4231,7 @@ ctx.drawImage(bed, 80, 0, 24, 70, BED[0] + 80, BED[1], 24, 70);
 function spots(it) {
 const kn = (() => { try { return GAGS.view().knob || { st: 'on' }; } catch (e) { return { st: 'on' }; } })(), open = curtainK() < 0.5;
 const lvl = tvLvl(it), tv = TV[lvl], c = tv && sprTV(lvl), ch = spr('chand', 1), b = spr('bed'), cp = commodePos();
-return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 2], zalSpots: [16, 0, 148, 22], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] - 4, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1]  : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
+return { light: [CH[0] - 6, CH[1], ch.width + 12, ch.height + 2], zalSpots: [16, 0, 148, 24], tv: tv ? [tv.at[0], tv.at[1], c.width, c.height] : null, tvLabel: tv && tv.lab ? tv.lab.slice() : null, fire: FBOX.slice(), window: [GLASS[0] - 4, GLASS[1] - 4, GLASS[2] + 8, GLASS[3] + 8], radiator: [GLASS[0] - 1, 158, 30, 30], knobL: open ? [KNOB.L[0] - 1, KNOB.L[1] - 1, 7, 9] : null, knobR: open && (kn.st === 'on' || kn.st === 'wobble') ? [KNOB.R[0] - 1, KNOB.R[1] - 1, 7, 9] : null, knobFloor: kn.st === 'floor' ? [Math.round(kn.x) - 10, Math.round(kn.y) - 10, 26, 22] : null, poster: it.poster ? [141, 48, 26, 36] : null, nightlight: it.nightlight ? [GLASS[0] - 4, GLASS[1] + GLASS[3] - 12, 16, 16] : null, rug: RUG.slice(), garland: it.garland ? [0, 32, RW, 16] : null, bed: [BED[0], BED[1], b.width, b.height], guitar: it.guitar ? [GTR[0], GTR[1], GW, GH] : null, switch2: hasCon(it, 'switch2') ? [SW2[0], SW2[1], 28, 14] : null, ps5: hasCon(it, 'ps5') ? [PS5[0], PS5[1], 12, 24] : null, cable: lvl && (hasCon(it, 'switch2') || hasCon(it, 'ps5')) ? [CAB_X, tvBottom(lvl), 1, CAB_Y1]  : null, soundbar: it.soundbar && sbAt(lvl) ? [...sbAt(lvl), SB_W, SB_H] : null,
 dreamcatcher: it.dreamcatcher ? [DREAM[0], DREAM[1], 28, 64] : null,
 commode_fan: it.commode_fan ? [cp.fan[0], cp.fan[1], 14, 17] : null,
 commode_cand: it.commode_cand ? [cp.cand[0], cp.cand[1], 13, 21] : null,
@@ -4881,13 +4952,24 @@ ctx.globalAlpha = 1;
 }
 }
 R.sprAt(ctx, spr('plafond', plOn ? 0 : 1), 72, 25);
-const ga = ph === 'night' || ph === 'evening' ? 0.08 : 0.05;
+const eveK = Math.max(st.lDark || 0, Math.min(1, ss.dark * 1.1));
+const ga = 0.03 + 0.06 * eveK;
 if (plOn) {
 R.diffuse(ctx, 90, 42, 34, 24, '#fff1c0', ga * 2.1, { core: 0.45, coreCol: '#fffbe6' });
 R.diffuse(ctx, 90, 124, 88, 96, '#fff1c0', ga * 1.15, { bounce: [90, FLOOR + 22, 68, 20, ga * 0.95, '#ffeec2'] });
 }
 if (scOn) {
-for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#f8ecff' : '#ffcf7a', ga * 1.9, { core: 0.4 });
+if (eveK > 0.25) {
+if (!_hConeW) _hConeW = getHourglassCone('#ffba66');
+if (!_hConeC) _hConeC = getHourglassCone('#d6e2ff');
+for (const [x, y, soft] of SCONCES) {
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.30 * eveK;
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 26, y + 8 - 42);
+ctx.restore();
+}
+}
+for (const [x, y, soft] of SCONCES) R.diffuse(ctx, x + 5, y + 8, 22, 20, soft ? '#e8ecff' : '#ffcf7a', ga * 1.85, { core: 0.4 });
 } else {
 for (const [x, y, soft] of SCONCES) { ctx.globalAlpha = 0.72; P.r(x + 2, y + 4, 6, 11, soft ? '#b9b6ae' : '#b5a27a'); ctx.globalAlpha = 1; P.r(x + 2, y + 9, 6, 1, '#5a3a20'); P.p(x + 5, y + 6, soft ? '#d4d2cc' : '#cdbb90'); }
 }
@@ -4914,23 +4996,27 @@ P.p(DOCK[0] + (H.items.vacuum === 'mijia' ? 10 : DOCK[2] / 2), DOCK[1] + (H.item
 }
 let _hConeW = null, _hConeC = null;
 function getHourglassCone(col) {
-const c = PX.canvas(54, 118), x = c.getContext('2d');
-x.fillStyle = col;
-const mid = 42;
-for (let y = 0; y < 118; y += 2) {
-const d = y < mid ? (mid - y) / mid : (y - mid) / (118 - mid);
-const hw = 4 + d * 21;
-const a = Math.max(0.03, (1 - d * 0.65) * 0.26);
-for (let px = Math.floor(27 - hw); px <= Math.ceil(27 + hw); px += 2) {
-const edge = 1 - Math.abs(px - 27) / hw;
-const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.35;
-if (edge + b > 0.26) {
-x.globalAlpha = a * (0.5 + 0.5 * edge);
-x.fillRect(px, y, 2, 2);
+const w = 52, h = 116, mid = 42, halfW = w * 0.5;
+const c = PX.canvas(w, h), x = c.getContext('2d');
+const img = x.createImageData(w, h), d = img.data;
+const n = parseInt(String(col || '#ffba66').replace('#', ''), 16);
+const cr = (n >> 16) & 255, cg = (n >> 8) & 255, cb = n & 255;
+for (let y = 0; y < h; y++) {
+const dist = y < mid ? (mid - y) / mid : (y - mid) / (h - mid);
+const hw = 3.5 + dist * 20.5;
+const axial = Math.pow(Math.max(0, 1 - dist * 0.78), 1.3) * 0.25;
+for (let px = 0; px < w; px++) {
+const dx = Math.abs(px + 0.5 - halfW);
+if (dx >= hw) continue;
+const edge = 1 - dx / hw;
+const a = axial * Math.pow(edge, 1.65);
+if (a <= 0.003) continue;
+const idx = (y * w + px) * 4;
+d[idx] = cr; d[idx + 1] = cg; d[idx + 2] = cb;
+d[idx + 3] = Math.min(255, Math.round(a * 255));
 }
 }
-}
-x.globalAlpha = 1;
+x.putImageData(img, 0, 0);
 return c;
 }
 function night(ctx, P, H, t, st) {
@@ -4943,16 +5029,16 @@ R.diffuse(ctx, 90, 124, 92, 98, '#fff1c0', a * 0.58, { bounce: [90, FLOOR + 22, 
 }
 if (st && st.sconces !== false) {
 if (!_hConeW) _hConeW = getHourglassCone('#ffba66');
-if (!_hConeC) _hConeC = getHourglassCone('#dce2ff');
+if (!_hConeC) _hConeC = getHourglassCone('#d6e2ff');
 for (const [x, y, soft] of SCONCES) {
-ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = soft ? 0.72 : 0.78;
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = soft ? 0.64 : 0.70;
 ctx.imageSmoothingEnabled = false;
-ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 27, y + 8 - 42);
+ctx.drawImage(soft ? _hConeC : _hConeW, x + 5 - 26, y + 8 - 42);
 ctx.restore();
 R.sprAt(ctx, spr('sconce', soft), x, y);
 if (soft) {
-R.diffuse(ctx, x + 5, 128, 68, 98, '#dce2ff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#eedcff'] });
-R.diffuse(ctx, x + 5, y + 8, 30, 32, '#fbf0ff', 0.26, { core: 0.45 });
+R.diffuse(ctx, x + 5, 128, 68, 98, '#d6e2ff', 0.23, { bounce: [120, FLOOR + 20, 48, 18, 0.15, '#e8e0ff'] });
+R.diffuse(ctx, x + 5, y + 8, 30, 32, '#f4f6ff', 0.26, { core: 0.45 });
 } else {
 R.diffuse(ctx, x + 5, 128, 68, 98, '#ffba66', 0.25, { bounce: [60, FLOOR + 20, 48, 18, 0.16, '#ffd284'] });
 R.diffuse(ctx, x + 5, y + 8, 30, 32, '#ffe0a0', 0.28, { core: 0.45 });
@@ -5263,7 +5349,7 @@ const it = H.items, tall = typeof HOME !== 'undefined' && HOME.topY && HOME.topY
 P.r(0, 0, RW, CEIL, '#ece7e0');
 if (tall) { ctx.globalAlpha = 0.06; P.r(0, CEIL - 3, RW, 3, '#3a2030'); ctx.globalAlpha = 1; }
 else R.dither(P, 0, 0, RW, 10, '#e0dad2', '#ece7e0', 0.5);
-for (const x of [30, 90, 150]) { P.r(x - 3, 8, 7, 3, '#6e6a64'); P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4'); }
+for (const x of [30, 90, 150]) { P.r(x - 3, 19, 7, 1, '#bfb6a8'); P.r(x - 2, 20, 5, 1, '#fff8dc'); }
 R.plaster(P, MURAL, CEIL + 10, RW - MURAL, FLOOR - CEIL - 10, '#e9d3b4', '#dfc6a4', '#f0dcc0', 61);
 mural(P);
 R.cornice(P, CEIL);
@@ -5591,13 +5677,19 @@ gondolaLive(ctx, P, t, g.gondola);
 if (it.clock && !it.wall_clock) clockLive(ctx, P, t, g.clock === undefined ? -1 : g.clock);
 if (it.wall_clock) wallClockLive(ctx, P, t);
 if (st.lamp === false) {
-for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
+for (const x of [30, 90, 150]) { P.r(x - 3, 19, 7, 1, '#7a746c'); P.r(x - 2, 20, 5, 1, '#5a544c'); }
+} else {
+const ssK = R.skyState ? R.skyState() : { dark: 0 };
+const eveK = Math.max(st.lDark || 0, Math.min(1, ssK.dark * 1.1));
+if (eveK < 0.12) {
+for (const x of [30, 90, 150]) R.pool(ctx, x, 22, 9, 5, '#fff6d8', 0.04);
 } else {
 for (const x of [30, 90, 150]) {
-R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.16, { core: 0.4, coreCol: '#fffbe6' });
-R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.08);
+R.diffuse(ctx, x, 32, 28, 18, '#fff2c4', 0.14 * eveK, { core: 0.35, coreCol: '#fffbe6' });
+R.diffuse(ctx, x, 108, 48, 76, '#ffefc0', 0.09 * eveK);
 }
-R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.065);
+R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#ffedc0', 0.07 * eveK);
+}
 }
 if (it.lamp && st.kitchenFloorLamp) {
 R.diffuse(ctx, 62, FLOOR - 76, 36, 30, '#ffe9a0', 0.22, { core: 0.45, coreCol: '#fff8d4', bounce: [62, FLOOR + 12, 38, 14, 0.11, '#ffe498'] });
@@ -5640,9 +5732,9 @@ P.r(102, OVEN[1] + 4, 2, 1, '#b86834');
 if (st && st.fridge > 0) {
 const fk = Math.min(1, st.fridge);
 fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 30, 40, '#e6f6ff', 0.28 * fk);
-R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 74, 72, '#d8f2ff', 0.48 * fk);
-R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 68, 22, '#bce6ff', 0.34 * fk);
+R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 44, '#e6f6ff', 0.38 * fk);
+R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 82, 80, '#d8f2ff', 0.64 * fk);
+R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 74, 26, '#bce6ff', 0.44 * fk);
 for (let m0 = 0; m0 < 4; m0++) {
 const phM = (t * 0.55 + m0 * 0.25) % 1;
 ctx.globalAlpha = 0.22 * (1 - phM) * fk;
@@ -6133,9 +6225,12 @@ function dyn(ctx, P, H, t, st) {
 const g = (st && st.g) || {};
 const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
 const blOn = !st || st.bathLight !== false;
+const ssB = R.skyState ? R.skyState() : { dark: 0 };
+const eveK = Math.max(st.lDark || 0, Math.min(1, ssB.dark * 1.1));
+const scK = 0.35 + 0.65 * eveK;
 if (blOn) {
-for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14);
-for (const x of [12, 168]) R.pool(ctx, x, 24, 12, 10, '#fff2c8', 0.10);
+for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14 * scK);
+for (const x of [12, 168]) R.pool(ctx, x, 26, 12, 10, '#fff2c8', 0.10 * eveK);
 } else {
 for (const x of TOP_SCX) R.sprAt(ctx, spr('sconce', 0), x, TOP_SCY);
 for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#7a746c'); P.p(x, 20, '#5a544c'); }
@@ -6143,7 +6238,7 @@ for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#7a746c'); P.p(x, 20, '#5a544
 const gx = MIR[0] + 3, gy = MIR[1] + 3, gw = MIR[2] - 6, gh = MIR[3] - 6;
 P.r(gx, gy, gw, 1, '#e8f4fc'); P.r(gx, gy, 1, gh, '#d8e8f4');
 if (g.bsc !== false) {
-for (const x of SCX) R.pool(ctx, x + 4, MIR[1] + 16, 12, 11, '#fff1c0', 0.14);
+for (const x of SCX) R.pool(ctx, x + 4, MIR[1] + 16, 12, 11, '#fff1c0', 0.14 * scK);
 ctx.globalAlpha = 0.28; P.r(gx, gy + 4, 2, 14, '#ffe8b4'); P.r(gx + gw - 2, gy + 4, 2, 14, '#ffe8b4');
 ctx.globalAlpha = 0.16 + Math.sin(t * 1.8) * 0.05;
 P.line(MIR[0] + 4, MIR[1] + 8, MIR[0] + 11, MIR[1] + 3, '#ffffff');
@@ -6781,9 +6876,11 @@ if (it.gnome) P.r(5, BOX[1] - 22, 6, 2, snC);
 ctx.globalAlpha = 0.14; P.r(BOX[0] + 4, BOX[1] - 2, BOX[2] - 8, 3, '#c86a22'); ctx.globalAlpha = 1;
 }
 if (lvl) {
-pcScreen(ctx, P, lvl, t, ss.dark);
+const pcDk = Math.max(st.lDark || 0, ss.dark * 0.65);
+pcScreen(ctx, P, lvl, t, pcDk);
 const [px, py, pw, ph0] = PCS[lvl].scr;
-R.diffuse(ctx, px + pw / 2, py + ph0 / 2, pw * 1.5, ph0 * 1.35, lvl === 'old' ? '#68e890' : '#6cc8ff', ph === 'night' || ph === 'evening' ? 0.24 : 0.08);
+const litSheen = ss.dark > 0.25 && (st.lDark || 0) <= 0.02 ? 0.05 : 0.02;
+R.pool(ctx, px + pw / 2, py + ph0 / 2, pw * 0.65, ph0 * 0.65, lvl === 'old' ? '#68e890' : '#6cc8ff', litSheen);
 }
 if (it.lava) lava(ctx, P, t, !!st.balLamp, ph, (st.lDark || 0) > 0.02);
 if (it.telescope) {
@@ -6825,8 +6922,7 @@ R.sprAt(ctx, spr('lantern', topOn ? 1 : 0), LANTERN_TOP[0], LANTERN_TOP[1] + top
 R.wallAt(ctx, spr('lantern', botOn ? 1 : 0), LANTERN_BOT[0], LANTERN_BOT[1] + botDy, 2);
 const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
 if (ss.dark <= 0.15) {
-if (topOn) R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 22 + topDy, 12, 8, '#ffe49c', 0.04 * flk);
-if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 16, 12, '#ffe49c', 0.07 * flk);
+if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 14, 10, '#ffe49c', 0.03 * flk);
 }
 const rimA = Math.min(0.18, (ss.sunVis || 0) * (ss.ambA || 0) * 0.65);
 if (rimA > 0.015) {
@@ -6839,6 +6935,52 @@ P.p(sx, SILL, rimCol);
 ctx.restore();
 }
 }
+function drawBalSpr(ctx, spr, x0, y0, a) {
+if (a <= 0.004) return;
+const sw = spr.width, sh = spr.height, y1 = y0 + sh;
+ctx.save();
+ctx.globalCompositeOperation = 'lighter';
+ctx.imageSmoothingEnabled = false;
+if (y0 < 24) {
+const h = Math.min(24, y1) - y0;
+ctx.globalAlpha = a;
+ctx.drawImage(spr, 0, 0, sw, h, x0, y0, sw, h);
+}
+const tf0 = Math.max(y0, 24), tf1 = Math.min(y1, 34);
+for (let wy = tf0; wy < tf1; wy++) {
+const u = (34 - wy) / 11;
+ctx.globalAlpha = a * u * u;
+ctx.drawImage(spr, 0, wy - y0, sw, 1, x0, wy, sw, 1);
+}
+const bf0 = Math.max(y0, 126), bf1 = Math.min(y1, 135);
+for (let wy = bf0; wy < bf1; wy++) {
+const u = (wy - 125) / 10;
+ctx.globalAlpha = a * u * u;
+ctx.drawImage(spr, 0, wy - y0, sw, 1, x0, wy, sw, 1);
+}
+if (y1 > 135) {
+const sy = Math.max(0, 135 - y0), h = y1 - (y0 + sy);
+ctx.globalAlpha = a;
+ctx.drawImage(spr, 0, sy, sw, h, x0, y0 + sy, sw, h);
+}
+ctx.restore();
+}
+function balPool(ctx, x, y, rx, ry, col, a) {
+if (a <= 0.004 || rx <= 0 || ry <= 0) return;
+const spr = R.radPix(rx, ry, col, 'p');
+drawBalSpr(ctx, spr, Math.round(x - (spr.width >> 1)), Math.round(y - (spr.height >> 1)), Math.max(0, Math.min(1, a)));
+}
+function balDiffuse(ctx, x, y, rx, ry, col, a, opts) {
+if (a <= 0.004 || rx <= 0 || ry <= 0) return;
+const o = opts || {}, spr = R.radPix(rx, ry, col, 'd');
+const ac = Math.max(0, Math.min(1, a));
+drawBalSpr(ctx, spr, Math.round(x - (spr.width >> 1)), Math.round(y - (spr.height >> 1)), ac);
+if (o.core) balPool(ctx, Math.round(x), Math.round(y), Math.max(3, rx * 0.34), Math.max(3, ry * 0.34), o.coreCol || col, ac * o.core);
+if (o.bounce) {
+const b = o.bounce;
+balPool(ctx, b[0], b[1], b[2], b[3], b[5] || col, b[4] !== undefined ? b[4] : ac * 0.45);
+}
+}
 function night(ctx, P, H, t, st, curH = RH) {
 const it = H.items || {}, lvl = pcLvl(it), g = (st && st.g) || {}, wb = (g.win && g.win.balcony) || 0, ph = R.phase();
 const topOn = st && st.balTop !== undefined ? !!st.balTop : !!(st && st.balLantern);
@@ -6846,38 +6988,23 @@ const botOn = st && st.balBot !== undefined ? !!st.balBot : !!(st && st.balLante
 const topDy = popDy(st, 'balTopPop'), botDy = popDy(st, 'balBotPop');
 const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
 const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0 };
-const dkAmt = (st && typeof st.dark === 'number' && st.dark > 0.01) ? st.dark : ss.dark;
-const glowK = Math.min(1, dkAmt * 1.6);
-const clipIndoor = (fn) => {
-ctx.save();
-ctx.beginPath();
-ctx.rect(0, -100, RW, 132);
-ctx.rect(0, 129, RW, curH + 40);
-ctx.clip();
-fn();
-ctx.restore();
-};
+const roomDk = (st && typeof st.dark === 'number') ? st.dark : ss.dark;
+const glowK = Math.min(1, Math.max(roomDk, ss.dark) * 1.55);
 if (topOn && botOn && ss.dark > 0.15) {
 R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
 R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
 const k = Math.min(1, ss.dark);
-clipIndoor(() => {
-R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 56, 46, '#ffe49c', (0.16 + 0.24 * k) * flk, { core: 0.48, coreCol: '#fff4c8' });
-R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 72 + topDy, 86, 56, '#ffd68c', (0.10 + 0.14 * k) * flk);
-R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 64, 54, '#ffe49c', (0.16 + 0.26 * k) * flk, { core: 0.48, coreCol: '#fff4c8', bounce: [90, FLOOR + 22, 92, 34, (0.12 + 0.24 * k) * flk, '#ffd278'] });
-});
+balDiffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 48, 28, '#ffe49c', (0.14 + 0.18 * k) * flk, { core: 0.45, coreCol: '#fff4c8' });
+balDiffuse(ctx, LANTERN_TOP[0] + 10, 152 + topDy, 76, 44, '#ffd68c', (0.08 + 0.10 * k) * flk);
+balDiffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 64, 48, '#ffe49c', (0.16 + 0.22 * k) * flk, { core: 0.45, coreCol: '#fff4c8', bounce: [90, FLOOR + 22, 88, 32, (0.12 + 0.20 * k) * flk, '#ffd278'] });
 } else if (topOn && !botOn) {
 R.sprAt(ctx, spr('lantern', 1), LANTERN_TOP[0], LANTERN_TOP[1] + topDy);
-clipIndoor(() => {
-R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 58, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
-R.diffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 92 + topDy, 88, 84, '#ffd68c', 0.40 * flk * glowK, { bounce: [90, FLOOR + 10, 74, 24, 0.19 * flk * glowK, '#ffdfa0'] });
-});
+balDiffuse(ctx, LANTERN_TOP[0] + 10, LANTERN_TOP[1] + 20 + topDy, 56, 36, '#ffe49c', 0.42 * flk * glowK, { core: 0.50, coreCol: '#fff6d0' });
+balDiffuse(ctx, LANTERN_TOP[0] + 10, 186 + topDy, 88, 68, '#ffd68c', 0.36 * flk * glowK, { bounce: [90, FLOOR + 14, 78, 28, 0.24 * flk * glowK, '#ffdfa0'] });
 } else if (botOn && !topOn) {
 R.sprAt(ctx, spr('lantern', 1), LANTERN_BOT[0], LANTERN_BOT[1] + botDy);
-clipIndoor(() => {
-R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 60, 52, '#ffe49c', 0.42 * flk * glowK, { core: 0.52, coreCol: '#fff6d0' });
-R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 50 + botDy, 82, 62, '#ffd68c', 0.32 * flk * glowK, { bounce: [90, FLOOR + 22, 86, 32, 0.34 * flk * glowK, '#ffdfa0'] });
-});
+balDiffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 62, 50, '#ffe49c', 0.42 * flk * glowK, { core: 0.50, coreCol: '#fff6d0' });
+balDiffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 54 + botDy, 84, 60, '#ffd68c', 0.34 * flk * glowK, { bounce: [90, FLOOR + 22, 86, 32, 0.36 * flk * glowK, '#ffdfa0'] });
 }
 if (ph === 'night' && !st.dim && wb > 0.05) {
 R.pool(ctx, 90, 92, 46, 52, '#b4d2ff', 0.14 * wb);
@@ -6891,23 +7018,23 @@ P.p(mx, my, '#dceaff');
 ctx.globalAlpha = 1;
 }
 if (lvl) {
-pcScreen(ctx, P, lvl, t, dkAmt);
+pcScreen(ctx, P, lvl, t, Math.max(roomDk, ss.dark * 0.65));
 if (lvl === 'tower') {
 const tx0 = PCS.tower.at[0], ty0 = PCS.tower.at[1];
 for (let yy = 12; yy < 42; yy++) P.p(tx0 + 13, ty0 + yy, yy % 6 < 3 ? '#4aa0ff' : '#7ae0ff');
 const KC = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#b48cff'];
 for (let xx = 22; xx < 60; xx += 2) P.p(tx0 + xx, ty0 + 42, KC[(xx / 2) % 5]);
-R.pool(ctx, tx0 + 13, ty0 + 27, 18, 22, '#4ea8ff', 0.22);
+if (roomDk > 0.02) balPool(ctx, tx0 + 13, ty0 + 27, 16, 20, '#4ea8ff', 0.18 * Math.min(1, roomDk * 1.35));
 }
+if (roomDk > 0.02) {
 const [px, py, pw, ph0] = PCS[lvl].scr;
 const cx = px + pw / 2, cy = py + ph0 / 2;
 const [cHi, cLo] = lvl === 'old' ? ['#68e898', '#42c474'] : lvl === 'laptop' ? ['#74c8ff', '#4da8f2'] : ['#7ad0ff', '#52b4ff'];
-const dk = Math.min(1, dkAmt * 1.4);
-clipIndoor(() => {
-R.pool(ctx, cx, cy, pw * 1.45, ph0 * 1.45, cHi, 0.38 * dk);
-R.pool(ctx, cx - 10, cy + 20, 74, 58, cLo, 0.30 * dk);
-R.pool(ctx, 134, FLOOR + 18, 66, 24, cLo, 0.18 * dk);
-});
+const dk = Math.min(1, roomDk * 1.35);
+balPool(ctx, cx, cy + 2, pw * 1.15, ph0 * 1.10, cHi, 0.30 * dk);
+balPool(ctx, cx - 8, cy + 24, 56, 38, cLo, 0.22 * dk);
+balPool(ctx, 134, FLOOR + 18, 60, 22, cLo, 0.15 * dk);
+}
 }
 if (it.lava && st && st.balLamp && (st.dark || 0) > 0.02) {
 lava(ctx, P, t, true, ph, false);
@@ -19417,22 +19544,31 @@ const cache = new Map();
 let mamaAuraCv = null;
 function getMamaAura() {
 if (mamaAuraCv) return mamaAuraCv;
-const rx = 18, ry = 14, w = rx * 2 + 1, h = ry * 2 + 1;
+const rx = 17, ry = 13, w = rx * 2 + 1, h = ry * 2 + 1;
 mamaAuraCv = PX.canvas(w, h);
-const x = mamaAuraCv.getContext('2d');
+const x = mamaAuraCv.getContext('2d'), img = x.createImageData(w, h), d = img.data;
 for (let py = 0; py < h; py++) {
-const ny = (py + 0.5 - (ry + 0.5)) / ry;
+const ny = (py - ry) / ry, ny2 = ny * ny;
 for (let px = 0; px < w; px++) {
-const nx = (px + 0.5 - (rx + 0.5)) / rx;
-const d = Math.sqrt(nx * nx + ny * ny);
-if (d > 1) continue;
-const b = PX.bayer(px, py) * 0.16;
-if (d + b < 0.38) { x.globalAlpha = 0.72; x.fillStyle = '#eef6ff'; x.fillRect(px, py, 1, 1); }
-else if (d + b < 0.70) { x.globalAlpha = 0.46; x.fillStyle = '#a8d0ff'; x.fillRect(px, py, 1, 1); }
-else if (d + b < 1.0) { x.globalAlpha = 0.24; x.fillStyle = '#5a86c8'; x.fillRect(px, py, 1, 1); }
+const nx = (px - rx) / rx, r2 = nx * nx + ny2;
+if (r2 >= 1) continue;
+const dist = Math.sqrt(r2), t = 1 - r2;
+const a = 0.74 * t * t * (0.62 + 0.38 * t);
+if (a <= 0.004) continue;
+let r, g, b;
+if (dist < 0.45) {
+const u = dist / 0.45;
+r = 242 + (150 - 242) * u; g = 248 + (198 - 248) * u; b = 255;
+} else {
+const u = (dist - 0.45) / 0.55;
+r = 150 + (74 - 150) * u; g = 198 + (120 - 198) * u; b = 255 + (200 - 255) * u;
+}
+const idx = (py * w + px) * 4;
+d[idx] = Math.round(r); d[idx + 1] = Math.round(g); d[idx + 2] = Math.round(b);
+d[idx + 3] = Math.min(255, Math.round(a * 255));
 }
 }
-x.globalAlpha = 1;
+x.putImageData(img, 0, 0);
 return mamaAuraCv;
 }
 function grid(kind, dark) {
@@ -20718,19 +20854,10 @@ const x = c.getContext('2d');
 x.fillStyle = fadeCol;
 for (let y = 0; y < h; y++) {
 const u = h > 1 ? y / (h - 1) : 1;
-const q = 1 - u;
-let a = 0;
-if (q > 0.72) a = 1;
-else if (q > 0.48) a = 0.75;
-else if (q > 0.25) a = 0.48;
-else if (q > 0.06) a = 0.24;
-if (a <= 0) continue;
-for (let px = 0; px < RW; px += 2) {
-const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.24;
-if (q + b > 0.08) {
-x.globalAlpha = Math.max(0, Math.min(1, a));
-x.fillRect(px, y, 2, 1);
-}
+const a = Math.pow(1 - u, 1.75);
+if (a > 0.005) {
+x.globalAlpha = a;
+x.fillRect(0, y, RW, 1);
 }
 }
 x.globalAlpha = 1;
@@ -21697,7 +21824,8 @@ const chDoor = typeof CHEEPS !== 'undefined' && CHEEPS.showerDoor ? CHEEPS.showe
 const dynSt = Object.assign(_dynSt, { lDark, me: (room === 'hall' || room === 'bath') ? mirrorMe(pp, sp) : null, cheepsRef: (typeof CHEEPS !== 'undefined' && CHEEPS.mirrorSprite) ? CHEEPS.mirrorSprite(room) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: gView, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: TR.guitarCase(), bagDx: TR.bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0, skipOutdoor: false, splitSky: false });
 const nightSt = Object.assign(_nightSt, { g: gView, th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x, splitNightBack: false });
 const curt = (gView && gView.curtain) || 0;
-const splitSky = lDark > 0.01 && (room === 'balcony' || (room === 'zal' && curt < 0.95));
+const ssNow = (typeof ROOMS !== 'undefined' && ROOMS.skyState) ? ROOMS.skyState() : { dark: 0 };
+const splitSky = (lDark > 0.01 || ssNow.dark > 0.15) && (room === 'balcony' || (room === 'zal' && curt < 0.95));
 const drawBackdrop = (tc, tP) => {
 if (!(splitSky && room === 'balcony')) tc.drawImage(bgCv, 0, 0);
 if (pad > 0) {
@@ -21866,7 +21994,7 @@ if (typeof DUCKS !== 'undefined' && DUCKS.render) DUCKS.render(tc, tP);
 GAGS.draw(tc, tP, 'top');
 };
 const drawIndoor = (tc, tP) => { drawBackdrop(tc, tP); drawActors(tc, tP); };
-const useNightBack = ROOMS.hasNightBack && ROOMS.hasNightBack(room) && (splitSky || lDark > 0.02);
+const useNightBack = ROOMS.hasNightBack && ROOMS.hasNightBack(room) && lDark > 0.02;
 const drawDarkPass = (fn) => {
 indoorX.setTransform(1, 0, 0, 1, 0, 0);
 indoorX.clearRect(0, 0, RW, curH);
@@ -21879,7 +22007,7 @@ darkX.setTransform(1, 0, 0, 1, 0, 0);
 darkX.globalCompositeOperation = 'source-over';
 darkX.clearRect(0, 0, RW, curH);
 darkX.drawImage(indoorC, 0, 0);
-ROOMS.ambient(darkX, room, lDark, curH, 0);
+ROOMS.ambient(darkX, room, lDark, curH, 0, pad);
 ROOMS.nightDark(darkX, lDark, curH, 0);
 darkX.globalCompositeOperation = 'destination-in';
 darkX.drawImage(indoorC, 0, 0);
@@ -21894,7 +22022,7 @@ drawDarkPass(drawBackdrop);
 } else {
 if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
 drawBackdrop(c, P);
-ROOMS.ambient(c, room, lDark, roomH, -pad);
+ROOMS.ambient(c, room, lDark, roomH, -pad, 0);
 ROOMS.nightDark(c, lDark, roomH, -pad);
 }
 Object.assign(_nightStSplit, nightSt); _nightStSplit.splitNightBack = true;
@@ -21905,12 +22033,12 @@ ROOMS.nightEmissives(c, H, t, roomH, -pad, room, _nightStSplit);
 Object.assign(_dynStSkip, dynSt); _dynStSkip.splitSky = true; _dynStSkip.skipOutdoor = false;
 ROOMS.outdoor(c, room, H, t, _dynStSkip);
 drawDarkPass(drawIndoor);
-ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
+if (lDark > 0.02 || (room === 'balcony' && ssNow.dark > 0.15)) ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
 } else {
 if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
 drawIndoor(c, P);
-ROOMS.ambient(c, room, lDark, roomH, -pad);
-if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
+ROOMS.ambient(c, room, lDark, roomH, -pad, 0);
+if (lDark > 0.02 || (room === 'balcony' && ssNow.dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
 }
 if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath' || room === 'hall')) {
 const fadeEnd = room === 'bath' ? 4 : 8;
@@ -22470,7 +22598,7 @@ return 0.62;
 if (r === 'balcony') {
 const topOn = balTopOn(), botOn = balBotOn();
 if (topOn && botOn) return 0;
-if (topOn || botOn) return Math.min(ss.dark, 0.46);
+if (topOn || botOn) return Math.min(ss.dark, 0.43);
 return ss.dark;
 }
 return 0;

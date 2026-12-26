@@ -302,7 +302,7 @@ const KITCHEN = (() => {
     P.r(0, 0, RW, CEIL, '#ece7e0');
     if (tall) { ctx.globalAlpha = 0.06; P.r(0, CEIL - 3, RW, 3, '#3a2030'); ctx.globalAlpha = 1; }
     else R.dither(P, 0, 0, RW, 10, '#e0dad2', '#ece7e0', 0.5);
-    for (const x of [30, 90, 150]) { P.r(x - 3, 8, 7, 3, '#6e6a64'); P.r(x - 2, 9, 5, 2, '#f8f6f2'); P.p(x, 8, '#c8c0b4'); }
+    for (const x of [30, 90, 150]) { P.r(x - 3, 19, 7, 1, '#bfb6a8'); P.r(x - 2, 20, 5, 1, '#fff8dc'); }
     R.plaster(P, MURAL, CEIL + 10, RW - MURAL, FLOOR - CEIL - 10, '#e9d3b4', '#dfc6a4', '#f0dcc0', 61);
     mural(P);
     R.cornice(P, CEIL);
@@ -655,13 +655,19 @@ const KITCHEN = (() => {
     if (it.clock && !it.wall_clock) clockLive(ctx, P, t, g.clock === undefined ? -1 : g.clock);
     if (it.wall_clock) wallClockLive(ctx, P, t);
     if (st.lamp === false) {
-      for (const x of [30, 90, 150]) { P.r(x - 2, 9, 5, 2, '#7a746c'); P.p(x, 8, '#5a544c'); }
+      for (const x of [30, 90, 150]) { P.r(x - 3, 19, 7, 1, '#7a746c'); P.r(x - 2, 20, 5, 1, '#5a544c'); }
     } else {
-      for (const x of [30, 90, 150]) {
-        R.diffuse(ctx, x, 14, 24, 16, '#fff4cc', 0.16, { core: 0.4, coreCol: '#fffbe6' });
-        R.diffuse(ctx, x, 92, 46, 86, '#fff2c4', 0.08);
+      const ssK = R.skyState ? R.skyState() : { dark: 0 };
+      const eveK = Math.max(st.lDark || 0, Math.min(1, ssK.dark * 1.1));
+      if (eveK < 0.12) {
+        for (const x of [30, 90, 150]) R.pool(ctx, x, 22, 9, 5, '#fff6d8', 0.04);
+      } else {
+        for (const x of [30, 90, 150]) {
+          R.diffuse(ctx, x, 32, 28, 18, '#fff2c4', 0.14 * eveK, { core: 0.35, coreCol: '#fffbe6' });
+          R.diffuse(ctx, x, 108, 48, 76, '#ffefc0', 0.09 * eveK);
+        }
+        R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#ffedc0', 0.07 * eveK);
       }
-      R.diffuse(ctx, 90, FLOOR + 12, 62, 16, '#fff0c8', 0.065);
     }
     if (it.lamp && st.kitchenFloorLamp) {
       R.diffuse(ctx, 62, FLOOR - 76, 36, 30, '#ffe9a0', 0.22, { core: 0.45, coreCol: '#fff8d4', bounce: [62, FLOOR + 12, 38, 14, 0.11, '#ffe498'] });
@@ -704,9 +710,9 @@ const KITCHEN = (() => {
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 30, 40, '#e6f6ff', 0.28 * fk);
-      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 74, 72, '#d8f2ff', 0.48 * fk);
-      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 68, 22, '#bce6ff', 0.34 * fk);
+      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 44, '#e6f6ff', 0.38 * fk);
+      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 82, 80, '#d8f2ff', 0.64 * fk);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 74, 26, '#bce6ff', 0.44 * fk);
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
         ctx.globalAlpha = 0.22 * (1 - phM) * fk;

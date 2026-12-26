@@ -110,20 +110,10 @@ const HOME = (() => {
     x.fillStyle = fadeCol;
     for (let y = 0; y < h; y++) {
       const u = h > 1 ? y / (h - 1) : 1;
-      // 4-band Bayer-dithered fade (pixel pure, zero smooth linear gradient wash)
-      const q = 1 - u;
-      let a = 0;
-      if (q > 0.72) a = 1;
-      else if (q > 0.48) a = 0.75;
-      else if (q > 0.25) a = 0.48;
-      else if (q > 0.06) a = 0.24;
-      if (a <= 0) continue;
-      for (let px = 0; px < RW; px += 2) {
-        const b = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.24;
-        if (q + b > 0.08) {
-          x.globalAlpha = Math.max(0, Math.min(1, a));
-          x.fillRect(px, y, 2, 1);
-        }
+      const a = Math.pow(1 - u, 1.75);
+      if (a > 0.005) {
+        x.globalAlpha = a;
+        x.fillRect(0, y, RW, 1);
       }
     }
     x.globalAlpha = 1;
@@ -1103,7 +1093,8 @@ const HOME = (() => {
     const dynSt = Object.assign(_dynSt, { lDark, me: (room === 'hall' || room === 'bath') ? mirrorMe(pp, sp) : null, cheepsRef: (typeof CHEEPS !== 'undefined' && CHEEPS.mirrorSprite) ? CHEEPS.mirrorSprite(room) : null, tvOn, light: s.light, zalSpots: zalSpotsOn(), treeSlots: tree, front: GAGS.front(), g: gView, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, bathLight, bathSteam: th.bathSteam || 0, mkX: mk.x, mkY: mk.y, showerOn: !!showerSt, showerInside: shIn, showerDoor: Math.max(shDoor, chDoor), showerWet: th.bathSteam || 0, cheepsInShower: chInSh, sleeping: s.sleeping, th, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, telPeek: th.telPeek || 0, radio: !!th.radio, guitar: TR.guitarCase(), bagDx: TR.bagDx(), sbOn: sbOn(), tvGame: tvGame(), con: trip && trip.con, sconces: th.sconces, plafond: th.plafond, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, aidOpen: trip && trip.kind === 'heistAid' ? (trip.aidDoor || 0) : 0, washCollect: (trip && trip.kind === 'washCollect' && trip.ph === 'do') ? Math.sin(Math.min(1, trip.t / (trip.D.dur || 0.55)) * Math.PI) : 0, wcLid, spongeHeld: !!(tool && tool.kind === 'soap' && !tool.back), spongeWig: th.spongeWig || 0, ovenAnim: oAnim, chairDx, palmWet: th.palmWet || 0, palmBounce: th.palmBounce || 0, skipOutdoor: false, splitSky: false });
     const nightSt = Object.assign(_nightSt, { g: gView, th, light: s.light, zalSpots: zalSpotsOn(), bathLight, sconces: th.sconces, plafond: th.plafond, lamp: kitchenLamp, kitchenFloorLamp: !!th.kitchenFloorLamp, balLamp: balLampOn(), balLantern: balLanternOn(), balTop: balTopOn(), balBot: balBotOn(), balLanternPop: th.balLanternPop || 0, balTopPop: th.balTopPop || 0, balBotPop: th.balBotPop || 0, radio: !!th.radio, tvOn, tvGame: tvGame(), con: trip && trip.con, fridge: trip && trip.kind === 'fridge' ? trip.door : 0, ovenAnim: oAnim, dim: lDark < 0.72, dark: lDark, mkX: mk.x, splitNightBack: false });
     const curt = (gView && gView.curtain) || 0;
-    const splitSky = lDark > 0.01 && (room === 'balcony' || (room === 'zal' && curt < 0.95));
+    const ssNow = (typeof ROOMS !== 'undefined' && ROOMS.skyState) ? ROOMS.skyState() : { dark: 0 };
+    const splitSky = (lDark > 0.01 || ssNow.dark > 0.15) && (room === 'balcony' || (room === 'zal' && curt < 0.95));
 
     const drawBackdrop = (tc, tP) => {
       if (!(splitSky && room === 'balcony')) tc.drawImage(bgCv, 0, 0);
@@ -1275,7 +1266,7 @@ const HOME = (() => {
     };
 
     const drawIndoor = (tc, tP) => { drawBackdrop(tc, tP); drawActors(tc, tP); };
-    const useNightBack = ROOMS.hasNightBack && ROOMS.hasNightBack(room) && (splitSky || lDark > 0.02);
+    const useNightBack = ROOMS.hasNightBack && ROOMS.hasNightBack(room) && lDark > 0.02;
     const drawDarkPass = (fn) => {
       indoorX.setTransform(1, 0, 0, 1, 0, 0);
       indoorX.clearRect(0, 0, RW, curH);
@@ -1288,7 +1279,7 @@ const HOME = (() => {
       darkX.globalCompositeOperation = 'source-over';
       darkX.clearRect(0, 0, RW, curH);
       darkX.drawImage(indoorC, 0, 0);
-      ROOMS.ambient(darkX, room, lDark, curH, 0);
+      ROOMS.ambient(darkX, room, lDark, curH, 0, pad);
       ROOMS.nightDark(darkX, lDark, curH, 0);
       darkX.globalCompositeOperation = 'destination-in';
       darkX.drawImage(indoorC, 0, 0);
@@ -1303,7 +1294,7 @@ const HOME = (() => {
       } else {
         if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
         drawBackdrop(c, P);
-        ROOMS.ambient(c, room, lDark, roomH, -pad);
+        ROOMS.ambient(c, room, lDark, roomH, -pad, 0);
         ROOMS.nightDark(c, lDark, roomH, -pad);
       }
       Object.assign(_nightStSplit, nightSt); _nightStSplit.splitNightBack = true;
@@ -1314,12 +1305,12 @@ const HOME = (() => {
       Object.assign(_dynStSkip, dynSt); _dynStSkip.splitSky = true; _dynStSkip.skipOutdoor = false;
       ROOMS.outdoor(c, room, H, t, _dynStSkip);
       drawDarkPass(drawIndoor);
-      ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
+      if (lDark > 0.02 || (room === 'balcony' && ssNow.dark > 0.15)) ROOMS.nightEmissives(c, H, t, roomH, -pad, room, nightSt);
     } else {
       if (room === 'zal') ROOMS.outdoor(c, room, H, t, dynSt);
       drawIndoor(c, P);
-      ROOMS.ambient(c, room, lDark, roomH, -pad);
-      if (lDark > 0.02 || (room === 'balcony' && ROOMS.skyState().dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
+      ROOMS.ambient(c, room, lDark, roomH, -pad, 0);
+      if (lDark > 0.02 || (room === 'balcony' && ssNow.dark > 0.15)) ROOMS.night(c, H, t, roomH, -pad, room, nightSt);
     }
     if (pad > 0 && lDark > 0.02 && (room === 'zal' || room === 'kitchen' || room === 'bath' || room === 'hall')) {
       const fadeEnd = room === 'bath' ? 4 : 8;
@@ -1894,7 +1885,7 @@ const HOME = (() => {
     if (r === 'balcony') {
       const topOn = balTopOn(), botOn = balBotOn();
       if (topOn && botOn) return 0;
-      if (topOn || botOn) return Math.min(ss.dark, 0.46);
+      if (topOn || botOn) return Math.min(ss.dark, 0.43);
       return ss.dark;
     }
     return 0;

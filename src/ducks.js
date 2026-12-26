@@ -20,22 +20,31 @@ const DUCKS = (() => {
   let mamaAuraCv = null;
   function getMamaAura() {
     if (mamaAuraCv) return mamaAuraCv;
-    const rx = 18, ry = 14, w = rx * 2 + 1, h = ry * 2 + 1;
+    const rx = 17, ry = 13, w = rx * 2 + 1, h = ry * 2 + 1;
     mamaAuraCv = PX.canvas(w, h);
-    const x = mamaAuraCv.getContext('2d');
+    const x = mamaAuraCv.getContext('2d'), img = x.createImageData(w, h), d = img.data;
     for (let py = 0; py < h; py++) {
-      const ny = (py + 0.5 - (ry + 0.5)) / ry;
+      const ny = (py - ry) / ry, ny2 = ny * ny;
       for (let px = 0; px < w; px++) {
-        const nx = (px + 0.5 - (rx + 0.5)) / rx;
-        const d = Math.sqrt(nx * nx + ny * ny);
-        if (d > 1) continue;
-        const b = PX.bayer(px, py) * 0.16;
-        if (d + b < 0.38) { x.globalAlpha = 0.72; x.fillStyle = '#eef6ff'; x.fillRect(px, py, 1, 1); }
-        else if (d + b < 0.70) { x.globalAlpha = 0.46; x.fillStyle = '#a8d0ff'; x.fillRect(px, py, 1, 1); }
-        else if (d + b < 1.0) { x.globalAlpha = 0.24; x.fillStyle = '#5a86c8'; x.fillRect(px, py, 1, 1); }
+        const nx = (px - rx) / rx, r2 = nx * nx + ny2;
+        if (r2 >= 1) continue;
+        const dist = Math.sqrt(r2), t = 1 - r2;
+        const a = 0.74 * t * t * (0.62 + 0.38 * t);
+        if (a <= 0.004) continue;
+        let r, g, b;
+        if (dist < 0.45) {
+          const u = dist / 0.45;
+          r = 242 + (150 - 242) * u; g = 248 + (198 - 248) * u; b = 255;
+        } else {
+          const u = (dist - 0.45) / 0.55;
+          r = 150 + (74 - 150) * u; g = 198 + (120 - 198) * u; b = 255 + (200 - 255) * u;
+        }
+        const idx = (py * w + px) * 4;
+        d[idx] = Math.round(r); d[idx + 1] = Math.round(g); d[idx + 2] = Math.round(b);
+        d[idx + 3] = Math.min(255, Math.round(a * 255));
       }
     }
-    x.globalAlpha = 1;
+    x.putImageData(img, 0, 0);
     return mamaAuraCv;
   }
   function grid(kind, dark) {

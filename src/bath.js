@@ -469,9 +469,12 @@ const BATH = (() => {
     const g = (st && st.g) || {};
     const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
     const blOn = !st || st.bathLight !== false;
+    const ssB = R.skyState ? R.skyState() : { dark: 0 };
+    const eveK = Math.max(st.lDark || 0, Math.min(1, ssB.dark * 1.1));
+    const scK = 0.35 + 0.65 * eveK;
     if (blOn) {
-      for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14);
-      for (const x of [12, 168]) R.pool(ctx, x, 24, 12, 10, '#fff2c8', 0.10);
+      for (const x of TOP_SCX) R.pool(ctx, x + 4, TOP_SCY + 8, 13, 12, '#fff1c0', 0.14 * scK);
+      for (const x of [12, 168]) R.pool(ctx, x, 26, 12, 10, '#fff2c8', 0.10 * eveK);
     } else {
       for (const x of TOP_SCX) R.sprAt(ctx, spr('sconce', 0), x, TOP_SCY);
       for (const x of [12, 168]) { P.r(x - 2, 21, 5, 2, '#7a746c'); P.p(x, 20, '#5a544c'); }
@@ -480,7 +483,7 @@ const BATH = (() => {
     const gx = MIR[0] + 3, gy = MIR[1] + 3, gw = MIR[2] - 6, gh = MIR[3] - 6;
     P.r(gx, gy, gw, 1, '#e8f4fc'); P.r(gx, gy, 1, gh, '#d8e8f4');
     if (g.bsc !== false) {
-      for (const x of SCX) R.pool(ctx, x + 4, MIR[1] + 16, 12, 11, '#fff1c0', 0.14);
+      for (const x of SCX) R.pool(ctx, x + 4, MIR[1] + 16, 12, 11, '#fff1c0', 0.14 * scK);
       ctx.globalAlpha = 0.28; P.r(gx, gy + 4, 2, 14, '#ffe8b4'); P.r(gx + gw - 2, gy + 4, 2, 14, '#ffe8b4');
       ctx.globalAlpha = 0.16 + Math.sin(t * 1.8) * 0.05;
       P.line(MIR[0] + 4, MIR[1] + 8, MIR[0] + 11, MIR[1] + 3, '#ffffff');

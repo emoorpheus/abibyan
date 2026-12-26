@@ -85,7 +85,8 @@ const ROOMS = (() => {
     { h: 8.5, sky: ['#69b9ee', '#8fcdf3', '#bfe6f8', '#e6f6fb'], beamCol: '#fff0ca', beamA: 0.10, patchA: 0.22, slant: 0.22, amb: '#fff8ec', ambA: 0.03, dark: 0.04, starA: 0.0, sunVis: 1.0, moonVis: 0 },
     { h: 12.5, sky: ['#5eb2eb', '#88caf2', '#bce4f8', '#e8f6fc'], beamCol: '#fff4d2', beamA: 0.08, patchA: 0.20, slant: 0.08, amb: '#ffffff', ambA: 0.0, dark: 0.0, starA: 0.0, sunVis: 1.0, moonVis: 0 },
     { h: 16.0, sky: ['#6cb4e8', '#a0c8ee', '#dcdcf0', '#ffeac6'], beamCol: '#ffdfaa', beamA: 0.10, patchA: 0.23, slant: -0.18, amb: '#ffebd0', ambA: 0.09, dark: 0.06, starA: 0.0, sunVis: 1.0, moonVis: 0 },
-    { h: 18.5, sky: ['#4a5296', '#9c6fa6', '#ec8886', '#ffbe7a'], beamCol: '#ff9e52', beamA: 0.16, patchA: 0.32, slant: -0.34, amb: '#ffc886', ambA: 0.28, dark: 0.34, starA: 0.18, sunVis: 0.8, moonVis: 0.1 },
+    { h: 18.5, sky: ['#4a5296', '#9c6fa6', '#ec8886', '#ffbe7a'], beamCol: '#ff9e52', beamA: 0.16, patchA: 0.32, slant: -0.34, amb: '#ffc886', ambA: 0.28, dark: 0.36, starA: 0.18, sunVis: 0.8, moonVis: 0.1 },
+    { h: 19.5, sky: ['#363e7e', '#6e5696', '#ac6c8c', '#c89086'], beamCol: '#cc9ee8', beamA: 0.09, patchA: 0.18, slant: -0.32, amb: '#e6bed4', ambA: 0.23, dark: 0.53, starA: 0.45, sunVis: 0.32, moonVis: 0.42 },
     { h: 20.5, sky: ['#262e66', '#464284', '#6c528e', '#926a8e'], beamCol: '#98a6e8', beamA: 0.06, patchA: 0.10, slant: -0.30, amb: '#d4b8dc', ambA: 0.18, dark: 0.72, starA: 0.72, sunVis: 0.0, moonVis: 0.75 },
     { h: 22.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.0, patchA: 0.0, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
     { h: 24.0, sky: ['#0e1430', '#172250', '#223066', '#33437c'], beamCol: '#8da4f0', beamA: 0.0, patchA: 0.0, slant: -0.22, amb: '#c8cce8', ambA: 0.16, dark: 1.0, starA: 1.0, sunVis: 0, moonVis: 1 },
@@ -111,7 +112,7 @@ const ROOMS = (() => {
       if (hr >= SKY_KEYS[i].h && hr <= SKY_KEYS[i + 1].h) { a = SKY_KEYS[i]; b = SKY_KEYS[i + 1]; break; }
     }
     const span = Math.max(0.001, b.h - a.h);
-    const u = (hr - a.h) / span, k = u * u * (3 - 2 * u);
+    const u = (hr - a.h) / span, k = u * u * (3 - 2 * u), kd = (hr >= 16.0 && hr <= 22.0) ? (0.6 * u + 0.4 * k) : k;
     const sunProg = Math.max(0, Math.min(1, (hr - 5.5) / 14.0));
     const moonProg = hr >= 19.5 ? (hr - 19.5) / 10.5 : (hr + 4.5) / 10.5;
     const sky = [lerpHex(a.sky[0], b.sky[0], k), lerpHex(a.sky[1], b.sky[1], k), lerpHex(a.sky[2], b.sky[2], k), lerpHex(a.sky[3], b.sky[3], k)];
@@ -125,7 +126,7 @@ const ROOMS = (() => {
       slant: lerp(a.slant, b.slant, k),
       amb: lerpHex(a.amb, b.amb, k),
       ambA: lerp(a.ambA, b.ambA, k),
-      dark: lerp(a.dark, b.dark, k),
+      dark: lerp(a.dark, b.dark, kd),
       starA: lerp(a.starA, b.starA, k),
       sunVis,
       moonVis: lerp(a.moonVis, b.moonVis, k),
@@ -174,32 +175,38 @@ const ROOMS = (() => {
     const w = rxi * 2 + 1, h = ryi * 2 + 1;
     c = PX.canvas(w, h);
     const x = c.getContext('2d');
-    const a0 = kind === 'd' ? 0.90 : 0.84;
-    const a1 = kind === 'd' ? 0.62 : 0.56;
-    const a2 = kind === 'd' ? 0.34 : 0.28;
-    const a3 = kind === 'd' ? 0.14 : 0.10;
-    const pCol = col;
+    const img = x.createImageData(w, h), d = img.data;
+    const [cr, cg, cb] = parseHex(col);
+    const hr = lerp(cr, 255, 0.22), hg = lerp(cg, 253, 0.22), hb = lerp(cb, 242, 0.22);
+    const warm = cr >= cb;
+    const tr = lerp(cr, warm ? 255 : 54, warm ? 0.26 : 0.24);
+    const tg = lerp(cg, warm ? 132 : 108, warm ? 0.26 : 0.24);
+    const tb = lerp(cb, warm ? 52 : 232, warm ? 0.26 : 0.24);
+    const peak = kind === 'd' ? 0.76 : 0.72;
     for (let py = 0; py < h; py++) {
-      const ny = (py + 0.5 - (ryi + 0.5)) / ryi;
-      const ny2 = ny * ny;
+      const ny = (py - ryi) / ryi, ny2 = ny * ny;
       for (let px = 0; px < w; px++) {
-        const nx = (px + 0.5 - (rxi + 0.5)) / rxi;
-        const d = Math.sqrt(nx * nx + ny2);
-        if (d > 1) continue;
-        const b = PX.bayer(px, py) * 0.14;
-        let alpha = 0;
-        if (d + b < 0.34) alpha = a0;
-        else if (d + b < 0.62) alpha = a1;
-        else if (d + b < 0.84) alpha = a2;
-        else if (d + b < 1.0) alpha = a3;
-        if (alpha > 0) {
-          x.globalAlpha = alpha;
-          x.fillStyle = pCol;
-          x.fillRect(px, py, 1, 1);
+        const nx = (px - rxi) / rxi, r2 = nx * nx + ny2;
+        if (r2 >= 1) continue;
+        const dist = Math.sqrt(r2), t = 1 - r2;
+        const a = peak * t * t * (0.58 + 0.42 * t);
+        if (a <= 0.004) continue;
+        let r, g, b;
+        if (dist < 0.42) {
+          const u = dist / 0.42;
+          r = lerp(hr, cr, u); g = lerp(hg, cg, u); b = lerp(hb, cb, u);
+        } else {
+          const u = (dist - 0.42) / 0.58;
+          r = lerp(cr, tr, u); g = lerp(cg, tg, u); b = lerp(cb, tb, u);
         }
+        const idx = (py * w + px) * 4;
+        d[idx] = Math.round(r);
+        d[idx + 1] = Math.round(g);
+        d[idx + 2] = Math.round(b);
+        d[idx + 3] = Math.min(255, Math.round(a * 255));
       }
     }
-    x.globalAlpha = 1;
+    x.putImageData(img, 0, 0);
     RAD_CACHE.set(k, c);
     while (RAD_CACHE.size > RAD_MAX) RAD_CACHE.delete(RAD_CACHE.keys().next().value);
     return c;
@@ -629,38 +636,78 @@ const ROOMS = (() => {
   function steam(ctx, P, x, y, t, col = '#ffffff') { for (let k = 0; k < 3; k++) { const ph = (t * 0.5 + k / 3) % 1; ctx.globalAlpha = 0.55 * (1 - ph); P.circ(x + Math.sin(ph * 6 + k) * 3, y - ph * 22, 1.5 + ph * 2.5, col); } ctx.globalAlpha = 1; }
   // time-of-day ambience over the whole scene (room + monkey): 5-phase color grading (warm-key / cool-fill)
   const sm = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-  function ambient(ctx, room, lightOrDark, H = RH, y0 = 0) {
+  const EVE_CACHE = new Map(), EVE_MAX = 8;
+  function eveVig(roomH) {
+    const h = Math.max(1, Math.round(roomH));
+    let c = EVE_CACHE.get(h);
+    if (c) { EVE_CACHE.delete(h); EVE_CACHE.set(h, c); return c; }
+    c = PX.canvas(RW, h);
+    const x = c.getContext('2d'), img = x.createImageData(RW, h), d = img.data;
+    const cx = RW * 0.5, cy = Math.min(h * 0.48, 148), rx = 76, ry = Math.max(90, Math.min(h * 0.44, 122));
+    for (let py = 0; py < h; py++) {
+      const ny = (py - cy) / ry, ny2 = ny * ny;
+      for (let px = 0; px < RW; px++) {
+        const nx = (px - cx) / rx;
+        const r = Math.sqrt(nx * nx + ny2);
+        if (r <= 0.58) continue;
+        const u = Math.min(1, (r - 0.58) / 0.96);
+        const a = Math.min(0.34, u * u * 0.34);
+        if (a <= 0.003) continue;
+        const idx = (py * RW + px) * 4;
+        d[idx] = 32; d[idx + 1] = 22; d[idx + 2] = 52;
+        d[idx + 3] = Math.round(a * 255);
+      }
+    }
+    x.putImageData(img, 0, 0);
+    EVE_CACHE.set(h, c);
+    while (EVE_CACHE.size > EVE_MAX) EVE_CACHE.delete(EVE_CACHE.keys().next().value);
+    return c;
+  }
+  function ambient(ctx, room, lightOrDark, H = RH, y0 = 0, roomY0) {
     const dk = typeof lightOrDark === 'number' ? Math.max(0, Math.min(1, lightOrDark)) : (lightOrDark ? 0 : 1);
     const ss = skyState();
-    // Cozy warm tungsten preset for indoor night_on (evening/night with room lamp ON)
-    if (ss.dark > 0.45 && dk <= 0.02 && room !== 'balcony') {
-      const wk = Math.min(1, (ss.dark - 0.45) / 0.40);
+    const vigY = roomY0 !== undefined ? roomY0 : (y0 < 0 ? 0 : y0);
+    const vigH = Math.max(0, H - vigY);
+    const hasMain = y0 <= 0 && vigH > 60;
+    // Cozy warm-key / cool-plum-periphery evening preset for night_on across ALL 5 rooms (incl. splitSky balcony)
+    if (ss.dark > 0.38 && dk <= 0.03) {
+      const wk = sm(0.38, 0.88, ss.dark);
+      if (wk <= 0.005) return;
       ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 0.095 * wk;
-      ctx.fillStyle = '#ffb868';
-      ctx.fillRect(0, y0, RW, H - y0);
       ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = 0.085 * wk;
-      ctx.fillStyle = '#2b2436';
-      ctx.fillRect(0, y0, RW, Math.min(18, H - y0));
-      ctx.fillRect(0, Math.max(y0, H - 20), RW, Math.min(20, H - y0));
+      ctx.globalAlpha = (room === 'balcony' ? 0.22 : 0.14) * wk;
+      ctx.fillStyle = room === 'balcony' ? '#d4c0b4' : '#dcc6b8';
+      ctx.fillRect(0, y0, RW, H - y0);
+      if (hasMain) {
+        ctx.globalAlpha = (room === 'balcony' ? 0.82 : 0.76) * wk;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(eveVig(vigH), 0, vigY);
+        const glow = radPix(82, 98, '#ffbe72', 'd');
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = (room === 'balcony' ? 0.095 : 0.095) * wk;
+        ctx.drawImage(glow, Math.round(90 - (glow.width >> 1)), Math.round(vigY + 154 - (glow.height >> 1)));
+      }
       ctx.restore();
       return;
     }
     const vis = Math.max(0, 1 - dk / 0.55);
     if (vis <= 0.01) return;
     if (ss.ambA <= 0.005) return;
-    const rw = room === 'balcony' ? 1.25 : room === 'zal' ? 1.05 : room === 'kitchen' ? 0.35 : 0.10;
+    const rw = room === 'balcony' ? 1.18 : room === 'zal' ? 0.95 : room === 'kitchen' ? 0.35 : 0.12;
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = Math.min(0.62, ss.ambA * 1.65 * vis * rw);
+    ctx.globalAlpha = Math.min(0.24, ss.ambA * 0.95 * vis * rw);
     ctx.fillStyle = ss.amb;
     ctx.fillRect(0, y0, RW, H - y0);
+    if (hasMain && ss.dark > 0.14 && ss.dark <= 0.45) {
+      ctx.globalAlpha = 0.38 * sm(0.14, 0.38, ss.dark) * vis * Math.min(1, rw + 0.25);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(eveVig(vigH), 0, vigY);
+    }
     const warmK = sm(0.08, 0.45, ss.sunVis) * sm(0.03, 0.24, ss.dark);
     if (warmK > 0.01 && (room === 'balcony' || room === 'zal')) {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = Math.min(0.075, ss.ambA * 0.24 * vis * warmK * (room === 'balcony' ? 1.15 : 0.90));
+      ctx.globalAlpha = Math.min(0.065, ss.ambA * 0.20 * vis * warmK * (room === 'balcony' ? 1.1 : 0.85));
       ctx.fillStyle = '#ff9c48';
       ctx.fillRect(0, y0, RW, H - y0);
     }
@@ -673,21 +720,23 @@ const ROOMS = (() => {
     if (c) { VIG_CACHE.delete(k); VIG_CACHE.set(k, c); return c; }
     c = PX.canvas(RW, totalH);
     const x = c.getContext('2d'), dkQ = q / 20;
-    x.fillStyle = '#11132e';
-    for (let y = 0; y < totalH; y += 2) {
-      const ny = (y + 1) / totalH * 2 - 1;
-      for (let px = 0; px < RW; px += 2) {
-        const nx = (px + 1) / RW * 2 - 1;
-        const d = Math.max(0, nx * nx * 0.72 + ny * ny * 0.56 - 0.52);
-        if (d <= 0) continue;
-        const th = (PX.bayer(px >> 1, y >> 1) + 0.5) * 0.55;
-        if (d > th) {
-          x.globalAlpha = Math.min(0.32, (0.14 + d * 0.22) * dkQ);
-          x.fillRect(px, y, 2, 2);
-        }
+    const img = x.createImageData(RW, totalH), d = img.data;
+    for (let y = 0; y < totalH; y++) {
+      const ny = (y + 0.5) / totalH * 2 - 1;
+      const ny2 = ny * ny * 0.54;
+      const hBlend = y < 36 ? 0 : y < 72 ? (y - 36) / 36 : 1;
+      for (let px = 0; px < RW; px++) {
+        const nx = ((px + 0.5) / RW * 2 - 1) * hBlend;
+        const dd = Math.max(0, nx * nx * 0.70 + ny2 - 0.36);
+        if (dd <= 0) continue;
+        const a = Math.min(0.30, dd * dd * 0.34 * dkQ);
+        if (a <= 0.003) continue;
+        const idx = (y * RW + px) * 4;
+        d[idx] = 14; d[idx + 1] = 17; d[idx + 2] = 42;
+        d[idx + 3] = Math.round(a * 255);
       }
     }
-    x.globalAlpha = 1;
+    x.putImageData(img, 0, 0);
     VIG_CACHE.set(k, c);
     while (VIG_CACHE.size > VIG_MAX) VIG_CACHE.delete(VIG_CACHE.keys().next().value);
     return c;
@@ -781,5 +830,5 @@ const ROOMS = (() => {
     if (ext && ext.nightBack) ext.nightBack(ctx, Painter(ctx), H_state, t, st, H);
   }
   const register = (room, m) => { EXT[room] = m; for (const k in cache) if (k === 'bgKey') delete cache[k]; };
-  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, _skyCacheStats: () => ({ size: skyCache.size, hits: skyHits, misses: skyMiss }), cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
+  return { cornice, plaster, upThumb, register, floorExt, spots, glassShine, sunbeam, tvScreen, drawFloor, polyFill, WIN, build, dyn, front, bedFront, night, nightDark, nightEmissives, hasNightBack, nightBack, outdoor, nightStrip, ambient, phase, subPhase, dayTime, skyState, setClock, itemsKey, LIGHT_PRESETS, radPix, pool, diffuse, cone, calSeason, RW, RH, FLOOR, GROUND, FUR, fur, wallAt, drawSky, _skyCacheStats: () => ({ size: skyCache.size, hits: skyHits, misses: skyMiss }), cloud, vgrad, dither, tile, fillPattern, floorTile, sprAt, steam, garland, sparkle };
 })();
