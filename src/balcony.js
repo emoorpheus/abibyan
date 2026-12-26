@@ -471,6 +471,31 @@ const BALCONY = (() => {
     const g = st.g || {}, wb = (g.win && g.win.balcony) || 0, wh = (g.winH && g.winH.balcony) || 0;
     if (wb > 0) sashOpen(ctx, P, wb, wh);
     ctx.drawImage(roomLayer(H, ph), 0, 0);
+    // Keep sill snow & sunlit sill rim highlight strictly BEHIND the palm tree & sill props
+    const ssnD = balSeason();
+    const onSillProp = (sx) =>
+      (it.radio && sx >= RADIO[0] && sx < RADIO[0] + 26) ||
+      (it.flowers && sx >= FLO[0] && sx < FLO[0] + 30) ||
+      (it.telescope && sx >= TEL[0] && sx < TEL[0] + 26) ||
+      (it.whitebox && sx >= WHITEBOX[0] && sx < WHITEBOX[0] + 18) ||
+      (it.lava && sx >= LAVA[0] && sx < LAVA[0] + 14);
+    if (ssnD === 'winter') {
+      const snC = (st.lDark || 0) > 0.45 ? '#8ca0c0' : '#eef6ff';
+      for (let sx = 4; sx < RW - 4; sx++) {
+        if (onSillProp(sx)) continue;
+        P.r(sx, SILL - 1, 1, 2, snC);
+      }
+    }
+    const rimA = Math.min(0.18, (ss.sunVis || 0) * (ss.ambA || 0) * 0.65);
+    if (rimA > 0.015) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = rimA;
+      const rimCol = ss.dark > 0.16 ? '#ffb46e' : '#ffe4bc';
+      for (let sx = 4; sx < RW - 4; sx++) {
+        if (onSillProp(sx)) continue;
+        P.p(sx, SILL, rimCol);
+      }
+      ctx.restore();
+    }
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
     const swP = [-1, 0, 1, 0][Math.floor(t * 1.1) & 3];
     const bY = st.palmBounce > 0 ? -Math.round(Math.sin(st.palmBounce * Math.PI * 3) * st.palmBounce * 2) : 0;
@@ -513,11 +538,9 @@ const BALCONY = (() => {
     const curSlots = treeSlotsPos(stg);
     const maxN = typeof GAME !== 'undefined' && GAME.treeMax ? GAME.treeMax() : 5;
     for (let k = 0; k < maxN; k++) { if (!ts || !ts[k]) continue; const [x, y] = curSlots[k], sw = Math.sin(t * 2 + k) * 0.6; R.sprAt(ctx, fur('banana1', R.FUR.banana1), x - 11 + sw, y + 8); if ((st.lDark || 0) < 0.35 && ph !== 'night') R.sparkle(P, x - 7 + sw, y + 11, t, k * 0.6, '#fff6a8', 2.6); }
-    // Seasonal snow caps / autumn tint on sill, planter & gnome
-    const ssnD = balSeason();
+    // Seasonal snow caps / autumn tint on planter & gnome (sill frost draws behind palm tree above)
     if (ssnD === 'winter') {
       const snC = (st.lDark || 0) > 0.45 ? '#8ca0c0' : '#eef6ff';
-      P.r(4, SILL - 1, 52, 2, snC); P.r(64, SILL - 1, 44, 2, snC);
       P.r(BOX[0] + 4, BOX[1] - 1, BOX[2] - 8, 2, snC);
       if (it.gnome) P.r(5, BOX[1] - 22, 6, 2, snC);
     } else if (ssnD === 'autumn') {
@@ -572,16 +595,6 @@ const BALCONY = (() => {
     const flk = 0.96 + 0.04 * Math.sin(t * 3.8);
     if (ss.dark <= 0.15) {
       if (botOn) R.diffuse(ctx, LANTERN_BOT[0] + 10, LANTERN_BOT[1] + 20 + botDy, 14, 10, '#ffe49c', 0.03 * flk);
-    }
-    const rimA = Math.min(0.18, (ss.sunVis || 0) * (ss.ambA || 0) * 0.65);
-    if (rimA > 0.015) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = rimA;
-      const rimCol = ss.dark > 0.16 ? '#ffb46e' : '#ffe4bc';
-      for (let sx = 4; sx < RW - 4; sx++) {
-        if ((it.radio && sx >= RADIO[0] && sx < RADIO[0] + 26) || (it.flowers && sx >= FLO[0] && sx < FLO[0] + 30) || (it.telescope && sx >= TEL[0] && sx < TEL[0] + 26) || (it.whitebox && sx >= WHITEBOX[0] && sx < WHITEBOX[0] + 18) || (it.lava && sx >= LAVA[0] && sx < LAVA[0] + 14)) continue;
-        P.p(sx, SILL, rimCol);
-      }
-      ctx.restore();
     }
   }
   // Zero-alloc vertical window-feathered blitter: 0.0 bleed on sky glass (y=34..125), smooth 10px fade over frame (24..33) & sill (126..134)

@@ -673,52 +673,19 @@ const ZAL = (() => {
     ctx.globalAlpha = 1;
   }
   const SPOTS_X = [30, 90, 150];
-  let _zConeCv = null;
-  function getZalCone() {
-    if (_zConeCv) return _zConeCv;
-    const w = 48, h = 144, halfW = w * 0.5;
-    _zConeCv = PX.canvas(w, h);
-    const x = _zConeCv.getContext('2d'), img = x.createImageData(w, h), d = img.data;
-    for (let y = 0; y < h; y++) {
-      const u = y / h, hw = 3.2 + u * 20.5;
-      const axial = Math.pow(Math.max(0, 1 - u * 0.84), 1.35) * 0.24;
-      for (let px = 0; px < w; px++) {
-        const dx = Math.abs(px + 0.5 - halfW);
-        if (dx >= hw) continue;
-        const edge = 1 - dx / hw;
-        const a = axial * Math.pow(edge, 1.55);
-        if (a <= 0.003) continue;
-        const idx = (y * w + px) * 4;
-        d[idx] = 255; d[idx + 1] = 238; d[idx + 2] = 192;
-        d[idx + 3] = Math.min(255, Math.round(a * 255));
-      }
-    }
-    x.putImageData(img, 0, 0);
-    return _zConeCv;
-  }
   function drawZalSpots(ctx, P, on, inNight, eveK = 0) {
     for (const x of SPOTS_X) {
       if (on) {
         P.r(x - 3, 19, 7, 1, '#b8b0a4');
         P.r(x - 2, 20, 5, 1, '#fff8dc');
         if (inNight) {
-          const cone = getZalCone();
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.56;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(cone, x - (cone.width >> 1), 21);
-          ctx.restore();
-          R.diffuse(ctx, x, 30, 20, 14, '#fff2c4', 0.18, { core: 0.40, coreCol: '#fffbe6' });
-          R.diffuse(ctx, x, 96, 38, 56, '#ffefc0', 0.11);
+          R.diffuse(ctx, x, 26, 20, 11, '#fff3c8', 0.13, { core: 0.28, coreCol: '#fffbe6' });
+          R.diffuse(ctx, x, 92, 56, 68, '#ffefc0', 0.115);
         } else if (eveK < 0.12) {
           R.pool(ctx, x, 22, 8, 5, '#fff6d8', 0.045);
         } else {
-          const cone = getZalCone();
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.26 * eveK;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(cone, x - (cone.width >> 1), 21);
-          ctx.restore();
-          R.diffuse(ctx, x, 34, 24, 16, '#fff2c4', 0.12 * eveK, { core: 0.35, coreCol: '#fffbe6' });
-          R.diffuse(ctx, x, 112, 42, 64, '#ffefc0', 0.08 * eveK);
+          R.diffuse(ctx, x, 26, 18, 10, '#fff2c4', 0.08 * eveK);
+          R.diffuse(ctx, x, 108, 54, 68, '#ffefc0', 0.055 * eveK);
         }
       } else {
         P.r(x - 3, 19, 7, 1, '#7a746c');
@@ -726,8 +693,14 @@ const ZAL = (() => {
       }
     }
     if (on) {
-      if (inNight || eveK >= 0.12) R.diffuse(ctx, 90, GROUND + 10, 66, 16, '#fff0c8', inNight ? 0.12 : 0.06 * eveK);
-      else R.diffuse(ctx, 90, 130, 74, 68, '#fff4cc', 0.03);
+      if (inNight) {
+        R.diffuse(ctx, 90, 142, 92, 76, '#ffedc0', 0.105);
+        R.diffuse(ctx, 90, GROUND + 10, 74, 22, '#fff0c8', 0.12);
+      } else if (eveK >= 0.12) {
+        R.diffuse(ctx, 90, GROUND + 10, 72, 18, '#fff0c8', 0.06 * eveK);
+      } else {
+        R.diffuse(ctx, 90, 130, 74, 68, '#fff4cc', 0.03);
+      }
     }
   }
   function glow(ctx, P, t, a) { // balanced multi-wave flickering hearth glow (keeps flame hue distinct, zero footboard blowout)

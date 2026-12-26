@@ -393,7 +393,7 @@ const KITCHEN = (() => {
   // the door (hinge on the left, handle on the right) swings toward us and ends up as a narrow panel left of the fridge ----------
   function fridgeOpen(ctx, P, t, k, mouseK = -1) {
     const [x0, y0, W] = FRIDGE, DH = 92, e = 1 - Math.pow(1 - Math.min(1, k), 2), ix = x0 + 2, iw = W - 4, iy = y0 + 2, ih = DH - 3, OL = '#2a3d52';
-    P.r(ix, iy, iw, ih, '#7fa0b8'); P.r(ix, iy, iw, 3, '#b8d0e2'); P.r(ix, iy + 3, iw, 2, '#9ab6cc');
+    P.r(ix, iy, iw, ih, '#7394ad'); P.r(ix, iy, iw, 3, '#a4c0d4'); P.r(ix, iy + 3, iw, 2, '#8daac0');
     P.r(ix, iy, 1, ih, '#6a8ba4'); P.r(ix + iw - 1, iy, 1, ih, '#6a8ba4'); P.r(ix, iy + ih - 1, iw, 1, '#587890');
     // Top thermostat dial & cold ceiling bulb housing (IMG_1074 / 1075)
     P.r(ix + 10, iy + 1, 13, 4, '#eef3f6'); P.r(ix + 11, iy + 2, 3, 3, '#d4dbe0'); P.p(ix + 12, iy + 3, '#9aa4ae'); P.r(ix + 16, iy + 1, 6, 3, '#fff9d6'); P.r(ix + 17, iy + 2, 4, 1, '#ffffff');
@@ -435,7 +435,7 @@ const KITCHEN = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    R.pool(ctx, x0 + 19, y0 + 22, 26, 20, '#dff4ff', 0.1 * e);
+    R.pool(ctx, x0 + 19, y0 + 11, 18, 10, '#dff4ff', 0.045 * e);
     const xe = Math.round(x0 + W - (W + 12) * e); // the free edge of the door
     if (xe > x0 + 1) { // still turning: its white outside with the handle covers part of the inside
       P.r(x0, y0, xe - x0, DH, '#f2f2ee'); P.r(xe - 1, y0, 1, DH, '#c8c8c4'); P.r(x0, y0, xe - x0, 1, '#ffffff'); if (xe - x0 > 8) P.r(xe - 6, y0 + 22, 2, 38, '#c2c8d0');
@@ -616,13 +616,12 @@ const KITCHEN = (() => {
     stoveLive(ctx, P, t, g.cook); ovenLive(ctx, P, t, typeof GAME !== 'undefined' && GAME.ovenInfo ? GAME.ovenInfo() : null, st.ovenAnim); cabsLive(ctx, P, g.cab); drawersLive(ctx, P, g.drawer);
     if (st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
+      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 14, 42, 14, '#cceeff', 0.06 * fk);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 28, 38, '#d8f0ff', 0.09 * fk);
-      R.pool(ctx, FRIDGE[0] - 2, FLOOR + 14, 46, 16, '#cceeff', 0.10 * fk);
       // spilling cold mist curls down onto the floor
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
-        ctx.globalAlpha = 0.24 * (1 - phM) * fk;
+        ctx.globalAlpha = 0.18 * (1 - phM) * fk;
         P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM * 40, 3 + phM * 4, '#e6f6ff');
       }
       ctx.globalAlpha = 1;
@@ -709,13 +708,14 @@ const KITCHEN = (() => {
     }
     if (st && st.fridge > 0) {
       const fk = Math.min(1, st.fridge);
+      // Cast soft cool spill onto the dark room BEFORE drawing the open fridge so groceries & door never blow out
+      R.pool(ctx, FRIDGE[0] - 10, FRIDGE[1] + 92, 78, 72, '#b8e0fa', 0.72 * fk);
+      R.pool(ctx, FRIDGE[0] - 14, FLOOR + 14, 68, 24, '#a8d6f6', 0.38 * fk);
       fridgeOpen(ctx, P, t, st.fridge, g.fmouse === undefined ? -1 : g.fmouse);
-      R.pool(ctx, FRIDGE[0] + 18, FRIDGE[1] + 38, 34, 44, '#e6f6ff', 0.38 * fk);
-      R.pool(ctx, FRIDGE[0] + 2, FRIDGE[1] + 48, 82, 80, '#d8f2ff', 0.64 * fk);
-      R.pool(ctx, FRIDGE[0] - 6, FLOOR + 16, 74, 26, '#bce6ff', 0.44 * fk);
+      R.pool(ctx, FRIDGE[0] + 19, FRIDGE[1] + 13, 18, 11, '#d8f0ff', 0.08 * fk);
       for (let m0 = 0; m0 < 4; m0++) {
         const phM = (t * 0.55 + m0 * 0.25) % 1;
-        ctx.globalAlpha = 0.22 * (1 - phM) * fk;
+        ctx.globalAlpha = 0.15 * (1 - phM) * fk;
         P.circ(FRIDGE[0] + 4 + m0 * 9 + Math.sin(t * 2 + m0) * 3, FRIDGE[1] + 58 + phM * 40, 3 + phM * 4, '#e6f6ff');
       }
       ctx.globalAlpha = 1;
