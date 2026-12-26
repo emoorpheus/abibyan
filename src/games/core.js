@@ -198,6 +198,15 @@ const MINI = (() => {
     const w = s.length * step - 1;
     let x0 = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x);
     const y0 = Math.round(y);
+    const sh = opts && opts.shadow;
+    if (sh) {
+      let xs = x0;
+      for (let i = 0; i < s.length; i++) {
+        const g = font[s[i]] || font[' '];
+        for (let r = 0; r < gh; r++) for (let c = 0; c < gw; c++) if ((g[r] >> (gw - 1 - c)) & 1) P.p(xs + c + 1, y0 + r + 1, sh);
+        xs += step;
+      }
+    }
     const out = opts && opts.out;
     if (out) {
       let xo = x0;

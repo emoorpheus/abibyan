@@ -1252,13 +1252,26 @@ const CHEEPS = (() => {
         P.p(111, by + 4, '#ffd23a'); P.p(112, by + 5, '#ffd23a'); P.p(113, by + 6, '#ffd23a'); P.p(112, by + 7, '#ffd23a'); P.p(111, by + 8, '#ffd23a');
       }
     }
-    // Race: bottom-corner windshield smudge (strictly outside lanes 60..120!)
+    // Race: translucent corner windshield splat w/ animated drip pixels & pulsing [TAP] ring (strictly outside lanes 60..120!)
     if (gid === 'race' && mgSt.smudge > 0) {
-      const sx = mgSt.smudgeTarget === 0 ? 16 : 152;
-      const sy = ch > 320 ? ch - 52 : ch - 38;
+      const cx = mgSt.smudgeTarget === 0 ? 22 : 158;
+      const cy = ch > 320 ? ch - 46 : ch - 34;
+      const pulse = (Math.floor(t * 7) & 1);
+      const drip = Math.floor(t * 4) % 3;
       c.save();
-      c.globalAlpha = Math.min(0.8, mgSt.smudge * 0.45);
-      c.drawImage(CHEEPS_ART.booger(true), sx, sy);
+      c.globalAlpha = Math.min(0.85, 0.35 + mgSt.smudge * 0.25);
+      P.ell(cx, cy, 8, 6, '#3a6e14');
+      P.ell(cx, cy - 1, 7, 5, '#7ee028');
+      P.ell(cx - 2, cy - 2, 3, 2, '#d8ff72');
+      P.p(cx - 3, cy - 3, '#f2ffd0');
+      P.r(cx - 3, cy + 5, 2, 2 + drip, '#7ee028');
+      P.r(cx + 2, cy + 4, 2, 1 + ((drip + 1) % 3), '#9eff3a');
+      c.globalAlpha = pulse ? 0.85 : 0.45;
+      const rc = pulse ? '#ffffff' : '#74f0ff';
+      P.r(cx - 10, cy - 8, 4, 1, rc); P.r(cx - 10, cy - 8, 1, 4, rc);
+      P.r(cx + 7, cy - 8, 4, 1, rc); P.r(cx + 10, cy - 8, 1, 4, rc);
+      P.r(cx - 10, cy + 8, 4, 1, rc); P.r(cx - 10, cy + 5, 1, 4, rc);
+      P.r(cx + 7, cy + 8, 4, 1, rc); P.r(cx + 10, cy + 5, 1, 4, rc);
       c.restore();
     }
     if (!mgSt.active) return;
@@ -1311,6 +1324,7 @@ const CHEEPS = (() => {
     const e = CHEEPS_ART.sprite({ pose, f: Math.floor(mgSt.t * 9) & 3 });
     c.save();
     c.globalAlpha = alpha;
+    if (gid === 'race') P.shadow(Math.round(px), Math.round(py) + 1, 10, 3, 0.36);
     c.drawImage(e.cv, Math.round(px - e.ox), Math.round(py - e.oy));
     if (mgSt.ph === 'enter') {
       const gx = Math.round(px + (px < 90 ? 12 : -12)), gy = Math.round(py - 16);
@@ -1331,8 +1345,9 @@ const CHEEPS = (() => {
       }
       if (mgSt.abMsgT > 0 && mgSt.abMsg && mgSt.ph !== 'exit') {
         const dyB = ch > 320 ? Math.round((ch - 320) * 0.65) : 0;
-        const ax = gid === 'bongo' ? 90 : (px < 90 ? 128 : 52);
-        const ay = gid === 'space' ? Math.min(ch - 14, (minY || 56) + 66) : gid === 'bongo' ? Math.max((minY || 56) + 26, 236 + dyB - 66) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
+        const spSt = (gid === 'space' && typeof MINI !== 'undefined' && MINI.G && MINI.G.st) ? MINI.G.st() : null;
+        const ax = gid === 'bongo' ? 90 : spSt ? Math.max(38, Math.min(142, Math.round(spSt.px))) : (px < 90 ? 128 : 52);
+        const ay = spSt ? Math.max((minY || 56) + 28, Math.round(spSt.py) - 24) : gid === 'bongo' ? Math.max((minY || 56) + 26, 236 + dyB - 66) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
         UI.mgBubble('abibyan', mgSt.abMsg, ax, ay);
       } else {
         UI.mgHideBubble('abibyan');
