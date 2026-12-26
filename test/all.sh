@@ -88,5 +88,6 @@ step polish_pass node test/verify_polish_pass.js
 step cake_party node test/verify_cake_party.js
 step cheeps_wreath_shower node test/verify_cheeps_wreath_shower.js
 step wave1 node test/verify_wave1.js
+step wave4b node test/verify_wave4b.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

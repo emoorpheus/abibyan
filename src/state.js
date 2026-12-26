@@ -22,7 +22,7 @@ const GAME = (() => {
     grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 }, // party: Round 17 — the growth party still to come (stage)
     tasks: { day: '', list: [], base: {}, bonus: 0 },
     ach: {}, daily: { last: '', streak: 0, best: 0 }, tree: { n: 2, t: Date.now(), water: 0 },
-    want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
+    want: null, nextWant: Date.now() + 90e3, settings: { sfx: true, music: true, voice: true, screenMode: 'stretch' }, hint: { ios: 0 }, tut: 0,
     outfits: [],
     // friends: chats, duel wins/losses, special cooldown (ms timestamp); visitAt = last visit start
     friends: { pusya: FDEF(), monty: FDEF(), mosq: FDEF(), zhuk: FDEF(), visitAt: 0, partyAt: 0, partyDay: '', heistLvl: { pusya: 1, mosq: 1, monty: 1 } },
@@ -100,7 +100,8 @@ const GAME = (() => {
       if (S.settings && S.settings.screenMode === 'fill') S.settings.screenMode = 'stretch';
       S.v = 9;
     }
-    if (!S.settings || typeof S.settings !== 'object') S.settings = { sfx: true, music: true, screenMode: 'stretch' };
+    if (!S.settings || typeof S.settings !== 'object') S.settings = { sfx: true, music: true, voice: true, screenMode: 'stretch' };
+    if (S.settings.voice === undefined) S.settings.voice = true;
     if (!S.settings.screenMode) S.settings.screenMode = 'stretch';
     if (!Number.isFinite(S.kg) || S.kg <= 0) S.kg = 1.28;
     if (!Number.isFinite(S.coins) || S.coins < 0) S.coins = 0;

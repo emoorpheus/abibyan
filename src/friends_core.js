@@ -1115,7 +1115,7 @@ const FRIENDS = (() => {
     if (typeof TUT !== 'undefined') TUT.on('friend'); // Round 13: the tour waits for a friend's card
     UI.closeSheet(); // the card replaces any open sheet (the friend can be tapped above it)
     const Fd = FD[id], st = S().friends[id] || {}, left = GAME.spLeft(id), D = DATA.DUELS.find((d) => d.fid === id), dl = D && GAME.duelLeft ? GAME.duelLeft(id) : 0, fs = GAME.friendship(id), cr = GAME.crave(id), kn = st.known || {}, pl = PARTY.partyLeft();
-    const w = UI.modal(`<h2>${Fd.name}</h2>
+    const w = UI.modal(`<button type="button" class="x notch mbox-x" data-close aria-label="Закрыть">✕</button><h2>${Fd.name}</h2>
       <div class="fhead"><img class="fport" src="${FART.portrait(id)}" alt=""><div class="fst"><b>${fs.name}</b>${hearts(fs.lv)}<div class="fbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, fs.prog)).toFixed(4)})"></i></div><small>${fs.next ? `ещё ${fs.need} до «${fs.next}»` : 'дружба навсегда!'}</small></div></div>
       <p>${Fd.tag}</p>${Fd.trait ? `<p class="fsc">Характер: ${Fd.trait}</p>` : ''}
       <div class="finfo"><div>Настроение: <b class="md-${fs.mood}">${fs.moodName}</b></div><div>Любит: ${kn[Fd.taste.fav] === 'fav' ? foodTxt(Fd.taste.fav) : '<b>?</b>'}</div><div>Сегодня хочет: ${foodTxt(cr.id)}${cr.done ? ' ✓' : ''}</div></div>
@@ -1208,13 +1208,13 @@ const FRIENDS = (() => {
   }
   function openMenuBook() {
     const mp = GAME.menuProgress ? GAME.menuProgress() : { favsFound: 0, favsTotal: IDS.length, allFavs: false, rewardUnlocked: false, list: [] };
-    const foodChips = (arr) => arr.length ? arr.map((k) => `<img class="mb-f" src="${UI.F(k)}" title="${UI.esc((DATA.FOODS[k] && DATA.FOODS[k].name) || k)}" alt="">`).join('') : '<span class="mb-muted">пока не пробовали</span>';
+    const foodChips = (arr) => arr.length ? arr.map((k) => `<img class="mb-f" src="${UI.F(k)}" title="${UI.esc((DATA.FOODS[k] && DATA.FOODS[k].name) || k)}" alt="">`).join('') : '<span class="mb-muted">—</span>';
     const rows = mp.list.map((e) => {
       const Fd = FD[e.id];
       const favHtml = e.fav ? `<img class="mb-f" src="${UI.F(e.fav)}" alt=""><b>${UI.esc(DATA.FOODS[e.fav].name)}</b>` : '<span class="mb-muted">? (попробуй угостить)</span>';
       return `<div class="mb-row notch"><img class="mb-p" src="${FART.portrait(e.id)}" alt=""><div class="mb-tx"><b>${Fd.name}</b><div>★ Любит: ${favHtml}</div><div>♥ Нравится: ${foodChips(e.likes)}</div><div>✕ Не ест: ${foodChips(e.bads)}</div></div></div>`;
     }).join('');
-    return UI.modal(`<h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
+    return UI.modal(`<button type="button" class="x notch mbox-x" data-close aria-label="Закрыть">✕</button><h2>Блокнот вкусов</h2><p class="fsc">Любимых блюд открыто: <b>${mp.favsFound}/${mp.favsTotal}</b></p><div class="mbook">${rows}</div>
       <p class="fsc">${mp.rewardUnlocked ? 'Награда: доска «Меню друзей» висит на кухне ✓' : 'Узнай любимое блюдо каждого друга — откроется памятная доска на кухню!'}</p><button class="btn w sm" data-close>Закрыть</button>`, { dismiss: true });
   }
   const C = {

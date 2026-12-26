@@ -20,8 +20,9 @@ const UI = (() => {
     R: picon(7, 11, (P) => { for (let i = 0; i < 6; i++) P.r(6 - i, 5 - i, 1, 1 + i * 2, '#3b2433'); }),
     l: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); }),
     r: picon(5, 8, (P) => { for (let i = 0; i < 4; i++) P.r(4 - i, 3.5 - i, 1, 1 + i * 2, '#3b2433'); }),
+    pause: picon(7, 9, (P) => { P.r(0, 0, 2, 9, '#3b2433'); P.r(5, 0, 2, 9, '#3b2433'); }),
   };
-  // ---- thumbnails for decor & clothes (LRU capped at 160 entries) ----
+  // ---- thumbnails for decor & clothes (LRU capped at 256 entries) ----
   const thumbs = new Map(), THUMB_MAX = 256;
   function thumbGet(k) { if (!thumbs.has(k)) return null; const v = thumbs.get(k); thumbs.delete(k); thumbs.set(k, v); return v; }
   function thumbSet(k, v) { if (thumbs.has(k)) thumbs.delete(k); else if (thumbs.size >= THUMB_MAX) thumbs.delete(thumbs.keys().next().value); thumbs.set(k, v); return v; }
@@ -114,8 +115,8 @@ const UI = (() => {
     root.innerHTML = `
       <div id="topcap" class="np"></div>
       <div id="hud">
-        <div class="h-di" id="h-di"><div class="lvl" id="h-lvl">${im(I('star'))}<b>1</b></div><div class="xp notch" id="h-xp"><i></i></div><div class="name" id="h-name"></div><div class="pill notch" id="h-coins">${im(I('coin'))}<span>0</span></div></div>
-        <div class="h-wl" id="h-wl"><div class="stat notch" id="s-food" title="Еда"><div class="f"></div>${im(I('food'))}</div><div class="stat notch" id="s-fun" title="Веселье"><div class="f"></div>${im(I('fun'))}</div><div class="stat notch" id="s-energy" title="Энергия"><div class="f"></div>${im(I('energy'))}</div><div class="stat notch" id="s-clean" title="Чистота"><div class="f"></div>${im(I('clean'))}</div></div>
+        <div class="h-di" id="h-di" role="button" tabindex="0" aria-label="Профиль"><div class="lvl" id="h-lvl">${im(I('star'))}<b>1</b></div><div class="xp notch" id="h-xp"><i></i></div><div class="name" id="h-name"></div><div class="pill notch" id="h-coins">${im(I('coin'))}<span>0</span></div><span class="h-prof-tag" aria-hidden="true">Профиль</span></div>
+        <div class="h-wl" id="h-wl"><button type="button" class="stat notch" id="s-food" title="Еда" aria-label="Еда"><div class="f"></div>${im(I('food'))}</button><button type="button" class="stat notch" id="s-fun" title="Веселье" aria-label="Веселье"><div class="f"></div>${im(I('fun'))}</button><button type="button" class="stat notch" id="s-energy" title="Энергия" aria-label="Энергия"><div class="f"></div>${im(I('energy'))}</button><button type="button" class="stat notch" id="s-clean" title="Чистота" aria-label="Чистота"><div class="f"></div>${im(I('clean'))}</button></div>
         <div class="h-wr" id="h-wr"><button class="ibtn notch gbtn" id="h-grow" aria-label="Рост и задания">${im(I('sprout'))}<i class="gb"><b></b></i><span class="badge hidden">0</span></button><div class="pill notch" id="h-kg" style="cursor:pointer">${im(I('scale'))}<span>6 кг</span></div><button class="ibtn notch" id="h-ach" aria-label="Достижения">${im(I('trophy'))}</button><button class="ibtn notch" id="h-set" aria-label="Настройки">${im(I('gear'))}<span class="upd-dot hidden" id="upd-dot"></span></button></div>
         <button class="ibtn notch" id="h-phone" aria-label="Телефон">${im(I('phone'))}</button><button class="ibtn notch" id="h-shop" aria-label="Магазин">${im(I('shop'))}</button>
       </div>
@@ -124,7 +125,7 @@ const UI = (() => {
       <div id="bar"></div>
       <div id="heist-ui" class="hidden"></div>
       <div id="ghud" class="hidden"></div>
-      <div id="toasts" class="np"></div>
+      <div id="toasts" class="np" aria-live="polite"></div>
       <div id="sheet"></div>
       <div id="modalw"></div>
       <div id="rot-lock"><div class="rot-card notch2"><b>${im(I('phone'))} Поверни телефон вертикально</b><p>«Мой Абибян» создан для вертикального экрана</p></div></div>`;
@@ -145,6 +146,7 @@ const UI = (() => {
     $('#h-kg').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
     $('#h-name').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
     $('#h-di').onclick = (e) => { if (heistBlock()) return; if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
+    $('#h-di').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { if (heistBlock()) return; e.preventDefault(); click(); openProfile(); } });
     ['food', 'fun', 'energy', 'clean'].forEach((k) => { $('#s-' + k).onclick = () => { if (heistBlock()) return; click(); const n = { food: 'Еда', fun: 'Веселье', energy: 'Энергия', clean: 'Чистота' }[k]; const how = { food: 'Корми на кухне', fun: 'Играй и щекочи', energy: 'Спи в зале', clean: 'Мой в ванной' }[k]; toast(`${n}: ${Math.round(S().st[k])}% — ${how}`, I(k)); }; });
     refresh();
     if (typeof window !== 'undefined' && window.__pwaUpdateReady) onUpdateReady();
@@ -212,7 +214,7 @@ const UI = (() => {
       lastSt[k] = v;
       const sc = (Math.round(v / 100 * 17) / 17).toFixed(3);
       if (st.sc !== sc) { st.sc = sc; st.f.style.transform = 'scaleY(' + sc + ')'; }
-      const col = v > 60 ? '#6cc24a' : v > 30 ? '#ffd04a' : '#ef5a5a';
+      const col = v > 60 ? 'var(--st-hi)' : v > 30 ? 'var(--st-mid)' : 'var(--st-low)';
       if (st.col !== col) { st.col = col; st.f.style.background = col; }
       const low = v < 18;
       if (st.low !== low) { st.low = low; st.el.classList.toggle('low', low); }
@@ -383,9 +385,9 @@ const UI = (() => {
   // ---- sheets ----
   function pulseTab(b) { restartCls(b, 'tab-in'); }
   function justPop(sel, cls = 'just-bought') { const e = sel ? $(sel, sheet) : null; if (e) restartCls(e, cls); }
-  function openSheet(kind, title, tabs, tab, render) {
+  function openSheet(kind, title, tabs, tab, render, headExtra = '') {
     sheetKind = kind; sheetTab = tab; HOME.setPreview(true);
-    sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${esc(title)}</div><div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
+    sheet.innerHTML = `<div class="sh-head"><div class="sh-title">${esc(title)}</div>${headExtra}<div class="pill notch" id="sh-coins">${im(I('coin'))}<span>${S().coins}</span></div><button class="x notch" id="sh-x" aria-label="Закрыть">✕</button></div>
       ${tabs ? `<div class="tabs${(kind === 'wardrobe' || tabs.length >= 7) ? ' grid-tabs' : tabs.length >= 4 ? ' many' : ''}">${tabs.map((t) => `<button class="tab notch ${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.icon ? im(t.icon) : ''}${t.name}</button>`).join('')}</div>` : ''}<div class="sh-body" id="sh-body"></div>`;
     shCoinsSpan = $('#sh-coins span', sheet);
     sheet.classList.add('open'); root.classList.add('sheeting'); if (!APP.lay.ct) hud.classList.add('hidden'); bar.classList.add('hidden');
@@ -423,9 +425,11 @@ const UI = (() => {
   }
   // Round 6 E: tab «Техника» — the phone (the mini-games live in it), the computer and the TV
   function openShop(tab = 'food', sub) {
-    const tabs = [{ id: 'food', name: 'Еда', icon: F('burger') }, { id: 'special', name: 'Особое', icon: F('potion') }, { id: 'tech', name: 'Техника', icon: I('phone') }, { id: 'clothes', name: 'Одежда', icon: I('shirt') }, { id: 'home', name: 'Дом', icon: I('home') }];
+    if (tab === 'clothes') { openWardrobe(); return; }
+    const tabs = [{ id: 'food', name: 'Еда', icon: F('burger') }, { id: 'special', name: 'Особое', icon: F('potion') }, { id: 'tech', name: 'Техника', icon: I('phone') }, { id: 'home', name: 'Дом', icon: I('home') }];
     if (typeof TUT !== 'undefined' && TUT.step === 'phone' && !S().phone) tab = 'tech'; // the tutorial is waiting for the phone
     if (sub) sheetSub = sub;
+    const wardBtn = `<button type="button" class="btn sm sh-nav" id="sh-ward-pill">${im(I('shirt'))}<span>Одежда</span></button>`;
     openSheet('shop', 'Магазин', tabs, tab, (t) => {
       const body = $('#sh-body'); const s = S();
       if (t === 'clothes') { closeSheet(); openWardrobe(); return; }
@@ -440,7 +444,7 @@ const UI = (() => {
       }
       if (t === 'food' || t === 'special') {
         const ids = DATA.FOOD_ORDER.filter((f) => ((t === 'food' && (!DATA.FOODS[f].special || f === 'tea')) || (t === 'special' && !!DATA.FOODS[f].special && f !== 'tea')) && !DATA.FOODS[f].cook).sort((a, b) => (DATA.FOODS[a].price || 0) - (DATA.FOODS[b].price || 0));
-        body.innerHTML = `<div class="grid">${ids.map((id) => { const f = DATA.FOODS[id], al = !GAME.ageOK(f), lock = s.lvl < f.lvl || al; return `<div class="card notch" data-id="${id}">${im(F(id), 'px ic')}<div class="nm">${f.name}</div>${s.inv[id] ? `<span class="cnt">${s.inv[id]}</span>` : ''}${priceBtn(f.price, s.coins >= f.price && !lock)}${lockTag(f, al)}</div>`; }).join('')}</div><div class="hint">Нажми на карточку — узнаешь, что даёт еда</div>`;
+        body.innerHTML = `<div class="grid">${ids.map((id) => { const f = DATA.FOODS[id], al = !GAME.ageOK(f), lock = s.lvl < f.lvl || al; return `<div class="card notch" data-id="${id}">${im(F(id), 'px ic')}<div class="nm">${f.name}</div>${s.inv[id] ? `<span class="cnt">${s.inv[id]}</span>` : ''}${priceBtn(f.price, s.coins >= f.price && !lock)}${lockTag(f, al)}</div>`; }).join('')}</div><div class="hint">${t === 'special' ? 'Нажми на карточку — узнаешь, что даёт предмет' : 'Нажми на карточку — узнаешь, что даёт еда'}</div>`;
         body.querySelectorAll('.card').forEach((c) => { const id = c.dataset.id, f = DATA.FOODS[id];
           c.onclick = (e) => { if (!GAME.ageOK(f)) { AUDIO.play('nope'); ageToast(f, f.name); return; } if (e.target.closest('[data-buy]')) { if (GAME.buyFood(id)) { AUDIO.play('buy'); float(90, 150, '+1 ' + f.name); rerender(); justPop(`.card[data-id="${id}"]`); refresh(); } else AUDIO.play('nope'); return; }
             click(); const parts = []; if (f.food > 0) parts.push(`+${f.food} еды`); if (f.kg) parts.push((f.kg > 0 ? '+' : '−') + Math.abs(f.kg).toString().replace('.', ',') + ' кг'); if (f.fun) parts.push((f.fun > 0 ? '+' : '') + f.fun + ' веселья'); if (f.energy) parts.push('+' + f.energy + ' энергии'); toast(`${f.name}: ${f.desc}${f.nonfood || !parts.length ? '' : ' (' + parts.join(', ') + ')'}`, F(id)); }; });
@@ -460,7 +464,9 @@ const UI = (() => {
             else if (GAME.buyDecor(id)) { AUDIO.play('buy'); toast('Куплено: ' + D.name, decorThumb(id), 'gold'); if (D.room && !hi) HOME.goTo(D.room, true); HOME.celebrate(); if (HOME.act) HOME.act('admireDecor'); } else { AUDIO.play('nope'); return; }
             rerender(); justPop(`.card[data-id="${id}"]`); refresh(); }; });
       }
-    });
+    }, wardBtn);
+    const wp = $('#sh-ward-pill', sheet);
+    if (wp) wp.onclick = () => { click(); closeSheet(); openWardrobe(); };
   }
   function outfitThumb(wear) {
     const cl = {};
@@ -579,7 +585,7 @@ const UI = (() => {
               ${oSets.length ? `<div class="outfit-set">${oSets.map((x) => `★ Сет «${esc(x.name)}» (${x.worn}/${x.total})`).join(' · ')}</div>` : ''}
               <div class="outfit-tags">${itemTags.length ? itemTags.join('') : '<span class="muted">Без одежды</span>'}</div>
               <div class="outfit-btns">
-                <button class="btn sm ${active ? 'w' : 'g'}" data-ogo="${esc(o.id)}">${active ? 'Надето' : 'Надеть'}</button>
+                <button class="btn sm ${active ? 'w' : 'g'}" data-ogo="${esc(o.id)}"${active ? ' disabled' : ''}>${active ? '✓ Активен' : 'Надеть'}</button>
                 <button class="btn sm" data-osave="${esc(o.id)}" title="Перезаписать текущим">Обновить</button>
                 <button class="btn sm" data-oren="${esc(o.id)}" title="Переименовать" aria-label="Переименовать">✎</button>
                 <button class="btn sm r" data-oclr="${esc(o.id)}" title="Удалить" aria-label="Удалить">×</button>
@@ -620,14 +626,19 @@ const UI = (() => {
           }, 'Переименовать образ');
         });
         body.querySelectorAll('[data-oclr]').forEach((b) => b.onclick = () => {
-          if (GAME.clearOutfit(b.dataset.oclr)) { click(); rerender(); }
+          click();
+          const cur = list.find((x) => x.id === b.dataset.oclr);
+          const nm = (cur && cur.name) || 'образ';
+          const mw = modal(`<h2>Удалить образ?</h2><p>Образ «${esc(nm)}» будет удалён. Вещи останутся в гардеробе.</p><div class="bt"><button class="btn r" id="oc-del">Удалить</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
+          const del = $('#oc-del', mw);
+          if (del) del.onclick = () => { closeModal(mw); if (GAME.clearOutfit(b.dataset.oclr)) { AUDIO.play('pop'); rerender(); } };
         });
         return;
       }
       const ids = Object.keys(DATA.CLOTHES).filter((id) => DATA.CLOTHES[id].slot === t).sort((a, b) => (DATA.CLOTHES[a].price || 0) - (DATA.CLOTHES[b].price || 0));
       body.innerHTML = `${statusHtml}<div class="grid wgrid">${ids.map((id) => { const C = DATA.CLOTHES[id], own = s.ownedC[id], on = s.wear[C.slot] === id, dirty = own && GAME.isClothDirty && GAME.isClothDirty(id), al = !own && !GAME.ageOK(C), lock = !own && (s.lvl < C.lvl || al);
         const pt = DATA.fmtPerks(C.perk), stObj = DATA.ITEM_SET && DATA.ITEM_SET[id], stInf = stObj && bon.sets && bon.sets[stObj.id], r = rarId('cloth', id);
-        return `<div class="card notch rc-${r} ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}${dirty ? '<span class="dtag">Грязн. · 0 стат</span>' : ''}<div class="nm rar rar-${r}">${C.name}</div>${pt ? `<div class="perk ${dirty ? 'dirty-off' : on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && C.gift !== undefined && (al || s.grow.stage <= C.gift || s.grow.party >= C.gift) ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи не дают бонусы до стирки — постирай в стиралке в ванной!' : 'Грязные вещи не дают бонусы до стирки — постирай в раковине в ванной!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
+        return `<div class="card notch rc-${r} ${on ? 'wearing' : ''} ${dirty ? 'dirty' : ''} ${HOME.tryId() === id ? 'sel' : ''}" data-id="${id}">${im(clothThumb(id), 'px ic')}<div class="nm rar rar-${r}">${C.name}</div>${dirty ? '<span class="dtag">Грязн. · 0 стат</span>' : ''}${pt ? `<div class="perk ${dirty ? 'dirty-off' : on ? 'on' : ''}">${esc(pt)}</div>` : ''}${stObj && stInf ? `<div class="stag ${stInf.tier ? 'on' : ''}">${esc(stObj.name)} · ${stInf.worn}/${stInf.total}</div>` : ''}${own ? `<button class="btn sm ${on ? 'w' : 'g'}" data-buy="1">${on ? 'Снять' : 'Надеть'}</button>` : priceBtn(C.price, s.coins >= C.price && !lock)}${own ? '' : lockTag(C, al)}${!own && C.gift !== undefined && (al || s.grow.stage <= C.gift || s.grow.party >= C.gift) ? '<div class="gtag">Подарок на празднике</div>' : ''}</div>`; }).join('')}</div><div class="hint">${dirtyAll.length ? (s.home.items.washer ? 'Грязные вещи не дают бонусы до стирки — постирай в стиралке в ванной!' : 'Грязные вещи не дают бонусы до стирки — постирай в раковине в ванной!') : 'Нажми на вещь, чтобы примерить. Собери полный сет во вкладке «Сеты» для бонуса!'}</div>`;
       const wb = $('#w-wash', body); if (wb) wb.onclick = () => { click(); closeSheet(); HOME.goTo('bath'); toast(s.home.items.washer ? 'Нажми на стиральную машину!' : 'Стиралки нет — нажми на раковину с краном!', I('clean')); };
       const goSets = () => { click(); const te = sheet.querySelector('.tab[data-t="sets"]'); if (te) te.click(); };
       const gs = $('#w-gosets', body); if (gs) gs.onclick = goSets;
@@ -730,7 +741,7 @@ const UI = (() => {
         body.innerHTML = `<div class="li notch gtoday">${im(I('sprout'), 'px ic')}<div class="tx"><div class="t1">Забота сегодня: ${today}/${DATA.GROW.cap}</div><div class="t2">${today >= dm ? 'День заботы засчитан ✓' : `Ещё ${dm - today} — и день засчитается`}</div><div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, today / DATA.GROW.cap)).toFixed(4)})"></i></div></div></div>
           <div class="list">${T.list.map((x, i) => { const D = DATA.TASK[x.id], v = GAME.taskProg(x), ok = GAME.taskReady(x); return `<div class="li notch ${x.done ? 'done' : ''}">${im(D.ic[0] === 'f' ? F(D.ic[1]) : I(D.ic[1]), 'px ic')}<div class="tx"><div class="t1">${D.t}</div><div class="t2">${D.fmt ? D.fmt(v) : v + '/' + D.n} · ${im(I('coin'))}${D.coins} · ${im(I('sprout'))}10</div><div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, v / D.n)).toFixed(4)})"></i></div></div>${x.done ? '<b class="okm">✓</b>' : `<button class="btn sm ${ok ? 'g' : ''}" ${ok ? '' : 'disabled'} data-i="${i}">Забрать</button>`}</div>`; }).join('')}
           <div class="li notch ${T.bonus ? 'done' : ''}">${im(I('gift'), 'px ic')}<div class="tx"><div class="t1">Сундучок дня</div><div class="t2">За все 3 задания: ${im(I('coin'))}30 · вкусняшка · ${im(I('sprout'))}15</div></div>${T.bonus ? '<b class="okm">✓</b>' : `<button class="btn sm ${all ? 'g' : ''}" ${all ? '' : 'disabled'} data-b="1">Открыть</button>`}</div></div>
-          <div class="hint">Новые задания каждый день. Забота растит ${esc(s.name)}: корми, купай, укладывай спать, играй и гладь.</div>`;
+          <div class="hint">Новые задания каждый день. Забота растит ${esc(s.name)}: корми, купай, укладывай спать, играй и гладь. Желания Абибян озвучивает вслух — включи звук и голос, чтобы услышать.</div>`;
         body.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const D = GAME.claimTask(+b.dataset.i); if (!D) { AUDIO.play('nope'); return; } AUDIO.play('coin'); toast(`Задание выполнено! +${D.coins}`, I('coin'), 'gold'); rerender(); refresh(); });
         const bb = body.querySelector('[data-b]'); if (bb) bb.onclick = () => { const r = GAME.claimBonus(); if (!r) { AUDIO.play('nope'); return; } AUDIO.play('star'); HOME.celebrate(); toast(`Сундучок: +${r.coins} и ${DATA.FOODS[r.food].name.toLowerCase()}`, F(r.food), 'gold'); rerender(); refresh(); };
       } else if (t === 'cal') {
@@ -781,14 +792,14 @@ const UI = (() => {
       if (t === 'photos') {
         const L = ALBUM.list().reverse();
         body.innerHTML = `<button class="btn g notch alb-shot" id="alb-shot">${im(I('camera'))}<span>Сделать фото</span></button>
-          ${L.length ? `<div class="alb">${L.map((e) => `<div class="ph" data-id="${esc(e.id)}"><img class="px" src="${safeImg(e.src)}" alt=""><div class="pt">${esc(e.title)}</div><div class="pd">${esc(ALBUM.ds(e.d))}</div></div>`).join('')}</div>` : ''}
+          ${L.length ? `<div class="alb">${L.map((e) => `<button type="button" class="ph" data-id="${esc(e.id)}"><img class="px" src="${safeImg(e.src)}" alt=""><div class="pt">${esc(e.title)}</div><div class="pd">${esc(ALBUM.ds(e.d))}</div></button>`).join('')}</div>` : ''}
           <div class="hint">${L.length ? `Фото: ${L.length} из ${ALBUM.MAX}. ` : 'Пока пусто. '}Яркие моменты ${esc(s.name)} снимает сам: первый танец, новый этап роста, гости, «Все вместе», вылазка с Жучком.</div>`;
         $('#alb-shot').onclick = () => { click(); closeSheet(); HOME.photo(); };
         body.querySelectorAll('.ph').forEach((c) => c.onclick = () => { click(); const e = L.find((x) => x.id === c.dataset.id); if (e) bigPhoto(e); });
       } else {
         const M = GAGS.map(), R = DATA.ROOMS.filter((r) => M[r.id]); let n = 0, tot = 0;
         const rows = R.map((r) => { let k = 0; const cells = M[r.id].map((g) => { const f = GAGS.found(r.id, g.id); k += f ? 1 : 0;
-          return `<div class="gm notch ${f ? 'on' : ''}" data-g="${r.id}:${g.id}"><span class="gi">${g.r ? `<img class="px" src="${ALBUM.crop(r.id, g.r, f)}" alt="">` : '<i class="gq"></i>'}${f ? '' : im(I('lock'), 'px gm-lock')}</span><b>${f ? esc(DATA.GAG_NAMES[g.id] || g.id) : 'Секрет'}</b></div>`; });
+          return `<button type="button" class="gm notch ${f ? 'on' : ''}" data-g="${r.id}:${g.id}"><span class="gi">${g.r ? `<img class="px" src="${ALBUM.crop(r.id, g.r, f)}" alt="">` : '<i class="gq"></i>'}${f ? '' : im(I('lock'), 'px gm-lock')}</span><b>${f ? esc(DATA.GAG_NAMES[g.id] || g.id) : 'Секрет'}</b></button>`; });
           n += k; tot += cells.length; return `<div class="gm-room"><div class="gm-t">${r.name} · ${k}/${cells.length}</div><div class="gm-grid">${cells.join('')}</div></div>`; });
         body.innerHTML = `<div class="hint gm-n">Найдено ${n} из ${tot}</div>${rows.join('')}<div class="hint">Трогай всё в квартире — у каждой вещи свой прикол!</div>`;
         body.querySelectorAll('.gm').forEach((c) => c.onclick = () => { const [room, id] = c.dataset.g.split(':'), rn = (DATA.ROOMS.find((r) => r.id === room) || {}).name;
@@ -854,6 +865,7 @@ const UI = (() => {
       <div class="set-sec">
         <div class="set-h">Звук и игра</div>
         <div class="toggle"><span>Звуки</span><button class="btn sm ${s.settings.sfx ? 'g' : 'w'}" id="t-sfx">${s.settings.sfx ? 'Вкл' : 'Выкл'}</button></div>
+        <div class="toggle"><span>Голос Абибяна</span><button class="btn sm ${s.settings.voice !== false ? 'g' : 'w'}" id="t-voice">${s.settings.voice !== false ? 'Вкл' : 'Выкл'}</button></div>
         <div class="toggle"><span>Музыка</span><button class="btn sm ${s.settings.music ? 'g' : 'w'}" id="t-mus">${s.settings.music ? 'Вкл' : 'Выкл'}</button></div>
         <div class="bt"><button class="btn" id="t-name">Переименовать</button><button class="btn" id="t-help">Как играть</button></div>
       </div>
@@ -873,14 +885,14 @@ const UI = (() => {
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
     const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
-    tg('t-sfx', 'sfx'); tg('t-mus', 'music');
+    tg('t-sfx', 'sfx'); tg('t-voice', 'voice'); tg('t-mus', 'music');
     $('#t-name', w).onclick = () => { click(); closeModal(w); askName(); };
     $('#t-help', w).onclick = () => { click(); closeModal(w); help(); };
     const upBtn = $('#t-update', w);
     if (upBtn) upBtn.onclick = () => {
       click();
       if (navigator.onLine === false) { toast('Нет интернета — обновление сейчас недоступно'); return; }
-      toast('Обновляем...');
+      toast('Обновляем…');
       if (typeof window !== 'undefined' && typeof window.__pwaApplyUpdate === 'function') {
         window.__pwaApplyUpdate();
       } else {
@@ -891,7 +903,7 @@ const UI = (() => {
     if (ccBtn) ccBtn.onclick = () => {
       click();
       if (navigator.onLine === false) { toast('Нет интернета — очистка кэша сейчас недоступна'); return; }
-      toast('Очищаем кэш...');
+      toast('Очищаем кэш…');
       if (typeof window !== 'undefined' && typeof window.__pwaClearCache === 'function') window.__pwaClearCache();
       else window.location.href = window.location.pathname + '?_t=' + Date.now();
     };
@@ -921,7 +933,7 @@ const UI = (() => {
         const a = document.createElement('a'); a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
-        toast('Файл сохранён!');
+        toast(plat().ios ? 'Файл открыт — сохрани его через «Поделиться» → «Файлы»' : 'Файл сохранён!');
       } catch (e) { toast('Нажми «Отправить файл» или скопируй код'); }
     };
     const copyTxt = (code) => {
@@ -979,9 +991,9 @@ const UI = (() => {
       if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText().then((t) => {
           if (t) { ta.value = t; toast('Вставлено!'); }
-          else { toast('Нажми и удержи поле ниже → «Вставить»'); ta.focus(); }
-        }, () => { toast('Нажми и удержи поле ниже → «Вставить»'); ta.focus(); });
-      } else { toast('Нажми и удержи поле ниже → «Вставить»'); ta.focus(); }
+          else { toast(plat().ios ? 'Удержи поле ниже → «Вставить»' : 'Нажми и удержи поле ниже → «Вставить»'); ta.focus(); }
+        }, () => { toast(plat().ios ? 'Удержи поле ниже → «Вставить»' : 'Нажми и удержи поле ниже → «Вставить»'); ta.focus(); });
+      } else { toast(plat().ios ? 'Удержи поле ниже → «Вставить»' : 'Нажми и удержи поле ниже → «Вставить»'); ta.focus(); }
     };
     $('#im-ok', w).onclick = () => { click(); applyRaw(ta.value); };
   }
@@ -1036,7 +1048,7 @@ const UI = (() => {
   }
   // Round 6: a skuf at any age — the profile says the weight for his current size and how much is left
   function skufNote() { const s = S(), need = GAME.skufKg(), kg = (v) => v.toFixed(1).replace('.', ',') + ' кг';
-    return GAME.isSkuf() ? `Настоящий скуф! (от ${kg(need)}) Салат, диет-чай и качалка — худеют.` : `Скуф — с ${kg(need)}: ещё ${kg(Math.max(0.1, need - s.kg))}. Салат, диет-чай и качалка — худеют.`; }
+    return GAME.isSkuf() ? `Настоящий скуф! (от ${kg(need)}) Салат, диет-чай и качалка — помогают похудеть.` : `Скуф — с ${kg(need)}: ещё ${kg(Math.max(0.1, need - s.kg))}. Салат, диет-чай и качалка — помогают похудеть.`; }
   function askName(first) {
     const s = S(); const w = modal(`${first ? `<img class="px hero" src="${HOME.portrait()}" alt="">` : ''}<h2>${first ? 'Привет! Это твоя обезьянка' : 'Новое имя'}</h2><p>Как его зовут?</p><input type="text" id="nm" maxlength="14" value="${esc(s.name)}" autocomplete="off"><button class="btn g" id="nm-ok">Готово</button>`);
     const inp = $('#nm', w); try { inp.focus(); inp.select(); } catch (e) { } setTimeout(() => { try { if (document.activeElement !== inp) { inp.focus(); inp.select(); } } catch (e) { } }, 50);
@@ -1056,8 +1068,8 @@ const UI = (() => {
     const oh = $('#ghint'); if (oh) oh.remove(); gtip(null);
     ghud.classList.toggle('hidden', !on); root.classList.toggle('ingame', !!on); homeVisible(!on);
     if (!on) { ghud.innerHTML = ''; gHudR = null; return; }
-    ghud.innerHTML = `<button class="ibtn notch" id="g-pause" aria-label="Пауза"><span style="font-size:${U(8)}">II</span></button><div class="pill notch" id="g-lvl">Ур. 1</div><div class="prog notch"><i id="g-prog"></i></div><div class="hearts" id="g-hearts"></div><div class="pill notch" id="g-coins">${im(I('coin'))}<span>0</span></div>`;
-    if (o.duel) ghud.innerHTML = `<button class="ibtn notch" id="g-pause" aria-label="Пауза"><span style="font-size:${U(8)}">II</span></button><div class="duel"><div class="pill notch me"><span class="nm">${esc(o.duel.a)}</span><b id="g-me">0</b></div><span class="vs">:</span><div class="pill notch fr"><b id="g-fr">0</b><span class="nm">${esc(o.duel.f)}</span></div></div>`;
+    ghud.innerHTML = `<button class="ibtn notch" id="g-pause" aria-label="Пауза">${im(ARR.pause)}</button><div class="pill notch" id="g-lvl">Ур. 1</div><div class="prog notch"><i id="g-prog"></i></div><div class="hearts" id="g-hearts"></div><div class="pill notch" id="g-coins">${im(I('coin'))}<span>0</span></div>`;
+    if (o.duel) ghud.innerHTML = `<button class="ibtn notch" id="g-pause" aria-label="Пауза">${im(ARR.pause)}</button><div class="duel"><div class="pill notch me"><span class="nm">${esc(o.duel.a)}</span><b id="g-me">0</b></div><span class="vs">:</span><div class="pill notch fr"><b id="g-fr">0</b><span class="nm">${esc(o.duel.f)}</span></div></div>`;
     gHudR = { me: $('#g-me', ghud), fr: $('#g-fr', ghud), lvl: $('#g-lvl', ghud), prog: $('#g-prog', ghud), coinsSpan: $('#g-coins span', ghud), hearts: $('#g-hearts', ghud) };
     $('#g-pause', ghud).onclick = () => { click(); MINI.pause(); };
     if (o.hint) { const h = el('div', 'np', esc('Управление: ' + o.hint)); h.id = 'ghint'; root.appendChild(h); }
@@ -1076,7 +1088,7 @@ const UI = (() => {
       if (lv.textContent !== nt) { lv.textContent = nt; restartCls(lv, 'bump'); }
     }
     if (o.prog !== undefined && gHudR.prog) {
-      const p = gHudR.prog, sc = Math.max(0, Math.min(1, o.prog)).toFixed(4);
+      const p = gHudR.prog, sc = (Math.round(Math.max(0, Math.min(1, o.prog)) * 200) / 200).toFixed(4);
       if (p._w !== sc) { p._w = sc; p.style.transform = 'scaleX(' + sc + ')'; }
     }
     if (o.coins !== undefined && gHudR.coinsSpan) {
@@ -1085,7 +1097,7 @@ const UI = (() => {
     }
     if (o.hearts !== undefined && gHudR.hearts) {
       const h = gHudR.hearts;
-      if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; }
+      if (h._n !== o.hearts + '/' + o.maxH) { h._n = o.hearts + '/' + o.maxH; let s = ''; for (let i = 0; i < o.maxH; i++) s += `<img class="px" src="${I('heart')}" alt="" style="${i < o.hearts ? '' : 'filter:grayscale(1);opacity:.4'}">`; h.innerHTML = s; }
     }
   }
   function bump(e) { restartCls(e && e.parentNode, 'bump'); }

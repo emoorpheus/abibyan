@@ -574,6 +574,7 @@ FRIENDS.register('heist', (C) => {
   const startMontyOuting = () => startHeistTarget('monty', 'card');
   function openOutings() {
     const hl = heistLeft(), ml = mosqOutLeft(), mol = montyOutLeft();
+    const coinWord = (n) => { const a = Math.abs(n) % 100, b = a % 10; return (a >= 11 && a <= 19) ? 'монет' : (b === 1 ? 'монета' : (b >= 2 && b <= 4 ? 'монеты' : 'монет')); };
     const row = (id, title, desc, icon, left, ok, btnId, extraPill) => {
       const lv = GAME.heistLevel(id), curC = heistCoins(id, lv), maxC = heistCoins(id, 6);
       const lchk = heistLightCheck(id);
@@ -587,13 +588,13 @@ FRIENDS.register('heist', (C) => {
         <img class="mb-p" src="${FART.portrait(id)}" alt="">
         <div class="out-info">
           <div class="out-top"><b>${title}</b>${cdTxt}</div>
-          <div class="out-badges"><span class="out-b">±${curC} монет (до ${maxC}) · 1 еда${extraPill || ''}</span><span class="out-b">Осторожность: ур. ${lv}/6</span>${lTxt}</div>
+          <div class="out-badges"><span class="out-b">±${curC} ${coinWord(curC)} (до ${maxC}) · 1 еда${extraPill || ''}</span><span class="out-b">Осторожность: ур. ${lv}/6</span>${lTxt}</div>
           <div class="out-tip">${desc}</div>
         </div>
         <button class="btn sm ${btnCls}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${btnLbl}</button>
       </div>`;
     };
-    const w = UI.modal(`<h2>Вылазки с Жучком</h2>
+    const w = UI.modal(`<button type="button" class="x notch mbox-x" data-close aria-label="Закрыть">✕</button><h2>Вылазки с Жучком</h2>
       <div class="out-list">
         ${row('pusya', 'К Пусе на кухню', 'Держи и замри, когда Пуся смотрит', UI.F('icecream'), hl, F.pusya.mode === 'home', 'out-zhuk')}
         ${row('mosq', 'К Москиту в ванную', 'Подцепи аптечку удочкой и тяни плавно', UI.I('energy'), ml, mosqOutOK(), 'out-mosq', ` · +${heistEnergy('mosq', GAME.heistLevel('mosq'))}${UI.im(UI.I('energy'))}`)}

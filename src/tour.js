@@ -55,12 +55,14 @@ const TOUR = (() => {
   // ---- the tab in «Мини-игры» and the results window ----
   const im = (src, cls = 'px') => `<img class="${cls}" src="${src}" alt="">`;
   const pic = (id) => (id === 'me' ? HOME.portrait() : FART.portrait(id));
-  const rowsHtml = (rows) => `<div class="tlist">${rows.map((r) => `<div class="trow notch${r.id === 'me' ? ' me' : ''}"><b class="pl">${r.place}</b>${im(pic(r.id), 'px pt')}<span class="nm">${UI.esc(r.name)}</span><span class="sc">ур. ${r.score}</span><span class="pz">${UI.im(UI.I('coin'))}${PRIZE[r.place - 1]}</span></div>`).join('')}</div>`;
+  const rowHtml = (r, extraCls = '') => `<div class="trow notch${r.id === 'me' ? ' me' : ''}${extraCls}"${extraCls ? ' id="t-me-pin"' : ''}><b class="pl">${r.place}</b>${im(pic(r.id), 'px pt')}<span class="nm">${UI.esc(r.name)}</span><span class="sc">ур. ${r.score}</span><span class="pz">${UI.im(UI.I('coin'))}${PRIZE[r.place - 1]}</span></div>`;
+  const rowsHtml = (rows) => `<div class="tlist">${rows.map((r) => rowHtml(r)).join('')}</div>`;
   function html() {
     const t = roll(); if (!t || !t.gid) return `<div class="hint">Турнир недели начнётся, когда откроются мини-игры.</div>`;
-    const left = 7 - dayIdx(), me = t.me;
-    return `<div class="thead notch">${UI.im(UI.I('trophy'), 'px ic')}<div class="tx"><div class="t1">Турнир недели</div><div class="t2">Игра: <b>${gname(t.gid)}</b> · ${left === 1 ? 'последний день' : 'осталось ' + left + ' дн.'}</div></div><button class="btn g sm" id="t-play">Играть</button></div>
-      ${rowsHtml(table())}<div class="hint">${me ? 'Твой лучший уровень на этой неделе — ' + me + '. ' : ''}Друзья играют всю неделю. Дойди до уровня повыше! В понедельник — итоги и призы.</div>`;
+    const left = 7 - dayIdx(), me = t.me, rows = table(), meRow = rows.find((r) => r.id === 'me');
+    const pin = meRow ? `<div class="tlist tpin-wrap">${rowHtml(meRow, ' tpin')}</div>` : '';
+    return `<div class="thead notch">${UI.im(UI.I('trophy'), 'px ic')}<div class="tx"><div class="t1">Турнир недели</div><div class="t2">Игра: <b>${gname(t.gid)}</b> · ${left === 1 ? 'последний день' : 'осталось ' + left + '&nbsp;дн.'}</div></div><button class="btn g sm" id="t-play">Играть</button></div>
+      ${pin}${rowsHtml(rows)}<div class="hint">${me ? 'Твой лучший уровень на этой неделе — ' + me + '. ' : ''}Друзья играют всю неделю. Дойди до уровня повыше! В понедельник — итоги и призы.</div>`;
   }
   // ---- the results, the next week at home ----
   function check() {

@@ -1030,7 +1030,24 @@ const ZAL = (() => {
   }
   R.register('zal', { bg, outdoor, floor: (ctx, P, H, noVig) => R.drawFloor(ctx, P, 'cork', FLOOR, H, noVig), dyn, night, nightBack, bedFront, spots, key: () => (closedK() ? 'shut' : ''), thumbs: {
     guitar: () => bagSpr(0),
-    tv: (v) => (TV[v] ? sprTV(v) : null), soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'),
+    tv: (v) => {
+      if (!TV[v]) return null;
+      const base = sprTV(v), c = PX.canvas(base.width, base.height), cx = c.getContext('2d'), P = Painter(cx);
+      cx.drawImage(base, 0, 0);
+      const tv = TV[v], sx = 2, sy = 2, sw = Math.max(4, tv.w - 4), sh = Math.max(4, tv.sh - 2);
+      P.r(sx, sy, sw, sh, '#244668');
+      P.r(sx, sy, sw, 1, '#3d74a2');
+      P.r(sx + 1, sy + sh - 2, sw - 2, 2, '#1d3a58');
+      for (let x = sx + 1; x < sx + sw - 1; x++) {
+        if ((x + 1) % 3 === 0) P.p(x, sy + sh - 2 - ((x >> 1) & 1), '#5daee0');
+      }
+      if (sw >= 10 && sh >= 6) {
+        const fx = sx + Math.floor(sw * 0.62), fy = sy + Math.floor(sh * 0.45);
+        P.r(fx, fy, 3, 2, '#ffae48'); P.p(fx + 3, fy, '#ff8832'); P.p(fx, fy, '#ffd890');
+      }
+      P.line(sx + 1, sy + Math.min(sh - 1, 3), sx + Math.min(sw - 1, 4), sy, '#6ab2e8');
+      return c;
+    }, soundbar: () => spr('bar'), switch2: () => spr('sw2'), ps5: () => spr('ps5'),
     dreamcatcher: () => { const s = spr('dreamcatcher'), c = PX.canvas(s.width, s.height), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 0); for (const [fx, fy] of [[11, 55], [14, 58], [17, 54]]) { P.r(fx, fy, 1, 5, '#e5d8c0'); P.p(fx, fy, '#f5eee0'); P.p(fx + (fx < 14 ? -1 : 1), fy + 2, '#b8a68a'); } return c; },
     commode_fan: () => spr('commode_fan'),
     commode_cand: () => { const s = spr('commode_cand'), c = PX.canvas(s.width, s.height + 3), P = Painter(c.getContext('2d')); c.getContext('2d').drawImage(s, 0, 3); for (const [fx, fy] of [[1, 3], [4, 2], [6, 0], [8, 2], [11, 3]]) { P.p(fx, fy + 2, '#ff9838'); P.p(fx, fy + 1, '#ffd478'); P.p(fx, fy, '#fff8d4'); } return c; },

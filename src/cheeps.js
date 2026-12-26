@@ -701,6 +701,12 @@ const CHEEPS = (() => {
         else nextLurkAt = t + rnd(10, 18);
       }
     }
+    if (st && (S().sleeping || (typeof FRIENDS !== 'undefined' && ((FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()))) {
+      st = null;
+      proj = null;
+      deferredSpeech = null;
+      if (!raid || !raid.active) hideBubble();
+    }
     if (st) {
       st.t += dt;
       st.f = Math.floor(t * 7) & 3;

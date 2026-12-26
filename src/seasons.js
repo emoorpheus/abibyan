@@ -72,6 +72,9 @@ const SEASONS = (() => {
       }
       if (hit) out.push(e);
     }
+    if (DATA.DASHA && month === DATA.DASHA.m - 1 && day === DATA.DASHA.d) {
+      out.push({ id: 'dasha_bday', name: 'День рождения Дашулика', kind: 'holiday', col: '#ff4f9a', dasha: true });
+    }
     return out;
   }
   function calHoliday(d = new Date()) {
@@ -393,7 +396,7 @@ const SEASONS = (() => {
       const isSel = day === sel;
       const status = dt < sc.today ? 'past' : dt > sc.today ? 'next' : 'now';
       const dots = evs.slice(0, 2).map((e) => `<i class="cal-dot ${status} ${e.kind === 'season' ? 'sea' : 'hol'}" style="background:${e.col}"></i>`).join('');
-      cells += `<button class="cal-d${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${evs.length ? ' has' : ''}" data-day="${day}" type="button"><b>${day}</b>${dots ? `<span class="cal-dots">${dots}</span>` : ''}</button>`;
+      cells += `<button class="cal-d${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${evs.length ? ' has' : ''}" data-day="${day}" type="button"><b>${day}</b><span class="cal-dots">${dots}</span></button>`;
     }
 
     const selEvs = dayEvents(y, m, Math.min(dim, Math.max(1, sel)));

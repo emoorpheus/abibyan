@@ -362,7 +362,7 @@ const HOME = (() => {
     cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null; th.palmWet = 0; th.palmBounce = 0;
     if (r === 'zal' && !s.light && !zalSpotsOn()) { s.light = true; s.home.zalSpots = true; }
     if (r === 'balcony') { syncTree(true); const [bx, by] = balClamp(mk.x, mk.y); rest.x = mk.x = bx; rest.y = mk.y = by; }
-    UI.setBar(r); updateCeilColor(r); if (!instant) UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === r).name); GAME.save();
+    UI.setBar(r); updateCeilColor(r); if (typeof AUDIO !== 'undefined' && AUDIO.setAmbience) AUDIO.setAmbience(r); if (!instant) UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === r).name); GAME.save();
     mk.nextIdle = Math.min(mk.nextIdle, rnd(1, 3));
     DUCKS.moved(); // Round 9 #12: the duck parade shuffles on while he changes rooms
   }
@@ -605,7 +605,8 @@ const HOME = (() => {
     const heistOn = !preview && typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive();
     const wardCam = Math.max(106, Math.round(mk.y + topY() - (curH - 176 - 10)));
     const heistCam = heistOn ? Math.max(0, Math.min(72, Math.round(mk.y + topY() - (curH - 96)))) : 0;
-    const target = preview ? Math.min(146, Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : wardCam) - APP.lay.cb)) : heistCam; camY += (target - camY) * (1 - Math.exp(-10 * dt)); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
+    const shopHomeCam = Math.min(wardCam, Math.max(84, Math.round(mk.y + topY() - (curH - 174))));
+    const target = preview ? Math.min(146, Math.max(0, (shopHome ? shopHomeCam : wardCam) - APP.lay.cb)) : heistCam; camY += (target - camY) * (1 - Math.exp(-10 * dt)); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
     if (!showerSt && (mk.jy < 0 || mk.vy !== 0)) {
       const wasAir = mk.jy < 0, prevVy = mk.vy;
       mk.vy += 900 * dt; mk.jy += mk.vy * dt;

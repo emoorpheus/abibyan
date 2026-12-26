@@ -3,7 +3,7 @@
 // morning (6–11) — exercise on the balcony, once a day; day — hungry (food < 40) → to the fridge, eats the most filling thing in stock
 // or asks you to buy food (a rest of 4 min between snacks); evening (18–22) — a bit dirty → to the bathroom, asks to be washed (a wash wish);
 // night (22–6) — yawns, goes to the zal, asks for the light off (again every ~75 s while awake). Never during the tutorial, a sheet,
-// a modal, a game, a friend's scene or while he is busy; 20 s without a tap first; any tap stops him (HOME.stopTravel) and restarts the wait.
+// a modal, a game, a friend's scene or while he is busy; 120 s without a tap first; any tap stops him (HOME.stopTravel) and restarts the wait.
 const ROUTINE = (() => {
   const IDLE = 120, FREE_CD = 120, S = () => GAME.S; // 2 min idle before playing on his own
   let idle = 0, cur = null, chk = 0, snackCD = 0, nightCD = 0, freeCD = 0, lastFree = null, force = null, off = false;

@@ -447,14 +447,24 @@ const MINI = (() => {
     }
     if (s.st.energy < 10) { home(); UI.toast(pick(DATA.LINES.tooTired), UI.I('energy')); return; }
     HOME.pause(); if (HOME.clearFear) HOME.clearFear(); if (AUDIO.stopLive) AUDIO.stopLive(); if (typeof FRIENDS !== 'undefined' && FRIENDS.onLeaveHome) FRIENDS.onLeaveHome(); if (typeof CHEEPS !== 'undefined' && CHEEPS.onLeaveHome) CHEEPS.onLeaveHome(); UI.reset(); APP.setScene('game'); fx.clear(); sfxQ.length = 0; gT = 0;
-    AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // Round 10 #6: every game has its own tune (Ключики — the swing one)
+    AUDIO.track(AUDIO.TRACKS[gid] ? gid : D && AUDIO.TRACKS[D.base] ? D.base : D ? 'stack' : 'home'); // dedicated tracks for every solo game and all 4 duels
+    if (AUDIO.setAmbience) AUDIO.setAmbience(null);
+    if (AUDIO.setIntensity) AUDIO.setIntensity(0);
     st = { gid, level: L0, start: L0, coins: 0, directCoins: 0, lvEffort: 0, skillPts: 0, done: 0, hearts: MAXH[gid] || 0, maxH: MAXH[gid] || 0, prog: 0, over: false, overT: 0, paused: false, trauma: 0, shkPhase: 0, hitStop: 0, kickX: 0, kickY: 0, inBuf: null, kg0: s.kg };
     st.seed = seed || ((Date.now() ^ (Math.random() * 1e9)) >>> 0); seed = 0; // Round 7 #6: every run has a seed (duels: the AI, «Супер Абибян»: the levels)
     if (D) { st.duel = { fid: D.fid, me: 0, fr: 0, first: D.first || 0, win: null, stage: stg() }; rng = mul(mix(st.seed)); }
     UI.gameHud(true, { hint: HINT[gid] || (D && D.hint), duel: D ? { a: s.name, f: fname(D.fid) } : null }); G = GAMES[gid](); if (typeof CHEEPS !== 'undefined') { if (CHEEPS.cancelPursuit) CHEEPS.cancelPursuit(); if (CHEEPS.mg) CHEEPS.mg.reset(gid); } G.init(L0); sync();
     if (D) msg(D.name, (DATA.FRIENDS[D.fid].she ? 'соперница: ' : 'соперник: ') + fname(D.fid)); else { const g = DATA.GAMES.find((x) => x.id === gid); msg(g.name, 'Уровень ' + L0); } snd('whoosh');
   }
-  function sync() { if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; } if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH }); }
+  function sync() {
+    if (st && !quiet && AUDIO.setIntensity) {
+      const rawI = st.duel ? Math.min(1, Math.max(st.duel.me, st.duel.fr) / Math.max(1, st.duel.first || 5)) : Math.min(1, (st.level - 1) * 0.14 + (st.hearts === 1 ? 0.35 : 0));
+      const qI = Math.round(rawI * 10) / 10;
+      if (st._lastI !== qI) { st._lastI = qI; AUDIO.setIntensity(qI); }
+    }
+    if (st && !quiet && st.duel) { UI.gameHudSet({ duel: st.duel }); return; }
+    if (st && !quiet) UI.gameHudSet({ level: st.level, prog: st.prog, coins: st.coins, hearts: st.hearts, maxH: st.maxH });
+  }
   const api = {
     levelUp() { if (!st || st.over) return;
       const cb = (typeof GAME !== 'undefined' && GAME.bonuses) ? (GAME.bonuses().vals.gameCoins || 0) : 0;
@@ -485,7 +495,7 @@ const MINI = (() => {
       const target = Math.max(runCoins, Math.floor(rawRunCoins(effE) * (1 + cb) + 1e-6));
       const delta = target - runCoins;
       if (delta > 0) { st.coins += delta; snd('coin'); if (x !== undefined) flt(x, y, '+' + delta, UI.I('coin')); }
-      else { snd('coin'); if (x !== undefined) flt(x, y, '★', UI.I('star')); }
+      else { snd('combo', st.skillPts); if (x !== undefined) flt(x, y, '★', UI.I('star')); }
       sync(); },
     coin(n, x, y) {
       if (!st || !(n > 0)) return;
@@ -624,7 +634,7 @@ const MINI = (() => {
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
   function clearKeys() { if (!G) return; if (G.up) G.up(90, 160); if (G.key) for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Enter']) G.key(k, false); }
-  function home() { if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) u.classList.remove('g-keys', 'g-space'); const gh = document.getElementById('ghud'); if (gh) gh.style.transform = ''; } if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(false, 'pause'); AUDIO.track('home'); if (typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.reset(''); G = null; st = null; fx.clear(); sfxQ.length = 0; const gm = document.getElementById('gmsg'); if (gm) gm.remove(); if (UI.clearFloats) UI.clearFloats(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
+  function home() { if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) u.classList.remove('g-keys', 'g-space'); const gh = document.getElementById('ghud'); if (gh) gh.style.transform = ''; } if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(false, 'pause'); if (AUDIO.setIntensity) AUDIO.setIntensity(0); AUDIO.track('home'); if (AUDIO.setAmbience && typeof HOME !== 'undefined') AUDIO.setAmbience(HOME.room); if (typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.reset(''); G = null; st = null; fx.clear(); sfxQ.length = 0; const gm = document.getElementById('gmsg'); if (gm) gm.remove(); if (UI.clearFloats) UI.clearFloats(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
   function pause() {
     if (!st || st.over || st.paused) return; st.paused = true; if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); const gm = document.getElementById('gmsg'); if (gm) gm.remove(); clearKeys(); if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(true, 'pause'); const g = DATA.GAMES.find((x) => x.id === st.gid) || DUEL(st.gid);
     const w = UI.modal(`<h2>Пауза</h2>${st.duel ? `<p>${g.name} · счёт ${st.duel.me} : ${st.duel.fr}</p><p style="opacity:.75">Если выйти — дуэль не засчитается.</p>` : `<p>${g.name} · уровень ${st.level}</p><p>Заработано: ${st.coins} ${coinWord(st.coins)}</p>`}<div class="bt"><button class="btn g" id="p-go">Продолжить</button><button class="btn r" id="p-exit">Выйти</button></div>`);

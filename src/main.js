@@ -160,6 +160,7 @@ const APP = (() => {
       }
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'Tab' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') document.documentElement.classList.add('kb-nav');
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return; AUDIO.init();
       if (scene === 'game') { if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return; MINI.key(e.code, true); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); }
       else if (scene === 'home') { if (e.code === 'Escape') { if (UI.hasModal()) UI.dismissModal(); else if (UI.sheetOpen) UI.closeSheet(); return; } if (!UI.hasModal() && !UI.sheetOpen) HOME.key(e.code); }
@@ -172,7 +173,7 @@ const APP = (() => {
     }
     const poke = () => { lastIn = performance.now(); };
     for (const ev of ['pointermove', 'wheel', 'touchstart', 'keydown']) document.addEventListener(ev, poke, { capture: true, passive: true });
-    document.addEventListener('pointerdown', () => { poke(); downAt = lastIn; }, { capture: true, passive: true });
+    document.addEventListener('pointerdown', () => { document.documentElement.classList.remove('kb-nav'); poke(); downAt = lastIn; }, { capture: true, passive: true });
     for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { poke(); downAt = 0; }, { capture: true, passive: true });
     window.addEventListener('resize', () => { cvRect = null; }, { passive: true });
     let orientT = null, greetT = null;
@@ -340,7 +341,7 @@ const APP = (() => {
       GAME.load(); away = GAME.catchUp(); const s = GAME.S; fit();
       setTimeout(() => { try { if (typeof ALBUM !== 'undefined' && ALBUM.init) ALBUM.init(); } catch (e) { } }, 250);
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => { }); } catch (e) { }
-      try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); } catch (e) { console.error(e); }
+      try { AUDIO.set('sfx', s.settings.sfx); AUDIO.set('music', s.settings.music); AUDIO.set('voice', s.settings.voice !== false); } catch (e) { console.error(e); }
       UI.init(); HOME.init(); HOME.fontsReady(); bindInput(); if (window.ABI_TEST) setTimeout(() => { const T = window.ABI_TEST, rich = !!(T.coins || T.top); const msg = T.shifted ? (rich ? 'Тестовая версия: сегодня 21.11, 100 000 монет, своё сохранение. Заново — в настройках' : 'Репетиция 21.11: чистый запуск без бонусов. Заново — в настройках') : (rich ? 'Тестовая версия: 100 000 монет, макс. уровень, своё сохранение' : 'Тестовая версия: своё сохранение'); UI.toast(msg, UI.I(rich ? 'coin' : 'star'), 'gold', 4200); }, 1200); GAME.on(onGame);
       try { SEASONS.check(); GAME.checkOven(); GAME.checkLaundry(); } catch (e) { console.error(e); }
       lastWantK = s.want ? s.want.type + (s.want.id || '') + s.want.until : '';
