@@ -371,6 +371,80 @@ function startServer() {
       return r;
     });
 
+    // 4b. HUD hit-testing & real touchscreen.tap() check (catches position:static ::before overlays)
+    await check('W4B.4b HUD hit-testing & real touchscreen.tap()', async () => {
+      const staticAudit = await page.evaluate(() => {
+        const { UI, HOME } = window.__game;
+        while (UI.hasModal()) UI.closeModal();
+        UI.closeSheet();
+        HOME.goTo('zal', true);
+        const ids = ['#h-di', '#s-food', '#s-fun', '#s-energy', '#s-clean', '#h-grow', '#h-ach', '#h-set', '#h-phone', '#h-shop'];
+        const bad = [];
+        for (const sel of ids) {
+          const el = document.querySelector(sel);
+          if (!el) { bad.push({ sel, err: 'missing' }); continue; }
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          const bf = getComputedStyle(el, '::before');
+          if (cs.position === 'static') bad.push({ sel, err: 'position:static' });
+          const bfW = parseFloat(bf.width), bfH = parseFloat(bf.height);
+          if (bfW > r.width + 20 || bfH > r.height + 20) bad.push({ sel, err: `oversized ::before ${bfW}x${bfH} vs ${r.width}x${r.height}` });
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!hit || (hit !== el && !el.contains(hit))) bad.push({ sel, err: `occluded by ${hit ? (hit.id || hit.className) : 'null'}` });
+        }
+        return { count: ids.length, bad };
+      });
+      assert.strictEqual(staticAudit.bad.length, 0, 'HUD hit-test audit failed: ' + JSON.stringify(staticAudit.bad));
+
+      const tapCases = [
+        { sel: '#h-di', kind: 'modal', expect: 'Абибян' },
+        { sel: '#s-food', kind: 'toast', expect: 'Еда:' },
+        { sel: '#h-grow', kind: 'sheet', expect: 'Рост и события' },
+        { sel: '#h-ach', kind: 'sheet', expect: 'Достижения' },
+        { sel: '#h-set', kind: 'modal', expect: 'Настройки' },
+        { sel: '#h-phone', kind: 'sheet', expect: 'Мини-игры' },
+        { sel: '#h-shop', kind: 'sheet', expect: 'Магазин' },
+      ];
+      const results = [];
+      for (const tc of tapCases) {
+        await page.evaluate(() => {
+          const { UI } = window.__game;
+          while (UI.hasModal()) UI.closeModal();
+          UI.closeSheet();
+          const ts = document.querySelector('#toasts');
+          if (ts) ts.innerHTML = '';
+        });
+        await page.waitForTimeout(80);
+        const visible = await page.evaluate((sel) => {
+          const hud = document.querySelector('#hud');
+          const el = document.querySelector(sel);
+          return !!hud && !hud.classList.contains('hidden') && !!el;
+        }, tc.sel);
+        assert.strictEqual(visible, true, `HUD not visible before tapping ${tc.sel}`);
+        const box = await page.locator(tc.sel).boundingBox();
+        assert(box && box.width > 0 && box.height > 0, `No bounding box for ${tc.sel}`);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await page.evaluate(() => { if (window.advanceTime) window.advanceTime(1200); });
+        await page.waitForTimeout(120);
+        const st = await page.evaluate(() => ({
+          sheet: document.querySelector('#sheet')?.classList.contains('open') ? (document.querySelector('.sh-title')?.textContent || '') : '',
+          modal: document.querySelector('#modal h2')?.textContent || '',
+          toasts: [...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent || ''),
+        }));
+        const matched = tc.kind === 'toast'
+          ? st.toasts.some((t) => t.includes(tc.expect))
+          : st[tc.kind].includes(tc.expect);
+        results.push({ sel: tc.sel, matched, st });
+        assert.strictEqual(matched, true, `Real tap on ${tc.sel} failed to open ${tc.kind} containing "${tc.expect}", got ${JSON.stringify(st)}`);
+      }
+      await page.evaluate(() => {
+        const { UI } = window.__game;
+        while (UI.hasModal()) UI.closeModal();
+        UI.closeSheet();
+      });
+      return { staticCount: staticAudit.count, tapped: results.length };
+    });
+
     // 5. CPU x4 frame budget gate across zal, balcony, space, race
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
