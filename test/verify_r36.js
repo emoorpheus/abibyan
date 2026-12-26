@@ -32,7 +32,7 @@ const hallContent = fs.readFileSync(path.join(__dirname, '../src/hall.js'), 'utf
 const zalContent = fs.readFileSync(path.join(__dirname, '../src/zal.js'), 'utf8');
 
 assert(hallContent.includes('zhuk: [70, 286]'), 'Hall party spots has dedicated zhuk spot');
-assert(zalContent.includes('pusya: [32, 277]') && zalContent.includes('zhuk: [66, 283]'), 'Zal party spots separates Pusya and Zhuk by 34px');
+assert(zalContent.includes('pusya: [32, 277]') && zalContent.includes('zhuk: [52, 288]'), 'Zal party spots separates Pusya, Zhuk, and birthday cake');
 console.log('✓ 3. Party spots in hall and zal have zero overlap');
 
 // 4. Test duck lane avoidance calculation

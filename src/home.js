@@ -484,8 +484,10 @@ const HOME = (() => {
     if (ovenTake) { ovenTake.t += dt; ovenTake.door = ovenTake.t < 0.22 ? ease(ovenTake.t / 0.22) : ovenTake.t < 0.34 ? 1 : Math.max(0, 1 - ease((ovenTake.t - 0.34) / 0.28)); if (!ovenTake.popped && ovenTake.door >= 0.7) { ovenTake.popped = 1; if (ovenTake.fn) ovenTake.fn(); } if (ovenTake.t >= 0.62) ovenTake = null; }
     const shopHome = preview && UI.sheetKind === 'shop' && UI.sheetTab === 'home';
     const curCv = getCv(), curH = (curCv && curCv.height) || RH;
+    const heistOn = !preview && typeof FRIENDS !== 'undefined' && FRIENDS.heistInteractive && FRIENDS.heistInteractive();
     const wardCam = Math.max(106, Math.round(mk.y + topY() - (curH - 176 - 10)));
-    const target = preview ? Math.min(146, Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : wardCam) - APP.lay.cb)) : 0; camY += (target - camY) * (1 - Math.exp(-10 * dt)); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
+    const heistCam = heistOn ? Math.max(0, Math.min(72, Math.round(mk.y + topY() - (curH - 96)))) : 0;
+    const target = preview ? Math.min(146, Math.max(0, (shopHome ? Math.max(24, topY() - safeTop()) : wardCam) - APP.lay.cb)) : heistCam; camY += (target - camY) * (1 - Math.exp(-10 * dt)); if (Math.abs(target - camY) < 0.6) camY = target; camT = target;
     if (!showerSt && (mk.jy < 0 || mk.vy !== 0)) {
       const wasAir = mk.jy < 0, prevVy = mk.vy;
       mk.vy += 900 * dt; mk.jy += mk.vy * dt;

@@ -15,8 +15,28 @@ MINI.register('d_pusya', (M) => {
     }));
   }
 
+  // Pre-baked 1px-sloped Bayer-4x4 dithered vision cone (zero staircase rectangles, zero .rotate!)
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function coneSpr(h) {
+    return once('dp_cone_' + h, () => tile(RW, h, (P) => {
+      for (let row = 0; row < h; row++) {
+        const u = row / Math.max(1, h);
+        const hw = Math.round(16 + u * 70);
+        const bRow = (row & 3) * 4;
+        const x0 = Math.max(0, 90 - hw), x1 = Math.min(RW - 1, 90 + hw);
+        for (let x = x0; x <= x1; x++) {
+          const edge = (x === x0 || x === x1 || x === x0 + 1 || x === x1 - 1);
+          const dist = Math.abs(x - 90) / Math.max(1, hw);
+          const thr = (1 - u * 0.45) * (1 - dist * 0.42) * 14;
+          if (edge) P.p(x, row, '#ff8888');
+          else if (BAYER4[bRow + (x & 3)] < thr) P.p(x, row, dist < 0.35 ? '#ff5454' : '#ff3240');
+        }
+      }
+    }));
+  }
+
   function bgPusya(dy, ch) {
-    return once('bgPusya_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
+    return once('bgPusya2_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
       const wallB = 82 + dy, ctrY = 82 + dy, flY = 114 + dy;
       ROOMS.vgrad(P, 0, 0, RW, wallB, ['#ecdcc2', '#f4e6ce', '#f8efe0']);
       for (let y = 32 + dy; y < ctrY; y += 10) {
@@ -24,6 +44,13 @@ MINI.register('d_pusya', (M) => {
         const off = ((y / 10) | 0) % 2 ? 12 : 0;
         for (let x = off; x < RW; x += 24) P.vl(x, y, 10, '#dfd4c2');
       }
+      // Subtle range-hood / backsplash shelf bezel mounting lamp & stopwatch bar
+      P.r(10, 56 + dy, 36, 26, '#3a2a24');
+      P.r(11, 57 + dy, 34, 24, '#56443d');
+      P.hl(11, 57 + dy, 34, '#8c7264');
+      P.r(114, 58 + dy, 58, 22, '#3a2a24');
+      P.r(115, 59 + dy, 56, 20, '#504038');
+      P.hl(115, 59 + dy, 56, '#846a5c');
       P.r(0, ctrY, RW, 8, '#64391f');
       P.hl(0, ctrY, RW, '#825030');
       P.r(0, ctrY + 8, RW, flY - (ctrY + 8), '#4a2a19');
@@ -47,15 +74,22 @@ MINI.register('d_pusya', (M) => {
       P.vl(56, goalY + 4, ch - (goalY + 4), '#b8946e');
       P.vl(123, goalY + 4, ch - (goalY + 4), '#b8946e');
       for (let y = goalY + 16; y < ch; y += 22) P.hl(60, y, 60, '#cbb08e');
-      P.r(18, 54 + dy, 10, 14, '#3a2012'); P.r(19, 55 + dy, 8, 12, '#ffd88a');
-      P.r(152, 54 + dy, 10, 14, '#3a2012'); P.r(153, 55 + dy, 8, 12, '#ffd88a');
+      // Brass-bracket pixel wall sconces (replacing flat sticky-note rectangles)
+      for (const sx of [58, 108]) {
+        const sy = 44 + dy;
+        P.r(sx - 1, sy + 6, 3, 5, '#8c6626'); P.r(sx, sy + 6, 1, 4, '#f0cc58');
+        P.r(sx - 4, sy, 9, 7, '#3b2433'); P.r(sx - 3, sy + 1, 7, 5, '#fff0b8');
+        P.hl(sx - 3, sy + 1, 7, '#ffffff'); P.hl(sx - 3, sy + 5, 7, '#e8c060');
+      }
     }));
   }
 
   function DuelPusya() {
     let phase, phT, y, holding, holdT, wasHolding, grace, resT, round, stepT, stepSide, walkDist, sprintT, sg;
-    let fakeTwitchT = -1, fakeTwitchVis = 0, didDoubleCheck = false, doubleCheckArmed = false, freezeFlashT = 0, sweatT = 0;
+    let fakeTwitchT = -1, fakeTwitchVis = 0, didDoubleCheck = false, doubleCheckArmed = false, freezeFlashT = 0, sweatT = 0, goalSide = 1;
     let spM = mkSpring(), spP = mkSpring();
+    const pOpts = { pose: 'idle', eyes: 'closed', look: null, ear: 0, tail: 0, mouth: null, breath: 0, f: 0 };
+    const mXf = { sx: 1, sy: 1, rot: 0, flash: 0 };
     const motes = [];
     for (let i = 0; i < 10; i++) motes.push({ x: 18 + (i * 17) % 144, y: 60 + (i * 29) % 210, vx: (i % 2 ? 1 : -1) * (2.5 + (i % 3)), vy: -2.2 - (i % 4) * 0.7, ph: i * 1.1 });
     const FP_MAX = 14;
@@ -102,7 +136,8 @@ MINI.register('d_pusya', (M) => {
 
     function enterWarn(fast) {
       phase = 'warn';
-      phT = fast ? 0.29 : Math.max(0.33, (0.47 + rng() * 0.13 - progress() * 0.08) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
+      // Fair iOS touch reaction floor: >= 0.38s warn + grace >= 0.07s = >= 450ms total
+      phT = fast ? 0.38 : Math.max(0.38, (0.48 + rng() * 0.13 - progress() * 0.08) / Math.sqrt(1 + round * 0.08 + sg * 0.08));
       fakeTwitchVis = 0;
       gSquish(spP, 1.16, 0.86);
       snd('beep');
@@ -217,6 +252,7 @@ MINI.register('d_pusya', (M) => {
         if (wasHolding && !holding && (phase === 'warn' || (phase === 'watch' && grace > 0))) {
           gSquish(spM, 1.12, 0.90);
           freezeFlashT = 0.22;
+          api.ring(90, Math.round(y) - 10, 6, 18, '#fff4a8', 0.24);
           if (phase === 'watch') {
             fx.spawn('drop', 98, Math.round(y) - 34, { vx: 12, vy: -18, g: 160, life: 0.45, c: '#bfe6ff' });
             flt(90, Math.round(y) - 38, 'Фух!');
@@ -241,15 +277,16 @@ MINI.register('d_pusya', (M) => {
           if (y <= goalY()) {
             y = goalY();
             phase = 'goal';
+            goalSide = (round & 1) ? 1 : -1;
             resT = 0.90;
             holding = false;
             gSquish(spM, 0.82, 1.24);
             gSquish(spP, 1.24, 0.78);
-            api.stars(90, goalY() - 10, '#ffd23a', 9);
-            api.ring(90, goalY() - 10, 4, 24, '#ffe066', 0.38);
+            api.stars(90 + goalSide * 14, goalY() - 10, '#ffd23a', 9);
+            api.ring(90 + goalSide * 14, goalY() - 10, 4, 24, '#ffe066', 0.38);
             snd('coin');
             snd('happy');
-            flt(90, goalY() - 16, 'Вкусняшка! +1');
+            flt(90, goalY() - 18, 'Вкусняшка! +1');
             api.duelPts('me', 1);
             return;
           }
@@ -272,9 +309,9 @@ MINI.register('d_pusya', (M) => {
         if (phase === 'safe') {
           if (fakeTwitchT > 0 && phT <= fakeTwitchT) {
             fakeTwitchT = -1;
-            fakeTwitchVis = 0.28;
+            fakeTwitchVis = 0.30;
             gSquish(spP, 1.09, 0.92);
-            snd('tab');
+            snd('chirp');
           }
           if (phT <= 0) enterWarn(doubleCheckArmed);
         } else if (phase === 'warn') {
@@ -321,54 +358,59 @@ MINI.register('d_pusya', (M) => {
           P.r(88, cy - 2, 4, 1, col);
         }
 
-        // Fading sneaking footprints
-        for (let i = 0; i < FP_MAX; i++) {
-          const fp = footprints[i];
-          if (!fp.on) continue;
-          ctx.save();
-          ctx.globalAlpha = clamp(fp.life / 2.4, 0, 0.55);
-          P.ell(fp.x, fp.y, 3, 2, '#9a7a56');
-          ctx.restore();
+        // Batched fading sneaking footprints (3 alpha buckets, zero per-print save/restore)
+        const AL = [0.50, 0.30, 0.15];
+        for (let b = 0; b < 3; b++) {
+          let startedB = false;
+          for (let i = 0; i < FP_MAX; i++) {
+            const fp = footprints[i];
+            if (!fp.on) continue;
+            const k = clamp(fp.life / 2.4, 0, 1);
+            const bk = k > 0.66 ? 0 : k > 0.33 ? 1 : 2;
+            if (bk !== b) continue;
+            if (!startedB) { ctx.globalAlpha = AL[b]; startedB = true; }
+            P.ell(fp.x, fp.y, 3, 2, '#9a7a56');
+          }
         }
+        ctx.globalAlpha = 1;
 
-        // Status traffic lamp on backsplash
-        const lampX = 28, lampY = 92 + dy;
-        const lampCol = phase === 'watch' || phase === 'hit' ? '#ef4444' : (phase === 'warn' || fakeTwitchVis > 0) ? '#ffd23a' : '#42cc6c';
+        // Status traffic lamp housed cleanly inside range-hood bezel above counter lip
+        const lampX = 28, lampY = 69 + dy;
+        const lampCol = phase === 'watch' || phase === 'hit' ? '#ef4444' : phase === 'warn' ? '#ffd23a' : fakeTwitchVis > 0 ? '#8cf0d8' : '#42cc6c';
         P.rbox(lampX - 10, lampY - 8, 20, 16, ['#3b2433', '#4a3022', '#6a4630', '#8c6044']);
         P.circ(lampX, lampY, 5, lampCol);
         P.p(lampX - 2, lampY - 2, '#ffffff');
 
-        // Anti-idle sprint timer bar
-        const tbX = 128, tbY = 89 + dy, tbW = 40;
+        // Anti-idle sprint timer bar + pixel stopwatch icon & 4 segment pips
+        const swX = 122, swY = 69 + dy;
+        P.circ(swX, swY, 4, '#3b2433'); P.circ(swX, swY, 3, '#f0e8dc');
+        P.r(swX - 1, swY - 5, 2, 1, '#ffd23a');
+        P.p(swX, swY - 1, '#3b2433'); P.p(swX + 1, swY, '#ef4444');
+        const tbX = 129, tbY = 66 + dy, tbW = 40;
         const tLeft = Math.max(0, 1 - sprintT / maxSprint());
         P.rbox(tbX, tbY, tbW, 6, ['#3b2433', '#523426', '#6b4836', '#8a624a']);
         const fillW = Math.max(0, Math.round((tbW - 2) * tLeft));
         if (fillW > 0) P.r(tbX + 1, tbY + 1, fillW, 4, tLeft < 0.25 ? '#ef4444' : tLeft < 0.5 ? '#ffd23a' : '#58c878');
+        for (let k = 1; k < 4; k++) P.vl(tbX + Math.round(tbW * k / 4), tbY + 1, 4, '#3b2433');
 
-        // Red scan cone + sweeping vision rays (strictly axis-aligned pixel rectangles, zero .rotate)
+        // Pre-baked 1px-sloped Bayer-4x4 red vision cone + 2 subtle descending scan ticks
         if (phase === 'watch' || phase === 'hit') {
-          ctx.fillStyle = '#ff4444';
-          ctx.globalAlpha = 0.13 + 0.04 * Math.sin(M.gT * 18);
-          for (let s = 0; s < 10; s++) {
-            const ry = gy - 8 + s * 16;
-            const hw = 18 + s * 7;
-            ctx.fillRect(90 - hw, ry, hw * 2, 16);
-          }
-          ctx.globalAlpha = 0.28;
-          ctx.fillStyle = '#ffe866';
-          const swA = Math.sin(M.gT * 5.2);
-          const swB = Math.sin(M.gT * 5.2 + 2.1);
-          for (let s = 0; s < 10; s++) {
-            const ry = gy - 8 + s * 16;
-            const hw = 16 + s * 6;
-            ctx.fillRect(Math.round(90 + swA * hw * 0.72) - 2, ry, 4, 16);
-            ctx.fillRect(Math.round(90 + swB * hw * 0.58) - 1, ry, 3, 16);
+          const cH = Math.max(120, Math.min(200, ch - gy + 8));
+          ctx.globalAlpha = 0.24 + 0.08 * Math.sin(M.gT * 18);
+          ctx.drawImage(coneSpr(cH), 0, gy - 8);
+          ctx.globalAlpha = 0.42;
+          const scA = Math.round(((M.gT * 85) % cH));
+          const scB = Math.round(((M.gT * 85 + cH * 0.5) % cH));
+          for (const sr of [scA, scB]) {
+            const hw = Math.round(16 + (sr / cH) * 70);
+            P.hl(90 - hw + 4, gy - 8 + sr, Math.max(8, hw * 2 - 8), '#ffe8a0');
           }
           ctx.globalAlpha = 1;
         }
 
-        // Pusya behind the treat bowl with rich poses & bounce
+        // Pusya behind the treat bowl (side-by-side offset on 'goal' so Abibyan never buries her!)
         const pYBase = 98 + dy;
+        const pDrawX = phase === 'goal' ? (90 - goalSide * 18) : 90;
         let pPose = (Math.floor(M.gT * 0.85) & 1) ? 'groom' : 'wash';
         let pEyes = 'closed', pLook = null, pEar = 0, pTail = Math.floor(M.gT * 5) % 6, pBounce = 0, pMouth = null;
         if (fakeTwitchVis > 0 && phase === 'safe') {
@@ -382,36 +424,42 @@ MINI.register('d_pusya', (M) => {
           pPose = 'happy'; pEyes = 'happy'; pMouth = 'smile'; pTail = Math.floor(M.gT * 12) % 6;
           pBounce = -Math.round(Math.abs(Math.sin(M.gT * 15)) * 7);
         } else if (phase === 'goal') {
-          pPose = 'arch'; pEyes = 'dizzy'; pEar = -1; pMouth = 'open'; pTail = 5;
+          pPose = 'startled'; pEyes = 'dizzy'; pEar = 1; pMouth = 'open'; pTail = 5;
           pBounce = -Math.round(Math.sin(clamp((0.9 - resT) / 0.45, 0, 1) * Math.PI) * 9);
         }
-        const pSp = FART.sprite('pusya', {
-          pose: pPose, eyes: pEyes, look: pLook, ear: pEar, tail: pTail,
-          mouth: pMouth, breath: Math.floor(M.gT * 3) & 3, f: Math.floor(M.gT * 6) & 3,
-        });
-        P.shadow(90, pYBase, 16, 3, 0.22);
-        ctx.drawImage(pSp.cv, Math.round(90 - pSp.ox), Math.round(pYBase - pSp.oy + pBounce));
+        pOpts.pose = pPose; pOpts.eyes = pEyes; pOpts.look = pLook; pOpts.ear = pEar;
+        pOpts.tail = pTail; pOpts.mouth = pMouth;
+        pOpts.breath = Math.floor(M.gT * 3) & 3; pOpts.f = Math.floor(M.gT * 6) & 3;
+        const pSp = FART.sprite('pusya', pOpts);
+        const pSpY = clamp(Math.round((1 - spP.sy) * 10), -2, 3);
+        const pDrawY = Math.round(pYBase + pBounce + pSpY);
+        P.shadow(pDrawX, pYBase, 16, 3, 0.22);
+        ctx.drawImage(pSp.cv, Math.round(pDrawX - pSp.ox), Math.round(pDrawY - pSp.oy));
 
-        // Glowing yellow eye glint during watch
-        if (phase === 'watch') {
-          ctx.fillStyle = '#ffe866';
+        // Pupil-aligned eye glints read directly from FART.sprite('pusya') anchors
+        if (phase === 'watch' && pSp.eyeL && pSp.eyeR) {
           ctx.globalAlpha = 0.72 + 0.28 * Math.sin(M.gT * 22);
-          ctx.fillRect(82, pYBase - 27, 4, 2);
-          ctx.fillRect(94, pYBase - 27, 4, 2);
+          const oxP = Math.round(pDrawX - pSp.ox), oyP = Math.round(pDrawY - pSp.oy);
+          for (const ep of [pSp.eyeL, pSp.eyeR]) {
+            const ex = oxP + ep[0], ey = oyP + ep[1];
+            P.r(ex - 1, ey, 2, 1, '#fffce0');
+            P.p(ex, ey - 1, '#ffe866');
+            P.p(ex, ey + 1, '#ffe866');
+          }
           ctx.globalAlpha = 1;
         }
 
-        // Fake-out '?' badge
+        // Distinct pale-cyan/lavender '?' ear-flick cue for fakeTwitch (never collides with yellow 'warn'!)
         if (fakeTwitchVis > 0 && phase === 'safe') {
-          const bx = 104, by = pYBase - 42 - Math.round(Math.sin(M.gT * 26) * 2);
-          P.rbox(bx - 5, by - 7, 10, 12, ['#3b2433', '#b87414', '#ffe888', '#fffce0']);
-          P.r(bx - 1, by - 4, 3, 1, '#3b2433');
-          P.r(bx + 1, by - 3, 1, 2, '#3b2433');
-          P.p(bx, by - 1, '#3b2433');
-          P.p(bx, by + 2, '#3b2433');
+          const bx = 108, by = pYBase - 40 - Math.round(Math.sin(M.gT * 26) * 2);
+          P.rbox(bx - 5, by - 7, 10, 12, ['#263244', '#5878a8', '#c8f0ff', '#e8d8ff']);
+          P.r(bx - 1, by - 4, 3, 1, '#263244');
+          P.r(bx + 1, by - 3, 1, 2, '#263244');
+          P.p(bx, by - 1, '#263244');
+          P.p(bx, by + 2, '#263244');
         }
 
-        // Fair warning telegraph '!' badge
+        // Fair warning telegraph '!' badge (solid yellow reserved strictly for real 'warn')
         if (phase === 'warn') {
           const bounce = Math.round(Math.sin(M.gT * 26) * 2);
           const bx = 90, by = pYBase - 46 + bounce;
@@ -420,21 +468,18 @@ MINI.register('d_pusya', (M) => {
           P.r(bx - 1, by + 2, 2, 2, '#3b2433');
         }
 
-        // Treat bowl with animated milk shimmer & sparkle
+        // Treat bowl with animated subtle 1px diagonal rim sheen (replacing thick '+' cross)
         const bw = bowlSpr();
         P.shadow(90, 114 + dy, 12, 2.5, 0.22);
         ctx.drawImage(bw, 76, 100 + dy);
-        if ((Math.floor(M.gT * 5) % 4) === 0) {
-          P.p(85 + ((Math.floor(M.gT * 2) % 3) * 4), 104 + dy, '#fff6a8');
-        }
-        const spk = (Math.floor(M.gT * 8) & 3);
-        if (spk < 2) {
-          const sx = spk === 0 ? 78 : 101, sy = spk === 0 ? 102 + dy : 100 + dy;
-          P.r(sx - 2, sy, 5, 1, '#ffffff');
-          P.r(sx, sy - 2, 1, 5, '#ffffff');
+        const shF = Math.floor(M.gT * 6) & 7;
+        if (shF < 4) {
+          const sx = 80 + shF * 5, sy = 105 + dy;
+          P.p(sx, sy, '#ffffff');
+          P.p(sx + 1, sy - 1, '#fff6c8');
         }
 
-        // Abibyan with authentic sneaking / freeze / celebration / caught animations
+        // Abibyan with authentic sneaking / silhouette freeze flash / side-by-side goal staging
         const my = Math.round(y);
         let ax = 90, ay = my, jx = 0;
         const isMoving = holding && phase !== 'hit' && phase !== 'goal';
@@ -448,7 +493,8 @@ MINI.register('d_pusya', (M) => {
 
         if (phase === 'goal') {
           const u = clamp((0.9 - resT) / 0.45, 0, 1);
-          const gj = Math.round(Math.sin(u * Math.PI) * 18);
+          const gj = Math.round(Math.sin(u * Math.PI) * 16);
+          ax = 90 + goalSide * 20;
           ay = my - gj;
           q.pose = 'up';
           q.legs = gj > 3 ? 'tuck' : 'stand';
@@ -497,12 +543,6 @@ MINI.register('d_pusya', (M) => {
           q.mouth = 'flat';
           q.ear = 1;
           q.tailMood = 'alert';
-          if (freezeFlashT > 0) {
-            ctx.save();
-            ctx.globalAlpha = freezeFlashT * 2.2;
-            P.r(70, my - 46, 40, 48, '#ffffff');
-            ctx.restore();
-          }
         } else if (phase === 'warn') {
           q.sweat = 1;
           q.ear = -1;
@@ -518,7 +558,9 @@ MINI.register('d_pusya', (M) => {
           else { q.pose = 'idle'; q.legs = 'stand'; q.armL = null; q.armR = null; q.eyes = { mode: 'closed' }; q.mouth = 'frown'; q.tear = 1; }
         }
         P.shadow(ax, my + 2, 16, 3.5, 0.26);
-        drawM(ctx, q, ax + jx, ay, spM);
+        mXf.sx = spM.sx; mXf.sy = spM.sy; mXf.rot = spM.rot;
+        mXf.flash = freezeFlashT > 0 ? clamp(freezeFlashT * 3.0, 0, 0.85) : 0;
+        drawM(ctx, q, ax + jx, ay, mXf);
 
         // Ambient sunlit floating dust motes
         ctx.save();

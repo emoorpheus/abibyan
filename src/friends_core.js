@@ -823,6 +823,7 @@ const FRIENDS = (() => {
   }
 
   // ---------- render ----------
+  const OPT_SCRATCH = { pusya: {}, monty: {}, mosq: {}, zhuk: {} };
   function opts(f) {
     const talking = t < f.talkUntil, posed = f.pose && t < f.poseUntil;
     let pose = posed ? f.pose : 'idle', fr = Math.floor(t * 2.8 + f.x * 0.1) & 3;
@@ -833,7 +834,11 @@ const FRIENDS = (() => {
     if (FLY[f.id]) fr = Math.floor(t * 24 + f.x * 0.1) & 3;
     if ((f.id === 'zhuk' || f.id === 'monty' || f.id === 'pusya') && f.path && pose === 'idle') pose = 'walk';
     if (pose === 'idle' && !f.nap && !f.path && MOOD[f.id] === 'sulky') pose = 'sulky';
-    const o = { pose, f: fr, fat: (S().friends[f.id] || {}).fat || 0 };
+    const o = OPT_SCRATCH[f.id] || {};
+    o.pose = pose; o.f = fr; o.fat = (S().friends[f.id] || {}).fat || 0;
+    o.hold = 0; o.look = null; o.breath = undefined; o.tail = undefined; o.ear = undefined;
+    o.knead = undefined; o.lid = undefined; o.eyes = undefined; o.nose = undefined;
+    o.arm = undefined; o.wing = undefined; o.trail = undefined; o.ant = undefined;
     if (f.plate) o.hold = 1;
     if (pose === 'knead') { o.look = [Math.sign(HOME.mk.x - f.x) || (f.x <= HOME.mk.x ? 1 : -1), 0]; }
     else if (f.id !== 'monty') { o.look = (f.look && t < f.lookUntil) ? f.look : (Math.abs(HOME.mk.x - f.x) > 24 ? [Math.sign(HOME.mk.x - f.x), 0] : null); }
@@ -859,6 +864,7 @@ const FRIENDS = (() => {
       o.wing = Math.floor(t * (pose === 'buzzShake' || pose === 'loop' ? 32 : 24)) % 4;
       o.trail = f.trail || 0;
       o.ant = pose === 'buzzShake' ? (1 + fr) : ((Math.floor(t * 4) % 9 === 0) ? 1 : 0);
+      if (f.eyes && t < f.poseUntil) o.eyes = f.eyes;
     }
     if (f.id === 'zhuk') {
       o.wing = (pose === 'fly' || pose === 'happy' || pose === 'hover' || pose === 'spinHop') ? Math.floor(t * 22) % 4 : 0;
@@ -900,22 +906,20 @@ const FRIENDS = (() => {
   }
   function drawFriend(c, P, f) {
     const e = FART.sprite(f.id, opts(f)); let x = f.x, y = f.y + f.jy + f.bob;
+    const sq = (f.sy <= 0.92 || f.sx >= 1.08) ? 1 : (f.sy >= 1.08 || f.sx <= 0.92) ? -1 : 0;
+    const de = sq ? FART.squish(e, sq) : e;
     if (hanging(f)) {
-      const hk = HOOK[f.id], x0 = Math.round(x - e.ox), y0 = Math.round(y - e.oy - (f.pose === 'hover' && t < f.poseUntil ? (2.5 + Math.sin(t * 14) * 1.5) : 0));
+      const hk = HOOK[f.id], x0 = Math.round(x - de.ox), y0 = Math.round(y - de.oy - (f.pose === 'hover' && t < f.poseUntil ? (2.5 + Math.sin(t * 14) * 1.5) : 0));
       const fLean = Math.round((f.rot || 0) * 6);
-      const px = x0 + fLean + e.head[0], py = y0 + e.head[1] - 4;
+      const px = x0 + fLean + de.head[0], py = y0 + de.head[1] - 4;
       chainTo(P, hk.x, hk.y, px, py);
       const flipQ = f.pose === 'flip' && t < f.poseUntil ? Math.floor(((t * 5.5) % 1) * 4) % 4 : 0;
-      const cvDraw = flipQ ? PX.rot90(e.cv, flipQ) : e.cv;
-      if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
-        c.drawImage(cvDraw, x0 + fLean, y0);
-      } else {
-        c.save(); c.imageSmoothingEnabled = false; c.translate(px, py); c.scale(f.sx, f.sy); c.drawImage(cvDraw, x0 + fLean - px, y0 - py); c.restore();
-      }
+      const cvDraw = flipQ ? PX.rot90(de.cv, flipQ) : de.cv;
+      c.drawImage(cvDraw, x0 + fLean, y0);
       if (typeof CHEEPS !== 'undefined' && CHEEPS.friendHasBooger && CHEEPS.friendHasBooger(f.id) && typeof CHEEPS_ART !== 'undefined') {
-        c.drawImage(CHEEPS_ART.booger(true), Math.round(x0 + fLean + e.ox - 6), Math.round(y0 + 8 - 5));
+        c.drawImage(CHEEPS_ART.booger(true), Math.round(x0 + fLean + de.ox - 6), Math.round(y0 + 8 - 5));
       }
-      drawn.push({ kind: 'friend', id: f.id, e, x0: x0 + fLean, y0 }); f.headY = y0 + e.head[1]; return;
+      drawn.push({ kind: 'friend', id: f.id, e, x0: x0 + fLean, y0 }); f.headY = y0 + de.head[1]; return;
     }
     if (FLY[f.id]) {
       if (f.pose === 'loop' && t < f.poseUntil) {
@@ -928,33 +932,25 @@ const FRIENDS = (() => {
         x += Math.sin(t * 1.9 + 0.4) * 3.2;
         y += Math.sin(t * 3.8) * 1.8 + (party && party.lights > 0.3 ? Math.sin(t * 12.6) * 3 : 0);
       }
-      P.shadow(x, f.gy + 1, 7 * (f.sx || 1), 2, 0.12);
+      P.shadow(x, f.gy + 1, 7, 2, 0.12);
     } else {
-      const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(x, f.y + 1, e.w * 0.36 * ks * (f.sx || 1), 3 * ks, 0.2);
+      const ks = Math.max(0.5, 1 + f.jy / 60); P.shadow(x, f.y + 1, de.w * 0.36 * ks, 3 * ks, 0.2);
     }
     const fLean = Math.round((f.rot || 0) * 6);
-    const x0 = Math.round(x + fLean - e.ox), y0 = Math.round(y - e.oy);
-    if (Math.abs(f.sx - 1) <= 0.003 && Math.abs(f.sy - 1) <= 0.003) {
-      c.drawImage(e.cv, x0, y0);
-    } else {
-      const ax = Math.round(x + fLean), ay = Math.round(y);
-      c.save(); c.imageSmoothingEnabled = false; c.translate(ax, ay);
-      c.scale(f.sx, f.sy);
-      c.drawImage(e.cv, -e.ox, -e.oy);
-      c.restore();
-    }
+    const x0 = Math.round(x + fLean - de.ox), y0 = Math.round(y - de.oy);
+    c.drawImage(de.cv, x0, y0);
     if (typeof CHEEPS !== 'undefined' && CHEEPS.friendHasBooger && CHEEPS.friendHasBooger(f.id) && typeof CHEEPS_ART !== 'undefined') {
-      const byOff = f.id === 'monty' ? 24 : f.id === 'pusya' ? Math.round(e.h * 0.52) : f.id === 'mosq' ? 12 : 8;
-      c.drawImage(CHEEPS_ART.booger(true), Math.round(x0 + e.ox - 6), Math.round(y0 + byOff - 5));
+      const byOff = f.id === 'monty' ? 24 : f.id === 'pusya' ? Math.round(de.h * 0.52) : f.id === 'mosq' ? 12 : 8;
+      c.drawImage(CHEEPS_ART.booger(true), Math.round(x0 + de.ox - 6), Math.round(y0 + byOff - 5));
     }
-    drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + e.head[1];
+    drawn.push({ kind: 'friend', id: f.id, e, x0, y0 }); f.headY = y0 + de.head[1];
     if (f.carryCake) {
       PARTY.drawCake(P, Object.assign({ x: Math.round(f.x), y: Math.round(y - 26), full: 1 }, f.carryCake));
     }
     if (f.plate) {
-      const gx = e.grip ? (e.grip[0] - e.ox) : 0;
-      const gy = e.grip ? (e.grip[1] - e.oy) : -14;
-      drawHeldSlice(P, Math.round(x + fLean + gx * (f.sx || 1)), Math.round(y + gy * (f.sy || 1)), f.id);
+      const gx = de.grip ? (de.grip[0] - de.ox) : 0;
+      const gy = de.grip ? (de.grip[1] - de.oy) : -14;
+      drawHeldSlice(P, Math.round(x + fLean + gx), Math.round(y + gy), f.id);
     }
   }
   // a little gold ball chain: bright and dark links in turn from the hook down to his head loop
@@ -969,11 +965,12 @@ const FRIENDS = (() => {
     if (st && st.sq) sq = st.sq;
     const mood = t < p.moodUntil ? p.mood : 'idle';
     const rem = Math.max(0, p.moodUntil - t);
-    const f = mood === 'shy' && rem > 0.25 ? (Math.floor(t * 8) & 3) : 0;
+    const f = mood === 'shy' && rem > 0.25 ? (Math.floor(t * 8) & 3) : (party && (party.act === 'disco' || party.act === 'cake' || party.act === 'dance') ? (Math.floor(t * 6) & 3) : 0);
     const ph = p.id === 'carrot' ? 0.4 : 2.3;
     const period = 4.6, cyc = (t + ph) % period;
     const blink = (mood === 'idle' && cyc > period - 0.14) ? 1 : 0;
-    return { sq, mood, f, blink, k: PK, lie };
+    const cheer = (party && (party.act === 'disco' || party.act === 'cake' || party.act === 'dance')) ? 1 : 0;
+    return { sq, mood, f, blink, k: PK, lie, cheer };
   }
   function drawPillow(c, P, p, st) {
     if (typeof st === 'boolean') {
@@ -1045,7 +1042,7 @@ const FRIENDS = (() => {
         drawPillow(c, P, PIL.carrot, true); hugPaws(P);
       }
     }
-    else if (layer === 'top') PARTY.drawParty(c, P);
+    else if (layer === 'top') { PARTY.drawParty(c, P); if (hGame && HEIST.drawHeistOverlay) HEIST.drawHeistOverlay(c, P); }
   }
   // two sleepy paws wrapped over the carrot, so the hug reads at a glance
   function hugPaws(P, brArg) {

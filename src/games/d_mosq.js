@@ -2,8 +2,17 @@
 MINI.register('d_mosq', (M) => {
   const { RW, RH, once, snd, flt, mp, drawM, mkSpring, gSpring, gSquish, drawGlow, mgDiffuse, tile, clamp, rng, api } = M;
 
+  // Pre-baked organic curved pixel steam-curl sprites
+  function steamSpr(i) {
+    return once('dm_steam_' + i, () => tile(8, 8, (P) => {
+      if (i === 0) { P.p(3, 6, '#e8f4f8'); P.r(2, 4, 2, 2, '#f4fbff'); P.p(4, 2, '#e8f4f8'); P.p(5, 1, '#ffffff'); }
+      else if (i === 1) { P.p(4, 6, '#e8f4f8'); P.r(4, 4, 2, 2, '#f4fbff'); P.p(3, 2, '#e8f4f8'); P.p(2, 1, '#ffffff'); }
+      else { P.r(3, 5, 2, 2, '#e8f4f8'); P.p(2, 3, '#f4fbff'); P.p(4, 2, '#e8f4f8'); P.p(3, 0, '#ffffff'); }
+    }));
+  }
+
   function bgMosq(dy, ch) {
-    return once('bgMosq_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
+    return once('bgMosq2_' + dy + '_' + ch, () => tile(RW, ch, (P) => {
       const flY = 258 + dy;
       P.r(0, 0, RW, flY, '#e6ecea');
       for (let y = 0; y < flY; y += 22) {
@@ -24,7 +33,11 @@ MINI.register('d_mosq', (M) => {
       P.r(22, 56 + dy, 136, 4, '#c2c8d0');
       P.r(22, 56 + dy, 4, 198, '#c2c8d0');
       P.r(154, 56 + dy, 4, 198, '#c2c8d0');
-      P.ell(90, 68 + dy, 11, 3, '#c2c8d0');
+      // Gooseneck chrome showerhead pipe + spray head + 3 nozzle droplets
+      P.r(88, 56 + dy, 4, 9, '#a6aeb8'); P.vl(89, 57 + dy, 8, '#eaf2f6');
+      P.r(82, 64 + dy, 16, 4, '#6e7884'); P.r(83, 65 + dy, 14, 2, '#d8e2ea');
+      P.hl(80, 68 + dy, 20, '#c2c8d0');
+      P.p(84, 71 + dy, '#9be4ff'); P.p(90, 73 + dy, '#c6f0ff'); P.p(96, 71 + dy, '#9be4ff');
       P.vl(42, 70 + dy, 170, '#4d5f72');
       P.vl(138, 70 + dy, 170, '#4d5f72');
       P.r(0, flY, RW, ch - flY, '#cfd8d6');
@@ -37,7 +50,7 @@ MINI.register('d_mosq', (M) => {
   function DuelMosq() {
     let phase, spawnT, popT, bx, by, vx, vy, pressure, popAt, holdT, mosqX, mosqPoseT, lastHitPower, whiffT, tickT, round, sg;
     let abX = 90, mosqDive = 0, popOnMosq = false, bubSq = 0, bubSqT = 0, sparkT = 0, trailT = 0, trailIdx = 0;
-    const swatAnim = { t: 0, dur: 0.30, power: false };
+    const swatAnim = { t: 0, dur: 0.30, power: false, whiff: false };
     let spM = mkSpring();
 
     // Pre-allocated animation & ambience pools (zero hot-loop allocations)
@@ -60,9 +73,9 @@ MINI.register('d_mosq', (M) => {
     const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
     const mosqY = () => 98 + gDy();
     const midY = () => 176 + gDy();
-    const catchTop = () => 196 + gDy();
-    const sweetY = () => 226 + gDy();
-    const catchBot = () => 256 + gDy();
+    const catchTop = () => 186 + gDy();
+    const sweetY = () => 216 + gDy();
+    const catchBot = () => 248 + gDy();
     const abY = () => 298 + gDy();
 
     function fireFoamBurst(x0, y0, onMosq) {
@@ -119,7 +132,7 @@ MINI.register('d_mosq', (M) => {
       api.hitStop(0.045);
       api.dust(bx, by, '#f0fbff', 9);
       api.stars(bx, by, onMosq ? '#ffe066' : '#9be4ff', 8);
-      api.ring(bx, by, 6, 28, onMosq ? '#ffd23a' : '#ff6b6b', 0.4);
+      api.ring(bx, by - 8, 6, 28, onMosq ? '#ffd23a' : '#ff6b6b', 0.4);
       if (onMosq) {
         snd('buzz');
         mosqPoseT = 0.85;
@@ -140,6 +153,7 @@ MINI.register('d_mosq', (M) => {
         const isPower = pressure >= 0.62 || by >= sweetY();
         swatAnim.t = swatAnim.dur;
         swatAnim.power = isPower;
+        swatAnim.whiff = false;
         bubSq = isPower ? 1.0 : 0.65;
         bubSqT = 0;
         if (isPower) {
@@ -160,14 +174,20 @@ MINI.register('d_mosq', (M) => {
           api.ring(bx, by, 4, 16, '#9be4ff', 0.28);
           gSquish(spM, 0.88, 1.14);
         }
-        vx = clamp((mosqX - bx) * 0.9 + (rng() - 0.5) * 32, -48, 48);
+        // Tap-timing lateral aim nudge (early = left, late = right) for volley steering agency
+        const timingBias = clamp((sweetY() - by) / 28, -1, 1);
+        vx = clamp((mosqX - bx) * 0.65 - timingBias * 28 + (rng() - 0.5) * 18, -54, 54);
         lastHitPower = isPower;
         if (pressure >= popAt) pressure = popAt - 0.04;
       } else {
         whiffT = 0.28;
-        swatAnim.t = 0.18;
+        swatAnim.t = 0.22;
         swatAnim.power = false;
+        swatAnim.whiff = true;
         snd('whoosh');
+        api.dust(abX, abY() - 18, '#cfd8dc', 4);
+        if (api.kick) api.kick(0, 1.5);
+        flt(abX, abY() - 40, 'Мимо');
         gSquish(spM, 1.08, 0.92);
       }
     }
@@ -180,6 +200,7 @@ MINI.register('d_mosq', (M) => {
         abX = 90;
         swatAnim.t = 0;
         swatAnim.power = false;
+        swatAnim.whiff = false;
         clearPools();
         spM = mkSpring();
         spawnBubble();
@@ -353,14 +374,13 @@ MINI.register('d_mosq', (M) => {
         ctx.drawImage(bgMosq(dy, ch), 0, 0);
         mgDiffuse(ctx, 90, 152 + dy, 66, 78, '#b8f0ff', 0.16);
 
-        // Steam wisps near showerhead
+        // Organic curved pixel steam-curls near showerhead (single save/restore batch)
         ctx.save();
-        ctx.fillStyle = '#e8f4f8';
         for (let i = 0; i < steamPuffs.length; i++) {
           const sf = steamPuffs[i];
           const k = sf.life / sf.maxLife;
-          ctx.globalAlpha = Math.sin(k * Math.PI) * 0.16;
-          ctx.fillRect(Math.round(sf.x + Math.sin(M.gT * 2 + i) * 3), Math.round(sf.y), 6, 4);
+          ctx.globalAlpha = Math.sin(k * Math.PI) * 0.28;
+          ctx.drawImage(steamSpr(i % 3), Math.round(sf.x + Math.sin(M.gT * 2 + i) * 3) - 4, Math.round(sf.y) - 4);
         }
         // Ambient tiny soap bubbles drifting up inside shower
         for (let i = 0; i < ambBubbles.length; i++) {
@@ -371,7 +391,13 @@ MINI.register('d_mosq', (M) => {
         }
         ctx.restore();
 
-        // Dashed catch-zone band for Abibyan
+        // Shower glass midline divider (pop ownership clarity)
+        const mY = midY();
+        ctx.globalAlpha = 0.28;
+        for (let x = 28; x < 150; x += 6) P.r(x, mY, 3, 1, '#c6f0ff');
+        ctx.globalAlpha = 1;
+
+        // Dashed catch-zone band cleanly inside dark shower glass frame (6px above floor curb)
         const cTop = catchTop(), cSw = sweetY(), cBot = catchBot();
         const inZone = phase === 'play' && vy > 0 && by >= cTop && by <= cBot;
         const inSweet = inZone && (by >= cSw || pressure >= 0.62);
@@ -381,16 +407,22 @@ MINI.register('d_mosq', (M) => {
         ctx.globalAlpha = 1;
         for (let x = 30; x < 148; x += 8) {
           P.r(x, cTop, 4, 1, inZone ? '#ffffff' : '#9ac4d4');
+          P.r(x, cSw, 3, 1, inSweet ? '#fff4a8' : '#d4aa3a');
           P.r(x, cBot, 4, 1, inZone ? '#ffd23a' : '#80a8b8');
         }
 
-        // Right-side vertical pressure gauge with danger pulse
+        // Right-side vertical pressure gauge with calibrated brass ticks (0.62 star, 0.75 danger)
         const px = 166, py = 92 + dy, ph = 112;
-        P.rbox(px, py, 8, ph, ['#2c343e', '#3e4c5a', '#526476', '#72889e']);
-        const pct = clamp(pressure / Math.max(0.5, popAt), 0, 1);
-        const fh = Math.round((ph - 4) * pct);
+        const pRatio = clamp(pressure / Math.max(0.5, popAt), 0, 1);
+        const dangerRim = pRatio >= 0.80 && (Math.floor(M.gT * 18) & 1);
+        P.rbox(px, py, 8, ph, [dangerRim ? '#ff5a5f' : '#2c343e', '#3e4c5a', '#526476', '#72889e']);
+        const fh = Math.round((ph - 4) * pRatio);
         const pCol = pressure >= 0.75 ? ((Math.floor(M.gT * 18) & 1) ? '#ff8a90' : '#ef4444') : pressure >= 0.45 ? '#ffd23a' : '#59c1ff';
         if (fh > 0) P.r(px + 2, py + ph - 2 - fh, 4, fh, pCol);
+        const ty62 = py + ph - 2 - Math.round((ph - 4) * clamp(0.62 / Math.max(0.5, popAt), 0, 1));
+        const ty75 = py + ph - 2 - Math.round((ph - 4) * clamp(0.75 / Math.max(0.5, popAt), 0, 1));
+        P.hl(px - 1, ty62, 10, '#ffd23a'); P.p(px - 3, ty62, '#fff6a8');
+        P.hl(px - 1, ty75, 10, '#ff5a5f'); P.r(px - 3, ty75 - 2, 1, 2, '#ff5a5f'); P.p(px - 3, ty75 + 1, '#ffd23a');
 
         // Mosq with lively figure-8 buzzing, dive-bat, panic flap, & dizzy fall
         const panic = lastHitPower && phase === 'play' && (vy < 0 || holdT > 0);
@@ -427,15 +459,15 @@ MINI.register('d_mosq', (M) => {
           }
         }
 
-        // Power-volley golden streak trail
+        // Power-volley golden streak trail (batched save/restore)
+        ctx.save();
         for (let i = 0; i < TRAIL_N; i++) {
           const tr = powerTrail[i];
           if (!tr.on) continue;
-          ctx.save();
           ctx.globalAlpha = clamp(tr.life / 0.22, 0, 0.45);
           P.ell(Math.round(tr.x), Math.round(tr.y), tr.r, tr.r * 0.75, '#ffd23a');
-          ctx.restore();
         }
+        ctx.restore();
 
         // Hot soap bubble with squishy wobble, rotating glossy highlight & high-pressure tremble
         if (phase !== 'pop') {
@@ -462,6 +494,13 @@ MINI.register('d_mosq', (M) => {
           const ox = Math.round(cx - Math.cos(hAng) * (rx * 0.38));
           const oy = Math.round(cy - Math.sin(hAng) * (ry * 0.38));
           P.p(ox, oy, '#ffffff');
+          // Dark-outlined pixel crack telegraph right before popping (>= 88% of popAt)
+          if (pressure >= 0.88 * popAt) {
+            P.line(cx - 5, cy - 4, cx - 1, cy, '#2a1018');
+            P.line(cx - 1, cy, cx + 3, cy - 2, '#2a1018');
+            P.line(cx - 1, cy, cx + 2, cy + 5, '#2a1018');
+            P.p(cx - 2, cy - 1, '#ffffff'); P.p(cx + 1, cy + 2, '#ffffff');
+          }
         }
 
         // Sizzling warning sparks
@@ -471,15 +510,15 @@ MINI.register('d_mosq', (M) => {
           P.r(Math.round(s.x), Math.round(s.y), 2, 2, s.col);
         }
 
-        // Multi-particle soap foam burst
+        // Multi-particle soap foam burst (single batched save/restore)
+        ctx.save();
         for (let i = 0; i < FOAM_N; i++) {
           const p = foamBurst[i];
           if (!p.on) continue;
-          ctx.save();
           ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
           P.circ(Math.round(p.x), Math.round(p.y), p.r, p.col);
-          ctx.restore();
         }
+        ctx.restore();
 
         // Abibyan with idle bounce, crouch windup, jumping upward swat & foam-covered sputter
         const ayBase = abY();
@@ -501,6 +540,15 @@ MINI.register('d_mosq', (M) => {
           q.eyes = { mode: 'dizzy' };
           q.mouth = 'wavy';
           q.ear = -2;
+        } else if (swatAnim.t > 0 && swatAnim.whiff) {
+          // Clumsy miss shrug anchored near floor (NEVER plays the ecstatic laughing jump!)
+          aDrawX += Math.round(Math.sin(swatAnim.t * 44) * 2);
+          aDrawY += 2;
+          q.pose = 'shrug';
+          q.legs = 'spread';
+          q.eyes = { mode: swatAnim.t > 0.11 ? 'wide' : 'closed', look: [lookX, 0] };
+          q.mouth = 'frown';
+          q.ear = -1;
         } else if (swatAnim.t > 0) {
           const u = 1 - swatAnim.t / swatAnim.dur;
           const jy = Math.round(Math.sin(u * Math.PI) * (swatAnim.power ? 16 : 10));
@@ -512,10 +560,11 @@ MINI.register('d_mosq', (M) => {
           q.eyes = { mode: swatAnim.power ? 'happy' : 'wide', look: [lookX, -1] };
           q.mouth = 'laugh';
           q.tailMood = 'happy';
-          // Upward motion lines
-          const mc = swatAnim.power ? '#ffd23a' : '#ffffff';
-          P.r(aDrawX - 20, aDrawY - 40, 2, 10, mc);
-          P.r(aDrawX + 18, aDrawY - 42, 2, 10, mc);
+          // 3 tapered 1px trailing streaks below heels (replacing '[ ]' ear brackets)
+          const mc = swatAnim.power ? '#ffd23a' : '#e8f6ff';
+          P.vl(aDrawX - 7, aDrawY - 2, 7, mc);
+          P.vl(aDrawX, aDrawY, 6, mc);
+          P.vl(aDrawX + 7, aDrawY - 3, 7, mc);
           if (swatAnim.power && swatAnim.t > 0.14) {
             drawGlow(ctx, aDrawX, aDrawY - 38, 22, '#ffd23a', 0.35);
           }
@@ -542,12 +591,13 @@ MINI.register('d_mosq', (M) => {
         P.shadow(aDrawX, ayBase, 20, 4, 0.24);
         drawM(ctx, q, aDrawX, aDrawY, spM);
 
-        // White soap-foam dollops clinging to Abibyan when popped on his side
+        // White soap-foam dollops on hair crown, shoulders & feet (leaving dizzy face 100% readable!)
         if (phase === 'pop' && !popOnMosq) {
-          P.circ(aDrawX - 7, aDrawY - 40, 4, '#ffffff');
-          P.circ(aDrawX + 5, aDrawY - 38, 5, '#f0fbff');
-          P.circ(aDrawX + 1, aDrawY - 44, 3, '#ffffff');
-          P.circ(aDrawX - 11, aDrawY - 24, 3, '#d8f4ff');
+          P.circ(aDrawX - 3, aDrawY - 49, 3, '#ffffff');
+          P.circ(aDrawX + 5, aDrawY - 48, 3, '#f0fbff');
+          P.circ(aDrawX - 13, aDrawY - 26, 3, '#ffffff');
+          P.circ(aDrawX + 13, aDrawY - 25, 3, '#d8f4ff');
+          P.circ(aDrawX - 9, aDrawY - 4, 2.5, '#f0fbff');
         }
       },
       down() {

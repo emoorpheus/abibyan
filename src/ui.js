@@ -1053,10 +1053,12 @@ const UI = (() => {
       heistEl.innerHTML = `
         <div class="hi-head"><span class="hi-title"></span><span class="hi-lvl"></span><span class="hi-time"></span></div>
         <div class="hi-status"></div>
-        <div class="hi-pwrap"><div class="hi-bar-lbl"><span class="hi-plbl"></span><span class="hi-pval"></span></div><div class="hi-bar"><i class="hi-pfill"></i></div></div>
-        <div class="hi-rwrap">
-          <div class="hi-bar-lbl"><span class="hi-rlbl"></span><span class="hi-rval"></span></div>
-          <div class="hi-bar ${isAim ? 'aim' : 'risk'}">${isAim ? '<div class="hi-zone"></div><div class="hi-cur"></div>' : '<i class="hi-rfill"></i>'}</div>
+        <div class="hi-meters${isAim ? ' aim' : ''}">
+          <div class="hi-pwrap"><div class="hi-bar-lbl"><span class="hi-plbl"></span><span class="hi-pval"></span></div><div class="hi-bar"><i class="hi-pfill"></i></div></div>
+          <div class="hi-rwrap">
+            <div class="hi-bar-lbl"><span class="hi-rlbl"></span><span class="hi-rval"></span></div>
+            <div class="hi-bar ${isAim ? 'aim' : 'risk'}">${isAim ? '<div class="hi-zone"></div><div class="hi-cur"></div>' : '<i class="hi-rfill"></i>'}</div>
+          </div>
         </div>
         <button class="btn g hi-btn" id="hi-btn" type="button"></button>`;
       const btn = heistEl.querySelector('#hi-btn');

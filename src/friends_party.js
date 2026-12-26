@@ -69,6 +69,16 @@ FRIENDS.register('party', (C) => {
     if (typeof UI !== 'undefined' && UI.cbubble && typeof CHEEPS_LINES !== 'undefined') {
       UI.cbubble(CHEEPS_LINES.scream('pop'), C.party.heist.tx, C.party.heist.y + HOME.topY() - 44, 2100);
     }
+    const hx = C.party.heist.tx, hy = C.party.heist.y;
+    for (const f of here()) {
+      f.pose = f.id === 'pusya' ? 'startled' : f.id === 'mosq' ? 'buzzShake' : 'peekPop';
+      f.poseUntil = C.t + 1.9;
+      f.look = [Math.sign(hx - f.x) || 1, 0];
+      f.lookUntil = C.t + 1.9;
+      hop(f, 55);
+      HOME.fx.spawn('spark', f.x, f.headY - 8, { c: '#ffd23a', vy: -18, life: 0.45 });
+    }
+    if (HOME.face) HOME.face('wide', 'o', 1.8);
     return 0.05;
   }
   const partyLeft = () => Math.max(0, (S().friends.partyAt || 0) + PARTY_CD - Date.now());
@@ -173,7 +183,7 @@ FRIENDS.register('party', (C) => {
           if (r === 'cloth') UI.toast('Подарок от друзей: ' + C.name + '!', UI.clothThumb(gid), 'gold'); else UI.toast('Подарок от друзей: 30 монет!', UI.I('coin'), 'gold');
           HOME.face('happy', 'laugh', 1.6); C.scene && C.scene.q.unshift(['a', pick(r === 'cloth' ? GP.thanks : GP.coins), 'happy']); });
         return T + 0.5; },
-      ...biteSteps(ord[0]), ...biteSteps(ord[1]), ...biteSteps(ord[2]), ...biteSteps(ord[3]), ...biteSteps(null), ['a', pick(DATA.LINES.pYum), 'happy'], () => { C.party.cake = null; C.party.abPlate = false; C.party.abCake = null; return 0.3; },
+      ...bitePairSteps(ord[0], ord[1]), ...bitePairSteps(ord[2], ord[3]), ...biteSteps(null), ['a', pick(DATA.LINES.pYum), 'happy'], () => { C.party.cake = null; C.party.abPlate = false; C.party.abCake = null; return 0.3; },
       phase('photo'), stagePhoto, waitFor(photoReady, 3.5), ['a', pick(GP.photo), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); HOME.photo({ title: 'Праздник: ' + A.name, cap: S().name + ' и друзья', top, k: 'grow:' + st });
         const ms = S().moments || (S().moments = {}); ms['grow:' + st] = 1; later(0.9, () => { if (C.party) C.party.photoStage = false; }); return 1.3; }, ['w', 0.3]];
@@ -206,7 +216,7 @@ FRIENDS.register('party', (C) => {
         return 1.0;
       },
       phase('gift'), fl(giver, DP.gift[giver]),
-      ...biteSteps(ord[0]), ...biteSteps(ord[1]), ...biteSteps(ord[2]), ...biteSteps(ord[3]), ...biteSteps(null),
+      ...bitePairSteps(ord[0], ord[1]), ...bitePairSteps(ord[2], ord[3]), ...biteSteps(null),
       () => DASHA.gifts(F[giver]), ['a', pick(LN.dGifts), 'happy'], ['a', pick(LN.pYum), 'happy'],
       phase('photo'), stagePhoto, waitFor(photoReady, 3.5), ['a', pick(LN.dPhoto), 'happy'], () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(120, Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14); DASHA.photo(top); later(0.9, () => { if (C.party) C.party.photoStage = false; }); return 1.3; }, ['w', 0.3]];
@@ -252,10 +262,28 @@ FRIENDS.register('party', (C) => {
   function biteSteps(id) {
     return [() => startBite(id), waitFor(() => !C.party || !C.party.cake || C.party.cake.stolen || C.party.biteDone, 5.5)];
   }
-  function startBite(id) {
+  function bitePairSteps(idA, idB) {
+    let pair = { left: 2 };
+    const mark = () => { pair.left--; if (pair.left <= 0 && C.party) C.party.pairDone = true; };
+    return [
+      () => {
+        pair = { left: (idA ? 1 : 0) + (idB ? 1 : 0) };
+        if (C.party) C.party.pairDone = pair.left <= 0;
+        const ck = C.party && C.party.cake;
+        if (!ck || ck.stolen) { if (C.party) C.party.pairDone = true; return 0.05; }
+        if (idA) startBite(idA, mark, 0.85);
+        if (idB) later(0.35, () => { if (C.party && C.party.cake && !C.party.cake.stolen) startBite(idB, mark, 0.85); else mark(); });
+        return 0.05;
+      },
+      waitFor(() => !C.party || !C.party.cake || C.party.cake.stolen || C.party.pairDone, 6.2),
+    ];
+  }
+  function startBite(id, onDone, eatDur) {
     const ck = C.party && C.party.cake;
-    if (!ck || ck.stolen) { if (C.party) C.party.biteDone = true; return 0.05; }
-    C.party.biteDone = false;
+    const finish = onDone || (() => { if (C.party) C.party.biteDone = true; });
+    const eT = eatDur || 1.15;
+    if (!ck || ck.stolen) { finish(); return 0.05; }
+    if (!onDone) C.party.biteDone = false;
     const f = id && F[id];
     if (f) {
       const orig = anchor(f), origX = orig[0], origY = orig[1], origGy = f.gy;
@@ -265,23 +293,23 @@ FRIENDS.register('party', (C) => {
       f.look = [Math.sign(ck.x - rx) || 1, 1]; f.lookUntil = C.t + 3.0;
       if (FLY[f.id]) f.gy = ck.y + 2;
       moveTo(f, rx, ry, spGo, 0, () => {
-        if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; f.plateEat = false; f.gy = origGy; if (C.party) C.party.biteDone = true; return; }
+        if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; f.plateEat = false; f.gy = origGy; finish(); return; }
         f.look = [Math.sign(ck.x - f.x) || 1, 1]; f.lookUntil = C.t + 1.2;
         squishF(f, 1.08, 0.93);
         later(0.28, () => {
-          if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; f.plateEat = false; f.gy = origGy; if (C.party) C.party.biteDone = true; return; }
+          if (!C.party || !C.party.cake || C.party.cake.stolen) { f.plate = false; f.plateEat = false; f.gy = origGy; finish(); return; }
           C.party.bites++; AUDIO.play('pop'); f.plate = true; f.plateEat = false; f.pose = null; f.poseUntil = 0;
           const sx = ck.x + (Math.sign(f.x - ck.x) || 1) * 8;
           for (let i = 0; i < 3; i++) HOME.fx.spawn('spark', sx + rnd(-4, 4), ck.y - rnd(6, 14), { vy: -16, life: 0.45 });
           moveTo(f, origX, origY, spBack, 0, () => {
             f.gy = origGy;
-            if (!C.party) { f.plate = false; f.plateEat = false; return; }
-            f.plateEat = true; f.pose = 'eat'; f.poseUntil = C.t + 1.15;
+            if (!C.party) { f.plate = false; f.plateEat = false; finish(); return; }
+            f.plateEat = true; f.pose = 'eat'; f.poseUntil = C.t + eT;
             AUDIO.play('chomp'); later(0.25, () => AUDIO.play('chomp'));
             HOME.fx.spawn('heart', f.x, f.headY - 8, { vy: -16, life: 1 });
             for (let i = 0; i < 6; i++) HOME.fx.spawn('crumb', f.x + rnd(-4, 4), f.headY + 12, { c: i % 2 ? '#fff0f4' : '#f2c27a', vx: rnd(-25, 25), vy: rnd(-35, -15), g: 260, life: 0.6 });
-            later(0.30, () => { if (C.party) C.party.biteDone = true; });
-            later(1.15, () => {
+            later(0.30, () => { finish(); });
+            later(eT, () => {
               f.plateEat = false; f.plate = false;
               if (C.party) { f.pose = 'happy'; f.poseUntil = C.t + 1.1; hop(f, 75); }
             });
@@ -332,7 +360,8 @@ FRIENDS.register('party', (C) => {
     cake: () => { const order = shuffle(IDS); return [() => montyBringCake(false, 0),
       ['a', pick(DATA.LINES.pWish), 'happy'], () => { if (!C.party || !C.party.cake) return 0.2; C.party.cake.lit = 0; AUDIO.play('blow'); for (let k = 0; k < 6; k++) HOME.fx.spawn('puff', 82 + (k % 3) * 8, 280, { c: '#d8d8e0', r0: 1.5, r1: 4.5, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.75 }); later(0.5, () => AUDIO.play('cheer')); return 1.2; },
       () => cakeHeistStep(), waitFor(() => !C.party || !C.party.heist || C.party.heist.done, 5.5),
-      ...order.flatMap((id) => [...biteSteps(id), () => 0.05, () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(id, PT.cake[id]), 0.65) : 0.05]),
+      ...bitePairSteps(order[0], order[1]), () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(order[0], PT.cake[order[0]]), 0.55) : 0.05,
+      ...bitePairSteps(order[2], order[3]), () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(order[2], PT.cake[order[2]]), 0.55) : 0.05,
       ...biteSteps(null), () => { if (C.party) { C.party.cake = null; C.party.abPlate = false; C.party.abCake = null; } return 0.3; }]; },
     photo: () => { const a = pick(IDS); return [stagePhoto, waitFor(photoReady, 3.5), fl(a, PT.photo[a]), () => { for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 4.5; } return 0.2; }, () => count(3), () => count(2), () => count(1),
       () => { count(0); const top = Math.min(HOME.headTop(), ...here().map((f) => f.headY)) - 14; HOME.photo({ title: 'Все вместе!', cap: S().name + ' и друзья', top, k: 'party' }); const ms = S().moments || (S().moments = {}); ms.party = 1; later(0.9, () => { if (C.party) C.party.photoStage = false; }); return 1.3; }, ['w', 0.3]]; },
@@ -397,6 +426,62 @@ FRIENDS.register('party', (C) => {
   }
   // disco: the room dims, a mirror ball comes down, colour spots sweep the walls; the party cake (with candles until blown out)
   const SPOTC = ['#ff4fa0', '#4fd0ff', '#ffe04f', '#8aff6a'];
+  let _discoCone = {};
+  function getDiscoCone(col) {
+    if (_discoCone[col]) return _discoCone[col];
+    const w = 64, h = 150, cv = PX.canvas(w, h), x = cv.getContext('2d');
+    const bayer = PX.bayer;
+    x.fillStyle = col;
+    for (let py = 0; py < h; py += 2) {
+      const hw = 3 + (py / h) * 28;
+      for (let px = 0; px < w; px += 2) {
+        const d = Math.abs(px - w / 2) / hw;
+        const dens = (1 - d * d) * (1 - py / h * 0.55);
+        if (d < 1 && dens > bayer(px >> 1, py >> 1) + 0.48) x.fillRect(px, py, 2, 2);
+      }
+    }
+    return (_discoCone[col] = cv);
+  }
+  const TAP_BM = [
+    '###..##..###..#',
+    '.#..#..#.#.#..#',
+    '.#..####.#.#..#',
+    '.#..#..#.#.#...',
+    '.#..#..#.#.#..#',
+  ];
+  function drawTapBadge(P, cx, cy, pulse) {
+    const col = pulse ? '#ffd23a' : '#ff5a5a';
+    const bw = 19, bh = 9, x0 = cx - (bw >> 1), y0 = cy - bh;
+    P.r(x0, y0, bw, bh, '#180c18');
+    P.r(x0 + 1, y0 + 1, bw - 2, bh - 2, col);
+    for (let r = 0; r < 5; r++) {
+      const row = TAP_BM[r];
+      for (let q = 0; q < row.length; q++) {
+        if (row[q] === '#') P.p(x0 + 2 + q, y0 + 2 + r, '#180c18');
+      }
+    }
+    // bobbing downward arrow below badge
+    P.r(cx - 2, cy, 5, 1, '#180c18');
+    P.r(cx - 1, cy + 1, 3, 1, '#180c18');
+    P.p(cx, cy + 2, '#180c18');
+    P.r(cx - 1, cy, 3, 1, col);
+    P.p(cx, cy + 1, col);
+  }
+  function drawCakeStand(P, x, y, hw) {
+    const INK = '#3b2433';
+    P.r(x - hw - 1, y + 1, hw * 2 + 2, 4, INK);
+    P.r(x - hw, y + 2, hw * 2, 2, '#f8f2e8');
+    for (let sx = x - hw; sx < x + hw; sx += 4) {
+      P.r(sx, y + 4, 3, 2, '#fff8f0');
+      P.r(sx, y + 6, 3, 1, '#dfd2c0');
+      P.p(sx + 3, y + 5, '#b8a898');
+    }
+    P.r(x - 5, y + 7, 10, 4, INK);
+    P.r(x - 4, y + 7, 8, 3, '#a66a3c');
+    P.r(x - 4, y + 7, 3, 3, '#c88852');
+    P.r(x - 9, y + 10, 18, 3, INK);
+    P.r(x - 8, y + 11, 16, 1, '#8c542c');
+  }
   function drawParty(c, P) {
     const p = C.party; if (!p) return;
     if (p.cake && !p.cake.dasha) drawCake(P, p.cake); // Round 22: her cake is drawn by dasha.js
@@ -406,29 +491,57 @@ FRIENDS.register('party', (C) => {
       const e = CHEEPS_ART.sprite({ pose, f: Math.floor(C.t * 10) & 3 });
       c.drawImage(e.cv, Math.round(h.x - e.ox), Math.round(h.y - e.oy));
       if (h.ph === 'approach') {
-        const rr = 18 + Math.round(Math.sin(C.t * 14) * 3);
-        c.save(); c.strokeStyle = '#ff4a4a'; c.lineWidth = 1.5; c.globalAlpha = 0.85;
-        c.beginPath(); c.arc(Math.round(h.x), Math.round(h.y - 22), rr, 0, Math.PI * 2); c.stroke();
-        c.restore();
+        const pulse = Math.floor(C.t * 10) & 1;
+        const rc = pulse ? '#ffd23a' : '#ff4a4a';
+        const rr = 17 + (pulse ? 2 : 0), rx = Math.round(h.x), ry = Math.round(h.y - 22);
+        // 4 crisp integer pixel corner brackets (zero anti-aliased arc)
+        const arm = 5;
+        P.r(rx - rr - 1, ry - rr - 1, arm + 2, 3, '#180c18'); P.r(rx - rr - 1, ry - rr - 1, 3, arm + 2, '#180c18');
+        P.r(rx - rr, ry - rr, arm, 1, rc); P.r(rx - rr, ry - rr, 1, arm, rc);
+        P.r(rx + rr - arm - 1, ry - rr - 1, arm + 2, 3, '#180c18'); P.r(rx + rr - 1, ry - rr - 1, 3, arm + 2, '#180c18');
+        P.r(rx + rr - arm, ry - rr, arm, 1, rc); P.r(rx + rr, ry - rr, 1, arm, rc);
+        P.r(rx - rr - 1, ry + rr - 1, arm + 2, 3, '#180c18'); P.r(rx - rr - 1, ry + rr - arm - 1, 3, arm + 2, '#180c18');
+        P.r(rx - rr, ry + rr, arm, 1, rc); P.r(rx - rr, ry + rr - arm, 1, arm, rc);
+        P.r(rx + rr - arm - 1, ry + rr - 1, arm + 2, 3, '#180c18'); P.r(rx + rr - 1, ry + rr - arm - 1, 3, arm + 2, '#180c18');
+        P.r(rx + rr - arm, ry + rr, arm, 1, rc); P.r(rx + rr, ry + rr - arm, 1, arm, rc);
+        const bob = Math.round(Math.sin(C.t * 10) * 2);
+        drawTapBadge(P, rx, ry - rr - 6 + bob, pulse);
       }
       if (h.carryingCake) drawCake(P, Object.assign({}, h.carryingCake, { x: Math.round(h.x), y: Math.round(h.y - 40), full: 1, lit: 0, stolen: false }));
     }
     if (p.lights > 0.01) {
-      const L = p.lights; c.save(); c.globalAlpha = 0.36 * L; c.fillStyle = '#1a0a30'; c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120); c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 4; i++) { c.globalAlpha = 0.26 * L; P.ell(90 + Math.sin(C.t * 1.3 + i * 1.7) * 72, 170 + Math.cos(C.t * 0.9 + i * 2.3) * 80, 24, 16, SPOTC[i]); }
+      const L = p.lights;
+      c.save();
+      c.globalAlpha = 0.50 * L;
+      c.fillStyle = '#140826';
+      c.fillRect(0, -100, 180, ((c.canvas && c.canvas.height) || 320) + 120);
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        c.globalAlpha = 0.28 * L;
+        const cx = Math.round(90 + Math.sin(C.t * 1.2 + i * 1.65) * 62) - 32;
+        const cy = 62 + (i & 1) * 10;
+        c.drawImage(getDiscoCone(SPOTC[i]), cx, cy);
+      }
       c.restore();
     }
     if (p.ball > 0.02) {
-      // the mirror ball hangs left of the middle (the zal chandelier and the kitchen's own disco ball are in the middle)
-      const bx = 58, by = Math.round(-12 + 56 * p.ball); P.vl(bx, 0, Math.max(0, by - 6), '#6b6b78'); P.circ(bx, by, 7, '#3b2433'); P.circ(bx, by, 6, '#b8c4d4');
-      const ph = Math.floor(C.t * 6); for (let y = -5; y <= 5; y += 3) for (let x = -5; x <= 5; x += 3) if (x * x + y * y < 30) P.p(bx + x + (ph % 3) - 1, by + y, (x + y + ph) % 2 ? '#ffffff' : '#7a8698');
-      for (let i = 0; i < 16; i++) { const a = C.t * 1.1 + i * 0.393, r = 26 + (i % 4) * 26; if (Math.sin(C.t * 7 + i * 2.3) > 0) P.r(bx + 32 + Math.cos(a) * r * 1.5, by + 70 + Math.sin(a) * r * 1.2, 2, 2, SPOTC[i % 4]); }
+      // anchored cleanly to the zal ceiling cornice (y0 = 42), clear of HUD icons
+      const bx = 76, by = Math.round(44 + 28 * p.ball);
+      P.vl(bx, 42, Math.max(0, by - 6 - 42), '#6b6b78');
+      P.circ(bx, by, 7, '#3b2433'); P.circ(bx, by, 6, '#b8c4d4');
+      const ph = Math.floor(C.t * 6);
+      for (let y = -5; y <= 5; y += 3) for (let x = -5; x <= 5; x += 3) if (x * x + y * y < 30) P.p(bx + x + (ph % 3) - 1, by + y, (x + y + ph) % 2 ? '#ffffff' : '#7a8698');
+      for (let i = 0; i < 16; i++) {
+        const a = C.t * 1.1 + i * 0.393, r = 22 + (i % 4) * 20;
+        if (Math.sin(C.t * 7 + i * 2.3) > 0) P.r(bx + Math.round(Math.cos(a) * r * 1.7), 232 + Math.round(Math.sin(a) * 28 + (i % 3) * 14), 2, 2, SPOTC[i % 4]);
+      }
     }
   }
   // Round 17: the growth cake — two tiers, sprinkles and a big number candle (the stage); after the first bite it is the usual cake
   const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];
   function drawGrowCake(P, k, bites = 0) {
     const x = Math.round(k.x), y = Math.round(k.y), INK = '#3b2433';
+    if (!k.full) drawCakeStand(P, x, y, 22);
     P.shadow(x, y + 1, 22, 3, 0.22); P.ell(x, y, 21, 4, INK); P.ell(x, y - 0.5, 20, 3.2, '#f4f4f0');
     const bSlice = k.stolen ? 0 : k.full ? 5 : Math.max(0, 5 - bites);
     if (!bSlice) { for (let i = 0; i < 6; i++) P.p(x - 10 + i * 4, y - 1, i % 2 ? '#f7d7e4' : '#a6cdf2'); return; }
@@ -454,6 +567,7 @@ FRIENDS.register('party', (C) => {
   function drawCake(P, k) {
     if (k.grow) { drawGrowCake(P, k, k.full ? 0 : (C.party ? C.party.bites || 0 : 0)); return; }
     const x = Math.round(k.x), y = Math.round(k.y), n = k.stolen ? 0 : k.full ? 5 : Math.max(0, 5 - (C.party ? C.party.bites || 0 : 0)), INK = '#3b2433';
+    if (!k.full) drawCakeStand(P, x, y, 20);
     P.shadow(x, y + 1, 20, 3, 0.2); P.ell(x, y, 19, 4, INK); P.ell(x, y - 0.5, 18, 3.2, '#f4f4f0');
     if (!n) { for (let i = 0; i < 6; i++) P.p(x - 10 + i * 4, y - 1, i % 2 ? '#f2c27a' : '#ff8ab4'); return; }
     const w = [0, 7, 13, 19, 26, 32][n], x0 = x - 16, h = 14, top = y - h - 1;

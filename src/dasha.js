@@ -36,7 +36,7 @@ const DASHA = (() => {
   const BOX = { x: 64, y: 216, w: 52, h: 58 }; // the box with its lid and bow, scene coords (the tap area)
   const giftOn = () => !!gift && !gift.open;
   function giftStart() {
-    gift = { taps: 0, t: 0, jy: 0, vy: 0, sq: 0, wob: 0, lid: 0, idle: 2.2, open: 0 };
+    gift = { taps: 0, t: 0, jy: 0, vy: 0, sq: 0, wob: 0, lid: 0, idle: 2.2, open: 0, popping: 0 };
     const u = $ui(); u.classList.add('gifting'); const old = document.getElementById('gift'); if (old) old.remove();
     const w = document.createElement('div'); w.id = 'gift';
     w.innerHTML = `<div class="g-t">${UI.esc(C().name)},<br>это тебе!</div><div class="g-s">Постучи по коробке</div><button id="nm-ok" style="display:none"></button>`;
@@ -44,8 +44,14 @@ const DASHA = (() => {
     if (typeof TUT !== 'undefined') TUT.check();
   }
   function giftTap(x, y) {
-    const g = gift; if (!g || g.open) return; const b = BOX; if (x < b.x - 10 || x > b.x + b.w + 10 || y < b.y - 14 + g.jy || y > b.y + b.h + 8) return;
-    AUDIO.init(); g.taps++; if (g.taps >= 3) { openGift(); return; }
+    const g = gift; if (!g || g.open || g.popping > 0) return; const b = BOX; if (x < b.x - 10 || x > b.x + b.w + 10 || y < b.y - 14 + g.jy || y > b.y + b.h + 8) return;
+    AUDIO.init(); g.taps++;
+    if (g.taps >= 3) {
+      g.popping = 0.12; g.sq = 1.15; g.wob = 1.2; g.lid = 8;
+      AUDIO.play('knock');
+      for (let k = 0; k < 8; k++) HOME.fx.spawn('spark', b.x + rnd(4, b.w - 4), b.y + rnd(0, 22), { vy: -rnd(16, 40), life: 0.55 });
+      return;
+    }
     AUDIO.play('knock'); g.vy = -130 - 50 * g.taps; g.sq = 1; g.wob = 1; g.lid = 2 + 3 * g.taps; g.idle = 2.6;
     for (let k = 0; k < 5 + g.taps * 3; k++) HOME.fx.spawn('spark', b.x + rnd(0, b.w), b.y + rnd(0, 30), { vy: -rnd(10, 30), life: 0.7 });
     const l = LN().dKnock; later(0.45, () => { if (gift && !gift.open) { AUDIO.play('giggle'); HOME.say(l[Math.min(l.length - 1, g.taps - 1)], 'happy'); } });
@@ -81,14 +87,14 @@ const DASHA = (() => {
     const mk = (w, h, fn) => { const c = PX.canvas(w, h); fn(Painter(c.getContext('2d'))); return c; };
     const PINK = '#ff7aa8', PD = '#d9558a', PL = '#ffb0cb', GOLD = '#ffd04a', GD = '#d99a1e', GL = '#fff2b0';
     const body = mk(46, 34, (P) => {
-      P.r(0, 0, 46, 34, INK); P.r(1, 1, 44, 32, PINK); P.r(1, 1, 44, 2, PL); P.r(1, 3, 44, 2, PD); P.r(37, 1, 8, 32, PD); P.r(1, 30, 44, 3, PD);
-      for (let y = 7; y < 29; y += 7) for (let x = 4 + (y % 14 ? 0 : 3); x < 36; x += 7) { P.r(x, y, 2, 2, '#ffe6f0'); }
+      P.r(0, 0, 46, 34, INK); P.r(1, 1, 44, 32, PINK); P.r(1, 1, 44, 2, PL); P.r(1, 3, 44, 2, PD); P.r(36, 1, 9, 32, PD); P.r(40, 1, 5, 32, '#b83c6f'); P.r(1, 30, 44, 3, PD);
+      for (let y = 7; y < 29; y += 7) for (let x = 4 + (y % 14 ? 0 : 3); x < 35; x += 7) { P.r(x, y, 2, 2, '#ffe6f0'); }
       P.r(19, 1, 8, 32, GOLD); P.r(19, 1, 2, 32, GL); P.r(25, 1, 2, 32, GD); P.r(18, 0, 1, 34, INK); P.r(27, 0, 1, 34, INK);
       P.r(20, 2, 1, 12, '#ffffff');
     });
-    const lid = mk(52, 12, (P) => {
-      P.r(0, 0, 52, 12, INK); P.r(1, 1, 50, 10, '#ff8fb6'); P.r(1, 1, 50, 2, '#ffc4d8'); P.r(42, 1, 9, 10, PD); P.r(1, 9, 50, 2, PD);
-      P.r(22, 1, 8, 10, GOLD); P.r(22, 1, 2, 10, GL); P.r(28, 1, 2, 10, GD); P.r(21, 0, 1, 12, INK); P.r(30, 0, 1, 12, INK);
+    const lid = mk(52, 13, (P) => {
+      P.r(0, 0, 52, 13, INK); P.r(1, 1, 50, 3, '#ffd2e4'); P.r(1, 4, 50, 8, '#ff8fb6'); P.r(1, 4, 50, 1, '#fff0f6'); P.r(41, 1, 10, 11, PD); P.r(46, 1, 5, 11, '#b83c6f'); P.r(1, 10, 50, 2, PD);
+      P.r(22, 1, 8, 11, GOLD); P.r(22, 1, 2, 11, GL); P.r(28, 1, 2, 11, GD); P.r(21, 0, 1, 13, INK); P.r(30, 0, 1, 13, INK);
     });
     const bow = mk(30, 14, (P) => {
       const L = ['..oooo........oooo..', '.oggggo......oggggo.', 'oggllggo....oggllggo', 'oglo.oggoooogg.olgo.', 'ogo...oggggggo...ogo', 'oggo.oggddggggo.oggo', '.oggggoddddddoggggo.', '..oooodddooodddoooo.', '......oddo..oddo....', '.....oddo....oddo...', '.....ooo......ooo...'];
@@ -110,16 +116,33 @@ const DASHA = (() => {
       if (g.lid > 2.5) {
         P.r(cx - 22 + sh, ly + 11, 44, Math.max(2, y0 - ly - 10), '#2a1424');
         const ey = Math.min(y0 - 2, ly + 12), blink = (g.t % 2.3) > 2.15, gx = Math.round(Math.sin(g.t * 3.1) * 1.1);
-        if (blink) { P.r(cx - 7 + sh, ey + 1, 3, 1, INK); P.r(cx + 4 + sh, ey + 1, 3, 1, INK); }
-        else { P.r(cx - 7 + sh, ey, 3, 2, '#fff'); P.r(cx + 4 + sh, ey, 3, 2, '#fff'); P.p(cx - 6 + sh + gx, ey + 1, INK); P.p(cx + 5 + sh + gx, ey + 1, INK); }
+        if (blink) { P.r(cx - 7 + sh, ey + 1, 4, 1, INK); P.r(cx + 3 + sh, ey + 1, 4, 1, INK); }
+        else {
+          P.r(cx - 8 + sh, ey, 4, 3, '#fffdf6'); P.r(cx + 4 + sh, ey, 4, 3, '#fffdf6');
+          P.r(cx - 7 + sh + gx, ey + 1, 2, 2, '#6b4226'); P.r(cx + 5 + sh + gx, ey + 1, 2, 2, '#6b4226');
+          P.p(cx - 6 + sh + gx, ey + 1, '#2a1424'); P.p(cx + 6 + sh + gx, ey + 1, '#2a1424');
+          P.p(cx - 7 + sh + gx, ey, '#ffffff'); P.p(cx + 5 + sh + gx, ey, '#ffffff');
+        }
       }
       c.drawImage(A.lid, lx, ly); c.drawImage(A.bow, lx + 11, ly - 10 + Math.round(rib));
-      c.drawImage(A.tag, cx + 14 + Math.round(shear * 0.6 + rib), y0 + 6); P.vl(cx + 14 + Math.round(shear * 0.6 + rib), ly + 10, Math.max(0, y0 + 7 - ly - 10), '#fff2b0');
+      const tx = cx + 14 + Math.round(shear * 0.6 + rib);
+      P.vl(tx + 1, y0 + 1, 5, '#fff2b0'); P.p(tx + 2, y0 + 1, '#d99a1e');
+      c.drawImage(A.tag, tx, y0 + 6);
+      if (!g.open && g.taps < 3 && !g.popping) {
+        const cy = ly - 18 + Math.round(Math.sin(g.t * 6.5) * 2.5);
+        P.r(cx - 4, cy, 9, 2, INK); P.r(cx - 3, cy + 2, 7, 2, INK); P.r(cx - 2, cy + 4, 5, 1, INK); P.p(cx, cy + 5, INK);
+        P.r(cx - 3, cy + 1, 7, 1, '#ffd04a'); P.r(cx - 2, cy + 2, 5, 1, '#ffe878'); P.p(cx, cy + 3, '#fff6c8');
+      }
     }
     c.restore();
   }
   function giftTick(dt) {
     const g = gift; if (!g) return; g.t += dt;
+    if (g.popping > 0 && !g.open) {
+      g.popping -= dt;
+      if (g.popping <= 0) { g.popping = 0; openGift(); return; }
+      return;
+    }
     if (g.jy < 0 || g.vy) { g.vy += 900 * dt; g.jy += g.vy * dt; if (g.jy >= 0) { g.jy = 0; g.vy = 0; g.sq = 0.8; } }
     g.sq = Math.max(0, g.sq - dt * 4); g.wob = Math.max(0, g.wob - dt * 1.6); g.lid = Math.max(0, g.lid - dt * 3);
     if (!g.open && (g.idle -= dt) <= 0) { g.idle = rnd(2.4, 3.6); g.wob = 0.7; g.vy = -70; AUDIO.play('giggle'); for (let k = 0; k < 3; k++) HOME.fx.spawn('spark', 70 + rnd(0, 40), 230 + rnd(0, 20), { vy: -16, life: 0.6 }); }
@@ -170,8 +193,8 @@ const DASHA = (() => {
     // a balloon bunch tied to the headboard
     const BB = [[12, 92, 0], [22, 86, 1], [32, 94, 2], [44, 88, 3], [54, 96, 4]];
     for (const [x, y, k] of BB) { const dy = Math.round(Math.sin(t * 1.7 + k * 1.3) * 1.4), dx = Math.round(Math.sin(t * 1.15 + k * 2.1) * 1.0); P.line(x + 4 + dx, y + 11 + dy, 33, 124, '#8a7a7a'); c.drawImage(A.balls[k], x + dx, y + dy); }
-    // the gold number balloons neatly left of TV screen
-    A.digits.forEach((d, i) => { const x = 104 + i * 13 - (A.digits.length - 2) * 6, y = 78 + (i % 2) * 3 + Math.round(Math.sin(t * 1.4 + i * 1.7) * 1.4); P.line(x + 6, y + 20, 126 + i * 2, 163, '#c9b27a'); c.drawImage(d, x, y); });
+    // the gold number balloons cleanly over the blue curtain with left white gleam
+    A.digits.forEach((d, i) => { const x = 102 + i * 13 - (A.digits.length - 2) * 6, y = 66 + (i % 2) * 3 + Math.round(Math.sin(t * 1.4 + i * 1.7) * 1.4); P.line(x + 6, y + 20, 124 + i * 2, 163, '#c9b27a'); c.drawImage(d, x, y); P.p(x + 2, y + 3, '#ffffff'); P.p(x + 2, y + 4, '#ffffff'); });
     // confetti on the floor (fixed)
     const curH = (typeof cv !== 'undefined' && cv && cv.height) || (c.canvas && c.canvas.height) || 320;
     const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
@@ -205,6 +228,12 @@ const DASHA = (() => {
   function cakeOut() { if (!cake) return; hbdPaused = false; AUDIO.stop('hbd'); AUDIO.duck(false, 'hbd'); for (let k = 0; k < 8; k++) HOME.fx.spawn('puff', CK.x + rnd(-26, 26), 292 + rnd(-10, 10), { c: '#ffffff', r0: 2, r1: 7, life: 0.5, alpha: 0.8 }); cake = null; }
   function drawCake(c, P) {
     const k = cake, e = 1 - Math.pow(1 - Math.min(1, k.k), 3), oy = Math.round((1 - e) * 46), x = CK.x, y = CK.base + oy;
+    // scalloped cloth + wooden stand beneath Dasha's cake plate (fits strictly above y=320)
+    P.r(x - 35, y + 1, 70, 3, '#5c243a');
+    P.r(x - 34, y + 2, 68, 2, '#fff4f8');
+    for (let sx = x - 34; sx < x + 34; sx += 5) { P.r(sx, y + 4, 4, 1, '#ffe0ec'); P.p(sx + 4, y + 4, '#d898b0'); }
+    P.r(x - 6, y + 5, 12, 3, '#5c243a'); P.r(x - 5, y + 5, 10, 2, '#a66a3c'); P.r(x - 5, y + 5, 3, 2, '#c88852');
+    P.r(x - 11, y + 7, 22, 3, '#5c243a'); P.r(x - 10, y + 8, 20, 1, '#8c542c');
     P.ell(x, y + 1, 33, 4, 'rgba(30,14,30,0.35)'); P.ell(x, y, 32, 4, '#5c243a'); P.ell(x, y - 0.5, 31, 3.2, '#f4f4f0'); P.ell(x, y - 1, 26, 2, '#ffffff');
     // bottom tier (pink, cylindrical left-lit shading + warm plum selout)
     const b0 = x - 30, bw = 60, bh = 16, bt = y - bh - 1;

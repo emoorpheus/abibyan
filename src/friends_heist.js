@@ -62,7 +62,66 @@ FRIENDS.register('heist', (C) => {
   function restoreHomeMusic() {
     if (typeof AUDIO !== 'undefined' && AUDIO.track && /^heist_/.test(AUDIO.trackId) && (typeof APP === 'undefined' || APP.scene === 'home')) AUDIO.track('home');
   }
+  function purgeSleepZ(f) {
+    if (!f || typeof HOME === 'undefined' || !HOME.fx || !HOME.fx.list) return;
+    const list = HOME.fx.list;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (p.type === 'z' && Math.abs(p.x - (f.x + 8)) < 26 && Math.abs(p.y - (f.headY || f.y - 16)) < 28) p.dead = 1;
+    }
+  }
+  let _vigCv = null, _vigH = 0;
+  function getHeistVig(h) {
+    if (_vigCv && _vigH === h) return _vigCv;
+    _vigH = h;
+    _vigCv = PX.canvas(180, h);
+    const x = _vigCv.getContext('2d');
+    x.fillStyle = '#0c081a';
+    const bayer = PX.bayer;
+    for (let py = 0; py < h; py++) {
+      const ny = (py / h - 0.45) * 2;
+      for (let px = 0; px < 180; px++) {
+        const nx = (px / 180 - 0.5) * 2;
+        const d = Math.hypot(nx * 0.92, ny * 0.88) - 0.72;
+        if (d > 0 && d * 1.35 > bayer(px, py) + 0.47) x.fillRect(px, py, 1, 1);
+      }
+    }
+    return _vigCv;
+  }
+  function drawHeistOverlay(c, P) {
+    const g = C.hGame; if (!g || !g.active) return;
+    const curH = (c.canvas && c.canvas.height) || 320;
+    const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
+    c.save();
+    c.globalAlpha = Math.min(0.62, 0.28 + (g.risk || 0) * 0.22);
+    c.drawImage(getHeistVig(curH), 0, -ty);
+    c.restore();
+    const tf = F[g.target];
+    if (!tf || tf.room !== HOME.room) return;
+    const bx = Math.round(tf.x), by = Math.max(12, Math.round((tf.headY || tf.y - 22) - 15));
+    const isAlert = (g.target === 'pusya' && g.eye === 'alert') || (g.target === 'mosq' && g.twitch) || (g.target === 'monty' && g.risk > 0.72);
+    const isWarn = (g.target === 'pusya' && g.eye === 'warn') || (g.target === 'monty' && !g.snore && !isAlert);
+    const pulse = isAlert ? (Math.floor(C.t * 14) & 1) : 0;
+    const bgCol = isAlert ? (pulse ? '#ff4a5a' : '#b82838') : isWarn ? '#8a6214' : '#26304c';
+    const fgCol = isAlert ? '#fff4d8' : isWarn ? '#ffe878' : '#b8e0ff';
+    P.r(bx - 5, by - 5, 11, 10, '#140c1e');
+    P.r(bx - 4, by - 4, 9, 8, bgCol);
+    if (isAlert) {
+      P.r(bx, by - 3, 1, 4, fgCol); P.p(bx, by + 2, fgCol);
+    } else if (isWarn) {
+      P.r(bx - 1, by - 3, 3, 1, fgCol); P.p(bx + 1, by - 2, fgCol); P.p(bx, by - 1, fgCol); P.p(bx, by, fgCol); P.p(bx, by + 2, fgCol);
+    } else {
+      P.r(bx - 2, by - 3, 4, 1, fgCol); P.p(bx, by - 2, fgCol); P.p(bx - 1, by - 1, fgCol); P.p(bx - 2, by, fgCol); P.r(bx - 2, by + 1, 4, 1, fgCol);
+    }
+    if (isAlert || isWarn || g.risk > 0.12) {
+      const rw = Math.max(0, Math.min(14, Math.round((g.risk || 0) * 14)));
+      P.r(bx - 8, by + 6, 16, 4, '#140c1e');
+      P.r(bx - 7, by + 7, 14, 2, '#3a2c44');
+      if (rw > 0) P.r(bx - 7, by + 7, rw, 2, isAlert ? '#ff4a5a' : '#ffd23a');
+    }
+  }
   function beginHeistGame(target) {
+    if (typeof UI !== 'undefined' && UI.fhideBubble) UI.fhideBubble();
     const lvl = GAME.heistLevel(target);
     const sp = HEIST_SPEC[target] || HEIST_SPEC.pusya;
     const lootFood = sp.pickFood(S());
@@ -130,6 +189,7 @@ FRIENDS.register('heist', (C) => {
         C.hGame.prog = Math.min(1, C.hGame.prog + gainP);
         C.hGame.risk = Math.min(1.05, C.hGame.risk + addV);
         HOME.setRaidVisual({ digPulse: true });
+        for (let i = 0; i < 3; i++) HOME.fx.spawn('crumb', 102 + rnd(-6, 6), 286, { c: i % 2 ? '#8a5a34' : '#583820', sz: 2, vx: rnd(-18, 18), vy: -rnd(26, 44), g: 160, life: 0.4 });
         if (C.hGame.risk >= 1) { resolveHeistGame(false); return true; }
         if (C.hGame.prog >= 1) { resolveHeistGame(true); return true; }
       }
@@ -170,7 +230,7 @@ FRIENDS.register('heist', (C) => {
       g.eyeT -= dt;
       if (g.eyeT <= 0) {
         if (g.eye === 'sleep') { g.eye = 'warn'; g.eyeT = Math.max(0.42, 0.72 - 0.06 * (g.lvl - 1)); p.ear = 2; p.pose = 'idle'; }
-        else if (g.eye === 'warn') { g.eye = 'alert'; g.eyeT = 0.85 + 0.1 * (g.lvl - 1); p.nap = false; p.pose = 'catch'; p.poseUntil = C.t + g.eyeT; p.look = [Math.sign(HOME.mk.x - p.x) || 1, 0]; AUDIO.play('mew'); }
+        else if (g.eye === 'warn') { g.eye = 'alert'; g.eyeT = 0.85 + 0.1 * (g.lvl - 1); p.nap = false; purgeSleepZ(p); p.pose = 'catch'; p.poseUntil = C.t + g.eyeT; p.look = [Math.sign(HOME.mk.x - p.x) || 1, 0]; AUDIO.play('mew'); }
         else { g.eye = 'sleep'; g.eyeT = Math.max(1.2, 2.0 - 0.14 * (g.lvl - 1)); p.nap = true; p.ear = 0; }
       }
       if (g.hold) {
@@ -197,7 +257,9 @@ FRIENDS.register('heist', (C) => {
         if (g.twitchT <= 0) {
           g.twitch = !g.twitch;
           g.twitchT = g.twitch ? (0.75 + 0.08 * (g.lvl - 1)) : Math.max(1.0, 1.8 - 0.14 * (g.lvl - 1));
-          if (g.twitch) { m.pose = 'talk'; m.poseUntil = C.t + g.twitchT; AUDIO.play('buzz'); }
+          m.nap = !g.twitch;
+          if (g.twitch) { purgeSleepZ(m); m.pose = 'buzzShake'; m.eyes = 'startled'; m.poseUntil = C.t + g.twitchT; AUDIO.play('buzz'); }
+          else { m.pose = 'idle'; m.eyes = null; }
         }
         if (g.hold) {
           g.prog = Math.min(1, g.prog + 0.28 * dt);
@@ -217,8 +279,8 @@ FRIENDS.register('heist', (C) => {
         g.snoreT = g.snore ? 1.5 : 1.2;
         if (mo) {
           mo.nap = !!g.snore;
-          if (g.snore) { mo.pose = 'idle'; }
-          else { mo.pose = 'peekPop'; mo.poseUntil = C.t + g.snoreT; squishF(mo, 0.94, 1.07); }
+          if (g.snore) { mo.pose = 'idle'; mo.zT = 0.12; }
+          else { purgeSleepZ(mo); mo.pose = 'peekPop'; mo.poseUntil = C.t + g.snoreT; squishF(mo, 0.94, 1.07); }
         }
       }
       g.risk = Math.max(0, g.risk - 0.46 * dt);
@@ -517,6 +579,9 @@ FRIENDS.register('heist', (C) => {
       const lchk = heistLightCheck(id);
       const lTxt = lchk.ok ? '<span class="out-b ok">Темно ✓</span>' : '<span class="out-b bad">Выкл. свет</span>';
       const cdTxt = left > 0 ? `<span class="out-cd">Через ${spLeftTxt(left)}</span>` : '<span class="out-cd ok">Готовы</span>';
+      const needDark = left <= 0 && ok && !lchk.ok;
+      const btnCls = (left > 0 || !ok) ? 'w' : needDark ? '' : 'g';
+      const btnLbl = needDark ? `${UI.im(UI.I('moon'))}Выкл. и пойти` : `${UI.im(icon)}Пойти!`;
       return `
       <div class="out-row notch">
         <img class="mb-p" src="${FART.portrait(id)}" alt="">
@@ -525,7 +590,7 @@ FRIENDS.register('heist', (C) => {
           <div class="out-badges"><span class="out-b">±${curC} монет (до ${maxC}) · 1 еда${extraPill || ''}</span><span class="out-b">Осторожность: ур. ${lv}/6</span>${lTxt}</div>
           <div class="out-tip">${desc}</div>
         </div>
-        <button class="btn sm ${left > 0 || !ok ? 'w' : 'g'}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${UI.im(icon)}Пойти!</button>
+        <button class="btn sm ${btnCls}" id="${btnId}" ${left > 0 || !ok ? 'disabled' : ''}>${btnLbl}</button>
       </div>`;
     };
     const w = UI.modal(`<h2>Вылазки с Жучком</h2>
@@ -535,15 +600,29 @@ FRIENDS.register('heist', (C) => {
         ${row('monty', 'К Монти на балкон', 'Копай тихо в такт храпу Монти', UI.I('coin'), mol, montyOutOK(), 'out-monty')}
       </div>
       <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`, { dismiss: true });
-    const bind = (sel, fn) => { const el = w.querySelector(sel); if (el) el.onclick = () => { AUDIO.play('click'); UI.closeModal(w); fn(); }; };
-    bind('#out-zhuk', () => startHeist('card'));
-    bind('#out-mosq', () => startMosqOuting());
-    bind('#out-monty', () => startMontyOuting());
+    const bind = (sel, id, fn) => {
+      const el = w.querySelector(sel);
+      if (el) el.onclick = () => {
+        const lchk = heistLightCheck(id);
+        if (!lchk.ok) {
+          const rm = HEIST_SPEC[id].room;
+          if (HOME.setRoomLight) HOME.setRoomLight(rm, false);
+          AUDIO.play('switch');
+        } else {
+          AUDIO.play('click');
+        }
+        UI.closeModal(w);
+        fn();
+      };
+    };
+    bind('#out-zhuk', 'pusya', () => startHeist('card'));
+    bind('#out-mosq', 'mosq', () => startMosqOuting());
+    bind('#out-monty', 'monty', () => startMontyOuting());
     return w;
   }
 
   return {
-    endHeist, heistAction, heistActive, heistCoins, heistEnergy, heistFor, heistInteractive,
+    drawHeistOverlay, endHeist, heistAction, heistActive, heistCoins, heistEnergy, heistFor, heistInteractive,
     heistLeft, heistLightCheck, heistOK, heistTick, montyOutLeft, montyOutOK,
     mosqOutLeft, mosqOutOK, offer, openOutings, ridePos, startHeist,
     startMontyOuting, startMosqOuting,
