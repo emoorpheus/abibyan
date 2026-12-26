@@ -335,13 +335,41 @@ const MINI = (() => {
         a.rbox(bx0, by0, bx1, 40, 4, IT, wood);
         a.ell(19, topY, rx, ry, IT, a.mat('drumT' + (lit ? 'L' : ''), lit ? '#fff6d8' : '#f0dcb0'));
       }, (d) => {
-        const ink = lit ? '#2c1824' : '#523426', cy = Math.round(topY);
-        if (i === 0) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) d.pxk(19 + dx, cy + dy, ink, 1 << 21); }
-        else if (i === 1) { d.pxk(19, cy - 1, ink, 1 << 21); for (let dx = -1; dx <= 1; dx++) d.pxk(19 + dx, cy, ink, 1 << 21); for (let dx = -2; dx <= 2; dx++) d.pxk(19 + dx, cy + 1, ink, 1 << 21); }
-        else if (i === 2) { for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) d.pxk(19 + dx, cy + dy, ink, 1 << 21); }
-        else { d.pxk(19, cy - 1, ink, 1 << 21); for (let dx = -2; dx <= 2; dx++) d.pxk(19 + dx, cy, ink, 1 << 21); d.pxk(19, cy + 1, ink, 1 << 21); }
-        for (let x = bx0 + 1; x <= bx1 - 1; x++) { d.pxk(x, 21 + (sq === 1 ? 1 : 0), '#3b2433', 1 << 20); d.pxk(x, 31, '#3b2433', 1 << 20); }
-        for (let k = 0; k < 4; k++) { const x = 9 + k * 7; d.pxk(x, 20 + (sq === 1 ? 1 : 0), '#e8e0c8', 1 << 20); d.pxk(x, 30, '#e8e0c8', 1 << 20); }
+        const mB = 1 << 20, mT = 1 << 21;
+        // Subtle top-head hit sheen ring
+        if (lit) {
+          const cyT = Math.round(topY);
+          d.pxk(16, cyT, '#ffffff', mT); d.pxk(17, cyT - 1, '#ffffff', mT); d.pxk(21, cyT, '#fff2b0', mT);
+        }
+        // Framed drum hoops + brass tension lugs leaving y=20..32 open for front emblem
+        const h1 = 18 + (sq === 1 ? 1 : 0), h2 = 34;
+        for (let x = bx0 + 1; x <= bx1 - 1; x++) { d.pxk(x, h1, '#3b2433', mB); d.pxk(x, h2, '#3b2433', mB); }
+        for (let k = 0; k < 4; k++) { const x = 9 + k * 7; d.pxk(x, h1 - 1, '#f0e2b8', mB); d.pxk(x, h2 - 1, '#f0e2b8', mB); d.pxk(x, h1 + 1, '#b8a67c', mB); }
+        // Bold dark-outlined colorblind emblems directly on front barrel face
+        const cy = 26 + (sq === 1 ? 1 : 0);
+        const fills = ['#fff8e0', '#fffdf0', '#f2ffe8', '#eaf6ff'];
+        const outs = ['#3b1620', '#4a3010', '#183b1c', '#162a48'];
+        const fc = fills[i], oc = outs[i];
+        const stamp = (pts) => {
+          for (const [ox, oy] of pts) {
+            d.pxk(19 + ox - 1, cy + oy, oc, mB); d.pxk(19 + ox + 1, cy + oy, oc, mB);
+            d.pxk(19 + ox, cy + oy - 1, oc, mB); d.pxk(19 + ox, cy + oy + 1, oc, mB);
+          }
+          for (const [ox, oy] of pts) d.pxk(19 + ox, cy + oy, fc, mB);
+        };
+        if (i === 0) {
+          const pts = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 9.5) pts.push([dx, dy]);
+          stamp(pts);
+        } else if (i === 1) {
+          const pts = []; for (let r = 0; r <= 5; r++) { const hw = Math.floor(r * 0.72 + 0.3); for (let dx = -hw; dx <= hw; dx++) pts.push([dx, r - 3]); }
+          stamp(pts);
+        } else if (i === 2) {
+          const pts = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) pts.push([dx, dy]);
+          stamp(pts);
+        } else {
+          const pts = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.abs(dx) + Math.abs(dy) <= 3 || (Math.abs(dx) <= 1 && Math.abs(dy) <= 1)) pts.push([dx, dy]);
+          stamp(pts);
+        }
       });
     }),
   };

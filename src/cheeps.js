@@ -960,7 +960,7 @@ const CHEEPS = (() => {
 
   function mgEdgeFor(gid, side, ch, minY) {
     if (gid === 'catch' || gid === 'stack' || gid === 'space') {
-      const topY = Math.max(98, (minY || 56) + 42);
+      const topY = gid === 'catch' ? Math.max(102, (minY || 56) + 46) : Math.max(98, (minY || 56) + 42);
       const tx = gid === 'space' ? 148 : (side < 0 ? 34 : 146);
       return { edge: 'top', x: tx, y: topY, ox: tx, oy: (minY || 56) - 34 };
     }
@@ -1092,13 +1092,25 @@ const CHEEPS = (() => {
   }
 
   function mgTap(x, y, ch) {
-    if (!mgSt || mgSt.gid !== 'race' || mgSt.smudge <= 0) return false;
-    const sx = mgSt.smudgeTarget === 0 ? 22 : 158;
-    const sy = (ch || 391) > 320 ? (ch || 391) - 46 : (ch || 391) - 34;
-    if (Math.hypot(x - sx, y - sy) <= 22) {
-      mgSt.smudge = 0;
-      AUDIO.play('scrub');
-      return true;
+    if (!mgSt || mgSt.smudge <= 0) return false;
+    if (mgSt.gid === 'race') {
+      const sx = mgSt.smudgeTarget === 0 ? 22 : 158;
+      const sy = (ch || 391) > 320 ? (ch || 391) - 46 : (ch || 391) - 34;
+      if (Math.hypot(x - sx, y - sy) <= 22) {
+        mgSt.smudge = 0;
+        AUDIO.play('scrub');
+        return true;
+      }
+    } else if (mgSt.gid === 'bongo') {
+      const dy = (ch || 391) > 320 ? Math.round(((ch || 391) - 320) * 0.65) : 0;
+      const sx = [27, 69, 111, 153][mgSt.smudgeTarget % 4];
+      const sy = 268 + dy - 20;
+      if (Math.hypot(x - sx, y - sy) <= 22) {
+        mgSt.smudge = 0;
+        AUDIO.play('scrub');
+        if (typeof MINI !== 'undefined' && MINI.api && MINI.api.stars) MINI.api.stars(sx, sy, '#d8ff72', 4);
+        return true;
+      }
     }
     return false;
   }
@@ -1199,20 +1211,44 @@ const CHEEPS = (() => {
         c.drawImage(bg, hx - 6, hy - 5);
       }
     }
-    // Bongo: dynamic drum head smudge + bottom tempo badge
-    if (gid === 'bongo' && mgSt.smudge > 0) {
+    // Bongo: wipeable drum head smudge + labeled metronome tempo chip
+    if (gid === 'bongo' && (mgSt.smudge > 0 || mgSt.boost > 0)) {
       const dy = ch > 320 ? Math.round((ch - 320) * 0.65) : 0;
       const DY = 268 + dy;
-      const dx = [27, 69, 111, 153][mgSt.smudgeTarget % 4];
-      c.save();
-      c.globalAlpha = Math.min(0.75, mgSt.smudge * 0.5);
-      c.drawImage(CHEEPS_ART.booger(true), Math.round(dx - 6), Math.round(DY - 24));
-      c.restore();
-      const by = ch > 320 ? 356 : 306;
-      P.r(66, by, 48, 10, '#2d360e'); P.r(67, by + 1, 46, 8, '#657526');
-      for (const ox of [78, 86, 94]) {
-        P.p(ox, by + 3, '#fff9c4'); P.p(ox + 1, by + 4, '#fff9c4');
-        P.p(ox + 2, by + 5, '#fff9c4'); P.p(ox + 1, by + 6, '#fff9c4'); P.p(ox, by + 7, '#fff9c4');
+      if (mgSt.smudge > 0) {
+        const dx = [27, 69, 111, 153][mgSt.smudgeTarget % 4];
+        const sx = Math.round(dx), sy = Math.round(DY - 20);
+        c.save();
+        c.globalAlpha = Math.min(0.82, mgSt.smudge * 0.55);
+        c.drawImage(CHEEPS_ART.booger(true), sx - 6, sy - 5);
+        c.restore();
+        if ((Math.floor(t * 6) & 1) === 0) {
+          P.r(sx - 8, sy - 7, 3, 1, '#fff9c4'); P.r(sx - 8, sy - 7, 1, 3, '#fff9c4');
+          P.r(sx + 6, sy - 7, 3, 1, '#fff9c4'); P.r(sx + 8, sy - 7, 1, 3, '#fff9c4');
+          P.r(sx - 8, sy + 7, 3, 1, '#fff9c4'); P.r(sx - 8, sy + 5, 1, 3, '#fff9c4');
+          P.r(sx + 6, sy + 7, 3, 1, '#fff9c4'); P.r(sx + 8, sy + 5, 1, 3, '#fff9c4');
+        }
+      }
+      if (mgSt.boost > 0) {
+        const by = ch > 320 ? 354 : 306;
+        P.r(60, by, 60, 12, '#242c0c'); P.r(61, by + 1, 58, 10, '#4e5e1c'); P.r(62, by + 1, 56, 1, '#8ca040');
+        // Animated pixel metronome triangle + swinging needle
+        P.r(65, by + 8, 7, 2, '#d6e4a8'); P.r(66, by + 5, 5, 3, '#b8cc78'); P.r(67, by + 3, 3, 2, '#d6e4a8');
+        const mAng = Math.floor(t * 10) & 3;
+        const tipX = [66, 68, 70, 68][mAng];
+        P.line(68, by + 8, tipX, by + 2, '#fff9c4'); P.p(tipX, by + 2, '#ffd23a');
+        // Crisp 3x5 label: "X1.1"
+        const dg = { X: [5, 5, 2, 5, 5], '1': [2, 6, 2, 2, 7], '.': [0, 0, 0, 0, 2], '2': [7, 1, 7, 4, 7] };
+        const txt = 'X1.1', tx0 = 78, ty0 = by + 3;
+        for (let i = 0; i < txt.length; i++) {
+          const g0 = dg[txt[i]];
+          for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if ((g0[r] >> (2 - q)) & 1) {
+            P.p(tx0 + i * 4 + q, ty0 + r + 1, '#1d2408');
+            P.p(tx0 + i * 4 + q, ty0 + r, '#fff9c4');
+          }
+        }
+        // Subtle tempo chevron at right
+        P.p(111, by + 4, '#ffd23a'); P.p(112, by + 5, '#ffd23a'); P.p(113, by + 6, '#ffd23a'); P.p(112, by + 7, '#ffd23a'); P.p(111, by + 8, '#ffd23a');
       }
     }
     // Race: bottom-corner windshield smudge (strictly outside lanes 60..120!)
@@ -1286,15 +1322,16 @@ const CHEEPS = (() => {
 
     if (typeof UI !== 'undefined' && UI.mgBubble && UI.mgHideBubble) {
       if (mgSt.msgT > 0 && mgSt.msg && mgSt.ph !== 'exit') {
-        const bx = mgSt.edge === 'top' ? (px < 90 ? px + 48 : px - 48) : px;
-        const by = gid === 'space' ? Math.max((minY || 56) + 40, py + 12) : gid === 'bongo' ? Math.max((minY || 56) + 24, py - 52) : mgSt.edge === 'top' ? Math.max((minY || 56) + 24, py - 10) : Math.max((minY || 56) + 20, py - 48);
+        const bx = gid === 'bongo' ? (px < 90 ? 44 : 136) : mgSt.edge === 'top' ? (px < 90 ? px + 48 : px - 48) : px;
+        const by = gid === 'space' ? Math.max((minY || 56) + 40, py + 12) : gid === 'bongo' ? Math.max((minY || 56) + 26, ch > 320 ? ch - 118 : ch - 96) : mgSt.edge === 'top' ? Math.max((minY || 56) + 24, py - 10) : Math.max((minY || 56) + 20, py - 48);
         UI.mgBubble('cheeps', mgSt.msg, bx, by);
       } else {
         UI.mgHideBubble('cheeps');
       }
       if (mgSt.abMsgT > 0 && mgSt.abMsg && mgSt.ph !== 'exit') {
+        const dyB = ch > 320 ? Math.round((ch - 320) * 0.65) : 0;
         const ax = gid === 'bongo' ? 90 : (px < 90 ? 128 : 52);
-        const ay = gid === 'space' ? Math.min(ch - 14, (minY || 56) + 66) : gid === 'bongo' ? (ch > 320 ? 152 : 126) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
+        const ay = gid === 'space' ? Math.min(ch - 14, (minY || 56) + 66) : gid === 'bongo' ? Math.max((minY || 56) + 26, 236 + dyB - 66) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
         UI.mgBubble('abibyan', mgSt.abMsg, ax, ay);
       } else {
         UI.mgHideBubble('abibyan');

@@ -111,7 +111,7 @@ function startServer() {
         MINI.start('catch', 1);
         const G = MINI.G;
         const ch = document.getElementById('cv').height;
-        const Y = ch > 320 ? ch - 28 - Math.round(ch * 0.24) : 292;
+        const Y = ch > 320 ? ch - 66 : 292;
 
         // (a) Drag far horizontally (>60px), then flick upward 28px mid-drag without lifting finger
         G.down(90, 310);
