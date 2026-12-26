@@ -785,7 +785,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_e622ae3173';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_58489872b3';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_test_v137", "coins": 100000, "top": true, "skipGift": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -16829,7 +16829,7 @@ mgSt.timer = (gObj && typeof gObj.cheepsCooldown === 'function') ? gObj.cheepsCo
 mgSt.meddled = false;
 mgSt.pawTarget = null;
 AUDIO.play(mgSt.pose === 'booger' ? 'cheeps_scream' : 'cheeps_shiv');
-if (gid === 'bongo') { mgSt.smudge = 2.6; mgSt.smudgeTarget = Math.floor(Math.random() * 4); mgSt.boost = 2.0; }
+if (gid === 'bongo') { mgSt.smudge = 2.6; mgSt.smudgeTarget = mgSt.side < 0 ? (Math.random() < 0.5 ? 0 : 1) : (Math.random() < 0.5 ? 2 : 3); mgSt.boost = 2.0; }
 else if (gid === 'gym') { mgSt.boost = 1.4; }
 else if (gid === 'stack') { mgSt.boost = 1.8; mgSt.smudge = 1.8; }
 else if (gid === 'race' && !(gObj && typeof gObj.cheepsPickMode === 'function')) { mgSt.smudge = 2.4; mgSt.smudgeTarget = mgSt.side < 0 ? 1 : 0; mgSt.spawnPeel = 1; }
@@ -17005,7 +17005,8 @@ P.r(sx + 6, sy + 7, 3, 1, '#fff9c4'); P.r(sx + 8, sy + 5, 1, 3, '#fff9c4');
 }
 }
 if (mgSt.boost > 0) {
-const by = ch > 320 ? 354 : 306;
+const pipY = Math.min(ch - 32, 300 + dy);
+const by = ch > 320 ? Math.min(ch - 32, pipY + 8) : 304;
 P.r(60, by, 60, 12, '#242c0c'); P.r(61, by + 1, 58, 10, '#4e5e1c'); P.r(62, by + 1, 56, 1, '#8ca040');
 P.r(65, by + 8, 7, 2, '#d6e4a8'); P.r(66, by + 5, 5, 3, '#b8cc78'); P.r(67, by + 3, 3, 2, '#d6e4a8');
 const mAng = Math.floor(t * 10) & 3;
@@ -25305,7 +25306,7 @@ return Bongo;
 MINI.register('gym', (M) => {
 const { RW, RH, rnd, clamp, fx, once, snd, flt, easeOf, GS, GK, mp, drawM, mkSpring, gSpring, gSquish, pxText, mgDiffuse, tile, api } = M;
 function bgGym(ch = RH) { return once('bgGym_' + ch, () => tile(RW, ch, (P, x) => {
-const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, flY = 236 + dy, flH = ch - flY, lampY = ch > RH ? 68 : 22;
+const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, flY = 236 + dy, flH = ch - flY, lampY = ch > RH ? 74 : 22;
 P.r(0, 0, RW, flY, '#5b6c88');
 for (let y = 0; y < flY; y += 12) {
 P.hl(0, y, RW, '#4e5d78');
@@ -25321,7 +25322,7 @@ P.r(68, bY, 44, 11, '#2c1824'); P.r(69, bY + 1, 42, 9, '#9e2838');
 P.hl(69, bY + 1, 42, '#f0c438'); P.hl(69, bY + 9, 42, '#c8921e');
 pxText(P, 'ЗАЛ', 90, bY + 3, '#fff6d0', 'center', { out: '#3b1620' });
 }
-const tmY = ch > RH ? 76 : 22;
+const tmY = ch > RH ? 74 : 22;
 if (tmY + 10 < 50 + dy + 22) {
 P.r(148, tmY - 12, 24, 10, '#1c1824'); P.r(149, tmY - 11, 22, 8, '#2b2636');
 pxText(P, '00', 160, tmY - 9, '#ff5c6c', 'center');
@@ -25354,7 +25355,7 @@ if (flH > 62) { P.r(68, flY + 52, 44, 2, '#9ca8be'); P.r(74, flY + 55, 32, 1, '#
 })); }
 function gymCone(ch = RH) {
 return once('gymCone_' + ch, () => tile(RW, ch, (P, x) => {
-const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, lampY = ch > RH ? 68 : 22, my = 268 + dy;
+const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, lampY = ch > RH ? 74 : 22, my = 268 + dy;
 const y0 = lampY + 4, y1 = my + 8;
 for (let y = y0; y < y1; y++) {
 const u = (y - y0) / Math.max(1, y1 - y0);
@@ -25430,7 +25431,7 @@ if (phase === 'fail' && pt > 0.65) phase = 'aim';
 if (faceT > 0) faceT -= dt;
 },
 render(ctx, P) {
-const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 64 : 44, lampY = ch > RH ? 68 : 22;
+const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 60 : 44, lampY = ch > RH ? 74 : 22;
 const y0 = 64 + Math.round(dy * 0.45), y1 = 236 + dy, my = 268 + dy;
 ctx.drawImage(bgGym(ch), 0, 0);
 mgDiffuse(ctx, 90, lampY + 6, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 64, 16, 0.14, '#cfe8ff'] });
@@ -25595,6 +25596,10 @@ P.r(x, 110 - h, w, h, col); P.hl(x, 110 - h, w, hi);
 if (k % 3 === 1) { P.vl(x + (w >> 1), 110 - h - 12, 12, hi); }
 }
 })); }
+const FAR_TIPS = [1, 4, 7].map((k) => {
+const w = 16 + Math.floor(PX.hash(k, 1, 31) * 14), h = 42 + Math.floor(PX.hash(k, 2, 31) * 58);
+return [k * 19 - 4 + (w >> 1), 110 - h - 12];
+});
 function cityStack(biome = 0) { return once('cityStack_' + biome, () => tile(RW, 84, (P) => {
 const body = ['#6e829c', '#6a5264', '#2b2244', '#161e36'][biome % 4];
 const hi = ['#90a6c0', '#8c6e78', '#483a6c', '#2b385c'][biome % 4];
@@ -25740,7 +25745,7 @@ const farY = Math.round(sgnd - 102 + cam * 0.16);
 const cy = Math.round(sgnd - 78 + cam * 0.38);
 ctx.drawImage(farSkyline(biome), 0, farY);
 if ((Math.floor(M.gT * 2.5) & 1) === 0) {
-for (const bx of [23, 80, 137]) P.p(bx, farY + 12, '#ff4858');
+for (let ti = 0; ti < FAR_TIPS.length; ti++) P.p(FAR_TIPS[ti][0], farY + FAR_TIPS[ti][1], '#ff4858');
 }
 ctx.drawImage(cityStack(biome), 0, cy);
 const gy = Math.round(sgnd + cam);
@@ -25821,7 +25826,7 @@ P.vl(tx - 10, bY - 13, 6, '#f0b828'); P.vl(tx + 9, bY - 13, 6, '#f0b828');
 P.p(tx - 10, bY - 13, '#ffe066'); P.p(tx + 9, bY - 13, '#ffe066');
 const lvDx = leverT > 0 ? 3 : -1;
 P.line(tx + 7, bY - 8, tx + 7 + lvDx, bY - 15, '#5a6270'); P.r(tx + 6 + lvDx, bY - 16, 3, 2, '#e8453c');
-const pipY = ch > RH ? 64 : 20;
+const pipY = ch > RH ? 59 : 20;
 for (let i = 0; i < need; i++) { const x = 6 + (i % 12) * 7, y = pipY + Math.floor(i / 12) * 7; P.r(x, y, 5, 5, '#3b2433'); P.r(x + 1, y + 1, 3, 3, i < placed ? '#ffd23a' : '#6a7484'); }
 },
 down() { if (phase !== 'aim') return; phase = 'drop'; leverT = 0.26; gSquish(opSq, 1.12, 0.88); const { swX, swY } = hookPos();

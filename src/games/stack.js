@@ -32,6 +32,10 @@ MINI.register('stack', (M) => {
       if (k % 3 === 1) { P.vl(x + (w >> 1), 110 - h - 12, 12, hi); }
     }
   })); }
+  const FAR_TIPS = [1, 4, 7].map((k) => {
+    const w = 16 + Math.floor(PX.hash(k, 1, 31) * 14), h = 42 + Math.floor(PX.hash(k, 2, 31) * 58);
+    return [k * 19 - 4 + (w >> 1), 110 - h - 12];
+  });
   function cityStack(biome = 0) { return once('cityStack_' + biome, () => tile(RW, 84, (P) => {
     const body = ['#6e829c', '#6a5264', '#2b2244', '#161e36'][biome % 4];
     const hi = ['#90a6c0', '#8c6e78', '#483a6c', '#2b385c'][biome % 4];
@@ -179,7 +183,7 @@ MINI.register('stack', (M) => {
         const cy = Math.round(sgnd - 78 + cam * 0.38);
         ctx.drawImage(farSkyline(biome), 0, farY);
         if ((Math.floor(M.gT * 2.5) & 1) === 0) {
-          for (const bx of [23, 80, 137]) P.p(bx, farY + 12, '#ff4858');
+          for (let ti = 0; ti < FAR_TIPS.length; ti++) P.p(FAR_TIPS[ti][0], farY + FAR_TIPS[ti][1], '#ff4858');
         }
         ctx.drawImage(cityStack(biome), 0, cy);
         const gy = Math.round(sgnd + cam);
@@ -270,8 +274,8 @@ MINI.register('stack', (M) => {
         P.p(tx - 10, bY - 13, '#ffe066'); P.p(tx + 9, bY - 13, '#ffe066');
         const lvDx = leverT > 0 ? 3 : -1;
         P.line(tx + 7, bY - 8, tx + 7 + lvDx, bY - 15, '#5a6270'); P.r(tx + 6 + lvDx, bY - 16, 3, 2, '#e8453c');
-        // Storey counter pushed cleanly down to pipY = 64 (clear of Pause button!)
-        const pipY = ch > RH ? 64 : 20;
+        // Storey counter pushed cleanly down to pipY = 59 (clear of Pause button & raised arms!)
+        const pipY = ch > RH ? 59 : 20;
         for (let i = 0; i < need; i++) { const x = 6 + (i % 12) * 7, y = pipY + Math.floor(i / 12) * 7; P.r(x, y, 5, 5, '#3b2433'); P.r(x + 1, y + 1, 3, 3, i < placed ? '#ffd23a' : '#6a7484'); }
       },
       down() { if (phase !== 'aim') return; phase = 'drop'; leverT = 0.26; gSquish(opSq, 1.12, 0.88); const { swX, swY } = hookPos();

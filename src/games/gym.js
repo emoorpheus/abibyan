@@ -5,7 +5,7 @@ MINI.register('gym', (M) => {
   // 5) Качалка — timing meter weightlifting (burns kilos)
   // =====================================================================
   function bgGym(ch = RH) { return once('bgGym_' + ch, () => tile(RW, ch, (P, x) => {
-    const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, flY = 236 + dy, flH = ch - flY, lampY = ch > RH ? 68 : 22;
+    const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, flY = 236 + dy, flH = ch - flY, lampY = ch > RH ? 74 : 22;
     P.r(0, 0, RW, flY, '#5b6c88');
     for (let y = 0; y < flY; y += 12) {
       P.hl(0, y, RW, '#4e5d78');
@@ -24,7 +24,7 @@ MINI.register('gym', (M) => {
       pxText(P, 'ЗАЛ', 90, bY + 3, '#fff6d0', 'center', { out: '#3b1620' });
     }
     // Compact wall gym timer upper right (clear of MX0)
-    const tmY = ch > RH ? 76 : 22;
+    const tmY = ch > RH ? 74 : 22;
     if (tmY + 10 < 50 + dy + 22) {
       P.r(148, tmY - 12, 24, 10, '#1c1824'); P.r(149, tmY - 11, 22, 8, '#2b2636');
       pxText(P, '00', 160, tmY - 9, '#ff5c6c', 'center');
@@ -65,7 +65,7 @@ MINI.register('gym', (M) => {
   })); }
   function gymCone(ch = RH) {
     return once('gymCone_' + ch, () => tile(RW, ch, (P, x) => {
-      const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, lampY = ch > RH ? 68 : 22, my = 268 + dy;
+      const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, lampY = ch > RH ? 74 : 22, my = 268 + dy;
       const y0 = lampY + 4, y1 = my + 8;
       for (let y = y0; y < y1; y++) {
         const u = (y - y0) / Math.max(1, y1 - y0);
@@ -142,7 +142,7 @@ MINI.register('gym', (M) => {
         if (faceT > 0) faceT -= dt;
       },
       render(ctx, P) {
-        const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 64 : 44, lampY = ch > RH ? 68 : 22;
+        const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 60 : 44, lampY = ch > RH ? 74 : 22;
         const y0 = 64 + Math.round(dy * 0.45), y1 = 236 + dy, my = 268 + dy;
         ctx.drawImage(bgGym(ch), 0, 0);
         mgDiffuse(ctx, 90, lampY + 6, 68, 34, '#e8f6ff', 0.20, { bounce: [84, my + 4, 64, 16, 0.14, '#cfe8ff'] });

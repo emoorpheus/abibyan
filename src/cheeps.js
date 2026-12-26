@@ -1047,7 +1047,7 @@ const CHEEPS = (() => {
     mgSt.meddled = false;
     mgSt.pawTarget = null;
     AUDIO.play(mgSt.pose === 'booger' ? 'cheeps_scream' : 'cheeps_shiv');
-    if (gid === 'bongo') { mgSt.smudge = 2.6; mgSt.smudgeTarget = Math.floor(Math.random() * 4); mgSt.boost = 2.0; }
+    if (gid === 'bongo') { mgSt.smudge = 2.6; mgSt.smudgeTarget = mgSt.side < 0 ? (Math.random() < 0.5 ? 0 : 1) : (Math.random() < 0.5 ? 2 : 3); mgSt.boost = 2.0; }
     else if (gid === 'gym') { mgSt.boost = 1.4; }
     else if (gid === 'stack') { mgSt.boost = 1.8; mgSt.smudge = 1.8; }
     else if (gid === 'race' && !(gObj && typeof gObj.cheepsPickMode === 'function')) { mgSt.smudge = 2.4; mgSt.smudgeTarget = mgSt.side < 0 ? 1 : 0; mgSt.spawnPeel = 1; }
@@ -1230,7 +1230,8 @@ const CHEEPS = (() => {
         }
       }
       if (mgSt.boost > 0) {
-        const by = ch > 320 ? 354 : 306;
+        const pipY = Math.min(ch - 32, 300 + dy);
+        const by = ch > 320 ? Math.min(ch - 32, pipY + 8) : 304;
         P.r(60, by, 60, 12, '#242c0c'); P.r(61, by + 1, 58, 10, '#4e5e1c'); P.r(62, by + 1, 56, 1, '#8ca040');
         // Animated pixel metronome triangle + swinging needle
         P.r(65, by + 8, 7, 2, '#d6e4a8'); P.r(66, by + 5, 5, 3, '#b8cc78'); P.r(67, by + 3, 3, 2, '#d6e4a8');
