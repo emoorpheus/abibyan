@@ -324,6 +324,113 @@ function startServer() {
     });
   }
 
+  await check('7.5 v142 Cheeps home pranks, dossier lure, g_cheeps_hunter & minigame bonk-to-shoo', async () => {
+    const r = await page.evaluate(() => {
+      const { CHEEPS, HOME, GAME, DATA, MINI, UI } = window.__game;
+      while (UI.hasModal()) UI.closeModal();
+      CHEEPS.clearAll();
+      GAME.S.cheeps.shooed = 0;
+      GAME.S.cheeps.mgShooed = 0;
+      GAME.S.cheeps.shooStreak = 0;
+      GAME.S.cheeps.coinsRecovered = 0;
+      GAME.S.cheeps.lightsSaved = 0;
+      GAME.S.cheeps.glassCleaned = 0;
+      GAME.S.cheeps.lureAt = 0;
+
+      // 1. Light-switch sabotage bonk
+      HOME.goTo('hall', true);
+      if (HOME.setRoomLight) HOME.setRoomLight('hall', true);
+      const coins0 = GAME.S.coins;
+      const litTriggered = CHEEPS.triggerPrank('lights');
+      window.advanceTime(80);
+      const litAct = CHEEPS.getCollider();
+      const litTap = litAct ? CHEEPS.tap(litAct.x, litAct.y) : false;
+      const lightsSaved = GAME.S.cheeps.lightsSaved || 0;
+      const coinsAfterLights = GAME.S.coins;
+      CHEEPS.clearAll();
+
+      // 2. Coin-sack steal sprint bonk
+      const stealTriggered = CHEEPS.triggerPrank('steal');
+      window.advanceTime(250);
+      const stealAct = CHEEPS.getCollider();
+      const stealTap = stealAct ? CHEEPS.tap(stealAct.x, stealAct.y) : false;
+      const coinsRecovered = GAME.S.cheeps.coinsRecovered || 0;
+      CHEEPS.clearAll();
+
+      // 3. 4th-wall glass booger splat scrub
+      const glassTriggered = CHEEPS.triggerPrank('glass');
+      window.advanceTime(450);
+      const gSt0 = CHEEPS.glassState ? CHEEPS.glassState() : null;
+      const glassTap = gSt0 ? CHEEPS.tap(gSt0.x, gSt0.y) : false;
+      const glassCleaned = GAME.S.cheeps.glassCleaned || 0;
+      const gSt1 = CHEEPS.glassState ? CHEEPS.glassState() : null;
+      CHEEPS.clearAll();
+
+      // 4. Dossier lure button exists & triggers
+      CHEEPS.openDossier();
+      const btns = [...document.querySelectorAll('#modal button')];
+      const lureBtn = btns.find((b) => b.textContent.includes('Выманить'));
+      const hasLureBtn = !!lureBtn;
+      if (lureBtn) lureBtn.click();
+      window.advanceTime(120);
+      const luredActive = CHEEPS.active();
+      CHEEPS.clearAll();
+      while (UI.hasModal()) UI.closeModal();
+
+      // 5. g_cheeps_hunter achievement check
+      const ach = DATA.ACH.find((a) => a.id === 'g_cheeps_hunter');
+      GAME.S.cheeps.shooed = 6;
+      GAME.S.cheeps.mgShooed = 4;
+      const achOk = !!(ach && ach.tier === 'gold' && ach.ok(GAME.S));
+
+      // 6. Minigame bonk-to-shoo (L5 false, L6 true + tap bonks to exit)
+      GAME.S.st.energy = 100;
+      const mg0 = GAME.S.cheeps.mgShooed;
+      MINI.start('zuma', 5);
+      const zL5 = CHEEPS.mg.triggerNow('zuma', 5, { g: MINI.G, ch: 391, minY: 56 });
+      MINI.home();
+
+      MINI.start('zuma', 6);
+      window.advanceTime(100);
+      const zL6 = CHEEPS.mg.triggerNow('zuma', 6, { g: MINI.G, ch: 391, minY: 56 });
+      window.advanceTime(250);
+      const stBefore = CHEEPS.mg.state();
+      const bonkHit = stBefore.curPx != null ? CHEEPS.mg.tap(stBefore.curPx, stBefore.curPy, 391, MINI.G, MINI.api) : false;
+      const stAfter = CHEEPS.mg.state();
+      const mg1 = GAME.S.cheeps.mgShooed;
+      MINI.home();
+
+      return {
+        coins0, litTriggered, litTap, lightsSaved, coinsAfterLights,
+        stealTriggered, stealTap, coinsRecovered,
+        glassTriggered, hadGlass: !!gSt0, glassTap, glassCleaned, glassGone: !gSt1,
+        hasLureBtn, luredActive, achOk,
+        zL5, zL6, bonkHit, phAfter: stAfter.ph, mgDelta: mg1 - mg0
+      };
+    });
+
+    assert.strictEqual(r.litTriggered, true, 'lights prank should trigger');
+    assert.strictEqual(r.litTap, true, 'lights prank should be tappable');
+    assert.strictEqual(r.lightsSaved >= 1, true, 'lightsSaved must increment');
+    assert.strictEqual(r.stealTriggered, true, 'steal prank should trigger');
+    assert.strictEqual(r.stealTap, true, 'steal prank should be tappable');
+    assert.strictEqual(r.coinsRecovered >= 3, true, 'coinsRecovered must increase >= 3');
+    assert.strictEqual(r.glassTriggered, true, 'glass prank should trigger');
+    assert.strictEqual(r.hadGlass, true, 'glass splat should appear');
+    assert.strictEqual(r.glassTap, true, 'glass splat should be scrubbable');
+    assert.strictEqual(r.glassCleaned >= 1, true, 'glassCleaned must increment');
+    assert.strictEqual(r.glassGone, true, 'glass splat should clear after scrub');
+    assert.strictEqual(r.hasLureBtn, true, 'dossier lure button must exist');
+    assert.strictEqual(r.luredActive, true, 'lure button must spawn Cheeps prank');
+    assert.strictEqual(r.achOk, true, 'g_cheeps_hunter must be gold and unlock at 10');
+    assert.strictEqual(r.zL5, false, 'zuma Cheeps L5 must stay false');
+    assert.strictEqual(r.zL6, true, 'zuma Cheeps L6 must trigger');
+    assert.strictEqual(r.bonkHit, true, 'CHEEPS.mg.tap must bonk Cheeps');
+    assert.strictEqual(r.phAfter, 'exit', 'bonked Cheeps must transition to exit');
+    assert.strictEqual(r.mgDelta >= 1, true, 'mgShooed must increment on bonk');
+    return r;
+  });
+
   await check('8. Zero console/page errors & 100% voice lines coverage', async () => {
     const lines = JSON.parse(execSync('node tools/lines.js', { cwd: ROOT }).toString());
     const missing = await page.evaluate((ls) => ls.filter((l) => {

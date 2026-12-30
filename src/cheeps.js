@@ -58,15 +58,18 @@ const CHEEPS = (() => {
   };
 
   const SWITCH_AT = {
-    kitchen: [58, 134],
-    bath: [154, 108],
+    kitchen: [130, 120],
+    bath: [158, 126],
+    hall: [18, 128],
+    zal: [162, 134],
     balcony: [92, 156],
   };
 
   const FRIEND_BOOGER_MS = 15 * 60e3;
+  const LURE_COOLDOWN_MS = 20e3;
 
   // ---------- Ambush, Stealth Lurking & Pursuit state ----------
-  let t = 0, st = null, proj = null, timers = [], pursuit = null;
+  let t = 0, st = null, proj = null, glassBooger = null, timers = [], pursuit = null;
   let abQ = [], frQ = [], frBusyUntil = 0, abLastStartedAt = -99;
   let lastBub = { x: 0, y: 0, until: 0 }, cbShownAt = -99;
   let nextAmbushAt = 42, nextLurkAt = 10;
@@ -79,9 +82,32 @@ const CHEEPS = (() => {
     if (!s.cheeps || typeof s.cheeps !== 'object') {
       s.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
     }
-    if (!s.cheeps.friendBoogers || typeof s.cheeps.friendBoogers !== 'object') s.cheeps.friendBoogers = {};
-    return s.cheeps;
+    const cs = s.cheeps;
+    if (!cs.friendBoogers || typeof cs.friendBoogers !== 'object') cs.friendBoogers = {};
+    if (typeof cs.shooStreak !== 'number') cs.shooStreak = 0;
+    if (typeof cs.bestStreak !== 'number') cs.bestStreak = 0;
+    if (typeof cs.coinsRecovered !== 'number') cs.coinsRecovered = 0;
+    if (typeof cs.lightsSaved !== 'number') cs.lightsSaved = 0;
+    if (typeof cs.glassCleaned !== 'number') cs.glassCleaned = 0;
+    if (typeof cs.mgShooed !== 'number') cs.mgShooed = 0;
+    if (typeof cs.lureAt !== 'number') cs.lureAt = 0;
+    return cs;
   };
+  function isRoomLit(r) {
+    if (typeof HOME === 'undefined') return false;
+    if (typeof HOME.lightOn === 'function') return !!HOME.lightOn(r);
+    if (typeof HOME.lightMode === 'function') return HOME.lightMode(r) !== 'dark';
+    return false;
+  }
+  function recordShooStreak(cs) {
+    cs.shooStreak = (cs.shooStreak || 0) + 1;
+    if (cs.shooStreak > (cs.bestStreak || 0)) cs.bestStreak = cs.shooStreak;
+    if (cs.shooStreak > 0 && cs.shooStreak % 3 === 0) {
+      if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(5, 'cheeps_streak');
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Охотник на Чепса! ×${cs.shooStreak} (+5 🪙)`, UI.I ? UI.I('coin') : undefined);
+    }
+    if (typeof GAME !== 'undefined' && GAME.checkAch) GAME.checkAch();
+  }
   const isLurkPh = (ph) => ph === 'lurk' || ph === 'lurkBusted' || ph === 'lurkHide';
   const active = () => !!(st || proj || (raid && (raid.active || raid.fleeing)));
   const inShower = () => !!(st && st.spot && st.spot.inShower && st.room === 'bath' && (st.ph !== 'flee' || st.t < 0.44));
@@ -97,7 +123,7 @@ const CHEEPS = (() => {
   };
   function getCollider() {
     if (!st || st.room !== HOME.room || inShower()) return null;
-    if (st.ph === 'popout' || st.ph === 'action') return { x: st.x, y: st.y, rx: 16, ry: 11 };
+    if (st.ph === 'popout' || st.ph === 'action' || st.ph === 'lights' || st.ph === 'steal') return { x: st.x, y: st.y, rx: 16, ry: 11 };
     return null;
   }
   function mirrorSprite(roomId) {
@@ -564,10 +590,80 @@ const CHEEPS = (() => {
     staggerReactions(hitKind, mx, my, null, true, { replaceUnstarted: ['ambush', 'pursuit'] });
   }
 
+  function triggerPrank(kind) {
+    const r = HOME.room;
+    const canLights = !!(SWITCH_AT[r] && typeof HOME !== 'undefined' && HOME.setRoomLight && isRoomLit(r));
+    let k = kind;
+    if (!k) {
+      const pool = ['steal', 'glass', 'booger', 'shiv'];
+      if (canLights) pool.push('lights');
+      k = pick(pool);
+    }
+    if (k === 'booger' || k === 'shiv') return trigger(r, null, k);
+    if (k === 'lights') {
+      if (!canLights) return triggerPrank('steal');
+      clearAll();
+      const sw = SWITCH_AT[r];
+      const sp = { id: 'switch_' + r, label: 'выключатель', peek: [sw[0], sw[1]], pop: [sw[0], sw[1]], dir: sw[0] < 90 ? 1 : -1 };
+      st = {
+        room: r, spot: sp, ph: 'lights', t: 0, act: 'lights',
+        x: sw[0], y: sw[1], winT: 1.85, maxWin: 1.85,
+        didThrow: false, shooed: false, f: 0,
+        target: 'abibyan', isPursuit: false, manual: true, alpha: 1, giggleT: 0,
+      };
+      const cs = cState();
+      cs.encounters++; cs.lastAt = Date.now(); if (!cs.met) cs.met = 1;
+      GAME.save();
+      AUDIO.play('cheeps_scream');
+      showBubble(CHEEPS_LINES.scream('raid'), st.x, st.y - 34, 1850, true);
+      return true;
+    }
+    if (k === 'steal') {
+      clearAll();
+      const fromLeft = Math.random() < 0.5;
+      const sx = fromLeft ? -16 : 196;
+      const ex = fromLeft ? 198 : -18;
+      const fy = r === 'balcony' ? 286 : 224;
+      const sp = { id: 'dash_' + r, label: 'пол', peek: [ex, fy], pop: [90, fy], dir: fromLeft ? 1 : -1 };
+      st = {
+        room: r, spot: sp, ph: 'steal', t: 0, act: 'steal',
+        x: sx, y: fy, sx, ex, dashDur: 2.6, dashDir: fromLeft ? 1 : -1,
+        didThrow: false, shooed: false, f: 0,
+        target: 'abibyan', isPursuit: false, manual: true, alpha: 1, sparkAcc: 0,
+      };
+      const cs = cState();
+      cs.encounters++; cs.lastAt = Date.now(); if (!cs.met) cs.met = 1;
+      GAME.save();
+      AUDIO.play('cheeps_scream');
+      showBubble(CHEEPS_LINES.scream('pop'), fromLeft ? 34 : 146, fy - 44, 1800, true);
+      return true;
+    }
+    if (k === 'glass') {
+      clearAll();
+      const gx = 72 + Math.round(rnd(0, 36));
+      const gy = (r === 'balcony' ? 210 : 176) + Math.round(rnd(-14, 20));
+      const sp = { id: 'glass_' + r, label: 'стекло', peek: [gx < 90 ? -18 : 198, gy + 28], pop: [gx, gy + 28], dir: gx < 90 ? 1 : -1 };
+      st = {
+        room: r, spot: sp, ph: 'glass', t: 0, act: 'glass',
+        x: gx, y: gy + 28, gx, gy, slapped: false,
+        didThrow: false, shooed: false, f: 0,
+        target: 'abibyan', isPursuit: false, manual: true, alpha: 1,
+      };
+      const cs = cState();
+      cs.encounters++; cs.lastAt = Date.now(); if (!cs.met) cs.met = 1;
+      GAME.save();
+      AUDIO.play('cheeps_scream');
+      showBubble(CHEEPS_LINES.scream('booger'), gx, gy - 18, 1700, true);
+      return true;
+    }
+    return false;
+  }
+
   function shoo(deflected) {
     if (!st && !proj) return false;
     const cs = cState();
     cs.shooed++;
+    recordShooStreak(cs);
     pursuit = null;
     GAME.save();
     const savedFriend = (deflected && proj && proj.target && proj.target !== 'abibyan') ? proj.target : null;
@@ -604,6 +700,66 @@ const CHEEPS = (() => {
   }
 
   function tap(x, y) {
+    const cs = cState();
+    // 1. Check 4th-wall glass booger scrubbing
+    if (glassBooger && glassBooger.room === HOME.room) {
+      if (Math.hypot(x - glassBooger.x, y - glassBooger.y) <= 22) {
+        const gx = glassBooger.x, gy = glassBooger.y;
+        glassBooger = null;
+        cs.glassCleaned = (cs.glassCleaned || 0) + 1;
+        if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(1, 'cheeps_glass');
+        AUDIO.play('scrub');
+        AUDIO.play('pop');
+        if (typeof HOME !== 'undefined' && HOME.fx) {
+          for (let i = 0; i < 7; i++) {
+            HOME.fx.spawn(i % 2 ? 'spark' : 'puff', gx + rnd(-10, 10), gy + rnd(-8, 8), {
+              c: i % 2 ? '#c4f8ff' : '#e8fff8', sz: 2, r0: 1.5, r1: 3.5, vx: rnd(-26, 26), vy: rnd(-30, -4), life: 0.48,
+            });
+          }
+        }
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Стекло чистое! +1 🪙', UI.I ? UI.I('coin') : undefined);
+        GAME.save();
+        return true;
+      }
+    }
+    // 2. Check new home pranks: lights sabotage & coin-sack sprint dash
+    if (st && st.room === HOME.room && st.ph === 'lights' && st.giggleT <= 0) {
+      if (Math.hypot(x - st.x, y - (st.y - 10)) <= 28) {
+        cs.lightsSaved = (cs.lightsSaved || 0) + 1;
+        cs.shooed++;
+        recordShooStreak(cs);
+        if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(2, 'cheeps_lights');
+        GAME.save();
+        AUDIO.play('cheeps_flee');
+        AUDIO.play('pop');
+        for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', st.x + rnd(-10, 10), st.y - 10 + rnd(-8, 8), { c: '#ffe866', vy: -20, life: 0.48 });
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Свет спасён! +2 🪙', UI.I ? UI.I('coin') : undefined);
+        showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 34, 1400, true);
+        enqueueAbibyan('raidDeflected', { room: st.room, minDelay: 0.25, dur: 2500, allowBusy: true });
+        beginFlee(true);
+        nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+        return true;
+      }
+    }
+    if (st && st.room === HOME.room && st.ph === 'steal') {
+      if (Math.hypot(x - st.x, y - (st.y - 20)) <= 30) {
+        const amt = 3 + Math.floor(Math.random() * 3);
+        cs.coinsRecovered = (cs.coinsRecovered || 0) + amt;
+        cs.shooed++;
+        recordShooStreak(cs);
+        if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(amt, 'cheeps_steal');
+        GAME.save();
+        AUDIO.play('cheeps_flee');
+        AUDIO.play('pop');
+        for (let i = 0; i < 8; i++) HOME.fx.spawn('spark', st.x + rnd(-12, 12), st.y - rnd(10, 32), { c: i % 2 ? '#fff288' : '#e8b830', vy: -24, life: 0.52 });
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Поймал Чепса! +${amt} 🪙`, UI.I ? UI.I('coin') : undefined);
+        showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1400, true);
+        enqueueAbibyan('shoo', { room: st.room, minDelay: 0.25, dur: 2500 });
+        beginFlee(true);
+        nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+        return true;
+      }
+    }
     // Check stealth peeking head discovery first
     if (st && st.room === HOME.room && st.ph === 'lurk' && st.lurk) {
       if (Math.hypot(x - st.lurk.x, y - (st.lurk.y - 6)) <= 20) {
@@ -623,7 +779,6 @@ const CHEEPS = (() => {
       }
     }
     // Check wiping Cheeps booger stain (works both clothed and naked!)
-    const cs = cState();
     if ((!st || isLurkPh(st.ph)) && !proj && (cs.furBooger || cs.clothBooger)) {
       const sp = HOME.mk.sp;
       const by = HOME.mk.y + (HOME.mk.jy || 0) + (sp && sp.body ? sp.body.y - 4 : -28);
@@ -771,7 +926,11 @@ const CHEEPS = (() => {
       }
     } else if (!st && !proj && !raid && !pursuit && canAmbush()) {
       if (t >= nextAmbushAt) {
-        if (Math.random() < LURK_SPAWN_WEIGHT) startLurk(HOME.room);
+        const roll = Math.random();
+        if (roll < 0.42) startLurk(HOME.room);
+        else if (roll < 0.62) { triggerPrank('steal'); if (st) st.manual = false; }
+        else if (roll < 0.76) { triggerPrank('glass'); if (st) st.manual = false; }
+        else if (roll < 0.90 && SWITCH_AT[HOME.room] && isRoomLit(HOME.room) && HOME.setRoomLight) { triggerPrank('lights'); if (st) st.manual = false; }
         else { trigger(HOME.room); if (st) st.manual = false; }
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
         nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
@@ -779,6 +938,11 @@ const CHEEPS = (() => {
         if (Math.random() < 0.55) startLurk(HOME.room);
         else nextLurkAt = t + rnd(10, 18);
       }
+    }
+    if (glassBooger) {
+      glassBooger.life -= dt;
+      glassBooger.alpha = Math.min(1, Math.max(0, glassBooger.life / 1.5));
+      if (glassBooger.life <= 0) glassBooger = null;
     }
     if (st && (S().sleeping || (typeof FRIENDS !== 'undefined' && ((FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()))) {
       st = null;
@@ -869,6 +1033,53 @@ const CHEEPS = (() => {
           AUDIO.play('cheeps_flee');
           showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1200, true);
         }
+      } else if (st.ph === 'lights') {
+        if (st.giggleT > 0) {
+          st.giggleT -= dt;
+          if (st.giggleT <= 0) { beginFlee(false); }
+        } else {
+          st.winT -= dt;
+          if (st.winT <= 0) {
+            const cs = cState();
+            cs.shooStreak = 0;
+            if (typeof HOME !== 'undefined' && HOME.setRoomLight) HOME.setRoomLight(st.room, false);
+            AUDIO.play('switch');
+            AUDIO.play('cheeps_scream');
+            showBubble('ХИ-ХИ!', st.x, st.y - 30, 900, true);
+            st.giggleT = 0.72;
+            GAME.save();
+          }
+        }
+      } else if (st.ph === 'steal') {
+        const u = Math.min(1, st.t / st.dashDur);
+        st.x = st.sx + (st.ex - st.sx) * u;
+        st.sparkAcc = (st.sparkAcc || 0) + dt;
+        if (st.sparkAcc >= 0.14 && typeof HOME !== 'undefined' && HOME.fx) {
+          st.sparkAcc = 0;
+          HOME.fx.spawn('spark', st.x - st.dashDir * 10, st.y - rnd(8, 22), { c: '#fff288', vy: -12, life: 0.4 });
+        }
+        if (u >= 1) {
+          const cs = cState();
+          cs.shooStreak = 0;
+          if ((S().coins || 0) >= 15) {
+            S().coins = Math.max(14, S().coins - 1);
+            if (typeof UI !== 'undefined' && UI.updateBar) UI.updateBar();
+          }
+          GAME.save();
+          st = null;
+        }
+      } else if (st.ph === 'glass') {
+        if (!st.slapped && st.t >= 0.34) {
+          st.slapped = true;
+          glassBooger = { x: st.gx, y: st.gy, life: 14, room: st.room, alpha: 1 };
+          AUDIO.play('cheeps_splat');
+          if (typeof HOME !== 'undefined' && HOME.fx) {
+            for (let i = 0; i < 6; i++) {
+              HOME.fx.spawn('crumb', st.gx + rnd(-10, 10), st.gy + rnd(-8, 8), { c: i % 2 ? '#7cd82a' : '#b8ff5c', sz: 2, vx: rnd(-28, 28), vy: rnd(-30, 8), g: 160, life: 0.45 });
+            }
+          }
+          beginFlee(false);
+        }
       } else if (st.ph === 'flee') {
         // 3-beat smooth eased exit: 0..0.10 recoil -> 0.10..0.44 easeInCubic slide back to peek -> 0.44..0.56 fade behind furniture
         const fd = st.fleeDur || 0.56;
@@ -925,13 +1136,31 @@ const CHEEPS = (() => {
 
   function render(c, P, layer) {
     const drawFull = (alpha) => {
-      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.act;
+      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'lights' ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
       const e = CHEEPS_ART.sprite({ pose, f: st.f });
       c.save();
       c.globalAlpha = alpha;
+      if (st.ph === 'lights' && st.giggleT <= 0) {
+        const ratio = Math.max(0, Math.min(1, st.winT / st.maxWin));
+        c.save();
+        c.globalAlpha = 0.42 + 0.22 * Math.sin(t * 18);
+        P.ell(st.x, st.y - 10, 18, 19, ratio < 0.38 ? '#ff4a4a' : '#ffe044');
+        c.restore();
+      }
       if (st.ph !== 'flee' || st.t < 0.25) P.shadow(st.x, st.y + 1, 12, 3, 0.24);
-      c.drawImage(e.cv, Math.round(st.x - e.ox), Math.round(st.y - e.oy));
+      if (st.ph === 'steal' && st.dashDir < 0) {
+        c.translate(Math.round(st.x), Math.round(st.y));
+        c.scale(-1, 1);
+        c.drawImage(e.cv, -e.ox, -e.oy);
+      } else {
+        c.drawImage(e.cv, Math.round(st.x - e.ox), Math.round(st.y - e.oy));
+      }
       c.restore();
+      if (st.ph === 'lights' && st.giggleT <= 0) {
+        const ratio = Math.max(0, Math.min(1, st.winT / st.maxWin));
+        P.r(st.x - 14, st.y - 38, 28, 4, '#1a1020');
+        P.r(st.x - 13, st.y - 37, Math.round(26 * ratio), 2, ratio < 0.38 ? '#ff4a4a' : '#ffe852');
+      }
       if (st.ph === 'action' && st.act === 'shiv') {
         if ((Math.floor(t * 8) & 1) === 0) {
           P.r(Math.round(st.x - 1), Math.round(st.y - 48), 2, 5, '#ff5c6c');
@@ -977,7 +1206,24 @@ const CHEEPS = (() => {
       }
       return;
     }
-    if (layer === 'top' && raid && raid.room === HOME.room && (raid.active || raid.fleeing)) {
+    if (layer === 'top') {
+      if (glassBooger && glassBooger.room === HOME.room && CHEEPS_ART.glassBooger) {
+        const gb = CHEEPS_ART.glassBooger(28, 26);
+        const gx = Math.round(glassBooger.x), gy = Math.round(glassBooger.y);
+        c.save();
+        c.globalAlpha = glassBooger.alpha * 0.94;
+        c.drawImage(gb, gx - 14, gy - 13);
+        // Subtle wipe-hint shimmer ticks
+        const sh = (Math.floor(t * 6) & 1);
+        c.globalAlpha = glassBooger.alpha * (sh ? 0.85 : 0.35);
+        const sc = sh ? '#ffffff' : '#c8f8ff';
+        P.r(gx - 15, gy - 12, 3, 1, sc); P.r(gx - 15, gy - 12, 1, 3, sc);
+        P.r(gx + 13, gy - 12, 3, 1, sc); P.r(gx + 15, gy - 12, 1, 3, sc);
+        P.r(gx - 15, gy + 11, 3, 1, sc); P.r(gx - 15, gy + 9, 1, 3, sc);
+        P.r(gx + 13, gy + 11, 3, 1, sc); P.r(gx + 15, gy + 9, 1, 3, sc);
+        c.restore();
+      }
+      if (raid && raid.room === HOME.room && (raid.active || raid.fleeing)) {
       let rx = raid.x, ry = raid.y, a = 1, pose = 'scream';
       if (raid.fleeing) {
         const u = Math.min(1, raid.fleeT / 0.48), ke = easeIn(u);
@@ -1004,27 +1250,48 @@ const CHEEPS = (() => {
         P.p(rx + 13, ry - 29, '#ffd23a');
       }
       c.restore();
+      }
     }
   }
 
   // ---------- Dossier Modal ----------
   function openDossier() {
     const cs = cState(), L = CHEEPS_LINES.lore;
+    const cdLeft = Math.max(0, Math.ceil(((cs.lureAt || 0) + LURE_COOLDOWN_MS - Date.now()) / 1000));
+    const lureLbl = cdLeft > 0 ? `Выманить Чепса (${cdLeft}с)` : 'Выманить Чепса!';
     const html = `
       <span class="cheeps-badge">${UI.esc(L.badge)}</span>
       <h2>${UI.esc(L.name)}</h2>
       <img class="cheeps-dossier-port" src="${CHEEPS_ART.portrait()}" alt="Чепс">
       <div class="cheeps-bio">${UI.esc(L.bio)}</div>
       <div class="cheeps-stats">
-        <div>Встреч: <b>${cs.encounters}</b></div>
-        <div>Прогнано: <b>${cs.shooed}</b></div>
-        <div>Козюль попало: <b>${cs.boogers}</b></div>
-        <div>Сорвал вылазок: <b>${cs.raidsBusted}</b></div>
-        <div>Отбит на вылазке: <b>${cs.raidsDeflected}</b></div>
-        <div>Фраза: <b>«Я ЧЕЕЕПС!»</b></div>
+        <div>Прогнан: <b>${cs.shooed || 0} / ${cs.mgShooed || 0}</b></div>
+        <div>Серия (тек / рек): <b>${cs.shooStreak || 0} / ${cs.bestStreak || 0}</b></div>
+        <div>Монет отбито: <b>${cs.coinsRecovered || 0}</b></div>
+        <div>Свет спасён: <b>${cs.lightsSaved || 0}</b></div>
+        <div>Стёкол отмыто: <b>${cs.glassCleaned || 0}</b></div>
+        <div>Козявок стёрто: <b>${cs.boogers || 0}</b></div>
       </div>
-      <div class="bt"><button class="btn w sm" data-close>Закрыть</button></div>`;
-    return UI.modal(html, { dismiss: true });
+      <div class="bt">
+        <button class="btn g sm" id="ch-lure"${cdLeft > 0 ? ' disabled aria-disabled="true"' : ''}>${lureLbl}</button>
+        <button class="btn w sm" data-close>Закрыть</button>
+      </div>`;
+    const m = UI.modal(html, { dismiss: true });
+    const lb = m && m.querySelector('#ch-lure');
+    if (lb) {
+      lb.onclick = () => {
+        const rem = Math.max(0, Math.ceil(((cs.lureAt || 0) + LURE_COOLDOWN_MS - Date.now()) / 1000));
+        if (rem > 0) return;
+        cs.lureAt = Date.now();
+        GAME.save();
+        UI.closeModal(m);
+        const r = HOME.room;
+        const pool = ['steal', 'glass', 'booger'];
+        if (SWITCH_AT[r] && isRoomLit(r) && HOME.setRoomLight) pool.push('lights');
+        triggerPrank(pick(pool));
+      };
+    }
+    return m;
   }
 
   // ---------- 4th-Wall Minigame Sabotage Director (STRICTLY level > 5!) ----------
@@ -1059,6 +1326,36 @@ const CHEEPS = (() => {
       const by = ch > 320 ? ch - 30 : ch - 22;
       return { edge: 'bottom', x: cornerX, y: by, ox: cornerX, oy: ch + 38 };
     }
+    if (gid === 'pong') {
+      const sy = Math.max(108, (minY || 56) + 52);
+      const sx = side < 0 ? 20 : 160;
+      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+    }
+    if (gid === 'dig') {
+      const sy = Math.max(126, (minY || 56) + 70);
+      const sx = side < 0 ? 18 : 162;
+      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+    }
+    if (gid === 'zuma') {
+      const sy = Math.round(ch > 320 ? Math.max(198, ch * 0.56) : 186);
+      const sx = side < 0 ? 22 : 158;
+      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+    }
+    if (gid === 'sling') {
+      const sy = Math.max(114, (minY || 56) + 58);
+      const sx = side < 0 ? 20 : 160;
+      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+    }
+    if (gid === 'chef') {
+      const sy = Math.max(118, (minY || 56) + 62);
+      const sx = side < 0 ? 20 : 160;
+      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+    }
+    if (gid === 'surf') {
+      const sy = Math.max(112, (minY || 56) + 56);
+      const sx = side < 0 ? 20 : 160;
+      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
+    }
     // vine, tsypa, gym, super -> lean out from side bezel
     const sy = gid === 'gym' ? 148 : gid === 'super' ? 132 : 118;
     const sx = side < 0 ? (gid === 'gym' ? 22 : 18) : 162;
@@ -1091,6 +1388,10 @@ const CHEEPS = (() => {
       hudShake: 0,
       spawnPeel: 0,
       meddled: false,
+      bonked: false,
+      bonkable: false,
+      curPx: null, curPy: null,
+      lastG: null, lastApi: null,
       pawTarget: null,
       hazards: [],
     };
@@ -1180,24 +1481,54 @@ const CHEEPS = (() => {
     }
   }
 
-  function mgTap(x, y, ch) {
-    if (!mgSt || mgSt.smudge <= 0) return false;
-    if (mgSt.gid === 'race') {
-      const sx = mgSt.smudgeTarget === 0 ? 22 : 158;
-      const sy = (ch || 391) > 320 ? (ch || 391) - 46 : (ch || 391) - 34;
-      if (Math.hypot(x - sx, y - sy) <= 22) {
-        mgSt.smudge = 0;
-        AUDIO.play('scrub');
-        return true;
+  function mgTap(x, y, ch, gObj, apiObj) {
+    if (!mgSt) return false;
+    const aRef = apiObj || mgSt.lastApi;
+    if (mgSt.smudge > 0) {
+      if (mgSt.gid === 'race') {
+        const sx = mgSt.smudgeTarget === 0 ? 22 : 158;
+        const sy = (ch || 391) > 320 ? (ch || 391) - 46 : (ch || 391) - 34;
+        if (Math.hypot(x - sx, y - sy) <= 22) {
+          mgSt.smudge = 0;
+          AUDIO.play('scrub');
+          if (aRef && aRef.bonus) aRef.bonus(1, sx, sy);
+          return true;
+        }
+      } else if (mgSt.gid === 'bongo') {
+        const dy = (ch || 391) > 320 ? Math.round(((ch || 391) - 320) * 0.65) : 0;
+        const sx = [27, 69, 111, 153][mgSt.smudgeTarget % 4];
+        const sy = 268 + dy - 20;
+        if (Math.hypot(x - sx, y - sy) <= 22) {
+          mgSt.smudge = 0;
+          AUDIO.play('scrub');
+          if (aRef && aRef.bonus) aRef.bonus(1, sx, sy);
+          if (typeof MINI !== 'undefined' && MINI.api && MINI.api.stars) MINI.api.stars(sx, sy, '#d8ff72', 4);
+          return true;
+        }
       }
-    } else if (mgSt.gid === 'bongo') {
-      const dy = (ch || 391) > 320 ? Math.round(((ch || 391) - 320) * 0.65) : 0;
-      const sx = [27, 69, 111, 153][mgSt.smudgeTarget % 4];
-      const sy = 268 + dy - 20;
-      if (Math.hypot(x - sx, y - sy) <= 22) {
-        mgSt.smudge = 0;
-        AUDIO.play('scrub');
-        if (typeof MINI !== 'undefined' && MINI.api && MINI.api.stars) MINI.api.stars(sx, sy, '#d8ff72', 4);
+    }
+    // Universal Bonk-to-Shoo in mini-games!
+    if (mgSt.active && !mgSt.bonked && (mgSt.ph === 'enter' || mgSt.ph === 'meddle') && mgSt.curPx != null) {
+      if (Math.hypot(x - mgSt.curPx, y - mgSt.curPy) <= 28) {
+        mgSt.bonked = true;
+        mgSt.bonkable = false;
+        mgSt.meddled = true;
+        mgSt.pose = 'flee';
+        mgSt.ph = 'exit';
+        mgSt.t = mgSt.enterDur + mgSt.meddleDur;
+        const gRef = gObj || mgSt.lastG;
+        if (gRef && typeof gRef.cheepsBonked === 'function') gRef.cheepsBonked();
+        const cs = cState();
+        cs.mgShooed = (cs.mgShooed || 0) + 1;
+        recordShooStreak(cs);
+        GAME.save();
+        AUDIO.play('cheeps_flee');
+        AUDIO.play('pop');
+        if (aRef) {
+          if (aRef.bonus) aRef.bonus(1, mgSt.curPx, mgSt.curPy);
+          if (aRef.popnum) aRef.popnum(mgSt.curPx, mgSt.curPy - 12, 'ПОПАЛ! +1', '#ffe866');
+          if (aRef.stars) aRef.stars(mgSt.curPx, mgSt.curPy, '#ffe866', 6);
+        }
         return true;
       }
     }
@@ -1206,6 +1537,8 @@ const CHEEPS = (() => {
 
   function mgUpdate(dt, gid, level, opts) {
     if (!mgSt || mgSt.gid !== gid) mgReset(gid);
+    mgSt.lastG = (opts && opts.g) || null;
+    mgSt.lastApi = (opts && opts.api) || null;
     if (!(level > 5)) {
       if (mgSt.active || mgSt.hazards.length) mgReset(gid);
       return null;
@@ -1253,8 +1586,10 @@ const CHEEPS = (() => {
       }
       if (mgSt.t < eEnd) {
         mgSt.ph = 'enter';
+        mgSt.bonkable = !mgSt.bonked;
       } else if (mgSt.t < mEnd) {
         mgSt.ph = 'meddle';
+        mgSt.bonkable = !mgSt.bonked;
         if (!mgSt.meddled && mgSt.t >= eEnd + 0.06) {
           const res = (opts && opts.g) ? mgApplyEffect(gid, opts.g, opts) : null;
           if (!(res && res.handledHazards) && (gid === 'catch' || gid === 'vine' || gid === 'tsypa' || gid === 'super' || gid === 'space')) {
@@ -1263,9 +1598,13 @@ const CHEEPS = (() => {
         }
       } else if (mgSt.t < xEnd) {
         mgSt.ph = 'exit';
+        mgSt.bonkable = false;
       } else {
         mgSt.active = false;
         mgSt.ph = 'idle';
+        mgSt.bonkable = false;
+        mgSt.bonked = false;
+        mgSt.curPx = null; mgSt.curPy = null;
         mgSt.pawTarget = null;
       }
     } else {
@@ -1427,10 +1766,20 @@ const CHEEPS = (() => {
 
     const pose = mgSt.ph === 'exit' ? 'flee' : mgSt.pose;
     const e = CHEEPS_ART.sprite({ pose, f: Math.floor(mgSt.t * 9) & 3 });
+    mgSt.curPx = Math.round(px);
+    mgSt.curPy = Math.round(py - 20);
     c.save();
     c.globalAlpha = alpha;
     if (gid === 'race') P.shadow(Math.round(px), Math.round(py) + 1, 10, 3, 0.36);
     c.drawImage(e.cv, Math.round(px - e.ox), Math.round(py - e.oy));
+    if (mgSt.bonkable) {
+      const rr = 14 + (Math.floor(t * 10) & 1);
+      const rcx = Math.round(px), rcy = Math.round(py - 20);
+      P.r(rcx - rr, rcy - rr, 4, 1, '#ffe866'); P.r(rcx - rr, rcy - rr, 1, 4, '#ffe866');
+      P.r(rcx + rr - 3, rcy - rr, 4, 1, '#ffe866'); P.r(rcx + rr, rcy - rr, 1, 4, '#ffe866');
+      P.r(rcx - rr, rcy + rr, 4, 1, '#ffe866'); P.r(rcx - rr, rcy + rr - 3, 1, 4, '#ffe866');
+      P.r(rcx + rr - 3, rcy + rr, 4, 1, '#ffe866'); P.r(rcx + rr, rcy + rr - 3, 1, 4, '#ffe866');
+    }
     if (mgSt.ph === 'enter') {
       const gx = Math.round(px + (px < 90 ? 12 : -12)), gy = Math.round(py - 16);
       const gc = (Math.floor(mgSt.t * 18) & 1) ? '#fff68a' : '#d8ff72';
@@ -1466,7 +1815,8 @@ const CHEEPS = (() => {
     SPOTS, SWITCH_AT, allSpots,
     active, inShower, showerDoor, getCollider, mirrorSprite,
     cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX], lurkRange: [LURK_CD_MIN, LURK_CD_MAX], lurkWeight: LURK_SPAWN_WEIGHT }),
-    trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
+    trigger, triggerPrank, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
+    glassState: () => glassBooger ? Object.assign({}, glassBooger) : null,
     speechBusy: () => abQ.length > 0 || frQ.length > 0,
     deferredSpeech: () => abQ.length ? { kind: abQ[0].kind, room: abQ[0].room, beatLeft: abQ[0].beatLeft, sawSpeaking: abQ[0].sawSpeaking, queueLen: abQ.length } : null,
     friendHasBooger, cleanFriendBooger,
@@ -1484,7 +1834,7 @@ const CHEEPS = (() => {
       draw: mgDraw,
       tap: mgTap,
       triggerNow: mgTriggerNow,
-      state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, mode: mgSt.mode, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget } : null,
+      state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, mode: mgSt.mode, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget, curPx: mgSt.curPx, curPy: mgSt.curPy, bonkable: !!mgSt.bonkable } : null,
       hazards: () => (mgSt ? mgSt.hazards : []),
       addHazard: (h) => { if (mgSt && h) mgSt.hazards.push(h); },
       setSmudge: (dur, lane) => { if (mgSt) { mgSt.smudge = Math.max(0, dur || 0); if (lane !== undefined) mgSt.smudgeTarget = lane; } },

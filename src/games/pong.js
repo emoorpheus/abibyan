@@ -623,6 +623,7 @@ MINI.register('pong', (M) => {
     let serveDelay = 0;
     let popFlash = 0;
     let cheepsSlimeT = 0;
+    let cheepsModeIdx = 0;
     let bossHitFlash = 0;
     let tipShown = false;
 
@@ -1203,23 +1204,53 @@ MINI.register('pong', (M) => {
       cheepsApply(ev) {
         hideTip();
         const side = (ev && ev.side) || 1;
-        if (bricks.length > 0 && cheepsSlimeT <= 0) {
-          const br = pick(bricks);
-          br.slime = true;
-          br.slimeT = 5.5;
-          cheepsSlimeT = 5.5;
-          api.stars(br.x + br.w / 2, br.y + br.h / 2, '#9aff5c', 5);
-          return { pawTarget: { x: br.x + br.w / 2, y: br.y + br.h / 2 } };
+        const mode = (ev && typeof ev.mode === 'number') ? ev.mode % 3 : (cheepsModeIdx++ % 3);
+        // Mode 0: slime-coat up to 2 bricks
+        if (mode === 0 && bricks.length > 0) {
+          let last = null;
+          const picks = Math.min(2, bricks.length);
+          for (let i = 0; i < picks; i++) {
+            const avail = bricks.filter((b) => !b.slime);
+            const br = avail.length ? pick(avail) : pick(bricks);
+            br.slime = true;
+            br.slimeT = 5.5;
+            cheepsSlimeT = 5.5;
+            last = br;
+            api.stars(br.x + br.w / 2, br.y + br.h / 2, '#9aff5c', 5);
+          }
+          if (last) return { pawTarget: { x: last.x + last.w / 2, y: last.y + last.h / 2 } };
         }
-        if (balls.length > 0 && !balls[0].stuck) {
+        // Mode 1: swat flying ball sideways with live pawTarget
+        if (mode === 1 && balls.length > 0 && !balls[0].stuck) {
           const b = balls[0];
-          b.vx += side * 28;
+          b.vx += side * 32;
           if (b.vy > 0) b.vy = Math.max(-b.vy * 0.25, b.vy * 0.65);
           ensureMinVertical(b);
           api.stars(b.x, b.y, '#9aff5c', 4);
           return { pawTarget: { x: b.x, y: b.y } };
         }
-        return null;
+        // Mode 2: drop wobbly toxic lime fake "Booger Capsule"
+        const cx = clamp(px + side * 26, WALL_L + 14, WALL_R - 14);
+        const cy = TOP_Y + 34;
+        caps.push({ x: cx, y: cy, vy: 58, kind: 'booger', ph: 0 });
+        api.stars(cx, cy, '#a8ff44', 5);
+        snd('cheeps_splat');
+        return { pawTarget: { x: cx, y: cy } };
+      },
+      cheepsBonked() {
+        for (let i = caps.length - 1; i >= 0; i--) {
+          if (caps[i].kind === 'booger') {
+            api.stars(caps[i].x, caps[i].y, '#ffe866', 4);
+            caps.splice(i, 1);
+          }
+        }
+        for (let i = 0; i < bricks.length; i++) {
+          if (bricks[i].slime) {
+            bricks[i].slime = false;
+            bricks[i].slimeT = 0;
+          }
+        }
+        cheepsSlimeT = 0;
       },
       init(L) {
         px = 90; prevPx = 90; padVx = 0; stride = 0;
@@ -1441,12 +1472,24 @@ MINI.register('pong', (M) => {
           if (pl.y > padY + 44) pellets.splice(i, 1);
         }
 
-        // Power-up capsules
+        // Power-up capsules (and Cheeps toxic lime fake booger capsules)
         for (let i = caps.length - 1; i >= 0; i--) {
           const cp = caps[i];
           cp.y += cp.vy * dt;
           cp.ph += dt * 6;
-          if (cp.y + 6 >= padY - 4 && cp.y - 6 <= padY + 8 && Math.abs(cp.x - px) <= pw / 2 + 6) {
+          if (cp.kind === 'booger') {
+            cp.x = clamp(cp.x + Math.sin(cp.ph * 1.4) * 24 * dt, WALL_L + 10, WALL_R - 10);
+            if (cp.y + 6 >= padY - 4 && cp.y - 6 <= padY + 8 && Math.abs(cp.x - px) <= pw / 2 + 6) {
+              caps.splice(i, 1);
+              snd('cheeps_splat');
+              api.dust(cp.x, padY, '#7cd82a', 6);
+              api.popnum(cp.x, padY - 12, 'ФУ!', '#9aff44');
+              mood = 'hurt'; moodT = 0.55;
+              if (wideT > 0) { wideT = Math.max(0, wideT - 2.5); }
+              else { hurtInv = Math.max(hurtInv, 0.5); }
+              continue;
+            }
+          } else if (cp.y + 6 >= padY - 4 && cp.y - 6 <= padY + 8 && Math.abs(cp.x - px) <= pw / 2 + 6) {
             caps.splice(i, 1);
             applyCap(cp.kind);
             continue;
@@ -1766,8 +1809,15 @@ MINI.register('pong', (M) => {
             : cp.kind === 'shield' ? '#3ee09c'
             : '#f0b828';
           P.r(cx + 2, cy + 3, 16, 12, SHADOW_COL);
-          mgDiffuse(ctx, cp.x, cp.y, 12, 9, col, 0.36);
-          ctx.drawImage(capSpr(cp.kind), cx, cy);
+          mgDiffuse(ctx, cp.x, cp.y, 12, 9, cp.kind === 'booger' ? '#8cff38' : col, 0.36);
+          if (cp.kind === 'booger') {
+            P.ell(Math.round(cp.x), Math.round(cp.y), 7, 5, '#2d5c10');
+            P.ell(Math.round(cp.x), Math.round(cp.y - 1), 6, 4, '#7cd82a');
+            P.r(Math.round(cp.x - 3), Math.round(cp.y - 3), 3, 2, '#d8ff72');
+            P.r(Math.round(cp.x - 2), Math.round(cp.y + 3), 2, 3, '#7cd82a');
+          } else {
+            ctx.drawImage(capSpr(cp.kind), cx, cy);
+          }
         }
 
         // Flying brick crumbs

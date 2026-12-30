@@ -64,9 +64,9 @@ function startServer() {
     const uiTxt = fs.readFileSync(path.join(srcDir, 'ui.js'), 'utf8');
     const siteHtml = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
     assert(uiTxt.includes('Версия /*APP_VER*/'), 'ui.js must use Версия /*APP_VER*/');
-    assert(siteHtml.includes('Версия 141'), 'site/index.html must display Версия 141');
+    assert(siteHtml.includes('Версия 142'), 'site/index.html must display Версия 142');
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v141-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v142-"), 'sw.js CACHE must be v133');
     return { rotHits: 0, sw: 'v133' };
   });
 

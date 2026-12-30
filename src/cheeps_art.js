@@ -177,8 +177,9 @@ const CHEEPS_ART = (() => {
     const fr = (f | 0) & 3;
     const bob = (pose === 'scream' || pose === 'flee') ? [0, -2, 0, -1][fr] : [0, 0, 1, 0][fr];
     const isFlee = pose === 'flee';
-    const wide = pose === 'scream' || pose === 'shiv' || pose === 'booger';
-    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : pose === 'shiv' ? 1 : 0;
+    const isSteal = pose === 'steal';
+    const wide = pose === 'scream' || pose === 'shiv' || pose === 'booger' || isSteal;
+    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : (pose === 'shiv' || isSteal) ? 1 : 0;
     const ly = pose === 'scream' ? -1 : pose === 'booger' && fr < 2 ? -1 : 0;
 
     // Strictly native 1:1 pixel density (s: 1) so API geometry and DAPI decals align to the exact pixel!
@@ -223,6 +224,20 @@ const CHEEPS_ART = (() => {
         // right arm raised shaking sparkling tiny shiv
         const sh = (fr & 1) ? -2 : 0;
         a.tube([[bx + 8.5, by - 3, 1.4], [bx + 12.5, by - 6 + sh, 1.3], [bx + 13.5, by - 10 + sh, 1.8]], K.ARM, bk);
+      } else if (isSteal) {
+        // Frantic dash leaning forward with golden coin sack slung over back
+        const lKick = [-5, 3, -3, 5][fr], rKick = [5, -3, 3, -5][fr];
+        a.tube([[bx - 4.5, by + 8.5, 1.5], [bx - 5.5 + lKick * 0.5, by + 15, 1.3], [bx - 6.5 + lKick, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 6.5 + lKick, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5 + rKick * 0.5, by + 15, 1.3], [bx + 7.5 + rKick, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 7.5 + rKick, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        // Right arm reaching forward in dash, left arm clutching sack strap over shoulder
+        a.tube([[bx + 8.5, by - 3, 1.4], [bx + 14.5, by - 2 + (fr & 1) * 2, 1.3], [bx + 18.5, by + 1 + (fr & 1) * 2, 1.7]], K.ARM, bk);
+        a.tube([[bx - 7.5, by - 4, 1.4], [bx - 11.5, by - 9, 1.3], [bx - 9.5, by - 12, 1.7]], K.ARM, bk);
+        // Bulging golden coin sack slung behind shoulder
+        const sk = a.matR('chSack', ['#6e4618', '#9c6824', '#c48c34', '#e8b830', '#ffe066', '#fff288'], 1);
+        a.ell(bx - 12.5, by - 1.5, 6.2, 7.6, K.TAIL, sk);
+        a.ell(bx - 10.5, by - 9.5, 3.2, 2.6, K.TAIL, sk);
       } else {
         // idle: plump sheep with dangly arms & legs
         const sw = [0, 1, 0, -1][fr];
@@ -274,6 +289,21 @@ const CHEEPS_ART = (() => {
       if (pose === 'scream') {
         for (let sx = -3; sx <= 3; sx++) d.pxk(bx + sx, by - 2.5, '#5a1618', FM);
         for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 1.5, '#2a0808', FM);
+      } else if (isSteal) {
+        // Mischievous wide toothy grin
+        for (let sx = -4; sx <= 4; sx++) d.pxk(bx + sx, by - 2.5, '#2a0808', FM);
+        for (let sx = -3; sx <= 3; sx++) d.pxk(bx + sx, by - 1.5, '#fff4d8', FM);
+        d.pxk(bx - 4, by - 3.5, '#f0a040', FM); d.pxk(bx + 4, by - 3.5, '#f0a040', FM);
+        // Gleaming bulging golden coins peeking out top of sack + tie cord
+        d.px(bx - 13, by - 9, '#5a3210'); d.px(bx - 12, by - 8, '#5a3210');
+        d.px(bx - 11, by - 8, '#5a3210'); d.px(bx - 10, by - 8, '#5a3210');
+        d.px(bx - 12, by - 11, '#e8b830'); d.px(bx - 11, by - 11, '#fff288');
+        d.px(bx - 10, by - 12, '#e8b830'); d.px(bx - 9, by - 11, '#fff288');
+        d.px(bx - 8, by - 10, '#e8b830'); d.px(bx - 11, by - 12, '#ffffff');
+        // Shimmering gold glint on sack bulge
+        const gl = (fr & 1) === 0 ? '#fff288' : '#ffffff';
+        d.px(bx - 15, by - 4, gl); d.px(bx - 14, by - 3, '#e8b830');
+        d.px(bx - 13, by - 1, '#fff288'); d.px(bx - 12, by + 1, '#e8b830');
       } else {
         d.pxk(bx - 3, by - 2.5, '#a86418', FM);
         d.pxk(bx - 2, by - 1.5, '#d68528', FM);
@@ -379,5 +409,49 @@ const CHEEPS_ART = (() => {
     return portUrl;
   }
 
-  return { sprite, booger, shivIcon, drawPawReach, portrait, OLIVE, BLK, clear: () => { cache.clear(); portUrl = null; } };
+  function glassBooger(w, h) {
+    const gw = w || 28, gh = h || 26;
+    return cached('item_glass_booger|' + gw + 'x' + gh, () => {
+      const cv = PX.canvas(gw, gh), ctx = cv.getContext('2d');
+      const d = Painter(ctx);
+      const cx = Math.floor(gw / 2), cy = Math.floor(gh * 0.44);
+      // Translucent sticky outer slime halo
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      d.ell(cx, cy, 10, 8, '#2d5c10');
+      d.ell(cx - 5, cy - 3, 5, 4, '#2d5c10');
+      d.ell(cx + 6, cy - 2, 5, 4, '#2d5c10');
+      d.ell(cx + 4, cy + 5, 4, 3, '#2d5c10');
+      // 3 oozing drips
+      d.r(cx - 7, cy + 4, 3, 7, '#2d5c10');
+      d.r(cx - 1, cy + 5, 3, 10, '#2d5c10');
+      d.r(cx + 5, cy + 4, 2, 6, '#2d5c10');
+      // Mid-tone neon lime body
+      ctx.globalAlpha = 0.88;
+      d.ell(cx, cy, 8, 6, '#5ab81e');
+      d.ell(cx - 4, cy - 2, 4, 3, '#7cd82a');
+      d.ell(cx + 5, cy - 1, 4, 3, '#7cd82a');
+      d.r(cx - 6, cy + 4, 1, 6, '#7cd82a');
+      d.r(cx, cy + 5, 1, 9, '#7cd82a');
+      d.r(cx + 5, cy + 4, 1, 5, '#7cd82a');
+      // Rounded drip tips
+      d.p(cx - 6, cy + 10, '#b8ff5c');
+      d.p(cx, cy + 14, '#b8ff5c');
+      d.p(cx + 5, cy + 9, '#a6f04a');
+      // Glossy specular highlight + tiny bubble specks
+      ctx.globalAlpha = 0.96;
+      d.r(cx - 5, cy - 4, 4, 2, '#d8ff72');
+      d.p(cx - 4, cy - 4, '#ffffff');
+      d.p(cx - 3, cy - 3, '#ffffff');
+      d.p(cx + 4, cy - 3, '#e8ff9a');
+      d.p(cx + 2, cy + 1, '#3a7a14');
+      d.p(cx + 3, cy, '#b8ff5c');
+      d.p(cx - 2, cy + 2, '#2d5c10');
+      d.p(cx - 1, cy + 1, '#c8ff6e');
+      ctx.restore();
+      return cv;
+    });
+  }
+
+  return { sprite, booger, glassBooger, shivIcon, drawPawReach, portrait, OLIVE, BLK, clear: () => { cache.clear(); portUrl = null; } };
 })();

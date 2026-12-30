@@ -577,6 +577,7 @@ MINI.register('dig', (M) => {
     let levelCleared = false, clearT = 0, flashT = 0, flashLight = 0, timeT = 0;
     let tipDismissed = false;
     let gemChain = 0, gemChainTimer = 0, feverT = 0;
+    let cheepsModeIdx = 0, cheepsGustT = 0, cheepsSlimePos = null;
     let hitArcs = [];
     let atmoParticles = [];
     let lmCv = null, lmCtx = null, lmW = 0, lmH = 0;
@@ -720,6 +721,8 @@ MINI.register('dig', (M) => {
       gemChain = 0;
       gemChainTimer = 0;
       feverT = 0;
+      cheepsGustT = 0;
+      cheepsSlimePos = null;
       abSq = mkSpring();
       heldDir = null;
       padPressed = null;
@@ -1319,37 +1322,59 @@ MINI.register('dig', (M) => {
         const tr = clamp(pRow + 3, 0, rows - 1);
         return { x: cellScreenX(pCol) + 11, y: cellScreenY(tr) + 11 };
       },
-      cheepsApply() {
+      cheepsApply(ev) {
         hideTip();
-        // Cheeps pokes a side timber to shake loose a telegraphed boulder
-        let best = null;
-        for (let r = Math.max(0, pRow - 4); r <= Math.min(rows - 2, pRow + 2); r++) {
-          for (let c = Math.max(0, pCol - 3); c <= Math.min(COLS - 1, pCol + 3); c++) {
-            const cell = grid[r][c];
-            if (cell.t === 5 && cell.bState === 'rest' && grid[r + 1][c].t === 0) {
-              best = { r, c, cell };
-              break;
+        const mode = (ev && typeof ev.mode === 'number') ? ev.mode % 3 : (cheepsModeIdx++ % 3);
+        // Mode 0: shake side timber rattling a telegraphed boulder loose (if available)
+        if (mode === 0) {
+          let best = null;
+          for (let r = Math.max(0, pRow - 4); r <= Math.min(rows - 2, pRow + 2); r++) {
+            for (let c = Math.max(0, pCol - 3); c <= Math.min(COLS - 1, pCol + 3); c++) {
+              const cell = grid[r][c];
+              if (cell.t === 5 && cell.bState === 'rest' && grid[r + 1][c].t === 0) {
+                best = { r, c, cell };
+                break;
+              }
             }
+            if (best) break;
           }
-          if (best) break;
+          if (best) {
+            best.cell.bState = 'tremble';
+            best.cell.bTimer = TREMBLE_DUR;
+            const ax = cellScreenX(best.c) + 11, ay = cellScreenY(best.r) + 11;
+            api.stars(ax, ay, '#d8ff72', 4);
+            snd('click');
+            return { pawTarget: { x: ax, y: ay } };
+          }
         }
-        if (best) {
-          best.cell.bState = 'tremble';
-          best.cell.bTimer = TREMBLE_DUR;
-          const ax = cellScreenX(best.c) + 11, ay = cellScreenY(best.r) + 11;
-          api.stars(ax, ay, '#d8ff72', 4);
-          snd('click');
-          return { pawTarget: { x: ax, y: ay } };
+        // Mode 2: blow green gust dimming 18% of torch glow for 2.5s (cancelable!)
+        if (mode === 2) {
+          cheepsGustT = 2.5;
+          const gx = cellScreenX(pCol) + 11, gy = cellScreenY(pRow) + 6;
+          api.stars(gx, gy, '#88ff44', 5);
+          api.popnum(gx, gy - 12, 'ПОРЫВ!', '#9aff66');
+          snd('whoosh');
+          return { pawTarget: { x: gx, y: gy } };
         }
-        // Otherwise drops green slime onto a block below (always fair!)
+        // Mode 1 (or fallback): drop green slime onto a block ahead
         const tr = clamp(pRow + 3, 1, targetDepth - 1);
         if (grid[tr][pCol].t !== 3 && grid[tr][pCol].t !== 6) {
           grid[tr][pCol] = { t: 7, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+          cheepsSlimePos = { r: tr, c: pCol };
         }
         const sx = cellScreenX(pCol) + 11, sy = cellScreenY(tr) + 11;
         api.stars(sx, sy, '#a8f04a', 5);
         snd('cheeps_splat');
         return { pawTarget: { x: sx, y: sy } };
+      },
+      cheepsBonked() {
+        cheepsGustT = 0;
+        torch = Math.min(1, torch + 0.12);
+        if (cheepsSlimePos) {
+          const { r, c } = cheepsSlimePos;
+          if (grid[r] && grid[r][c] && grid[r][c].t === 7) grid[r][c] = emptyCell();
+          cheepsSlimePos = null;
+        }
       },
 
       init(lv) {
@@ -1470,6 +1495,7 @@ MINI.register('dig', (M) => {
         }
 
         // Torch warmth drain
+        if (cheepsGustT > 0) cheepsGustT = Math.max(0, cheepsGustT - dt);
         if (!levelCleared && !api.over_) {
           const e = easeOf('dig');
           const drain = (0.032 + Math.min(0.022, L * 0.002)) * (1 - e * 0.45);
@@ -1950,7 +1976,8 @@ MINI.register('dig', (M) => {
         const lw = Math.ceil(RW / 2);
         const lh = Math.ceil(vh / 2);
         const lctx = ensureLightmap(lw, lh);
-        const darkAlpha = clamp(0.32 + (1 - torch) * 0.34 - (flashLight > 0 ? flashLight * 0.3 : 0), 0.24, 0.70);
+        const effTorch = cheepsGustT > 0 ? Math.max(0.08, torch * 0.82) : torch;
+        const darkAlpha = clamp(0.32 + (1 - effTorch) * 0.34 - (flashLight > 0 ? flashLight * 0.3 : 0), 0.24, 0.70);
 
         lctx.globalCompositeOperation = 'source-over';
         lctx.clearRect(0, 0, lw, lh);

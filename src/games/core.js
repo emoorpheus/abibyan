@@ -678,7 +678,7 @@ const MINI = (() => {
     if (!G || !st || st.over || st.paused) return;
     if (!quiet && !st.duel && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.tap) {
       const ch = (typeof cv !== 'undefined' && cv && cv.height) || RH;
-      if (CHEEPS.mg.tap(x, y, ch)) { if (G.up) G.up(x, y); return; }
+      if (CHEEPS.mg.tap(x, y, ch, G, api)) { if (G.up) G.up(x, y); return; }
     }
     if (st.hitStop > 0) { st.inBuf = { kind: 'down', a: x, b: y, ttl: 0.14 }; return; }
     if (G.down) G.down(x, y);

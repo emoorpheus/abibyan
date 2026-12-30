@@ -538,6 +538,7 @@ MINI.register('zuma', (M) => {
     let slowT = 0;
     let laserT = 0;
     let surgeT = 0;
+    let cheepsModeIdx = 0;
     let hurtFlash = 0;
     let time = 0;
     let levelDone = false;
@@ -1557,17 +1558,41 @@ MINI.register('zuma', (M) => {
         return { x: 24, y: tall ? 96 : 72 };
       },
       cheepsApply(ev) {
-        const kind = (ev && ev.kind) || (Math.random() < 0.55 ? 'slime' : 'speed');
-        if (kind === 'slime' && chain.length > 0) {
-          const target = chain.find((o) => !o.slimed) || chain[0];
-          target.slimed = true;
-          const [ox, oy] = posAt(target.s);
-          burst(ox, oy, '#88ff44', 7);
-          return { pawTarget: { x: Math.round(ox), y: Math.round(oy) } };
+        const mode = (ev && typeof ev.mode === 'number') ? ev.mode % 3 : (cheepsModeIdx++ % 3);
+        // Mode 0: slime-coat up to 2 chain orbs
+        if (mode === 0 && chain.length > 0) {
+          let last = null;
+          const picks = Math.min(2, chain.length);
+          for (let i = 0; i < picks; i++) {
+            const target = chain.find((o) => !o.slimed) || chain[0];
+            target.slimed = true;
+            const [ox, oy] = posAt(target.s);
+            burst(ox, oy, '#88ff44', 6);
+            last = { x: Math.round(ox), y: Math.round(oy) };
+          }
+          if (last) return { pawTarget: last };
         }
-        surgeT = 1.5;
+        // Mode 2: mischievously swap active marble color with a lime puff
+        if (mode === 2) {
+          const alive = aliveColors();
+          const alt = alive.filter((c) => c !== curCol);
+          curCol = alt.length ? pick(alt) : ((curCol + 1) % numCols);
+          burst(CX, cy - 8, '#9aff44', 8);
+          api.popnum(CX, cy - 28, 'ПОДМЕНА!', '#9aff66', 0.8);
+          snd('whoosh');
+          return { pawTarget: { x: CX, y: cy - 8 } };
+        }
+        // Mode 1: trigger 1.6s green-sparked chain surge
+        surgeT = 1.6;
+        burst(CX, cy - 16, '#88ff44', 6);
         api.popnum(CX, cy - 28, 'УСКОРЕНИЕ!', '#9aff66', 0.8);
         return { pawTarget: { x: CX, y: cy - 16 } };
+      },
+      cheepsBonked() {
+        surgeT = 0;
+        for (let i = 0; i < chain.length; i++) {
+          if (chain[i].slimed) chain[i].slimed = false;
+        }
       },
     };
   };

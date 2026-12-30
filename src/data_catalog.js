@@ -337,6 +337,7 @@ const DATA = (() => {
     { id: 'party', name: 'Все в сборе', desc: 'Устрой вечеринку «Все вместе»', goal: 1, val: (s) => s.stats.parties || 0, coins: 35, tier: 'gold' },
     { id: 'bestie', name: 'Не разлей вода', desc: 'Стань лучшим другом для кого-нибудь', goal: 1, val: (s) => FIDS.some((k) => s.friends && s.friends[k] && (s.friends[k].lv || 0) >= 3) ? 1 : 0, coins: 50, tier: 'gold' },
     { id: 'champ', name: 'Чемпион недели', desc: 'Займи 1-е место в турнире недели', goal: 1, val: (s) => (s.tour && s.tour.wins) || 0, coins: 50, tier: 'gold' },
+    { id: 'g_cheeps_hunter', name: 'Гроза Чепса', desc: 'Прогони Чепса 10 раз в квартире или мини-играх', goal: 10, val: (s) => ((s.cheeps && ((s.cheeps.shooed || 0) + (s.cheeps.mgShooed || 0))) || 0), coins: 45, tier: 'gold', ok: (s) => ((s.cheeps && ((s.cheeps.shooed || 0) + (s.cheeps.mgShooed || 0))) || 0) >= 10 },
     { id: 'dasha24', name: '24 секрета', desc: 'Найди все 24 спрятанных сердечка Дашулика', goal: 24, val: (s) => (s && s.ach && s.ach.dasha24) ? 24 : 0, coins: 50, cond: (s) => !!(s && s.ach && s.ach.dasha24), tier: 'gold' },
   ];
   const achList = (s) => ACH.filter((a) => !a.cond || a.cond(s));
