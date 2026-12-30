@@ -40,16 +40,18 @@ MINI.register('pong', (M) => {
     return src._flash;
   }
 
-  // Rich sunlit jungle temple courtyard background with flagstones & Mayan sun-disc medallion
+  // Rich sunlit jungle temple courtyard background with flagstones, Mayan sun-disc medallion & lower thumb plinth
   function bgPong(ch, biome, medY) {
-    return once('bgPong_v2_' + ch + '_' + biome + '_' + medY, () => tile(RW, ch, (P) => {
+    return once('bgPong_v3_' + ch + '_' + biome + '_' + medY, () => tile(RW, ch, (P) => {
       const b = biome % 4;
       const pal = BIOME_STONE[b];
+      const isTall = ch > RH;
+      const plinthY = isTall ? ch - 48 : ch - 14;
       mgSkyBand(P, 0, ch, BIOME_SKIES[b]);
 
       // Recessed sunlit courtyard flagstones across the whole playfield (NO empty void!)
       const fh = 12, fw = 18;
-      for (let y = TOP_Y; y < ch - 18; y += fh) {
+      for (let y = TOP_Y; y < plinthY; y += fh) {
         const row = Math.floor((y - TOP_Y) / fh);
         const off = (row & 1) ? 9 : 0;
         for (let x = WALL_L - 9; x < WALL_R; x += fw) {
@@ -57,7 +59,7 @@ MINI.register('pong', (M) => {
           const ex = Math.min(WALL_R, x + off + fw);
           const sw = ex - sx;
           if (sw <= 1) continue;
-          const sh = Math.min(fh, ch - 18 - y);
+          const sh = Math.min(fh, plinthY - y);
           const h = PX.hash(x, y, b + 11);
           const base = h > 0.52 ? pal.tileA : pal.tileB;
           P.r(sx, y, sw, sh, base);
@@ -126,22 +128,22 @@ MINI.register('pong', (M) => {
         const spouts = [38, 142];
         for (let i = 0; i < spouts.length; i++) {
           const sx = spouts[i];
-          P.r(sx - 8, TOP_Y - 2, 16, ch - TOP_Y - 16, '#1a4254');
-          P.r(sx - 5, TOP_Y - 2, 10, ch - TOP_Y - 16, '#23596e');
+          P.r(sx - 8, TOP_Y - 2, 16, plinthY - TOP_Y + 2, '#1a4254');
+          P.r(sx - 5, TOP_Y - 2, 10, plinthY - TOP_Y + 2, '#23596e');
           P.r(sx - 11, TOP_Y - 4, 22, 8, pal.d);
           P.r(sx - 10, TOP_Y - 3, 20, 6, pal.b);
           P.hl(sx - 10, TOP_Y - 3, 20, pal.hi);
           // Splash basin foam lip
-          P.ell(sx, ch - 19, 12, 4, '#246c84');
-          P.ell(sx, ch - 20, 8, 2, '#a8f6ff');
+          P.ell(sx, plinthY - 1, 12, 4, '#246c84');
+          P.ell(sx, plinthY - 2, 8, 2, '#a8f6ff');
         }
       } else if (b === 3) {
         // Glowing Amethyst & Cyan crystal clusters along courtyard flanks
         const clusters = [
           [24, TOP_Y + 62, '#44d0e8', '#b8faff'],
           [154, TOP_Y + 54, '#d064e8', '#f6b8ff'],
-          [28, ch - 78, '#c860e0', '#f4b0ff'],
-          [150, ch - 88, '#3cc4e0', '#a4f4ff'],
+          [28, plinthY - 62, '#c860e0', '#f4b0ff'],
+          [150, plinthY - 72, '#3cc4e0', '#a4f4ff'],
         ];
         for (let i = 0; i < clusters.length; i++) {
           const [kx, ky, c1, c2] = clusters[i];
@@ -180,14 +182,60 @@ MINI.register('pong', (M) => {
         }
       }
 
-      // Bottom carved stone curb lip (safe margin ch - 18)
-      P.r(WALL_L, ch - 18, WALL_R - WALL_L, 18, pal.d);
-      P.r(WALL_L, ch - 17, WALL_R - WALL_L, 17, pal.sh);
-      P.hl(WALL_L, ch - 17, WALL_R - WALL_L, pal.hi);
-      for (let x = WALL_L + 4; x < WALL_R - 4; x += 18) {
-        P.r(x, ch - 14, 14, 10, pal.b);
-        P.hl(x, ch - 14, 14, pal.hi);
-        P.hl(x, ch - 5, 14, pal.mortar);
+      // Bottom carved Mayan control plinth (ch - 48 on tall, ch - 14 on compact)
+      const plinthH = ch - plinthY;
+      P.r(WALL_L, plinthY, WALL_R - WALL_L, plinthH, pal.d);
+      P.r(WALL_L, plinthY + 1, WALL_R - WALL_L, plinthH - 1, pal.sh);
+      P.hl(WALL_L, plinthY + 1, WALL_R - WALL_L, pal.hi);
+      P.hl(WALL_L, plinthY + 2, WALL_R - WALL_L, pal.trim);
+      if (isTall) {
+        // Decorative carved stone header blocks
+        for (let x = WALL_L + 4; x < WALL_R - 4; x += 18) {
+          P.r(x, plinthY + 4, 14, 5, pal.b);
+          P.hl(x, plinthY + 4, 14, pal.hi);
+          P.hl(x, plinthY + 8, 14, pal.mortar);
+        }
+        // Recessed dark carved thumb-slider track groove
+        const trkX = WALL_L + 6, trkW = WALL_R - WALL_L - 12, trkY = plinthY + 13, trkH = 17;
+        P.r(trkX, trkY, trkW, trkH, pal.d);
+        P.r(trkX + 1, trkY + 1, trkW - 2, trkH - 2, pal.mortar);
+        P.hl(trkX + 1, trkY + 1, trkW - 2, '#141210');
+        P.hl(trkX + 1, trkY + trkH - 1, trkW - 2, pal.hi);
+        // Subtle recessed track rail line
+        P.hl(trkX + 8, trkY + 8, trkW - 16, pal.sh);
+        P.hl(trkX + 8, trkY + 9, trkW - 16, pal.d);
+        // Carved left & right chevron markers hinting horizontal thumb glide
+        const chevCol = pal.b;
+        const chevHi = pal.hi;
+        for (let i = 0; i < 3; i++) {
+          const lx = trkX + 14 + i * 16;
+          const rx = trkX + trkW - 16 - i * 16;
+          for (let cyOff = -3; cyOff <= 3; cyOff++) {
+            const dx = Math.abs(cyOff);
+            P.p(lx + dx, trkY + 8 + cyOff, dx === 0 ? chevHi : chevCol);
+            P.p(rx - dx, trkY + 8 + cyOff, dx === 0 ? chevHi : chevCol);
+          }
+        }
+        // Subtle center diamond notch on track
+        P.p(90, trkY + 6, pal.trim);
+        P.p(89, trkY + 8, pal.b); P.p(91, trkY + 8, pal.b);
+        P.p(90, trkY + 10, pal.trim);
+        // Lower carved stone base apron below track groove
+        for (let x = WALL_L + 4; x < WALL_R - 4; x += 22) {
+          P.r(x, plinthY + 34, 18, 9, pal.b);
+          P.hl(x, plinthY + 34, 18, pal.hi);
+          P.hl(x, plinthY + 42, 18, pal.d);
+          if (PX.hash(x, plinthY, 23) > 0.65) {
+            P.r(x + 2, plinthY + 33, 5, 2, pal.moss);
+            P.p(x + 3, plinthY + 33, pal.mossHi);
+          }
+        }
+      } else {
+        for (let x = WALL_L + 4; x < WALL_R - 4; x += 18) {
+          P.r(x, plinthY + 3, 14, 8, pal.b);
+          P.hl(x, plinthY + 3, 14, pal.hi);
+          P.hl(x, plinthY + 10, 14, pal.mortar);
+        }
       }
     }));
   }
@@ -473,11 +521,12 @@ MINI.register('pong', (M) => {
   function Pong() {
     const tall = !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
     const ch = tall ? cv.height : RH;
-    const padY = tall ? ch - 46 : RH - 42;
+    const padY = tall ? ch - 94 : 264;
+    const abY = padY + 44;
     const medY = Math.round((TOP_Y + 46 + padY) * 0.5);
 
     let level = 1, biome = 0;
-    let px = 90, prevPx = 90, padVx = 0, basePw = 42, pw = 42, padDrag = false;
+    let px = 90, prevPx = 90, padVx = 0, stride = 0, basePw = 42, pw = 42, padDrag = false;
     let powerPop = 0, popCd = 0;
     let fireT = 0, wideT = 0, laserT = 0, laserCd = 0;
     let noHitT = 0, hurtInv = 0;
@@ -514,7 +563,7 @@ MINI.register('pong', (M) => {
     function initBumpers(L) {
       bumpers = [];
       if (L < 2) return;
-      const by = tall ? Math.round(TOP_Y + 148) : 196;
+      const by = tall ? Math.round(TOP_Y + 130) : 186;
       if (L % 2 === 0 && L % 3 !== 0) {
         // Twin symmetrical glowing temple bumpers
         bumpers.push({ x: 54, y: by, r: 9, cd: 0, flash: 0, sq: mkSpring() });
@@ -980,7 +1029,7 @@ MINI.register('pong', (M) => {
       }
 
       ensureMinVertical(b);
-      return b.y - BALL_R > ch + 4;
+      return b.y - BALL_R > padY + 42;
     }
 
     const g = {
@@ -1015,7 +1064,7 @@ MINI.register('pong', (M) => {
         return null;
       },
       init(L) {
-        px = 90; prevPx = 90; padVx = 0;
+        px = 90; prevPx = 90; padVx = 0; stride = 0;
         fireT = 0; wideT = 0; laserT = 0; laserCd = 0;
         powerPop = 0; popCd = 0; hurtInv = 0; popFlash = 0;
         mood = null; moodT = 0; cheepsSlimeT = 0;
@@ -1023,7 +1072,7 @@ MINI.register('pong', (M) => {
         abSq = mkSpring(); padSq = mkSpring();
         setupLevel(L);
         if (L === 1) {
-          tip('Веди пальцем · тап/Пробел — супер-отбив!');
+          tip('Веди пальцем внизу · тап — супер-отбив!');
           tipShown = true;
         }
       },
@@ -1049,7 +1098,7 @@ MINI.register('pong', (M) => {
           }
         }
         totalBricks = bricks.length;
-        px = 92; prevPx = 92;
+        px = 92; prevPx = 92; padVx = 36; stride = 1.4;
         balls = [{
           x: 112, y: TOP_Y + 68, vx: 72, vy: -96, stuck: false, superLeft: 1, spin: 1.4,
           trail: [
@@ -1102,6 +1151,7 @@ MINI.register('pong', (M) => {
         if (keys.r) px += pSpd * dt;
         px = clamp(px, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
         padVx = dt > 0.001 ? (px - prevPx) / dt : 0;
+        if (Math.abs(padVx) > 8) stride += Math.abs(padVx) * dt * 0.14;
         prevPx = px;
 
         // Update bricks animations
@@ -1211,7 +1261,7 @@ MINI.register('pong', (M) => {
             if (api.hurt()) return;
             continue;
           }
-          if (pl.y > ch + 6) pellets.splice(i, 1);
+          if (pl.y > padY + 44) pellets.splice(i, 1);
         }
 
         // Power-up capsules
@@ -1224,7 +1274,7 @@ MINI.register('pong', (M) => {
             applyCap(cp.kind);
             continue;
           }
-          if (cp.y > ch + 8) caps.splice(i, 1);
+          if (cp.y > padY + 44) caps.splice(i, 1);
         }
 
         // Flying brick crumbs
@@ -1239,7 +1289,7 @@ MINI.register('pong', (M) => {
 
         // Rising brazier embers
         if (M.rng() < dt * 7 && embers.length < 18) {
-          const torchYs = tall ? [TOP_Y + 38, TOP_Y + 132, ch - 86] : [TOP_Y + 36, ch - 76];
+          const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 36, padY - 26];
           const s = M.rng() < 0.5 ? 0 : 1;
           const ty = pick(torchYs);
           embers.push({
@@ -1322,11 +1372,12 @@ MINI.register('pong', (M) => {
         } else if (b === 1) {
           // Animated twin waterfall foam cascades (subtle background layer)
           const spouts = [38, 142];
+          const wfBot = tall ? ch - 52 : ch - 18;
           ctx.globalAlpha = 0.42;
           for (let i = 0; i < spouts.length; i++) {
             const sx = spouts[i];
-            for (let y = TOP_Y + 4; y < ch - 22; y += 14) {
-              const fy = TOP_Y + 4 + ((y - TOP_Y - 4 + Math.floor(t * 50)) % Math.max(14, ch - TOP_Y - 26));
+            for (let y = TOP_Y + 4; y < wfBot; y += 14) {
+              const fy = TOP_Y + 4 + ((y - TOP_Y - 4 + Math.floor(t * 50)) % Math.max(14, wfBot - TOP_Y - 4));
               P.r(sx - 3, fy, 1, 5, '#8ee8f4');
               P.r(sx + 2, fy + 3, 1, 4, '#d4fcff');
             }
@@ -1341,7 +1392,7 @@ MINI.register('pong', (M) => {
         }
 
         // Flickering stone wall braziers + warm mgDiffuse pools
-        const torchYs = tall ? [TOP_Y + 38, TOP_Y + 132, ch - 86] : [TOP_Y + 36, ch - 76];
+        const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 36, padY - 26];
         for (let i = 0; i < torchYs.length; i++) {
           const ty = torchYs[i];
           const flick = Math.sin(t * 14 + i * 2.1) * 0.12;
@@ -1500,30 +1551,87 @@ MINI.register('pong', (M) => {
         }
         ctx.globalAlpha = 1;
 
-        // Abibyan actively pushing/holding the shield (BUG 1 FIXED: mp(0.46, ...))
-        if (hurtInv <= 0 || ((Math.floor(t * 16) & 1) === 0)) {
-          const moving = Math.abs(padVx) > 18;
-          const p = mp(0.46, { legs: moving ? 'run' : 'stand', pose: 'idle' });
-          const lookBall = balls[0];
-          const lx = lookBall ? clamp(Math.round((lookBall.x - px) / 28), -1, 1) : 0;
-          p.eyes = { mode: 'open', look: [lx, -1] };
-          if (moodT > 0 && mood === 'happy') { p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.ear = 1; }
-          else if (moodT > 0 && mood === 'hurt') { p.pose = 'cover'; p.mouth = 'wavy'; p.ear = -1; }
-          else if (powerPop > 0) { p.pose = 'up'; p.eyes = { mode: 'wide', look: [0, -1], brow: 'up' }; p.ear = 1; }
-          if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
-          // Grounded contact shadow beneath Abibyan's feet
-          P.shadow(Math.round(px), padY + 21, 9, 2, 0.35);
-          drawM(ctx, p, Math.round(px), padY + 20, abSq);
+        // Live glowing jade/gold stone thumb-slider indicator inside the lower plinth groove
+        if (tall) {
+          const trkY = ch - 35;
+          const slX = Math.round(clamp(px, WALL_L + 16, WALL_R - 16));
+          const slW = 22;
+          const slCol = popFlash > 0 ? '#fff088' : pal.gem;
+          mgDiffuse(ctx, slX, trkY + 8, 18, 10, slCol, popFlash > 0 ? 0.55 : 0.28 + Math.sin(t * 3.5) * 0.06);
+          P.r(slX - Math.round(slW / 2), trkY + 2, slW, 13, pal.d);
+          P.r(slX - Math.round(slW / 2) + 1, trkY + 3, slW - 2, 11, pal.med);
+          P.hl(slX - Math.round(slW / 2) + 1, trkY + 3, slW - 2, pal.medHi);
+          P.hl(slX - Math.round(slW / 2) + 1, trkY + 13, slW - 2, pal.sh);
+          // Jade/gold center jewel + grip ribs
+          P.r(slX - 3, trkY + 6, 6, 5, pal.mortar);
+          P.r(slX - 2, trkY + 7, 4, 3, slCol);
+          P.p(slX - 1, trkY + 7, '#ffffff');
+          P.vl(slX - 7, trkY + 5, 7, pal.sh);
+          P.vl(slX + 6, trkY + 5, 7, pal.sh);
         }
 
-        // Sculpted SPX Bamboo & Gold Bumper-Shield cleanly in front of Abibyan's paws
-        const lungeY = powerPop > 0 ? -5 : 0;
+        // Physical paddle-pushing embodiment: Abibyan grips & pushes the bamboo paddle with BOTH paws
+        const lungeY = powerPop > 0 ? -6 : 0;
         const pStyle = popFlash > 0 ? 'pop' : wideT > 0 ? 'wide' : 'normal';
         const pSpr = paddleSpr(pw, pStyle);
         const pLeft = Math.round(px - (pw + 4) / 2), pTop = Math.round(padY - 4 + lungeY);
+        let sprM = null;
+        if (hurtInv <= 0 || ((Math.floor(t * 16) & 1) === 0)) {
+          const p = mp(0.52, { legs: 'stand', pose: 'idle' });
+          const effS = Math.max(0.28, (p.s || 0.52));
+          const gripMy = clamp(Math.round((padY + lungeY + 3 - abY) / effS), -88, -72);
+          p.armL = [-21, gripMy, 1];
+          p.armR = [21, gripMy, 1];
+          if (Math.abs(padVx) > 10) {
+            p.legs = 'rn' + (Math.floor(stride) % 6);
+            p.wdir = padVx > 0 ? 1 : -1;
+            p.hx = clamp(Math.round(padVx / 48), -2, 2);
+            p.ear = padVx > 0 ? 2 : -2;
+          }
+          const lookBall = balls[0];
+          const lx = lookBall ? clamp(Math.round((lookBall.x - px) / 28), -1, 1) : 0;
+          p.eyes = { mode: 'open', look: [lx, -1] };
+          if (powerPop > 0) {
+            p.legs = 'spread';
+            p.bob = -3;
+            p.eyes = { mode: 'wide', look: [0, -1], brow: 'up' };
+            p.mouth = 'o';
+            p.ear = 1;
+          }
+          if (moodT > 0 && mood === 'happy') {
+            p.eyes = { mode: 'happy' };
+            p.mouth = 'laugh';
+            p.ear = 1;
+          } else if (moodT > 0 && mood === 'hurt') {
+            p.mouth = 'wavy';
+            p.ear = -1;
+          }
+          if (api.over_) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
+          // 1. Contact shadow beneath Abibyan's feet
+          P.shadow(Math.round(px), abY + 1, 10, 2, 0.36);
+          // 2. Draw Abibyan and capture hand anchors
+          sprM = drawM(ctx, p, Math.round(px), abY + (powerPop > 0 ? -2 : 0), abSq);
+        }
+
+        // 3. Sculpted SPX Bamboo & Gold Bumper-Shield gripped in front of Abibyan
         P.r(pLeft + 2, pTop + 3, pw + 4, 8, SHADOW_COL);
         if (popFlash > 0) mgDiffuse(ctx, px, pTop + 4, Math.round(pw * 0.72), 12, '#ffe066', 0.5);
         ctx.drawImage(pSpr, pLeft, pTop);
+
+        // 4. Welded paw-knuckle wraps OVER the bottom rim of the bamboo paddle
+        if (sprM) {
+          const hands = [];
+          if (sprM.handL) hands.push(sprM.handL);
+          if (sprM.handR) hands.push(sprM.handR);
+          for (let i = 0; i < hands.length; i++) {
+            const hx = Math.round(px + hands[i].x) - 2;
+            const hy = Math.round(pTop + 5);
+            P.hl(hx, hy - 1, 4, '#2a1d20');
+            P.r(hx, hy, 4, 2, '#e2c2a8');
+            P.hl(hx, hy + 2, 4, '#c99c80');
+            P.hl(hx, hy + 3, 4, '#2a1d20');
+          }
+        }
 
         // Twin Laser Coconut Blasters mounted on paddle tips when active
         if (laserT > 0) {
@@ -1591,7 +1699,7 @@ MINI.register('pong', (M) => {
         else if (d && (k === 'Space' || k === 'ArrowUp' || k === 'KeyW')) triggerPowerPop();
       },
       st: () => ({
-        px, pw,
+        px, pw, padY, abY,
         balls: balls.length,
         bricksLeft: bricks.length,
         bumpers: bumpers.length,

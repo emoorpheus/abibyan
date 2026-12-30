@@ -2,614 +2,517 @@
 MINI.register('surf', (M) => {
   const { RW, RH, rnd, clamp, once, SPX, IT, snd, tip, flt, easeOf, mp, drawM, mkSpring, gSpring, gSquish, mgSkyBand, mgDiffuse, drawSunRays, tile, ARTG, api } = M;
 
-  const SURF_BIOMES = [
+  // 4 cycling tropical biomes: Noon Lagoon, Sunset Bay, Emerald Swell, Bioluminescent Starlight
+  const BIOMES = [
     {
-      name: 'Coral Lagoon',
-      sky: ['#1f6ec2', '#3896dc', '#5ebce8', '#8ad6f8', '#bcebfa', '#e2f6fa', '#f4fbf4'],
-      sun: '#ffe88a',
-      sunCore: '#fffef2',
-      sunBloom: '#fff4c4',
-      sunY: 78,
+      name: 'Turquoise Lagoon Noon',
+      sky: ['#1e76d2', '#3aa0e8', '#68c4f4', '#9ce0fc', '#cef2ff', '#f0fbf8'],
+      sun: '#ffe878',
+      sunCore: '#fffef0',
+      sunBloom: '#fff2b0',
+      sunX: 132,
       cloudSs: { dark: 0, sunVis: 1 },
-      islFar: '#5ea4b8',
-      islFarHi: '#9ad4e0',
-      islNear: '#276e6c',
-      islNearMid: '#368a80',
-      islHi: '#62c2aa',
-      beach: '#f0d8a2',
-      beachSh: '#c8a872',
-      palmTr: '#5e3c24',
-      palmTrHi: '#8a5c38',
-      palmLf: '#2e8844',
-      palmLfHi: '#74d268',
-      waterDeep: '#09436b',
-      waterTrough: '#0d5b86',
-      waterMid: '#1582a6',
-      waterTop: '#2cb8cc',
-      waterLite: '#6ee0ea',
-      caustic: '#9ef2f6',
-      crest: '#f6feff',
-      crestHi: '#c4f6ff',
+      islFar: '#5ea8ba',
+      islFarHi: '#9cd8e2',
+      islNear: '#276c6a',
+      islHi: '#5ac2a6',
+      beach: '#f2dba0',
+      beachSh: '#caa66e',
+      palmTr: '#664026',
+      palmLf: '#2e9044',
+      palmLfHi: '#78d868',
+      waterTop: '#24bcd0',
+      waterMid: '#1292b2',
+      waterLow: '#0b6d92',
+      waterDeep: '#084b6e',
+      ribbon: '#8af0f6',
+      ribbonHi: '#e6fcff',
+      caustic: '#b0f6fa',
       foam: '#ffffff',
-      foamShade: '#a8e4f2',
-      barrelDeep: '#0b4d70',
-      barrelMid: '#1c96b2',
-      barrelGlow: '#78eef2',
-      bgWave: '#156a92',
-      bgWaveMid: '#248ab0',
-      bgCrest: '#76e0ec',
-      dolphin: '#4d7c98',
-      dolphinHi: '#9ad0e8',
-      bird: '#324a68',
-      rayA: 0.10,
+      foamSh: '#a8e6f4',
+      wallDeep: '#063d5c',
+      wallMid: '#1484a6',
+      wallLip: '#e8fcff',
+      bird: '#2f4d6a',
+      rayA: 0.09,
       starMode: false,
+      neon: false,
     },
     {
-      name: 'Tropical Sunset',
-      sky: ['#332056', '#62306a', '#9c406a', '#d26258', '#ee9454', '#fac46c', '#ffe8a8'],
-      sun: '#ffb05c',
-      sunCore: '#fff2be',
-      sunBloom: '#ffd088',
-      sunY: 118,
-      cloudSs: { dark: 0.55, sunVis: 0.9 },
-      islFar: '#6e4268',
-      islFarHi: '#c07a84',
-      islNear: '#382040',
-      islNearMid: '#4e2c52',
+      name: 'Sunset Coral Bay',
+      sky: ['#381f5a', '#6e326a', '#a84462', '#dc6c54', '#f4a25a', '#ffd686'],
+      sun: '#ffac4e',
+      sunCore: '#fff0b8',
+      sunBloom: '#ffc878',
+      sunX: 90,
+      cloudSs: { dark: 0.5, sunVis: 0.9 },
+      islFar: '#6d3e66',
+      islFarHi: '#c87e84',
+      islNear: '#3b2040',
       islHi: '#b4626e',
-      beach: '#d89a70',
-      beachSh: '#945e4a',
-      palmTr: '#3a1e2c',
-      palmTrHi: '#6a3846',
-      palmLf: '#2a1a32',
-      palmLfHi: '#a65064',
-      waterDeep: '#161b40',
-      waterTrough: '#1e2c5c',
-      waterMid: '#2e4c7c',
-      waterTop: '#567ea0',
-      waterLite: '#a69ab0',
-      caustic: '#ffc898',
-      crest: '#ffebd0',
-      crestHi: '#ffb886',
-      foam: '#fff2e4',
-      foamShade: '#e4a694',
-      barrelDeep: '#1c244c',
-      barrelMid: '#465e88',
-      barrelGlow: '#f2b090',
-      bgWave: '#24305e',
-      bgWaveMid: '#3d4c7c',
-      bgCrest: '#e69c84',
-      dolphin: '#3e3860',
-      dolphinHi: '#d8928a',
-      bird: '#2e1e36',
+      beach: '#dc9a6e',
+      beachSh: '#945c48',
+      palmTr: '#3e202e',
+      palmLf: '#2d1c34',
+      palmLfHi: '#b25668',
+      waterTop: '#3e7c96',
+      waterMid: '#24587c',
+      waterLow: '#193b60',
+      waterDeep: '#112242',
+      ribbon: '#e8a27c',
+      ribbonHi: '#ffe4be',
+      caustic: '#ffc690',
+      foam: '#fff2e2',
+      foamSh: '#dea492',
+      wallDeep: '#12203c',
+      wallMid: '#2d587c',
+      wallLip: '#ffe8d2',
+      bird: '#2c1c36',
       rayA: 0.11,
       starMode: false,
+      neon: false,
     },
     {
-      name: 'Bioluminescent Midnight',
-      sky: ['#060a1c', '#0b1430', '#101f48', '#162d60', '#1c4076', '#24568e', '#2c6c9c'],
-      sun: '#b0eeff',
-      sunCore: '#f2feff',
-      sunBloom: '#4ee6ff',
-      sunY: 76,
-      cloudSs: { dark: 0.85, sunVis: 0.25 },
-      islFar: '#142446',
-      islFarHi: '#284c78',
-      islNear: '#09142c',
-      islNearMid: '#112648',
-      islHi: '#3488a8',
-      beach: '#1a4264',
-      beachSh: '#0e2842',
-      palmTr: '#10203a',
-      palmTrHi: '#24486c',
-      palmLf: '#0e2a44',
-      palmLfHi: '#38c8d8',
-      waterDeep: '#040a1e',
-      waterTrough: '#071634',
-      waterMid: '#0a2a54',
-      waterTop: '#125884',
-      waterLite: '#26a6c4',
-      caustic: '#5efaff',
-      crest: '#72fcff',
-      crestHi: '#c8ffff',
-      foam: '#b0ffff',
-      foamShade: '#28b8d6',
-      barrelDeep: '#071a38',
-      barrelMid: '#0e5c82',
-      barrelGlow: '#52f8ff',
-      bgWave: '#081e3c',
-      bgWaveMid: '#103862',
-      bgCrest: '#3ee0f0',
-      dolphin: '#18446c',
-      dolphinHi: '#62f2ff',
-      bird: '#6ce2f6',
-      rayA: 0.06,
-      starMode: true,
-    },
-    {
-      name: 'Golden Dawn',
-      sky: ['#4c5294', '#7e66a8', '#b87ca0', '#e49e8a', '#f6c28c', '#fce0a2', '#fff6ce'],
-      sun: '#ffe088',
-      sunCore: '#ffffea',
-      sunBloom: '#ffd898',
-      sunY: 108,
-      cloudSs: { dark: 0.35, sunVis: 0.95 },
-      islFar: '#7c709c',
-      islFarHi: '#d4b2b0',
-      islNear: '#444068',
-      islNearMid: '#5c5480',
-      islHi: '#e0b098',
-      beach: '#e8cfa4',
-      beachSh: '#b49474',
-      palmTr: '#463246',
-      palmTrHi: '#7a5a68',
-      palmLf: '#344c54',
-      palmLfHi: '#9ac898',
-      waterDeep: '#183260',
-      waterTrough: '#224a7e',
-      waterMid: '#2e689c',
-      waterTop: '#5aa0c4',
-      waterLite: '#a6d2e4',
-      caustic: '#ffeab8',
-      crest: '#fff8de',
-      crestHi: '#ffe0a4',
-      foam: '#ffffff',
-      foamShade: '#d2e4f4',
-      barrelDeep: '#1c3c6c',
-      barrelMid: '#3a7ca8',
-      barrelGlow: '#f8dcb4',
-      bgWave: '#224878',
-      bgWaveMid: '#3c6e9e',
-      bgCrest: '#f4d2a4',
-      dolphin: '#42608c',
-      dolphinHi: '#d8e4f4',
-      bird: '#42385c',
-      rayA: 0.10,
+      name: 'Emerald Storm Swell',
+      sky: ['#163440', '#24505c', '#386f78', '#529094', '#7ab2ae', '#b2d8cc'],
+      sun: '#e2f4dc',
+      sunCore: '#f8fff2',
+      sunBloom: '#b4dfd0',
+      sunX: 48,
+      cloudSs: { dark: 0.65, sunVis: 0.45 },
+      islFar: '#2e585a',
+      islFarHi: '#6c9c9a',
+      islNear: '#173836',
+      islHi: '#3d8678',
+      beach: '#b4b898',
+      beachSh: '#7c8470',
+      palmTr: '#2e2a24',
+      palmLf: '#1e4d3a',
+      palmLfHi: '#60a884',
+      waterTop: '#1d9c82',
+      waterMid: '#12786a',
+      waterLow: '#0b5450',
+      waterDeep: '#073638',
+      ribbon: '#6ae0c0',
+      ribbonHi: '#e4fff6',
+      caustic: '#90f2d4',
+      foam: '#f4fffc',
+      foamSh: '#8ad4c4',
+      wallDeep: '#052c2e',
+      wallMid: '#126e62',
+      wallLip: '#dcfff6',
+      bird: '#1d3840',
+      rayA: 0.07,
       starMode: false,
+      neon: false,
+    },
+    {
+      name: 'Bioluminescent Starlight Surf',
+      sky: ['#05081a', '#0a1230', '#101f48', '#173060', '#1f4478', '#295b8e'],
+      sun: '#a4f0ff',
+      sunCore: '#f4feff',
+      sunBloom: '#3ee4ff',
+      sunX: 136,
+      cloudSs: { dark: 0.85, sunVis: 0.25 },
+      islFar: '#122242',
+      islFarHi: '#2c5482',
+      islNear: '#081228',
+      islHi: '#3694ba',
+      beach: '#1b486c',
+      beachSh: '#0e2944',
+      palmTr: '#10203a',
+      palmLf: '#0f2e4a',
+      palmLfHi: '#3ee8f2',
+      waterTop: '#0d4e78',
+      waterMid: '#083258',
+      waterLow: '#051e3e',
+      waterDeep: '#031026',
+      ribbon: '#38f2ff',
+      ribbonHi: '#c8ffff',
+      caustic: '#62f8ff',
+      foam: '#b8ffff',
+      foamSh: '#28c4e0',
+      wallDeep: '#020c20',
+      wallMid: '#0c5280',
+      wallLip: '#62f8ff',
+      bird: '#6ce2f6',
+      rayA: 0.05,
+      starMode: true,
+      neon: true,
     },
   ];
 
-  // Crisp 1-2 frame white hit-flash cache (matching space.js)
+  // 1-2 frame white flash cache for crisp feedback
   function spFlash(src) {
     if (!src._flash) {
-      const cv0 = PX.canvas(src.width, src.height), c = cv0.getContext('2d');
-      c.drawImage(src, 0, 0);
-      c.globalCompositeOperation = 'source-in';
-      c.fillStyle = '#ffffff';
-      c.fillRect(0, 0, src.width, src.height);
-      src._flash = cv0;
+      const c = PX.canvas(src.width, src.height);
+      const x = c.getContext('2d');
+      x.drawImage(src, 0, 0);
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = '#ffffff';
+      x.fillRect(0, 0, src.width, src.height);
+      src._flash = c;
     }
     return src._flash;
   }
 
-  // Pre-baked sky backdrop per biome & canvas height
-  function bgSurf(ch, biome) {
-    const b = SURF_BIOMES[biome % 4];
-    return once('bgSurf_v2_' + ch + '_' + biome, () => tile(RW, ch, (P) => {
-      mgSkyBand(P, 0, ch, b.sky);
-      const sy = Math.min(b.sunY, Math.max(66, Math.round(ch * 0.28)));
+  // Pre-baked compact sky backdrop up to horizonY
+  function bgSky(ch, horizonY, biome) {
+    const b = BIOMES[biome];
+    return once('surfSky_v3_' + ch + '_' + horizonY + '_' + biome, () => tile(RW, horizonY + 2, (P) => {
+      mgSkyBand(P, 0, horizonY + 2, b.sky);
+      const sy = clamp(Math.round(horizonY * 0.62), 34, horizonY - 14);
       if (b.starMode) {
-        for (let k = 0; k < 44; k++) {
-          const sx = Math.floor(PX.hash(k, 1, 79) * RW);
-          const py = 12 + Math.floor(PX.hash(k, 2, 79) * Math.max(70, ch - 190));
-          const c = k % 7 === 0 ? '#ffffff' : k % 4 === 0 ? '#8ef8ff' : k % 3 === 0 ? '#b8d4ff' : '#6c88c4';
-          P.p(sx, py, c);
-          if (k % 11 === 0) {
+        for (let k = 0; k < 38; k++) {
+          const sx = Math.floor(PX.hash(k, 3, 91) * RW);
+          const py = 6 + Math.floor(PX.hash(k, 5, 91) * Math.max(24, horizonY - 18));
+          const col = k % 7 === 0 ? '#ffffff' : k % 4 === 0 ? '#8ef8ff' : k % 3 === 0 ? '#b8d4ff' : '#6480bc';
+          P.p(sx, py, col);
+          if (k % 13 === 0) {
             P.p(sx - 1, py, '#4a689c');
             P.p(sx + 1, py, '#4a689c');
           }
         }
-        // Crescent moon
-        P.circ(140, sy, 10, '#e6f8ff');
-        P.circ(144, sy - 2, 9, b.sky[1]);
-        P.p(135, sy - 4, '#ffffff');
+        P.circ(b.sunX, sy, 9, '#e8faff');
+        P.circ(b.sunX + 3, sy - 2, 8, b.sky[1]);
+        P.p(b.sunX - 4, sy - 3, '#ffffff');
       } else {
-        // Radiant pixel sun disk
-        P.circ(138, sy, 15, b.sunBloom);
-        P.circ(138, sy, 11, b.sun);
-        P.circ(136, sy - 2, 6, b.sunCore);
+        P.circ(b.sunX, sy, 13, b.sunBloom);
+        P.circ(b.sunX, sy, 9, b.sun);
+        P.circ(b.sunX - 2, sy - 2, 5, b.sunCore);
       }
     }));
   }
 
-  // Cached parallax cloud strip using shaded ROOMS.cloud
+  // Shaded parallax cloud strip
   function cloudStrip(biome, layer) {
-    const b = SURF_BIOMES[biome % 4];
-    const h = layer === 0 ? 44 : 38;
-    return once('surfCld_' + biome + '_' + layer, () => tile(RW, h, (P, x) => {
-      if (b.starMode) x.globalAlpha = layer === 0 ? 0.24 : 0.34;
-      else x.globalAlpha = layer === 0 ? 0.72 : 0.90;
+    const b = BIOMES[biome];
+    const h = layer === 0 ? 30 : 26;
+    return once('surfCld_v3_' + biome + '_' + layer, () => tile(RW, h, (P, x) => {
+      x.globalAlpha = b.starMode ? (layer === 0 ? 0.22 : 0.30) : (layer === 0 ? 0.72 : 0.88);
       if (layer === 0) {
-        ROOMS.cloud(P, 26, 20, 0.72, b.cloudSs);
-        ROOMS.cloud(P, 114, 14, 0.62, b.cloudSs);
-        ROOMS.cloud(P, 168, 28, 0.48, b.cloudSs);
+        ROOMS.cloud(P, 26, 15, 0.58, b.cloudSs);
+        ROOMS.cloud(P, 118, 11, 0.48, b.cloudSs);
       } else {
-        ROOMS.cloud(P, 56, 22, 0.88, b.cloudSs);
-        ROOMS.cloud(P, 148, 16, 0.68, b.cloudSs);
+        ROOMS.cloud(P, 62, 16, 0.68, b.cloudSs);
+        ROOMS.cloud(P, 152, 12, 0.50, b.cloudSs);
       }
       x.globalAlpha = 1;
     }));
   }
 
-  // Tiny helper to draw a lush pixel palm tree on the island tile
-  function drawIslandPalm(P, bx, by, h, lean, b) {
-    let tx = bx, ty = by;
+  // Cached island silhouette with sandy shoreline (palms drawn live so they sway!)
+  function islandTile(biome) {
+    const b = BIOMES[biome];
+    const h = 34;
+    return once('surfIsl_v3_' + biome, () => tile(RW, h, (P) => {
+      // Distant volcanic ridge
+      for (let x = 0; x < RW; x++) {
+        const d1 = Math.max(0, 1 - Math.abs(x - 36) / 36);
+        const d2 = Math.max(0, 1 - Math.abs(x - 140) / 42);
+        const ph = Math.round(Math.max(d1 * d1 * 22, d2 * d2 * 26));
+        if (ph > 0) {
+          P.vl(x, h - ph, ph, b.islFar);
+          P.p(x, h - ph, b.islFarHi);
+        }
+      }
+      // Closer sandy tropical island mound
+      for (let x = 0; x < RW; x++) {
+        const v1 = Math.max(0, 1 - Math.abs(x - 28) / 28);
+        const v2 = Math.max(0, 1 - Math.abs(x - 122) / 34);
+        const ph = Math.round(Math.max(v1 * v1 * 16, v2 * v2 * 20));
+        if (ph > 0) {
+          P.vl(x, h - ph, ph, b.islNear);
+          P.p(x, h - ph, b.islHi);
+          if (ph <= 5) {
+            P.r(x, h - 3, 1, 3, b.beach);
+            P.p(x, h - 1, b.beachSh);
+          }
+        }
+      }
+      P.ell(18, h - 3, 4, 2, b.beach);
+      P.ell(104, h - 3, 6, 2, b.beach);
+    }));
+  }
+
+  // Dynamic swaying palm tree on the horizon island
+  function drawSwayPalm(P, bx, by, h, lean, sway, b) {
+    let tx = bx;
+    let ty = by;
     for (let i = 0; i < h; i++) {
-      tx += (i > 2 && i % 3 === 0) ? lean : 0;
+      const f = i / Math.max(1, h);
+      tx = bx + Math.round(lean * f * 2.4 + sway * f * f);
       ty = by - i;
-      P.r(tx, ty, 2, 1, i % 2 === 0 ? b.palmTr : b.palmTrHi);
+      P.r(tx, ty, 2, 1, b.palmTr);
     }
-    const cx = tx + 1, cy = ty;
+    const cx = tx + 1;
+    const cy = ty;
     // Left fronds
-    P.hl(cx - 7, cy - 1, 7, b.palmLfHi);
-    P.hl(cx - 8, cy, 8, b.palmLf);
-    P.p(cx - 9, cy + 2, b.palmLf);
-    P.p(cx - 5, cy - 3, b.palmLfHi);
-    P.hl(cx - 4, cy - 2, 4, b.palmLf);
+    P.hl(cx - 6, cy - 1, 6, b.palmLfHi);
+    P.hl(cx - 7, cy, 7, b.palmLf);
+    P.p(cx - 8, cy + 2, b.palmLf);
+    P.hl(cx - 4, cy - 2, 4, b.palmLfHi);
     // Right fronds
-    P.hl(cx, cy - 1, 7, b.palmLfHi);
-    P.hl(cx + 1, cy, 7, b.palmLf);
-    P.p(cx + 8, cy + 2, b.palmLf);
-    P.p(cx + 4, cy - 3, b.palmLfHi);
-    P.hl(cx, cy - 2, 4, b.palmLf);
-    // Crown coconuts
+    P.hl(cx, cy - 1, 6, b.palmLfHi);
+    P.hl(cx + 1, cy, 6, b.palmLf);
+    P.p(cx + 7, cy + 2, b.palmLf);
+    P.hl(cx, cy - 2, 4, b.palmLfHi);
+    // Tiny coconuts
     P.p(cx - 1, cy + 1, b.palmTr);
-    P.p(cx + 1, cy + 1, b.palmTrHi);
+    P.p(cx + 1, cy + 1, b.palmTr);
   }
 
-  // Layered curved volcanic islands with real pixel palm groves & sandy shoreline
-  function islandLayer(biome, far) {
-    const b = SURF_BIOMES[biome % 4];
-    const h = far ? 46 : 56;
-    return once('surfIsl_v2_' + biome + '_' + (far ? 'f' : 'n'), () => tile(RW, h, (P) => {
-      if (far) {
-        for (let x = 0; x < RW; x++) {
-          const d1 = Math.max(0, 1 - Math.abs(x - 38) / 40);
-          const d2 = Math.max(0, 1 - Math.abs(x - 134) / 48);
-          const d3 = Math.max(0, 1 - Math.abs(x - 86) / 22);
-          const ridge = Math.sin(x * 0.25) * 1.4;
-          const ph = Math.round(Math.max(d1 * d1 * 28 + ridge, d2 * d2 * 32 + ridge, d3 * d3 * 13));
-          if (ph > 0) {
-            P.vl(x, h - ph, ph, b.islFar);
-            if (ph > 4) P.p(x, h - ph, b.islFarHi);
-            if (ph > 6) P.p(x, h - ph + 1, b.islFarHi);
-          }
-        }
-      } else {
-        for (let x = 0; x < RW; x++) {
-          const v1 = Math.max(0, 1 - Math.abs(x - 34) / 34);
-          const v2 = Math.max(0, 1 - Math.abs(x - 126) / 40);
-          let ph = Math.round(Math.max(v1 * v1 * 34, v2 * v2 * 26));
-          // Volcanic caldera dip on left island peak
-          if (Math.abs(x - 34) < 5 && ph > 29) ph = 29 + Math.round(Math.abs(x - 34) * 0.35);
-          if (ph > 0) {
-            P.vl(x, h - ph, ph, b.islNear);
-            // Midtone slope lighting on sun-facing side
-            if ((x > 34 && x < 64) || (x > 126 && x < 160)) {
-              const band = Math.min(ph, 7);
-              P.vl(x, h - ph, band, b.islNearMid);
-            }
-            // Sunlit top rim
-            P.p(x, h - ph, b.islHi);
-            if (ph > 3 && x % 2 === 0) P.p(x, h - ph + 1, b.islHi);
-            // Sandy beach shoreline lip
-            if (ph <= 5) {
-              P.r(x, h - 3, 1, 3, b.beach);
-              P.p(x, h - 1, b.beachSh);
-            }
-          }
-        }
-        // Palm groves tucked on the sunlit slopes
-        drawIslandPalm(P, 52, h - 15, 11, 1, b);
-        drawIslandPalm(P, 114, h - 22, 13, -1, b);
-        drawIslandPalm(P, 124, h - 24, 9, 1, b);
-        drawIslandPalm(P, 140, h - 18, 10, 1, b);
-        // Tiny beach rock & bush accent
-        P.ell(104, h - 4, 5, 3, b.islNearMid);
-        P.ell(104, h - 5, 3, 2, b.islHi);
-        P.ell(19, h - 4, 4, 2, b.beachSh);
+  // Pre-baked vertical ocean base gradient tile
+  function oceanBaseTile(ch, horizonY, biome) {
+    const b = BIOMES[biome];
+    const h = Math.max(40, ch - horizonY);
+    return once('surfSea_v4_' + h + '_' + biome, () => tile(RW, h, (P) => {
+      const parseHex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+      const stops = [parseHex(b.waterTop), parseHex(b.waterMid), parseHex(b.waterLow), parseHex(b.waterDeep)];
+      const toHex = (r, g, bl) => '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+      for (let y = 0; y < h; y++) {
+        const u = (y / Math.max(1, h - 1)) * (stops.length - 1);
+        const i0 = Math.min(stops.length - 2, Math.floor(u));
+        const f = u - i0;
+        const c0 = stops[i0], c1 = stops[i0 + 1];
+        const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+        const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+        const bl = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+        P.hl(0, y, RW, toHex(r, g, bl));
       }
     }));
   }
 
-  // 3D SPX(30, 12) Tropical Surfboard in 5 clean discrete tilt frames (-2, -1, 0, +1, +2)
-  // Smooth curved nose, twin hibiscus coral stripes, skeg fin, crisp white rim highlight
-  function boardSpr(tilt) {
-    const t = clamp(Math.round(tilt), -2, 2);
-    return once('surfBrd_v2_' + t, () => SPX(30, 12, (a) => {
-      const deck = a.mat('sbDeck', '#ffd23a', 1, { spec: 0.45, rim: 0.35 });
-      const tail = a.mat('sbFin', '#e8523c', 1);
-      // t = -2 steepest nose-down, +2 steepest nose-up
-      const dyL = t * 2;
-      const dyR = -t * 2;
-      const cx = 15, cy = 6;
-      // Underside skeg fin near tail
-      a.poly([
-        [6, cy + dyL + 1],
-        [10, cy + dyL * 0.55 + 1],
-        [8, cy + dyL + 4],
-        [5, cy + dyL + 4],
-      ], IT, tail);
-      // Main curved surfboard body polygon (rounded tail on left, pointed upturned nose on right)
-      a.poly([
-        [2, cy + dyL],
-        [6, cy + dyL * 0.72 - 2.1],
-        [15, cy - 2.3],
-        [23, cy + dyR * 0.65 - 2.0],
-        [28, cy + dyR - 0.8],
-        [24, cy + dyR * 0.65 + 1.8],
-        [15, cy + 2.0],
-        [6, cy + dyL * 0.72 + 1.9],
-      ], IT, deck);
-    }, (d) => {
-      const dyL = t * 2;
-      const dyR = -t * 2;
-      const cy = 6;
-      // Twin tropical hibiscus coral stripes + cream highlights
-      for (let i = 5; i <= 24; i++) {
-        const u = (i - 15) / 11;
-        const ym = Math.round(cy + (u < 0 ? -u * dyL : u * dyR));
-        if (i >= 6 && i <= 23) d.px(i, ym - 1, '#fff6be');
-        if (i === 10 || i === 11 || i === 19 || i === 20) {
-          d.px(i, ym, '#ff563a');
-          d.px(i, ym + 1, '#c82e28');
-        } else if (i >= 7 && i <= 22) {
-          d.px(i, ym + 1, '#ff7448');
-        }
-      }
-      // Nose white gleam
-      d.px(25, Math.round(cy + dyR * 0.85 - 1), '#ffffff');
-      d.px(26, Math.round(cy + dyR * 0.9 - 1), '#fffbe0');
-      // Tiny hibiscus blossom pixel cluster on deck
-      const fx0 = 14, fy0 = cy;
-      d.px(fx0, fy0 - 1, '#ff6884');
-      d.px(fx0 + 1, fy0, '#ffe866');
-      d.px(fx0, fy0, '#ff4868');
-    }));
-  }
-
-  // 4-frame SPX(38, 38) Abibyan Flip Sprites using exact plush palette from ARTG.tsypa
-  // state: 1 = back-tuck (90 deg), 2 = inverted (180 deg), 3 = forward-tuck (270 deg)
-  function flipSpr(state) {
-    return once('surfFlip_v2_' + state, () => SPX(38, 38, (a) => {
-      const fur = a.mat('sfF', '#8c8690', 1);
-      const furD = a.mat('sfFD', '#736d77', 1);
-      const face = a.mat('sfM', '#b8a89c', 1);
-      const ear = a.mat('sfE', '#9c9498', 1);
-      const brd = a.mat('sfB', '#ffd23a', 1, { spec: 0.4, rim: 0.3 });
-      const fin = a.mat('sfFn', '#e8523c', 1);
-
-      if (state === 1) {
-        // Vertical surfboard on right, Abibyan tucked facing left-up
-        a.poly([[27, 5], [30, 10], [31, 20], [29, 31], [26, 32], [25, 22], [25, 11]], IT, brd);
-        a.poly([[30, 26], [33, 27], [32, 30], [29, 29]], IT, fin);
-        // Feet gripping board
-        a.ell(23.5, 13.5, 2.5, 2.2, IT, face);
-        a.ell(23.5, 23.0, 2.6, 2.2, IT, face);
-        // Tucked plush torso
-        a.ell(17.5, 19.0, 6.8, 7.2, IT, fur);
-        a.ell(18.5, 21.0, 5.0, 4.6, IT, furD);
-        a.ell(14.8, 19.0, 3.8, 4.5, IT, face);
-        // Round head pointing left
-        a.ell(11.5, 16.5, 5.8, 5.5, IT, fur);
-        a.ell(12.8, 10.5, 2.4, 2.0, IT, ear);
-        a.ell(8.6, 17.5, 4.2, 3.8, IT, face);
-      } else if (state === 2) {
-        // Fully inverted: surfboard overhead, Abibyan grinning upside-down underneath
-        a.poly([[5, 10], [11, 7], [19, 7], [28, 8], [33, 10], [28, 12], [19, 12], [11, 12]], IT, brd);
-        a.poly([[9, 7], [13, 4], [14, 7]], IT, fin);
-        // Feet on bottom of board
-        a.ell(13.5, 13.5, 2.4, 2.0, IT, face);
-        a.ell(23.5, 13.5, 2.4, 2.0, IT, face);
-        // Torso hanging tucked below
-        a.ell(18.5, 18.8, 7.2, 5.8, IT, fur);
-        a.ell(18.5, 19.8, 4.8, 3.8, IT, face);
-        // Ears
-        a.ell(11.5, 26.2, 2.2, 2.4, IT, ear);
-        a.ell(25.5, 26.2, 2.2, 2.4, IT, ear);
-        // Head upside-down
-        a.ell(18.5, 26.0, 6.2, 5.4, IT, fur);
-        a.ell(18.5, 27.6, 4.6, 3.4, IT, face);
+  // 3D SPX(34, 18) Tropical Surfboard with 3 hand-crafted lean frames (ZERO .rotate!)
+  // dir: -1 = carving LEFT, 0 = centered, +1 = carving RIGHT
+  function boardSpr(dir) {
+    const dKey = dir < 0 ? 'L' : dir > 0 ? 'R' : 'C';
+    return once('surfBrd_v3_' + dKey, () => SPX(34, 18, (a) => {
+      const deck = a.mat('sbD', '#ffd43b', 1, { spec: 0.5, rim: 0.4 });
+      const rail = a.mat('sbR', '#f08a24', 1, { spec: 0.25 });
+      const fin = a.mat('sbF', '#e8483c', 1);
+      if (dir < 0) {
+        // Leaning left toward viewer: nose aims slightly up-left, tail down-right
+        a.poly([[21, 12], [25, 13], [24, 17], [20, 16]], IT, fin);
+        a.poly([[6, 5], [14, 3], [22, 5], [27, 9], [28, 13], [22, 14], [14, 12], [8, 9]], IT, rail);
+        a.poly([[7, 4], [14, 2], [22, 4], [26, 8], [26, 11], [21, 12], [13, 10], [8, 7]], IT, deck);
+      } else if (dir > 0) {
+        // Leaning right: nose aims slightly up-right, tail down-left
+        a.poly([[13, 12], [9, 13], [10, 17], [14, 16]], IT, fin);
+        a.poly([[28, 5], [20, 3], [12, 5], [7, 9], [6, 13], [12, 14], [20, 12], [26, 9]], IT, rail);
+        a.poly([[27, 4], [20, 2], [12, 4], [8, 8], [8, 11], [13, 12], [21, 10], [26, 7]], IT, deck);
       } else {
-        // Forward-tuck: vertical surfboard on left, Abibyan tucked facing right
-        a.poly([[11, 5], [13, 11], [13, 22], [11, 32], [8, 31], [7, 20], [8, 10]], IT, brd);
-        a.poly([[7, 26], [4, 27], [5, 30], [8, 29]], IT, fin);
-        // Feet gripping board
-        a.ell(14.5, 13.5, 2.5, 2.2, IT, face);
-        a.ell(14.5, 23.0, 2.6, 2.2, IT, face);
-        // Tucked plush torso
-        a.ell(20.5, 19.0, 6.8, 7.2, IT, fur);
-        a.ell(19.5, 21.0, 5.0, 4.6, IT, furD);
-        a.ell(23.2, 19.0, 3.8, 4.5, IT, face);
-        // Round head pointing right
-        a.ell(26.5, 16.5, 5.8, 5.5, IT, fur);
-        a.ell(25.2, 10.5, 2.4, 2.0, IT, ear);
-        a.ell(29.4, 17.5, 4.2, 3.8, IT, face);
+        // Centered top-3/4 sculpted tropical surfboard pointing forward/down-stream
+        a.poly([[15, 13], [19, 13], [18, 17], [16, 17]], IT, fin);
+        a.poly([[5, 7], [11, 4], [17, 3], [23, 4], [29, 7], [26, 12], [17, 14], [8, 12]], IT, rail);
+        a.poly([[6, 6], [11, 3], [17, 2], [23, 3], [28, 6], [25, 10], [17, 12], [9, 10]], IT, deck);
       }
     }, (d) => {
-      const ol = '#3b2433';
-      if (state === 1) {
-        // Surfboard stripe & highlight
-        for (let y = 8; y <= 28; y++) d.px(27, y, (y > 14 && y < 18) || (y > 22 && y < 25) ? '#ff563a' : '#fff6be');
-        d.px(28, 8, '#ffffff');
-        // Eye & happy grin
-        d.px(8, 16, '#161218'); d.px(9, 16, '#161218'); d.px(8, 15, '#ffffff');
-        d.px(7, 19, ol); d.px(8, 20, ol); d.px(9, 20, '#c85a68'); d.px(10, 19, ol);
-        d.px(13, 11, '#d8b4b0');
-      } else if (state === 2) {
-        // Overhead board stripes & gleam
-        d.hline(9, 29, 9, '#fff6be');
-        d.hline(14, 17, 10, '#ff563a');
-        d.hline(23, 26, 10, '#ff563a');
-        d.px(29, 8, '#ffffff');
-        // Happy upside-down eyes & smile
-        d.px(15, 27, '#161218'); d.px(16, 27, '#161218');
-        d.px(21, 27, '#161218'); d.px(22, 27, '#161218');
-        d.px(15, 28, '#ffffff'); d.px(21, 28, '#ffffff');
-        d.px(17, 25, ol); d.px(18, 24, '#c85a68'); d.px(19, 24, '#c85a68'); d.px(20, 25, ol);
+      if (dir < 0) {
+        // Coral racing stripe + wooden stringer + specular nose glint
+        for (let i = 0; i < 14; i++) {
+          const x0 = 9 + i;
+          const y0 = 4 + Math.round(i * 0.48);
+          d.px(x0, y0, '#fff7c4');
+          d.px(x0, y0 + 1, '#ff543c');
+          d.px(x0, y0 + 2, i % 3 === 0 ? '#6e3f22' : '#ff543c');
+        }
+        d.px(8, 5, '#ffffff');
+        d.px(9, 4, '#ffffff');
+      } else if (dir > 0) {
+        for (let i = 0; i < 14; i++) {
+          const x0 = 25 - i;
+          const y0 = 4 + Math.round(i * 0.48);
+          d.px(x0, y0, '#fff7c4');
+          d.px(x0, y0 + 1, '#ff543c');
+          d.px(x0, y0 + 2, i % 3 === 0 ? '#6e3f22' : '#ff543c');
+        }
+        d.px(25, 5, '#ffffff');
+        d.px(24, 4, '#ffffff');
       } else {
-        // Board stripe & highlight
-        for (let y = 8; y <= 28; y++) d.px(10, y, (y > 14 && y < 18) || (y > 22 && y < 25) ? '#ff563a' : '#fff6be');
-        d.px(9, 8, '#ffffff');
-        // Eye & happy grin
-        d.px(29, 16, '#161218'); d.px(30, 16, '#161218'); d.px(29, 15, '#ffffff');
-        d.px(28, 19, ol); d.px(29, 20, '#c85a68'); d.px(30, 20, ol); d.px(31, 19, ol);
-        d.px(25, 11, '#d8b4b0');
+        // Center stringer line
+        for (let y = 3; y <= 10; y++) d.px(17, y, '#6e3f22');
+        // Twin coral racing stripes
+        for (let y = 4; y <= 9; y++) {
+          d.px(12, y, '#ff543c'); d.px(13, y, '#ff7252');
+          d.px(21, y, '#ff543c'); d.px(22, y, '#ff7252');
+        }
+        // Sunlit white rim & nose gleam
+        d.hline(14, 20, 3, '#fff9ce');
+        d.px(16, 4, '#ffffff');
+        d.px(18, 4, '#ffffff');
       }
     }));
   }
 
-  // 3D SPX(22, 26) Round Golden Tropical Jump Hoop with true hollow center
+  // 3D SPX(26, 20) Floating Wooden Wave Ramp with sunlit yellow chevrons
+  function rampSpr() {
+    return once('surfRamp_v3', () => SPX(26, 20, (a) => {
+      const wood = a.mat('rmW', '#b8763e', 1, { spec: 0.3, rim: 0.35 });
+      const side = a.mat('rmS', '#7c4824', 1);
+      const floatT = a.mat('rmF', '#e6e8ec', 1, { rim: 0.3 });
+      // White floatation pontoons
+      a.box(2, 13, 24, 18, IT, floatT);
+      // Angled timber deck
+      a.poly([[3, 14], [6, 3], [20, 3], [23, 14]], IT, wood);
+      a.poly([[2, 14], [24, 14], [24, 17], [2, 17]], IT, side);
+    }, (d) => {
+      // Plank seams
+      d.hline(5, 20, 7, '#6e3e1e');
+      d.hline(4, 21, 11, '#6e3e1e');
+      // Bright yellow launch chevrons
+      d.px(13, 5, '#ffe84a'); d.px(12, 6, '#ffe84a'); d.px(14, 6, '#ffe84a'); d.px(11, 7, '#ffd228'); d.px(15, 7, '#ffd228');
+      d.px(13, 9, '#fff6a8'); d.px(12, 10, '#ffe84a'); d.px(14, 10, '#ffe84a'); d.px(11, 11, '#ffd228'); d.px(15, 11, '#ffd228');
+    }));
+  }
+
+  // 3D SPX(24, 20) Jagged Red-Coral Reef Hazard
+  function coralSpr() {
+    return once('surfCoral_v3', () => SPX(24, 20, (a) => {
+      const base = a.mat('crB', '#7c2032', 1);
+      const red = a.mat('crR', '#e84448', 1, { spec: 0.25, rim: 0.35 });
+      const hi = a.mat('crH', '#ff7048', 1, { spec: 0.35, rim: 0.35 });
+      a.ell(12, 15.8, 9.8, 3.4, IT, base);
+      a.poly([[4, 16], [2, 9], [6, 7], [8, 12], [9, 16]], IT, red);
+      a.poly([[8, 16], [9, 4], [12, 2], [15, 6], [14, 16]], IT, hi);
+      a.poly([[14, 16], [16, 7], [19, 6], [20, 11], [19, 16]], IT, red);
+      a.poly([[18, 16], [20, 10], [22, 12], [21, 16]], IT, hi);
+    }, (d) => {
+      d.px(11, 3, '#ffe8d2'); d.px(12, 3, '#ffffff');
+      d.px(4, 8, '#ffd2c2'); d.px(5, 8, '#ffe8d6');
+      d.px(17, 7, '#ffd2c2'); d.px(18, 7, '#ffe8d6');
+      d.px(11, 9, '#982032'); d.px(12, 12, '#881c2c');
+    }));
+  }
+
+  // 3D SPX(22, 16) Cruising Cartoon Shark Dorsal Fin (faces RIGHT; mirror via scale(-1,1) for LEFT)
+  function sharkSpr() {
+    return once('surfShark_v3', () => SPX(22, 16, (a) => {
+      const fin = a.mat('skF', '#3d566c', 1, { spec: 0.45, rim: 0.45 });
+      const dark = a.mat('skD', '#223446', 1);
+      a.poly([[4, 14], [8, 6], [14, 2], [13, 8], [18, 13], [16, 15], [4, 15]], IT, fin);
+      a.poly([[13, 3], [14, 9], [17, 13], [13, 13]], IT, dark);
+    }, (d) => {
+      d.px(12, 3, '#b8d8ee');
+      d.px(10, 5, '#9ec4e0');
+      d.px(8, 8, '#8ab2d2');
+      // Subtle foam line at base
+      d.hline(5, 16, 14, '#e8fcff');
+    }));
+  }
+
+  // 3D SPX(18, 18) Bobbing Pirate Driftwood Barrel
+  function barrelSpr() {
+    return once('surfBrl_v3', () => SPX(18, 18, (a) => {
+      const wood = a.mat('brW', '#9c5a2c', 1, { spec: 0.28, rim: 0.3 });
+      const band = a.mat('brB', '#404854', 1, { spec: 0.55 });
+      a.ell(9, 9.5, 6.4, 7.0, IT, wood);
+      a.box(3, 5.5, 15, 7.5, IT, band);
+      a.box(3, 11.5, 15, 13.5, IT, band);
+    }, (d) => {
+      for (let y = 4; y <= 13; y++) {
+        d.px(7, y, '#6e3a18'); d.px(11, y, '#6e3a18');
+      }
+      d.px(6, 6, '#b8c4d4'); d.px(8, 6, '#d8e4f0');
+      d.px(6, 12, '#a8b4c4');
+      d.px(9, 3, '#d89a64');
+    }));
+  }
+
+  // 3D SPX(20, 22) Golden Airborne Star Hoop (hollow center!)
   function hoopSpr() {
-    return once('surfHoop_v2', () => {
-      const sp = SPX(22, 26, (a) => {
-        const gold = a.mat('hpG', '#ffd23a', 1, { spec: 0.65, rim: 0.45 });
-        a.ell(11, 13, 9.2, 11.2, IT, gold);
+    return once('surfHoop_v3', () => {
+      const sp = SPX(20, 22, (a) => {
+        const gold = a.mat('hpG', '#ffd43b', 1, { spec: 0.65, rim: 0.45 });
+        a.ell(10, 11, 8.2, 9.6, IT, gold);
       }, (d) => {
-        // Top specular glint & coral tropical ribbon knot at top
-        d.px(8, 3, '#ffffff'); d.px(9, 3, '#fff8c8'); d.px(7, 4, '#fff8c8');
-        d.px(11, 2, '#ff563a'); d.px(12, 2, '#ff8060');
-        d.px(10, 23, '#a86414'); d.px(11, 23, '#a86414'); d.px(12, 23, '#c87c1e');
+        d.px(7, 2, '#ffffff'); d.px(8, 2, '#fff8c8');
+        d.px(10, 2, '#ff543c'); d.px(11, 2, '#ff8060');
       });
-      // Punch hollow oval interior cleanly so the sky shows through!
-      const c = PX.canvas(22, 26), x = c.getContext('2d');
+      const c = PX.canvas(20, 22);
+      const x = c.getContext('2d');
       x.drawImage(sp, 0, 0);
       x.globalCompositeOperation = 'destination-out';
       x.beginPath();
-      x.ellipse(11, 13, 5.2, 7.2, 0, 0, Math.PI * 2);
+      x.ellipse(10, 11, 4.6, 5.8, 0, 0, Math.PI * 2);
       x.fill();
-      // Draw crisp inner selective outline ring around the cutout
       x.globalCompositeOperation = 'source-over';
       const P = Painter(x);
-      for (let i = 0; i < 48; i++) {
-        const ang = (i / 48) * Math.PI * 2;
-        const ix = Math.round(11 + Math.cos(ang) * 5.2);
-        const iy = Math.round(13 + Math.sin(ang) * 7.2);
-        P.p(ix, iy, iy < 11 ? '#9e5814' : '#3b2433');
+      for (let i = 0; i < 40; i++) {
+        const ang = (i / 40) * Math.PI * 2;
+        const ix = Math.round(10 + Math.cos(ang) * 4.6);
+        const iy = Math.round(11 + Math.sin(ang) * 5.8);
+        P.p(ix, iy, iy < 9 ? '#9c5612' : '#3b2433');
       }
-      // Subtle specular arc inside upper-right inner lip
-      P.p(15, 9, '#fff6be'); P.p(15, 10, '#fff6be');
       return c;
     });
   }
 
-  // 3D SPX(22, 18) Spiky Red Coral Reef Hazard
-  function coralSpr() {
-    return once('surfCoral_v2', () => SPX(22, 18, (a) => {
-      const red = a.mat('crR', '#e8484c', 1, { spec: 0.25, rim: 0.35 });
-      const orange = a.mat('crO', '#ff6a4a', 1, { spec: 0.35, rim: 0.3 });
-      const base = a.mat('crB', '#8a2838', 1);
-      a.ell(11, 15.2, 8.6, 3.0, IT, base);
-      a.poly([[4, 15], [2, 8], [5, 7], [7, 11], [8, 15]], IT, red);
-      a.poly([[7, 15], [8, 4], [11, 2], [13, 6], [13, 15]], IT, orange);
-      a.poly([[12, 15], [14, 7], [17, 6], [18, 10], [17, 15]], IT, red);
-      a.poly([[16, 15], [18, 10], [20, 11], [19, 15]], IT, orange);
+  // 3D SPX(18, 18) Cheeps Coconut Buoy
+  function coconutSpr() {
+    return once('surfCoco_v3', () => SPX(18, 18, (a) => {
+      const tube = a.mat('ccT', '#7de02e', 1, { spec: 0.35, rim: 0.35 });
+      const husk = a.mat('ccH', '#6a4020', 1, { spec: 0.25 });
+      a.ell(9, 12.2, 6.8, 3.6, IT, tube);
+      a.ell(9, 8.0, 4.8, 4.6, IT, husk);
     }, (d) => {
-      // Bright coral tips + tiny pore dots
-      d.px(10, 3, '#ffe0c8'); d.px(11, 3, '#fff0dc');
-      d.px(3, 8, '#ffc8b8'); d.px(4, 8, '#ffe0d0');
-      d.px(15, 7, '#ffc8b8'); d.px(16, 7, '#ffe0d0');
-      d.px(10, 8, '#a42636'); d.px(11, 11, '#a42636');
-      d.px(5, 11, '#7a1c2a'); d.px(15, 11, '#7a1c2a');
+      // Three coconut dimples
+      d.px(7, 7, '#2d180a'); d.px(10, 7, '#2d180a'); d.px(9, 9, '#2d180a');
+      // Stripe highlight on lime float
+      d.hline(5, 13, 11, '#d8ff72');
+      d.px(8, 4, '#b88454');
     }));
   }
 
-  // 3D SPX(20, 18) Floating Spiky Pufferfish Sea Hazard
-  function pufferSpr() {
-    return once('surfPuff_v2', () => SPX(20, 18, (a) => {
-      const top = a.mat('pfT', '#389098', 1, { spec: 0.35, rim: 0.3 });
-      const belly = a.mat('pfB', '#f6d892', 1, { spec: 0.3, rim: 0.3 });
-      const spk = a.mat('pfS', '#ffe8a8', 1);
-      // Outer spikes
-      a.poly([[10, 1], [11.5, 4], [8.5, 4]], IT, spk);
-      a.poly([[3, 3], [6, 5], [4, 7]], IT, spk);
-      a.poly([[17, 3], [16, 7], [14, 5]], IT, spk);
-      a.poly([[1, 9], [4, 8], [4, 11]], IT, spk);
-      a.poly([[19, 9], [16, 11], [16, 8]], IT, spk);
-      a.poly([[4, 15], [7, 13], [5, 12]], IT, spk);
-      a.poly([[16, 15], [15, 12], [13, 13]], IT, spk);
-      // Puffed round body
-      a.ell(10, 9.5, 6.2, 5.8, IT, top);
-      a.ell(10, 11.4, 5.2, 3.8, IT, belly);
+  // 3D SPX(26, 26) Cheeps on an inflatable pink-white inner tube cameo
+  function cheepsRaftSpr() {
+    return once('surfCheeps_v3', () => SPX(26, 26, (a) => {
+      const ring = a.mat('chR', '#ff6496', 1, { spec: 0.45, rim: 0.4 });
+      const stripe = a.mat('chS', '#fff4f8', 1);
+      const body = a.mat('chB', '#ffbe42', 1, { spec: 0.3, rim: 0.35 });
+      const beak = a.mat('chK', '#ff6828', 1);
+      // Inner tube
+      a.ell(13, 17, 10.6, 5.4, IT, ring);
+      a.ell(7, 17, 2.5, 4.0, null, stripe);
+      a.ell(19, 17, 2.5, 4.0, null, stripe);
+      // Plump chick body peeking out
+      a.ell(13, 11.5, 5.8, 5.6, IT, body);
+      // Tiny crest tuft
+      a.poly([[12, 6], [13, 3], [15, 6]], IT, body);
+      // Beak
+      a.poly([[17, 11], [21, 12], [17, 13]], IT, beak);
     }, (d) => {
-      // Cute angry eyes & spots
-      d.px(7, 8, '#161218'); d.px(7, 7, '#ffffff');
-      d.px(12, 8, '#161218'); d.px(12, 7, '#ffffff');
-      d.px(9, 10, '#3b2433'); d.px(10, 10, '#3b2433');
-      d.px(6, 5, '#58c0c4'); d.px(13, 5, '#58c0c4');
-      d.px(8, 13, '#d4a65e'); d.px(12, 13, '#d4a65e');
-    }));
-  }
-
-  // Sleek pixel dolphin cameo sprite (flip horizontally via scale(-1,1) if needed)
-  function dolphinSpr(biome) {
-    const b = SURF_BIOMES[biome % 4];
-    return once('surfDolph_' + biome, () => SPX(20, 12, (a) => {
-      const body = a.mat('dlB', b.dolphin, 1, { spec: 0.4, rim: 0.45 });
-      const belly = a.mat('dlU', b.dolphinHi, 1);
-      // Arched leaping body
-      a.poly([[2, 9], [6, 5], [12, 3], [17, 5], [19, 7], [15, 7], [10, 6], [6, 8], [3, 11]], IT, body);
-      // Dorsal fin
-      a.poly([[9, 4], [11, 1], [12, 4]], IT, body);
-      // Tail fluke
-      a.poly([[1, 8], [3, 9], [1, 11]], IT, body);
-      // Belly highlight
-      a.ell(12, 6.2, 4.2, 1.4, null, belly);
-    }, (d) => {
-      d.px(16, 5, '#161218');
-      d.px(11, 3, '#e8fbff');
-      d.px(13, 4, '#ffffff');
+      d.px(15, 10, '#161218'); d.px(15, 9, '#ffffff');
+      d.px(12, 12, '#ff88a0');
+      d.hline(8, 17, 14, '#ffd4e6');
     }));
   }
 
   function Surf() {
-    let tall, baseY, waveAmp, waveFreq;
-    let camX, px, py, vx, vy, onWave, holding, inv, foamX;
-    let flipAngle, flipState, pendingFlips, totalFlips;
-    let dist, levelDist, level, carveBonusReady, speedBoostT, kelpSlowT;
-    let mood, moodT, sq, boardTilt, flashT, tipT, tipDone;
-    let diveCharge;
-    let items, hazards, kelpPatches, sprays;
-    let dolphin;
-    let lastSpawnWx, lastHazardWx;
-    let lastFlipSfxState;
+    let tall, horizonY, chNow;
+    let level, dist, goalDist, speed, baseSpeed;
+    let px, py, targetX, vx, dragging, dragMoved, lastDragX;
+    let airZ, airVz, jumpCd, landT, trickDone, boostT;
+    let inv, flashT, mood, moodT;
+    let flowChain, flowTimer, flowMult;
+    let abSq, tipT, tipDone;
+    let items, hazards, ramps, sprays, wakes;
+    let spawnDist, rowCount;
+    let wavePush, wavePushT, cheepsCameo;
+    let finishSpawned, finishY;
+    let keys = { l: false, r: false };
 
-    const GRAV = 264;
-    const FLIP_OMEGA = 5.0;
-    const TWO_PI = Math.PI * 2;
+    const GRAV = 420;
+    const MIN_X = 24;
+    const MAX_X = 156;
+    const JUMP_VEL = 166;
+    const RAMP_VEL = 190;
 
     function recalcLayout(ch) {
+      chNow = ch;
       tall = !M.quiet && ch > RH;
-      baseY = tall ? ch - 96 : 238;
-    }
-
-    // Smoother, wider wave curves so next crest AND trough stay readable on 180px width
-    function waveY(wx) {
-      const a1 = waveAmp;
-      const a2 = waveAmp * 0.24;
-      const f1 = waveFreq;
-      const f2 = waveFreq * 1.78;
-      return baseY + Math.sin(wx * f1) * a1 + Math.cos(wx * f2 + 0.5) * a2;
-    }
-
-    function waveSlope(wx) {
-      const a1 = waveAmp;
-      const a2 = waveAmp * 0.24;
-      const f1 = waveFreq;
-      const f2 = waveFreq * 1.78;
-      return Math.cos(wx * f1) * a1 * f1 - Math.sin(wx * f2 + 0.5) * a2 * f2;
-    }
-
-    function bgWaveY(wx) {
-      return (baseY - 15) + Math.sin(wx * waveFreq * 0.82 + 1.2) * (waveAmp * 0.42);
-    }
-
-    function getFlipState(ang) {
-      const norm = ((ang % TWO_PI) + TWO_PI) % TWO_PI;
-      if (norm < Math.PI * 0.28 || norm > Math.PI * 1.72) return 0;
-      if (norm < Math.PI * 0.78) return 1;
-      if (norm < Math.PI * 1.28) return 2;
-      return 3;
+      horizonY = tall ? 104 : 86;
+      py = tall ? ch - 104 : 238;
     }
 
     function hideTip() {
@@ -620,81 +523,131 @@ MINI.register('surf', (M) => {
       }
     }
 
-    function spawnDolphin() {
-      dolphin = {
-        x: 112 + rnd(-18, 22),
-        t: 0,
-        dur: 1.15,
-        h: 22 + rnd(0, 8),
-        baseOff: 0,
-      };
+    function addFlow(n) {
+      flowChain += n;
+      flowTimer = 3.2;
+      const nm = clamp(1 + Math.floor(flowChain / 4), 1, 5);
+      if (nm > flowMult) {
+        flowMult = nm;
+        api.popnum(Math.round(px), Math.round(py - airZ - 26), 'ВОЛНА ×' + flowMult + '!', '#ffe866', 0.85);
+        snd('combo', flowMult);
+      }
     }
 
-    function spawnAhead(targetWx) {
-      while (lastSpawnWx < targetWx) {
-        const step = 118 + rnd(0, 52);
-        lastSpawnWx += step;
-        const wx = lastSpawnWx;
-        const wy = waveY(wx);
-        const slope = waveSlope(wx);
-        const roll = Math.random();
-        if (roll < 0.62) {
-          // Graceful parabolic sky arc tracing the optimal launch path!
-          const count = Math.random() < 0.65 ? 5 : 3;
-          const mid = (count - 1) / 2;
-          const span = count === 5 ? 18 : 22;
-          const apexLift = 58 + rnd(0, 12);
-          for (let i = 0; i < count; i++) {
-            const u = (i - mid) / Math.max(1, mid);
-            const bwx = wx + (i - mid) * span;
-            const arcLift = apexLift - u * u * 24;
-            const isGold = count === 5 ? (i === 2) : (i === 1 && Math.random() < 0.55);
-            items.push({
-              kind: isGold ? 'gold' : 'banana',
-              wx: bwx,
-              y: Math.max(76, waveY(bwx) - arcLift),
-              got: false,
+    function spawnSpray(x, y, vx0, vy0, col, count, sz) {
+      for (let i = 0; i < count; i++) {
+        if (sprays.length > 96) sprays.shift();
+        sprays.push({
+          x: x + rnd(-2, 2),
+          y: y + rnd(-2, 2),
+          vx: vx0 + rnd(-22, 22),
+          vy: vy0 + rnd(-20, 10),
+          c: col,
+          sz: sz || (Math.random() < 0.45 ? 2 : 1),
+          life: rnd(0.22, 0.46),
+          maxLife: 0.46,
+        });
+      }
+    }
+
+    function triggerJump(vel, fromRamp) {
+      if (airZ > 2) return false;
+      if (!fromRamp && jumpCd > 0) return false;
+      airVz = vel;
+      airZ = Math.max(airZ, 1);
+      if (!fromRamp) jumpCd = 0.8;
+      trickDone = false;
+      gSquish(abSq, 0.82, 1.22);
+      snd(fromRamp ? 'jump' : 'whoosh');
+      spawnSpray(px, py + 4, -vx * 0.2, -32, '#ffffff', fromRamp ? 10 : 7);
+      api.dust(Math.round(px), Math.round(py + 4), '#e8fcff', 4);
+      if (fromRamp) {
+        addFlow(2);
+        api.popnum(Math.round(px), Math.round(py - 26), 'ТРАМПЛИН!', '#ffe866', 0.72);
+      }
+      return true;
+    }
+
+    function pickSafeLane(blocked) {
+      const lanes = [38, 64, 90, 116, 142];
+      const free = lanes.filter((lx) => !blocked.some((bx) => Math.abs(bx - lx) < 24));
+      if (free.length === 0) return 90;
+      return free[Math.floor(Math.random() * free.length)];
+    }
+
+    function spawnRow(yStart) {
+      rowCount++;
+      const roll = Math.random();
+      const b = BIOMES[(level - 1) % 4];
+
+      // 1. Sweeping S-curve of Golden Bananas
+      if (rowCount % 2 === 1 || roll < 0.55) {
+        const amp = 28 + rnd(0, 16);
+        const dir = rowCount % 4 < 2 ? 1 : -1;
+        const center = 90 + rnd(-10, 10);
+        const count = 4;
+        for (let i = 0; i < count; i++) {
+          const u = i / (count - 1);
+          const bx = clamp(center + Math.sin(u * Math.PI) * amp * dir, 30, 150);
+          const by = yStart - i * 17;
+          items.push({ kind: i === 2 ? 'gold' : 'banana', x: bx, y: by, z: 0, got: false, bob: rnd(0, 6.28) });
+        }
+      }
+
+      // 2. Floating wooden wave ramp + elevated golden airborne hoop!
+      if (roll < 0.34 || rowCount % 4 === 0) {
+        const rx = clamp(42 + Math.random() * 96, 40, 140);
+        ramps.push({ x: rx, y: yStart - 6, hit: false });
+        // Airborne golden star hoop perched along the jump arc downstream
+        items.push({ kind: 'hoop', x: rx, y: yStart - 48, z: 24, got: false, bob: rnd(0, 6.28) });
+        items.push({ kind: 'gold', x: rx, y: yStart - 66, z: 28, got: false, bob: rnd(0, 6.28) });
+      }
+
+      // 3. Fair hazards (always leaving wide safe corridor!)
+      const blocked = [];
+      const hazChance = clamp(0.62 + level * 0.04, 0.62, 0.90);
+      if (Math.random() < hazChance && rowCount > 1) {
+        const hCount = (level >= 3 && Math.random() < 0.35) ? 2 : 1;
+        for (let k = 0; k < hCount; k++) {
+          const hx = pickSafeLane(blocked);
+          blocked.push(hx);
+          const hr = Math.random();
+          if (level >= 2 && hr < 0.34) {
+            // Cruising shark fin slicing sideways
+            const sDir = hx < 90 ? 1 : -1;
+            hazards.push({
+              kind: 'shark',
+              x: hx,
+              y: yStart - 22 - k * 14,
+              vx: sDir * (22 + Math.min(18, level * 2.5)),
+              dir: sDir,
+              hit: false,
+              bob: rnd(0, 6.28),
+            });
+          } else if (hr < 0.68) {
+            hazards.push({
+              kind: 'coral',
+              x: hx,
+              y: yStart - 16 - k * 18,
+              vx: 0,
+              dir: 1,
+              hit: false,
+              bob: rnd(0, 6.28),
+            });
+          } else {
+            hazards.push({
+              kind: 'barrel',
+              x: hx,
+              y: yStart - 12 - k * 20,
+              vx: 0,
+              dir: 1,
+              hit: false,
               bob: rnd(0, 6.28),
             });
           }
-        } else {
-          // Golden tropical jump hoop framed cleanly above the crest
-          items.push({
-            kind: 'ring',
-            wx,
-            y: Math.max(82, wy - 48 - rnd(0, 14)),
-            got: false,
-            bob: rnd(0, 6.28),
-          });
-        }
-        // Coral reef & pufferfish hazards on select sections at L2+
-        if (level >= 2 && wx - lastHazardWx > 195 && Math.abs(slope) < 0.24 && Math.random() < clamp(0.28 + level * 0.04, 0.28, 0.58)) {
-          const isPuffer = level >= 3 && Math.random() < 0.45 && wy > baseY - waveAmp * 0.3;
-          hazards.push({
-            kind: isPuffer ? 'puffer' : 'coral',
-            wx,
-            hit: false,
-            bob: rnd(0, 6.28),
-          });
-          lastHazardWx = wx;
         }
       }
-    }
-
-    function spawnSpray(x, y, vx0, vy0, col, count) {
-      for (let i = 0; i < count; i++) {
-        if (sprays.length > 84) sprays.shift();
-        sprays.push({
-          x: x + rnd(-3, 3),
-          y: y + rnd(-2, 2),
-          vx: vx0 + rnd(-26, 26),
-          vy: vy0 + rnd(-24, 6),
-          c: col,
-          sz: Math.random() < 0.42 ? 2 : 1,
-          life: rnd(0.24, 0.50),
-          maxLife: 0.50,
-        });
-      }
+      void b;
     }
 
     function setup(L) {
@@ -702,366 +655,297 @@ MINI.register('surf', (M) => {
       const e = easeOf('surf');
       const ch = (!M.quiet && typeof cv !== 'undefined' && cv && cv.height) || RH;
       recalcLayout(ch);
-      waveAmp = clamp(18 + (L - 1) * 1.4, 18, 28);
-      waveFreq = 0.029 + Math.min(0.008, (L - 1) * 0.0010);
-      levelDist = Math.round(1100 + 260 * Math.sqrt(Math.max(0, L - 1)));
+      baseSpeed = (68 + Math.min(34, (L - 1) * 4.5)) * (1 - e * 0.2);
+      speed = baseSpeed;
+      goalDist = Math.round(1150 + 260 * Math.sqrt(Math.max(0, L - 1)));
       dist = 0;
-      camX = 0;
-      px = 68;
-      vx = 78 + Math.min(26, (L - 1) * 3) * (1 - e * 0.25);
-      vy = 0;
-      py = waveY(camX + px);
-      onWave = true;
-      holding = false;
+      px = 90;
+      targetX = 90;
+      vx = 0;
+      dragging = false;
+      dragMoved = false;
+      lastDragX = 90;
+      airZ = 0;
+      airVz = 0;
+      jumpCd = 0;
+      landT = 0;
+      trickDone = false;
+      boostT = 0;
       inv = 0.6;
-      foamX = -16;
-      flipAngle = 0;
-      flipState = 0;
-      pendingFlips = 0;
-      totalFlips = 0;
-      carveBonusReady = true;
-      speedBoostT = 0;
-      kelpSlowT = 0;
-      diveCharge = 0;
       flashT = 0;
       mood = null;
       moodT = 0;
-      boardTilt = 0;
-      lastFlipSfxState = 0;
-      sq = mkSpring();
+      flowChain = 0;
+      flowTimer = 0;
+      flowMult = 1;
+      abSq = mkSpring();
       items = [];
       hazards = [];
-      kelpPatches = [];
+      ramps = [];
       sprays = [];
-      dolphin = null;
-      lastSpawnWx = 148;
-      lastHazardWx = 190;
-      spawnAhead(camX + RW + 280);
+      wakes = [];
+      spawnDist = 0;
+      rowCount = 0;
+      wavePush = 0;
+      wavePushT = 0;
+      cheepsCameo = null;
+      finishSpawned = false;
+      finishY = -100;
+      keys = { l: false, r: false };
+
+      // Seed visible initial ocean ahead so frame 1 looks alive and inviting!
+      spawnRow(horizonY + 26);
+      spawnRow(horizonY + 78);
       api.prog(0);
     }
 
-    function launchFromWave(forceBoost) {
-      if (!onWave) return;
-      const wx = camX + px;
-      const slope = waveSlope(wx);
-      const speedRatio = clamp(vx / 108, 0.58, 1.46);
-      const crestBonus = slope < 0.08 ? 1.18 : 0.92;
-      vy = -(138 * speedRatio * crestBonus + (forceBoost || 0));
-      onWave = false;
-      diveCharge = 0;
-      flipAngle = 0;
-      flipState = 0;
-      pendingFlips = 0;
-      lastFlipSfxState = 0;
-      gSquish(sq, 0.84, 1.22);
-      snd('whoosh');
-      spawnSpray(px, py, -vx * 0.36, -38, '#ffffff', 8);
-      api.dust(px, py, '#e8fbff', 5);
-    }
-
     function stepPhysics(dt) {
-      const e = easeOf('surf');
-      const biome = Math.floor((level - 1) / 2) % 4;
-      const b = SURF_BIOMES[biome];
-      const baseCruise = 72 + Math.min(28, (level - 1) * 3.2) * (1 - e * 0.25);
-      const maxSpeed = 166 + Math.min(34, (level - 1) * 3);
+      const b = BIOMES[(level - 1) % 4];
+      gSpring(abSq, 1, 1, 0, dt);
 
-      gSpring(sq, 1, 1, 0, dt);
       if (inv > 0) inv = Math.max(0, inv - dt);
-      if (moodT > 0) moodT = Math.max(0, moodT - dt);
-      if (speedBoostT > 0) speedBoostT = Math.max(0, speedBoostT - dt);
-      if (kelpSlowT > 0) kelpSlowT = Math.max(0, kelpSlowT - dt);
       if (flashT > 0) flashT = Math.max(0, flashT - dt);
+      if (moodT > 0) moodT = Math.max(0, moodT - dt);
+      if (jumpCd > 0) jumpCd = Math.max(0, jumpCd - dt);
+      if (landT > 0) landT = Math.max(0, landT - dt);
+      if (boostT > 0) boostT = Math.max(0, boostT - dt);
+
       if (tipT > 0) {
         tipT -= dt;
         if (tipT <= 0) hideTip();
       }
 
-      if (dolphin) {
-        dolphin.t += dt;
-        if (dolphin.t >= dolphin.dur) dolphin = null;
+      if (flowTimer > 0) {
+        flowTimer -= dt;
+        if (flowTimer <= 0) {
+          flowChain = 0;
+          flowMult = 1;
+        }
       }
 
-      const wx = camX + px;
-      const wy = waveY(wx);
-      const slope = waveSlope(wx);
+      if (wavePushT > 0) {
+        wavePushT -= dt;
+        if (wavePushT <= 0) wavePush = 0;
+      }
 
-      if (onWave) {
-        if (holding) {
-          if (slope > 0.06) {
-            // Carving downslope: rapid acceleration + diegetic dive-charge glow & rooster-tail spray!
-            vx += (248 * slope + 54) * dt;
-            diveCharge = clamp(diveCharge + dt * 1.9, 0, 1);
-            if (Math.random() < 0.78) {
-              spawnSpray(px - 11, py + 1, -vx * 0.52, -26 - rnd(0, 24), Math.random() < 0.35 ? b.crestHi : b.foam, 1);
-            }
-            if (carveBonusReady && slope > 0.34 && vx > baseCruise + 26) {
-              carveBonusReady = false;
-              flt(px, py - 24, 'ИДЕАЛЬНО!');
-              api.stars(px - 4, py - 4, '#ffe866', 5);
-              api.ring(px, py, 3, 18, b.crestHi, 0.28, 0.45);
-              api.hitStop(0.025);
-              snd('tick');
-            }
-          } else if (slope < -0.05) {
-            // Holding on an upslope causes drag
-            vx -= (162 * Math.abs(slope) + 44) * dt;
-            diveCharge = Math.max(0, diveCharge - dt * 2.5);
-            if (Math.random() < 0.35) spawnSpray(px - 7, py, -vx * 0.25, -14, b.foamShade, 1);
-          } else {
-            vx -= 12 * dt;
-            diveCharge = Math.max(0, diveCharge - dt * 1.2);
-          }
-        } else {
-          // Gliding freely: gentle settle toward cruise speed
-          diveCharge = Math.max(0, diveCharge - dt * 3.0);
-          vx += (baseCruise - vx) * (1 - Math.exp(-1.1 * dt));
-          if (slope < -0.20 && vx > baseCruise + 22 && wy < baseY - waveAmp * 0.52) {
-            launchFromWave(10);
-          }
+      if (cheepsCameo) {
+        cheepsCameo.t += dt;
+        if (cheepsCameo.t >= cheepsCameo.dur) cheepsCameo = null;
+      }
+
+      // Keyboard steering
+      if (keys.l) targetX = clamp(targetX - 160 * dt, MIN_X, MAX_X);
+      if (keys.r) targetX = clamp(targetX + 160 * dt, MIN_X, MAX_X);
+
+      // Smooth responsive carving physics
+      const err = targetX - px;
+      const desiredVx = clamp(err * 11, -185, 185) + wavePush;
+      vx += (desiredVx - vx) * Math.min(1, dt * 13);
+      px = clamp(px + vx * dt, MIN_X, MAX_X);
+
+      // Forward ocean scroll speed scaled by Flow combo and splashdown boost
+      const targetSpd = baseSpeed + (flowMult - 1) * 7 + (boostT > 0 ? 32 : 0);
+      speed += (targetSpd - speed) * Math.min(1, dt * 5);
+      const dyScroll = speed * dt;
+      dist += dyScroll;
+
+      // Airborne parabolic Big Air Jump & automatic Indy-Grab trick at apex
+      if (airZ > 0 || airVz > 0) {
+        const prevVz = airVz;
+        airZ += airVz * dt;
+        airVz -= GRAV * dt;
+
+        // Joyous Indy-Grab apex trigger
+        if (!trickDone && prevVz > 0 && airVz <= 22 && airZ > 12) {
+          trickDone = true;
+          boostT = 0.9;
+          addFlow(2);
+          api.bonus(1, Math.round(px), Math.round(py - airZ - 26));
+          api.popnum(Math.round(px), Math.round(py - airZ - 18), '+ТРИК!', '#ffe866', 0.8);
+          api.stars(Math.round(px), Math.round(py - airZ - 10), '#ffe866', 6);
+          snd('star');
         }
 
-        if (onWave) {
-          py = wy;
-          vy = slope * vx;
-          boardTilt = slope > 0.38 ? -2 : slope > 0.14 ? -1 : slope < -0.36 ? 2 : slope < -0.14 ? 1 : 0;
-          if (slope < -0.12) carveBonusReady = true;
-          flipAngle = 0;
-          flipState = 0;
-          pendingFlips = 0;
+        // Clean splashdown!
+        if (airZ <= 0) {
+          airZ = 0;
+          airVz = 0;
+          landT = 0.22;
+          gSquish(abSq, 1.20, 0.80);
+          snd('splash');
+          spawnSpray(px - 10, py + 4, -36, -24, b.foam, 6, 2);
+          spawnSpray(px + 10, py + 4, 36, -24, b.foam, 6, 2);
+          if (boostT > 0) {
+            api.ring(Math.round(px), Math.round(py + 4), 4, 18, b.ribbonHi, 0.28, 0.45);
+          }
         }
       } else {
-        // Airborne physics
-        vy += GRAV * dt;
-        py += vy * dt;
-        if (py < 64) {
-          py = 64;
-          if (vy < 0) vy *= 0.2;
+        // Carving wake ribbons & rail spray
+        if (Math.random() < 0.72) {
+          wakes.push({ x: px, y: py + 5, w: Math.abs(vx) > 25 ? 7 : 5, life: 0.48, maxLife: 0.48 });
         }
-        boardTilt = vy < -90 ? 2 : vy < -22 ? 1 : vy > 95 ? -2 : vy > 26 ? -1 : 0;
-
-        if (holding) {
-          const prevTurns = Math.floor(flipAngle / TWO_PI);
-          flipAngle += FLIP_OMEGA * dt;
-          const nextTurns = Math.floor(flipAngle / TWO_PI);
-          if (nextTurns > prevTurns) {
-            pendingFlips += (nextTurns - prevTurns);
-            snd('whoosh');
-            api.stars(px, py - 10, '#ffe866', 5);
-            api.ring(px, py - 10, 4, 20, '#fff4b8', 0.26, 0.45);
-          }
-          flipState = getFlipState(flipAngle);
-          if (flipState !== lastFlipSfxState && flipState > 0) {
-            lastFlipSfxState = flipState;
-          }
-        } else {
-          const norm = ((flipAngle % TWO_PI) + TWO_PI) % TWO_PI;
-          if (norm < Math.PI * 0.48) flipAngle -= norm * (1 - Math.exp(-10 * dt));
-          else if (norm > Math.PI * 1.52) flipAngle += (TWO_PI - norm) * (1 - Math.exp(-10 * dt));
-          flipState = getFlipState(flipAngle);
-        }
-
-        // Check landing on wave surface
-        if (py >= wy && vy >= 0) {
-          py = wy;
-          onWave = true;
-          const fs = flipState;
-          const wipeout = (fs === 2) || (fs === 1 && e < 0.08);
-          if (wipeout && inv <= 0) {
-            api.hurt();
-            inv = 1.2;
-            flashT = 0.09;
-            vx = Math.max(44, baseCruise * 0.62);
-            mood = 'hurt';
-            moodT = 0.72;
-            gSquish(sq, 1.32, 0.68);
-            api.hitStop(0.045);
-            api.shake(4.5);
-            api.kick(0, 3.5);
-            spawnSpray(px, py, 0, -48, b.foam, 14);
-            api.ring(px, py, 4, 24, b.foam, 0.36, 0.55);
-            snd('splash');
-          } else {
-            gSquish(sq, 1.22, 0.80);
-            spawnSpray(px - 6, py, -vx * 0.32, -30, b.foam, 9);
-            if (pendingFlips >= 1) {
-              totalFlips += pendingFlips;
-              vx = Math.min(maxSpeed, vx + 42 * pendingFlips);
-              speedBoostT = 0.90;
-              flashT = 0.06;
-              mood = 'happy';
-              moodT = 0.80;
-              api.bonus(1, px, py - 24);
-              flt(px, py - 28, pendingFlips > 1 ? 'САЛЬТО X' + pendingFlips + '!' : 'САЛЬТО!');
-              api.popnum(px, py - 15, 'X' + pendingFlips, '#ffe866', 0.6);
-              api.stars(px, py - 8, '#ffe866', 9);
-              api.ring(px, py, 5, 30, '#ffe866', 0.42, 0.6);
-              api.hitStop(0.028);
-              api.shake(2.8);
-              spawnDolphin();
-              snd('coin');
-            } else if (slope > 0.08) {
-              vx = Math.min(maxSpeed, vx + 22);
-              speedBoostT = 0.45;
-              flt(px, py - 22, 'ЧИСТЫЙ ВХОД!');
-              api.ring(px, py, 3, 20, b.crestHi, 0.30, 0.48);
-              api.hitStop(0.025);
-              snd('splash');
-            }
-          }
-          flipAngle = 0;
-          flipState = 0;
-          pendingFlips = 0;
-          lastFlipSfxState = 0;
-          carveBonusReady = true;
+        if (Math.abs(vx) > 28) {
+          const opp = vx > 0 ? -1 : 1;
+          const sprayCol = b.neon ? '#5efaff' : flowMult >= 3 ? '#ffe866' : b.foam;
+          spawnSpray(px + opp * 9, py + 3, opp * (22 + Math.abs(vx) * 0.24), -18 - rnd(0, 14), sprayCol, 1, Math.random() < 0.5 ? 2 : 1);
         }
       }
 
-      if (speedBoostT > 0) vx = Math.max(vx, baseCruise + 32);
-      if (kelpSlowT > 0) vx *= (1 - 1.4 * dt);
-      vx = clamp(vx, 34, maxSpeed);
-
-      camX += vx * dt;
-      dist += vx * dt;
-
-      const targetPx = clamp(56 + (vx - baseCruise) * 0.52, 44, 108);
-      px += (targetPx - px) * (1 - Math.exp(-3.8 * dt));
-
-      // Curling barrel wave wall chase
-      const foamChase = (baseCruise * (0.94 + Math.min(0.14, (level - 1) * 0.015))) * (1 - e * 0.32);
-      const foamDrift = (foamChase - vx) * 0.56;
-      foamX = clamp(foamX + foamDrift * dt, -28, px + 6);
-      if (foamX > -8 && Math.random() < 0.38) {
-        const wyF = waveY(camX + Math.max(0, foamX));
-        spawnSpray(foamX + 8, Math.max(66, wyF - 30 + rnd(-6, 10)), rnd(18, 46), rnd(-24, -4), b.foam, 1);
-      }
-      if (px <= foamX + 12 && inv <= 0) {
-        api.hurt();
-        inv = 1.2;
-        flashT = 0.09;
-        foamX = -24;
-        vx = baseCruise * 0.96;
-        mood = 'hurt';
-        moodT = 0.7;
-        api.shake(5);
-        api.hitStop(0.05);
-        api.kick(3, 0);
-        spawnSpray(px, py - 4, 26, -34, b.foam, 14);
-        snd('splash');
+      // Spawn rows steadily until finish buoy arch approaches
+      if (!finishSpawned) {
+        spawnDist += dyScroll;
+        if (dist < goalDist - 180 && spawnDist >= 76) {
+          spawnDist -= 76;
+          spawnRow(horizonY - 6);
+        } else if (dist >= goalDist - 160) {
+          finishSpawned = true;
+          finishY = horizonY - 12;
+        }
+      } else {
+        finishY += dyScroll;
       }
 
-      // Collectibles (bananas, gold bananas & tropical jump hoops)
-      const headY = py - 13;
-      for (let i = 0; i < items.length; i++) {
+      // Move & collect items (golden bananas, airborne hoops)
+      for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
-        if (it.got) continue;
-        const sx = it.wx - camX;
-        const sy = it.y + Math.sin(M.gT * 3.8 + it.bob) * 3;
-        if (Math.abs(sx - px) < (it.kind === 'ring' ? 16 : 14) && Math.abs(sy - headY) < (it.kind === 'ring' ? 20 : 16)) {
+        it.y += dyScroll;
+        if (it.got) {
+          items.splice(i, 1);
+          continue;
+        }
+        const dx = Math.abs(it.x - px);
+        const dy = Math.abs(it.y - py);
+        const hitZ = it.z > 0 ? airZ >= 10 : airZ < 24;
+        const radX = it.kind === 'hoop' ? 18 : 14;
+        const radY = it.kind === 'hoop' ? 18 : 14;
+        if (dx < radX && dy < radY && hitZ) {
           it.got = true;
-          api.bonus(1, sx, sy);
-          if (it.kind === 'ring') {
-            vx = Math.min(maxSpeed, vx + 32);
-            speedBoostT = 0.65;
-            flashT = 0.05;
-            api.ring(sx, sy, 6, 28, '#ffe866', 0.38, 0.55);
-            api.stars(sx, sy, '#ffe866', 10);
-            for (let k = 0; k < 8; k++) {
-              const ang = (k / 8) * TWO_PI;
-              spawnSpray(sx, sy, Math.cos(ang) * 44, Math.sin(ang) * 44, k % 2 ? '#ffe866' : '#fff8c8', 1);
-            }
-            flt(sx, sy - 10, 'УСКОР!');
-            api.hitStop(0.025);
+          const showY = Math.round(py - airZ - 14);
+          if (it.kind === 'hoop') {
+            addFlow(3);
+            api.bonus(2, Math.round(it.x), showY);
+            api.popnum(Math.round(it.x), showY - 8, 'КОЛЬЦО!', '#ffe866', 0.8);
+            api.stars(Math.round(it.x), showY, '#ffe866', 8);
+            snd('happy');
+          } else if (it.kind === 'gold') {
+            addFlow(2);
+            api.bonus(1, Math.round(it.x), showY);
+            api.stars(Math.round(it.x), showY, '#ffe866', 5);
             snd('coin');
           } else {
-            api.stars(sx, sy, it.kind === 'gold' ? '#fff4b8' : '#ffd23a', it.kind === 'gold' ? 7 : 5);
-            api.popnum(sx, sy - 6, '+1', '#ffe866', 0.45);
+            addFlow(1);
+            api.stars(Math.round(it.x), showY, '#fff27a', 3);
             snd('coin');
           }
+          items.splice(i, 1);
+          continue;
         }
+        if (it.y > chNow + 26) items.splice(i, 1);
       }
-      items = items.filter((it) => !it.got && (it.wx - camX) > -30);
 
-      // Coral reef & pufferfish hazards
-      for (let i = 0; i < hazards.length; i++) {
+      // Move & trigger wooden wave ramps
+      for (let i = ramps.length - 1; i >= 0; i--) {
+        const rp = ramps[i];
+        rp.y += dyScroll;
+        if (!rp.hit && airZ < 10 && Math.abs(rp.x - px) < 18 && Math.abs(rp.y - py) < 13) {
+          rp.hit = true;
+          triggerJump(RAMP_VEL, true);
+        }
+        if (rp.y > chNow + 30) ramps.splice(i, 1);
+      }
+
+      // Move & collide hazards (coral, shark fins, barrels, Cheeps coconut buoys)
+      for (let i = hazards.length - 1; i >= 0; i--) {
         const hz = hazards[i];
-        if (hz.hit) continue;
-        const sx = hz.wx - camX;
-        const wyH = waveY(hz.wx);
-        const hTop = hz.kind === 'puffer' ? wyH - 12 : wyH - 11;
-        if (Math.abs(sx - px) < 9 && py >= hTop && inv <= 0) {
-          hz.hit = true;
-          api.hurt();
-          inv = 1.2;
-          flashT = 0.09;
-          vx = Math.max(44, baseCruise * 0.62);
-          mood = 'hurt';
-          moodT = 0.65;
-          api.shake(4);
-          api.hitStop(0.04);
-          api.kick(-2, 2);
-          spawnSpray(sx, wyH - 5, 0, -40, hz.kind === 'puffer' ? '#ffe088' : '#ff6858', 10);
-          snd('bonk');
+        hz.y += dyScroll;
+        if (hz.vx !== 0) {
+          hz.x += hz.vx * dt;
+          if (hz.x < 22) { hz.x = 22; hz.vx = Math.abs(hz.vx); hz.dir = 1; }
+          if (hz.x > 158) { hz.x = 158; hz.vx = -Math.abs(hz.vx); hz.dir = -1; }
         }
-      }
-      hazards = hazards.filter((hz) => (hz.wx - camX) > -30);
-
-      // Cheeps lime-kelp patches (telegraphed crest slick)
-      for (let i = 0; i < kelpPatches.length; i++) {
-        const kp = kelpPatches[i];
-        if (kp.hit) continue;
-        const sx = kp.wx - camX;
-        const wyK = waveY(kp.wx);
-        if (onWave && Math.abs(sx - px) < 16 && py >= wyK - 8) {
-          kp.hit = true;
-          kelpSlowT = 0.65;
-          vx = Math.max(40, vx * 0.68);
-          spawnSpray(px, py, -18, -32, '#9eff3a', 9);
-          flt(px, py - 18, 'ТИНА!');
-          snd('splash');
+        if (!hz.hit && Math.abs(hz.x - px) < 13 && Math.abs(hz.y - py) < 10) {
+          if (airZ >= 8) {
+            // Cleanly jumped over!
+            hz.hit = true;
+            api.popnum(Math.round(px), Math.round(py - airZ - 14), 'ПЕРЕЛЁТ!', '#a8f8ff', 0.65);
+            addFlow(1);
+          } else if (inv <= 0) {
+            hz.hit = true;
+            inv = 1.2;
+            flashT = 0.14;
+            mood = 'hurt';
+            moodT = 0.55;
+            flowChain = 0;
+            flowMult = 1;
+            flowTimer = 0;
+            boostT = 0;
+            gSquish(abSq, 1.24, 0.78);
+            spawnSpray(px, py, -vx * 0.3, -34, b.foam, 12, 2);
+            api.ring(Math.round(px), Math.round(py), 4, 18, '#ffffff', 0.3, 0.5);
+            if (api.hurt()) return;
+          }
         }
+        if (hz.y > chNow + 28) hazards.splice(i, 1);
       }
-      kelpPatches = kelpPatches.filter((kp) => (kp.wx - camX) > -40);
 
-      // Update spray particles
+      // Update wakes
+      for (let i = wakes.length - 1; i >= 0; i--) {
+        const wk = wakes[i];
+        wk.y += dyScroll * 0.92;
+        wk.w += dt * 18;
+        wk.life -= dt;
+        if (wk.life <= 0 || wk.y > chNow + 14) wakes.splice(i, 1);
+      }
+
+      // Update spray droplets
       for (let i = sprays.length - 1; i >= 0; i--) {
         const sp = sprays[i];
         sp.life -= dt;
         sp.x += sp.vx * dt;
         sp.y += sp.vy * dt;
-        sp.vy += 120 * dt;
+        sp.vy += 150 * dt;
         if (sp.life <= 0) sprays.splice(i, 1);
       }
 
-      spawnAhead(camX + RW + 280);
-      api.prog(clamp(dist / levelDist, 0, 1));
-      if (dist >= levelDist) {
-        flt(90, Math.max(82, baseY - 64), 'ВОЛНА ПРОЙДЕНА!');
+      api.prog(clamp(dist / goalDist, 0, 1));
+      if (dist >= goalDist) {
+        api.popnum(90, Math.max(92, py - 56), 'ФИНИШ!', '#ffe866', 0.9);
         api.levelUp();
       }
     }
 
     const g = {
-      snapY: 132,
+      snapY: 162,
       cheepsAnchor() {
-        const targetWx = camX + Math.min(RW - 18, Math.max(120, vx * 1.4));
-        return { x: clamp(Math.round(targetWx - camX), 90, RW - 16), y: Math.round(waveY(targetWx)) };
+        const side = px < 90 ? 1 : -1;
+        return { x: side > 0 ? 162 : 18, y: clamp(horizonY + 58, 120, 210) };
       },
-      cheepsApply() {
+      cheepsApply(ev) {
         hideTip();
-        const leadDist = Math.max(RW + 28, vx * 1.45);
-        const kWx = camX + leadDist;
-        kelpPatches.push({ wx: kWx, hit: false, t: 0 });
-        const sx = clamp(Math.round(kWx - camX), 80, RW - 14);
-        api.stars(sx, Math.round(waveY(kWx)) - 6, '#a8ff48', 4);
-        return { pawTarget: { x: sx, y: Math.round(waveY(kWx)) } };
+        const side = px < 90 ? 1 : -1;
+        const cx = side > 0 ? 162 : 18;
+        const cy = horizonY + 54;
+        cheepsCameo = { x: cx, y: cy, side, t: 0, dur: 2.2 };
+
+        // Either toss a bobbing coconut buoy ahead OR telegraph a gentle sideways current push
+        if (Math.random() < 0.55) {
+          const tx = clamp(px + (Math.random() < 0.5 ? -20 : 20), 34, 146);
+          hazards.push({ kind: 'coconut', x: tx, y: horizonY + 6, vx: 0, dir: 1, hit: false, bob: rnd(0, 6.28) });
+          api.stars(Math.round(tx), horizonY + 12, '#a8ff48', 4);
+        } else {
+          wavePush = side > 0 ? -42 : 42;
+          wavePushT = 1.4;
+          api.popnum(90, horizonY + 34, 'ВОЛНА!', '#9ef8ff', 0.8);
+        }
+        void ev;
+        return { pawTarget: { x: cx, y: cy } };
       },
       init(L) {
         setup(L);
         tipDone = false;
         if (L === 1) {
-          tipT = 3.6;
-          tip('Держи на спуске — разгон и сальто, отпусти на гребне!');
+          tipT = 3.8;
+          tip('Тяни влево/вправо, тап или трамплин — прыжок и трюк!');
         } else {
           tipT = 0;
           tipDone = true;
@@ -1077,29 +961,34 @@ MINI.register('surf', (M) => {
         recalcLayout(ch);
         setup(1);
         inv = 0;
-        camX = 110;
-        px = 92;
-        foamX = 28;
-        const crestWx = camX + px;
-        py = waveY(crestWx) - 46;
-        onWave = false;
-        vy = -34;
-        flipAngle = 0;
-        flipState = 0;
-        boardTilt = 1;
+        px = 78;
+        targetX = 78;
+        vx = -52;
+        airZ = 0;
         items = [
-          { kind: 'banana', wx: crestWx + 16, y: py - 16, got: false, bob: 0 },
-          { kind: 'gold', wx: crestWx + 36, y: py - 22, got: false, bob: 0 },
-          { kind: 'banana', wx: crestWx + 56, y: py - 12, got: false, bob: 0 },
-          { kind: 'ring', wx: crestWx + 68, y: py + 6, got: false, bob: 0 },
+          { kind: 'banana', x: 112, y: horizonY + 38, z: 0, got: false, bob: 0 },
+          { kind: 'gold', x: 126, y: horizonY + 62, z: 0, got: false, bob: 0.8 },
+          { kind: 'banana', x: 114, y: horizonY + 86, z: 0, got: false, bob: 1.6 },
+          { kind: 'banana', x: 94, y: horizonY + 108, z: 0, got: false, bob: 2.4 },
+          { kind: 'hoop', x: 52, y: horizonY + 58, z: 24, got: false, bob: 0.5 },
+        ];
+        ramps = [
+          { x: 52, y: horizonY + 98, hit: false },
+        ];
+        hazards = [
+          { kind: 'coral', x: 142, y: horizonY + 122, vx: 0, dir: 1, hit: false, bob: 0 },
+          { kind: 'shark', x: 44, y: horizonY + 162, vx: 24, dir: 1, hit: false, bob: 1.1 },
+        ];
+        wakes = [
+          { x: 80, y: py + 12, w: 8, life: 0.42, maxLife: 0.48 },
+          { x: 85, y: py + 24, w: 12, life: 0.34, maxLife: 0.48 },
+          { x: 90, y: py + 38, w: 17, life: 0.24, maxLife: 0.48 },
         ];
         sprays = [
-          { x: 64, y: waveY(camX + 64) - 4, vx: -18, vy: -14, c: '#ffffff', sz: 2, life: 0.4, maxLife: 0.4 },
-          { x: 74, y: waveY(camX + 74) - 14, vx: -12, vy: -18, c: '#c8f8ff', sz: 2, life: 0.4, maxLife: 0.4 },
-          { x: 54, y: waveY(camX + 54) - 8, vx: -20, vy: -10, c: '#ffffff', sz: 1, life: 0.4, maxLife: 0.4 },
-          { x: 40, y: waveY(camX + 40) - 24, vx: 22, vy: -14, c: '#e8fcff', sz: 2, life: 0.4, maxLife: 0.4 },
+          { x: 90, y: py + 2, vx: 20, vy: -12, c: '#ffffff', sz: 2, life: 0.4, maxLife: 0.46 },
+          { x: 96, y: py - 2, vx: 28, vy: -18, c: '#b8f8ff', sz: 2, life: 0.35, maxLife: 0.46 },
+          { x: 88, y: py - 6, vx: 14, vy: -22, c: '#ffffff', sz: 1, life: 0.3, maxLife: 0.46 },
         ];
-        dolphin = { x: 146, t: 0.52, dur: 1.15, h: 24, baseOff: 0 };
       },
       update(dt) {
         let rem = Math.min(dt, 0.05);
@@ -1109,356 +998,388 @@ MINI.register('surf', (M) => {
           rem -= step;
         }
       },
+      secondTap() {
+        hideTip();
+        triggerJump(JUMP_VEL, false);
+      },
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         if (!M.quiet) recalcLayout(ch);
-        const biome = Math.floor((level - 1) / 2) % 4;
-        const b = SURF_BIOMES[biome];
+        const biome = (level - 1) % 4;
+        const b = BIOMES[biome];
         const t = M.gT || 0;
 
-        // 1. Sky + sun atmospheric bloom & rays
-        ctx.drawImage(bgSurf(ch, biome), 0, 0);
-        const sy = Math.min(b.sunY, Math.max(66, Math.round(ch * 0.28)));
+        // 1. Compact Scenic Horizon Sky
+        ctx.drawImage(bgSky(ch, horizonY, biome), 0, 0);
+        const sy = clamp(Math.round(horizonY * 0.62), 34, horizonY - 14);
         if (b.starMode) {
-          mgDiffuse(ctx, 140, sy, 46, 36, b.sunBloom, 0.16, { core: 0.24 });
-          // Twinkling horizon stars
-          if ((Math.floor(t * 4) & 1) === 0) P.p(34, 42, '#ffffff');
-          if ((Math.floor(t * 3 + 1) & 1) === 0) P.p(96, 56, '#9ef8ff');
+          mgDiffuse(ctx, b.sunX, sy, 36, 26, b.sunBloom, 0.18, { core: 0.22 });
+          if ((Math.floor(t * 4) & 1) === 0) P.p(28, 22, '#ffffff');
+          if ((Math.floor(t * 3 + 1) & 1) === 0) P.p(92, 18, '#8ef8ff');
         } else {
-          mgDiffuse(ctx, 138, sy, 58, 44, b.sun, 0.26, { core: 0.36 });
-          drawSunRays(ctx, ch, t, b.sunCore, b.rayA);
+          mgDiffuse(ctx, b.sunX, sy, 46, 32, b.sun, 0.24, { core: 0.30 });
+          drawSunRays(ctx, horizonY, t, b.sunCore, b.rayA);
         }
 
-        // Multi-speed fluffy shaded parallax clouds
-        const cFarX = Math.floor(camX * 0.04 + t * 4) % RW;
-        const cNearX = Math.floor(camX * 0.10 + t * 9) % RW;
-        const cldFar = cloudStrip(biome, 0);
-        const cldNear = cloudStrip(biome, 1);
-        const cldY = Math.max(36, Math.round(ch * 0.16));
-        ctx.drawImage(cldFar, -cFarX, cldY);
-        ctx.drawImage(cldFar, RW - cFarX, cldY);
-        ctx.drawImage(cldNear, -cNearX, cldY + 24);
-        ctx.drawImage(cldNear, RW - cNearX, cldY + 24);
+        // Drifting shaded clouds
+        const cFarX = Math.floor(t * 4) % RW;
+        const cNearX = Math.floor(t * 8) % RW;
+        const cld0 = cloudStrip(biome, 0);
+        const cld1 = cloudStrip(biome, 1);
+        ctx.drawImage(cld0, -cFarX, 12);
+        ctx.drawImage(cld0, RW - cFarX, 12);
+        ctx.drawImage(cld1, -cNearX, Math.round(horizonY * 0.34));
+        ctx.drawImage(cld1, RW - cNearX, Math.round(horizonY * 0.34));
 
-        // Animated flapping seagulls
+        // Gliding seagulls
         for (let bi = 0; bi < 3; bi++) {
-          const bx = Math.round(((bi * 64 + t * (12 + bi * 3.5)) % 208) - 14);
-          const by = Math.round(cldY + 12 + bi * 16 + Math.sin(t * 2.8 + bi * 1.4) * 3);
-          const flap = Math.floor(t * 6.5 + bi * 1.7) % 3;
+          const bx = Math.round(((bi * 68 + t * (11 + bi * 3)) % 204) - 12);
+          const by = Math.round(18 + bi * 14 + Math.sin(t * 2.6 + bi * 1.4) * 2);
+          const flap = Math.floor(t * 6 + bi) % 3;
           const wy0 = flap === 0 ? -2 : flap === 1 ? 0 : 1;
-          P.p(bx - 3, by + wy0, b.bird);
-          P.p(bx - 2, by + (wy0 < 0 ? -1 : 0), b.bird);
+          P.p(bx - 2, by + wy0, b.bird);
           P.p(bx - 1, by, b.bird);
           P.p(bx, by + 1, b.bird);
           P.p(bx + 1, by, b.bird);
-          P.p(bx + 2, by + (wy0 < 0 ? -1 : 0), b.bird);
-          P.p(bx + 3, by + wy0, b.bird);
+          P.p(bx + 2, by + wy0, b.bird);
         }
 
-        // 2. Parallax volcanic islands with real pixel palm groves
-        const farScroll = Math.floor(camX * 0.08) % RW;
-        const nearScroll = Math.floor(camX * 0.22) % RW;
-        const islY = Math.round(baseY - 52);
-        const farImg = islandLayer(biome, true);
-        const nearImg = islandLayer(biome, false);
-        ctx.drawImage(farImg, -farScroll, islY);
-        ctx.drawImage(farImg, RW - farScroll, islY);
-        ctx.drawImage(nearImg, -nearScroll, islY + 3);
-        ctx.drawImage(nearImg, RW - nearScroll, islY + 3);
+        // Volcanic sandy island silhouette on horizon + live swaying palm trees
+        const islY = horizonY - 32;
+        ctx.drawImage(islandTile(biome), 0, islY);
+        drawSwayPalm(P, 26, horizonY - 14, 10, -1, Math.sin(t * 2.1) * 1.4, b);
+        drawSwayPalm(P, 114, horizonY - 16, 12, 1, Math.sin(t * 1.9 + 1.0) * 1.6, b);
+        drawSwayPalm(P, 126, horizonY - 18, 9, -1, Math.sin(t * 2.3 + 2.2) * 1.3, b);
 
-        // 3. Background parallax ocean swell + shimmering sun-path reflection
-        for (let x = 0; x < RW; x++) {
-          const by = Math.round(bgWaveY(camX * 0.45 + x));
-          if (by < ch) {
-            const d = ch - by;
-            const topB = Math.min(d, 5);
-            P.vl(x, by, topB, b.bgWaveMid);
-            if (d > 5) P.vl(x, by + 5, d - 5, b.bgWave);
-            P.p(x, by, b.bgCrest);
-          }
-        }
-        // Sun-path water reflection directly below the sun/moon
-        const refCx = b.starMode ? 140 : 138;
-        const refTop = Math.round(bgWaveY(camX * 0.45 + refCx)) + 2;
-        for (let k = 0; k < 9; k++) {
-          const ry = refTop + k * 2;
-          const rw = Math.max(4, Math.round(18 - k * 1.4 + Math.sin(t * 7 + k * 1.9) * 3));
-          const rx = refCx - Math.round(rw / 2) + Math.round(Math.sin(t * 4.5 + k) * 2);
-          ctx.globalAlpha = clamp(0.65 - k * 0.06, 0.14, 0.65);
+        // 2. Rich Full-Height Scrolling Ocean
+        ctx.drawImage(oceanBaseTile(ch, horizonY, biome), 0, horizonY);
+
+        // Shimmering sun/moon reflection column on the water
+        const oceanH = ch - horizonY;
+        const refRows = Math.min(18, Math.floor(oceanH / 8));
+        for (let k = 0; k < refRows; k++) {
+          const ry = horizonY + 4 + k * 6;
+          const rw = Math.max(4, Math.round(24 - k * 0.9 + Math.sin(t * 6 + k * 1.7) * 4));
+          const rx = b.sunX - Math.round(rw / 2) + Math.round(Math.sin(t * 4 + k) * 2);
+          ctx.globalAlpha = clamp(0.54 - k * 0.025, 0.08, 0.54);
           P.hl(rx, ry, rw, k % 2 === 0 ? b.sunCore : b.sun);
         }
         ctx.globalAlpha = 1;
 
-        // Background Dolphin Jump Cameo on flip combos (or demo)
-        if (dolphin) {
-          const u = clamp(dolphin.t / dolphin.dur, 0, 1);
-          const dx = Math.round(dolphin.x - (u - 0.5) * 34);
-          const dyBase = Math.round(bgWaveY(camX * 0.45 + dx));
-          const arc = Math.sin(u * Math.PI);
-          const dy = Math.round(dyBase - arc * dolphin.h);
-          if (dy < dyBase + 2) {
-            ctx.drawImage(dolphinSpr(biome), dx - 10, dy - 8);
+        // Animated perspective wave-crest ribbons scrolling smoothly from horizon down
+        const scrollPhase = (dist * 0.018) % 1;
+        for (let i = 0; i < 8; i++) {
+          const z = ((i / 8) + scrollPhase) % 1;
+          const yBand = Math.round(horizonY + 2 + z * z * (oceanH - 6));
+          const wob = Math.round(Math.sin(t * 3.5 + i * 2.1) * (4 + z * 5));
+          const span = Math.round(32 + z * 98);
+          const xStart = clamp(90 - Math.round(span / 2) + wob, 12, 168 - span);
+          ctx.globalAlpha = clamp(0.24 + z * 0.34, 0.16, 0.58);
+          P.hl(xStart, yBand, span, b.ribbon);
+          if (z > 0.35) {
+            P.hl(xStart + 6, yBand + 1, Math.max(4, span - 12), b.ribbonHi);
           }
-          // Tiny entry/exit splash droplets
-          if (u < 0.25 || u > 0.78) {
-            const spl = Math.floor(t * 14) & 1;
-            P.p(dx - 4 - spl, dyBase - 2, b.foam);
-            P.p(dx + 3 + spl, dyBase - 3, b.crestHi);
+        }
+        ctx.globalAlpha = 1;
+
+        // Sparkling diagonal caustic glints across ocean surface
+        for (let k = 0; k < 14; k++) {
+          const cy = Math.round(horizonY + ((k * 37 + dist * 0.85) % Math.max(20, oceanH - 12)));
+          const cx = Math.round(18 + ((k * 53 + Math.sin(t * 2 + k) * 10) % 144));
+          const len = (k % 3 === 0) ? 4 : 2;
+          P.hl(cx, cy, len, (k & 1) === 0 ? b.caustic : b.foam);
+        }
+
+        // Dynamic rolling turquoise wave crest line right at the horizon
+        for (let x = 0; x < RW; x += 2) {
+          const wy = horizonY + Math.round(Math.sin(x * 0.16 + t * 5.2) * 1.2);
+          P.r(x, wy - 1, 2, 2, b.ribbonHi);
+          P.r(x, wy + 1, 2, 1, b.ribbon);
+        }
+
+        // Soft dark-turquoise outer water framing (left & right edges, no jagged stair-steps)
+        ctx.globalAlpha = 0.28;
+        P.r(0, horizonY, 5, oceanH, b.wallDeep);
+        P.r(RW - 5, horizonY, 5, oceanH, b.wallDeep);
+        ctx.globalAlpha = 0.14;
+        P.r(5, horizonY, 3, oceanH, b.wallMid);
+        P.r(RW - 8, horizonY, 3, oceanH, b.wallMid);
+        ctx.globalAlpha = 1;
+
+        // Tropical Finish Buoy Arch near 100% distance
+        if (finishSpawned && finishY > horizonY - 18 && finishY < ch + 20) {
+          const fy = Math.round(finishY);
+          // Checkered foam banner spanning the lane
+          for (let x = 20; x < 160; x += 6) {
+            P.r(x, fy - 2, 6, 4, ((x / 6) & 1) === 0 ? '#ffffff' : '#ff4d4d');
+          }
+          // Left & right striped buoys
+          P.r(14, fy - 14, 6, 16, '#ffffff');
+          P.r(14, fy - 10, 6, 4, '#ff4d4d');
+          P.r(160, fy - 14, 6, 16, '#ffffff');
+          P.r(160, fy - 10, 6, 4, '#ff4d4d');
+          // Fluttering pennant flags
+          const fw = Math.round(Math.sin(t * 9) * 1.5);
+          P.r(19, fy - 14 + fw, 6, 4, '#ffe84a');
+          P.r(154, fy - 14 - fw, 6, 4, '#ffe84a');
+        }
+
+        // Sideways current push indicator from Cheeps
+        if (wavePushT > 0) {
+          const dir = wavePush > 0 ? 1 : -1;
+          ctx.globalAlpha = 0.5;
+          for (let k = 0; k < 4; k++) {
+            const wy = horizonY + 34 + k * 42;
+            const wx = Math.round(((t * 140 * dir + k * 45) % 180 + 180) % 180);
+            P.hl(wx, wy, 14, '#a8ffff');
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // 3. Floating Wooden Wave Ramps
+        for (let i = 0; i < ramps.length; i++) {
+          const rp = ramps[i];
+          const rx = Math.round(rp.x);
+          const ry = Math.round(rp.y);
+          if (ry < horizonY - 12 || ry > ch + 20) continue;
+          // Foam collar around base
+          P.ell(rx, ry + 7, 15, 4, b.foamSh);
+          P.ell(rx, ry + 6, 13, 3, b.foam);
+          ctx.drawImage(rampSpr(), rx - 13, ry - 12);
+        }
+
+        // 4. Hazards with bright animated foam collars
+        for (let i = 0; i < hazards.length; i++) {
+          const hz = hazards[i];
+          const hx = Math.round(hz.x);
+          const hy = Math.round(hz.y);
+          if (hy < horizonY - 12 || hy > ch + 20) continue;
+          const foamW = (Math.floor(t * 7 + i) & 1) ? 14 : 12;
+          if (hz.kind === 'coral') {
+            P.ell(hx, hy + 5, foamW, 4, b.foam);
+            P.ell(hx, hy + 5, Math.max(4, foamW - 3), 2, b.ribbon);
+            ctx.drawImage(coralSpr(), hx - 12, hy - 14);
+          } else if (hz.kind === 'barrel') {
+            const bob = Math.round(Math.sin(t * 5 + hz.bob) * 1.2);
+            P.ell(hx, hy + 5, 11, 3, b.foam);
+            ctx.drawImage(barrelSpr(), hx - 9, hy - 11 + bob);
+          } else if (hz.kind === 'coconut') {
+            const bob = Math.round(Math.sin(t * 6 + hz.bob) * 1.2);
+            P.ell(hx, hy + 4, 10, 3, b.foam);
+            ctx.drawImage(coconutSpr(), hx - 9, hy - 10 + bob);
+          } else if (hz.kind === 'shark') {
+            // Bright white V-wake behind dorsal fin
+            const opp = hz.dir > 0 ? -1 : 1;
+            P.hl(hx + opp * 14, hy + 4, 10, b.foam);
+            P.p(hx + opp * 22, hy + 2, b.ribbonHi);
+            P.p(hx + opp * 20, hy + 6, b.ribbonHi);
+            if (hz.dir < 0) {
+              ctx.save();
+              ctx.translate(hx, hy - 10);
+              ctx.scale(-1, 1);
+              ctx.drawImage(sharkSpr(), -11, 0);
+              ctx.restore();
+            } else {
+              ctx.drawImage(sharkSpr(), hx - 11, hy - 10);
+            }
           }
         }
 
-        // 4. Floating Golden Jump Hoops & Parabolic Banana Arcs
+        // 5. Golden Bananas & Elevated Airborne Star Hoops
         for (let i = 0; i < items.length; i++) {
           const it = items[i];
-          if (it.got) continue;
-          const sx = Math.round(it.wx - camX);
-          const sy0 = Math.round(it.y + Math.sin(t * 3.8 + it.bob) * 3);
-          if (sx < -20 || sx > RW + 20) continue;
-          if (it.kind === 'ring') {
-            const pulse = 0.18 + Math.sin(t * 6 + it.bob) * 0.08;
-            mgDiffuse(ctx, sx, sy0, 18, 22, '#ffe866', pulse, { core: 0.14 });
-            ctx.drawImage(hoopSpr(), sx - 11, sy0 - 13);
-            if (((Math.floor(t * 7) + i) % 3) === 0) {
-              P.p(sx + 7, sy0 - 9, '#ffffff');
-              P.p(sx - 8, sy0 + 7, '#fff4b8');
-            }
+          const ix = Math.round(it.x);
+          const iy = Math.round(it.y - it.z + Math.sin(t * 4.5 + it.bob) * 2);
+          if (it.y < horizonY - 10 || it.y > ch + 20) continue;
+          if (it.z > 0) {
+            // Contact shadow on ocean surface directly below airborne item
+            ctx.globalAlpha = 0.25;
+            P.ell(ix, Math.round(it.y + 4), 7, 2, '#062038');
+            ctx.globalAlpha = 1;
+          }
+          if (it.kind === 'hoop') {
+            mgDiffuse(ctx, ix, iy, 16, 18, '#ffe866', 0.24, { core: 0.16 });
+            ctx.drawImage(hoopSpr(), ix - 10, iy - 11);
           } else {
             const spr = it.kind === 'gold' ? ARTG.gold() : ART.food('banana');
             if (it.kind === 'gold') {
-              mgDiffuse(ctx, sx, sy0, 12, 12, '#ffe866', 0.22, { core: 0.18 });
+              mgDiffuse(ctx, ix, iy, 11, 11, '#ffe866', 0.22, { core: 0.16 });
             }
-            ctx.drawImage(spr, sx - Math.round(spr.width / 2), sy0 - Math.round(spr.height / 2));
+            ctx.drawImage(spr, ix - Math.round(spr.width / 2), iy - Math.round(spr.height / 2));
           }
         }
 
-        // 5. Contour-Shaded Rolling Foreground Ocean Wave
-        const camInt = Math.floor(camX);
-        for (let x = 0; x < RW; x++) {
-          const wx = camX + x;
-          const wy = Math.round(waveY(wx));
-          if (wy >= ch) continue;
-          const sl = waveSlope(wx);
-          const depth = ch - wy;
-          // Crest height factor: thicker sunlit band on crests and front faces
-          const crestF = clamp((baseY - wy) / Math.max(1, waveAmp), -1, 1);
-          const topH = Math.min(depth, Math.round(5 + Math.max(0, crestF) * 4));
-          const midH = Math.min(Math.max(0, depth - topH), Math.round(14 + Math.max(0, crestF) * 5));
-          const trH = Math.min(Math.max(0, depth - topH - midH), 16);
-
-          P.vl(x, wy, topH, b.waterTop);
-          if (topH >= 4 && crestF > 0.2) P.vl(x, wy + 2, 2, b.waterLite);
-          if (midH > 0) P.vl(x, wy + topH, midH, b.waterMid);
-          if (trH > 0) P.vl(x, wy + topH + midH, trH, b.waterTrough);
-          if (depth > topH + midH + trH) {
-            P.vl(x, wy + topH + midH + trH, depth - topH - midH - trH, b.waterDeep);
-          }
-
-          // Curling bright foam lip following wave normal/slope
-          P.p(x, wy, b.crest);
-          P.p(x, wy + 1, b.crestHi);
-          if (crestF > 0.35 || sl > 0.25) {
-            P.p(x, wy + 2, b.crest);
-            if (((x + camInt) & 5) < 3) P.p(x, wy + 3, b.crestHi);
-          } else if (((x + camInt) & 7) < 3) {
-            P.p(x, wy + 2, b.crestHi);
-          }
-
-          // Animated subsurface caustic shimmer streaks
-          const ca = (x + Math.floor(camX * 0.72 + t * 14));
-          if ((ca % 19) < 3) {
-            const cy1 = wy + 6 + ((ca * 3) % 7);
-            if (cy1 < ch - 2) P.p(x, cy1, b.caustic);
-          }
-          if (((x + Math.floor(camX * 0.45 - t * 8)) % 29) < 2) {
-            const cy2 = wy + 15 + ((x * 5) % 8);
-            if (cy2 < ch - 2) P.p(x, cy2, b.waterLite);
-          }
+        // 6. Trailing V-Shaped Carve Wake Ribbons
+        for (let i = 0; i < wakes.length; i++) {
+          const wk = wakes[i];
+          const a = clamp(wk.life / wk.maxLife, 0, 1);
+          ctx.globalAlpha = a * 0.65;
+          const col = b.neon ? '#58faff' : boostT > 0 ? '#ffe866' : b.foam;
+          P.r(Math.round(wk.x - wk.w), Math.round(wk.y), 2, 2, col);
+          P.r(Math.round(wk.x + wk.w - 2), Math.round(wk.y), 2, 2, col);
         }
-
-        // Drifting surface foam flecks & diagonal sun glints on foreground wave
-        for (let k = 0; k < 6; k++) {
-          const sx = (k * 31 + Math.floor(180 - ((t * 16) % 180))) % RW;
-          const sy0 = Math.round(waveY(camX + sx)) + 4 + (k % 3) * 6;
-          if (sy0 < ch - 3) P.hl(sx, sy0, 2 + (k % 2), k % 2 === 0 ? b.foam : b.crestHi);
-        }
-
-        // 6. 3D SPX Coral Reef & Pufferfish Sea Hazards with water foam collars
-        for (let i = 0; i < hazards.length; i++) {
-          const hz = hazards[i];
-          const sx = Math.round(hz.wx - camX);
-          if (sx < -16 || sx > RW + 16) continue;
-          const wyH = Math.round(waveY(hz.wx));
-          const bob = hz.kind === 'puffer' ? Math.round(Math.sin(t * 5 + hz.bob) * 2) : 0;
-          if (hz.kind === 'puffer') {
-            ctx.drawImage(pufferSpr(), sx - 10, wyH - 13 + bob);
-          } else {
-            ctx.drawImage(coralSpr(), sx - 11, wyH - 12);
-          }
-          // Animated white water foam collar
-          const fw = (Math.floor(t * 8 + i) & 1) ? 14 : 12;
-          P.hl(sx - Math.floor(fw / 2), wyH, fw, b.foam);
-          P.p(sx - Math.floor(fw / 2) - 1, wyH + 1, b.crestHi);
-          P.p(sx + Math.floor(fw / 2), wyH + 1, b.crestHi);
-        }
-
-        // 7. Cheeps lime-kelp patches (shaded waving fronds in glowing slick)
-        for (let i = 0; i < kelpPatches.length; i++) {
-          const kp = kelpPatches[i];
-          const sx = Math.round(kp.wx - camX);
-          if (sx < -24 || sx > RW + 24) continue;
-          const wyK = Math.round(waveY(kp.wx));
-          P.ell(sx, wyK + 1, 13, 3, '#2b6a14');
-          P.hl(sx - 11, wyK - 1, 22, '#7ee028');
-          P.hl(sx - 8, wyK - 2, 16, '#d8ff72');
-          const sway = Math.round(Math.sin(t * 9 + i) * 1.5);
-          P.vl(sx - 7 + sway, wyK - 6, 5, '#68d420');
-          P.p(sx - 7 + sway, wyK - 6, '#e8ff9a');
-          P.vl(sx + 5 - sway, wyK - 5, 4, '#68d420');
-          P.p(sx + 5 - sway, wyK - 5, '#e8ff9a');
-        }
-
-        // 8. Grounded shadow on wave surface beneath Abibyan
-        const wyUnder = Math.round(waveY(camX + px));
-        const airH = Math.max(0, wyUnder - py);
-        const shRx = Math.max(4, Math.round(12 - airH * 0.10));
-        ctx.globalAlpha = clamp(0.32 - airH * 0.004, 0.08, 0.32);
-        P.ell(Math.round(px), wyUnder + 1, shRx, 2, '#082438');
         ctx.globalAlpha = 1;
 
-        // 9. Diegetic dive-charge glow beneath surfboard while carving downslope
-        if (onWave && diveCharge > 0.12) {
-          mgDiffuse(ctx, Math.round(px), Math.round(py) + 1, Math.round(12 + diveCharge * 10), Math.round(6 + diveCharge * 4), '#ffe866', diveCharge * 0.42, { core: 0.35 });
-        }
+        // 7. Grounded Contact Shadow on Water Surface
+        const shRx = Math.max(5, Math.round(13 - airZ * 0.16));
+        ctx.globalAlpha = clamp(0.32 - airZ * 0.005, 0.08, 0.32);
+        P.ell(Math.round(px), Math.round(py + 4), shRx, 3, '#052036');
+        ctx.globalAlpha = 1;
 
-        // 10. Abibyan + 3D Tropical Surfboard (upright drawM OR 4-frame SPX flip sprites)
+        // 8. Abibyan + 3D Tropical Surfboard (articulated surfer embodiment!)
+        const boardY = Math.round(py - airZ);
         const blink = inv > 0 && (Math.floor(t * 18) & 1);
         if (!blink) {
-          if (onWave || flipState === 0) {
-            const brd = boardSpr(boardTilt);
-            ctx.drawImage(flashT > 0 ? spFlash(brd) : brd, Math.round(px) - 15, Math.round(py) - 6);
-            const p = mp(0.5, { legs: 'stand', pose: 'idle' });
-            const slNow = waveSlope(camX + px);
-            if (moodT > 0 && mood === 'hurt') {
-              p.pose = 'cover';
-              p.eyes = { mode: 'dizzy' };
-              p.mouth = 'wavy';
-              p.ear = -1;
-            } else if (!onWave) {
-              p.pose = 'up';
-              p.eyes = { mode: 'happy', look: [1, vy < 0 ? -1 : 1] };
-              p.mouth = 'laugh';
-              p.ear = 1;
-            } else if (holding && slNow > 0.08) {
-              p.legs = 'tuck';
-              p.pose = 'wave';
-              p.eyes = { mode: 'happy', look: [1, 1] };
-              p.mouth = 'laugh';
-              p.ear = 1;
-            } else {
-              p.eyes = { mode: 'open', look: [1, slNow < -0.18 ? -1 : 0] };
-              p.mouth = speedBoostT > 0 ? 'laugh' : 'smile';
-              p.ear = speedBoostT > 0 ? 1 : 0;
-            }
-            if (api.over_) {
-              p.pose = 'idle';
-              p.eyes = { mode: 'dizzy' };
-              p.mouth = 'wavy';
-            }
-            drawM(ctx, p, Math.round(px), Math.round(py) - 3, sq);
+          const leanDir = airZ > 10 ? 0 : vx < -18 ? -1 : vx > 18 ? 1 : 0;
+          const brd = boardSpr(leanDir);
+          if (boostT > 0 && airZ < 4) {
+            mgDiffuse(ctx, Math.round(px), boardY + 4, 18, 9, b.neon ? '#5efaff' : '#ffe866', 0.32, { core: 0.25 });
+          }
+          ctx.drawImage(flashT > 0 ? spFlash(brd) : brd, Math.round(px) - 17, boardY - 5);
+
+          const p = mp(0.5, { legs: 'spread', pose: 'idle', tailMood: 'happy' });
+          let isGrab = false;
+          if (moodT > 0 && mood === 'hurt') {
+            p.pose = 'cover';
+            p.eyes = { mode: 'dizzy' };
+            p.mouth = 'wavy';
+            p.ear = -1;
+          } else if (airZ > 10) {
+            // Big Air Indy-Grab Surf Trick!
+            isGrab = true;
+            p.legs = Math.abs(airVz) < 62 ? 'kick' : 'tuck';
+            p.armL = [-11, -14, 1];
+            p.armR = [25, -86];
+            p.eyes = { mode: 'happy' };
+            p.mouth = 'laugh';
+            p.ear = 1;
+            p.bob = 0;
+          } else if (landT > 0) {
+            p.legs = 'tuck';
+            p.armL = [-26, -48];
+            p.armR = [26, -48];
+            p.eyes = { mode: 'happy' };
+            p.mouth = 'laugh';
+            p.bob = 1;
+          } else if (vx < -18) {
+            // Carving LEFT: left paw foreground skimming the wave!
+            p.legs = 'spread';
+            p.hx = -2;
+            p.ear = -2;
+            p.armL = [-26, -28, 1];
+            p.armR = [24, -74];
+            p.eyes = { mode: 'open', look: [-1, -1] };
+            p.mouth = 'laugh';
+            p.bob = Math.sin(t * 9) * 1.0;
+          } else if (vx > 18) {
+            // Carving RIGHT: right paw foreground skimming the wave!
+            p.legs = 'spread';
+            p.hx = 2;
+            p.ear = 2;
+            p.armR = [26, -28, 1];
+            p.armL = [-24, -74];
+            p.eyes = { mode: 'open', look: [1, -1] };
+            p.mouth = 'laugh';
+            p.bob = Math.sin(t * 9) * 1.0;
           } else {
-            // Golden spin-trail pixel arc around Abibyan during aerial backflips
-            const cyF = Math.round(py) - 14;
-            for (let k = 0; k < 5; k++) {
-              const a0 = flipAngle - 0.55 - k * 0.32;
-              const rx0 = Math.round(px + Math.cos(a0) * 16);
-              const ry0 = Math.round(cyF + Math.sin(a0) * 16);
-              ctx.globalAlpha = clamp(0.85 - k * 0.16, 0.2, 0.85);
-              P.r(rx0, ry0, k < 2 ? 2 : 1, k < 2 ? 2 : 1, k === 0 ? '#ffffff' : '#ffe866');
-            }
-            ctx.globalAlpha = 1;
-            const fspr = flipSpr(flipState);
-            ctx.drawImage(flashT > 0 ? spFlash(fspr) : fspr, Math.round(px) - 19, Math.round(py) - 32);
+            // Cruising straight
+            p.legs = 'spread';
+            p.armL = [-24, -56];
+            p.armR = [24, -56];
+            p.eyes = { mode: 'open', look: [0, -1] };
+            p.mouth = flowMult >= 3 ? 'laugh' : 'smile';
+            p.bob = Math.sin(t * 7) * 1.2;
+          }
+
+          if (api.over_) {
+            p.pose = 'idle';
+            p.eyes = { mode: 'dizzy' };
+            p.mouth = 'wavy';
+          }
+
+          const sprM = drawM(ctx, p, Math.round(px), boardY + 2, abSq);
+
+          // Crisp paw-grab knuckle wrap over surfboard rail during Indy-Grab trick
+          if (isGrab && sprM && sprM.handL) {
+            const gx = Math.round(px + sprM.handL.x);
+            const gy = Math.round(boardY + 2 + sprM.handL.y);
+            P.r(gx - 2, gy - 1, 4, 3, '#b8a89c');
+            P.p(gx - 1, gy + 1, '#3b2433');
+            P.p(gx + 1, gy + 1, '#3b2433');
+          }
+
+          // Live water-spray sparks right at the skimming paw when carving!
+          if (airZ <= 10 && vx < -18 && sprM && sprM.handL) {
+            const sx = Math.round(px + sprM.handL.x);
+            const sy0 = Math.round(boardY + 2 + sprM.handL.y);
+            P.r(sx - 2, sy0, 2, 2, '#ffffff');
+            P.p(sx - 4, sy0 - 2, b.ribbonHi);
+            P.p(sx - 1, sy0 - 3, b.neon ? '#5efaff' : '#ffffff');
+          } else if (airZ <= 10 && vx > 18 && sprM && sprM.handR) {
+            const sx = Math.round(px + sprM.handR.x);
+            const sy0 = Math.round(boardY + 2 + sprM.handR.y);
+            P.r(sx, sy0, 2, 2, '#ffffff');
+            P.p(sx + 3, sy0 - 2, b.ribbonHi);
+            P.p(sx + 1, sy0 - 3, b.neon ? '#5efaff' : '#ffffff');
           }
         }
 
-        // 11. Spray particles
+        // 9. Cheeps cameo on floating inner tube along the side
+        if (cheepsCameo) {
+          const u = cheepsCameo.t / cheepsCameo.dur;
+          const bob = Math.round(Math.sin(t * 7) * 2);
+          const slide = u < 0.2 ? (u / 0.2) : u > 0.8 ? ((1 - u) / 0.2) : 1;
+          const cx = Math.round(cheepsCameo.side > 0 ? 186 - slide * 28 : -6 + slide * 28);
+          P.ell(cx, cheepsCameo.y + 8 + bob, 11, 3, b.foam);
+          ctx.drawImage(cheepsRaftSpr(), cx - 13, cheepsCameo.y - 14 + bob);
+        }
+
+        // 10. Spray particles
         for (let i = 0; i < sprays.length; i++) {
           const sp = sprays[i];
-          ctx.globalAlpha = clamp(sp.life / sp.maxLife, 0.2, 1);
+          ctx.globalAlpha = clamp(sp.life / sp.maxLife, 0.15, 1);
           P.r(Math.round(sp.x), Math.round(sp.y), sp.sz, sp.sz, sp.c);
         }
         ctx.globalAlpha = 1;
-
-        // 12. True Layered Curling Barrel Wave Wall (left chaser)
-        const fxWall = Math.round(foamX);
-        if (fxWall > -26) {
-          const wyF = Math.round(waveY(camX + Math.max(0, fxWall)));
-          const topY = Math.max(58, wyF - 44);
-          const wallH = ch - topY;
-          for (let y = topY; y < ch; y++) {
-            const u = (y - topY) / Math.max(1, wallH);
-            // Sweeping curved C-barrel silhouette overhanging at top
-            const overhang = Math.sin(Math.min(1, u * 1.45) * Math.PI) * 16;
-            const swirl = Math.sin(y * 0.20 + t * 9.5) * 2.5;
-            const w = Math.max(0, Math.round(fxWall + overhang + swirl));
-            if (w > 0) {
-              // Deep hollow barrel interior shadow
-              const innerW = Math.max(0, w - 9);
-              if (innerW > 0) P.hl(0, y, innerW, b.barrelDeep);
-              // Translucent aqua-emerald barrel curve
-              const midW = Math.min(w - innerW, 5);
-              if (midW > 0) P.hl(innerW, y, midW, b.barrelMid);
-              // Inner sunlit rim glow
-              const glowX = Math.max(0, w - 4);
-              P.hl(glowX, y, Math.min(2, w - glowX), b.barrelGlow);
-              // Crisp foamy lip edge
-              P.hl(Math.max(0, w - 2), y, 2, u < 0.35 ? b.foam : b.crestHi);
-            }
-          }
-          // Swirling foam crest curls arching over the top of the barrel
-          for (let i = 0; i < 5; i++) {
-            const ang = i * 0.55;
-            const cx0 = Math.max(-4, fxWall + Math.round(Math.sin(ang) * 12) + 4);
-            const cy0 = topY + 2 + i * 7 + Math.round(Math.sin(t * 11 + i) * 2);
-            const r0 = i === 0 ? 7 : i < 3 ? 6 : 5;
-            P.ell(cx0, cy0, r0, r0 - 2, b.foamShade);
-            P.ell(cx0 + 1, cy0 - 1, r0 - 1, r0 - 3, b.foam);
-            P.p(cx0 + 2, cy0 - 2, '#ffffff');
-          }
-        }
       },
-      down() {
+      down(x) {
         hideTip();
-        holding = true;
+        dragging = true;
+        dragMoved = false;
+        lastDragX = x;
+      },
+      move(x) {
+        if (!dragging) return;
+        const dx = x - lastDragX;
+        if (Math.abs(dx) > 3) dragMoved = true;
+        lastDragX = x;
+        targetX = clamp(targetX + dx * 1.15, MIN_X, MAX_X);
       },
       up() {
-        if (onWave && holding) {
-          const wx = camX + px;
-          const slope = waveSlope(wx);
-          if (slope < 0.26) {
-            launchFromWave(0);
-          }
+        if (dragging && !dragMoved) {
+          triggerJump(JUMP_VEL, false);
         }
-        holding = false;
+        dragging = false;
+        dragMoved = false;
       },
       key(k, d) {
-        if (k === 'Space' || k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter') {
-          if (d) g.down();
-          else g.up();
+        if (k === 'ArrowLeft' || k === 'KeyA') keys.l = d;
+        if (k === 'ArrowRight' || k === 'KeyD') keys.r = d;
+        if (d && (k === 'Space' || k === 'ArrowUp' || k === 'KeyW')) {
+          hideTip();
+          triggerJump(JUMP_VEL, false);
         }
       },
       st: () => ({
         x: px,
         y: py,
         vx,
-        vy,
-        onWave,
-        flips: totalFlips,
-        flipState,
+        airZ,
+        airVz,
         dist,
-        levelDist,
-        foamX,
-        holding,
+        levelDist: goalDist,
+        flowMult,
+        flowChain,
         inv,
       }),
     };

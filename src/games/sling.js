@@ -1,27 +1,71 @@
 'use strict';
 MINI.register('sling', (M) => {
-  const { RW, RH, pick, rnd, clamp, once, SPX, IT, snd, laterSfx, tip, flt, easeOf, mp, drawM, mkSpring, gSpring, gSquish, mgSkyBand, mgDiffuse, drawSunRays, tile, pxText, ARTG, api } = M;
+  const { RW, RH, pick, rnd, clamp, once, SPX, IT, snd, laterSfx, tip, flt, easeOf, mp, drawM, mkSpring, gSpring, gSquish, mgSkyBand, mgDiffuse, drawSunRays, tile, pxText, api } = M;
 
-  const WALL_L = 6, WALL_R = RW - 6;
-  const SLING_X = 90;
-  const FORK_L = SLING_X - 10, FORK_R = SLING_X + 10;
-  const GRAVITY = 285;
-  const MAX_PULL = 42;
-  const MIN_PULL = 10;
-  const SPEED_SCALE = 8.4;
-  const COCO_R = 5;
-  const TREMOR_DELAY = 2.2;
+  const RAIL_L = 12;
+  const RAIL_R = 168;
+  const AB_MIN_X = 34;
+  const AB_MAX_X = 146;
+  const CHARGE_TIME = 0.35;
+  const RELOAD_TIME = 0.38;
+  const HIVE_TIME = 3.4;
+  const HIT_R = 14;
+  const MAX_AMMO = 6;
+  const PROJ_SPEED = 390;
+  const PIERCE_SPEED = 470;
 
-  const SL_SKIES = [
-    ['#2074cc', '#3896e4', '#5cb6f2', '#8cd4f8', '#bceaf8', '#e6f6e8', '#fff4cc'], // Lagoon Pier
-    ['#4a2868', '#8c3c72', '#cc5662', '#ea8048', '#f8b252', '#fcd680', '#fff0b4'], // Sunset Jungle Cove
-    ['#101230', '#201842', '#3c2254', '#6c3252', '#a84c46', '#e07a44', '#f8b85c'], // Volcano Dusk
+  const BIOMES = [
+    { // 0: Jungle Canopy Fair
+      name: 'CANOPY',
+      sky: ['#1e6fc4', '#3896e4', '#5eb8f2', '#94dcf8', '#c6f0e4', '#e8f8d8', '#fff4cc'],
+      far: '#3c7a6c', farRim: '#76c0a2',
+      mid: '#265c42', midRim: '#4ea85e',
+      foliage: '#1a442a', foliageMid: '#2a6838', foliageHi: '#58b44c',
+      woodTop: '#c48648', woodMid: '#8c5428', woodHi: '#ecb876', woodSh: '#4c2c16',
+      lantern: '#ffd258', awningA: '#e0443c', awningB: '#fff2d0',
+      arch: '#687664', archHi: '#9ca894',
+      rayCol: '#fff4cc', rayAlpha: 0.08,
+    },
+    { // 1: Sunset Tiki Pier
+      name: 'SUNSET',
+      sky: ['#4a2468', '#8a346e', '#ca525e', '#ea7c48', '#f8b252', '#fcd884', '#fff0b8'],
+      far: '#623254', farRim: '#d07468',
+      mid: '#44263a', midRim: '#984e52',
+      foliage: '#2c1e28', foliageMid: '#4c3030', foliageHi: '#96563c',
+      woodTop: '#a46438', woodMid: '#724022', woodHi: '#da945c', woodSh: '#3a1e12',
+      lantern: '#ffaa44', awningA: '#c83448', awningB: '#ffe2a4',
+      arch: '#5c3c46', archHi: '#a46c64',
+      rayCol: '#ffd28a', rayAlpha: 0.07,
+    },
+    { // 2: Waterfall Shrine Range
+      name: 'SHRINE',
+      sky: ['#164c6e', '#247292', '#3a9eb4', '#6ec6cf', '#a6e4e0', '#d6f6ec', '#f0fff4'],
+      far: '#346674', farRim: '#7cb8c0',
+      mid: '#225056', midRim: '#4a8e8a',
+      foliage: '#163834', foliageMid: '#265c50', foliageHi: '#4ea088',
+      woodTop: '#9c7858', woodMid: '#6e523a', woodHi: '#cab08e', woodSh: '#382a1e',
+      lantern: '#88f4ff', awningA: '#2c82a8', awningB: '#e8fcff',
+      arch: '#5a6a72', archHi: '#9ab0b8',
+      rayCol: '#b8f8ff', rayAlpha: 0.07,
+    },
+    { // 3: Starlight Firefly Carnival
+      name: 'STARLIGHT',
+      sky: ['#121638', '#1c2454', '#2c3474', '#443e88', '#684c8e', '#94628c', '#c88c98'],
+      far: '#22244c', farRim: '#585c94',
+      mid: '#1a243e', midRim: '#3c5474',
+      foliage: '#12202c', foliageMid: '#1e3842', foliageHi: '#3c726c',
+      woodTop: '#765048', woodMid: '#503432', woodHi: '#aa7c6c', woodSh: '#28181c',
+      lantern: '#ffe074', awningA: '#7a389e', awningB: '#ffd868',
+      arch: '#383656', archHi: '#6c6896',
+      rayCol: '#ffd880', rayAlpha: 0.04,
+    },
   ];
 
-  // White hit-flash cache (matches space.js)
+  // ---------- Cached Helper: White Hit Flash ----------
   function spFlash(src) {
     if (!src._flash) {
-      const cv0 = PX.canvas(src.width, src.height), c = cv0.getContext('2d');
+      const cv0 = PX.canvas(src.width, src.height);
+      const c = cv0.getContext('2d');
       c.drawImage(src, 0, 0);
       c.globalCompositeOperation = 'source-in';
       c.fillStyle = '#ffffff';
@@ -31,809 +75,975 @@ MINI.register('sling', (M) => {
     return src._flash;
   }
 
-  // Organic curved ridge helper (no flat triangles)
-  function drawCurvedRidge(P, x0, x1, baseY, maxH, seed, bodyCol, rimCol, midCol) {
-    const span = x1 - x0;
+  // ---------- Cached Background & Architectural Tiles ----------
+  function drawCurvedHills(P, x0, x1, baseY, maxH, seed, bodyCol, rimCol, midCol) {
+    const span = Math.max(1, x1 - x0);
     for (let x = x0; x <= x1; x++) {
       const u = (x - x0) / span;
-      const env = Math.pow(Math.sin(u * Math.PI), 0.78);
-      const ridge = 0.68 + 0.22 * Math.sin(u * Math.PI * 3.0 + seed) + 0.14 * Math.sin(u * Math.PI * 7.2 + seed * 2.1) + 0.06 * Math.cos(u * Math.PI * 13.0 + seed * 0.7);
-      const h = Math.round(maxH * env * Math.max(0, ridge));
+      const env = Math.pow(Math.sin(u * Math.PI), 0.72);
+      const r = 0.65 + 0.24 * Math.sin(u * Math.PI * 3.0 + seed) + 0.14 * Math.cos(u * Math.PI * 6.5 + seed * 1.9);
+      const h = Math.round(maxH * env * Math.max(0, r));
       if (h > 0) {
-        const topY = baseY - h;
-        P.vl(x, topY, h, bodyCol);
-        if (midCol && h > 6) P.vl(x, topY + 2, Math.min(h - 2, Math.floor(h * 0.45)), midCol);
-        if (rimCol) P.p(x, topY, rimCol);
+        const ty = baseY - h;
+        P.vl(x, ty, h, bodyCol);
+        if (midCol && h > 8) P.vl(x, ty + 2, Math.min(h - 2, Math.floor(h * 0.48)), midCol);
+        if (rimCol) P.p(x, ty, rimCol);
       }
     }
   }
 
-  function drawDistantPalm(P, px, baseY, h, col, hiCol) {
-    const sway = (px % 2 === 0) ? 2 : -2;
-    for (let i = 0; i < h; i++) {
-      const t = i / Math.max(1, h);
-      const cx = px + Math.round(Math.sin(t * 1.4) * sway);
-      P.p(cx, baseY - i, col);
-      if (i < h * 0.6) P.p(cx + (sway > 0 ? 1 : -1), baseY - i, col);
+  function drawTempleArch(P, cx, baseY, w, h, col, hiCol) {
+    const hw = Math.floor(w / 2);
+    const out = '#24181e';
+    // Stepped Mayan lintel roof
+    P.r(cx - hw - 4, baseY - h, w + 8, 5, out);
+    P.r(cx - hw - 3, baseY - h + 1, w + 6, 3, col);
+    P.hl(cx - hw - 3, baseY - h + 1, w + 6, hiCol);
+    P.r(cx - hw - 2, baseY - h - 4, w + 4, 4, out);
+    P.r(cx - hw - 1, baseY - h - 3, w + 2, 2, col);
+    P.hl(cx - hw - 1, baseY - h - 3, w + 2, hiCol);
+    // Left & right carved pillars
+    for (const px of [cx - hw, cx + hw - 6]) {
+      P.r(px, baseY - h + 4, 6, h - 4, out);
+      P.r(px + 1, baseY - h + 4, 4, h - 4, col);
+      P.vl(px + 1, baseY - h + 4, h - 4, hiCol);
+      for (let yy = baseY - h + 10; yy < baseY - 4; yy += 12) {
+        P.hl(px + 1, yy, 4, out);
+      }
     }
-    const tx = px + Math.round(Math.sin(1.4) * sway);
-    const ty = baseY - h;
-    P.hl(tx - 6, ty, 13, col);
-    P.hl(tx - 5, ty - 1, 11, hiCol || col);
-    P.hl(tx - 7, ty + 1, 4, col);
-    P.hl(tx + 4, ty + 1, 4, col);
-    P.p(tx - 8, ty + 2, col);
-    P.p(tx + 8, ty + 2, col);
   }
 
-  function bgSling(ch = RH, biome = 0) {
-    const b = biome % 3;
-    return once('bgSling_v2_' + ch + '_' + b, () => tile(RW, ch, (P, x) => {
-      const horY = ch - 94;
-      mgSkyBand(P, 0, horY + 2, SL_SKIES[b]);
+  function drawLeafCluster(P, cx, cy, rx, ry, dark, mid, hi) {
+    P.ell(cx, cy, rx, ry, dark);
+    P.ell(cx - 1, cy - 1, Math.max(1, rx - 2), Math.max(1, ry - 2), mid);
+    P.ell(cx - 2, cy - 2, Math.max(1, Math.floor(rx * 0.5)), Math.max(1, Math.floor(ry * 0.45)), hi);
+  }
 
+  function bgGallery(ch, biome, balcY) {
+    const b = biome % 4;
+    const B = BIOMES[b];
+    return once('slingBg_v3_' + ch + '_' + b, () => tile(RW, ch, (P, x) => {
+      // Sunlit sky band covering upper & midground
+      mgSkyBand(P, 0, balcY + 12, B.sky);
+
+      // Sun / Moon & Stars
       if (b === 0) {
-        // Lagoon Pier: warm tropical sky, distant multi-ridge volcanic islands
-        const sunY = ch > RH ? 88 : 66;
-        x.globalAlpha = 0.28; P.circ(140, sunY, 22, '#fff8d4'); x.globalAlpha = 1;
-        P.circ(140, sunY, 12, '#ffe474'); P.circ(137, sunY - 3, 5, '#fffce6');
-
-        // Far hazy archipelago
-        drawCurvedRidge(P, 6, 86, horY, 26, 0.8, '#588cb0', '#a8d4e8', '#6ca4c4');
-        drawCurvedRidge(P, 96, 174, horY, 34, 2.3, '#4e80a4', '#9ecce4', '#6098bc');
-        // Closer lush green cove ridges
-        drawCurvedRidge(P, 0, 62, horY, 16, 1.5, '#3c7a6c', '#74b898', '#4c927e');
-        drawCurvedRidge(P, 118, 179, horY, 22, 3.1, '#347064', '#6eb292', '#448a78');
-        // Distant palm silhouettes
-        drawDistantPalm(P, 26, horY - 12, 11, '#2a5e52', '#428470');
-        drawDistantPalm(P, 146, horY - 16, 13, '#265448', '#3e7c6a');
-        drawDistantPalm(P, 158, horY - 14, 10, '#2a5c50', '#448470');
+        x.globalAlpha = 0.25; P.circ(138, 76, 22, '#fff8d4'); x.globalAlpha = 1;
+        P.circ(138, 76, 12, '#ffe474'); P.circ(135, 73, 5, '#fffce6');
       } else if (b === 1) {
-        // Sunset Jungle Cove: low glowing sunset sun + warm layered cove hills
-        const sunY = horY - 14;
-        x.globalAlpha = 0.30; P.circ(90, sunY, 28, '#ffd28a'); x.globalAlpha = 1;
-        P.circ(90, sunY, 16, '#ffb85c'); P.circ(88, sunY - 3, 8, '#fff2b0');
-
-        drawCurvedRidge(P, -4, 78, horY, 32, 1.2, '#623656', '#c8726e', '#7c4462');
-        drawCurvedRidge(P, 102, 184, horY, 38, 2.9, '#562e4e', '#bc6868', '#703c5a');
-        drawCurvedRidge(P, 0, 56, horY, 18, 0.4, '#36263a', '#8c5460', '#483248');
-        drawCurvedRidge(P, 126, 180, horY, 20, 4.1, '#322238', '#864e5a', '#442e44');
-        drawDistantPalm(P, 20, horY - 15, 13, '#22182a', '#4a3242');
-        drawDistantPalm(P, 152, horY - 17, 14, '#22182a', '#4a3242');
-        drawDistantPalm(P, 164, horY - 13, 10, '#261a2c', '#523648');
+        x.globalAlpha = 0.28; P.circ(90, 128, 28, '#ffd28a'); x.globalAlpha = 1;
+        P.circ(90, 128, 16, '#ffb85c'); P.circ(87, 124, 8, '#fff2b0');
+      } else if (b === 2) {
+        x.globalAlpha = 0.22; P.circ(90, 74, 24, '#e6ffff'); x.globalAlpha = 1;
+        P.circ(90, 74, 11, '#d8fcff'); P.circ(87, 71, 5, '#ffffff');
       } else {
-        // Volcano Dusk: stars, crescent moon, organic caldera silhouette
-        for (let k = 0; k < 34; k++) {
-          const sx = Math.floor(PX.hash(k, 1, 93) * RW);
-          const sy = 12 + Math.floor(PX.hash(k, 2, 93) * Math.max(60, horY - 70));
-          P.p(sx, sy, k % 5 === 0 ? '#fff8dc' : k % 3 === 0 ? '#ffd8b0' : '#c8b8f0');
+        // Starlight twinkling stars & crescent moon
+        for (let i = 0; i < 42; i++) {
+          const sx = Math.floor(PX.hash(i, 1, 77) * RW);
+          const sy = 14 + Math.floor(PX.hash(i, 2, 77) * (balcY - 60));
+          P.p(sx, sy, i % 5 === 0 ? '#fff8d8' : i % 3 === 0 ? '#ffe0b0' : '#b8c4ff');
         }
-        const moonY = ch > RH ? 88 : 56;
-        P.circ(38, moonY, 9, '#fff0b8');
-        P.circ(42, moonY - 2, 8, SL_SKIES[2][1]);
+        P.circ(36, 86, 10, '#fff0b8');
+        P.circ(40, 84, 9, B.sky[1]);
+      }
 
-        // Smooth curved volcanic caldera (not a flat triangle)
-        drawCurvedRidge(P, 4, 176, horY, 54, 1.55, '#26162c', '#6e3a4c', '#3c2038');
-        // Flatten & indent glowing crater rim gently at center
-        for (let cx = 78; cx <= 102; cx++) {
-          const d = Math.abs(cx - 90);
-          const rimY = horY - 50 + Math.floor((d * d) / 36);
-          if (d < 8) {
-            P.r(cx, rimY - 2, 1, 4, d < 5 ? '#ffae42' : '#e05832');
-            P.p(cx, rimY - 3, '#ffe478');
-          }
+      // Distant temple arch silhouette in center-back
+      drawTempleArch(P, 90, balcY, 86, Math.round(balcY * 0.56), B.arch, B.archHi);
+
+      // Far hazy jungle ridges
+      drawCurvedHills(P, -6, 98, balcY, 72, 0.7 + b, B.far, B.farRim, B.mid);
+      drawCurvedHills(P, 82, 186, balcY, 82, 2.3 + b, B.far, B.farRim, B.mid);
+
+      // Recessed wooden carnival booth wall behind target rails
+      const wallCol = b === 3 ? '#1e2036' : b === 1 ? '#422430' : b === 2 ? '#1e3c42' : '#263a2a';
+      const wallPlank = b === 3 ? '#2c2e48' : b === 1 ? '#58323c' : b === 2 ? '#2c5458' : '#344e36';
+      const wallHi = b === 3 ? '#3c3e5e' : b === 1 ? '#6e4246' : b === 2 ? '#3e6c6e' : '#466844';
+      // Back paneling only spans lower 65% behind rails so sunlit sky arches remain visible above!
+      const backTop = Math.round(balcY * 0.44);
+      P.r(10, backTop, RW - 20, balcY - backTop, wallCol);
+      for (let py = backTop; py < balcY; py += 14) {
+        P.hl(10, py, RW - 20, wallHi);
+        P.r(10, py + 1, RW - 20, 6, wallPlank);
+        P.hl(10, py + 13, RW - 20, '#18141a');
+      }
+      // Subtle vertical slat lines
+      for (let px = 22; px < RW - 14; px += 20) {
+        P.vl(px, backTop, balcY - backTop, '#18141a');
+      }
+
+      // Layered lush jungle canopy foliage framing left & right behind the rails
+      for (let k = 0; k < 10; k++) {
+        const fy = 68 + k * 24;
+        if (fy > balcY) break;
+        const off = (k % 2) * 5;
+        drawLeafCluster(P, 8 + off, fy, 16, 11, B.foliage, B.foliageMid, B.foliageHi);
+        drawLeafCluster(P, RW - 8 - off, fy, 16, 11, B.foliage, B.foliageMid, B.foliageHi);
+      }
+
+      // Extra bushy canopy garland just behind balcony parapet
+      for (let fx = 14; fx <= RW - 14; fx += 18) {
+        drawLeafCluster(P, fx, balcY - 4, 12, 8, B.foliage, B.foliageMid, B.foliageHi);
+      }
+
+      // Heavy carved bamboo side pillars framing the gallery
+      for (const px of [0, RW - 8]) {
+        P.r(px, 0, 8, ch, '#1c2a18');
+        P.r(px + 1, 0, 6, ch, b === 3 ? '#3c6244' : '#4e8a38');
+        P.r(px + 2, 0, 2, ch, b === 3 ? '#6ca468' : '#8cd45e');
+        for (let ny = 18; ny < ch; ny += 28) {
+          P.hl(px, ny, 8, '#1a2814');
+          P.hl(px + 1, ny + 1, 6, '#a4e874');
         }
-        // Subtle glowing lava veins descending slope
-        const veins = [[88, horY - 46], [87, horY - 42], [86, horY - 38], [87, horY - 33], [93, horY - 45], [95, horY - 40], [96, horY - 36]];
-        for (const [vx, vy] of veins) {
-          P.p(vx, vy, '#ff8038');
-          P.p(vx + 1, vy + 1, '#a83428');
+      }
+
+      // Ground base beneath balcony
+      P.r(0, balcY, RW, ch - balcY, B.woodSh);
+    }));
+  }
+
+  function awningTile(biome, topY) {
+    const b = biome % 4;
+    const B = BIOMES[b];
+    return once('slingAwning_v3_' + b + '_' + topY, () => tile(RW, topY + 14, (P) => {
+      const out = '#241418';
+      // Roof fascia above TOP_Y
+      P.r(0, 0, RW, topY - 4, out);
+      for (let sx = 0; sx < RW; sx += 18) {
+        const col = (Math.floor(sx / 18) % 2 === 0) ? B.awningA : B.awningB;
+        P.r(sx, 0, 18, topY - 4, col);
+        P.vl(sx, 0, topY - 4, out);
+      }
+      // Scalloped hanging valance flaps
+      for (let sx = 0; sx < RW; sx += 18) {
+        const col = (Math.floor(sx / 18) % 2 === 0) ? B.awningA : B.awningB;
+        P.r(sx, topY - 4, 18, 9, out);
+        P.r(sx + 1, topY - 4, 16, 7, col);
+        P.r(sx + 3, topY + 3, 12, 3, col);
+        P.hl(sx + 3, topY + 6, 12, out);
+        P.hl(sx + 1, topY - 4, 16, '#fff8e0');
+      }
+      // Carved wooden awning beam right along TOP_Y - 2
+      P.r(0, topY - 7, RW, 5, out);
+      P.r(0, topY - 6, RW, 3, B.woodMid);
+      P.hl(0, topY - 6, RW, B.woodHi);
+      for (let nx = 14; nx < RW; nx += 24) {
+        P.p(nx, topY - 5, '#ffd858');
+      }
+    }));
+  }
+
+  function railTile(biome) {
+    const b = biome % 4;
+    const B = BIOMES[b];
+    return once('slingRail_v3_' + b, () => tile(RW, 14, (P) => {
+      const out = '#221416';
+      // Back shadow bar
+      P.r(RAIL_L - 2, 5, RAIL_R - RAIL_L + 4, 8, out);
+      // Carved wooden track slot
+      P.r(RAIL_L, 6, RAIL_R - RAIL_L, 5, B.woodSh);
+      P.hl(RAIL_L, 7, RAIL_R - RAIL_L, '#180e10');
+      // Front beveled wood plank rail
+      P.r(RAIL_L - 2, 8, RAIL_R - RAIL_L + 4, 5, out);
+      P.r(RAIL_L - 1, 9, RAIL_R - RAIL_L + 2, 3, B.woodMid);
+      P.hl(RAIL_L - 1, 9, RAIL_R - RAIL_L + 2, B.woodHi);
+      // Plank grain & nail rivets
+      for (let x = RAIL_L + 6; x < RAIL_R - 4; x += 22) {
+        P.vl(x, 9, 3, B.woodSh);
+        P.p(x + 2, 10, '#ffd858');
+        P.hl(x + 5, 10, 9, B.woodTop);
+      }
+      // Left & right brass mounting brackets
+      for (const bx of [RAIL_L - 4, RAIL_R - 2]) {
+        P.r(bx, 4, 6, 10, out);
+        P.r(bx + 1, 5, 4, 8, '#c89228');
+        P.vl(bx + 1, 5, 8, '#ffe078');
+        P.p(bx + 2, 6, '#24161a');
+        P.p(bx + 2, 11, '#24161a');
+      }
+    }));
+  }
+
+  function balconyTile(biome, deckH) {
+    const b = biome % 4;
+    const B = BIOMES[b];
+    return once('slingBalc_v3_' + b + '_' + deckH, () => tile(RW, deckH, (P) => {
+      const out = '#201214';
+      // Parapet top rounded rail
+      P.r(0, 0, RW, 11, out);
+      P.r(0, 1, RW, 8, B.woodTop);
+      P.hl(0, 1, RW, B.woodHi);
+      P.hl(0, 3, RW, '#fff0c0');
+      P.hl(0, 8, RW, B.woodSh);
+      // Brass studs along parapet lip
+      for (let x = 10; x < RW; x += 20) {
+        P.r(x, 4, 2, 2, '#ffd858');
+        P.p(x, 4, '#fffce0');
+      }
+      // Vertical decorative balusters behind deck
+      P.r(0, 11, RW, 12, B.woodSh);
+      for (let x = 6; x < RW; x += 14) {
+        P.r(x, 11, 5, 12, out);
+        P.r(x + 1, 11, 3, 12, B.woodMid);
+        P.vl(x + 1, 11, 12, B.woodTop);
+      }
+      // Wooden gallery deck floor planks
+      const floorY = 23;
+      P.r(0, floorY, RW, deckH - floorY, out);
+      for (let py = floorY + 1; py < deckH; py += 9) {
+        P.r(0, py, RW, 8, py % 18 === floorY + 1 ? B.woodTop : B.woodMid);
+        P.hl(0, py, RW, B.woodHi);
+        P.hl(0, py + 7, RW, B.woodSh);
+        for (let px = ((py - floorY) % 18 === 1 ? 16 : 6); px < RW; px += 28) {
+          P.vl(px, py, 8, out);
+          P.p(px + 2, py + 2, out);
+          P.p(px + 2, py + 6, out);
         }
-        // Foreground headland ridges
-        drawCurvedRidge(P, -4, 54, horY, 20, 0.7, '#1c1022', '#4c2c3c', '#2a182e');
-        drawCurvedRidge(P, 130, 184, horY, 22, 2.5, '#1c1022', '#4c2c3c', '#2a182e');
-        drawDistantPalm(P, 18, horY - 14, 11, '#140c1a', '#3a2232');
-        drawDistantPalm(P, 160, horY - 16, 12, '#140c1a', '#3a2232');
       }
-
-      // Base ocean fill behind live animated waves
-      const seaCol = b === 2 ? '#1c142a' : b === 1 ? '#26506c' : '#18789e';
-      P.r(0, horY, RW, ch - horY, seaCol);
+      // Soft ambient edge shadow at bottom
+      P.hl(0, deckH - 2, RW, out);
+      P.hl(0, deckH - 1, RW, out);
     }));
   }
 
-  function deckTile(biome = 0) {
-    const b = biome % 3;
-    return once('slingDeck_v2_' + b, () => tile(RW, 48, (P) => {
-      const top = b === 2 ? '#5a3f4a' : b === 1 ? '#96623c' : '#cf9652';
-      const mid = b === 2 ? '#3d2a34' : b === 1 ? '#6e4628' : '#a46e38';
-      const hi = b === 2 ? '#886472' : b === 1 ? '#c68a58' : '#ecc07c';
-      const sh = b === 2 ? '#241820' : b === 1 ? '#422816' : '#6c421e';
-      const out = '#24161a';
-
-      // Deep under-pier shadow strip & wooden pilings
-      P.r(0, 14, RW, 34, out);
-      P.r(0, 14, RW, 34, b === 2 ? '#140e1c' : b === 1 ? '#1c384a' : '#125a78');
-
-      // Heavy wooden pilings dropping into the lagoon
-      for (const px of [18, 56, 124, 162]) {
-        P.r(px - 4, 10, 9, 38, out);
-        P.r(px - 3, 10, 7, 38, sh);
-        P.r(px - 2, 10, 3, 38, mid);
-        P.r(px - 2, 10, 1, 38, hi);
-        // Rope wrap band
-        P.hl(px - 4, 18, 9, '#d8b478');
-        P.hl(px - 4, 19, 9, '#9a7842');
-      }
-
-      // Pier deck apron & horizontal planks
-      P.r(0, 0, RW, 16, out);
-      P.r(0, 1, RW, 6, top);
-      P.hl(0, 1, RW, hi);
-      P.hl(0, 6, RW, sh);
-      P.r(0, 7, RW, 8, mid);
-      P.hl(0, 7, RW, top);
-      P.hl(0, 14, RW, sh);
-
-      // Vertical plank seams, wood grain & brass nails
-      for (let x = 0; x < RW; x += 15) {
-        P.vl(x, 1, 6, sh);
-        P.vl(x + 7, 7, 8, out);
-        P.p(x + 2, 3, out);
-        P.p(x + 12, 3, out);
-        P.p(x + 3, 9, out);
-        P.p(x + 12, 12, out);
-        // Subtle wood grain line
-        P.hl(x + 4, 4, 6, hi);
-        P.hl(x + 2, 11, 5, sh);
-      }
-
-      // Left & right wooden mooring bollards
-      for (const bx of [16, RW - 16]) {
-        P.r(bx - 4, 1, 8, 9, out);
-        P.r(bx - 3, 2, 6, 7, mid);
-        P.r(bx - 3, 2, 2, 7, hi);
-        P.hl(bx - 4, 0, 8, out);
-        P.hl(bx - 3, 1, 6, hi);
-        // Coiled rope
-        P.hl(bx - 4, 6, 8, '#e2be82');
-        P.hl(bx - 4, 7, 8, '#a48046');
-      }
-    }));
-  }
-
-  // ---------- 3D SPX Sprites (cached via once) ----------
-  function slingSpr(wide) {
-    return once('slingY_' + (wide ? 'w' : 'n'), () => SPX(36, 40, (a) => {
-      const sp = wide ? 3 : 0;
-      const wood = a.mat('slW', '#8a5228', 1, { spec: 0.35, rim: 0.25, bounce: 0.15 });
-      const vine = a.mat('slV', '#4ea836', 2, { spec: 0.28, rim: 0.28 });
-      const brass = a.mat('slB', '#e0a838', 0, { spec: 0.75, rim: 0.3 });
-      // Main handle trunk
-      a.tube([[18, 38, 3.6], [18, 30, 3.2], [18, 22, 3.0]], IT, wood);
-      // Left & right carved curved Y-forks
-      a.tube([[17, 23, 2.8], [13 - sp * 0.4, 17, 2.5], [8 - sp, 10, 2.2], [8 - sp, 5, 2.1]], IT, wood);
-      a.tube([[19, 23, 2.8], [23 + sp * 0.4, 17, 2.5], [28 + sp, 10, 2.2], [28 + sp, 5, 2.1]], IT, wood);
-      // Leafy vine wraps at grip & fork tips
-      a.rbox(14, 24, 22, 27, 1, IT, vine);
-      a.rbox(5 - sp, 7, 11 - sp, 10, 1, IT, vine);
-      a.rbox(25 + sp, 7, 31 + sp, 10, 1, IT, vine);
-      // Brass studs
-      a.ell(18, 25.5, 1.3, 1.3, IT, brass);
-      a.ell(8 - sp, 8.5, 1.1, 1.1, IT, brass);
-      a.ell(28 + sp, 8.5, 1.1, 1.1, IT, brass);
+  // ---------- Cached 3D SPX Sprites ----------
+  function slingSpr() {
+    return once('slingFork_v3', () => SPX(20, 24, (a) => {
+      const wood = a.mat('sfW', '#8a5228', 1, { spec: 0.35, rim: 0.25 });
+      const vine = a.mat('sfV', '#4ea836', 2, { spec: 0.28, rim: 0.28 });
+      const brass = a.mat('sfB', '#e0a838', 0, { spec: 0.75, rim: 0.3 });
+      // Handle trunk (bottom anchor around x=10, y=22)
+      a.tube([[10, 22, 2.2], [10, 14, 2.0]], IT, wood);
+      // Curved Y forks (tips around x=4, y=4 and x=16, y=4)
+      a.tube([[10, 14, 1.9], [6, 9, 1.6], [4, 4, 1.5]], IT, wood);
+      a.tube([[10, 14, 1.9], [14, 9, 1.6], [16, 4, 1.5]], IT, wood);
+      // Vine wrap at grip
+      a.rbox(7, 14, 13, 17, 1, IT, vine);
+      // Brass tip bands
+      a.ell(4, 4.5, 1.4, 1.4, IT, brass);
+      a.ell(16, 4.5, 1.4, 1.4, IT, brass);
     }, (d) => {
-      const sp = wide ? 3 : 0;
-      // Wood grain lines & crisp speculars
-      d.px(16, 29, '#c48652'); d.px(16, 31, '#c48652'); d.px(16, 34, '#c48652');
-      d.px(19, 30, '#4e2c14'); d.px(19, 33, '#4e2c14'); d.px(19, 36, '#4e2c14');
-      // Sprouting little leaf on left grip
-      d.px(13, 23, '#7ae04e'); d.px(12, 22, '#9cf870');
-      d.px(23, 24, '#7ae04e'); d.px(24, 23, '#9cf870');
-      // Brass glints
-      d.px(17, 25, '#fff4b0');
-      d.px(7 - sp, 8, '#fff4b0');
-      d.px(27 + sp, 8, '#fff4b0');
+      d.px(9, 19, '#c88c52'); d.px(11, 19, '#4c2c14');
+      d.px(4, 3, '#fff6b8'); d.px(16, 3, '#fff6b8');
+      d.px(6, 14, '#8cf058');
     }));
   }
 
-  function pouchSpr() {
-    return once('slingPouch', () => SPX(12, 10, (a) => {
-      const lea = a.mat('slP', '#704020', 2, { spec: 0.35, rim: 0.25 });
-      const rim = a.mat('slPr', '#b87640', 0, { spec: 0.4 });
-      a.ell(6, 5, 4.6, 3.3, IT, lea);
-      a.rbox(2, 3.5, 10, 5.5, 1, IT, rim);
+  function cocoSpr() {
+    return once('slingCoco_v3', () => SPX(12, 12, (a) => {
+      const shell = a.mat('coS', '#6e4226', 2, { spec: 0.32, rim: 0.28, bounce: 0.14 });
+      a.ell(6, 6, 4.4, 4.2, IT, shell);
     }, (d) => {
-      d.px(4, 4, '#e0a870'); d.px(7, 4, '#e0a870');
-      d.px(3, 5, '#3b2010'); d.px(8, 5, '#3b2010');
+      // Crisp rim light & 3 cute coconut eyes
+      d.px(4, 3, '#b88258'); d.px(5, 3, '#c89468');
+      d.px(3, 4, '#a47048');
+      d.px(5, 6, '#28160c'); d.px(7, 6, '#28160c'); d.px(6, 8, '#28160c');
+      d.px(4, 8, '#4a2a16');
     }));
   }
 
-  function barrelSpr() {
-    return once('slBarrel_v2', () => SPX(22, 22, (a) => {
-      const wd = a.mat('brW', '#9c6030', 1, { spec: 0.28, rim: 0.22, bounce: 0.14 });
-      const ir = a.mat('brI', '#4c5868', 0, { spec: 0.65, rim: 0.3 });
-      // Curved barrel silhouette
-      a.ell(11, 11, 8.2, 9.0, IT, wd);
-      // Iron hoops
-      a.rbox(3, 5.2, 19, 7.6, 1, IT, ir);
-      a.rbox(3, 14.4, 19, 16.8, 1, IT, ir);
+  function fireCocoSpr() {
+    return once('slingFireCoco_v3', () => SPX(16, 16, (a) => {
+      const outer = a.mat('fcO', '#ff6420', 0, { spec: 0.5, rim: 0.4 });
+      const core = a.mat('fcC', '#ffe040', 0, { spec: 0.9, rim: 0.3 });
+      a.ell(8, 8, 6.2, 6.0, IT, outer);
+      a.ell(8, 8, 4.4, 4.2, IT, core);
     }, (d) => {
-      // Wood stave seams
-      for (let y = 3; y <= 18; y++) {
-        d.px(8, y, '#5e3418');
-        d.px(14, y, '#5e3418');
-        if (y > 4 && y < 17) d.px(6, y, '#ca8e54');
+      d.px(6, 6, '#ffffff'); d.px(7, 5, '#fffce0');
+      d.px(8, 8, '#fff8c8'); d.px(9, 7, '#ffaa20');
+      d.px(4, 7, '#ff9828'); d.px(12, 8, '#ff9828');
+    }));
+  }
+
+  function basketSpr() {
+    return once('slingBasket_v3', () => SPX(28, 20, (a) => {
+      const reed = a.mat('bkR', '#b88644', 1, { spec: 0.25, rim: 0.22 });
+      const rim = a.mat('bkRim', '#d8a65c', 1, { spec: 0.32, rim: 0.28 });
+      const cBr = a.mat('bkC', '#6a4024', 2, { spec: 0.35, rim: 0.25 });
+      const cGr = a.mat('bkG', '#4e9c38', 2, { spec: 0.35, rim: 0.28 });
+      // 3 crisp round coconuts peeking out (dark brown + green)
+      a.ell(9, 7, 4.2, 4.0, IT, cBr);
+      a.ell(19, 7, 4.2, 4.0, IT, cGr);
+      a.ell(14, 5, 4.2, 4.0, IT, cBr);
+      // Woven basket body
+      a.poly([[2, 9], [26, 9], [23, 18], [5, 18]], IT, reed);
+      a.rbox(1, 8, 27, 11, 1, IT, rim);
+    }, (d) => {
+      // Crosshatch weave lines
+      for (let y = 12; y <= 16; y += 2) {
+        d.hline(5, 23, y, '#785024');
       }
-      // Iron hoop rivets & speculars
-      for (const ry of [6, 15]) {
-        d.px(5, ry, '#b8c8dc'); d.px(11, ry, '#dce8f6'); d.px(16, ry, '#b8c8dc');
-        d.hline(6, 15, ry, '#7a8a9e');
+      for (let x = 7; x <= 21; x += 4) {
+        d.px(x, 12, '#e2b672'); d.px(x + 1, 14, '#e2b672'); d.px(x, 16, '#e2b672');
       }
-      // Painted pirate skull emblem
-      d.hline(9, 12, 9, '#f6eee0');
-      d.hline(8, 13, 10, '#f6eee0');
-      d.hline(8, 13, 11, '#f6eee0');
-      d.hline(9, 12, 12, '#f6eee0');
-      d.px(9, 10, '#2a1820'); d.px(12, 10, '#2a1820');
-      d.px(10, 12, '#2a1820'); d.px(11, 12, '#2a1820');
+      // Coconut speculars
+      d.px(8, 5, '#b88458'); d.px(13, 3, '#b88458'); d.px(18, 5, '#96e868');
+    }));
+  }
+
+  function bullseyeSpr() {
+    return once('slingBull_v3', () => SPX(24, 24, (a) => {
+      const peg = a.mat('blP', '#704222', 1, { spec: 0.2 });
+      const red = a.mat('blR', '#e83838', 1, { spec: 0.35, rim: 0.3 });
+      const cream = a.mat('blC', '#fff6dc', 1, { spec: 0.3 });
+      // Support peg into rail
+      a.rbox(10, 16, 14, 23, 1, IT, peg);
+      // Concentric round target face
+      a.ell(12, 11, 8.6, 8.6, IT, red);
+      a.ell(12, 11, 5.8, 5.8, IT, cream);
+      a.ell(12, 11, 3.0, 3.0, IT, red);
+    }, (d) => {
+      // Golden center & crisp rim highlight
+      d.px(12, 11, '#ffd838'); d.px(11, 11, '#ffe878');
+      d.px(7, 5, '#ff8a8a'); d.px(8, 5, '#ffffff');
     }));
   }
 
   function pinataSpr() {
-    return once('slPinata_v2', () => SPX(24, 24, (a) => {
+    return once('slingPin_v3', () => SPX(24, 24, (a) => {
       const pk = a.mat('pnP', '#f04a7e', 2, { spec: 0.4, rim: 0.3 });
       const yl = a.mat('pnY', '#ffd238', 2, { spec: 0.45, rim: 0.3 });
       const tl = a.mat('pnT', '#38d49c', 2, { spec: 0.38, rim: 0.3 });
-      // Star-ear festive cones
       a.poly([[12, 1], [15, 7], [9, 7]], IT, yl);
       a.poly([[2, 10], [8, 8], [8, 14]], IT, tl);
       a.poly([[22, 10], [16, 8], [16, 14]], IT, pk);
-      // Striped round-diamond body
       a.ell(12, 12, 7.6, 7.2, IT, pk);
     }, (d) => {
-      // Bright festive horizontal crepe stripes
-      d.hline(7, 17, 7, '#ff568a');
-      d.hline(6, 18, 9, '#ffd844'); d.hline(6, 18, 10, '#f8b824');
-      d.hline(5, 19, 11, '#3ee0a4'); d.hline(5, 19, 12, '#28b888');
-      d.hline(6, 18, 13, '#58b8ff'); d.hline(6, 18, 14, '#3a90e0');
-      d.hline(7, 17, 15, '#ff8844'); d.hline(8, 16, 16, '#ffe066');
-      // White sparkle highlights
-      d.px(12, 2, '#fff8dc');
-      d.px(9, 9, '#fffce8'); d.px(8, 11, '#d8fff0');
+      d.hline(6, 18, 9, '#ffd844');
+      d.hline(5, 19, 11, '#3ee0a4');
+      d.hline(6, 18, 13, '#58b8ff');
+      d.hline(7, 17, 15, '#ff8844');
+      d.px(12, 2, '#fff8dc'); d.px(9, 9, '#fffce8');
+    }));
+  }
+
+  function tikiSpr(cracked) {
+    return once('slingTiki_v3_' + (cracked ? 'c' : 'f'), () => SPX(24, 26, (a) => {
+      const wd = a.mat('tkW', cracked ? '#8a5c44' : '#7a5846', 1, { spec: 0.35, rim: 0.3 });
+      const hi = a.mat('tkH', '#c89a64', 0, { spec: 0.45, rim: 0.3 });
+      const cr = a.mat('tkC', '#e83838', 0, { spec: 0.4 });
+      // Crown feathers
+      a.poly([[6, 6], [9, 1], [12, 6]], IT, cr);
+      a.poly([[12, 6], [15, 1], [18, 6]], IT, hi);
+      // Heavy armored mask
+      a.rbox(4, 6, 20, 22, 3, IT, wd);
+      a.rbox(5, 11, 19, 14, 1, IT, hi);
+    }, (d) => {
+      // Fierce glowing eyes
+      d.hline(7, 10, 12, cracked ? '#ff6420' : '#ffe048');
+      d.hline(14, 17, 12, cracked ? '#ff6420' : '#ffe048');
+      d.px(8, 12, '#241418'); d.px(15, 12, '#241418');
+      // Grinning toothy mouth
+      d.hline(7, 17, 18, '#241418');
+      d.px(8, 18, '#fff4dc'); d.px(11, 18, '#fff4dc'); d.px(13, 18, '#fff4dc'); d.px(16, 18, '#fff4dc');
+      if (cracked) {
+        // Jagged bright crack lines
+        d.px(12, 7, '#241418'); d.px(11, 9, '#241418'); d.px(13, 10, '#241418');
+        d.px(12, 13, '#ffe088'); d.px(11, 15, '#241418'); d.px(13, 16, '#241418');
+        d.px(12, 17, '#ffe088');
+      }
     }));
   }
 
   function toucanSpr(fr) {
-    return once('slToucan_' + fr, () => SPX(22, 16, (a) => {
+    return once('slingToucan_v3_' + fr, () => SPX(24, 18, (a) => {
       const wy = fr ? -3 : 2;
-      const body = a.mat('tcB', '#262436', 2, { spec: 0.5, rim: 0.32 });
-      const chst = a.mat('tcC', '#fff4d4', 2, { spec: 0.35, rim: 0.28 });
-      const beak = a.mat('tcK', '#ff8c28', 0, { spec: 0.55, rim: 0.35 });
-      const tipB = a.mat('tcT', '#e83828', 0, { spec: 0.45 });
-      // Tail feathers
-      a.poly([[1, 8], [6, 7], [6, 11], [1, 12]], IT, body);
-      // Body & white chest
-      a.ell(9, 9, 5.2, 4.0, IT, body);
-      a.ell(11.2, 9.2, 3.0, 2.8, IT, chst);
-      // Head
-      a.ell(12, 6.2, 3.4, 3.2, IT, body);
-      // Huge colorful curved beak
-      a.poly([[14, 4.2], [20.5, 5.4], [21.5, 7.6], [14.5, 7.8]], IT, beak);
-      a.poly([[18.5, 5.2], [21.2, 6.8], [19.8, 7.8], [18.0, 7.4]], IT, tipB);
-      // Flapping wing
-      a.poly([[5, 8], [11, 6], [9, 9 + wy], [3, 10 + wy]], IT, body);
+      const body = a.mat('tcB', '#ffd238', 0, { spec: 0.5, rim: 0.35 });
+      const wing = a.mat('tcW', '#2c263e', 2, { spec: 0.45, rim: 0.3 });
+      const beak = a.mat('tcK', '#ff7c24', 0, { spec: 0.6, rim: 0.35 });
+      a.poly([[2, 9], [7, 8], [7, 12], [2, 13]], IT, wing);
+      a.ell(10, 10, 5.2, 4.2, IT, body);
+      a.ell(13, 7, 3.6, 3.2, IT, body);
+      a.poly([[15, 5], [22, 6.5], [22.5, 8.8], [15.5, 9]], IT, beak);
+      a.poly([[6, 9], [12, 7], [10, 10 + wy], [4, 11 + wy]], IT, wing);
     }, (d) => {
-      d.px(13, 5, '#46e0ff'); d.px(12, 5, '#14121a');
-      d.px(13, 4, '#ffffff');
-      d.hline(15, 18, 5, '#ffd844');
-      d.px(19, 6, '#ffe066');
-      d.px(8, 7, '#586088');
+      d.px(14, 6, '#241418'); d.px(14, 5, '#ffffff');
+      d.hline(16, 20, 6, '#fff088');
+      d.px(21, 7, '#ff3838');
     }));
   }
 
-  function decoySpr() {
-    return once('slDecoy_v2', () => SPX(22, 22, (a) => {
-      const grn = a.mat('dcG', '#64b82c', 2, { spec: 0.35, rim: 0.32 });
-      const dark = a.mat('dcD', '#3c7a1a', 2, { spec: 0.2 });
-      // Olive-green mischief plush body + ear tufts
-      a.ell(6, 5.5, 2.4, 2.6, IT, dark);
-      a.ell(16, 5.5, 2.4, 2.6, IT, dark);
-      a.ell(11, 12, 7.4, 7.0, IT, grn);
+  function bombSpr() {
+    return once('slingBomb_v3', () => SPX(24, 26, (a) => {
+      const red = a.mat('bmR', '#e02428', 0, { spec: 0.55, rim: 0.35 });
+      const cap = a.mat('bmC', '#4c5868', 0, { spec: 0.6, rim: 0.3 });
+      a.rbox(9, 4, 15, 8, 1, IT, cap);
+      a.ell(12, 15, 8.2, 8.0, IT, red);
     }, (d) => {
-      // Goofy mischief eyes
-      d.hline(7, 9, 9, '#fffef0'); d.hline(7, 9, 10, '#fffef0'); d.hline(7, 9, 11, '#fffef0');
-      d.hline(13, 15, 9, '#fffef0'); d.hline(13, 15, 10, '#fffef0'); d.hline(13, 15, 11, '#fffef0');
-      d.px(8, 10, '#1a2810'); d.px(14, 10, '#1a2810');
-      // Mischief grin
-      d.hline(8, 14, 14, '#1c3410');
-      d.px(7, 13, '#1c3410'); d.px(15, 13, '#1c3410');
-      d.px(10, 14, '#f8f4e0'); d.px(12, 14, '#f8f4e0');
-      // Highlight tuft
-      d.hline(9, 12, 6, '#a4f458');
+      // Bright warning skull emblem
+      d.hline(10, 14, 12, '#fff8e8');
+      d.hline(9, 15, 13, '#fff8e8');
+      d.hline(9, 15, 14, '#fff8e8');
+      d.hline(10, 14, 15, '#fff8e8');
+      d.hline(10, 14, 17, '#fff8e8');
+      d.px(10, 14, '#241012'); d.px(14, 14, '#241012');
+      d.px(12, 15, '#241012');
+      // Glossy specular
+      d.px(7, 10, '#ffb8b8'); d.px(8, 9, '#ffffff');
     }));
   }
 
-  function drawBambooWall(P, x, ch, flashT) {
-    const col = flashT > 0 ? '#d8ff72' : '#588c3c';
-    const hi = flashT > 0 ? '#ffffff' : '#96d062';
-    const sh = flashT > 0 ? '#84d034' : '#2e5220';
-    P.r(x, 0, 6, ch, sh);
-    P.r(x + 1, 0, 4, ch, col);
-    P.r(x + 1, 0, 1, ch, hi);
-    for (let y = 18; y < ch; y += 28) {
-      P.hl(x, y, 6, '#203418');
-      P.hl(x, y + 1, 6, hi);
-      const dir = x < 90 ? 1 : -1;
-      const lx = dir > 0 ? x + 6 : x - 3;
-      P.r(lx, y - 3, 3, 2, '#4e9638');
-      P.p(lx + (dir > 0 ? 3 : -1), y - 4, '#88d85c');
+  function hiveSpr() {
+    return once('slingHive_v3', () => SPX(24, 24, (a) => {
+      const wax = a.mat('hvW', '#e8a828', 1, { spec: 0.35, rim: 0.3 });
+      const drk = a.mat('hvD', '#a46418', 1, { spec: 0.25 });
+      a.ell(12, 7, 5.2, 3.6, IT, wax);
+      a.ell(12, 11, 7.2, 4.0, IT, drk);
+      a.ell(12, 15, 8.0, 4.2, IT, wax);
+      a.ell(12, 19, 5.2, 3.2, IT, drk);
+    }, (d) => {
+      // Dark buzzing hole & angry eyes
+      d.ell(12, 15, 2.2, 2.0, '#2a120a');
+      d.hline(8, 10, 11, '#ff3020'); d.hline(14, 16, 11, '#ff3020');
+      d.px(9, 11, '#fff080'); d.px(15, 11, '#fff080');
+      d.px(8, 6, '#fff098');
+    }));
+  }
+
+  function bossSpr() {
+    return once('slingBoss_v3', () => SPX(40, 38, (a) => {
+      const wood = a.mat('bsW', '#9c5228', 1, { spec: 0.3, rim: 0.25 });
+      const iron = a.mat('bsI', '#4c586c', 0, { spec: 0.7, rim: 0.35 });
+      const gold = a.mat('bsG', '#ffd238', 0, { spec: 0.8, rim: 0.3 });
+      // Barrel boss hull
+      a.ell(20, 21, 14.5, 14.0, IT, wood);
+      // Heavy iron hoops
+      a.rbox(6, 12, 34, 15, 1, IT, iron);
+      a.rbox(6, 26, 34, 29, 1, IT, iron);
+      // Pirate gold crown
+      a.poly([[12, 9], [14, 2], [18, 7], [20, 1], [22, 7], [26, 2], [28, 9]], IT, gold);
+    }, (d) => {
+      // Stave lines
+      for (let y = 9; y <= 33; y++) {
+        d.px(14, y, '#582c14'); d.px(26, y, '#582c14');
+      }
+      // Big angry pirate skull face
+      d.hline(16, 24, 17, '#fff6e0'); d.hline(15, 25, 18, '#fff6e0');
+      d.hline(15, 25, 19, '#fff6e0'); d.hline(15, 25, 20, '#fff6e0');
+      d.hline(16, 24, 21, '#fff6e0');
+      d.px(17, 19, '#e02020'); d.px(23, 19, '#e02020');
+      d.px(18, 22, '#241416'); d.px(20, 22, '#241416'); d.px(22, 22, '#241416');
+      // Brass rivets
+      for (const ry of [13, 27]) {
+        d.px(10, ry, '#dce8f6'); d.px(20, ry, '#dce8f6'); d.px(30, ry, '#dce8f6');
+      }
+    }));
+  }
+
+  // ---------- Animated Scene Helpers ----------
+  function drawWaterfalls(ctx, P, backTop, balcY, t) {
+    for (const wx of [34, 134]) {
+      const w = 12;
+      const h = balcY - backTop;
+      P.r(wx, backTop, w, h, '#2898b8');
+      P.r(wx + 2, backTop, w - 4, h, '#6ce4f2');
+      const off = Math.floor(t * 36) % 10;
+      for (let yy = backTop + off; yy < balcY; yy += 10) {
+        P.hl(wx + 2, yy, w - 4, '#d8fcff');
+        P.hl(wx + 4, yy + 4, 4, '#ffffff');
+      }
+      // Splash mist at bottom
+      const sw = 8 + Math.round(Math.sin(t * 9 + wx) * 2);
+      mgDiffuse(ctx, wx + 6, balcY - 2, Math.round(sw + 4), 7, '#e8ffff', 0.35);
     }
   }
 
-  function drawWindPennant(P, x, y, wind, t) {
-    // Tall bamboo pennant pole mounted on right pier post
-    P.r(x - 1, y, 2, 22, '#3b2433');
-    P.r(x, y + 1, 1, 20, '#8a6034');
-    P.p(x - 1, y - 1, '#ffd23a'); P.p(x, y - 1, '#fff4b0');
-    const mag = Math.abs(wind);
-    if (mag < 0.08) {
-      P.r(x + 1, y + 1, 3, 7, '#e8483c');
-      P.hl(x + 1, y + 3, 3, '#fff0d0');
-      return;
+  function drawStringLanterns(ctx, P, topY, biome, t) {
+    const B = BIOMES[biome % 4];
+    const sag = 8;
+    // Catenary string wire
+    for (let x = 8; x <= RW - 8; x += 2) {
+      const u = (x - 8) / (RW - 16);
+      const y = topY + 2 + Math.round(Math.sin(u * Math.PI) * sag);
+      P.p(x, y, '#28181c');
     }
-    const dir = wind > 0 ? 1 : -1;
-    const len = clamp(Math.round(6 + mag * 0.16), 6, 15);
-    const wave = Math.sin(t * (7 + mag * 0.12));
-    for (let i = 1; i <= len; i++) {
-      const fy = y + 1 + Math.round(wave * (i / len) * 2.2);
-      const h = i < len * 0.55 ? 5 : i < len * 0.85 ? 3 : 2;
-      const c = (i % 4 < 2) ? '#ff5040' : '#fff4dc';
-      P.r(x + dir * i, fy, 1, h, c);
-      P.p(x + dir * i, fy + h, '#3b2433');
-    }
-  }
-
-  function drawChevron(P, x, y, dir, col, out) {
-    // Clean pixel chevron arrow (no broken glyphs in pxText!)
-    const s = dir > 0 ? 1 : -1;
-    P.r(x - 2 * s, y, 3, 1, col);
-    P.p(x, y - 2, out); P.p(x + s, y - 1, out); P.p(x + 2 * s, y, out);
-    P.p(x + s, y + 1, out); P.p(x, y + 2, out);
-    P.p(x, y - 1, col); P.p(x + s, y, col); P.p(x, y + 1, col);
-  }
-
-  function drawRedX(P, cx, cy, t) {
-    const pulse = (Math.floor(t * 8) & 1) === 0;
-    const col = pulse ? '#ff4444' : '#ff8c8c';
-    const out = '#2a0c10';
-    for (let i = -2; i <= 2; i++) {
-      P.p(cx + i, cy + i + 1, out);
-      P.p(cx + i, cy - i + 1, out);
-    }
-    for (let i = -2; i <= 2; i++) {
-      P.p(cx + i, cy + i, col);
-      P.p(cx + i, cy - i, col);
+    const pts = [26, 52, 78, 102, 128, 154];
+    for (let i = 0; i < pts.length; i++) {
+      const lx = pts[i];
+      const u = (lx - 8) / (RW - 16);
+      const ly = topY + 2 + Math.round(Math.sin(u * Math.PI) * sag);
+      const sway = Math.round(Math.sin(t * 2.4 + i * 1.1) * 1);
+      const flick = 0.85 + Math.sin(t * 7.2 + i * 2.1) * 0.12;
+      const col = (biome === 3 && i % 2 === 1) ? '#ff84c8' : B.lantern;
+      P.vl(lx, ly, 3, '#28181c');
+      P.r(lx + sway - 2, ly + 3, 5, 5, '#241418');
+      P.r(lx + sway - 1, ly + 4, 3, 3, col);
+      P.p(lx + sway, ly + 4, '#ffffff');
+      mgDiffuse(ctx, lx + sway, ly + 5, 14, 14, col, 0.20 * flick);
     }
   }
 
-  function drawTensionRing(P, cx, cy, frac, t) {
-    const r = 13;
-    const steps = 16;
-    const filled = Math.round(frac * steps);
-    const col = frac > 0.85 ? '#ff543c' : frac > 0.58 ? '#ffd23a' : '#7ae84c';
-    const blink = frac > 0.92 && (Math.floor(t * 14) & 1) === 0;
-    for (let i = 0; i < steps; i++) {
-      const ang = -Math.PI / 2 + (i / steps) * Math.PI * 2;
-      const px = Math.round(cx + Math.cos(ang) * r);
-      const py = Math.round(cy + Math.sin(ang) * r);
-      if (i < filled) {
-        P.r(px, py, 2, 2, '#24161a');
-        P.p(px, py, blink ? '#ffffff' : col);
-      } else {
-        P.p(px, py, 'rgba(36,22,26,0.42)');
+  function drawFireflies(ctx, P, topY, balcY, t) {
+    for (let i = 0; i < 12; i++) {
+      const fx = Math.round(16 + ((PX.hash(i, 3, 41) * 148 + t * (6 + (i % 4) * 2)) % 148));
+      const fy = Math.round(topY + 18 + PX.hash(i, 4, 41) * (balcY - topY - 30) + Math.sin(t * 2.5 + i) * 5);
+      const glow = 0.45 + Math.sin(t * 4.5 + i * 1.7) * 0.45;
+      if (glow > 0.2) {
+        mgDiffuse(ctx, fx, fy, 8, 8, '#ffe878', 0.26 * glow);
+        P.p(fx, fy, '#fffce0');
       }
     }
   }
 
-  function drawPierLantern(ctx, P, lx, ly, t) {
-    // Hanging brass & amber glass dusk lantern on pier post
-    P.vl(lx, ly - 16, 16, '#2a1a1c');
-    P.hl(lx - 2, ly - 16, 5, '#422c24');
-    P.r(lx - 3, ly, 7, 2, '#24161a');
-    P.r(lx - 2, ly + 1, 5, 7, '#24161a');
-    const flick = 0.85 + Math.sin(t * 9.3) * 0.12 + Math.cos(t * 14.1) * 0.06;
-    P.r(lx - 1, ly + 2, 3, 5, flick > 0.9 ? '#fff4b0' : '#ffb844');
-    P.p(lx, ly + 3, '#ffffff');
-    P.hl(lx - 2, ly + 8, 5, '#24161a');
-    mgDiffuse(ctx, lx, ly + 4, 24, 20, '#ffc458', 0.24 * flick, { core: 0.42 });
-  }
+  function drawReticle(ctx, P, rx, ry, isPiercer, chargeFrac, t) {
+    const x = Math.round(rx), y = Math.round(ry);
+    const pulse = Math.round(Math.sin(t * 10) * 1);
+    const r = (isPiercer ? 8 : 9) - pulse;
+    const col = isPiercer ? '#fff8a0' : chargeFrac > 0.15 ? '#ffd238' : '#ffe878';
+    const out = '#241416';
 
-  function drawOceanWaves(ctx, P, horY, deckY, biome, t) {
-    const b = biome % 3;
-    const bandA = b === 2 ? '#2c1c36' : b === 1 ? '#36607a' : '#2494b8';
-    const bandB = b === 2 ? '#1e1428' : b === 1 ? '#224662' : '#187098';
-    const glint = b === 2 ? '#ffa858' : b === 1 ? '#ffce80' : '#a8f2ff';
-    const foam = b === 2 ? '#d8b4a8' : b === 1 ? '#ffe8c0' : '#e8fcff';
-
-    P.r(0, horY, RW, Math.max(0, deckY - horY + 12), bandB);
-    // Horizontal scrolling wave bands
-    for (let row = 0; row < 5; row++) {
-      const wy = horY + 3 + row * 12;
-      if (wy > deckY + 12) break;
-      const spd = 10 + row * 5;
-      const off = Math.floor(t * spd * (row % 2 === 0 ? 1 : -1));
-      P.r(0, wy, RW, 5, row % 2 === 0 ? bandA : bandB);
-      for (let i = -24; i < RW + 24; i += 24) {
-        const wx = ((i + off) % (RW + 24) + (RW + 24)) % (RW + 24) - 12;
-        const wl = 7 + (row % 3) * 3;
-        if (Math.floor(t * 2 + i * 0.1 + row) % 3 !== 0) {
-          P.hl(wx, wy + 1, wl, glint);
-        }
+    if (isPiercer) {
+      mgDiffuse(ctx, x, y, 16, 16, '#ffa828', 0.30);
+    }
+    // Crisp 4-corner bracket reticle
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const cx = x + sx * r;
+        const cy = y + sy * r;
+        P.r(cx - 1, cy - 1, 3, 3, out);
+        P.p(cx, cy, col);
+        P.p(cx - sx * 2, cy, col);
+        P.p(cx, cy - sy * 2, col);
       }
     }
-    // Sunset / moon shimmering reflection column
-    if (b === 1 || b === 2) {
-      const cx = b === 1 ? 90 : 38;
-      for (let ry = horY + 2; ry < deckY; ry += 5) {
-        const u = (ry - horY) / Math.max(1, deckY - horY);
-        const w = Math.round(14 + u * 26 + Math.sin(t * 4.5 + ry * 0.3) * 4);
-        P.hl(cx - Math.floor(w / 2), ry, w, b === 1 ? (u < 0.4 ? '#ffe090' : '#f4a258') : '#d8a878');
+    // Center dot
+    P.r(x - 1, y - 1, 3, 3, out);
+    P.p(x, y, isPiercer ? '#ff6420' : '#ffffff');
+
+    // Charge ring when holding >= 0.08s
+    if (chargeFrac > 0.08) {
+      const steps = 12;
+      const filled = Math.round(chargeFrac * steps);
+      for (let i = 0; i < filled; i++) {
+        const ang = -Math.PI / 2 + (i / steps) * Math.PI * 2;
+        const px = Math.round(x + Math.cos(ang) * (r + 3));
+        const py = Math.round(y + Math.sin(ang) * (r + 3));
+        P.p(px, py, isPiercer ? '#ffffff' : '#ffae28');
       }
-    }
-    // Lapping white shoreline foam right beneath the pier deck
-    const fOff = Math.round(Math.sin(t * 3.1) * 1.4);
-    for (let x = 0; x < RW; x += 6) {
-      const fy = deckY + 12 + Math.round(Math.sin(t * 3.6 + x * 0.18) * 1.2) + fOff;
-      P.hl(x, fy, 4, foam);
     }
   }
 
   function Sling() {
-    let phase, targets, proj, leaves, debris, flashes, ammo, maxAmmo, need, cleared, score, shots, hits, ricochets, wind;
-    let holding, dragStart, pullVec, aimAngle, kbCharging, kbPow, aimHoldT;
-    let mood, moodT, wallFlashL, wallFlashR, opSq, forkSq, waitT, escapeCooldown, tipT, combo, abHopY, abHopV;
-    let demoArc = false, lastFireDir = { x: 0, y: -1 };
+    let targets, projs, debris, flashes;
+    let ammo, reloadT, score, shots, hits, cleared, need, waveNum;
+    let abX, abVx, stride, abHopY, abHopV, opSq, recoilT;
+    let retX, retY, holding, holdT, kbCharging, kbHoldT, kbDirs;
+    let mood, moodT, tipT, railBoostT, railBoostIdx, demoMode;
+    let bossActive, spawnT, hazardCd;
 
     const tall = !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
     const chRef = () => (tall && typeof cv !== 'undefined' && cv ? cv.height : RH);
-    const slingY = () => (tall ? chRef() - 46 : RH - 42);
-    const forkTopY = () => slingY() - 18;
-    const laneTop = () => (tall ? 78 : 62);
-    const laneBot = () => (tall ? 188 : 150);
-
-    function targetRadius(kind) {
-      return (kind === 'banana' || kind === 'toucan') ? 8 : 9;
-    }
+    const topYRef = () => (tall ? 58 : 42);
+    const railYsRef = () => (tall ? [102, 162, 222] : [88, 136, 184]);
+    const balcYRef = () => (tall ? chRef() - 96 : 254);
+    const abYRef = () => (tall ? chRef() - 54 : 306);
 
     function clearTip() {
       if (tipT > 0) { tipT = 0; tip(null); }
     }
 
-    function launchVelFromPull(px, py) {
-      let vx = -px * SPEED_SCALE;
-      let vy = -py * SPEED_SCALE;
-      const spd = Math.sqrt(vx * vx + vy * vy);
-      if (spd > MAX_PULL * SPEED_SCALE) {
-        const s = (MAX_PULL * SPEED_SCALE) / spd;
-        vx *= s;
-        vy *= s;
-      }
-      if (vy > -120) vy = -120;
-      return { vx, vy };
+    function updateReticleFromPointer(x, y) {
+      const balcY = balcYRef();
+      const topY = topYRef();
+      const ry = y > balcY - 30 ? y - 32 : y;
+      retX = clamp(x, 14, 166);
+      retY = clamp(ry, topY + 10, balcY - 10);
     }
 
     function spawnDebris(x, y, kind) {
-      const count = kind === 'barrel' ? 8 : kind === 'pinata' ? 12 : kind === 'toucan' ? 7 : 6;
-      const cols = kind === 'barrel' ? ['#9c6030', '#c88e54', '#5e3418', '#586478', '#b8c8dc']
-        : kind === 'pinata' ? ['#ff4a7e', '#ffd238', '#38d49c', '#58b8ff', '#ff8844', '#fff8dc']
-        : kind === 'toucan' ? ['#262436', '#fff4d4', '#ff8c28', '#46e0ff']
-        : kind === 'decoy' ? ['#64b82c', '#a4f458', '#3c7a1a']
-        : ['#ffe040', '#fff8c8', '#ffa820'];
+      const count = kind === 'pinata' ? 14 : kind === 'boss' ? 16 : kind === 'bomb' ? 12 : 8;
+      const cols = kind === 'pinata' ? ['#ff4a7e', '#ffd238', '#38d49c', '#58b8ff', '#fff8dc']
+        : kind === 'tiki' ? ['#c89a64', '#7a5846', '#ff6420', '#ffe048']
+        : kind === 'toucan' ? ['#ffd238', '#2c263e', '#ff7c24', '#fff8dc']
+        : kind === 'bomb' ? ['#ff3828', '#ff9820', '#ffe066', '#241416']
+        : kind === 'hive' ? ['#ffd238', '#a46418', '#fff4b0', '#ff6420']
+        : kind === 'boss' ? ['#ffd238', '#9c5228', '#dce8f6', '#ff6420']
+        : ['#e83838', '#fff6dc', '#ffd838', '#8c5428'];
       for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + rnd(-0.28, 0.28);
-        const spd = rnd(36, 98);
+        const ang = (Math.PI * 2 * i) / count + rnd(-0.25, 0.25);
+        const spd = rnd(38, 110);
         debris.push({
           x, y,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - rnd(20, 48),
-          w: kind === 'barrel' ? (i % 3 === 0 ? 2 : 4) : 2,
-          h: kind === 'barrel' ? 2 : (kind === 'pinata' ? 3 : 2),
+          vy: Math.sin(ang) * spd - rnd(16, 44),
+          w: (i % 3 === 0) ? 3 : 2,
+          h: (kind === 'pinata' && i % 2 === 0) ? 3 : 2,
           c: cols[i % cols.length],
-          life: rnd(0.42, 0.85),
-          maxL: 0.85,
+          life: rnd(0.36, 0.72),
         });
       }
+    }
+
+    function makeTarget(kind, railIdx, x, vx) {
+      const ry = railYsRef()[railIdx];
+      return {
+        id: Math.floor(rnd(100, 99999)),
+        kind, railIdx, x, y: ry - 10, baseY: ry - 10,
+        vx, hp: kind === 'tiki' ? 2 : kind === 'boss' ? 6 : 1,
+        maxHp: kind === 'tiki' ? 2 : kind === 'boss' ? 6 : 1,
+        shieldPhase: rnd(0, 6.28),
+        bobPhase: rnd(0, 6.28),
+        hiveT: 0,
+        slimed: false,
+        alive: true,
+        hitT: 0,
+      };
     }
 
     function spawnWave(L) {
+      waveNum = L;
       const e = easeOf('sling');
-      need = Math.min(9, 4 + Math.floor(L / 2));
-      maxAmmo = need + Math.max(2, 4 - Math.floor(L / 4)) + (e >= 0.04 ? 1 : 0);
-      ammo = maxAmmo;
-      cleared = 0;
       targets = [];
-      const top = laneTop(), bot = laneBot();
-      const rows = Math.min(3, 1 + Math.floor((need + 1) / 3));
-      const baseSpd = (20 + L * 3.8) * (1 - e * 0.65);
+      bossActive = (L >= 3 && L % 3 === 0);
+      need = bossActive ? 6 : Math.min(14, 5 + L * 2);
+      cleared = 0;
+      spawnT = 0;
+      hazardCd = Math.max(2.2, 4.0 - L * 0.25);
+      railBoostT = 0;
 
-      for (let i = 0; i < need; i++) {
-        const row = i % rows;
-        const ry = rows === 1 ? Math.round((top + bot) * 0.45) : Math.round(top + (bot - top) * (row / (rows - 1)));
-        const dir = row % 2 === 0 ? 1 : -1;
-        const slot = Math.floor(i / rows);
-        const cols = Math.ceil(need / rows);
-        const spacing = (WALL_R - WALL_L - 30) / Math.max(1, cols);
-        const sx = clamp(WALL_L + 17 + slot * spacing + rnd(-6, 6), WALL_L + 15, WALL_R - 15);
-        let kind = 'barrel';
-        if (i === need - 1 && L >= 1) kind = 'banana';
-        else if (L >= 2 && i === 0) kind = 'toucan';
-        else if (i % 3 === 1) kind = 'pinata';
-        const spd = baseSpd * (kind === 'banana' ? 1.18 : kind === 'toucan' ? 1.24 : kind === 'pinata' ? 1.0 : 0.88);
-        targets.push({
-          id: i, kind, x: sx, y: ry, baseY: ry,
-          vx: dir * spd, r: targetRadius(kind),
-          bobPhase: rnd(0, 6.28), bounces: 0,
-          maxBounces: 2 + (L >= 5 ? 0 : 1),
-          alive: true, decoy: false,
-        });
-      }
+      const baseSpd = (26 + Math.min(36, L * 4)) * (1 - e * 0.55);
+      const railYs = railYsRef();
 
-      if (L >= 2) {
-        const wMag = Math.min(58, (10 + Math.sqrt(L - 1) * 14) * (1 - e * 0.6));
-        wind = (rnd(0, 1) < 0.5 ? -1 : 1) * Math.round(wMag);
+      if (bossActive) {
+        // Giant Pirate Tiki Barrel Boss on top rail
+        const b = makeTarget('boss', 0, 90, baseSpd * 0.9);
+        b.hp = 6 + Math.floor(L / 3) * 2;
+        b.maxHp = b.hp;
+        b.y = railYs[0] - 14;
+        b.baseY = b.y;
+        targets.push(b);
       } else {
-        wind = 0;
+        // Populate top rail with toucan or bullseyes
+        targets.push(makeTarget('toucan', 0, 46, baseSpd * 1.35));
+        targets.push(makeTarget('bullseye', 0, 128, baseSpd * 0.95));
       }
-      phase = 'aim';
-      proj = null;
-      holding = false;
-      pullVec = { x: 0, y: 0 };
-      aimHoldT = 0;
-      kbCharging = false;
-      kbPow = 0;
-      waitT = 0;
-      escapeCooldown = 0;
+
+      // Middle rail
+      targets.push(makeTarget(L >= 2 ? 'tiki' : 'bullseye', 1, 60, -baseSpd * 1.0));
+      targets.push(makeTarget('pinata', 1, 130, -baseSpd * 1.0));
+
+      // Bottom rail
+      targets.push(makeTarget('bullseye', 2, 44, baseSpd * 0.85));
+      targets.push(makeTarget('bullseye', 2, 118, baseSpd * 0.85));
+
+      ammo = MAX_AMMO;
+      reloadT = 0;
       api.prog(0);
     }
 
-    function addLeaf() {
-      const dir = wind >= 0 ? 1 : -1;
-      leaves.push({
-        x: dir > 0 ? WALL_L : WALL_R,
-        y: rnd(laneTop() - 8, slingY() - 28),
-        vx: wind * rnd(0.85, 1.35) + dir * rnd(8, 18),
-        vy: rnd(-8, 16),
-        c: pick(['#6ac244', '#96dc5c', '#4ca032', '#ffe066']),
-        life: rnd(2.2, 4.2),
-      });
-    }
+    function replenishTargets() {
+      if (demoMode) return;
+      const e = easeOf('sling');
+      const L = api.level;
+      const baseSpd = (28 + Math.min(38, L * 4)) * (1 - e * 0.55);
+      const aliveScoreables = targets.filter((t) => t.alive && t.kind !== 'bomb' && t.kind !== 'hive');
+      const aliveHazards = targets.filter((t) => t.alive && (t.kind === 'bomb' || t.kind === 'hive'));
 
-    function computeTrajectoryDots(ox, oy, vx0, vy0) {
-      const dots = [];
-      const simWind = wind * 1.15;
-      const totalT = 0.58;
-      const steps = 10;
-      let x = ox, y = oy, vx = vx0, vy = vy0, bounced = false;
-      const subDt = 1 / 120;
-      const phaseShift = ((M.gT * 2.2) % 1) * (totalT / steps);
-      let nextMark = phaseShift;
-      for (let t = 0; t <= totalT; t += subDt) {
-        vx += simWind * subDt;
-        vy += GRAVITY * subDt;
-        x += vx * subDt;
-        y += vy * subDt;
-        if (x < WALL_L + COCO_R) { x = WALL_L + COCO_R + (WALL_L + COCO_R - x); vx = -vx * 0.94; bounced = true; }
-        if (x > WALL_R - COCO_R) { x = WALL_R - COCO_R - (x - (WALL_R - COCO_R)); vx = -vx * 0.94; bounced = true; }
-        if (t >= nextMark && dots.length < steps) {
-          dots.push({ x: Math.round(x), y: Math.round(y), bounced });
-          nextMark += totalT / steps;
+      if (aliveScoreables.length < (bossActive ? 2 : 5)) {
+        const railIdx = bossActive ? (Math.random() < 0.5 ? 1 : 2) : Math.floor(rnd(0, 3));
+        const dir = railIdx % 2 === 1 ? -1 : 1;
+        const sx = dir > 0 ? RAIL_L - 4 : RAIL_R + 4;
+        let kind = 'bullseye';
+        const r = Math.random();
+        if (railIdx === 0 && r < 0.35) kind = 'toucan';
+        else if (r < 0.25) kind = 'pinata';
+        else if (L >= 2 && r < 0.52) kind = 'tiki';
+        const spd = baseSpd * (kind === 'toucan' ? 1.4 : kind === 'tiki' ? 0.92 : 1.0);
+        targets.push(makeTarget(kind, railIdx, sx, dir * spd));
+      }
+
+      if (hazardCd <= 0 && aliveHazards.length < (L >= 4 ? 2 : 1)) {
+        const railIdx = Math.floor(rnd(0, 3));
+        if (!(bossActive && railIdx === 0)) {
+          const dir = railIdx % 2 === 1 ? -1 : 1;
+          const sx = dir > 0 ? RAIL_L + 4 : RAIL_R - 4;
+          const isHive = L >= 2 && Math.random() < 0.45;
+          targets.push(makeTarget(isHive ? 'hive' : 'bomb', railIdx, sx, dir * baseSpd * (isHive ? 0.55 : 0.78)));
+          hazardCd = Math.max(2.6, 5.2 - L * 0.22);
         }
       }
-      return dots;
     }
 
-    function tremorOffset() {
-      if (aimHoldT <= TREMOR_DELAY) return { x: 0, y: 0 };
-      const k = Math.min(1, (aimHoldT - TREMOR_DELAY) / 1.5);
-      return {
-        x: Math.sin(M.gT * 12.5) * 3.8 * k,
-        y: Math.cos(M.gT * 9.1) * 2.2 * k,
-      };
-    }
-
-    function fireCoconut(px, py) {
-      if (ammo <= 0 || phase !== 'aim') return;
+    function launchShot(isPiercer) {
+      if (ammo <= 0 || reloadT > 0) return;
       clearTip();
-      const trem = tremorOffset();
-      const vel = launchVelFromPull(px + trem.x, py + trem.y);
-      const sx = SLING_X, sy = forkTopY() + 2;
-      const len = Math.max(1, Math.hypot(vel.vx, vel.vy));
-      lastFireDir = { x: vel.vx / len, y: vel.vy / len };
-      proj = {
-        x: sx, y: sy, vx: vel.vx, vy: vel.vy,
-        bounces: 0, hitsThisShot: 0, spin: 0,
-        trail: [], alive: true,
-      };
+      const abY = abYRef();
+      const ox = Math.round(abX - 6);
+      const oy = Math.round(abY - 34);
+      let dx = retX - ox;
+      let dy = retY - oy;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const spd = isPiercer ? PIERCE_SPEED : PROJ_SPEED;
+      dx = (dx / dist) * spd;
+      dy = (dy / dist) * spd;
+
+      projs.push({
+        x: ox, y: oy, vx: dx, vy: dy,
+        piercer: isPiercer,
+        pierceLeft: isPiercer ? 3 : 1,
+        hits: 0,
+        hitIds: [],
+        trail: [],
+        spin: 0,
+        alive: true,
+      });
+
       ammo--;
       shots++;
-      combo = 0;
-      phase = 'fly';
-      holding = false;
-      kbCharging = false;
-      aimHoldT = 0;
-      pullVec = { x: 0, y: 0 };
-      mood = 'fire';
-      moodT = 0.35;
-      gSquish(forkSq, 1.26, 0.78);
-      gSquish(opSq, 0.82, 1.22);
-      api.dust(sx, sy, '#e6d8bc', 4);
-      snd('whoosh');
+      if (ammo <= 0) reloadT = RELOAD_TIME;
+      recoilT = 0.16;
+      gSquish(opSq, 0.86, 1.16);
+      api.dust(ox, oy, isPiercer ? '#ffe066' : '#e6d8bc', isPiercer ? 6 : 3);
+      snd(isPiercer ? 'spring' : 'whoosh');
     }
 
     function spriteForTarget(tg) {
-      if (tg.decoy) return decoySpr();
-      if (tg.kind === 'banana') return ARTG.gold();
+      if (tg.kind === 'bullseye') return bullseyeSpr();
       if (tg.kind === 'pinata') return pinataSpr();
-      if (tg.kind === 'toucan') return toucanSpr((Math.floor(M.gT * 8 + tg.id) & 1));
-      return barrelSpr();
+      if (tg.kind === 'tiki') return tikiSpr(tg.hp <= 1);
+      if (tg.kind === 'toucan') return toucanSpr(Math.floor(M.gT * 8 + tg.id) & 1);
+      if (tg.kind === 'bomb') return bombSpr();
+      if (tg.kind === 'hive') return hiveSpr();
+      return bossSpr();
     }
 
-    function onTargetHit(tg) {
-      tg.alive = false;
-      hits++;
-      combo++;
-      proj.hitsThisShot++;
+    function onHitTarget(tg, pr) {
+      if (pr.hitIds.indexOf(tg.id) >= 0) return;
+      pr.hitIds.push(tg.id);
 
-      // White hit-flash ghost overlay
       const spr = spriteForTarget(tg);
-      flashes.push({ img: spFlash(spr), x: tg.x, y: tg.y, t: 0.09, flip: tg.kind === 'toucan' && tg.vx < 0 });
-      spawnDebris(tg.x, tg.y, tg.decoy ? 'decoy' : tg.kind);
+      flashes.push({ img: spFlash(spr), x: tg.x, y: tg.y, t: 0.08, flip: tg.kind === 'toucan' && tg.vx < 0 });
 
-      if (tg.decoy) {
-        mood = 'miss';
-        moodT = 0.6;
-        combo = 0;
-        snd('cheeps_splat');
-        api.dust(tg.x, tg.y, '#88ec38', 6);
-        api.stars(tg.x, tg.y, '#c8ff6c', 4);
-        api.popnum(tg.x, tg.y - 6, 'ФУ!', '#c8ff6c', 0.65);
-        api.shake(2.4);
+      // Red Skull Bomb -> hurts Abibyan!
+      if (tg.kind === 'bomb') {
+        tg.alive = false;
+        pr.alive = false;
+        spawnDebris(tg.x, tg.y, 'bomb');
+        api.shake(4.2);
+        api.hitStop(0.05);
+        api.ring(tg.x, tg.y, 4, 24, '#ff4430', 0.35, 0.9);
+        api.popnum(tg.x, tg.y - 6, 'БОМБА!', '#ff5844', 0.75);
+        snd('boom');
+        mood = 'hurt';
+        moodT = 0.65;
+        if (api.hurt()) return;
         return;
       }
 
+      // Check boss wooden shield block (unless piercer!)
+      if (tg.kind === 'boss' && !pr.piercer) {
+        const shX = tg.x + Math.sin(tg.shieldPhase) * 10;
+        if (Math.abs(pr.x - shX) < 8) {
+          pr.alive = false;
+          api.dust(shX, tg.y + 4, '#c89a64', 4);
+          api.popnum(shX, tg.y - 10, 'ЩИТ!', '#ffe088', 0.55);
+          snd('clank');
+          return;
+        }
+      }
+
+      tg.hp -= pr.piercer ? 2 : 1;
+      tg.hitT = 0.14;
+      pr.pierceLeft--;
+      pr.hits++;
+      if (pr.pierceLeft <= 0) pr.alive = false;
+
+      if (tg.hp > 0) {
+        // Damaged armored target / boss
+        api.hitStop(0.024);
+        api.shake(2.0);
+        api.dust(tg.x, tg.y, '#c89a64', 4);
+        snd('clank');
+        if (tg.kind === 'boss') {
+          api.prog(clamp((tg.maxHp - tg.hp) / tg.maxHp, 0, 0.99));
+        }
+        return;
+      }
+
+      // Destroyed!
+      tg.alive = false;
+      hits++;
       cleared++;
+      spawnDebris(tg.x, tg.y, tg.kind);
+
       let pts = 1;
-      let label = '';
-      if (proj.bounces >= 1) {
-        ricochets++;
-        pts = 2;
-        label = 'РИКОШЕТ! +2';
-        api.bonus(1, tg.x, tg.y - 12);
-      }
-      if (proj.hitsThisShot >= 2) {
-        label = 'ПРОБИТИЕ!';
-        api.bonus(1, tg.x, tg.y - 16);
-      }
-      if (tg.kind === 'banana') {
-        ammo = Math.min(maxAmmo + 2, ammo + 1);
-        api.bonus(1, tg.x, tg.y - 12);
-        flt(tg.x, tg.y - 14, '+1 КОКОС');
-        api.stars(tg.x, tg.y, '#fff6a0', 8);
+      let label = '+1';
+      let col = '#ffe066';
+
+      if (tg.kind === 'pinata') {
+        pts = 2; label = '+2'; col = '#ff7ad8';
+        api.bonus(1, tg.x, tg.y - 10);
+        api.stars(tg.x, tg.y, '#ffd238', 7);
       } else if (tg.kind === 'toucan') {
-        api.bonus(1, tg.x, tg.y - 12);
-        if (!label) label = 'ТУКАН! +2';
-        pts = Math.max(pts, 2);
+        pts = 3; label = 'ТУКАН! +3'; col = '#ffd238';
+        api.bonus(2, tg.x, tg.y - 10);
+        api.stars(tg.x, tg.y, '#fff6a0', 8);
+      } else if (tg.kind === 'hive') {
+        pts = 2; label = 'УЛЕЙ! +2'; col = '#ffaa38';
+        api.bonus(1, tg.x, tg.y - 10);
+      } else if (tg.kind === 'boss') {
+        pts = 6; label = 'БОСС! +6'; col = '#fff8a0';
+        api.bonus(4, tg.x, tg.y - 14);
+        api.stars(tg.x, tg.y, '#ffd238', 12);
+        bossActive = false;
+        cleared = need;
+      } else if (tg.kind === 'tiki') {
+        pts = 2; label = '+2'; col = '#ffa858';
       }
+
+      if (pr.piercer && pr.hits >= 2) {
+        pts += 1;
+        label = 'ПРОБИТИЕ! ×' + pr.hits + '!';
+        col = '#fff8a0';
+        api.bonus(1, tg.x, tg.y - 18);
+      }
+
       score += pts;
       mood = 'hit';
-      moodT = 0.68;
-      abHopV = -62;
-      gSquish(opSq, 0.86, 1.18);
-      api.hitStop(0.036);
-      api.shake(2.8);
-      api.kick(0, 2.0);
-      api.ring(tg.x, tg.y, 4, 22, tg.kind === 'banana' ? '#ffe066' : proj.bounces >= 1 ? '#72f8ff' : '#ff9858', 0.34, 0.88);
-      api.stars(tg.x, tg.y, tg.kind === 'banana' ? '#ffe066' : '#ffd23a', 6);
-      api.dust(tg.x, tg.y, tg.kind === 'barrel' ? '#c8884c' : '#ff7aa8', 5);
-      api.popnum(tg.x, tg.y - 4, label || ('+' + pts), proj.bounces >= 1 ? '#72f8ff' : '#ffe066', 0.65);
-      snd(tg.kind === 'banana' ? 'coin' : 'crate');
-      if (proj.bounces >= 1) laterSfx(45, 'spring');
+      moodT = 0.52;
+      abHopV = -56;
+      gSquish(opSq, 0.88, 1.15);
+      api.hitStop(pr.piercer ? 0.04 : 0.028);
+      api.shake(tg.kind === 'boss' ? 4.5 : pr.piercer ? 3.2 : 2.2);
+      api.ring(tg.x, tg.y, 4, tg.kind === 'boss' ? 30 : 20, col, 0.3, 0.85);
+      api.popnum(tg.x, tg.y - 6, label, col, 0.65);
+      snd(tg.kind === 'pinata' || tg.kind === 'toucan' || tg.kind === 'boss' ? 'coin' : 'crate');
+      if (pr.piercer && pr.hits >= 2) laterSfx(45, 'spring');
+
       api.prog(clamp(cleared / need, 0, 1));
+      if (cleared >= need && !api.over_ && !demoMode) {
+        api.levelUp();
+      }
     }
 
     const g = {
-      snapY: 180,
+      snapY: 96,
       cheepsAnchor() {
-        const alive = targets.find((t) => t.alive && !t.decoy);
+        const alive = targets.find((t) => t.alive && t.kind !== 'bomb' && t.kind !== 'hive');
         if (alive) return { x: Math.round(alive.x), y: Math.round(alive.y) };
-        return { x: WALL_R - 10, y: slingY() - 28 };
+        return { x: 90, y: railYsRef()[1] - 10 };
       },
       cheepsApply(ev) {
         clearTip();
-        const kind = (ev && ev.kind) || (Math.random() < 0.5 ? 'wind' : 'decoy');
-        const hasDecoy = targets.some((t) => t.alive && t.decoy);
-        if (kind === 'decoy' && !hasDecoy && targets.some((t) => t.alive && !t.decoy)) {
-          const ty = Math.round((laneTop() + laneBot()) * 0.52);
-          const tx = rnd(0, 1) < 0.5 ? WALL_L + 16 : WALL_R - 16;
-          targets.push({
-            id: 900 + Math.floor(rnd(1, 99)), kind: 'decoy',
-            x: tx, y: ty, baseY: ty, vx: (tx < 90 ? 1 : -1) * 28,
-            r: 9, bobPhase: rnd(0, 6.28), bounces: 0, maxBounces: 2,
-            alive: true, decoy: true,
-          });
-          api.stars(tx, ty, '#9eff3a', 4);
-          return { pawTarget: { x: tx, y: ty } };
+        const kind = (ev && ev.kind) || (Math.random() < 0.5 ? 'slime' : 'speed');
+        if (kind === 'slime') {
+          const t = targets.find((tg) => tg.alive && tg.kind !== 'bomb' && !tg.slimed);
+          if (t) {
+            t.slimed = true;
+            api.stars(t.x, t.y, '#88ff44', 5);
+            return { pawTarget: { x: Math.round(t.x), y: Math.round(t.y) } };
+          }
         }
-        const dir = (ev && ev.side) ? ev.side : (wind >= 0 ? -1 : 1);
-        wind = clamp(dir * Math.max(22, Math.abs(wind) + 14), -62, 62);
-        for (let i = 0; i < 6; i++) addLeaf();
-        api.dust(WALL_R - 10, slingY() - 26, '#c8ff6c', 4);
-        return { pawTarget: { x: WALL_R - 10, y: slingY() - 26 } };
+        railBoostIdx = Math.floor(rnd(0, 3));
+        railBoostT = 4.0;
+        const ry = railYsRef()[railBoostIdx];
+        api.dust(90, ry, '#88ff44', 6);
+        return { pawTarget: { x: 90, y: ry } };
       },
       init(L) {
-        leaves = [];
+        projs = [];
         debris = [];
         flashes = [];
         score = 0;
         shots = 0;
         hits = 0;
-        ricochets = 0;
-        combo = 0;
-        mood = null;
-        moodT = 0;
+        cleared = 0;
+        abX = 90;
+        abVx = 0;
+        stride = 0;
         abHopY = 0;
         abHopV = 0;
-        wallFlashL = 0;
-        wallFlashR = 0;
+        recoilT = 0;
         opSq = mkSpring();
-        forkSq = mkSpring();
-        aimAngle = 0;
-        demoArc = false;
-        tipT = (L === 1 && !M.quiet) ? 3.2 : 0;
-        if (tipT > 0) tip('Тяни вниз и отпускай — сбей мишени!');
+        retX = 90;
+        retY = railYsRef()[1] - 10;
+        holding = false;
+        holdT = 0;
+        kbCharging = false;
+        kbHoldT = 0;
+        kbDirs = { l: false, r: false, u: false, d: false };
+        mood = null;
+        moodT = 0;
+        demoMode = false;
+        tipT = (L === 1 && !M.quiet) ? 3.5 : 0;
+        if (tipT > 0) tip('Тап — выстрел! Зажми для пробития!');
         spawnWave(L);
       },
       onLevel(L) {
-        flt(90, laneTop() - 4, 'ВОЛНА ' + L + '!');
+        flt(90, railYsRef()[0] - 18, 'ВОЛНА ' + L + '!');
         spawnWave(L);
       },
       demo() {
-        demoArc = true;
-        wind = 18;
-        ammo = 6;
-        maxAmmo = 7;
-        need = 5;
-        cleared = 1;
-        // Frame targets neatly in 180x120 preview crop starting at snapY = 180
-        targets = [
-          { id: 1, kind: 'barrel', x: 46, y: 204, baseY: 204, vx: 22, r: 9, bobPhase: 0.4, bounces: 0, maxBounces: 3, alive: true, decoy: false },
-          { id: 2, kind: 'pinata', x: 102, y: 214, baseY: 214, vx: -20, r: 9, bobPhase: 1.8, bounces: 0, maxBounces: 3, alive: true, decoy: false },
-          { id: 3, kind: 'banana', x: 146, y: 198, baseY: 198, vx: -24, r: 8, bobPhase: 3.1, bounces: 0, maxBounces: 3, alive: true, decoy: false },
-          { id: 4, kind: 'toucan', x: 74, y: 194, baseY: 194, vx: 26, r: 8, bobPhase: 0.9, bounces: 0, maxBounces: 3, alive: true, decoy: false },
-        ];
+        demoMode = true;
+        const ry = railYsRef();
+        ammo = 5;
+        need = 8;
+        cleared = 2;
+        abX = 78;
+        retX = 114;
+        retY = ry[0] - 10;
         holding = true;
-        pullVec = { x: -16, y: 28 };
-        phase = 'aim';
-        for (let i = 0; i < 4; i++) {
-          leaves.push({ x: 30 + i * 38, y: 198 + (i % 2) * 26, vx: 18, vy: 4, c: '#7ecc54', life: 2.5 });
-        }
+        holdT = 0.42;
+        targets = [
+          makeTarget('toucan', 0, 114, 24),
+          makeTarget('bullseye', 0, 48, 18),
+          makeTarget('pinata', 1, 96, -20),
+          makeTarget('tiki', 1, 142, -18),
+          makeTarget('bullseye', 2, 58, 22),
+          makeTarget('bomb', 2, 128, 16),
+        ];
+        projs = [{
+          x: 96, y: ry[1] - 16, vx: 120, vy: -320,
+          piercer: true, pierceLeft: 2, hits: 1, hitIds: [],
+          trail: [{ x: 88, y: ry[1] + 2 }, { x: 92, y: ry[1] - 8 }],
+          spin: 2, alive: true,
+        }];
+        spawnDebris(96, ry[1] - 10, 'pinata');
       },
       update(dt) {
+        dt = Math.min(dt, 0.05);
         gSpring(opSq, 1, 1, 0, dt);
-        gSpring(forkSq, 1, 1, 0, dt);
         if (moodT > 0) moodT -= dt;
-        if (wallFlashL > 0) wallFlashL = Math.max(0, wallFlashL - dt);
-        if (wallFlashR > 0) wallFlashR = Math.max(0, wallFlashR - dt);
-        if (escapeCooldown > 0) escapeCooldown = Math.max(0, escapeCooldown - dt);
+        if (recoilT > 0) recoilT = Math.max(0, recoilT - dt);
+        if (railBoostT > 0) railBoostT = Math.max(0, railBoostT - dt);
+        if (hazardCd > 0) hazardCd -= dt;
         if (tipT > 0) { tipT -= dt; if (tipT <= 0) tip(null); }
 
-        // Abibyan joyful hop physics
+        // Auto-reload
+        if (reloadT > 0) {
+          reloadT -= dt;
+          if (reloadT <= 0) {
+            ammo = MAX_AMMO;
+            snd('click');
+          }
+        }
+
+        // Joyful hop physics
         if (abHopY < 0 || abHopV < 0) {
           abHopV += 290 * dt;
           abHopY += abHopV * dt;
           if (abHopY >= 0) { abHopY = 0; abHopV = 0; }
         }
+
+        // Keyboard reticle movement
+        const kSpeed = 128;
+        if (kbDirs.l) retX -= kSpeed * dt;
+        if (kbDirs.r) retX += kSpeed * dt;
+        if (kbDirs.u) retY -= kSpeed * dt;
+        if (kbDirs.d) retY += kSpeed * dt;
+        retX = clamp(retX, 14, 166);
+        retY = clamp(retY, topYRef() + 10, balcYRef() - 10);
+
+        // Charge timers
+        if (holding) holdT += dt;
+        if (kbCharging) kbHoldT += dt;
+
+        // Smooth Abibyan X tracking toward reticle
+        const targetAbX = clamp(retX, AB_MIN_X, AB_MAX_X);
+        const dxAb = targetAbX - abX;
+        const maxStep = 145;
+        abVx = clamp(dxAb * 6.5, -maxStep, maxStep);
+        abX += abVx * dt;
+        if (Math.abs(abVx) > 6) stride += Math.abs(abVx) * dt * 0.14;
 
         // Hit-flash ghosts decay
         for (let i = flashes.length - 1; i >= 0; i--) {
@@ -841,258 +1051,169 @@ MINI.register('sling', (M) => {
           if (flashes[i].t <= 0) flashes.splice(i, 1);
         }
 
-        // Flying wood / confetti / feather debris
+        // Debris physics
         for (let i = debris.length - 1; i >= 0; i--) {
           const d = debris[i];
           d.life -= dt;
-          d.vy += 220 * dt;
+          d.vy += 240 * dt;
           d.x += d.vx * dt;
           d.y += d.vy * dt;
-          if (d.life <= 0 || d.y > chRef() + 10) debris.splice(i, 1);
+          if (d.life <= 0 || d.y > chRef() + 12) debris.splice(i, 1);
         }
 
-        // Wind leaves
-        if (Math.abs(wind) > 2 && leaves.length < 9 && rnd(0, 1) < dt * (1.4 + Math.abs(wind) * 0.05)) {
-          addLeaf();
-        }
-        for (let i = leaves.length - 1; i >= 0; i--) {
-          const lf = leaves[i];
-          lf.life -= dt;
-          lf.x += lf.vx * dt;
-          lf.y += (lf.vy + Math.sin(M.gT * 5 + i) * 14) * dt;
-          if (lf.life <= 0 || lf.x < -6 || lf.x > RW + 6 || lf.y > chRef() + 6) leaves.splice(i, 1);
+        // Replenish wave targets
+        spawnT += dt;
+        if (spawnT >= 0.45 && !api.over_) {
+          spawnT = 0;
+          replenishTargets();
         }
 
-        if (phase === 'aim' && (holding || kbCharging)) aimHoldT += dt;
-        else aimHoldT = 0;
-
-        if (phase === 'aim' && kbCharging) {
-          kbPow = Math.min(1, kbPow + dt * 1.15);
-          const mag = MIN_PULL + kbPow * (MAX_PULL - MIN_PULL);
-          pullVec.x = -Math.sin(aimAngle) * mag;
-          pullVec.y = Math.cos(aimAngle) * mag;
-        }
-
-        let rem = Math.min(dt, 0.05);
+        // Fixed-timestep substeps for dt-invariant physics (60Hz / 120Hz)
+        let rem = dt;
         while (rem > 0) {
           const h = Math.min(rem, 1 / 120);
           rem -= h;
 
-          for (let i = 0; i < targets.length; i++) {
+          // Update targets along rails
+          for (let i = targets.length - 1; i >= 0; i--) {
             const tg = targets[i];
-            if (!tg.alive) continue;
-            tg.x += tg.vx * h;
-            tg.bobPhase += h * (tg.kind === 'banana' ? 4.2 : tg.kind === 'toucan' ? 5.2 : 2.6);
-            const amp = tg.kind === 'toucan' ? 6.5 : tg.kind === 'pinata' ? 5 : tg.kind === 'banana' ? 4 : 2.5;
+            if (!tg.alive) { targets.splice(i, 1); continue; }
+            if (tg.hitT > 0) tg.hitT -= h;
+
+            const boost = (railBoostT > 0 && tg.railIdx === railBoostIdx) ? 1.55 : 1.0;
+            tg.x += tg.vx * boost * h;
+            tg.bobPhase += h * (tg.kind === 'toucan' ? 5.6 : 2.6);
+            tg.shieldPhase += h * 2.2;
+            const amp = tg.kind === 'toucan' ? 4.5 : tg.kind === 'pinata' ? 2.5 : 0;
             tg.y = tg.baseY + Math.sin(tg.bobPhase) * amp;
 
-            if (tg.x < WALL_L + tg.r + 1) {
-              tg.bounces++;
-              if (tg.bounces > tg.maxBounces && !tg.decoy && !demoArc) {
+            // Bounce on rails
+            const pad = tg.kind === 'boss' ? 22 : 12;
+            if (tg.x < RAIL_L + pad) { tg.x = RAIL_L + pad; tg.vx = Math.abs(tg.vx); }
+            if (tg.x > RAIL_R - pad) { tg.x = RAIL_R - pad; tg.vx = -Math.abs(tg.vx); }
+
+            // Wasp hive danger timer
+            if (tg.kind === 'hive' && !demoMode) {
+              tg.hiveT += h;
+              if (tg.hiveT >= HIVE_TIME) {
                 tg.alive = false;
-                if (escapeCooldown <= 0 && !api.over_) {
-                  escapeCooldown = 0.45;
-                  mood = 'miss';
-                  moodT = 0.7;
-                  flt(tg.x + 12, tg.y, 'УБЕЖАЛ!');
-                  const dead = api.hurt();
-                  if (!dead) spawnWave(api.level);
-                  return;
-                }
-              } else {
-                tg.x = WALL_L + tg.r + 1;
-                tg.vx = Math.abs(tg.vx);
-                if (tg.bounces > tg.maxBounces && tg.decoy) tg.alive = false;
-              }
-            } else if (tg.x > WALL_R - tg.r - 1) {
-              tg.bounces++;
-              if (tg.bounces > tg.maxBounces && !tg.decoy && !demoArc) {
-                tg.alive = false;
-                if (escapeCooldown <= 0 && !api.over_) {
-                  escapeCooldown = 0.45;
-                  mood = 'miss';
-                  moodT = 0.7;
-                  flt(tg.x - 14, tg.y, 'УБЕЖАЛ!');
-                  const dead = api.hurt();
-                  if (!dead) spawnWave(api.level);
-                  return;
-                }
-              } else {
-                tg.x = WALL_R - tg.r - 1;
-                tg.vx = -Math.abs(tg.vx);
-                if (tg.bounces > tg.maxBounces && tg.decoy) tg.alive = false;
+                spawnDebris(tg.x, tg.y, 'hive');
+                api.shake(3.8);
+                api.popnum(tg.x, tg.y - 6, 'УКУС!', '#ff4838', 0.7);
+                snd('cheeps_splat');
+                mood = 'hurt';
+                moodT = 0.65;
+                if (api.hurt()) return;
               }
             }
           }
 
-          if (phase === 'fly' && proj && proj.alive) {
-            proj.vx += wind * 1.15 * h;
-            proj.vy += GRAVITY * h;
-            proj.x += proj.vx * h;
-            proj.y += proj.vy * h;
-            proj.spin += h * 15;
+          // Update flying coconuts
+          for (let i = projs.length - 1; i >= 0; i--) {
+            const pr = projs[i];
+            if (!pr.alive) { projs.splice(i, 1); continue; }
+            pr.x += pr.vx * h;
+            pr.y += pr.vy * h;
+            pr.spin += h * 18;
 
-            if (proj.trail.length === 0 || Math.abs(proj.x - proj.trail[proj.trail.length - 1].x) + Math.abs(proj.y - proj.trail[proj.trail.length - 1].y) >= 5) {
-              proj.trail.push({ x: proj.x, y: proj.y });
-              if (proj.trail.length > 10) proj.trail.shift();
+            if (pr.trail.length === 0 || Math.hypot(pr.x - pr.trail[pr.trail.length - 1].x, pr.y - pr.trail[pr.trail.length - 1].y) >= 6) {
+              pr.trail.push({ x: pr.x, y: pr.y });
+              if (pr.trail.length > (pr.piercer ? 7 : 5)) pr.trail.shift();
             }
 
-            if (proj.x < WALL_L + COCO_R) {
-              proj.x = WALL_L + COCO_R;
-              proj.vx = Math.abs(proj.vx) * 0.94;
-              proj.bounces++;
-              wallFlashL = 0.22;
-              api.dust(WALL_L + 3, proj.y, '#c8ff7a', 4);
-              spawnDebris(WALL_L + 4, proj.y, 'barrel');
-              snd('clank');
-            } else if (proj.x > WALL_R - COCO_R) {
-              proj.x = WALL_R - COCO_R;
-              proj.vx = -Math.abs(proj.vx) * 0.94;
-              proj.bounces++;
-              wallFlashR = 0.22;
-              api.dust(WALL_R - 3, proj.y, '#c8ff7a', 4);
-              spawnDebris(WALL_R - 4, proj.y, 'barrel');
-              snd('clank');
-            }
-
-            for (let i = 0; i < targets.length; i++) {
-              const tg = targets[i];
+            // Generous target collision
+            for (let j = 0; j < targets.length; j++) {
+              const tg = targets[j];
               if (!tg.alive) continue;
-              const dx = proj.x - tg.x, dy = proj.y - tg.y;
-              const rr = COCO_R + tg.r;
-              if (dx * dx + dy * dy <= rr * rr) {
-                onTargetHit(tg);
-                if (tg.decoy) {
-                  proj.alive = false;
-                  break;
-                }
+              const hitRad = tg.kind === 'boss' ? 22 : HIT_R;
+              const dx = pr.x - tg.x;
+              const dy = pr.y - tg.y;
+              if (dx * dx + dy * dy <= hitRad * hitRad) {
+                onHitTarget(tg, pr);
+                if (!pr.alive) break;
               }
             }
 
-            if (!proj.alive || proj.y < -28 || proj.y > chRef() + 18) {
-              if (proj.hitsThisShot === 0 && proj.alive) {
-                mood = 'miss';
-                moodT = 0.45;
-              }
-              proj.alive = false;
-              phase = 'wait';
-              waitT = 0;
-            }
-          }
-        }
-
-        if (phase === 'wait') {
-          waitT += dt;
-          if (waitT >= 0.15 && !api.over_) {
-            const realLeft = targets.filter((t) => t.alive && !t.decoy).length;
-            if (realLeft === 0 || cleared >= need) {
-              api.levelUp();
-            } else if (ammo <= 0) {
-              mood = 'miss';
-              moodT = 0.8;
-              flt(90, slingY() - 36, 'НЕТ КОКОСОВ!');
-              const dead = api.hurt();
-              if (!dead) spawnWave(api.level);
-            } else {
-              phase = 'aim';
-              proj = null;
+            if (pr.x < -12 || pr.x > RW + 12 || pr.y < -16 || pr.y > chRef() + 12) {
+              pr.alive = false;
             }
           }
         }
       },
       render(ctx, P) {
-        const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
-        const biome = Math.floor((api.level - 1) / 2) % 3;
-        const horY = ch - 94;
-        const sy = slingY();
-        const deckY = sy + 14;
-        const fy = forkTopY();
+        const cvEl = ctx.canvas;
+        const ch = (cvEl && cvEl.height) || RH;
+        const biome = Math.floor((Math.max(1, api.level) - 1) / 2) % 4;
+        const B = BIOMES[biome];
+        const topY = topYRef();
+        const railYs = railYsRef();
+        const balcY = balcYRef();
+        const abY = abYRef();
+        const deckH = Math.max(48, ch - balcY);
 
-        ctx.drawImage(bgSling(ch, biome), 0, 0);
+        // 1. Rich Sunlit Jungle Carnival Background
+        ctx.drawImage(bgGallery(ch, biome, balcY), 0, 0);
 
-        // Live volumetric sun glow & rays
-        if (biome === 0) {
-          mgDiffuse(ctx, 140, ch > RH ? 88 : 66, 54, 44, '#fff4cc', 0.20, { core: 0.34 });
-          drawSunRays(ctx, ch, M.gT, '#fff4cc', 0.08);
-        } else if (biome === 1) {
-          mgDiffuse(ctx, 90, horY - 14, 62, 46, '#ffb868', 0.24, { core: 0.36 });
-          drawSunRays(ctx, ch, M.gT, '#ffd28a', 0.07);
-        } else {
-          // Animated volcano crater smoke puffs
-          for (let k = 0; k < 3; k++) {
-            const pt = ((M.gT * 0.32 + k * 0.33) % 1);
-            const px = Math.round(90 + Math.sin(pt * 5 + k) * 9 + pt * 14);
-            const py = Math.round(horY - 56 - pt * 36);
-            ctx.globalAlpha = 0.22 * (1 - pt);
-            P.ell(px, py, 5 + Math.round(pt * 6), 3 + Math.round(pt * 3), '#7a4854');
+        // Sunbeams / ambient sky glow
+        if (biome === 0 || biome === 1) {
+          drawSunRays(ctx, ch, M.gT, B.rayCol, B.rayAlpha);
+        }
+        if (biome === 2) {
+          drawWaterfalls(ctx, P, Math.round(balcY * 0.44), balcY, M.gT);
+        }
+        if (biome === 3) {
+          drawFireflies(ctx, P, topY, balcY, M.gT);
+        }
+
+        // 2. Three Carved Wooden Target Rails
+        const rTile = railTile(biome);
+        for (let i = 0; i < railYs.length; i++) {
+          ctx.drawImage(rTile, 0, railYs[i] - 8);
+          if (railBoostT > 0 && i === railBoostIdx) {
+            P.hl(RAIL_L, railYs[i] + 1, RAIL_R - RAIL_L, '#88ff44');
           }
-          ctx.globalAlpha = 1;
-          mgDiffuse(ctx, 90, horY - 50, 34, 24, '#ff8038', 0.22, { core: 0.32 });
         }
 
-        // Drifting layered clouds
-        const cloudTint = biome === 2 ? 0.22 : biome === 1 ? 0.55 : 0.85;
-        ctx.globalAlpha = cloudTint;
-        const c1 = ((M.gT * 4.5 + 14) % (RW + 52)) - 26;
-        const c2 = ((M.gT * 2.8 + 106) % (RW + 52)) - 26;
-        ROOMS.cloud(P, Math.round(c1), (ch > RH ? 76 : 42), 0.58);
-        ROOMS.cloud(P, Math.round(c2), (ch > RH ? 102 : 66), 0.44);
-        ctx.globalAlpha = 1;
+        // 3. Wooden Carnival Awning Roof & Swaying String Lanterns
+        ctx.drawImage(awningTile(biome, topY), 0, 0);
+        drawStringLanterns(ctx, P, topY, biome, M.gT);
 
-        // Live animated ocean waves & shoreline foam
-        drawOceanWaves(ctx, P, horY, deckY, biome, M.gT);
-
-        // Framing swaying palm fronds from ROOMS.fur('tree')
-        const palmSpr = ROOMS.fur('tree', ROOMS.FUR.tree);
-        const pSway = Math.round(Math.sin(M.gT * 1.45) * 1.5);
-        ctx.drawImage(palmSpr, -48 + pSway, -42);
-        ctx.save();
-        ctx.translate(RW, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(palmSpr, -52 - pSway, -30);
-        ctx.restore();
-
-        // Pier deck at bottom
-        ctx.drawImage(deckTile(biome), 0, deckY);
-
-        // Bamboo side walls
-        drawBambooWall(P, 0, ch, wallFlashL);
-        drawBambooWall(P, RW - 6, ch, wallFlashR);
-
-        // Dusk pier lantern on left bollard post (glows warmly)
-        drawPierLantern(ctx, P, 16, deckY - 6, M.gT);
-
-        // Animated waving wind pennant on right bamboo wall
-        drawWindPennant(P, WALL_R - 8, deckY - 22, wind, M.gT);
-
-        // Fluttering wind leaves
-        for (let i = 0; i < leaves.length; i++) {
-          const lf = leaves[i];
-          P.r(Math.round(lf.x), Math.round(lf.y), 2, 1, lf.c);
-          P.p(Math.round(lf.x) + 1, Math.round(lf.y) + 1, lf.c);
-        }
-
-        // Hanging ropes & 3D SPX Targets
+        // 4. Targets on Rails (with telegraph rings, shields & shadows)
         for (let i = 0; i < targets.length; i++) {
           const tg = targets[i];
           if (!tg.alive) continue;
-          const tx = Math.round(tg.x), ty = Math.round(tg.y);
-          const warnFlash = !tg.decoy && tg.bounces >= tg.maxBounces && (Math.floor(M.gT * 8) & 1) === 0;
+          const tx = Math.round(tg.x);
+          const ty = Math.round(tg.y);
           const spr = spriteForTarget(tg);
 
-          if (tg.kind === 'barrel' || tg.kind === 'pinata' || tg.decoy) {
-            P.vl(tx, 0, Math.max(0, ty - 10), tg.decoy ? '#489820' : '#d8c498');
+          // Grounded rail shadow
+          P.shadow(tx, railYs[tg.railIdx] + 2, tg.kind === 'boss' ? 16 : 8, 2, 0.36);
+
+          // Pulsing danger glow for Bomb
+          if (tg.kind === 'bomb') {
+            const p = 0.28 + Math.sin(M.gT * 14) * 0.14;
+            mgDiffuse(ctx, tx, ty, 15, 15, '#ff3020', p);
+            // Sparking fuse at top
+            const spk = (Math.floor(M.gT * 16) & 1) === 0;
+            P.p(tx, ty - 11, spk ? '#fffce0' : '#ff9820');
+            P.p(tx + (spk ? 1 : -1), ty - 12, '#ff4828');
           }
 
-          if (tg.kind === 'banana') {
-            const pulse = 0.28 + Math.sin(M.gT * 6) * 0.1;
-            mgDiffuse(ctx, tx, ty, 18, 18, '#ffe040', pulse, { core: 0.42 });
-            // Orbiting star glints
-            const oa = M.gT * 4.2;
-            P.p(Math.round(tx + Math.cos(oa) * 9), Math.round(ty + Math.sin(oa) * 7), '#fffce0');
-            P.p(Math.round(tx - Math.cos(oa) * 9), Math.round(ty - Math.sin(oa) * 7), '#ffe066');
+          // Angry Hive telegraph ring (fills red over 3.4s)
+          if (tg.kind === 'hive') {
+            const frac = clamp(tg.hiveT / HIVE_TIME, 0, 1);
+            const steps = 12;
+            const filled = Math.round(frac * steps);
+            for (let s = 0; s < filled; s++) {
+              const ang = -Math.PI / 2 + (s / steps) * Math.PI * 2;
+              const px = Math.round(tx + Math.cos(ang) * 14);
+              const py = Math.round(ty + Math.sin(ang) * 14);
+              P.r(px, py, 2, 2, '#241416');
+              P.p(px, py, frac > 0.72 ? '#ff3020' : '#ffaa28');
+            }
           }
 
+          // Draw target sprite (flipped if toucan flies left)
           if (tg.kind === 'toucan' && tg.vx < 0) {
             ctx.save();
             ctx.translate(tx, ty);
@@ -1103,30 +1224,34 @@ MINI.register('sling', (M) => {
             ctx.drawImage(spr, tx - Math.floor(spr.width / 2), ty - Math.floor(spr.height / 2));
           }
 
-          // Fluttering crepe ribbons on piñata
-          if (tg.kind === 'pinata') {
-            const sw = Math.round(Math.sin(M.gT * 7.5 + tg.id) * 1.6);
-            P.vl(tx - 4 + sw, ty + 8, 5, '#ff4a7e');
-            P.vl(tx + sw, ty + 8, 6, '#ffd238');
-            P.vl(tx + 4 + sw, ty + 8, 5, '#58b8ff');
+          // Cheeps green slime overlay
+          if (tg.slimed) {
+            ctx.globalAlpha = 0.55;
+            P.ell(tx, ty - 2, 7, 5, '#76e832');
+            ctx.globalAlpha = 1;
           }
 
-          // Warning flash outline glint on last bounce
-          if (warnFlash) {
-            P.r(tx - 9, ty - 9, 3, 1, '#fff8c8');
-            P.r(tx + 6, ty - 9, 3, 1, '#fff8c8');
-          }
-
-          // Crisp red X warning glint on Cheeps decoy
-          if (tg.decoy) {
-            drawRedX(P, tx + 9, ty - 9, M.gT);
+          // Moving wooden shield & HP bar for Pirate Barrel Boss
+          if (tg.kind === 'boss') {
+            const shX = Math.round(tx + Math.sin(tg.shieldPhase) * 10);
+            P.r(shX - 6, ty - 3, 12, 13, '#241416');
+            P.r(shX - 5, ty - 2, 10, 11, '#a46834');
+            P.hl(shX - 5, ty - 2, 10, '#e0a868');
+            P.r(shX - 1, ty + 1, 2, 5, '#ffd858');
+            // Boss HP bar
+            const bw = 28;
+            const bx = tx - 14;
+            const by = ty - 24;
+            P.r(bx - 1, by - 1, bw + 2, 5, '#241416');
+            P.r(bx, by, bw, 3, '#4c2024');
+            P.r(bx, by, Math.max(1, Math.round(bw * (tg.hp / tg.maxHp))), 3, '#ff4838');
           }
         }
 
-        // White hit-flash ghost overlays
+        // White hit-flash overlays
         for (let i = 0; i < flashes.length; i++) {
           const fl = flashes[i];
-          ctx.globalAlpha = clamp(fl.t / 0.09, 0, 1);
+          ctx.globalAlpha = clamp(fl.t / 0.08, 0, 1);
           if (fl.flip) {
             ctx.save();
             ctx.translate(Math.round(fl.x), Math.round(fl.y));
@@ -1139,212 +1264,218 @@ MINI.register('sling', (M) => {
           ctx.globalAlpha = 1;
         }
 
-        // Flying wood-stave, iron & confetti debris
+        // Flying confetti / wood / feather debris
         for (let i = 0; i < debris.length; i++) {
           const d = debris[i];
-          ctx.globalAlpha = clamp(d.life / 0.35, 0, 1);
+          ctx.globalAlpha = clamp(d.life / 0.3, 0, 1);
           P.r(Math.round(d.x), Math.round(d.y), d.w, d.h, d.c);
         }
         ctx.globalAlpha = 1;
 
-        // Ground shadow & 3D Wooden Y-Slingshot
-        const isWide = forkSq.sx > 1.08;
-        const fdx = isWide ? 3 : 0;
-        const slSpr = slingSpr(isWide);
-        P.shadow(SLING_X, deckY + 2, 10, 2, 0.35);
-        ctx.drawImage(slSpr, SLING_X - 18, sy - 24);
-
-        // Stacked shaded ARTG.coconut() ammo pyramid beside Abibyan
-        const cocoSpr = ARTG.coconut();
-        const pileX = 24, pileY = deckY - 6;
-        const maxDraw = Math.min(ammo, 6);
-        const pyramid = [[0, 0], [8, 0], [16, 0], [4, -6], [12, -6], [8, -12]];
-        for (let i = 0; i < maxDraw; i++) {
-          const cx = pileX + pyramid[i][0];
-          const cy = pileY + pyramid[i][1];
-          ctx.drawImage(cocoSpr, cx - 7, cy - 7);
+        // 5. Flying Coconut Projectiles & Trails
+        const cSpr = cocoSpr();
+        const fSpr = fireCocoSpr();
+        for (let i = 0; i < projs.length; i++) {
+          const pr = projs[i];
+          if (!pr.alive) continue;
+          for (let j = 0; j < pr.trail.length; j++) {
+            const tr = pr.trail[j];
+            const big = j >= pr.trail.length - 2;
+            P.r(Math.round(tr.x) - 1, Math.round(tr.y) - 1, big ? 3 : 2, big ? 3 : 2, pr.piercer ? '#ffe040' : '#fff0c8');
+          }
+          if (pr.piercer) {
+            mgDiffuse(ctx, Math.round(pr.x), Math.round(pr.y), 14, 14, '#ff9820', 0.36);
+            ctx.drawImage(fSpr, Math.round(pr.x - 8), Math.round(pr.y - 8));
+          } else {
+            ctx.drawImage(PX.rot90(cSpr, Math.floor(pr.spin) & 3), Math.round(pr.x - 6), Math.round(pr.y - 6));
+          }
         }
 
-        // Abibyan beside slingshot with grounded shadow & Disney animation
-        const leanX = (phase === 'aim' && (holding || kbCharging)) ? Math.round(clamp(-pullVec.x * 0.08, -3, 3)) : 0;
-        const abX = 56 + leanX;
-        const abY = deckY + 2 + Math.round(abHopY);
-        P.shadow(56, deckY + 2, 12, 2, 0.38);
+        // 6. Bottom Carved Wooden Balcony Parapet & Ammo Basket
+        ctx.drawImage(balconyTile(biome, deckH), 0, balcY);
+        ctx.drawImage(basketSpr(), 8, balcY + 10);
 
-        const p = mp(0.5, { legs: 'stand', pose: 'idle' });
+        // 7. Physical Abibyan Slingshot Embodiment (s = 0.50)
+        const chargeT = holding ? holdT : (kbCharging ? kbHoldT : 0);
+        const chargeFrac = clamp(chargeT / CHARGE_TIME, 0, 1);
+        const isPiercer = chargeFrac >= 1.0;
+        const aimDir = clamp((retX - abX) / 36, -1, 1);
+        const moving = Math.abs(abVx) > 6;
+
+        const drawAx = Math.round(abX);
+        const drawAy = Math.round(abY + abHopY);
+        P.shadow(drawAx, Math.round(abY) + 2, 13, 3, 0.40);
+
+        const p = mp(0.5, {
+          legs: moving ? ('rn' + (Math.floor(stride) % 6)) : 'stand',
+          wdir: abVx >= 0 ? 1 : -1,
+          pose: 'idle',
+        });
+
+        // Left arm physically holds wooden Y-fork slingshot up-forward
+        p.armL = [Math.round(aimDir * 8 - 10), -64, 1];
+
+        // Right arm pulls back along charge, snaps forward on recoil
+        if (recoilT > 0) {
+          p.armR = [-2, -66, 1];
+        } else if (chargeFrac > 0.04) {
+          p.armR = [
+            Math.round(6 + chargeFrac * 10),
+            Math.round(-54 + chargeFrac * 16),
+            1,
+          ];
+        } else {
+          p.armR = [6, -54, 1];
+        }
+
         if (api.over_) {
           p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy';
-        } else if (moodT > 0 && mood === 'hit') {
-          p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.ear = 1;
-        } else if (moodT > 0 && mood === 'miss') {
+        } else if (moodT > 0 && mood === 'hurt') {
           p.pose = 'cover'; p.mouth = 'wavy'; p.ear = -1;
-        } else if (phase === 'aim' && (holding || kbCharging)) {
-          const pullLen = Math.hypot(pullVec.x, pullVec.y);
-          const lx = pullVec.x < -8 ? 1 : pullVec.x > 8 ? -1 : 1;
-          p.eyes = { mode: 'open', look: [lx, -1], brow: 'up' };
-          p.ear = pullLen > MAX_PULL * 0.72 ? -1 : 0;
-          p.armR = [14 + Math.round(pullVec.x * 0.12), -28 + Math.round(pullVec.y * 0.12)];
-        } else if (phase === 'fly' && proj && proj.alive) {
-          const lx = proj.x > abX + 10 ? 1 : proj.x < abX - 10 ? -1 : 0;
-          p.eyes = { mode: 'open', look: [lx, -1] };
-          p.armR = [12, -32];
+        } else if (moodT > 0 && mood === 'hit') {
+          p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.ear = 1;
+        } else if (chargeFrac > 0.1) {
+          p.eyes = { mode: 'open', look: [aimDir >= 0 ? 1 : -1, -1], brow: 'angry' };
+          p.ear = isPiercer ? -1 : 0;
         } else {
-          p.eyes = { mode: 'open', look: [lastFireDir.x >= 0 ? 1 : -1, 0] };
-        }
-        drawM(ctx, p, abX, abY, opSq);
-
-        // Sweat drop if holding > 2.2s
-        if (aimHoldT > TREMOR_DELAY && (Math.floor(M.gT * 6) & 1) === 0) {
-          P.r(abX + 8, abY - 22, 2, 3, '#68d8ff');
-          P.p(abX + 8, abY - 22, '#ffffff');
+          p.eyes = { mode: 'open', look: [aimDir >= 0 ? 1 : -1, -1] };
         }
 
-        // Elastic bands, leather pouch, power tension ring & marching-ant trajectory
-        const trem = (phase === 'aim' && (holding || kbCharging)) ? tremorOffset() : { x: 0, y: 0 };
-        const activeAim = phase === 'aim' && (holding || kbCharging);
-        const pouchX = activeAim
-          ? clamp(Math.round(SLING_X + pullVec.x * 0.54 + trem.x), WALL_L + 10, WALL_R - 10)
-          : SLING_X;
-        const pouchY = activeAim
-          ? clamp(Math.round(fy + 2 + pullVec.y * 0.54 + trem.y), fy - 12, deckY + 4)
-          : fy + 2;
+        const sprM = drawM(ctx, p, drawAx, drawAy, opSq);
 
-        if (activeAim) {
-          const pullLen = Math.hypot(pullVec.x, pullVec.y);
-          const pullFrac = clamp(pullLen / MAX_PULL, 0, 1);
-          drawTensionRing(P, SLING_X, fy + 2, pullFrac, M.gT);
+        // Anchor wooden Y-fork slingshot to Abibyan's LEFT paw
+        const gripX = Math.round(drawAx + (sprM.handL ? sprM.handL.x : -10));
+        const gripY = Math.round(drawAy + (sprM.handL ? sprM.handL.y : -56));
+        const pouchX = Math.round(drawAx + (sprM.handR ? sprM.handR.x : 8));
+        const pouchY = Math.round(drawAy + (sprM.handR ? sprM.handR.y : -48));
+        const forkLX = gripX - 6;
+        const forkLY = gripY - 17;
+        const forkRX = gripX + 6;
+        const forkRY = gripY - 17;
 
-          if (pullLen >= MIN_PULL) {
-            const vel = launchVelFromPull(pullVec.x + trem.x, pullVec.y + trem.y);
-            const dots = computeTrajectoryDots(SLING_X, fy + 2, vel.vx, vel.vy);
-            for (let i = 0; i < dots.length; i++) {
-              const d = dots[i];
-              if (d.y < 14 || d.y > ch) continue;
-              const col = d.bounced ? '#72f8ff' : i < 4 ? '#fffce0' : i < 7 ? '#ffe066' : '#f4a830';
-              P.r(d.x - 1, d.y - 1, 3, 3, '#24161a');
-              P.p(d.x, d.y, col);
-            }
+        // Golden dotted aiming arc from slingshot pouch to reticle when charging or in demo
+        if ((holding || kbCharging || demoMode) && !api.over_) {
+          const steps = 8;
+          for (let i = 1; i < steps; i++) {
+            const u = i / steps;
+            const ax0 = Math.round(pouchX + (retX - pouchX) * u);
+            const ay0 = Math.round(pouchY + (retY - pouchY) * u - Math.sin(u * Math.PI) * 8);
+            P.r(ax0 - 1, ay0 - 1, 3, 3, '#241416');
+            P.p(ax0, ay0, isPiercer ? '#fff8a0' : '#ffd238');
           }
         }
 
-        // Thick dual-tone elastic bands (brighten & vibrate under tension)
-        const vib = (aimHoldT > TREMOR_DELAY) ? Math.round(Math.sin(M.gT * 42)) : 0;
-        const bandOut = '#24161a';
-        const bandHi = aimHoldT > TREMOR_DELAY ? '#ff7840' : '#86eb4c';
-        const bandSh = aimHoldT > TREMOR_DELAY ? '#c43a24' : '#4a9e28';
-        P.line(FORK_L - fdx, fy + 1, pouchX - 1, pouchY + vib, bandOut);
-        P.line(FORK_R + fdx, fy + 1, pouchX + 1, pouchY + vib, bandOut);
-        P.line(FORK_L - fdx, fy, pouchX, pouchY + vib, bandSh);
-        P.line(FORK_R + fdx, fy, pouchX, pouchY + vib, bandSh);
-        P.line(FORK_L - fdx, fy - 1, pouchX, pouchY - 1 + vib, bandHi);
-        P.line(FORK_R + fdx, fy - 1, pouchX, pouchY - 1 + vib, bandHi);
+        // Draw SPX carved Y-shaped wooden slingshot
+        ctx.drawImage(slingSpr(), gripX - 10, gripY - 21);
 
-        // Coconut loaded in shaded leather pouch
-        if (phase === 'aim' && ammo > 0) {
-          ctx.drawImage(cocoSpr, pouchX - 7, pouchY - 7);
-          ctx.drawImage(pouchSpr(), pouchX - 6, pouchY - 3);
-        }
+        // Live taut rubber bands from both fork tips straight into right-hand pouch
+        const vib = isPiercer ? Math.round(Math.sin(M.gT * 48)) : 0;
+        const bOut = '#241416';
+        const bCol = isPiercer ? '#ffe040' : chargeFrac > 0.3 ? '#ffa828' : '#7ae84c';
+        P.line(forkLX, forkLY + 1, pouchX, pouchY + vib + 1, bOut);
+        P.line(forkRX, forkRY + 1, pouchX, pouchY + vib + 1, bOut);
+        P.line(forkLX, forkLY, pouchX, pouchY + vib, bCol);
+        P.line(forkRX, forkRY, pouchX, pouchY + vib, bCol);
 
-        // Flying spinning 3D coconut projectile (4 discrete 90-degree frames)
-        if (proj && proj.alive) {
-          for (let i = 0; i < proj.trail.length; i++) {
-            const tr = proj.trail[i];
-            const big = i > proj.trail.length - 4;
-            P.r(Math.round(tr.x) - 1, Math.round(tr.y) - 1, big ? 3 : 2, big ? 3 : 2, proj.bounces > 0 ? '#72f8ff' : '#fff0c8');
+        // Coconut loaded inside leather pouch
+        if (ammo > 0 && reloadT <= 0 && !api.over_) {
+          if (isPiercer) {
+            mgDiffuse(ctx, pouchX, pouchY + vib, 14, 14, '#ffa828', 0.42);
+            ctx.drawImage(fSpr, pouchX - 8, pouchY + vib - 8);
+          } else {
+            ctx.drawImage(cSpr, pouchX - 6, pouchY + vib - 6);
           }
-          const rotCoco = PX.rot90(cocoSpr, Math.floor(proj.spin) & 3);
-          ctx.drawImage(rotCoco, Math.round(proj.x - 7), Math.round(proj.y - 7));
         }
 
-        // Diegetic HUD pips (y >= 62 on tall screens)
-        const pipY = ch > RH ? 62 : 16;
-        for (let i = 0; i < need; i++) {
-          const px0 = 10 + (i % 9) * 7;
-          P.r(px0, pipY, 5, 5, '#24161a');
-          P.r(px0 + 1, pipY + 1, 3, 3, i < cleared ? '#ffd23a' : '#6a7484');
+        // Crisp skin paw-knuckle caps over slingshot grip & pouch
+        for (const [kx, ky] of [[gripX, gripY], [pouchX, pouchY + vib]]) {
+          P.r(kx - 2, ky - 2, 5, 4, '#2a1d20');
+          P.r(kx - 1, ky - 1, 3, 2, '#e2c2a8');
+          P.hl(kx - 1, ky + 1, 3, '#c99c80');
         }
 
-        // Clean ammo badge (mini coconut pixel icon + plain number on dark pill)
-        const abBadgeY = Math.min(ch - 18, deckY + 8);
-        P.r(12, abBadgeY - 3, 23, 10, '#24161a');
-        P.r(13, abBadgeY - 2, 21, 8, '#3f2820');
-        P.circ(18, abBadgeY + 2, 3, '#24161a');
-        P.circ(18, abBadgeY + 2, 2, '#9a6438');
-        P.p(17, abBadgeY + 1, '#e0ac74');
-        pxText(P, String(ammo), 25, abBadgeY - 1, '#fff4d4', 'left', { out: '#24161a' });
+        // 8. Golden Aiming Reticle
+        drawReticle(ctx, P, retX, retY, isPiercer, chargeFrac, M.gT);
 
-        // Clean wind badge (pixel chevron arrow + plain number, no unicode arrows)
-        if (wind !== 0) {
-          const wSteps = Math.max(1, Math.round(Math.abs(wind) / 12));
-          drawChevron(P, WALL_R - 22, pipY + 2, wind > 0 ? 1 : -1, '#b8ff78', '#24161a');
-          pxText(P, String(wSteps), WALL_R - 10, pipY - 1, '#d8ff98', 'right', { out: '#24161a' });
+        // 9. Clean Deck Ammo Pips (below Abibyan's feet on carved deck)
+        const pipY = Math.min(ch - 14, abY + 14);
+        const startX = 90 - Math.floor((MAX_AMMO * 11) / 2);
+        for (let i = 0; i < MAX_AMMO; i++) {
+          const px = startX + i * 11;
+          P.circ(px + 4, pipY + 4, 4, '#241416');
+          if (i < ammo && reloadT <= 0) {
+            P.circ(px + 4, pipY + 4, 3, '#7a4a2a');
+            P.p(px + 3, pipY + 3, '#c89468');
+          } else {
+            P.circ(px + 4, pipY + 4, 3, '#3c2a24');
+          }
         }
+
+        // Reload pulse bar when auto-reloading
+        if (reloadT > 0) {
+          const rFrac = 1 - clamp(reloadT / RELOAD_TIME, 0, 1);
+          P.r(startX, pipY + 10, MAX_AMMO * 11 - 2, 3, '#241416');
+          P.r(startX + 1, pipY + 11, Math.round((MAX_AMMO * 11 - 4) * rFrac), 1, '#ffe066');
+        }
+
+        // Wave progress pips cleanly below the scalloped awning fringes
+        const wpY = tall ? 74 : 26;
+        const maxShow = Math.min(need, 12);
+        for (let i = 0; i < maxShow; i++) {
+          const wx = 12 + i * 6;
+          P.r(wx, wpY, 4, 4, '#241416');
+          P.r(wx + 1, wpY + 1, 2, 2, i < Math.floor((cleared / need) * maxShow) ? '#ffd238' : '#586274');
+        }
+
+        // Brief wave badge top-right
+        pxText(P, 'В' + waveNum, RW - 12, wpY - 1, '#fff4d4', 'right', { out: '#241416' });
       },
       down(x, y) {
         clearTip();
-        if (phase !== 'aim' || ammo <= 0) return;
-        const lowerTop = tall ? 62 : 44;
-        if (y < lowerTop) return;
         holding = true;
-        kbCharging = false;
-        dragStart = { x, y };
-        pullVec = { x: 0, y: 0 };
-        aimHoldT = 0;
+        holdT = 0;
+        updateReticleFromPointer(x, y);
       },
       move(x, y) {
-        if (!holding || !dragStart || phase !== 'aim') return;
-        let dx = x - dragStart.x;
-        let dy = y - dragStart.y;
-        const len = Math.hypot(dx, dy);
-        if (len > MAX_PULL) {
-          const s = MAX_PULL / len;
-          dx *= s;
-          dy *= s;
-        }
-        pullVec = { x: dx, y: dy };
+        if (!holding) return;
+        updateReticleFromPointer(x, y);
       },
       up() {
         if (!holding) return;
+        const isPiercer = holdT >= CHARGE_TIME;
         holding = false;
-        const len = Math.hypot(pullVec.x, pullVec.y);
-        if (len >= MIN_PULL && phase === 'aim' && ammo > 0) {
-          fireCoconut(pullVec.x, pullVec.y);
-        } else {
-          pullVec = { x: 0, y: 0 };
-          aimHoldT = 0;
-        }
-        dragStart = null;
+        holdT = 0;
+        launchShot(isPiercer);
       },
       key(k, d) {
         if (d) clearTip();
-        if (k === 'ArrowLeft' || k === 'KeyA') {
-          if (d) aimAngle = clamp(aimAngle - 0.12, -1.04, 1.04);
-        } else if (k === 'ArrowRight' || k === 'KeyD') {
-          if (d) aimAngle = clamp(aimAngle + 0.12, -1.04, 1.04);
-        } else if (k === 'Space' || k === 'Enter') {
-          if (d && phase === 'aim' && ammo > 0 && !kbCharging) {
+        if (k === 'ArrowLeft' || k === 'KeyA') kbDirs.l = d;
+        else if (k === 'ArrowRight' || k === 'KeyD') kbDirs.r = d;
+        else if (k === 'ArrowUp' || k === 'KeyW') kbDirs.u = d;
+        else if (k === 'ArrowDown' || k === 'KeyS') kbDirs.d = d;
+        else if (k === 'Space' || k === 'Enter') {
+          if (d && !kbCharging) {
             kbCharging = true;
-            kbPow = 0.25;
-            aimHoldT = 0;
+            kbHoldT = 0;
           } else if (!d && kbCharging) {
+            const isPiercer = kbHoldT >= CHARGE_TIME;
             kbCharging = false;
-            if (phase === 'aim' && ammo > 0) {
-              fireCoconut(pullVec.x, pullVec.y);
-            }
+            kbHoldT = 0;
+            launchShot(isPiercer);
           }
         }
       },
       st: () => ({
-        phase,
         ammo,
-        left: targets.filter((t) => t.alive && !t.decoy).length,
+        reloading: reloadT > 0,
+        left: Math.max(0, need - cleared),
         need,
-        wind,
         score,
         shots,
         hits,
-        ricochets,
-        holding: holding || kbCharging,
+        wave: waveNum,
+        boss: bossActive,
+        charging: holding || kbCharging,
       }),
     };
 

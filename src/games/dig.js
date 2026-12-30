@@ -1,19 +1,25 @@
 'use strict';
 MINI.register('dig', (M) => {
-  const { RW, RH, pick, rnd, clamp, fx, once, SPX, IT, snd, tip, easeOf, mp, drawM, mkSpring, gSpring, gSquish, pxText, mgDiffuse, tile, api } = M;
+  const {
+    RW, RH, pick, rnd, clamp, fx, once, SPX, IT, snd, tip, easeOf,
+    mp, drawM, mkSpring, gSpring, gSquish, pxText, mgDiffuse, tile, api,
+  } = M;
 
   // =====================================================================
-  // dig — «Клад в пещере» (16-bit SNES/GBA Underground Adventure)
-  // 7-column x 24x24px autotiled cave digger (7*24 = 168, OX = 6 rock walls).
-  // 4 hue-shifted underground biomes (every 2 levels):
-  //   0 Terracotta Goldmine, 1 Emerald Crystal Grotto,
-  //   2 Sapphire Frost Cavern, 3 Volcanic Magma Core.
+  // dig — «Клад в пещере» (4-Biome Crystal Cavern Digger)
+  // 7 columns x TILE = 22 (gridX = 13, playfield width = 154, 13+154+13 = 180)
+  // Flanked by carved wooden mine-shaft support timbers & wall lanterns.
   // =====================================================================
 
-  const COLS = 7, T = 24, OX = 6; // 6 + 168 + 6 = 180 (RW)
+  const COLS = 7;
+  const TILE = 22;
+  const GRID_X = 13; // 13 + 7*22 + 13 = 180 (RW)
+  const GRID_W = COLS * TILE; // 154
+
   const SWING_DUR = 0.16;
-  const SLIDE_DUR = 0.095;
-  const TREMBLE_DUR = 0.55;
+  const SLIDE_DUR = 0.11;
+  const TREMBLE_DUR = 0.68;
+  const REPEAT_DUR = 0.145;
   const INV_DUR = 1.1;
 
   // Cell types:
@@ -21,515 +27,550 @@ MINI.register('dig', (M) => {
 
   const BIOMES = [
     {
-      name: 'Terracotta Goldmine',
-      wall: '#4a2c20', wallHi: '#784832', wallDk: '#24140e',
-      prop: '#8e5a2e', propHi: '#c48648', propDk: '#3b2112',
-      back: '#261511', backBand: '#2e1a15', backPillar: '#1d0f0c', backSpeck: '#3d241c',
-      dirt: '#9a5836', dirtMid: '#824629', dirtHi: '#c47b4a', dirtDk: '#4f2818', dirtPeb: '#dfa96e',
-      crust: '#6e8c3c', crustHi: '#9ec458',
-      tendril: '#6b3e22',
-      rock: '#6c5a56', rockHi: '#98847e', rockDk: '#3c2e2c', rockCrk: '#201614', vein: '#e2a83c',
-      glowTint: '#ffbe55', vigCol: '10,6,14',
+      name: 'Sandstone & Emerald Roots',
+      back: '#3a241a', backBand: '#482d20', backPillar: '#2c1a12', backSpeck: '#5c3c2a',
+      dirt: '#9c6238', dirtMid: '#8a532d', dirtHi: '#c8844c', dirtDk: '#5a321a', dirtPeb: '#e6b274',
+      crust: '#2ea858', crustHi: '#6ee892',
+      tendril: '#268448',
+      rock: '#6c5a56', rockHi: '#9e8a84', rockDk: '#3c2e2c', rockCrk: '#1e1412', vein: '#52e082',
+      gemPair: [0, 1], // ruby & emerald
+      glowTint: '#ffe888', edgeCol: '#24140e',
+      timber: '#824c28', timberHi: '#b47440', timberDk: '#462614',
+      ambientHex: '#20120c', ambientAlpha: 0.14,
     },
     {
-      name: 'Emerald Crystal Grotto',
-      wall: '#1c342e', wallHi: '#345e52', wallDk: '#0e1d1a',
-      prop: '#26c47e', propHi: '#98ffd0', propDk: '#125a3c',
-      back: '#11221e', backBand: '#162c27', backPillar: '#0c1816', backSpeck: '#22423a',
-      dirt: '#366858', dirtMid: '#2a5446', dirtHi: '#5a9c84', dirtDk: '#1a362e', dirtPeb: '#7fe0b6',
-      crust: '#3aa878', crustHi: '#86f4be',
-      tendril: '#26664a',
-      rock: '#3c5454', rockHi: '#628684', rockDk: '#223232', rockCrk: '#101b1b', vein: '#48ffae',
-      glowTint: '#6effb0', vigCol: '6,12,14',
+      name: 'Sapphire Crystal Grotto',
+      back: '#1c2a44', backBand: '#243658', backPillar: '#141e32', backSpeck: '#365080',
+      dirt: '#364e78', dirtMid: '#2d4268', dirtHi: '#4e6ea0', dirtDk: '#1c2a46', dirtPeb: '#8ec4f8',
+      crust: '#36c2ea', crustHi: '#b0f4ff',
+      tendril: '#2c9cc4',
+      rock: '#3a4a68', rockHi: '#6c84b2', rockDk: '#1e283c', rockCrk: '#0e1422', vein: '#4ee6ff',
+      gemPair: [2, 3], // sapphire & topaz
+      glowTint: '#8ce8ff', edgeCol: '#121c30',
+      timber: '#6e4e34', timberHi: '#9c724c', timberDk: '#3a281a',
+      ambientHex: '#101c34', ambientAlpha: 0.16,
     },
     {
-      name: 'Sapphire Frost Cavern',
-      wall: '#1e2848', wallHi: '#384b7e', wallDk: '#0e1426',
-      prop: '#66c4ff', propHi: '#d8f4ff', propDk: '#24588a',
-      back: '#11182e', backBand: '#17213d', backPillar: '#0c1122', backSpeck: '#26365e',
-      dirt: '#344c7e', dirtMid: '#283c66', dirtHi: '#5a7ec2', dirtDk: '#1a2748', dirtPeb: '#9ac6f8',
-      crust: '#8cd4ff', crustHi: '#e8f8ff',
-      tendril: '#56a6e0',
-      rock: '#424e6e', rockHi: '#6e80aa', rockDk: '#262d42', rockCrk: '#121624', vein: '#8ae2ff',
-      glowTint: '#7ec8ff', vigCol: '6,9,18',
+      name: 'Volcanic Gold Foundry',
+      back: '#2a181c', backBand: '#382226', backPillar: '#1e1014', backSpeck: '#583236',
+      dirt: '#4e3236', dirtMid: '#40262a', dirtHi: '#704442', dirtDk: '#281618', dirtPeb: '#f0b858',
+      crust: '#e67824', crustHi: '#ffd258',
+      tendril: '#ff6e28',
+      rock: '#48343a', rockHi: '#7a585e', rockDk: '#261a1e', rockCrk: '#ff8a2c', vein: '#ffd248',
+      gemPair: [3, 0], // gold nuggets & rubies
+      glowTint: '#ffbe62', edgeCol: '#1c0e12',
+      timber: '#764028', timberHi: '#a66238', timberDk: '#3e2014',
+      ambientHex: '#1c0e0e', ambientAlpha: 0.14,
     },
     {
-      name: 'Volcanic Magma Core',
-      wall: '#321a24', wallHi: '#5a2e3e', wallDk: '#180c12',
-      prop: '#ff6e32', propHi: '#ffe072', propDk: '#681c14',
-      back: '#1c0f16', backBand: '#28151d', backPillar: '#140a10', backSpeck: '#3d2028',
-      dirt: '#643038', dirtMid: '#50242c', dirtHi: '#96484c', dirtDk: '#34161c', dirtPeb: '#e88246',
-      crust: '#8a342e', crustHi: '#ff783a',
-      tendril: '#ff5c28',
-      rock: '#4a363e', rockHi: '#745660', rockDk: '#281c22', rockCrk: '#ff722c', vein: '#ff8a34',
-      glowTint: '#ff8238', vigCol: '14,6,10',
+      name: 'Amethyst Ancient Vault',
+      back: '#241838', backBand: '#30204a', backPillar: '#180e28', backSpeck: '#4c3474',
+      dirt: '#463066', dirtMid: '#3a2656', dirtHi: '#64468c', dirtDk: '#241638', dirtPeb: '#d6b4ff',
+      crust: '#9c58e6', crustHi: '#e4b8ff',
+      tendril: '#7a3ec2',
+      rock: '#42345a', rockHi: '#76609c', rockDk: '#241a34', rockCrk: '#140c20', vein: '#d8a6ff',
+      gemPair: [4, 5], // amethyst & diamond
+      glowTint: '#e2c0ff', edgeCol: '#160c24',
+      timber: '#6a4438', timberHi: '#986a52', timberDk: '#38221c',
+      ambientHex: '#160c28', ambientAlpha: 0.16,
     },
   ];
 
-  // Gem palettes: 0 ruby, 1 emerald, 2 sapphire, 3 golden banana nugget
+  // 6 Faceted gemstone palettes
   const GEMS = [
-    { name: 'ruby', base: '#e63258', hi: '#ffa6ba', sp: '#fff2f6', glow: '#ff4872' },
-    { name: 'emerald', base: '#26c874', hi: '#9affc8', sp: '#f0fff8', glow: '#48ff9c' },
-    { name: 'sapphire', base: '#3886f0', hi: '#a6d8ff', sp: '#f0faff', glow: '#5cb2ff' },
-    { name: 'gold', base: '#f0b824', hi: '#fff08a', sp: '#fffff0', glow: '#ffd848' },
+    { name: 'ruby', base: '#e63258', hi: '#ffa6ba', sp: '#fff4f8', glow: '#ff4872', shape: 'diamond' },
+    { name: 'emerald', base: '#24c872', hi: '#9affc8', sp: '#f2fff8', glow: '#44ff9c', shape: 'octagon' },
+    { name: 'sapphire', base: '#2c84f0', hi: '#a6dcff', sp: '#f2faff', glow: '#54b4ff', shape: 'spire' },
+    { name: 'topaz', base: '#f0b822', hi: '#fff08a', sp: '#fffff4', glow: '#ffd848', shape: 'nugget' },
+    { name: 'amethyst', base: '#a448e8', hi: '#e6b8ff', sp: '#faf0ff', glow: '#cc68ff', shape: 'octagon' },
+    { name: 'diamond', base: '#7cd8f8', hi: '#e0f8ff', sp: '#ffffff', glow: '#a8ecff', shape: 'diamond' },
   ];
 
   function spFlash(src) {
     if (!src._flash) {
-      const cv0 = PX.canvas(src.width, src.height), c = cv0.getContext('2d');
+      const c0 = PX.canvas(src.width, src.height);
+      const c = c0.getContext('2d');
       c.drawImage(src, 0, 0);
       c.globalCompositeOperation = 'source-in';
       c.fillStyle = '#ffffff';
       c.fillRect(0, 0, src.width, src.height);
-      src._flash = cv0;
+      src._flash = c0;
     }
     return src._flash;
   }
 
-  // Smooth pre-baked radial darkness vignette (no blocky 6x6 loops!)
-  function makeVignette() {
-    return once('digVig_v1', () => {
-      const sz = 256, c = PX.canvas(sz, sz), g = c.getContext('2d');
-      const cx = sz / 2;
-      const grad = g.createRadialGradient(cx, cx, sz * 0.14, cx, cx, cx);
-      grad.addColorStop(0.0, 'rgba(8,5,14,0)');
-      grad.addColorStop(0.38, 'rgba(8,5,14,0.08)');
-      grad.addColorStop(0.62, 'rgba(8,5,14,0.34)');
-      grad.addColorStop(0.84, 'rgba(8,5,14,0.68)');
-      grad.addColorStop(1.0, 'rgba(8,5,14,0.88)');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, sz, sz);
-      return c;
-    });
-  }
-
-  // Subtle parallax background cavern strata strip (tileable vertically)
+  // Subtle background cavern strata strip (tileable vertically)
   function makeBackStrip(bIdx) {
-    return once('digBack_' + bIdx, () => tile(COLS * T, T * 4, (P) => {
+    return once('dig4Back_' + bIdx, () => tile(GRID_W, TILE * 4, (P) => {
       const b = BIOMES[bIdx];
-      const w = COLS * T, h = T * 4;
+      const w = GRID_W, h = TILE * 4;
       P.r(0, 0, w, h, b.back);
-      // Curved subtle strata bands
-      for (let y = 0; y < h; y += 16) {
-        const bh = 6 + ((y >> 4) & 1) * 2;
+      for (let y = 0; y < h; y += 14) {
+        const bh = 5 + ((y >> 4) & 1) * 2;
         for (let x = 0; x < w; x++) {
-          const wave = Math.round(Math.sin(x * 0.08 + y * 0.1) * 1.4);
+          const wave = Math.round(Math.sin(x * 0.08 + y * 0.11) * 1.3);
           P.vl(x, clamp(y + wave, 0, h - bh), bh, b.backBand);
         }
       }
-      // Subtle vertical rock pillars behind tunnels
-      for (const px of [18, 76, 134]) {
-        P.r(px, 0, 14, h, b.backPillar);
+      // Subtle recessed stone pillars
+      for (const px of [16, 70, 124]) {
+        P.r(px, 0, 12, h, b.backPillar);
         P.vl(px + 2, 0, h, b.backBand);
-        P.vl(px + 12, 0, h, b.backBand);
+        P.vl(px + 10, 0, h, b.backBand);
       }
-      // Scattered background pebbles & fossil flecks
-      for (let i = 0; i < 42; i++) {
-        const sx = Math.floor(PX.hash(i, 1, 71 + bIdx) * (w - 4));
-        const sy = Math.floor(PX.hash(i, 2, 83 + bIdx) * (h - 3));
-        if (i % 7 === 0) {
-          P.r(sx, sy, 3, 2, b.backSpeck);
-        } else {
-          P.p(sx, sy, b.backSpeck);
-        }
+      // Background pebbles & mineral flecks
+      for (let i = 0; i < 36; i++) {
+        const sx = Math.floor(PX.hash(i, 1, 73 + bIdx) * (w - 4));
+        const sy = Math.floor(PX.hash(i, 2, 89 + bIdx) * (h - 3));
+        if (i % 6 === 0) P.r(sx, sy, 3, 2, b.backSpeck);
+        else P.p(sx, sy, b.backSpeck);
       }
     }));
   }
 
-  // Organic 4-bit neighbor autotiled dirt/strata block (24x24)
-  // mask bits: 1=top solid, 2=right solid, 4=bottom solid, 8=left solid
+  // Carved wooden mine-shaft support timbers (13 x TILE)
+  function makeTimberTile(bIdx, hasLantern) {
+    return once('dig4Tim_' + bIdx + '_' + (hasLantern ? 1 : 0), () => tile(GRID_X, TILE, (P) => {
+      const b = BIOMES[bIdx];
+      // Outer rock wall fill behind post
+      P.r(0, 0, GRID_X, TILE, b.edgeCol);
+      P.r(0, 0, 5, TILE, b.dirtDk);
+      P.p(2, 4, b.dirt); P.p(3, 12, b.dirt); P.p(1, 18, b.dirt);
+
+      // Sturdy vertical wooden shaft post (x: 5..12)
+      P.r(5, 0, 7, TILE, b.timber);
+      P.vl(5, 0, TILE, b.timberDk);
+      P.vl(6, 0, TILE, b.timberDk);
+      P.vl(10, 0, TILE, b.timberHi);
+      P.vl(11, 0, TILE, b.timberDk);
+      P.vl(12, 0, TILE, '#1a0e0a');
+
+      // Subtle vertical wood grain
+      P.vl(8, 2, 7, b.timberDk);
+      P.vl(9, 11, 8, b.timberHi);
+
+      // Horizontal timber collar & brass rivets
+      P.r(4, 0, 8, 3, b.timberDk);
+      P.hl(5, 1, 6, b.timberHi);
+      P.p(6, 1, '#ffd25a'); P.p(9, 1, '#d89a2a');
+      P.p(6, TILE - 3, '#ffd25a'); P.p(9, TILE - 3, '#d89a2a');
+
+      // Diagonal brace bracket
+      P.p(4, 4, b.timberDk); P.p(5, 4, b.timberHi);
+      P.p(4, 5, b.timber); P.p(3, 6, b.timberDk);
+
+      if (hasLantern) {
+        // Wall-mounted iron bracket & tiny brass oil lamp body
+        P.r(1, 6, 4, 2, '#2a2224');
+        P.r(0, 8, 5, 6, '#382a20');
+        P.r(1, 9, 3, 4, '#ffca44');
+        P.p(2, 10, '#ffffff');
+        P.hl(0, 14, 5, '#b8882c');
+      }
+    }));
+  }
+
+  // Soft stratified dirt block with 4-bit autotiling (22x22)
   function makeDirtTile(bIdx, mask, variant) {
     const v = variant & 1;
-    return once('digD2_' + bIdx + '_' + mask + '_' + v, () => tile(T, T, (P, cx) => {
+    return once('dig4D_' + bIdx + '_' + mask + '_' + v, () => tile(TILE, TILE, (P, cx) => {
       const b = BIOMES[bIdx];
       const topOpen = !(mask & 1);
       const rightOpen = !(mask & 2);
       const botOpen = !(mask & 4);
       const leftOpen = !(mask & 8);
 
-      // Base body
-      P.r(0, 0, T, T, b.dirt);
+      P.r(0, 0, TILE, TILE, b.dirt);
 
-      // Horizontal curved strata bands
-      const s1 = 6 + v * 3;
-      const s2 = 15 - v * 2;
-      for (let x = 0; x < T; x++) {
-        const w1 = Math.round(Math.sin(x * 0.35 + v * 2) * 0.9);
-        const w2 = Math.round(Math.cos(x * 0.3 + v) * 0.8);
-        if (s1 + w1 >= 2 && s1 + w1 < T - 2) {
+      // Curved strata bands
+      const s1 = 5 + v * 3;
+      const s2 = 14 - v * 2;
+      for (let x = 0; x < TILE; x++) {
+        const w1 = Math.round(Math.sin(x * 0.38 + v * 2) * 0.9);
+        const w2 = Math.round(Math.cos(x * 0.32 + v) * 0.8);
+        if (s1 + w1 >= 2 && s1 + w1 < TILE - 2) {
           P.p(x, s1 + w1, b.dirtMid);
           P.p(x, s1 + w1 + 1, b.dirtHi);
         }
-        if (s2 + w2 >= 2 && s2 + w2 < T - 2) {
+        if (s2 + w2 >= 2 && s2 + w2 < TILE - 2) {
           P.p(x, s2 + w2, b.dirtDk);
           if (x % 2 === 0) P.p(x, s2 + w2 + 1, b.dirtMid);
         }
       }
 
-      // Embedded pebbles / fossils / mineral flecks
-      for (let i = 0; i < 6; i++) {
-        const px = 3 + Math.floor(PX.hash(i, v + mask, 19 + bIdx) * (T - 7));
-        const py = 4 + Math.floor(PX.hash(i, v + mask, 37 + bIdx) * (T - 8));
+      // Embedded pebbles / crystal flecks
+      for (let i = 0; i < 5; i++) {
+        const px = 3 + Math.floor(PX.hash(i, v + mask, 19 + bIdx) * (TILE - 7));
+        const py = 4 + Math.floor(PX.hash(i, v + mask, 37 + bIdx) * (TILE - 8));
         if (i === 0) {
           P.r(px, py, 3, 2, b.dirtDk);
           P.p(px, py, b.dirtPeb);
         } else if (i === 1 && v === 1) {
-          // Tiny spiral fossil or mineral glint
-          P.p(px, py, b.dirtPeb);
-          P.p(px + 1, py, b.dirtHi);
-          P.p(px + 1, py + 1, b.dirtDk);
-          P.p(px, py + 1, b.dirtPeb);
+          P.p(px, py, b.crustHi);
+          P.p(px + 1, py + 1, b.crust);
         } else {
           P.p(px, py, i % 2 ? b.dirtDk : b.dirtHi);
         }
       }
 
-      // Subtle internal fracture line
-      if (v === 0 && (mask & 1) && (mask & 4)) {
-        const fx0 = 6 + (mask % 7);
-        P.p(fx0, 9, b.dirtDk);
-        P.p(fx0 + 1, 10, b.dirtDk);
-        P.p(fx0 + 2, 10, b.dirtDk);
-      }
-
-      // Exposed edges: organic dark outline + rounded corners + biome crust/tendrils
       if (topOpen) {
-        P.hl(0, 0, T, b.dirtDk);
-        P.hl(1, 1, T - 2, b.crust);
-        P.hl(2, 2, T - 4, b.crustHi);
-        for (let x = 2; x < T - 2; x += 3) {
+        P.hl(0, 0, TILE, b.dirtDk);
+        P.hl(1, 1, TILE - 2, b.crust);
+        P.hl(2, 2, TILE - 4, b.crustHi);
+        for (let x = 2; x < TILE - 2; x += 3) {
           const dip = Math.floor(PX.hash(x, v, 53 + bIdx) * 3);
           if (dip > 0) P.vl(x, 2, dip + 1, b.crust);
-          if (dip === 2 && x + 1 < T - 2) P.p(x + 1, 2, b.crustHi);
+          if (dip === 2 && x + 1 < TILE - 2) P.p(x + 1, 2, b.crustHi);
         }
       }
       if (botOpen) {
-        P.hl(0, T - 1, T, '#140c10');
-        P.hl(0, T - 2, T, b.dirtDk);
-        P.hl(1, T - 3, T - 2, b.dirtMid);
-        // Hanging root tendrils / frost icicles / ember drips
-        for (let x = 3; x < T - 3; x += 5) {
+        P.hl(0, TILE - 1, TILE, '#160c10');
+        P.hl(0, TILE - 2, TILE, b.dirtDk);
+        P.hl(1, TILE - 3, TILE - 2, b.dirtMid);
+        for (let x = 3; x < TILE - 3; x += 5) {
           const tLen = 1 + Math.floor(PX.hash(x, v + bIdx, 97) * 3);
-          P.vl(x, T - 2, tLen, b.tendril);
-          if (bIdx === 2 && tLen >= 2) P.p(x, T - 1 + tLen - 1, b.crustHi);
-          if (bIdx === 3 && tLen >= 2) P.p(x, T - 1 + tLen - 1, '#ffd24a');
+          P.vl(x, TILE - 2, tLen, b.tendril);
+          if (bIdx === 1 && tLen >= 2) P.p(x, TILE - 1, b.crustHi);
+          if (bIdx === 2 && tLen >= 2) P.p(x, TILE - 1, '#ffe066');
         }
       }
       if (leftOpen) {
-        P.vl(0, 0, T, '#1a1014');
-        P.vl(1, 1, T - 2, b.dirtHi);
-        P.vl(2, 2, T - 4, b.dirtMid);
+        P.vl(0, 0, TILE, '#1a1014');
+        P.vl(1, 1, TILE - 2, b.dirtHi);
+        P.vl(2, 2, TILE - 4, b.dirtMid);
       }
       if (rightOpen) {
-        P.vl(T - 1, 0, T, '#140c10');
-        P.vl(T - 2, 1, T - 2, b.dirtDk);
+        P.vl(TILE - 1, 0, TILE, '#160c10');
+        P.vl(TILE - 2, 1, TILE - 2, b.dirtDk);
       }
 
-      // Rounded outer corners (alpha carve = organic cave rock silhouettes!)
+      // Rounded outer corners
       if (topOpen && leftOpen) {
         cx.clearRect(0, 0, 2, 1); cx.clearRect(0, 1, 1, 1);
         P.p(1, 1, b.dirtDk); P.p(2, 1, b.crustHi);
       }
       if (topOpen && rightOpen) {
-        cx.clearRect(T - 2, 0, 2, 1); cx.clearRect(T - 1, 1, 1, 1);
-        P.p(T - 2, 1, b.dirtDk);
+        cx.clearRect(TILE - 2, 0, 2, 1); cx.clearRect(TILE - 1, 1, 1, 1);
+        P.p(TILE - 2, 1, b.dirtDk);
       }
       if (botOpen && leftOpen) {
-        cx.clearRect(0, T - 1, 2, 1); cx.clearRect(0, T - 2, 1, 1);
-        P.p(1, T - 2, '#140c10');
+        cx.clearRect(0, TILE - 1, 2, 1); cx.clearRect(0, TILE - 2, 1, 1);
+        P.p(1, TILE - 2, '#160c10');
       }
       if (botOpen && rightOpen) {
-        cx.clearRect(T - 2, T - 1, 2, 1); cx.clearRect(T - 1, T - 2, 1, 1);
-        P.p(T - 2, T - 2, '#140c10');
+        cx.clearRect(TILE - 2, TILE - 1, 2, 1); cx.clearRect(TILE - 1, TILE - 2, 1, 1);
+        P.p(TILE - 2, TILE - 2, '#160c10');
       }
     }));
   }
 
+  // Cracked Stone (2 hits, 22x22)
   function makeRockTile(bIdx, damaged) {
-    return once('digRk2_' + bIdx + '_' + (damaged ? 1 : 0), () => SPX(T, T, (a) => {
+    return once('dig4Rk_' + bIdx + '_' + (damaged ? 1 : 0), () => SPX(TILE, TILE, (a) => {
       const b = BIOMES[bIdx];
-      const m = a.mat('rk_' + bIdx, b.rock, 2, { rim: true });
-      a.rbox(1, 1, T - 1, T - 1, 4, IT, m);
+      const m = a.mat('rk4_' + bIdx, b.rock, 2, { rim: true });
+      a.rbox(1, 1, TILE - 1, TILE - 1, 4, IT, m);
     }, (d) => {
       const b = BIOMES[bIdx];
-      // Top bevel sheen
-      d.hline(5, 18, 2, b.rockHi);
-      // Mineral vein
-      d.px(6, 7, b.vein); d.px(7, 8, b.vein); d.px(8, 8, b.vein);
-      d.px(15, 14, b.vein); d.px(16, 15, b.vein); d.px(16, 16, b.vein);
-      // Facet cracks
-      d.px(9, 11, b.rockCrk); d.px(10, 12, b.rockCrk); d.px(11, 12, b.rockCrk);
-      d.px(12, 13, b.rockCrk); d.px(12, 14, b.rockCrk);
+      d.hline(4, 17, 2, b.rockHi);
+      d.px(5, 6, b.vein); d.px(6, 7, b.vein); d.px(7, 7, b.vein);
+      d.px(14, 13, b.vein); d.px(15, 14, b.vein); d.px(15, 15, b.vein);
+      d.px(8, 10, b.rockCrk); d.px(9, 11, b.rockCrk); d.px(10, 11, b.rockCrk);
       if (damaged) {
+        // Bright high-contrast crack lines so player sees it's 1 hit left!
+        const hi = bIdx === 2 ? '#ffe078' : '#e6eef8';
         d.hline(4, 9, 6, b.rockCrk);
-        d.px(9, 7, b.rockCrk); d.px(10, 8, b.rockCrk); d.px(11, 9, b.rockCrk);
-        d.px(12, 10, '#120a0e'); d.px(13, 11, b.rockCrk); d.px(14, 12, b.rockCrk);
-        d.px(15, 13, b.rockCrk); d.px(16, 14, b.rockCrk); d.px(17, 15, b.rockCrk);
-        d.px(8, 13, b.rockCrk); d.px(7, 15, b.rockCrk); d.px(6, 17, b.rockCrk);
-        d.px(5, 18, b.rockHi); d.px(15, 8, b.rockHi);
+        d.px(9, 7, b.rockCrk); d.px(10, 8, hi); d.px(11, 9, b.rockCrk);
+        d.px(12, 10, hi); d.px(13, 11, b.rockCrk); d.px(14, 12, hi);
+        d.px(15, 13, b.rockCrk); d.px(16, 14, b.rockCrk);
+        d.px(8, 12, hi); d.px(7, 14, b.rockCrk); d.px(6, 16, hi);
       }
     }));
   }
 
+  // Indestructible Obsidian Pillar (22x22)
   function makeObsidianTile(bIdx) {
-    return once('digObs2_' + bIdx, () => SPX(T, T, (a) => {
-      const m = a.mat('obs_' + bIdx, '#261b3a', 2, { spec: true });
-      a.rbox(1, 1, T - 1, T - 1, 3, IT, m);
+    return once('dig4Obs_' + bIdx, () => SPX(TILE, TILE, (a) => {
+      const m = a.mat('obs4_' + bIdx, '#2a1e3e', 2, { spec: true });
+      a.rbox(1, 1, TILE - 1, TILE - 1, 3, IT, m);
     }, (d) => {
       const b = BIOMES[bIdx];
-      d.hline(4, 19, 2, '#6a5696');
-      d.hline(4, 12, 3, '#9a84cc');
-      d.px(5, 15, '#120b1e'); d.px(6, 14, '#120b1e'); d.px(7, 13, '#120b1e');
-      d.px(15, 7, b.vein); d.px(16, 8, '#3b2c5c');
-      d.hline(5, 18, 19, '#120b1e');
+      d.hline(4, 17, 2, '#6a5696');
+      d.hline(4, 11, 3, '#9a84cc');
+      d.px(5, 14, '#140c20'); d.px(6, 13, '#140c20');
+      d.px(14, 6, b.vein); d.px(15, 7, '#3b2c5c');
+      d.hline(5, 16, 18, '#140c20');
     }));
   }
 
+  // Cheeps Green Slime Block (22x22)
   function makeSlimeTile() {
-    return once('digSlime2', () => SPX(T, T, (a) => {
-      const m = a.mat('slm', '#6cd628', 1, { spec: true });
-      a.ell(12, 11, 10, 8.5, IT, m);
-      a.ell(6, 18, 2.5, 3.2, IT, m);
-      a.ell(17, 17, 3.0, 3.8, IT, m);
+    return once('dig4Slime', () => SPX(TILE, TILE, (a) => {
+      const m = a.mat('slm4', '#6cd628', 1, { spec: true });
+      a.ell(11, 10, 9.2, 7.8, IT, m);
+      a.ell(5.5, 17, 2.3, 3.0, IT, m);
+      a.ell(16, 16, 2.8, 3.5, IT, m);
     }, (d) => {
-      d.hline(7, 12, 5, '#e8ffa4');
-      d.px(6, 6, '#e8ffa4');
-      d.px(15, 9, '#d8ff88');
-      d.px(17, 19, '#d8ff88');
-      d.px(9, 13, '#3c8c14'); d.px(10, 14, '#3c8c14');
+      d.hline(6, 11, 5, '#e8ffa4');
+      d.px(5, 6, '#e8ffa4');
+      d.px(14, 8, '#d8ff88');
+      d.px(16, 18, '#d8ff88');
+      d.px(8, 12, '#3c8c14'); d.px(9, 13, '#3c8c14');
     }));
   }
 
-  function makeSideWall(bIdx, variant) {
-    return once('digWall2_' + bIdx + '_' + variant, () => tile(OX, T, (P) => {
-      const b = BIOMES[bIdx];
-      P.r(0, 0, OX, T, b.wallDk);
-      P.r(0, 0, OX - 1, T, b.wall);
-      P.vl(OX - 1, 0, T, '#140c10');
-      P.vl(OX - 2, 0, T, b.wallHi);
-      // Stone mortar seams
-      P.hl(0, 8, OX - 1, b.wallDk);
-      P.hl(0, 17, OX - 1, b.wallDk);
-      if (variant === 0) {
-        // Biome architectural prop on rock wall
-        if (bIdx === 0) {
-          // Wooden mine timber beam + brass bolt
-          P.r(1, 2, 4, 20, b.prop);
-          P.vl(4, 2, 20, b.propHi);
-          P.vl(1, 2, 20, b.propDk);
-          P.p(3, 5, '#ffd86a'); P.p(3, 18, '#ffd86a');
-        } else if (bIdx === 1) {
-          // Glowing emerald crystal cluster
-          P.r(2, 6, 3, 5, b.propDk);
-          P.r(3, 7, 2, 3, b.prop);
-          P.p(4, 7, b.propHi);
-        } else if (bIdx === 2) {
-          // Frost ice vein
-          P.vl(3, 3, 7, b.prop);
-          P.p(4, 5, b.propHi); P.p(3, 13, b.propHi);
-        } else {
-          // Glowing magma crack
-          P.p(2, 6, b.propDk); P.p(3, 7, b.prop); P.p(4, 8, b.propHi); P.p(4, 9, b.prop);
-        }
-      }
-    }));
-  }
-
-  // 3D SPX Hard Hat with glowing headlamp (16x10)
-  function spHardHat() {
-    return once('digHat_v1', () => SPX(16, 10, (a) => {
-      const yel = a.mat('hatY', '#ffd02a', 1, { spec: true });
-      const rim = a.mat('hatR', '#d89a14', 1);
-      const lamp = a.mat('hatL', '#e8f8ff', 1, { spec: true });
-      a.ell(8, 5, 5.5, 4.0, IT, yel);
-      a.rbox(1, 6, 15, 8, 1, IT, rim);
-      a.rbox(6, 3, 10, 6, 1, IT, lamp);
-    }, (d) => {
-      d.hline(5, 9, 2, '#fff8b8');
-      d.hline(7, 9, 4, '#ffffff');
-      d.px(8, 5, '#c8f4ff');
-      d.hline(2, 13, 7, '#a86e0c');
-    }));
-  }
-
-  // 3D SPX Faceted Gemstones (18x18)
+  // Proper Faceted 3D SPX Gemstones (16x16)
   function spGem(gc) {
-    return once('digGem3D_' + gc, () => SPX(18, 18, (a) => {
-      const g = GEMS[gc % 4];
-      const mat = a.mat('gem_' + g.name, g.base, 2, { spec: true, rim: true });
-      if (gc === 3) {
-        // Golden banana nugget crystal
-        a.poly([[4, 12], [6, 5], [11, 2], [14, 4], [12, 10], [8, 15]], IT, mat);
-      } else if (gc === 1) {
-        // Emerald octagon cut
-        a.poly([[6, 2], [12, 2], [15, 6], [15, 12], [12, 16], [6, 16], [3, 12], [3, 6]], IT, mat);
-      } else if (gc === 2) {
-        // Sapphire crystal spire
-        a.poly([[9, 1], [15, 7], [13, 15], [5, 15], [3, 7]], IT, mat);
+    return once('dig4Gem_' + gc, () => SPX(16, 16, (a) => {
+      const g = GEMS[gc % GEMS.length];
+      const mat = a.mat('gm4_' + g.name, g.base, 2, { spec: true, rim: true });
+      if (g.shape === 'octagon') {
+        a.poly([[5, 2], [11, 2], [14, 5], [14, 11], [11, 14], [5, 14], [2, 11], [2, 5]], IT, mat);
+      } else if (g.shape === 'spire') {
+        a.poly([[8, 1], [14, 6], [12, 14], [4, 14], [2, 6]], IT, mat);
+      } else if (g.shape === 'nugget') {
+        a.poly([[4, 11], [5, 4], [10, 2], [13, 4], [12, 10], [8, 14]], IT, mat);
       } else {
-        // Ruby faceted diamond
-        a.poly([[9, 1], [16, 8], [9, 16], [2, 8]], IT, mat);
+        // Classic faceted cut diamond
+        a.poly([[8, 1], [14, 7], [8, 14], [2, 7]], IT, mat);
       }
     }, (d) => {
-      const g = GEMS[gc % 4];
-      d.px(7, 4, g.sp); d.px(8, 4, g.hi); d.px(6, 5, g.hi);
-      d.px(9, 6, g.hi); d.px(11, 12, '#180c18');
+      const g = GEMS[gc % GEMS.length];
+      // Crisp white corner highlight + facet bevel
+      d.px(6, 4, g.sp); d.px(7, 4, g.sp);
+      d.px(5, 5, g.hi); d.px(6, 5, g.hi);
+      d.px(8, 5, g.hi); d.px(9, 6, g.hi);
+      d.px(10, 11, '#1a0e1a'); d.px(9, 12, '#1a0e1a');
+      d.px(4, 9, g.hi);
     }));
   }
 
-  // 3D SPX Granite Boulder (22x22)
+  // Heavy Round Mossy Grey Boulder (20x20)
   function spBoulder() {
-    return once('digBld3D_v1', () => SPX(22, 22, (a) => {
-      const rock = a.mat('bldR', '#786c70', 2, { rim: true });
-      a.ell(11, 11, 9.2, 8.8, IT, rock);
-      a.ell(8, 6, 4.2, 2.6, IT, a.mat('bldM', '#5c843c', 1));
+    return once('dig4Bld', () => SPX(20, 20, (a) => {
+      const rock = a.mat('bld4R', '#80767a', 2, { rim: true });
+      a.ell(10, 10, 8.4, 8.0, IT, rock);
+      a.ell(7.5, 5.5, 3.8, 2.3, IT, a.mat('bld4M', '#5c943c', 1));
     }, (d) => {
-      d.hline(7, 11, 4, '#92c458');
-      d.hline(12, 15, 6, '#c8bebc');
-      d.px(13, 11, '#2a2226'); d.px(14, 12, '#2a2226'); d.px(14, 13, '#2a2226');
-      d.px(6, 13, '#2a2226'); d.px(7, 14, '#2a2226');
-      d.hline(7, 15, 18, '#383034');
+      d.hline(6, 10, 4, '#98d65e');
+      d.hline(11, 14, 5, '#d4ccca');
+      d.px(12, 10, '#2a2226'); d.px(13, 11, '#2a2226'); d.px(13, 12, '#2a2226');
+      d.px(5, 12, '#2a2226'); d.px(6, 13, '#2a2226');
+      d.hline(6, 14, 16, '#383034');
     }));
   }
 
-  // 3D SPX Animated Cave Beetle (20x14, 4-frame leg scuttle)
-  function spBeetle(fr) {
-    return once('digBtl3D_' + (fr & 3), () => SPX(20, 14, (a) => {
-      const shell = a.mat('btS', '#a82c5a', 2, { spec: true, rim: true });
-      const head = a.mat('btH', '#3e1a2e', 1);
-      const leg = a.mat('btL', '#2c1420', 0);
-      const ph = fr & 3;
-      const ly0 = ph === 1 ? -1 : ph === 3 ? 1 : 0;
-      const ly1 = ph === 1 ? 1 : ph === 3 ? -1 : 0;
-      // Legs (facing right)
-      a.tube([[4, 9, 1], [3, 12 + ly0, 1]], IT, leg);
-      a.tube([[9, 9, 1], [9, 12 + ly1, 1]], IT, leg);
-      a.tube([[13, 9, 1], [14, 12 + ly0, 1]], IT, leg);
-      // Shell & head
-      a.ell(9, 7, 6.2, 4.4, IT, shell);
-      a.ell(15, 7, 2.8, 2.6, IT, head);
-    }, (d) => {
-      // Iridescent highlight & wing split
-      d.hline(6, 11, 4, '#ff90b8');
-      d.px(8, 5, '#ffd4e6');
-      d.hline(5, 13, 7, '#641a38');
-      // Glowing eye & antenna
-      d.px(16, 6, '#ffe866');
-      d.px(17, 4, '#ffbe48'); d.px(18, 3, '#fff0a0');
-    }));
-  }
-
-  // 3D SPX Oil Lantern Pickup (16x18)
+  // Glowing Oil Lantern Pickup (16x18)
   function spLantern() {
-    return once('digLan3D_v1', () => SPX(16, 18, (a) => {
-      const metal = a.mat('lnM', '#b8882c', 2, { spec: true });
-      const glass = a.mat('lnG', '#ffe878', 1, { spec: true });
+    return once('dig4Lan', () => SPX(16, 18, (a) => {
+      const metal = a.mat('ln4M', '#c49230', 2, { spec: true });
+      const glass = a.mat('ln4G', '#ffea7a', 1, { spec: true });
       a.rbox(5, 2, 11, 5, 1, IT, metal);
       a.rbox(4, 5, 12, 13, 2, IT, glass);
       a.rbox(3, 13, 13, 16, 1, IT, metal);
     }, (d) => {
       d.hline(6, 9, 2, '#fff098');
       d.px(7, 8, '#ffffff'); d.px(8, 8, '#ffffff'); d.px(7, 9, '#ffffff'); d.px(8, 9, '#fff6a0');
-      d.px(7, 10, '#ff9428'); d.px(8, 10, '#ff9428');
+      d.px(7, 10, '#ff9828'); d.px(8, 10, '#ff9828');
       d.hline(5, 11, 14, '#e6b848');
     }));
   }
 
-  // 3D SPX Ornate Golden Treasure Chest (24x22, closed & open)
+  // Ornate Golden Treasure Chest (22x20)
   function spChest(open) {
-    return once('digCh3D_' + (open ? 1 : 0), () => SPX(24, 22, (a) => {
-      const wood = a.mat('chW', '#9c5222', 2);
-      const gold = a.mat('chG', '#ffd23a', 2, { spec: true });
-      // Base
-      a.rbox(2, 10, 22, 20, 2, IT, wood);
+    return once('dig4Ch_' + (open ? 1 : 0), () => SPX(22, 20, (a) => {
+      const wood = a.mat('ch4W', '#9c5222', 2);
+      const gold = a.mat('ch4G', '#ffd23a', 2, { spec: true });
+      a.rbox(2, 9, 20, 18, 2, IT, wood);
       if (open) {
-        // Raised lid
-        a.rbox(2, 2, 22, 10, 2, IT, wood);
-        a.rbox(2, 8, 22, 11, 1, IT, gold);
-        a.ell(12, 11, 7, 3, IT, a.mat('chC', '#ffe648', 1, { spec: true }));
+        a.rbox(2, 2, 20, 9, 2, IT, wood);
+        a.rbox(2, 7, 20, 10, 1, IT, gold);
+        a.ell(11, 10, 6.2, 2.6, IT, a.mat('ch4C', '#ffe84a', 1, { spec: true }));
       } else {
-        // Closed arched lid
-        a.rbox(2, 4, 22, 11, 3, IT, wood);
-        a.rbox(2, 10, 22, 12, 1, IT, gold);
+        a.rbox(2, 4, 20, 10, 3, IT, wood);
+        a.rbox(2, 9, 20, 11, 1, IT, gold);
       }
-      // Gold corner straps
-      a.rbox(5, open ? 2 : 5, 7, 20, 0, IT, gold);
-      a.rbox(17, open ? 2 : 5, 19, 20, 0, IT, gold);
-      // Clasp
-      a.rbox(10, 9, 14, 14, 1, IT, gold);
+      a.rbox(4, open ? 2 : 5, 6, 18, 0, IT, gold);
+      a.rbox(16, open ? 2 : 5, 18, 18, 0, IT, gold);
+      a.rbox(9, 8, 13, 13, 1, IT, gold);
     }, (d) => {
-      d.hline(4, 19, open ? 3 : 5, '#e89e52');
-      d.px(11, 11, '#fff8c8'); d.px(12, 11, '#fff8c8');
-      d.px(11, 12, '#7a4a0c');
+      d.hline(4, 17, open ? 3 : 5, '#e89e52');
+      d.px(10, 10, '#fff8c8'); d.px(11, 10, '#fff8c8');
+      d.px(10, 11, '#7a4a0c');
       if (open) {
-        d.hline(8, 15, 10, '#ffffff');
-        d.px(9, 9, '#fff6a8'); d.px(13, 8, '#ffe052');
+        d.hline(7, 14, 9, '#ffffff');
+        d.px(8, 8, '#fff6a8'); d.px(12, 7, '#ffe052');
       } else {
-        d.hline(8, 15, 4, '#ffe888');
+        d.hline(7, 14, 4, '#ffe888');
       }
     }));
   }
 
-  // 4-frame 3D SPX Pickaxe Swing (20x20, facing right; flip with ctx.scale(-1, 1) for left!)
-  function spPickaxe(fr) {
-    return once('digPick3D_' + (fr & 3), () => SPX(20, 20, (a) => {
-      const wood = a.mat('pkW', '#9c5a2a', 1);
-      const steel = a.mat('pkS', '#b8cde0', 2, { spec: true, rim: true });
-      const f = fr & 3;
-      if (f === 0) {
-        // High back-swing anticipation
-        a.tube([[9, 13, 1.3], [5, 5, 1.3]], IT, wood);
-        a.poly([[2, 7], [6, 3], [11, 4], [7, 7]], IT, steel);
-      } else if (f === 1) {
-        // Overhead whip forward
-        a.tube([[8, 13, 1.3], [12, 4, 1.3]], IT, wood);
-        a.poly([[8, 3], [15, 3], [17, 7], [11, 5]], IT, steel);
-      } else if (f === 2) {
-        // Impact strike forward-down
-        a.tube([[6, 11, 1.3], [15, 11, 1.3]], IT, wood);
-        a.poly([[14, 6], [17, 11], [15, 16], [13, 11]], IT, steel);
-      } else {
-        // Follow-through settle
-        a.tube([[6, 10, 1.3], [14, 15, 1.3]], IT, wood);
-        a.poly([[12, 16], [16, 14], [17, 11], [13, 13]], IT, steel);
-      }
+  // Animated Cave Beetle (18x12, 4-frame leg scuttle)
+  function spBeetle(fr) {
+    return once('dig4Btl_' + (fr & 3), () => SPX(18, 12, (a) => {
+      const shell = a.mat('bt4S', '#a82c5a', 2, { spec: true, rim: true });
+      const head = a.mat('bt4H', '#3e1a2e', 1);
+      const leg = a.mat('bt4L', '#2c1420', 0);
+      const ph = fr & 3;
+      const ly0 = ph === 1 ? -1 : ph === 3 ? 1 : 0;
+      const ly1 = ph === 1 ? 1 : ph === 3 ? -1 : 0;
+      a.tube([[3, 8, 1], [2, 11 + ly0, 1]], IT, leg);
+      a.tube([[8, 8, 1], [8, 11 + ly1, 1]], IT, leg);
+      a.tube([[12, 8, 1], [13, 11 + ly0, 1]], IT, leg);
+      a.ell(8, 6, 5.5, 4.0, IT, shell);
+      a.ell(13.5, 6, 2.5, 2.3, IT, head);
     }, (d) => {
-      const f = fr & 3;
-      if (f === 0) { d.px(6, 4, '#ffffff'); d.px(5, 4, '#e0f4ff'); }
-      else if (f === 1) { d.hline(10, 14, 3, '#ffffff'); d.px(16, 6, '#e0f4ff'); }
-      else if (f === 2) {
-        // Bright metallic motion-smear arc!
-        d.px(14, 4, '#ffffff'); d.px(16, 6, '#e6f8ff'); d.px(18, 9, '#ffffff');
-        d.px(18, 12, '#d8f4ff'); d.px(16, 15, '#ffffff');
-      } else { d.px(15, 13, '#d8f4ff'); }
+      d.hline(5, 10, 3, '#ff90b8');
+      d.px(7, 4, '#ffd4e6');
+      d.hline(4, 12, 6, '#641a38');
+      d.px(14, 5, '#ffe866');
+      d.px(15, 3, '#ffbe48');
     }));
+  }
+
+  // Miner's Hard Hat with glowing headlamp (18x11, mirrored cleanly for face = -1)
+  function helmetSpr(face) {
+    const f = face < 0 ? -1 : 1;
+    return once('dig4Hat_' + f, () => {
+      const base = once('dig4Hat_base', () => SPX(18, 11, (a) => {
+        const yel = a.mat('ht4Y', '#ffd02a', 1, { spec: true });
+        const rim = a.mat('ht4R', '#d89a14', 1);
+        const lamp = a.mat('ht4L', '#fff8c8', 1, { spec: true });
+        a.ell(9, 5.5, 6.2, 4.2, IT, yel);
+        a.rbox(1, 7, 17, 9, 1, IT, rim);
+        a.rbox(11, 3, 16, 7, 1, IT, lamp);
+      }, (d) => {
+        d.hline(5, 10, 2, '#fff8b8');
+        d.hline(12, 15, 4, '#ffffff');
+        d.px(14, 5, '#d8f4ff');
+        d.hline(2, 15, 8, '#a86e0c');
+      }));
+      if (f === 1) return base;
+      const c0 = PX.canvas(base.width, base.height);
+      const cx = c0.getContext('2d');
+      cx.save();
+      cx.translate(base.width, 0);
+      cx.scale(-1, 1);
+      cx.drawImage(base, 0, 0);
+      cx.restore();
+      return c0;
+    });
+  }
+
+  // Crisp pixel-art Pickaxe sprites (18x18), anchored around handle grip (7, 9)
+  // Poses: 'idleR', 'idleL', 'upR', 'slamR', 'upL', 'slamL', 'upD', 'slamD'
+  function pickaxeSpr(pose) {
+    return once('dig4Pk_' + pose, () => {
+      const mirrorX = (src) => {
+        const c0 = PX.canvas(src.width, src.height);
+        const cx = c0.getContext('2d');
+        cx.save();
+        cx.translate(src.width, 0);
+        cx.scale(-1, 1);
+        cx.drawImage(src, 0, 0);
+        cx.restore();
+        return c0;
+      };
+      if (pose === 'idleL') return mirrorX(pickaxeSpr('idleR'));
+      if (pose === 'upL') return mirrorX(pickaxeSpr('upR'));
+      if (pose === 'slamL') return mirrorX(pickaxeSpr('slamR'));
+
+      return SPX(18, 18, (a) => {
+        const wood = a.mat('pk4W', '#9c5a2a', 1);
+        const steel = a.mat('pk4S', '#c8dcf0', 2, { spec: true, rim: true });
+        if (pose === 'idleR') {
+          a.tube([[6, 11, 1.2], [11, 4, 1.2]], IT, wood);
+          a.poly([[7, 2], [14, 3], [16, 7], [10, 5]], IT, steel);
+        } else if (pose === 'upR') {
+          a.tube([[8, 12, 1.2], [5, 4, 1.2]], IT, wood);
+          a.poly([[1, 6], [5, 2], [10, 3], [6, 6]], IT, steel);
+        } else if (pose === 'slamR') {
+          a.tube([[4, 9, 1.2], [14, 10, 1.2]], IT, wood);
+          a.poly([[12, 4], [16, 9], [14, 15], [11, 10]], IT, steel);
+        } else if (pose === 'upD') {
+          a.tube([[8, 13, 1.2], [8, 3, 1.2]], IT, wood);
+          a.poly([[3, 5], [8, 2], [13, 5], [8, 5]], IT, steel);
+        } else { // 'slamD'
+          a.tube([[7, 4, 1.2], [9, 14, 1.2]], IT, wood);
+          a.poly([[4, 12], [9, 16], [14, 12], [9, 13]], IT, steel);
+        }
+      }, (d) => {
+        if (pose === 'idleR') {
+          d.hline(9, 13, 3, '#ffffff');
+        } else if (pose === 'upR') {
+          d.px(5, 3, '#ffffff'); d.px(4, 3, '#e0f4ff');
+        } else if (pose === 'slamR') {
+          // Bright spark crescent smear
+          d.px(13, 3, '#ffffff'); d.px(15, 5, '#e8f8ff');
+          d.px(16, 8, '#ffffff'); d.px(16, 11, '#fff098'); d.px(14, 14, '#ffffff');
+        } else if (pose === 'upD') {
+          d.hline(6, 10, 3, '#ffffff');
+        } else {
+          d.px(6, 14, '#fff098'); d.px(9, 16, '#ffffff'); d.px(12, 14, '#fff098');
+        }
+      });
+    });
   }
 
   function Dig() {
-    let L = 1, biome = 0, rows = 0, targetDepth = 14;
-    let grid = []; // grid[r][c] = { t, hp, gc, v, bState, bTimer, vy, yOff, flash }
+    let L = 1, biome = 0, rows = 0, targetDepth = 16;
+    let grid = [];
     let beetles = [];
-    let pCol = 3, pRow = 0, pDir = 1, pX = 3 * T, pY = 0;
-    let slideStartX = 0, slideStartY = 0, slideT = 0, slideDur = SLIDE_DUR;
-    let swingT = 0, swingDir = 'D', bufDir = null;
+    let pCol = 3, pRow = 0, face = 1;
+    let visX = 3 * TILE, visY = 0;
+    let slideStartX = 0, slideStartY = 0, slideT = 0;
+    let swingT = 0, digDir = 0; // -1 left, 0 down, 1 right
+    let bufDir = null;
+    let stride = 0;
     let torch = 1, maxDepth = 0, inv = 0;
     let camY = 0, targetCamY = 0;
-    let pSq = mkSpring();
-    let ptrDown = false, ptrX = 0, ptrY = 0, ptrDragged = false;
+    let abSq = mkSpring();
+    let ptrDown = false, ptrX = 0, ptrY = 0, ptrDragged = false, ptrMode = null;
+    let padPressed = null, heldDir = null, heldKeyDir = null, repeatTimer = 0;
     let levelCleared = false, clearT = 0, flashT = 0, timeT = 0;
     let tipDismissed = false;
     let embers = [];
 
-    const tall = () => !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
+    const isTall = () => !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
     const chNow = () => (typeof cv !== 'undefined' && cv && cv.height) ? cv.height : RH;
-    const topSafe = () => (tall() ? 62 : 0);
-    const botSafe = () => (tall() ? chNow() - 18 : chNow());
-    const viewTop = () => topSafe() + 18;
-    const viewH = () => Math.max(100, botSafe() - viewTop());
+    const topStripY = () => (isTall() ? 62 : 0);
+    const topStripH = () => 16;
+    const viewTop = () => topStripY() + topStripH(); // 78 on tall, 16 on 320px
+    const padH = () => (isTall() ? 64 : 28);
+    const padY = () => chNow() - padH();
+    const viewBot = () => padY();
+    const viewH = () => Math.max(96, viewBot() - viewTop());
 
-    function cellScreenX(c) { return OX + c * T; }
-    function cellScreenY(r) { return viewTop() + Math.round(r * T - camY); }
+    function padButtons() {
+      const py = padY();
+      if (isTall()) {
+        const y0 = py + 6, h = 52;
+        return [
+          { dir: 'L', x: 6, y: y0, w: 52, h, glyph: '◄' },
+          { dir: 'D', x: 64, y: y0, w: 52, h, glyph: '▼' },
+          { dir: 'R', x: 122, y: y0, w: 52, h, glyph: '►' },
+        ];
+      }
+      const y0 = py + 3, h = 22;
+      return [
+        { dir: 'L', x: 6, y: y0, w: 52, h, glyph: '◄' },
+        { dir: 'D', x: 64, y: y0, w: 52, h, glyph: '▼' },
+        { dir: 'R', x: 122, y: y0, w: 52, h, glyph: '►' },
+      ];
+    }
 
+    function hitPad(x, y) {
+      const btns = padButtons();
+      for (let i = 0; i < btns.length; i++) {
+        const b = btns[i];
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.dir;
+      }
+      return null;
+    }
+
+    function cellScreenX(c) { return GRID_X + c * TILE; }
+    function cellScreenY(r) { return viewTop() + Math.round(r * TILE - camY); }
     function emptyCell() { return { t: 0, hp: 0, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 }; }
 
     function isSolid(r, c) {
@@ -537,7 +578,6 @@ MINI.register('dig', (M) => {
       return grid[r][c].t !== 0;
     }
 
-    // Solid-dirt neighbor mask for organic 4-bit autotiling (1=N, 2=E, 4=S, 8=W)
     function dirtMask(r, c) {
       let m = 0;
       const solidForTile = (rr, cc) => {
@@ -567,39 +607,42 @@ MINI.register('dig', (M) => {
 
     function buildLevel(lv) {
       L = lv;
-      biome = Math.floor((lv - 1) / 2) % 4;
-      targetDepth = Math.min(24, 12 + lv * 2);
+      biome = (lv - 1) % 4; // cycles through all 4 vibrant biomes!
+      targetDepth = Math.min(24, 14 + lv * 2);
       rows = targetDepth + 2;
       grid = [];
       beetles = [];
       embers = [];
       pCol = 3;
       pRow = 0;
-      pDir = 1;
-      pX = pCol * T;
-      pY = pRow * T;
-      slideStartX = pX;
-      slideStartY = pY;
+      face = 1;
+      visX = pCol * TILE;
+      visY = pRow * TILE;
+      slideStartX = visX;
+      slideStartY = visY;
       slideT = 0;
       swingT = 0;
+      digDir = 0;
       bufDir = null;
+      stride = 0;
       torch = 1;
       maxDepth = 0;
       inv = 0;
-      camY = 0;
-      targetCamY = 0;
+      camY = -22;
+      targetCamY = -22;
       levelCleared = false;
       clearT = 0;
       flashT = 0;
-      pSq = mkSpring();
+      abSq = mkSpring();
+      heldDir = null;
+      padPressed = null;
 
-      if (biome === 3) {
-        for (let i = 0; i < 14; i++) {
-          embers.push({ x: rnd(OX, RW - OX), y: rnd(0, 260), vy: rnd(14, 28), ph: rnd(0, 6.28) });
+      if (biome === 2) {
+        for (let i = 0; i < 12; i++) {
+          embers.push({ x: rnd(GRID_X, GRID_X + GRID_W), y: rnd(0, 260), vy: rnd(12, 26), ph: rnd(0, 6.28) });
         }
       }
 
-      // Fill with soft autotiled dirt
       for (let r = 0; r < rows; r++) {
         const row = [];
         for (let c = 0; c < COLS; c++) {
@@ -612,37 +655,36 @@ MINI.register('dig', (M) => {
         grid.push(row);
       }
 
-      // Guaranteed winding path so obsidian never blocks completion
+      // Guaranteed safe winding path
       const safe = {};
       let sc = 3;
       for (let r = 0; r <= targetDepth; r++) {
         safe[r + ',' + sc] = true;
         if (r > 0 && r < targetDepth) {
-          const step = Math.floor(rnd(-1, 2));
-          const nc = clamp(sc + step, 1, COLS - 2);
+          const nc = clamp(sc + Math.floor(rnd(-1, 2)), 1, COLS - 2);
           safe[r + ',' + nc] = true;
           sc = nc;
         }
       }
-      const dirTo3 = sc < 3 ? 1 : -1;
-      for (let c = sc; c !== 3; c += dirTo3) safe[targetDepth + ',' + c] = true;
+      const stepTo3 = sc < 3 ? 1 : -1;
+      for (let c = sc; c !== 3; c += stepTo3) safe[targetDepth + ',' + c] = true;
       safe[targetDepth + ',3'] = true;
 
-      // Starting cavern pocket
+      // Bright open starting shaft pocket
       for (let c = 2; c <= 4; c++) {
         grid[0][c] = emptyCell();
         safe['0,' + c] = true;
         safe['1,' + c] = true;
       }
 
-      // Chest pocket at center column 3
+      // Bottom treasure chest room
       grid[targetDepth][2] = emptyCell();
       grid[targetDepth][3] = { t: 6, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
       grid[targetDepth][4] = emptyCell();
       safe[targetDepth + ',2'] = true;
       safe[targetDepth + ',4'] = true;
 
-      // Hard cracked rock scatter
+      // Cracked stone scatter (2 hits)
       const rockChance = Math.min(0.24, 0.1 + lv * 0.015);
       for (let r = 2; r < targetDepth; r++) {
         for (let c = 0; c < COLS; c++) {
@@ -654,8 +696,8 @@ MINI.register('dig', (M) => {
         }
       }
 
-      // Obsidian pillars (never on safe path)
-      const obsCount = Math.min(12, 4 + Math.floor(lv * 1.1));
+      // Indestructible obsidian blocks (never on safe path)
+      const obsCount = Math.min(10, 3 + Math.floor(lv * 0.9));
       for (let i = 0; i < obsCount; i++) {
         const r = Math.floor(rnd(2, targetDepth));
         const c = Math.floor(rnd(0, COLS));
@@ -664,23 +706,22 @@ MINI.register('dig', (M) => {
         grid[r][c].hp = 99;
       }
 
-      // Beetle corridors (horizontal 3-4 cell tunnels)
+      // Beetle patrol tunnels
       for (let r = 4; r < targetDepth - 1; r += Math.floor(rnd(4, 6))) {
         const len = Math.floor(rnd(3, 5));
         const c0 = Math.floor(rnd(0, COLS - len + 1));
         for (let c = c0; c < c0 + len; c++) {
           if (grid[r][c].t !== 3) grid[r][c] = emptyCell();
         }
-        const bc = c0 + Math.floor(len / 2);
         beetles.push({
           row: r,
-          x: bc * T + T / 2,
+          x: (c0 + Math.floor(len / 2)) * TILE + TILE / 2,
           dir: rnd(0, 1) < 0.5 ? -1 : 1,
           alive: true,
         });
       }
 
-      // Glowing oil-lantern pickups (restore headlamp fuel)
+      // Glowing oil-lantern pickups
       const lanCount = Math.min(4, 2 + Math.floor(targetDepth / 9));
       for (let i = 0; i < lanCount; i++) {
         const lr = clamp(Math.floor((i + 1) * targetDepth / (lanCount + 1)), 2, targetDepth - 2);
@@ -690,7 +731,7 @@ MINI.register('dig', (M) => {
         }
       }
 
-      // Granite boulders (resting on solid tile, clear of start pocket)
+      // Heavy round boulders
       const bCount = Math.min(10, 4 + Math.floor(lv * 0.8));
       let placedB = 0;
       for (let tries = 0; tries < 90 && placedB < bCount; tries++) {
@@ -703,10 +744,11 @@ MINI.register('dig', (M) => {
         placedB++;
       }
 
-      // Gem clusters (2-4 orthogonally connected gems of same color, 4 varieties incl. gold banana nugget)
-      const clusters = Math.min(10, 5 + Math.floor(lv * 0.5));
+      // Faceted gem clusters matching the current biome
+      const pair = BIOMES[biome].gemPair;
+      const clusters = Math.min(11, 6 + Math.floor(lv * 0.5));
       for (let k = 0; k < clusters; k++) {
-        const gc = k % 4;
+        const gc = pair[k & 1];
         const size = Math.floor(rnd(2, 4));
         let gr = Math.floor(rnd(1, targetDepth));
         let gcol = Math.floor(rnd(0, COLS));
@@ -729,21 +771,32 @@ MINI.register('dig', (M) => {
     function hurtPlayer(fromBoulder) {
       if (inv > 0 || levelCleared || api.over_) return;
       inv = INV_DUR;
-      gSquish(pSq, 1.28, 0.72, -pDir * 0.14);
-      api.stars(cellScreenX(pCol) + 12, cellScreenY(pRow) + 12, '#ff5c6c', 6);
+      gSquish(abSq, 1.26, 0.74, -face * 0.12);
+      api.stars(cellScreenX(pCol) + 11, cellScreenY(pRow) + 11, '#ff5c6c', 6);
       if (pRow > 0 && grid[pRow - 1][pCol].t !== 3 && grid[pRow - 1][pCol].t !== 6) {
         grid[pRow - 1][pCol] = emptyCell();
       }
       if (fromBoulder) {
-        api.dust(cellScreenX(pCol) + 12, cellScreenY(pRow) + 6, '#c8b8b8', 8);
+        api.dust(cellScreenX(pCol) + 11, cellScreenY(pRow) + 6, '#c8b8b8', 8);
       }
       api.hurt();
     }
 
     function startSlide() {
-      slideStartX = pX;
-      slideStartY = pY;
-      slideT = slideDur;
+      slideStartX = visX;
+      slideStartY = visY;
+      slideT = SLIDE_DUR;
+    }
+
+    function advanceDepth() {
+      if (pRow > maxDepth) {
+        maxDepth = pRow;
+        api.prog(clamp(maxDepth / targetDepth, 0, 1));
+        if (maxDepth > 0 && maxDepth % 5 === 0) {
+          torch = Math.min(1, torch + 0.16);
+          api.popnum(cellScreenX(pCol) + 11, cellScreenY(pRow) - 6, '+СВЕТ!', '#ffe888', 0.55);
+        }
+      }
     }
 
     function mineGemCluster(sr, sc) {
@@ -767,78 +820,69 @@ MINI.register('dig', (M) => {
           }
         }
       }
-      const gCol = GEMS[targetColor % 4];
+      const gCol = GEMS[targetColor % GEMS.length];
       for (let i = 0; i < hits.length; i++) {
         const hr = hits[i][0], hc = hits[i][1];
         grid[hr][hc] = emptyCell();
-        const wx = cellScreenX(hc) + 12, wy = cellScreenY(hr) + 12;
+        const wx = cellScreenX(hc) + 11, wy = cellScreenY(hr) + 11;
         api.stars(wx, wy, gCol.hi, 5);
         for (let k = 0; k < 2; k++) {
           fx.spawn('crumb', wx, wy, { c: gCol.base, sz: 2, vx: rnd(-46, 46), vy: rnd(-56, -12), g: 190, life: 0.42 });
         }
       }
       const count = hits.length;
-      const cx = cellScreenX(sc) + 12, cy = cellScreenY(sr) + 12;
+      const cx = cellScreenX(sc) + 11, cy = cellScreenY(sr) + 11;
       torch = Math.min(1, torch + 0.14 + count * 0.08);
       api.ring(cx, cy, 4, 18 + count * 4, gCol.hi, 0.34, 1);
       api.popnum(cx, cy - 8, count > 1 ? '+' + count + '!' : '+1', gCol.sp, 0.65);
-      api.hitStop(count >= 3 ? 0.042 : 0.025);
-      api.shake(count >= 3 ? 3.2 : 2.0);
+      api.hitStop(count >= 3 ? 0.04 : 0.024);
+      api.shake(count >= 3 ? 3.0 : 1.8);
       snd(count >= 2 ? 'combo' : 'star');
       api.bonus(1, cx, cy - 12);
     }
 
     function executeDir(dir) {
       if (levelCleared || api.over_) return;
-      if (dir === 'L') pDir = -1;
-      else if (dir === 'R') pDir = 1;
+      if (dir === 'L') { face = -1; digDir = -1; }
+      else if (dir === 'R') { face = 1; digDir = 1; }
+      else { digDir = 0; }
+
       const dr = dir === 'D' ? 1 : 0;
       const dc = dir === 'L' ? -1 : dir === 'R' ? 1 : 0;
       const nr = pRow + dr, nc = pCol + dc;
       if (nc < 0 || nc >= COLS || nr < 0 || nr >= rows) {
         snd('clank');
-        gSquish(pSq, 1.12, 0.9, dir === 'L' ? -0.1 : 0.1);
+        gSquish(abSq, 1.12, 0.9, dir === 'L' ? -0.08 : 0.08);
         return;
       }
+
       const cell = grid[nr][nc];
-      const wx = cellScreenX(nc) + 12, wy = cellScreenY(nr) + 12;
+      const wx = cellScreenX(nc) + 11, wy = cellScreenY(nr) + 11;
 
       if (cell.t === 0) {
         pRow = nr; pCol = nc;
         startSlide();
-        gSquish(pSq, dir === 'D' ? 0.86 : 1.14, dir === 'D' ? 1.16 : 0.88, dir === 'D' ? 0 : pDir * 0.12);
-        api.dust(cellScreenX(pCol) + 12, cellScreenY(pRow) + 20, BIOMES[biome].dirtHi, 2);
-        if (pRow > maxDepth) {
-          maxDepth = pRow;
-          api.prog(clamp(maxDepth / targetDepth, 0, 1));
-          if (maxDepth > 0 && maxDepth % 5 === 0) {
-            torch = Math.min(1, torch + 0.16);
-            api.popnum(cellScreenX(pCol) + 12, cellScreenY(pRow) - 6, '+СВЕТ!', '#ffe078', 0.55);
-          }
-        }
+        gSquish(abSq, dir === 'D' ? 0.88 : 1.12, dir === 'D' ? 1.14 : 0.9, 0);
+        api.dust(cellScreenX(pCol) + 11, cellScreenY(pRow) + 19, BIOMES[biome].dirtHi, 2);
+        advanceDepth();
         return;
       }
 
       if (cell.t === 8) {
-        // Oil lantern pickup!
         pRow = nr; pCol = nc;
         grid[nr][nc] = emptyCell();
         startSlide();
-        torch = Math.min(1, torch + 0.48);
-        api.ring(wx, wy, 4, 24, '#ffe070', 0.4, 1);
-        api.stars(wx, wy, '#fff4a8', 7);
+        torch = Math.min(1, torch + 0.5);
+        api.ring(wx, wy, 4, 24, '#ffe888', 0.42, 1);
+        api.stars(wx, wy, '#fff4b8', 8);
         api.popnum(wx, wy - 8, '+СВЕТ!', '#fff08a', 0.65);
-        gSquish(pSq, 0.9, 1.15, 0);
+        gSquish(abSq, 0.9, 1.14, 0);
         snd('star');
-        if (pRow > maxDepth) {
-          maxDepth = pRow;
-          api.prog(clamp(maxDepth / targetDepth, 0, 1));
-        }
+        advanceDepth();
         return;
       }
 
       if (cell.t === 6) {
-        // Treasure chest! Level clear + lid-open coin fountain!
         pRow = nr; pCol = nc;
         levelCleared = true;
         clearT = 0;
@@ -853,21 +897,20 @@ MINI.register('dig', (M) => {
         }
         api.popnum(wx, wy - 12, 'КЛАД!', '#ffe866', 0.85);
         api.hitStop(0.05);
-        api.shake(3.2);
+        api.shake(3.0);
         api.prog(1);
         api.levelUp();
         return;
       }
 
-      // Pickaxe swing on solid tiles
+      // 3-phase pickaxe swing on solid tiles
       swingT = SWING_DUR;
-      swingDir = dir;
-      gSquish(pSq, dir === 'D' ? 1.18 : 1.14, dir === 'D' ? 0.84 : 0.88, dir === 'D' ? 0 : pDir * 0.14);
+      gSquish(abSq, dir === 'D' ? 1.16 : 1.12, dir === 'D' ? 0.86 : 0.9, 0);
 
       if (cell.t === 3 || cell.t === 5) {
         cell.flash = 0.08;
         snd('clank');
-        api.shake(1.2);
+        api.shake(1.1);
         api.stars(wx, wy, '#d8e4ff', 3);
         return;
       }
@@ -882,20 +925,13 @@ MINI.register('dig', (M) => {
             sz: 2, vx: rnd(-40, 40), vy: rnd(-48, 8), g: 200, life: 0.36,
           });
         }
-        api.hitStop(0.025);
-        api.shake(1.1);
+        api.hitStop(0.022);
+        api.shake(1.0);
         snd(isSlime ? 'cheeps_splat' : 'pop');
         if (dir === 'D') {
           pRow = nr; pCol = nc;
           startSlide();
-          if (pRow > maxDepth) {
-            maxDepth = pRow;
-            api.prog(clamp(maxDepth / targetDepth, 0, 1));
-            if (maxDepth > 0 && maxDepth % 5 === 0) {
-              torch = Math.min(1, torch + 0.16);
-              api.popnum(wx, wy - 14, '+СВЕТ!', '#ffe078', 0.55);
-            }
-          }
+          advanceDepth();
         }
         return;
       }
@@ -912,13 +948,13 @@ MINI.register('dig', (M) => {
               sz: 2, vx: rnd(-46, 46), vy: rnd(-58, -6), g: 215, life: 0.42,
             });
           }
-          api.hitStop(0.028);
-          api.shake(2.0);
+          api.hitStop(0.026);
+          api.shake(1.9);
           snd('crate');
         } else {
           api.stars(wx, wy, '#fff4dc', 4);
-          api.hitStop(0.02);
-          api.shake(1.2);
+          api.hitStop(0.018);
+          api.shake(1.1);
           snd('crack');
         }
         return;
@@ -939,6 +975,82 @@ MINI.register('dig', (M) => {
       executeDir(dir);
     }
 
+    function drawDigPad(ctx, P) {
+      const py = padY();
+      const ph = padH();
+      const b = BIOMES[biome];
+      const tallMode = isTall();
+
+      // Carved wood & brass control panel backing
+      P.r(0, py, RW, ph, '#2a1810');
+      P.hl(0, py, RW, '#b88248');
+      P.hl(0, py + 1, RW, '#6e4626');
+      P.hl(0, py + ph - 1, RW, '#160c08');
+
+      // Subtle wood slats & corner rivets
+      if (tallMode) {
+        P.hl(0, py + 16, RW, '#22130c');
+        P.hl(0, py + 44, RW, '#22130c');
+        P.p(3, py + 3, '#ffd25a'); P.p(RW - 4, py + 3, '#ffd25a');
+        P.p(3, py + ph - 4, '#d89a2a'); P.p(RW - 4, py + ph - 4, '#d89a2a');
+      }
+
+      const btns = padButtons();
+      for (let i = 0; i < btns.length; i++) {
+        const btn = btns[i];
+        const active = padPressed === btn.dir || heldKeyDir === btn.dir;
+        const press = active ? 2 : 0;
+        const bx = btn.x, by = btn.y + press, bw = btn.w, bh = btn.h - (active ? 2 : 0);
+
+        // Button drop shadow
+        P.r(bx, btn.y + btn.h - 2, bw, 3, '#120806');
+
+        // Outer dark trim & brass bevel
+        P.r(bx, by, bw, bh, active ? '#ffd86a' : '#8c5a2c');
+        P.r(bx + 1, by + 1, bw - 2, bh - 2, active ? '#a86e20' : '#4a2e1c');
+
+        // Inner wood face
+        const faceCol = active ? '#6e4824' : '#3d2416';
+        P.r(bx + 2, by + 2, bw - 4, bh - 4, faceCol);
+        P.hl(bx + 2, by + 2, bw - 4, active ? '#ffe888' : '#7a5234');
+        P.hl(bx + 2, by + bh - 3, bw - 4, active ? '#d89a2a' : '#24140c');
+
+        // Corner brass rivets on tall buttons
+        if (tallMode) {
+          P.p(bx + 4, by + 4, active ? '#fff8c8' : '#c89232');
+          P.p(bx + bw - 5, by + 4, active ? '#fff8c8' : '#c89232');
+          P.p(bx + 4, by + bh - 5, active ? '#fff0a0' : '#9c6c20');
+          P.p(bx + bw - 5, by + bh - 5, active ? '#fff0a0' : '#9c6c20');
+        }
+
+        // Crisp pixel-art directional arrow glyph centered
+        const cx = bx + Math.floor(bw / 2);
+        const cy = by + Math.floor(bh / 2);
+        const aCol = active ? '#fff8c8' : '#ffd878';
+        const aShd = '#1a0e0a';
+        if (btn.dir === 'L') {
+          for (let k = 0; k < 6; k++) P.vl(cx - 4 + k + 1, cy - k + 1, (k + 1) * 2 - 1, aShd);
+          P.r(cx + 2, cy - 2, 4, 5, aShd);
+          for (let k = 0; k < 6; k++) P.vl(cx - 4 + k, cy - k, (k + 1) * 2 - 1, aCol);
+          P.r(cx + 2, cy - 2, 3, 4, aCol);
+        } else if (btn.dir === 'R') {
+          for (let k = 0; k < 6; k++) P.vl(cx + 4 - k + 1, cy - k + 1, (k + 1) * 2 - 1, aShd);
+          P.r(cx - 5, cy - 2, 6, 5, aShd);
+          for (let k = 0; k < 6; k++) P.vl(cx + 4 - k, cy - k, (k + 1) * 2 - 1, aCol);
+          P.r(cx - 5, cy - 2, 5, 4, aCol);
+        } else {
+          for (let k = 0; k < 6; k++) P.hl(cx - k + 1, cy + 4 - k + 1, (k + 1) * 2 - 1, aShd);
+          P.r(cx - 2, cy - 5, 5, 4, aShd);
+          for (let k = 0; k < 6; k++) P.hl(cx - k, cy + 4 - k, (k + 1) * 2 - 1, aCol);
+          P.r(cx - 2, cy - 5, 4, 3, aCol);
+        }
+
+        if (active) {
+          mgDiffuse(ctx, cx, cy, 18, 12, b.glowTint, 0.2);
+        }
+      }
+    }
+
     const g = {
       snapY: 120,
       cheepsAnchor() {
@@ -946,15 +1058,16 @@ MINI.register('dig', (M) => {
           for (let dc = -3; dc <= 3; dc++) {
             const r = pRow + dr, c = pCol + dc;
             if (r >= 0 && r < rows && c >= 0 && c < COLS && grid[r][c].t === 5) {
-              return { x: cellScreenX(c) + 12, y: cellScreenY(r) + 12 };
+              return { x: cellScreenX(c) + 11, y: cellScreenY(r) + 11 };
             }
           }
         }
         const tr = clamp(pRow + 3, 0, rows - 1);
-        return { x: cellScreenX(pCol) + 12, y: cellScreenY(tr) + 12 };
+        return { x: cellScreenX(pCol) + 11, y: cellScreenY(tr) + 11 };
       },
       cheepsApply() {
         hideTip();
+        // Cheeps pokes a side timber to shake loose a telegraphed boulder
         let best = null;
         for (let r = Math.max(0, pRow - 4); r <= Math.min(rows - 2, pRow + 2); r++) {
           for (let c = Math.max(0, pCol - 3); c <= Math.min(COLS - 1, pCol + 3); c++) {
@@ -969,16 +1082,17 @@ MINI.register('dig', (M) => {
         if (best) {
           best.cell.bState = 'tremble';
           best.cell.bTimer = TREMBLE_DUR;
-          const ax = cellScreenX(best.c) + 12, ay = cellScreenY(best.r) + 12;
+          const ax = cellScreenX(best.c) + 11, ay = cellScreenY(best.r) + 11;
           api.stars(ax, ay, '#d8ff72', 4);
           snd('click');
           return { pawTarget: { x: ax, y: ay } };
         }
+        // Otherwise drops green slime onto a block below (always fair!)
         const tr = clamp(pRow + 3, 1, targetDepth - 1);
         if (grid[tr][pCol].t !== 3 && grid[tr][pCol].t !== 6) {
           grid[tr][pCol] = { t: 7, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         }
-        const sx = cellScreenX(pCol) + 12, sy = cellScreenY(tr) + 12;
+        const sx = cellScreenX(pCol) + 11, sy = cellScreenY(tr) + 11;
         api.stars(sx, sy, '#a8f04a', 5);
         snd('cheeps_splat');
         return { pawTarget: { x: sx, y: sy } };
@@ -988,7 +1102,7 @@ MINI.register('dig', (M) => {
         tipDismissed = false;
         buildLevel(lv);
         if (lv === 1 && !M.quiet) {
-          tip('Тапай или смахивай ← → ↓ — копай к кладу!');
+          tip('Жми кнопки или смахивай — копай к кладу!');
         }
       },
       onLevel(lv) { buildLevel(lv); },
@@ -996,101 +1110,111 @@ MINI.register('dig', (M) => {
       demo() {
         buildLevel(1);
         tipDismissed = true;
-        const mid = Math.floor(targetDepth * 0.42);
-        for (let r = 0; r <= mid; r++) grid[r][3] = emptyCell();
-        grid[mid][2] = emptyCell();
-        grid[mid][4] = emptyCell();
-        grid[mid][5] = emptyCell();
-        pRow = mid; pCol = 3; pDir = 1;
-        pX = pCol * T; pY = pRow * T;
-        maxDepth = mid;
-        // Gem clusters visible on both sides
-        grid[mid - 1][1] = { t: 4, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        grid[mid][1] = { t: 4, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        grid[mid + 1][4] = { t: 4, hp: 1, gc: 1, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        grid[mid + 1][5] = { t: 4, hp: 1, gc: 3, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        grid[mid + 2][2] = { t: 4, hp: 1, gc: 2, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        // Oil lantern nearby
-        grid[mid][5] = { t: 8, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        // Trembling boulder above right corridor
-        grid[mid - 2][4] = { t: 5, hp: 99, gc: 0, v: 0, bState: 'tremble', bTimer: 0.3, vy: 0, yOff: 0, flash: 0 };
-        grid[mid - 1][4] = emptyCell();
-        // Patrolling beetle below
-        beetles = [{ row: mid + 2, x: 4 * T + 12, dir: -1, alive: true }];
-        for (let c = 3; c <= 5; c++) grid[mid + 2][c] = emptyCell();
-        torch = 0.88;
-        camY = Math.max(0, pY - viewH() * 0.38);
-        targetCamY = camY;
+        // Bright sunlit-entry sandstone shaft with Abibyan, sparkling gems, lantern & bottom pad
+        pRow = 2; pCol = 3; face = 1; digDir = 1;
+        visX = pCol * TILE; visY = pRow * TILE;
+        maxDepth = 2;
+        for (let r = 0; r <= 2; r++) {
+          for (let c = 2; c <= 4; c++) grid[r][c] = emptyCell();
+        }
+        grid[2][5] = emptyCell();
+        grid[3][3] = emptyCell();
+        // Sparkling ruby & emerald gems flanking the shaft
+        grid[1][1] = { t: 4, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[2][1] = { t: 4, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[3][4] = { t: 4, hp: 1, gc: 1, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[3][5] = { t: 4, hp: 1, gc: 1, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[4][2] = { t: 4, hp: 1, gc: 3, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        // Glowing oil lantern pickup
+        grid[2][5] = { t: 8, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        // Mossy grey boulder clearly visible off to the side
+        grid[1][5] = { t: 5, hp: 99, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        // Cracked stone block below
+        grid[4][4] = { t: 2, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        beetles = [];
+        torch = 0.92;
+        camY = -22;
+        targetCamY = -22;
       },
 
       update(dt) {
         dt = Math.min(dt, 0.05);
         timeT += dt;
-        gSpring(pSq, 1, 1, 0, dt);
+        gSpring(abSq, 1, 1, 0, dt);
         if (flashT > 0) flashT = Math.max(0, flashT - dt);
         if (inv > 0) inv = Math.max(0, inv - dt);
         if (swingT > 0) swingT = Math.max(0, swingT - dt);
         if (levelCleared) clearT += dt;
 
-        // Smooth eased hop/dig slide
+        // Smooth ease-out interpolation between grid cells (0.11s)
         if (slideT > 0) {
           slideT = Math.max(0, slideT - dt);
-          const u = 1 - slideT / slideDur;
+          const u = 1 - slideT / SLIDE_DUR;
           const ease = 1 - (1 - u) * (1 - u);
-          pX = slideStartX + (pCol * T - slideStartX) * ease;
-          pY = slideStartY + (pRow * T - slideStartY) * ease;
+          visX = slideStartX + (pCol * TILE - slideStartX) * ease;
+          visY = slideStartY + (pRow * TILE - slideStartY) * ease;
+          stride += dt * 15;
         } else {
-          pX = pCol * T;
-          pY = pRow * T;
+          visX = pCol * TILE;
+          visY = pRow * TILE;
         }
 
-        // Buffered 1-step input execution
+        // Silky continuous auto-repeat while holding pad button or key
+        const activeHold = heldDir || heldKeyDir;
+        if (activeHold && !levelCleared && !api.over_) {
+          repeatTimer -= dt;
+          if (repeatTimer <= 0) {
+            repeatTimer = REPEAT_DUR;
+            queueInput(activeHold);
+          }
+        }
+
+        // Buffered input execution when swing/slide finishes
         if (swingT <= 0 && slideT <= 0 && bufDir) {
           const next = bufDir;
           bufDir = null;
           executeDir(next);
         }
 
-        // Hide first-level tip after ~3.2s automatically
         if (!tipDismissed && timeT > 3.2 && L === 1) hideTip();
 
-        // Smooth camera follow
+        // Smooth dt-invariant camera follow
         const vh = viewH();
-        const maxCam = Math.max(0, rows * T - vh);
-        targetCamY = clamp(pY - vh * 0.36, 0, maxCam);
+        const maxCam = Math.max(0, rows * TILE - vh);
+        targetCamY = clamp(visY - vh * 0.36, -22, maxCam);
         camY += (targetCamY - camY) * (1 - Math.exp(-9 * dt));
 
-        // Magma ambient rising embers
-        if (biome === 3) {
+        // Volcanic embers
+        if (biome === 2) {
           for (let i = 0; i < embers.length; i++) {
             const em = embers[i];
             em.y -= em.vy * dt;
-            em.x += Math.sin(timeT * 2 + em.ph) * 8 * dt;
-            if (em.y < -10) { em.y = vh + 10; em.x = rnd(OX, RW - OX); }
+            em.x += Math.sin(timeT * 2 + em.ph) * 7 * dt;
+            if (em.y < -10) { em.y = vh + 10; em.x = rnd(GRID_X, GRID_X + GRID_W); }
           }
         }
 
-        // Decay hit flashes on tiles
+        // Decay hit flashes
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < COLS; c++) {
             if (grid[r][c].flash > 0) grid[r][c].flash = Math.max(0, grid[r][c].flash - dt);
           }
         }
 
-        // Torch drain
+        // Torch warmth drain
         if (!levelCleared && !api.over_) {
           const e = easeOf('dig');
-          const drain = (0.036 + Math.min(0.024, L * 0.0022)) * (1 - e * 0.45);
+          const drain = (0.032 + Math.min(0.022, L * 0.002)) * (1 - e * 0.45);
           torch = Math.max(0, torch - drain * dt);
           if (torch <= 0) {
-            flashT = 0.35;
+            flashT = 0.32;
             torch = 0.85;
-            api.popnum(cellScreenX(pCol) + 12, cellScreenY(pRow) - 6, 'ПОГАС!', '#ff9662', 0.65);
+            api.popnum(cellScreenX(pCol) + 11, cellScreenY(pRow) - 6, 'ПОГАС!', '#ff9662', 0.65);
             hurtPlayer(false);
           }
         }
 
-        // Update boulders bottom-up
+        // Update boulders bottom-up (0.68s fair wobble before drop)
         for (let r = rows - 2; r >= 0; r--) {
           for (let c = 0; c < COLS; c++) {
             const cell = grid[r][c];
@@ -1103,47 +1227,47 @@ MINI.register('dig', (M) => {
               }
             } else if (cell.bState === 'tremble') {
               cell.bTimer -= dt;
-              if (rnd(0, 1) < dt * 9) {
-                fx.spawn('crumb', cellScreenX(c) + rnd(4, 20), cellScreenY(r) + T, {
-                  c: BIOMES[biome].dirtHi, sz: 1, vx: rnd(-12, 12), vy: rnd(12, 32), g: 95, life: 0.32,
+              if (rnd(0, 1) < dt * 10) {
+                fx.spawn('crumb', cellScreenX(c) + rnd(4, 18), cellScreenY(r) + TILE, {
+                  c: BIOMES[biome].dirtHi, sz: 1, vx: rnd(-10, 10), vy: rnd(12, 30), g: 95, life: 0.34,
                 });
               }
               if (cell.bTimer <= 0) {
                 cell.bState = 'fall';
-                cell.vy = 32;
+                cell.vy = 34;
                 cell.yOff = 0;
                 snd('whoosh');
               }
             } else if (cell.bState === 'fall') {
-              cell.vy = Math.min(230, cell.vy + 420 * dt);
+              cell.vy = Math.min(220, cell.vy + 410 * dt);
               cell.yOff += cell.vy * dt;
 
-              const curY = r * T + cell.yOff;
+              const curY = r * TILE + cell.yOff;
               for (let i = 0; i < beetles.length; i++) {
                 const bt = beetles[i];
                 if (!bt.alive) continue;
-                const bx = bt.x, by = bt.row * T + 12;
-                if (Math.abs(bx - (c * T + 12)) < 14 && Math.abs(by - (curY + 12)) < 14) {
+                const bx = bt.x, by = bt.row * TILE + 11;
+                if (Math.abs(bx - (c * TILE + 11)) < 13 && Math.abs(by - (curY + 11)) < 13) {
                   bt.alive = false;
-                  const sx = OX + bx, sy = viewTop() + by - camY;
+                  const sx = GRID_X + bx, sy = viewTop() + by - camY;
                   api.stars(sx, sy, '#ffe066', 8);
                   api.popnum(sx, sy - 8, '+1!', '#ffe866', 0.65);
-                  api.hitStop(0.036);
-                  api.shake(2.8);
+                  api.hitStop(0.032);
+                  api.shake(2.6);
                   snd('crash');
                   api.bonus(1, sx, sy - 12);
                 }
               }
 
-              if (inv <= 0 && c === pCol && Math.abs((pY + 12) - (curY + 12)) < 14) {
+              if (inv <= 0 && c === pCol && Math.abs((visY + 11) - (curY + 11)) < 13) {
                 grid[r][c] = emptyCell();
                 hurtPlayer(true);
                 continue;
               }
 
-              if (cell.yOff >= T) {
+              if (cell.yOff >= TILE) {
                 if (r + 1 < rows && grid[r + 1][c].t === 0) {
-                  const carry = cell.yOff - T;
+                  const carry = cell.yOff - TILE;
                   const vyKeep = cell.vy;
                   grid[r + 1][c] = { t: 5, hp: 99, gc: 0, v: 0, bState: 'fall', bTimer: 0, vy: vyKeep, yOff: carry, flash: 0 };
                   grid[r][c] = emptyCell();
@@ -1152,8 +1276,8 @@ MINI.register('dig', (M) => {
                   cell.vy = 0;
                   cell.yOff = 0;
                   cell.flash = 0.08;
-                  api.dust(cellScreenX(c) + 12, cellScreenY(r) + T, '#c8b8b8', 6);
-                  api.shake(2.2);
+                  api.dust(cellScreenX(c) + 11, cellScreenY(r) + TILE, '#c8b8b8', 6);
+                  api.shake(2.0);
                   snd('thunk');
                 }
               }
@@ -1163,18 +1287,18 @@ MINI.register('dig', (M) => {
 
         // Update patrolling beetles
         const e = easeOf('dig');
-        const bSpd = (22 + Math.min(28, L * 2.5)) * (1 - e * 0.45);
+        const bSpd = (22 + Math.min(26, L * 2.4)) * (1 - e * 0.45);
         for (let i = 0; i < beetles.length; i++) {
           const bt = beetles[i];
           if (!bt.alive) continue;
           const nx = bt.x + bt.dir * bSpd * dt;
-          const checkCol = Math.floor((nx + bt.dir * 8) / T);
+          const checkCol = Math.floor((nx + bt.dir * 8) / TILE);
           if (checkCol < 0 || checkCol >= COLS || isSolid(bt.row, checkCol)) {
             bt.dir = -bt.dir;
           } else {
             bt.x = nx;
           }
-          if (inv <= 0 && Math.abs(bt.x - (pX + 12)) < 12 && Math.abs(bt.row * T - pY) < 12) {
+          if (inv <= 0 && Math.abs(bt.x - (visX + 11)) < 11 && Math.abs(bt.row * TILE - visY) < 11) {
             hurtPlayer(false);
           }
         }
@@ -1184,28 +1308,34 @@ MINI.register('dig', (M) => {
         const ch = chNow();
         const b = BIOMES[biome];
         const vTop = viewTop();
-        const vBot = botSafe();
+        const vBot = viewBot();
         const vh = vBot - vTop;
 
-        // Deep subterranean base fill
-        P.r(0, 0, RW, ch, b.wallDk);
+        P.r(0, 0, RW, ch, b.edgeCol);
 
-        // Clip playfield cleanly between HUD beam and bottom ledge
+        // Cleanly clip mine viewport between top strip and bottom tactile dig-pad
         ctx.save();
         ctx.beginPath();
-        ctx.rect(OX, vTop, COLS * T, vh);
+        ctx.rect(0, vTop, RW, vh);
         ctx.clip();
 
-        // Parallax background cavern strata strip behind excavated tunnels
+        // Parallax cavern strata background
         const backStrip = makeBackStrip(biome);
         const stripH = backStrip.height;
-        const pScroll = Math.round(camY * 0.45) % stripH;
+        const pScroll = Math.round(camY * 0.42) % stripH;
         for (let by = vTop - pScroll; by < vBot; by += stripH) {
-          ctx.drawImage(backStrip, OX, by);
+          ctx.drawImage(backStrip, GRID_X, by);
         }
 
-        // Magma rising embers (behind foreground tiles)
-        if (biome === 3) {
+        // Subtle warm sunlit opening gradient at the very top of the mine shaft
+        if (camY < 48) {
+          ctx.globalAlpha = 0.16;
+          P.r(GRID_X, vTop, GRID_W, Math.max(0, 28 - Math.round(camY * 0.5)), '#ffe8a8');
+          ctx.globalAlpha = 1;
+        }
+
+        // Volcanic embers behind foreground blocks
+        if (biome === 2) {
           for (let i = 0; i < embers.length; i++) {
             const em = embers[i];
             const ey = vTop + Math.round(em.y);
@@ -1214,10 +1344,9 @@ MINI.register('dig', (M) => {
           }
         }
 
-        const rStart = Math.max(0, Math.floor(camY / T) - 1);
-        const rEnd = Math.min(rows - 1, Math.ceil((camY + vh) / T) + 1);
+        const rStart = Math.max(0, Math.floor(camY / TILE) - 1);
+        const rEnd = Math.min(rows - 1, Math.ceil((camY + vh) / TILE) + 1);
 
-        // Pre-baked entity & tile sprites
         const obsImg = makeObsidianTile(biome);
         const slimeImg = makeSlimeTile();
         const boulderImg = spBoulder();
@@ -1225,7 +1354,7 @@ MINI.register('dig', (M) => {
 
         for (let r = rStart; r <= rEnd; r++) {
           const sy = cellScreenY(r);
-          if (sy + T < vTop - 4 || sy > vBot + 4) continue;
+          if (sy + TILE < vTop - 4 || sy > vBot + 4) continue;
           for (let c = 0; c < COLS; c++) {
             const sx = cellScreenX(c);
             const cell = grid[r][c];
@@ -1241,261 +1370,308 @@ MINI.register('dig', (M) => {
             } else if (cell.t === 7) {
               ctx.drawImage(slimeImg, sx, sy);
             } else if (cell.t === 4) {
-              const gCol = GEMS[cell.gc % 4];
+              const gCol = GEMS[cell.gc % GEMS.length];
               const gImg = spGem(cell.gc);
-              const bob = Math.round(Math.sin(timeT * 3.5 + r + c * 1.4) * 1.2);
-              mgDiffuse(ctx, sx + 12, sy + 12, 16, 16, gCol.glow, 0.24 + 0.08 * Math.sin(timeT * 4 + c));
+              const bob = Math.round(Math.sin(timeT * 3.6 + r + c * 1.4) * 1.1);
+              mgDiffuse(ctx, sx + 11, sy + 11, 16, 16, gCol.glow, 0.24 + 0.08 * Math.sin(timeT * 4 + c));
               ctx.drawImage(gImg, sx + 3, sy + 3 + bob);
-              // Animated diagonal shine sweep pixel
-              const sw = Math.floor(timeT * 5 + r * 2 + c) % 10;
-              if (sw < 5) {
-                P.p(sx + 7 + sw * 2, sy + 6 + bob + sw, gCol.sp);
+              // Animated crisp sparkle glint
+              const sw = Math.floor(timeT * 6 + r * 3 + c * 2) % 12;
+              if (sw < 3) {
+                P.p(sx + 6 + sw, sy + 5 + bob, '#ffffff');
+                if (sw === 1) {
+                  P.p(sx + 7, sy + 4 + bob, gCol.hi);
+                  P.p(sx + 7, sy + 6 + bob, gCol.hi);
+                }
               }
             } else if (cell.t === 8) {
               const bob = Math.round(Math.sin(timeT * 4 + r) * 1);
-              mgDiffuse(ctx, sx + 12, sy + 12, 22, 22, '#ffbe48', 0.34 + 0.1 * Math.sin(timeT * 7));
-              ctx.drawImage(lanternImg, sx + 4, sy + 3 + bob);
+              mgDiffuse(ctx, sx + 11, sy + 11, 24, 24, '#ffd058', 0.34 + 0.08 * Math.sin(timeT * 7));
+              ctx.drawImage(lanternImg, sx + 3, sy + 2 + bob);
             } else if (cell.t === 5) {
-              const jx = cell.bState === 'tremble' ? (Math.sin(timeT * 62) > 0 ? 1 : -1) : 0;
+              const jx = cell.bState === 'tremble' ? (Math.sin(timeT * 64) > 0 ? 1 : -1) : 0;
               const jy = cell.bState === 'fall' ? Math.round(cell.yOff) : 0;
-              // Crisp grounded drop shadow
               if (cell.bState === 'rest' || cell.bState === 'tremble') {
-                ctx.globalAlpha = 0.32;
-                P.r(sx + 4, sy + T - 3, T - 8, 3, '#0a060e');
+                ctx.globalAlpha = 0.28;
+                P.r(sx + 4, sy + TILE - 3, TILE - 8, 3, '#0e0810');
                 ctx.globalAlpha = 1;
               }
               ctx.drawImage(cell.flash > 0 ? spFlash(boulderImg) : boulderImg, sx + 1 + jx, sy + 1 + jy);
               if (cell.bState === 'tremble') {
                 const blink = Math.floor(timeT * 14) & 1;
-                pxText(P, '!', sx + 12, sy - 6, blink ? '#ffe866' : '#ff4e42', 'center', { out: '#180c14' });
+                pxText(P, '!', sx + 11, sy - 6, blink ? '#ffe866' : '#ff3a30', 'center', { out: '#180c14' });
               }
             } else if (cell.t === 6) {
-              // Ornate golden treasure chest with pulsing radial beacon rays
-              const pulse = 0.34 + 0.14 * Math.sin(timeT * 5);
-              mgDiffuse(ctx, sx + 12, sy + 12, 34, 34, '#ffd23a', pulse);
-              // Subtle pixel golden beacon rays
+              const pulse = 0.36 + 0.14 * Math.sin(timeT * 5);
+              mgDiffuse(ctx, sx + 11, sy + 11, 34, 34, '#ffd23a', pulse);
               const rOff = Math.floor(timeT * 6) & 1;
-              ctx.globalAlpha = 0.25;
-              P.vl(sx + 11, sy - 10 + rOff, 10, '#fff29a');
-              P.vl(sx + 12, sy - 12 + rOff, 12, '#ffe066');
-              P.hl(sx - 6 + rOff, sy + 11, 8, '#fff29a');
-              P.hl(sx + T - 2 - rOff, sy + 11, 8, '#fff29a');
+              ctx.globalAlpha = 0.28;
+              P.vl(sx + 10, sy - 10 + rOff, 10, '#fff29a');
+              P.vl(sx + 11, sy - 12 + rOff, 12, '#ffe066');
+              P.hl(sx - 5 + rOff, sy + 10, 7, '#fff29a');
+              P.hl(sx + TILE - 2 - rOff, sy + 10, 7, '#fff29a');
               ctx.globalAlpha = 1;
               const open = levelCleared && clearT > 0.05;
-              const chImg = spChest(open);
-              ctx.drawImage(chImg, sx, sy + 1);
+              ctx.drawImage(spChest(open), sx, sy + 1);
             }
           }
         }
 
-        // Animated cave beetles (4-frame scuttle + shadow)
+        // Animated cave beetles
         const bFr = Math.floor(timeT * 10) & 3;
         const bImg = spBeetle(bFr);
         for (let i = 0; i < beetles.length; i++) {
           const bt = beetles[i];
           if (!bt.alive) continue;
-          const by = cellScreenY(bt.row) + 12;
-          if (by < vTop - 14 || by > vBot + 14) continue;
-          const bx = Math.round(OX + bt.x);
-          ctx.globalAlpha = 0.3;
-          P.r(bx - 7, by + 6, 14, 2, '#0a060e');
+          const by = cellScreenY(bt.row) + 11;
+          if (by < vTop - 12 || by > vBot + 12) continue;
+          const bx = Math.round(GRID_X + bt.x);
+          ctx.globalAlpha = 0.28;
+          P.r(bx - 6, by + 5, 12, 2, '#0e0810');
           ctx.globalAlpha = 1;
           if (bt.dir < 0) {
             ctx.save();
-            ctx.translate(bx, by - 7);
+            ctx.translate(bx, by - 6);
             ctx.scale(-1, 1);
-            ctx.drawImage(bImg, -10, 0);
+            ctx.drawImage(bImg, -9, 0);
             ctx.restore();
           } else {
-            ctx.drawImage(bImg, bx - 10, by - 7);
+            ctx.drawImage(bImg, bx - 9, by - 6);
           }
         }
 
-        // Player (compact miner Abibyan at 0.36 fixed scale + 3D hard hat + 4-frame pickaxe!)
-        const pxS = Math.round(OX + pX + 12);
-        const pyS = Math.round(viewTop() + pY - camY + 21);
+        // Player — Physical Abibyan Miner (s = 0.38) with exact sprM head/hand anchoring!
+        const ax = Math.round(GRID_X + visX + 11);
+        const ay = Math.round(vTop + visY - camY + 21);
         const moving = slideT > 0;
+        const swinging = swingT > 0;
+        const swingProg = swinging ? clamp(1 - swingT / SWING_DUR, 0, 1) : 0;
+
         if (!(inv > 0 && (Math.floor(timeT * 16) & 1))) {
-          // Grounded drop shadow
-          ctx.globalAlpha = 0.36;
-          P.r(pxS - 7, pyS - 1, 14, 3, '#0a060e');
+          // Grounded shadow
+          ctx.globalAlpha = 0.32;
+          P.r(ax - 7, ay - 2, 14, 3, '#0e0810');
           ctx.globalAlpha = 1;
 
-          const p = mp(0.36, {
-            pose: swingT > 0 ? 'up' : 'idle',
-            legs: moving ? 'run' : 'stand',
-            dir: pDir,
-          }, true);
-          p.eyes = {
-            mode: api.over_ ? 'dizzy' : inv > 0 ? 'wide' : 'open',
-            look: [pDir, swingDir === 'D' && swingT > 0 ? 1 : 0],
-          };
+          // Build articulated arm targets & pickaxe pose
+          let armL = null;
+          let armR = [18, -56, 1];
+          let activeHand = 'R';
+          let pickPose = face < 0 ? 'idleL' : 'idleR';
+
           if (levelCleared) {
-            p.pose = 'up';
-            p.eyes = { mode: 'happy' };
-            p.mouth = 'laugh';
-          }
-          drawM(ctx, p, pxS, pyS, pSq);
-
-          // 3D Yellow Miner's Hard Hat with glowing headlamp
-          const hatImg = spHardHat();
-          const hatY = pyS - 21 + (moving ? (Math.floor(timeT * 18) & 1) : 0);
-          ctx.drawImage(hatImg, pxS - 8, hatY);
-
-          // 4-frame 3D SPX Pickaxe swing (only drawn right/flipped left, zero rotation!)
-          const pFr = swingT > 0 ? clamp(Math.floor((1 - swingT / SWING_DUR) * 4), 0, 3) : 0;
-          if (swingT > 0 || !levelCleared) {
-            const pkImg = spPickaxe(pFr);
-            if (pDir < 0) {
-              ctx.save();
-              ctx.translate(pxS - 2, pyS - 14);
-              ctx.scale(-1, 1);
-              ctx.drawImage(pkImg, -8, -4);
-              ctx.restore();
+            armL = [-16, -78, 1];
+            armR = [16, -78, 1];
+            pickPose = face < 0 ? 'upL' : 'upR';
+          } else if (swinging) {
+            const slamming = swingProg >= 0.42;
+            if (digDir === 1) {
+              activeHand = 'R';
+              armR = slamming ? [24, -30, 1] : [12, -82, 1];
+              pickPose = slamming ? 'slamR' : 'upR';
+            } else if (digDir === -1) {
+              activeHand = 'L';
+              armL = slamming ? [-24, -30, 1] : [-12, -82, 1];
+              pickPose = slamming ? 'slamL' : 'upL';
             } else {
-              ctx.drawImage(pkImg, pxS - 6, pyS - 18);
+              activeHand = 'R';
+              armR = slamming ? [8, -14, 1] : [10, -86, 1];
+              pickPose = slamming ? 'slamD' : 'upD';
             }
+          } else if (face < 0) {
+            activeHand = 'L';
+            armL = [-18, -56, 1];
+            armR = [12, -40, 0];
+            pickPose = 'idleL';
+          }
+
+          const p = mp(0.38, {
+            pose: 'idle',
+            legs: moving ? 'rn' + (Math.floor(stride) % 6) : 'stand',
+            wdir: face,
+          }, true);
+          if (armL) p.armL = armL;
+          if (armR) p.armR = armR;
+          p.eyes = {
+            mode: api.over_ ? 'dizzy' : levelCleared ? 'happy' : inv > 0 ? 'wide' : 'open',
+            look: [face, swinging && digDir === 0 ? 1 : 0],
+          };
+          if (levelCleared) p.mouth = 'laugh';
+
+          const sprM = drawM(ctx, p, ax, ay, abSq);
+          if (sprM.head) {
+            const hx = Math.round(ax + sprM.head.x);
+            const hy = Math.round(ay + sprM.head.y - sprM.head.ry);
+            ctx.drawImage(helmetSpr(face), hx - 9, hy - 5);
+            mgDiffuse(ctx, hx + face * 10, hy - 1, 22, 14, '#ffe888', 0.24);
+          }
+          const hand = (activeHand === 'L' ? sprM.handL : sprM.handR) || sprM.handR;
+          if (hand) {
+            const px0 = Math.round(ax + hand.x);
+            const py0 = Math.round(ay + hand.y);
+            ctx.drawImage(pickaxeSpr(pickPose), px0 - 7, py0 - 9);
+            P.r(px0 - 1, py0 - 1, 3, 3, '#d8b298');
           }
         }
 
-        // Smooth pre-baked radial headlamp vignette (NO 6x6 Bayer loop!)
-        const vig = makeVignette();
-        const flick = Math.sin(timeT * 11) * 4 + Math.sin(timeT * 23) * 2;
-        const vr = Math.round(68 + torch * 110 + flick);
-        const vx = pxS - vr, vy = (pyS - 12) - vr;
-        const vw = vr * 2;
-        ctx.drawImage(vig, vx, vy, vw, vw);
-        // Solid outer darkness fill around the vignette square
-        ctx.globalAlpha = 0.88;
-        if (vy > vTop) P.r(OX, vTop, COLS * T, vy - vTop, '#08050e');
-        if (vy + vw < vBot) P.r(OX, vy + vw, COLS * T, vBot - (vy + vw), '#08050e');
-        if (vx > OX) P.r(OX, Math.max(vTop, vy), vx - OX, Math.min(vBot, vy + vw) - Math.max(vTop, vy), '#08050e');
-        if (vx + vw < OX + COLS * T) P.r(vx + vw, Math.max(vTop, vy), OX + COLS * T - (vx + vw), Math.min(vBot, vy + vw) - Math.max(vTop, vy), '#08050e');
+        // Carved wooden mine-shaft support timbers flanking both sides (13px each)
+        for (let r = rStart; r <= rEnd; r++) {
+          const sy = cellScreenY(r);
+          if (sy + TILE < vTop || sy > vBot) continue;
+          const hasLan = (r % 4 === 1);
+          const tImg = makeTimberTile(biome, hasLan);
+          ctx.drawImage(tImg, 0, sy);
+          ctx.save();
+          ctx.translate(RW, sy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(tImg, 0, 0);
+          ctx.restore();
+          if (hasLan) {
+            const flick = 0.22 + 0.08 * Math.sin(timeT * 9 + r);
+            mgDiffuse(ctx, 10, sy + 11, 20, 18, '#ffd268', flick);
+            mgDiffuse(ctx, RW - 10, sy + 11, 20, 18, '#ffd268', flick);
+          }
+        }
+
+        // Subtle comfortable warm ambient tint (never pitch-black!)
+        const lowTorch = clamp(1 - torch, 0, 1);
+        ctx.globalAlpha = b.ambientAlpha + lowTorch * 0.22;
+        P.r(GRID_X, vTop, GRID_W, vh, b.ambientHex);
         ctx.globalAlpha = 1;
 
-        // Warm directional headlamp cone pointing in digging direction
-        const coneX = swingDir === 'D' && swingT > 0 ? pxS : pxS + pDir * 22;
-        const coneY = swingDir === 'D' && swingT > 0 ? pyS + 8 : pyS - 12;
-        mgDiffuse(ctx, coneX, coneY, Math.round(34 + torch * 18), Math.round(28 + torch * 14), b.glowTint, 0.16 + torch * 0.14);
-
         if (flashT > 0) {
-          ctx.globalAlpha = Math.min(0.4, flashT);
-          P.r(OX, vTop, COLS * T, vh, '#ff4838');
+          ctx.globalAlpha = Math.min(0.32, flashT);
+          P.r(GRID_X, vTop, GRID_W, vh, '#ff4838');
           ctx.globalAlpha = 1;
         }
 
         ctx.restore();
 
-        // Carved cavern rock side walls (OX = 6 each side)
-        for (let r = rStart; r <= rEnd; r++) {
-          const sy = cellScreenY(r);
-          if (sy + T < vTop || sy > vBot) continue;
-          const wImg = makeSideWall(biome, r & 1);
-          ctx.drawImage(wImg, 0, sy);
-          ctx.save();
-          ctx.translate(RW, sy);
-          ctx.scale(-1, 1);
-          ctx.drawImage(wImg, 0, 0);
-          ctx.restore();
-        }
+        // Top clean Torch + Depth strip (y = 62..78 on tall screens)
+        const hY = topStripY();
+        const hH = topStripH();
+        P.r(0, hY, RW, hH, '#2a1a12');
+        P.hl(0, hY, RW, '#764e34');
+        P.hl(0, hY + hH - 1, RW, '#160c08');
+        P.p(2, hY + 3, '#ffd25a'); P.p(RW - 3, hY + 3, '#ffd25a');
 
-        // Sleek carved wood/stone mine-beam HUD strip (y = 62 on tall screens!)
-        const hY = topSafe();
-        P.r(0, hY, RW, 18, '#2b1b14');
-        P.hl(0, hY, RW, '#6e4934');
-        P.hl(0, hY + 1, RW, '#4a2f22');
-        P.hl(0, hY + 16, RW, '#1a0f0c');
-        P.hl(0, hY + 17, RW, b.wallHi);
-        // Brass corner rivets on beam
-        P.p(2, hY + 3, '#ffd25a'); P.p(2, hY + 13, '#d89a2a');
-        P.p(RW - 3, hY + 3, '#ffd25a'); P.p(RW - 3, hY + 13, '#d89a2a');
+        // Flame icon
+        const ff = Math.floor(timeT * 10) & 1;
+        P.r(7, hY + 3, 5, 10, '#160c0a');
+        P.r(8, hY + 5 + (ff ? 0 : 1), 3, 5, torch > 0.35 ? '#ff9828' : '#ff4838');
+        P.r(9, hY + 4 + ff, 1, 3, '#fff6a0');
 
-        // Animated pixel oil-lantern flame gauge (left)
-        const flickF = Math.floor(timeT * 10) & 1;
-        P.r(7, hY + 4, 6, 10, '#160d0c');
-        P.r(8, hY + 5, 4, 8, '#3a221c');
-        P.r(8, hY + 6 + (flickF ? 0 : 1), 4, 4, torch > 0.35 ? '#ff9428' : '#ff4838');
-        P.r(9, hY + 5 + flickF, 2, 3, '#fff078');
-        P.p(9, hY + 4 + flickF, '#ffffff');
-        P.hl(7, hY + 13, 6, '#b8882c');
-
-        // Torch oil bar
-        const barX = 16, barY = hY + 5, barW = 68, barH = 8;
-        P.r(barX - 1, barY - 1, barW + 2, barH + 2, '#120a0a');
-        P.r(barX, barY, barW, barH, '#2e1e20');
+        // Torch fuel bar (left)
+        const barX = 15, barY = hY + 4, barW = 72, barH = 8;
+        P.r(barX - 1, barY - 1, barW + 2, barH + 2, '#120a08');
+        P.r(barX, barY, barW, barH, '#2e1e1c');
         const fw = Math.round(barW * clamp(torch, 0, 1));
         if (fw > 0) {
-          const fc = torch > 0.38 ? '#ffbe38' : flickF ? '#ff483c' : '#ff8c30';
+          const fc = torch > 0.35 ? '#ffbe38' : ff ? '#ff483c' : '#ff8c30';
           P.r(barX, barY, fw, barH, fc);
           P.hl(barX, barY, fw, '#fff09c');
-          P.hl(barX, barY + barH - 1, fw, '#b85c18');
+          P.hl(barX, barY + barH - 1, fw, '#a85418');
         }
 
-        // Depth-progress rail with mini chest icon (right)
-        const dX = 94, dW = 68;
-        P.r(dX - 1, barY - 1, dW + 2, barH + 2, '#120a0a');
-        P.r(dX, barY, dW, barH, '#1e202e');
-        const pw = Math.round(dW * clamp(maxDepth / targetDepth, 0, 1));
-        if (pw > 0) {
-          P.r(dX, barY, pw, barH, '#48d49c');
-          P.hl(dX, barY, pw, '#b2ffe0');
-          P.hl(dX, barY + barH - 1, pw, '#228460');
-        }
-        // Miner pip on rail
-        const pipX = dX + clamp(pw - 1, 0, dW - 3);
-        P.r(pipX, barY + 1, 3, 6, '#ffd23a');
-        P.p(pipX + 1, barY + 2, '#ffffff');
-        // Mini golden chest icon right of depth rail
-        const chX = dX + dW + 4, chY = hY + 5;
-        P.r(chX, chY, 8, 8, '#1a0e0c');
+        // Crisp depth progress (e.g. "12/20")
+        const depthStr = String(maxDepth) + '-' + String(targetDepth);
+        pxText(P, depthStr, 128, hY + 4, '#ffe89c', 'center', { out: '#160c0a' });
+
+        // Mini golden chest icon (right)
+        const chX = RW - 14, chY = hY + 4;
+        P.r(chX, chY, 8, 8, '#160c0a');
         P.r(chX + 1, chY + 1, 6, 6, '#b8682c');
         P.hl(chX + 1, chY + 3, 6, '#ffd23a');
         P.p(chX + 3, chY + 3, '#fff8c8');
         P.p(chX + 4, chY + 3, '#fff8c8');
 
-        // Bottom cave ledge trim (y >= ch - 18 on tall screens)
-        if (vBot < ch) {
-          P.r(0, vBot, RW, ch - vBot, b.wallDk);
-          P.hl(0, vBot, RW, b.wallHi);
-          P.hl(0, vBot + 1, RW, b.wall);
-        }
+        // Tactile bottom 3-button Dig-Pad
+        drawDigPad(ctx, P);
       },
 
       down(x, y) {
         hideTip();
+        const padDir = hitPad(x, y);
+        if (padDir) {
+          ptrDown = true;
+          ptrMode = 'pad';
+          padPressed = padDir;
+          heldDir = padDir;
+          repeatTimer = REPEAT_DUR;
+          queueInput(padDir);
+          return;
+        }
         ptrDown = true;
+        ptrMode = 'view';
         ptrX = x;
         ptrY = y;
         ptrDragged = false;
       },
 
       move(x, y) {
-        if (!ptrDown || ptrDragged) return;
+        if (!ptrDown) return;
+        if (ptrMode === 'pad') {
+          const padDir = hitPad(x, y);
+          if (padDir !== heldDir) {
+            padPressed = padDir;
+            heldDir = padDir;
+            if (padDir) {
+              repeatTimer = REPEAT_DUR;
+              queueInput(padDir);
+            }
+          }
+          return;
+        }
+        if (ptrDragged) return;
         const dx = x - ptrX, dy = y - ptrY;
-        if (dx * dx + dy * dy >= 100) { // generous >= 10px swipe vector
+        if (dx * dx + dy * dy >= 196) { // >= 14px swipe threshold
           ptrDragged = true;
           if (Math.abs(dx) > Math.abs(dy)) queueInput(dx < 0 ? 'L' : 'R');
           else if (dy > 0) queueInput('D');
         }
       },
 
-      up(x) {
+      up(x, y) {
         if (!ptrDown) return;
+        const mode = ptrMode;
         const wasDrag = ptrDragged;
         ptrDown = false;
+        ptrMode = null;
         ptrDragged = false;
-        if (wasDrag) return;
-        // Generous thirds tap zones: Left third / Center-Down / Right third
-        if (x < RW * 0.34) queueInput('L');
-        else if (x > RW * 0.66) queueInput('R');
-        else queueInput('D');
+        padPressed = null;
+        heldDir = null;
+        if (mode === 'pad' || wasDrag) return;
+        // Tap directly on an adjacent tile inside viewport
+        const vTop = viewTop(), vBot = viewBot();
+        if (y >= vTop && y <= vBot) {
+          const tc = Math.floor((x - GRID_X) / TILE);
+          const tr = Math.floor((y - vTop + camY) / TILE);
+          if (tr === pRow && tc === pCol - 1) { queueInput('L'); return; }
+          if (tr === pRow && tc === pCol + 1) { queueInput('R'); return; }
+          if (tr === pRow + 1 && tc === pCol) { queueInput('D'); return; }
+          const pxCenter = cellScreenX(pCol) + 11;
+          const dx = x - pxCenter;
+          if (dx < -TILE * 0.65) queueInput('L');
+          else if (dx > TILE * 0.65) queueInput('R');
+          else queueInput('D');
+        }
       },
 
       key(k, d) {
-        if (!d) return;
-        if (k === 'ArrowLeft' || k === 'KeyA') queueInput('L');
-        else if (k === 'ArrowRight' || k === 'KeyD') queueInput('R');
-        else if (k === 'ArrowDown' || k === 'KeyS') queueInput('D');
+        let dir = null;
+        if (k === 'ArrowLeft' || k === 'KeyA') dir = 'L';
+        else if (k === 'ArrowRight' || k === 'KeyD') dir = 'R';
+        else if (k === 'ArrowDown' || k === 'KeyS' || k === 'Space') dir = 'D';
+        if (!dir) return;
+        if (d) {
+          if (heldKeyDir !== dir) {
+            heldKeyDir = dir;
+            repeatTimer = REPEAT_DUR;
+            queueInput(dir);
+          }
+        } else if (heldKeyDir === dir) {
+          heldKeyDir = null;
+        }
       },
 
       st: () => ({
