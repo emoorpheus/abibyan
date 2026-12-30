@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 137
+APP_VER = 138
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*APP_VER*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -205,7 +205,7 @@ def load_voice_payload():
 
 VP = load_voice_payload()
 
-order = ['pixel', 'sprite_engine', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data_catalog', 'data_lines', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends_core', 'friends_heist', 'friends_party', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'spr_fx', 'home', 'home_acts', 'home_trips', 'games/core', 'games/catch', 'games/vine', 'games/tsypa', 'games/bongo', 'games/gym', 'games/stack', 'games/super', 'games/race', 'games/space', 'games/d_keys', 'games/d_pusya', 'games/d_monty', 'games/d_mosq', 'tut', 'routine', 'fill', 'main']
+order = ['pixel', 'sprite_engine', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data_catalog', 'data_lines', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends_core', 'friends_heist', 'friends_party', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'spr_fx', 'home', 'home_acts', 'home_trips', 'games/core', 'games/catch', 'games/vine', 'games/tsypa', 'games/bongo', 'games/gym', 'games/stack', 'games/super', 'games/race', 'games/space', 'games/sling', 'games/chef', 'games/dig', 'games/surf', 'games/pong', 'games/d_keys', 'games/d_pusya', 'games/d_monty', 'games/d_mosq', 'tut', 'routine', 'fill', 'main']
 # Round 25 (restored 2026-11-08 from the live build 43ac3ef): fill.js + <canvas id="ext"> — FILL, the room's surroundings over the rest of the phone's screen
 js = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
 assert '/*PRIO_LINES*/{}' in js

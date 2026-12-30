@@ -416,6 +416,7 @@ FRIENDS.register('heist', (C) => {
         applyHeistOutcome('pusya', p, true, C.heist.got, true);
         return 0.4;
       },
+      waitFor(() => !(typeof CHEEPS !== 'undefined' && CHEEPS.raidBusted && CHEEPS.raidBusted() && ((CHEEPS.speechBusy && CHEEPS.speechBusy()) || (typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking()))), 5.5),
       () => {
         p.look = [Math.sign(HOME.mk.x - p.x) || 1, 0]; p.lookUntil = C.t + 4; squishF(p, 0.80, 1.25); hop(p, 95);
         HOME.fx.spawn('ring', p.x, p.headY, { r0: 2, r1: 11, life: 0.4, c: C.heist.won ? '#ffd23a' : '#ff5c6c' });
@@ -535,6 +536,7 @@ FRIENDS.register('heist', (C) => {
         applyHeistOutcome(target, tf, true, C.heist.got, false);
         return 0.4;
       },
+      waitFor(() => !(typeof CHEEPS !== 'undefined' && CHEEPS.raidBusted && CHEEPS.raidBusted() && ((CHEEPS.speechBusy && CHEEPS.speechBusy()) || (typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking()))), 5.5),
       () => {
         tf.look = [Math.sign(HOME.mk.x - tf.x) || 1, 0]; tf.lookUntil = C.t + 4; squishF(tf, 0.80, 1.25); hop(tf, 95);
         HOME.fx.spawn('ring', tf.x, tf.headY, { r0: 2, r1: 11, life: 0.4, c: C.heist.won ? '#ffd23a' : '#ff5c6c' });

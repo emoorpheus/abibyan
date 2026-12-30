@@ -66,7 +66,9 @@ const CHEEPS = (() => {
   const FRIEND_BOOGER_MS = 15 * 60e3;
 
   // ---------- Ambush, Stealth Lurking & Pursuit state ----------
-  let t = 0, st = null, proj = null, timers = [], pursuit = null, deferredSpeech = null;
+  let t = 0, st = null, proj = null, timers = [], pursuit = null;
+  let abQ = [], frQ = [], frBusyUntil = 0, abLastStartedAt = -99;
+  let lastBub = { x: 0, y: 0, until: 0 }, cbShownAt = -99;
   let nextAmbushAt = 42, nextLurkAt = 10;
   const COOLDOWN_MIN = 38, COOLDOWN_MAX = 66;
   const LURK_CD_MIN = 22, LURK_CD_MAX = 42;
@@ -141,24 +143,32 @@ const CHEEPS = (() => {
     return base;
   }
 
-  function showBubble(txt, x, y, durMs) {
+  function showBubble(txt, x, y, durMs, force) {
+    if (!force && t - cbShownAt < 1.2 && t < lastBub.until) return;
+    const ms = durMs || 2200;
+    lastBub = { x, y, until: t + ms / 1000 };
+    cbShownAt = t;
     if (typeof UI !== 'undefined' && UI.cbubble) {
       const ty = (typeof HOME !== 'undefined' && HOME.topY) ? HOME.topY() : 0;
       const camY = (typeof HOME !== 'undefined' && HOME.camY) ? HOME.camY : 0;
-      UI.cbubble(txt, x, y + ty - camY, durMs || 2200);
+      UI.cbubble(txt, x, y + ty - camY, ms);
     }
   }
 
   function hideBubble() {
+    lastBub.until = 0;
     if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble();
   }
 
   function cancelDeferredSpeech() {
-    deferredSpeech = null;
+    abQ.length = 0;
+    frQ.length = 0;
+    frBusyUntil = 0;
   }
 
   function clearAll() {
-    st = null; proj = null; timers = []; deferredSpeech = null;
+    st = null; proj = null; timers = [];
+    abQ.length = 0; frQ.length = 0; frBusyUntil = 0;
     nextLurkAt = Math.max(nextLurkAt, t + 10);
     hideBubble();
     if (typeof HOME !== 'undefined' && HOME.clearFear) HOME.clearFear();
@@ -175,7 +185,10 @@ const CHEEPS = (() => {
   }
 
   function onRoomChange(r) {
-    deferredSpeech = null;
+    abQ.length = 0;
+    frQ.length = 0;
+    frBusyUntil = 0;
+    hideBubble();
     if (st && st.room !== r) {
       const canChase = st.ph !== 'flee' && !isLurkPh(st.ph) && !st.shooed && !st.didThrow;
       const prevHops = pursuit ? pursuit.count : 0;
@@ -282,66 +295,136 @@ const CHEEPS = (() => {
     return true;
   }
 
-  function isDeferredBlocked(room) {
+  function isDeferredBlocked(room, allowBusy) {
     if (APP.scene !== 'home' || HOME.room !== room) return true;
     if (S().sleeping || (HOME.sleepAnim && HOME.sleepAnim())) return true;
     if (typeof UI !== 'undefined' && (UI.hasModal() || UI.sheetOpen)) return true;
     if (typeof HOME !== 'undefined' && HOME.showerOn && HOME.showerOn()) return true;
-    if (typeof FRIENDS !== 'undefined' && ((FRIENDS.busy && FRIENDS.busy()) || (FRIENDS.heistActive && FRIENDS.heistActive()) || (FRIENDS.partyOn && FRIENDS.partyOn()))) return true;
+    if (!allowBusy && typeof FRIENDS !== 'undefined' && ((FRIENDS.busy && FRIENDS.busy()) || (FRIENDS.heistActive && FRIENDS.heistActive()) || (FRIENDS.partyOn && FRIENDS.partyOn()))) return true;
     if (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) return true;
     return false;
   }
 
-  function queueBoogerSpeech(kind, cx, cy, minDelay) {
-    const ab = CHEEPS_LINES.abibyanLine(kind);
-    if (!ab) return;
-    deferredSpeech = {
-      kind, line: ab, room: HOME.room, cx, cy,
-      minAt: t + (minDelay || 0.35),
-      beat: rnd(0.26, 0.38),
+  function enqueueAbibyan(kind, opts) {
+    const o = opts || {};
+    const line = o.line || (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.abibyanLine ? CHEEPS_LINES.abibyanLine(kind) : null);
+    if (!line) return false;
+    const rm = o.room || HOME.room;
+    const minDelay = o.minDelay !== undefined ? o.minDelay : 0.45;
+    const dur = o.dur !== undefined ? o.dur : 2700;
+    const beat = o.beat !== undefined ? o.beat : rnd(0.32, 0.44);
+    const onFire = o.onFire || null;
+    const immediateIfIdle = !!o.immediateIfIdle;
+    const allowBusy = !!o.allowBusy;
+    const rep = o.replaceUnstartedKinds;
+    if (rep && rep.length) {
+      abQ = abQ.filter((item) => !rep.includes(item.kind));
+    }
+    if (abQ.length && abQ[abQ.length - 1].kind === kind) return false;
+    const spk = !!(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking());
+    if (immediateIfIdle && !abQ.length && !spk && !isDeferredBlocked(rm, allowBusy) && minDelay <= 0) {
+      if (onFire) onFire();
+      if (typeof HOME !== 'undefined' && HOME.say) HOME.say(line.text, line.mood, { dur, face: true });
+      abLastStartedAt = t;
+      return true;
+    }
+    if (abQ.length >= 4) abQ.shift();
+    abQ.push({
+      kind, line, room: rm, cx: o.cx, cy: o.cy,
+      minAt: t + minDelay,
+      beat,
       beatLeft: -1,
       sawSpeaking: false,
-      maxWaitAt: t + 7.5,
-    };
+      maxWaitAt: t + 18,
+      dur,
+      onFire,
+      allowBusy,
+    });
+    return true;
   }
 
-  function tickDeferredSpeech(dt) {
-    if (!deferredSpeech) return;
-    if (isDeferredBlocked(deferredSpeech.room) || t >= deferredSpeech.maxWaitAt) {
-      deferredSpeech = null;
-      return;
+  function enqueueFriend(who, line, opts) {
+    if (!who || !line) return false;
+    const o = opts || {};
+    const rm = o.room || HOME.room;
+    const minDelay = o.minDelay !== undefined ? o.minDelay : 0.95;
+    const dur = o.dur !== undefined ? o.dur : 2700;
+    const gap = o.gap !== undefined ? o.gap : 0.40;
+    const onFire = o.onFire || null;
+    const kind = o.kind || '';
+    const rep = o.replaceUnstartedKinds;
+    if (rep && rep.length) {
+      frQ = frQ.filter((item) => !rep.includes(item.kind));
     }
-    const spk = !!(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking());
-    if (spk) {
-      if (deferredSpeech.beatLeft >= 0) {
-        deferredSpeech = null;
-        return;
-      }
-      deferredSpeech.sawSpeaking = true;
-      return;
-    }
-    if (t < deferredSpeech.minAt) return;
-    if (deferredSpeech.sawSpeaking) {
-      if (deferredSpeech.beatLeft < 0) {
-        deferredSpeech.beatLeft = deferredSpeech.beat;
-        return;
-      }
-      deferredSpeech.beatLeft -= dt;
-      if (deferredSpeech.beatLeft > 0) return;
-    }
-    const d = deferredSpeech;
-    deferredSpeech = null;
-    if (HOME.say && d.line) HOME.say(d.line.text, d.line.mood, { dur: 2700, face: true });
+    if (frQ.length >= 4) frQ.shift();
+    frQ.push({
+      who, kind, line, room: rm,
+      minAt: t + minDelay,
+      dur, gap,
+      maxWaitAt: t + 18,
+      onFire,
+    });
+    return true;
   }
 
-  function staggerReactions(kind, cx, cy, skipFriend, skipAbibyan) {
+  function tickSpeechQueues(dt) {
+    while (abQ.length) {
+      const head = abQ[0];
+      if (isDeferredBlocked(head.room, head.allowBusy) || t >= head.maxWaitAt) {
+        abQ.shift();
+        continue;
+      }
+      const spk = !!(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking());
+      if (spk) {
+        head.sawSpeaking = true;
+        head.beatLeft = -1;
+        break;
+      }
+      if (t < head.minAt) break;
+      if (head.sawSpeaking) {
+        if (head.beatLeft < 0) {
+          head.beatLeft = head.beat;
+          break;
+        }
+        head.beatLeft -= dt;
+        if (head.beatLeft > 0) break;
+      }
+      abQ.shift();
+      if (head.onFire) head.onFire();
+      if (typeof HOME !== 'undefined' && HOME.say && head.line) {
+        HOME.say(head.line.text, head.line.mood, { dur: head.dur || 2700, face: true });
+      }
+      abLastStartedAt = t;
+      break;
+    }
+
+    while (frQ.length) {
+      const head = frQ[0];
+      if (APP.scene !== 'home' || HOME.room !== head.room || S().sleeping || t >= head.maxWaitAt) {
+        frQ.shift();
+        continue;
+      }
+      if (t < head.minAt || t < frBusyUntil) break;
+      if (abLastStartedAt >= 0 && t - abLastStartedAt < 0.65) break;
+      frQ.shift();
+      if (head.onFire) head.onFire();
+      let d = 0;
+      if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) {
+        d = FRIENDS.quip(head.who, head.line.text, head.line.mood, { keepMonkey: true, dur: head.dur }) || 0;
+      }
+      frBusyUntil = t + Math.max((head.dur || 2700) / 1000, d || 2.4) + (head.gap || 0.40);
+      break;
+    }
+  }
+
+  function staggerReactions(kind, cx, cy, skipFriend, skipAbibyan, opts) {
     const r = HOME.room;
+    const replaceUnstarted = opts && opts.replaceUnstarted;
     if (!skipAbibyan) {
-      const ab = CHEEPS_LINES.abibyanLine(kind);
-      later(0.65, () => {
-        if (HOME.room !== r || S().sleeping) return;
-        if (HOME.cheepsReact) HOME.cheepsReact(kind, cx, cy);
-        if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2700, face: true });
+      enqueueAbibyan(kind, {
+        room: r, cx, cy, minDelay: 0.50, dur: 2700,
+        replaceUnstartedKinds: replaceUnstarted,
+        onFire: () => { if (HOME.cheepsReact) HOME.cheepsReact(kind, cx, cy); },
       });
     }
     const present = (typeof FRIENDS !== 'undefined' && FRIENDS.reactAll)
@@ -352,9 +435,9 @@ const CHEEPS = (() => {
       const responder = pick(candidates);
       const frLine = CHEEPS_LINES.friendLine(responder, kind);
       if (frLine) {
-        later(1.55, () => {
-          if (HOME.room !== r || S().sleeping) return;
-          if (FRIENDS.quip) FRIENDS.quip(responder, frLine.text, frLine.mood, { keepMonkey: true, dur: 2700 });
+        enqueueFriend(responder, frLine, {
+          room: r, minDelay: 1.25, dur: 2700, kind,
+          replaceUnstartedKinds: replaceUnstarted,
         });
       }
     }
@@ -390,15 +473,13 @@ const CHEEPS = (() => {
     GAME.save();
     if (isPursuit) {
       AUDIO.play('cheeps_scream');
-      showBubble(CHEEPS_LINES.scream('pop'), st.x, st.y - 44, 2400);
+      showBubble(CHEEPS_LINES.scream('pop'), st.x, st.y - 44, 2400, true);
       for (let i = 0; i < 6; i++) {
         HOME.fx.spawn('puff', st.x + rnd(-10, 10), st.y - rnd(8, 28), { vx: rnd(-24, 24), vy: rnd(-22, -4), r0: 1.5, r1: 4, c: '#d8e4b0', life: 0.5, alpha: 0.7 });
       }
-      later(0.45, () => {
-        if (HOME.room !== r || S().sleeping) return;
-        const pl = CHEEPS_LINES.abibyanLine('pursuit');
-        if (HOME.cheepsReact) HOME.cheepsReact('ambush', st ? st.x : 90, st ? st.y : 240);
-        if (HOME.say && pl) HOME.say(pl.text, pl.mood, { dur: 2700, face: true });
+      enqueueAbibyan('pursuit', {
+        room: r, minDelay: 0.45, dur: 2700,
+        onFire: () => { if (HOME.cheepsReact) HOME.cheepsReact('ambush', st ? st.x : 90, st ? st.y : 240); },
       });
     }
     return true;
@@ -413,7 +494,7 @@ const CHEEPS = (() => {
       st.x = Math.max(20, Math.min(160, HOME.mk.x + push * 28));
     }
     AUDIO.play('cheeps_scream');
-    showBubble(CHEEPS_LINES.scream('pop'), st.x, st.y - 44, 2400);
+    showBubble(CHEEPS_LINES.scream('pop'), st.x, st.y - 44, 2400, true);
     for (let i = 0; i < 6; i++) {
       HOME.fx.spawn('puff', st.x + rnd(-10, 10), st.y - rnd(8, 28), { vx: rnd(-24, 24), vy: rnd(-22, -4), r0: 1.5, r1: 4, c: '#d8e4b0', life: 0.5, alpha: 0.7 });
     }
@@ -453,8 +534,8 @@ const CHEEPS = (() => {
       if (typeof FRIENDS !== 'undefined' && FRIENDS.reactOne) FRIENDS.reactOne(tid, 'boogerHit', st ? st.x : 90, st ? st.y : 240);
       const r = HOME.room;
       const frLine = CHEEPS_LINES.friendLine(tid, 'hitMe');
-      if (frLine) later(0.15, () => { if (HOME.room !== r) return; if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tid, frLine.text, frLine.mood, { keepMonkey: true, dur: 2800 }); });
-      queueBoogerSpeech('friendBoogerHit', fxX, fxY, 1.25);
+      if (frLine) enqueueFriend(tid, frLine, { room: r, minDelay: 0.15, dur: 2800, kind: 'hitMe' });
+      enqueueAbibyan('friendBoogerHit', { room: r, cx: fxX, cy: fxY, minDelay: 1.15, dur: 2800, replaceUnstartedKinds: ['ambush', 'pursuit'] });
       pursuit = null;
       return;
     }
@@ -479,8 +560,8 @@ const CHEEPS = (() => {
     pursuit = null;
     const hitKind = soiledAny ? 'boogerHit' : 'boogerHitNaked';
     if (HOME.cheepsReact) HOME.cheepsReact(hitKind, mx, my);
-    queueBoogerSpeech(hitKind, mx, my, 0.35);
-    staggerReactions(hitKind, mx, my, null, true);
+    enqueueAbibyan(hitKind, { cx: mx, cy: my, minDelay: 0.35, dur: 2800, replaceUnstartedKinds: ['ambush', 'pursuit'] });
+    staggerReactions(hitKind, mx, my, null, true, { replaceUnstarted: ['ambush', 'pursuit'] });
   }
 
   function shoo(deflected) {
@@ -497,22 +578,24 @@ const CHEEPS = (() => {
       proj = null;
     }
     AUDIO.play('cheeps_flee');
-    if (st) {
-      beginFlee(true);
-      showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1500);
-      for (let i = 0; i < 5; i++) HOME.fx.spawn('spark', st.x + rnd(-8, 8), st.y - rnd(10, 34), { vy: -18, life: 0.45 });
-      staggerReactions('shoo', st.x, st.y, savedFriend);
-    } else {
-      staggerReactions('shoo', HOME.mk.x, HOME.mk.y - 24, savedFriend);
-    }
     if (savedFriend) {
       const r = HOME.room;
       const sv = CHEEPS_LINES.friendLine(savedFriend, 'saved');
-      if (sv) later(0.95, () => {
-        if (HOME.room !== r) return;
-        if (typeof FRIENDS !== 'undefined' && FRIENDS.reactOne) FRIENDS.reactOne(savedFriend, 'saved');
-        if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(savedFriend, sv.text, sv.mood, { keepMonkey: true, dur: 2500 });
-      });
+      if (sv) {
+        enqueueFriend(savedFriend, sv, {
+          room: r, minDelay: 0.70, dur: 2600, kind: 'saved',
+          replaceUnstartedKinds: ['ambush', 'shiv', 'booger'],
+          onFire: () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.reactOne) FRIENDS.reactOne(savedFriend, 'saved'); },
+        });
+      }
+    }
+    if (st) {
+      beginFlee(true);
+      showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1500, true);
+      for (let i = 0; i < 5; i++) HOME.fx.spawn('spark', st.x + rnd(-8, 8), st.y - rnd(10, 34), { vy: -18, life: 0.45 });
+      staggerReactions('shoo', st.x, st.y, savedFriend, false, { replaceUnstarted: ['ambush', 'shiv', 'pursuit'] });
+    } else {
+      staggerReactions('shoo', HOME.mk.x, HOME.mk.y - 24, savedFriend, false, { replaceUnstarted: ['ambush', 'shiv', 'pursuit'] });
     }
     if (deflected) AUDIO.play('pop');
     nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
@@ -527,14 +610,12 @@ const CHEEPS = (() => {
         st.ph = 'lurkBusted'; st.t = 0; st.shooed = true;
         st.x = st.lurk.x; st.y = st.lurk.y - 4;
         AUDIO.play('cheeps_scream');
-        showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 26, 1300);
+        showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 26, 1300, true);
         for (let i = 0; i < 4; i++) HOME.fx.spawn('spark', st.x + rnd(-6, 6), st.y - rnd(4, 14), { vy: -16, life: 0.45 });
-        const ln = CHEEPS_LINES.abibyanLine('lurkFound');
         const r = st.room;
-        if (ln) later(0.35, () => {
-          if (HOME.room !== r || S().sleeping) return;
-          if (HOME.cheepsReact) HOME.cheepsReact('shoo', HOME.mk.x, HOME.mk.y - 20);
-          if (HOME.say) HOME.say(ln.text, ln.mood, { dur: 2600, face: true });
+        enqueueAbibyan('lurkFound', {
+          room: r, minDelay: 0.35, dur: 2700,
+          onFire: () => { if (HOME.cheepsReact) HOME.cheepsReact('shoo', HOME.mk.x, HOME.mk.y - 20); },
         });
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
         nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
@@ -600,7 +681,7 @@ const CHEEPS = (() => {
         raid.active = true;
         raid.winT = raid.maxWin;
         AUDIO.play('cheeps_scream');
-        showBubble(CHEEPS_LINES.scream('raid'), raid.x, raid.y - 28, 1750);
+        showBubble(CHEEPS_LINES.scream('raid'), raid.x, raid.y - 28, 1750, true);
       }
       return false;
     }
@@ -618,13 +699,12 @@ const CHEEPS = (() => {
       AUDIO.play('switch');
       AUDIO.play('cheeps_scream');
       if (HOME.setRoomLight) HOME.setRoomLight(raid.room, true);
-      showBubble(CHEEPS_LINES.scream('flee'), raid.x, raid.y - 28, 2200);
+      showBubble(CHEEPS_LINES.scream('flee'), raid.x, raid.y - 28, 2200, true);
       if (HOME.cheepsReact) HOME.cheepsReact('raidBusted', raid.x, raid.y);
-      const ab = CHEEPS_LINES.abibyanLine('raidBusted');
-      later(0.45, () => { if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2800, face: true }); });
+      enqueueAbibyan('raidBusted', { room: raid.room, minDelay: 0.45, dur: 2800, allowBusy: true });
       const tgt = raid.target;
       const frL = CHEEPS_LINES.friendLine(tgt, 'raidBusted');
-      if (frL) later(1.35, () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip(tgt, frL.text, frL.mood, { keepMonkey: true, dur: 2800 }); });
+      if (frL) enqueueFriend(tgt, frL, { room: raid.room, minDelay: 1.35, dur: 2800, kind: 'raidBusted' });
       return true;
     }
     return false;
@@ -643,12 +723,11 @@ const CHEEPS = (() => {
       if (!cs.met) cs.met = 1;
       GAME.save();
       AUDIO.play('cheeps_flee');
-      showBubble(CHEEPS_LINES.scream('flee'), raid.x, raid.y - 28, 1300);
+      showBubble(CHEEPS_LINES.scream('flee'), raid.x, raid.y - 28, 1300, true);
       for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', raid.x + rnd(-10, 10), raid.y - 8 + rnd(-8, 8), { vy: -18, life: 0.45 });
-      const ab = CHEEPS_LINES.abibyanLine('raidDeflected');
-      if (HOME.say && ab) HOME.say(ab.text, ab.mood, { dur: 2300, face: true });
+      enqueueAbibyan('raidDeflected', { room: raid.room, minDelay: 0, immediateIfIdle: true, dur: 2500, allowBusy: true });
       const zl = CHEEPS_LINES.friendLine('zhuk', 'raidDeflected');
-      if (zl) later(0.95, () => { if (typeof FRIENDS !== 'undefined' && FRIENDS.quip) FRIENDS.quip('zhuk', zl.text, zl.mood, { keepMonkey: true, dur: 2400 }); });
+      if (zl) enqueueFriend('zhuk', zl, { room: raid.room, minDelay: 0.95, dur: 2500, kind: 'raidDeflected' });
       return true;
     }
     return false;
@@ -669,7 +748,7 @@ const CHEEPS = (() => {
         try { fn(); } catch (e) { console.error(e); }
       }
     }
-    tickDeferredSpeech(dt);
+    tickSpeechQueues(dt);
     if (raid && raid.fleeing) {
       raid.fleeT += dt;
       if (raid.fleeT >= 0.48) raid.fleeing = false;
@@ -704,7 +783,7 @@ const CHEEPS = (() => {
     if (st && (S().sleeping || (typeof FRIENDS !== 'undefined' && ((FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()))) {
       st = null;
       proj = null;
-      deferredSpeech = null;
+      cancelDeferredSpeech();
       if (!raid || !raid.active) hideBubble();
     }
     if (st) {
@@ -756,7 +835,7 @@ const CHEEPS = (() => {
           st.y = ls.y + ls.dy * ke;
           st.alpha = Math.max(0, 1 - Math.max(0, (u - 0.65) / 0.35));
         }
-        if (st.t >= 0.65) { st = null; hideBubble(); }
+        if (st.t >= 0.65) { st = null; }
       } else if (st.ph === 'lurkHide') {
         const ls = st.lurk, u = Math.min(1, st.t / 0.42), ke = easeIn(u);
         st.x = ls.x + ls.dx * ke;
@@ -788,7 +867,7 @@ const CHEEPS = (() => {
           pursuit = null;
           beginFlee(false);
           AUDIO.play('cheeps_flee');
-          showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1200);
+          showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1200, true);
         }
       } else if (st.ph === 'flee') {
         // 3-beat smooth eased exit: 0..0.10 recoil -> 0.10..0.44 easeInCubic slide back to peek -> 0.44..0.56 fade behind furniture
@@ -811,7 +890,6 @@ const CHEEPS = (() => {
         }
         if (st.t >= fd) {
           st = null;
-          hideBubble();
         }
       }
     }
@@ -838,6 +916,8 @@ const CHEEPS = (() => {
     } else if (typeof FRIENDS !== 'undefined' && FRIENDS._cakeHeist && FRIENDS._cakeHeist() && !FRIENDS._cakeHeist().done && typeof UI !== 'undefined' && UI.cbubbleTick) {
       const h = FRIENDS._cakeHeist();
       UI.cbubbleTick(h.x, h.y - (h.carryingCake ? 54 : 44) + ty - camY);
+    } else if (lastBub.until > t && typeof UI !== 'undefined' && UI.cbubbleTick) {
+      UI.cbubbleTick(lastBub.x, lastBub.y + ty - camY);
     } else if (typeof UI !== 'undefined' && UI.cbubbleTick) {
       UI.cbubbleTick(0, 0);
     }
@@ -1004,6 +1084,8 @@ const CHEEPS = (() => {
       pose: 'scream',
       msg: '', msgT: 0,
       abMsg: '', abMsgT: 0,
+      abDelay: 0, abSpoken: false,
+      lastBx: 90, lastBy: 100, lastAx: 90, lastAy: 140,
       smudge: 0, smudgeTarget: 0,
       boost: 0,
       hudShake: 0,
@@ -1045,10 +1127,11 @@ const CHEEPS = (() => {
     mgSt.enterDur = (gid === 'catch' || gid === 'race' || gid === 'space') ? 0.38 : 0.34;
     mgSt.pose = (gid === 'catch' || gid === 'stack' || gid === 'bongo' || gid === 'race' || gid === 'super') ? 'booger' : 'shiv';
     mgSt.msg = CHEEPS_LINES.scream(mgSt.pose === 'booger' ? 'booger' : 'shiv');
-    mgSt.msgT = 1.9;
+    mgSt.msgT = 2.1;
     mgSt.abMsg = CHEEPS_LINES.abibyanLine('minigame').text;
-    mgSt.abMsgT = 1.8;
-    if (typeof AUDIO !== 'undefined' && AUDIO.say) AUDIO.say(mgSt.abMsg, { mood: 'wide' });
+    mgSt.abMsgT = 0;
+    mgSt.abDelay = 0.45;
+    mgSt.abSpoken = false;
     mgSt.timer = (gObj && typeof gObj.cheepsCooldown === 'function') ? gObj.cheepsCooldown() : rnd(5.5, 8.0);
     mgSt.meddled = false;
     mgSt.pawTarget = null;
@@ -1128,6 +1211,15 @@ const CHEEPS = (() => {
       return null;
     }
     if (mgSt.msgT > 0) mgSt.msgT = Math.max(0, mgSt.msgT - dt);
+    if (mgSt.abDelay > 0) {
+      mgSt.abDelay -= dt;
+      if (mgSt.abDelay <= 0 && !mgSt.abSpoken && mgSt.abMsg) {
+        mgSt.abDelay = 0;
+        mgSt.abSpoken = true;
+        const r = (typeof AUDIO !== 'undefined' && AUDIO.say && !(AUDIO.speaking && AUDIO.speaking())) ? AUDIO.say(mgSt.abMsg, { mood: 'wide' }) : null;
+        mgSt.abMsgT = Math.max(2.4, (r && r.dur ? r.dur + 0.55 : 2.4));
+      }
+    }
     if (mgSt.abMsgT > 0) mgSt.abMsgT = Math.max(0, mgSt.abMsgT - dt);
     if (mgSt.smudge > 0) mgSt.smudge = Math.max(0, mgSt.smudge - dt);
     if (mgSt.boost > 0) mgSt.boost = Math.max(0, mgSt.boost - dt);
@@ -1175,7 +1267,6 @@ const CHEEPS = (() => {
         mgSt.active = false;
         mgSt.ph = 'idle';
         mgSt.pawTarget = null;
-        if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble();
       }
     } else {
       mgSt.timer -= dt;
@@ -1280,7 +1371,15 @@ const CHEEPS = (() => {
       P.r(cx + 7, cy + 8, 4, 1, rc); P.r(cx + 10, cy + 5, 1, 4, rc);
       c.restore();
     }
-    if (!mgSt.active) return;
+    if (!mgSt.active) {
+      if (typeof UI !== 'undefined' && UI.mgBubble && UI.mgHideBubble) {
+        if (mgSt.msgT > 0 && mgSt.msg) UI.mgBubble('cheeps', mgSt.msg, mgSt.lastBx, mgSt.lastBy);
+        else UI.mgHideBubble('cheeps');
+        if (mgSt.abMsgT > 0 && mgSt.abMsg) UI.mgBubble('abibyan', mgSt.abMsg, mgSt.lastAx, mgSt.lastAy);
+        else UI.mgHideBubble('abibyan');
+      }
+      return;
+    }
 
     // Compute smooth 4th-wall bezel entrance/meddle/exit position
     let px = mgSt.x, py = mgSt.y, alpha = 1, pawK = 0;
@@ -1342,18 +1441,20 @@ const CHEEPS = (() => {
     c.restore();
 
     if (typeof UI !== 'undefined' && UI.mgBubble && UI.mgHideBubble) {
-      if (mgSt.msgT > 0 && mgSt.msg && mgSt.ph !== 'exit') {
+      if (mgSt.msgT > 0 && mgSt.msg) {
         const bx = gid === 'bongo' ? (px < 90 ? 44 : 136) : mgSt.edge === 'top' ? (px < 90 ? px + 48 : px - 48) : px;
         const by = gid === 'space' ? Math.max((minY || 56) + 40, py + 12) : gid === 'bongo' ? Math.max((minY || 56) + 26, ch > 320 ? ch - 118 : ch - 96) : mgSt.edge === 'top' ? Math.max((minY || 56) + 24, py - 10) : Math.max((minY || 56) + 20, py - 48);
+        mgSt.lastBx = bx; mgSt.lastBy = by;
         UI.mgBubble('cheeps', mgSt.msg, bx, by);
       } else {
         UI.mgHideBubble('cheeps');
       }
-      if (mgSt.abMsgT > 0 && mgSt.abMsg && mgSt.ph !== 'exit') {
+      if (mgSt.abMsgT > 0 && mgSt.abMsg) {
         const dyB = ch > 320 ? Math.round((ch - 320) * 0.65) : 0;
         const spSt = (gid === 'space' && typeof MINI !== 'undefined' && MINI.G && MINI.G.st) ? MINI.G.st() : null;
         const ax = gid === 'bongo' ? 90 : spSt ? Math.max(38, Math.min(142, Math.round(spSt.px))) : (px < 90 ? 128 : 52);
         const ay = spSt ? Math.max((minY || 56) + 28, Math.round(spSt.py) - 24) : gid === 'bongo' ? Math.max((minY || 56) + 26, 236 + dyB - 66) : mgSt.edge === 'bottom' ? (minY || 56) + 26 : Math.min(ch - 14, (minY || 56) + 52);
+        mgSt.lastAx = ax; mgSt.lastAy = ay;
         UI.mgBubble('abibyan', mgSt.abMsg, ax, ay);
       } else {
         UI.mgHideBubble('abibyan');
@@ -1365,8 +1466,9 @@ const CHEEPS = (() => {
     SPOTS, SWITCH_AT, allSpots,
     active, inShower, showerDoor, getCollider, mirrorSprite,
     cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX], lurkRange: [LURK_CD_MIN, LURK_CD_MAX], lurkWeight: LURK_SPAWN_WEIGHT }),
-    trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, onLeaveHome, onRoomChange, update, positionUI, render,
-    deferredSpeech: () => deferredSpeech ? { kind: deferredSpeech.kind, room: deferredSpeech.room, beatLeft: deferredSpeech.beatLeft, sawSpeaking: deferredSpeech.sawSpeaking } : null,
+    trigger, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
+    speechBusy: () => abQ.length > 0 || frQ.length > 0,
+    deferredSpeech: () => abQ.length ? { kind: abQ[0].kind, room: abQ[0].room, beatLeft: abQ[0].beatLeft, sawSpeaking: abQ[0].sawSpeaking, queueLen: abQ.length } : null,
     friendHasBooger, cleanFriendBooger,
     pursuit: () => pursuit ? Object.assign({}, pursuit) : null,
     onRaidStart, raidTick, raidTap, raidClear, forceNextRaid,

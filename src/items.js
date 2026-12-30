@@ -245,6 +245,34 @@ const ART = (() => {
       d.px(6, 0, '#ff8a2a'); d.px(6, 1, '#fff4a8');
       d.hline(3, 8, 5, '#ff8fb6'); d.px(4, 9, '#ffd04a'); d.px(7, 9, '#ffffff');
     }),
+    sling: () => SP(12, 12, (a) => {
+      const wd = a.mat('slW', '#8a5a2a', 2), bn = a.mat('slB', '#d85040');
+      a.tube([[6, 11, 0.9], [6, 6.4, 0.85]], IT, wd);
+      a.tube([[6, 6.8, 0.8], [3, 2.2, 0.75]], IT, wd);
+      a.tube([[6, 6.8, 0.8], [9, 2.2, 0.75]], IT, wd);
+      a.tube([[3, 2.6, 0.45], [6, 4.6, 0.45], [9, 2.6, 0.45]], IT, bn);
+      a.ell(6, 4.4, 1.8, 1.7, IT, a.mat('slC', '#6c4424'));
+    }, (d) => { d.px(5, 3, '#c89a6a'); d.px(6, 3, '#e0bc8a'); }),
+    pan: () => SP(12, 12, (a) => {
+      const ir = a.mat('panI', '#3a3e48', 1), pk = a.mat('panP', '#e6a844');
+      a.tube([[8.2, 7.6, 0.85], [11.2, 5.2, 0.75]], IT, ir);
+      a.ell(4.8, 7.8, 3.8, 2.6, IT, ir, { flat: 0.75 });
+      a.ell(4.8, 6.8, 2.9, 1.7, IT, pk, { flat: 0.8 });
+    }, (d) => { d.px(4, 6, '#ffe08a'); d.px(5, 6, '#fff4b8'); d.px(5, 7, '#d88228'); d.px(2, 8, '#6a7284'); }),
+    pickaxe: () => SP(12, 12, (a) => {
+      const wd = a.mat('pkW', '#946234', 2), st = a.mat('pkS', '#b8c4d4', 1);
+      a.tube([[2.4, 10.6, 0.75], [8.6, 3.4, 0.75]], IT, wd);
+      a.tube([[3.4, 2.6, 0.8], [7.8, 2.4, 0.9], [10.4, 6.2, 0.75]], IT, st);
+    }, (d) => { d.px(6, 2, '#ffffff'); d.px(7, 2, '#e0f0ff'); d.px(9, 4, '#8ad8ff'); d.px(2, 2, '#ffd23a'); }),
+    wave: () => SP(12, 12, (a) => {
+      a.ell(6, 8.2, 5.0, 2.8, IT, a.mat('wvB', '#2f8ae0'));
+      a.tube([[1.4, 7.6, 1.4], [4.2, 3.4, 1.3], [7.6, 3.2, 1.0], [8.6, 5.2, 0.8]], IT, a.mat('wvT', '#4cb8ff'));
+      a.ell(8.2, 7.6, 2.8, 0.9, IT, a.mat('wvS', '#ffd23a'));
+    }, (d) => { d.px(5, 2, '#ffffff'); d.px(6, 2, '#ffffff'); d.px(7, 2, '#d8f4ff'); d.px(4, 3, '#e8faff'); d.px(8, 4, '#ffffff'); d.px(2, 9, '#a8e4ff'); d.px(4, 9, '#d8f4ff'); }),
+    paddle: () => SP(12, 12, (a) => {
+      a.rbox(1.4, 7.2, 10.6, 10.4, 1.4, IT, a.mat('pdB', '#c8923a', 2));
+      a.ell(6, 3.8, 2.4, 2.4, IT, a.mat('pdO', '#ffd23a'));
+    }, (d) => { d.hline(3, 8, 8, '#ffe278'); d.px(4, 8, '#4fb04a'); d.px(7, 8, '#4fb04a'); d.px(5, 3, '#ffffff'); d.px(6, 2, '#fff8c8'); d.px(7, 4, '#e09820'); }),
   };
   function icon(id) { return get('i_' + id, ICON_ART[id] || ICON_ART.star); }
   const urlCache = {};

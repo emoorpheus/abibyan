@@ -1028,6 +1028,16 @@ const AUDIO = (() => {
       mel: M('D5 . F5 . A5 . G#5 A5  G5 . Bb5 . G5 . . .  F5 . A5 . D6 . C#6 A5  A5 . G5 . E5 . C#5 .  D5 . F5 G5 G#5 . A5 .  Bb5 . A5 . F5 . D5 .  G5 . Bb5 A5 G5 . F5 E5  C#5 . E5 . D5 . . .') },
     heist_mosq: { name: 'Миссия у Москита', bpm: 126, key: 'E minor', lead: 'square', lv: 0.075, leg: 0.42, lp: 2400, bass: 'spy', comp: 'pulse', drum: { u: 'x..x....', p: 'xxxxxxxx', T: '..x...x.' }, prog: P('Em Em Am B7 Em C Am B7'),
       mel: M('E5 . G5 . B5 . Bb5 A5  G5 . E5 . . . B4 .  A5 . C6 . B5 . A5 G5  F#5 . D#5 . B4 . . .  E5 G5 B5 . Bb5 A5 G5 .  C6 . B5 . G5 . E5 .  A5 . G5 F#5 E5 . D#5 E5  B4 . F#5 . E5 . . .') },
+    sling: { name: 'Кокосовый тир', bpm: 122, key: 'G', lead: 'triangle', lv: 0.19, leg: 0.58, bass: 'calypso', comp: 'marimba', drum: { s: 'x.x.x.x.', c: 'x..x..x.' }, prog: P('G C D G G Em C D'),
+      mel: M('G5 . B5 D6 _ B5 G5 .  E5 . G5 C6 _ G5 E5 .  F#5 . A5 D6 _ C6 A5 .  G5 _ D5 _ B4 . . .  B5 . D6 E6 _ D6 B5 .  G5 . B5 E6 _ D6 B5 .  C6 _ G5 A5 B5 A5 G5 E5  D5 _ _ . G5 . . .') },
+    chef: { name: 'Блинный шеф', bpm: 126, key: 'C', lead: 'triangle', lv: 0.18, leg: 0.72, swing: 0.3, bass: 'walk', comp: 'swing', drum: { k: 'x...x...', b: '..x...x.', r: 'x.xxx.xx' }, prog: P('C Am Dm G7'),
+      mel: M('C6 . A5 G5 E5 . G5 .  A5 _ E5 . C5 . . .  F5 . A5 C6 _ Bb5 A5 .  G5 _ F5 . D5 . . .  E5 G5 C6 . B5 A5 G5 .  A5 C6 E6 _ D6 C6 A5 .  F5 A5 D6 . C6 B5 A5 .  G5 _ _ . C6 . . .') },
+    dig: { name: 'Клад в пещере', bpm: 134, key: 'D minor', lead: 'pulse', lv: 0.085, leg: 0.62, lp: 2600, bass: 'pizz', comp: 'tick', drum: { k: 'x...x...', T: '..x...x.', h: 'x.x.x.x.' }, prog: P('Dm Bb C A7 Dm Gm A7 Dm'),
+      mel: M('D5 . F5 A5 . G5 F5 .  Bb4 . D5 F5 _ D5 . .  C5 . E5 G5 . F5 E5 .  A4 _ C#5 . E5 . . .  D5 F5 A5 D6 . C6 A5 .  G5 . Bb5 D6 _ Bb5 G5 .  A5 . G5 F5 E5 . C#5 .  D5 _ _ . . . . .') },
+    surf: { name: 'Банановый сёрф', bpm: 146, key: 'E minor', lead: 'sawtooth', lv: 0.06, leg: 0.68, lp: 3000, bass: 'octave', comp: 'power', drum: { k: 'x.x.x.x.', S: '..x...x.', h: 'xxxxxxxx' }, prog: P('Em C D Em'),
+      mel: M('E5 . G5 B5 . A5 G5 .  C6 . B5 G5 _ E5 . .  D5 . F#5 A5 . G5 F#5 .  E5 _ B4 _ E5 . . .  E6 . D6 B5 . G5 A5 B5  C6 . B5 G5 . E5 G5 A5  D6 . C6 A5 . F#5 G5 A5  B5 _ G5 . E5 _ . .') },
+    pong: { name: 'Арканоид джунглей', bpm: 142, key: 'A minor', lead: 'pulse', lv: 0.09, leg: 0.64, bass: 'drive', comp: 'arp', drum: { k: 'x.x.x.x.', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('Am F G Em Am F G E'),
+      mel: M('A5 C6 E6 . C6 A5 E6 .  F5 A5 C6 . A5 F5 C6 .  G5 B5 D6 . B5 G5 D6 .  E5 . B5 . G5 . E5 .  A5 C6 E6 A6 . E6 C6 .  F5 A5 C6 F6 . C6 A5 .  G5 B5 D6 G6 . D6 B5 .  E6 _ B5 _ G#5 . E5 .') },
   };
   const music = (() => {
     let timer = null, next = 0, step = 0, cur = 'home', pulse = null, busA = null, busB = null, useA = true, intensity = 0; const log = [];

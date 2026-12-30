@@ -194,7 +194,8 @@ async function main() {
       GAME.S.cheeps.furBooger = 0;
       GAME.S.cheeps.clothBooger = 0;
       CHEEPS.trigger('zal', 'commode', 'booger', 'abibyan');
-      window.advanceTime(4700);
+      window.advanceTime(3600);
+      for (let i = 0; i < 40 && CHEEPS.deferredSpeech(); i++) window.advanceTime(100);
     });
     const fuuuTxt = await page.evaluate(() => {
       const b = document.querySelector('.bubble:not(.fb):not(.cb)');
@@ -211,6 +212,7 @@ async function main() {
       CHEEPS.clearAll();
       CHEEPS.tap(HOME.mk.x, HOME.mk.y - 30);
       window.advanceTime(120);
+      for (let i = 0; i < 45 && CHEEPS.deferredSpeech(); i++) window.advanceTime(100);
     });
     const cleanTxt = await page.evaluate(() => {
       const b = document.querySelector('.bubble:not(.fb):not(.cb)');

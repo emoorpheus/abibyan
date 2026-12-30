@@ -136,7 +136,7 @@ const DATA = (() => {
     // tech:
     soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 950, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
     switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1850, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
-    ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки» и «Космо-Абибян»', price: 2800, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
+    ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки», «Космо-Абибян» и «Арканоид джунглей»', price: 2800, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
   };
   // things that were replaced by newer ones in real life: bought step by step (step 1 is what the flat starts with)
   const UPGRADES = {
@@ -236,6 +236,11 @@ const DATA = (() => {
     { id: 'super', dev: 'switch2', pay: 1.08, sec: 22, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
     { id: 'race', dev: 'ps5', pay: 1.10, sec: 22, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
     { id: 'space', dev: 'ps5', pay: 1.10, sec: 20, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Абибян за штурвалом звёздного истребителя! Лови цветные капсулы пушек, вкусняшки и круши 4 уникальных боссов!' },
+    { id: 'sling', dev: 'phone', pay: 1.02, sec: 16, name: 'Кокосовый тир', icon: 'sling', iconKind: 'i', desc: 'Натягивай рогатку и сбивай цели кокосами! Рикошеты от бамбука и двойные пробития дают бонусы.' },
+    { id: 'chef', dev: 'phone', pay: 1.00, sec: 15, name: 'Блинный шеф', icon: 'pan', iconKind: 'i', desc: 'Жарь блинчики до золотой корочки, подбрасывай вверх за ягодами и маслом — и не дай им сгореть!' },
+    { id: 'dig', dev: 'laptop', pay: 1.04, sec: 18, age: 'kid', name: 'Клад в пещере', icon: 'pickaxe', iconKind: 'i', desc: 'Копай вглубь к сундуку, собирай цепочки самоцветов для факела и уворачивайся от падающих валунов!' },
+    { id: 'surf', dev: 'tower', pay: 1.05, sec: 17, age: 'kid', name: 'Банановый сёрф', icon: 'wave', iconKind: 'i', desc: 'Ныряй по склонам волн для разгона, вылетай с гребня, крути сальто в воздухе и не попади в пену!' },
+    { id: 'pong', dev: 'ps5', pay: 1.10, sec: 20, name: 'Арканоид джунглей', icon: 'paddle', iconKind: 'i', desc: 'Круши храм джунглей золотым кокосом, лови бонусы, делай супер-отбив и побеждай Тотем-боссов!' },
   ];
   // every friend, in one place (FRIENDS, the save, the party, achievements all read this); Round 7 #2: + Жучок
   const FIDS = ['pusya', 'monty', 'mosq', 'zhuk'];
@@ -273,6 +278,11 @@ const DATA = (() => {
     { id: 'g_super', name: 'Супер-прыгун', desc: '10 уровень в «Супер Абибяне»', goal: 10, val: (s) => s.best.super || 0, coins: 60, tier: 'gold' },
     { id: 'g_race', name: 'Гонщик', desc: '10 уровень в «Банановых гонках»', goal: 10, val: (s) => s.best.race || 0, coins: 70, tier: 'gold' },
     { id: 'g_space', name: 'Космонавт', desc: '10 уровень в «Космо-Абибяне»', goal: 10, val: (s) => s.best.space || 0, coins: 70, tier: 'gold' },
+    { id: 'g_sling', name: 'Снайпер джунглей', desc: '10 уровень в «Кокосовом тире»', goal: 10, val: (s) => s.best.sling || 0, coins: 40, tier: 'gold' },
+    { id: 'g_chef', name: 'Шеф-блинопек', desc: '10 уровень в «Блинном шефе»', goal: 10, val: (s) => s.best.chef || 0, coins: 40, tier: 'gold' },
+    { id: 'g_dig', name: 'Кладоискатель', desc: '10 уровень в «Кладе в пещере»', goal: 10, val: (s) => s.best.dig || 0, coins: 50, tier: 'gold' },
+    { id: 'g_surf', name: 'Король волны', desc: '10 уровень в «Банановом сёрфе»', goal: 10, val: (s) => s.best.surf || 0, coins: 55, tier: 'gold' },
+    { id: 'g_pong', name: 'Разрушитель храма', desc: '10 уровень в «Арканоиде джунглей»', goal: 10, val: (s) => s.best.pong || 0, coins: 70, tier: 'gold' },
 
     // --- Богатство ---
     { id: 'rich', name: 'Копилка', desc: 'Заработай 500 монет', goal: 500, val: (s) => s.totalCoins, coins: 30, tier: 'bronze', chain: 'rich' },

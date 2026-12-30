@@ -879,6 +879,7 @@ const HOME = (() => {
     say(pick(pool));
   }
   const lisp = (s) => String(s).replace(/с/g, 'ш').replace(/С/g, 'Ш');
+  let lastTalkSim0 = -99, lastTalkWall0 = 0, lastTalkDur = 0, lastTalkRef = null;
   function sayBubble(text, dur = 2400) {
     if (APP.scene !== 'home' && APP.scene !== 'boot') return 0;
     if (S().sleeping) return 0;
@@ -887,6 +888,7 @@ const HOME = (() => {
     const sec = Math.max(0.8, dur / 1000);
     AUDIO.play('boop');
     mk.talk = { t: 0, dur: Math.min(1.4, sec) };
+    lastTalkRef = null;
     const ty = topY();
     UI.bubble(text, mk.x, headTop() + ty - 12 - camY, dur);
     bubbleOn = true;
@@ -907,7 +909,13 @@ const HOME = (() => {
     if (S().sleeping) return;
     if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.abibyanLine) {
       const ln = CHEEPS_LINES.abibyanLine('boogerClean');
-      if (ln) say(ln.text, 'sad', { dur: 2800, face: true });
+      if (ln) {
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.enqueueAbibyan) {
+          CHEEPS.enqueueAbibyan('boogerClean', { line: ln, room: HOME.room, minDelay: 0, dur: 2800, immediateIfIdle: true, allowBusy: true });
+        } else {
+          say(ln.text, 'sad', { dur: 2800, face: true });
+        }
+      }
     }
   }
   function cheepsReact(kind, cx, cy) {
@@ -936,7 +944,13 @@ const HOME = (() => {
     text = lisp(text);
     if (!mood && S().st.energy < 20) mood = 'tired';
     const r = AUDIO.say(text, { mood }); let dur = (r && r.dur) || 0; if (!dur) dur = Math.min(2.2, 0.35 + text.length * 0.045);
-    if (!S().sleeping) mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env, ref: r };
+    if (!S().sleeping) {
+      mk.talk = { t: 0, dur: Math.max(0.45, dur), env: r && r.env, ref: r };
+      lastTalkSim0 = t;
+      lastTalkWall0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      lastTalkDur = Math.max(0.45, dur);
+      lastTalkRef = r || null;
+    }
     const ty = topY();
     UI.bubble(text, mk.x, headTop() + ty - 12 - camY, Math.max((opts && opts.dur) || 2300, dur * 1000 + 1400)); bubbleOn = true;
     if (opts && opts.face) {
@@ -949,11 +963,21 @@ const HOME = (() => {
   }
   function stopTalk(hideBub) {
     mk.talk = null;
+    lastTalkRef = null;
     if (hideBub) { UI.hideBubble(); bubbleOn = false; }
   }
   function speaking() {
-    if (mk.talk && mk.talk.t < mk.talk.dur) return true;
-    return !!(typeof AUDIO !== 'undefined' && AUDIO.speaking && AUDIO.speaking());
+    const talkDur = mk.talk ? Math.max(mk.talk.dur, (mk.talk.ref && mk.talk.ref.dur) || 0) : 0;
+    if (mk.talk && mk.talk.t < talkDur) return true;
+    if (!(typeof AUDIO !== 'undefined' && AUDIO.speaking && AUDIO.speaking())) return false;
+    if (lastTalkRef) {
+      const simElapsed = t - lastTalkSim0;
+      const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const wallElapsed = (nowMs - lastTalkWall0) / 1000;
+      const refDur = Math.max(lastTalkDur, lastTalkRef.dur || 0);
+      if (simElapsed >= refDur && (simElapsed - wallElapsed) > 0.35) return false;
+    }
+    return true;
   }
   // Кроха and Малыш don't talk yet: a whiny «Э-э-э-э-э!» (synth cry, no voice clip) and the head shaking
   function whine(o) {
@@ -2646,7 +2670,13 @@ const HOME = (() => {
     squish(0.90, 1.12); hop(55);
     if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.abibyanLine) {
       const ln = CHEEPS_LINES.abibyanLine('shivFear');
-      if (ln) say(ln.text, 'scared', { dur: Math.round(mk.fearT * 1000), face: true });
+      if (ln) {
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.enqueueAbibyan) {
+          CHEEPS.enqueueAbibyan('shivFear', { line: ln, room: HOME.room, minDelay: 0.15, dur: Math.round(mk.fearT * 1000) });
+        } else {
+          say(ln.text, 'scared', { dur: Math.round(mk.fearT * 1000), face: true });
+        }
+      }
     }
     return true;
   }

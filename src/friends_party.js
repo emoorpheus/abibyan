@@ -20,9 +20,14 @@ FRIENDS.register('party', (C) => {
     reactAll(C.party.room, 'shoo', h.x, h.y);
     if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine) {
       const ab = CHEEPS_LINES.cakeLine('cakeSavedAb');
-      if (ab) later(0.25, () => { if (HOME.say && !S().sleeping) HOME.say(ab.text, ab.mood, { dur: 2200, face: true }); });
       const mo = CHEEPS_LINES.cakeLine('cakeSavedMonty');
-      if (mo) later(1.0, () => { if (F.monty && F.monty.room === HOME.room) quip('monty', mo.text, mo.mood, { keepMonkey: true, dur: 2200 }); });
+      if (typeof CHEEPS !== 'undefined' && CHEEPS.enqueueAbibyan) {
+        if (ab) CHEEPS.enqueueAbibyan('cakeSavedAb', { line: ab, room: C.party.room, minDelay: 0.25, dur: 2700, allowBusy: true });
+        if (mo && CHEEPS.enqueueFriend) CHEEPS.enqueueFriend('monty', mo, { room: C.party.room, minDelay: 1.0, dur: 2600, kind: 'cakeSavedMonty' });
+      } else {
+        if (ab) later(0.25, () => { if (HOME.say && !S().sleeping) HOME.say(ab.text, ab.mood, { dur: 2200, face: true }); });
+        if (mo) later(1.0, () => { if (F.monty && F.monty.room === HOME.room) quip('monty', mo.text, mo.mood, { keepMonkey: true, dur: 2200 }); });
+      }
     }
     return true;
   }
@@ -174,6 +179,7 @@ FRIENDS.register('party', (C) => {
       () => { if (!C.party || !C.party.cake) return 0.2; C.party.cake.lit = 0; AUDIO.play('blow'); for (let k = 0; k < 6; k++) HOME.fx.spawn('puff', 86 + (k % 3) * 4, 276, { c: '#d8d8e0', r0: 1.5, r1: 4.5, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.75 }); later(0.5, () => AUDIO.play('cheer'));
         for (const f of here()) { f.pose = 'happy'; f.poseUntil = C.t + 1.6; hop(f, 90); } HOME.face('happy', 'laugh', 1.4); HOME.hop(90); return 1.2; },
       () => cakeHeistStep(), waitFor(() => !C.party || !C.party.heist || C.party.heist.done, 5.5),
+      waitFor(() => !(typeof CHEEPS !== 'undefined' && CHEEPS.speechBusy && CHEEPS.speechBusy()) && !(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking()), 9),
       fl(ord[2], GP.cheer[ord[2]]), phase('gift'), fl(giver, GP.gift[giver]),
       () => { const f = F[giver], tx = HOME.mk.x, ty = HOME.headTop() + 20, T = 0.7, g = 260, fx0 = f ? f.x : 40, fy0 = f ? f.headY + 8 : 250; AUDIO.play('whoosh');
         HOME.fx.spawn('img', fx0, fy0, { img: ART.icon('gift'), vx: (tx - fx0) / T, vy: (ty - fy0 - 0.5 * g * T * T) / T, g, life: T });
@@ -360,6 +366,7 @@ FRIENDS.register('party', (C) => {
     cake: () => { const order = shuffle(IDS); return [() => montyBringCake(false, 0),
       ['a', pick(DATA.LINES.pWish), 'happy'], () => { if (!C.party || !C.party.cake) return 0.2; C.party.cake.lit = 0; AUDIO.play('blow'); for (let k = 0; k < 6; k++) HOME.fx.spawn('puff', 82 + (k % 3) * 8, 280, { c: '#d8d8e0', r0: 1.5, r1: 4.5, vy: -14, vx: rnd(-4, 4), life: 0.9, alpha: 0.75 }); later(0.5, () => AUDIO.play('cheer')); return 1.2; },
       () => cakeHeistStep(), waitFor(() => !C.party || !C.party.heist || C.party.heist.done, 5.5),
+      waitFor(() => !(typeof CHEEPS !== 'undefined' && CHEEPS.speechBusy && CHEEPS.speechBusy()) && !(typeof HOME !== 'undefined' && HOME.speaking && HOME.speaking()), 9),
       ...bitePairSteps(order[0], order[1]), () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(order[0], PT.cake[order[0]]), 0.55) : 0.05,
       ...bitePairSteps(order[2], order[3]), () => (C.party && C.party.cake && !C.party.cake.stolen) ? (fsay(order[2], PT.cake[order[2]]), 0.55) : 0.05,
       ...biteSteps(null), () => { if (C.party) { C.party.cake = null; C.party.abPlate = false; C.party.abCake = null; } return 0.3; }]; },
@@ -394,12 +401,18 @@ FRIENDS.register('party', (C) => {
           reactAll(p.room, 'ambush', h.x, h.y);
           if (typeof CHEEPS_LINES !== 'undefined' && CHEEPS_LINES.cakeLine) {
             const ab = CHEEPS_LINES.cakeLine('cakeStolenAb');
-            if (ab) later(0.3, () => { if (HOME.say && !S().sleeping) HOME.say(ab.text, ab.mood, { dur: 2400, face: true }); });
             const mo = CHEEPS_LINES.cakeLine('cakeStolenMonty');
-            if (mo) later(1.1, () => { if (F.monty && F.monty.room === HOME.room) quip('monty', mo.text, mo.mood, { keepMonkey: true, dur: 2400 }); });
             const fid = pick(IDS.filter((id) => id !== 'monty' && F[id].room === p.room));
             const frL = fid && CHEEPS_LINES.cakeLine('cakeStolenFriend', fid);
-            if (frL) later(2.0, () => { if (F[fid] && F[fid].room === HOME.room) quip(fid, frL.text, frL.mood, { keepMonkey: true, dur: 2400 }); });
+            if (typeof CHEEPS !== 'undefined' && CHEEPS.enqueueAbibyan) {
+              if (ab) CHEEPS.enqueueAbibyan('cakeStolenAb', { line: ab, room: p.room, minDelay: 0.3, dur: 2700, allowBusy: true });
+              if (mo && CHEEPS.enqueueFriend) CHEEPS.enqueueFriend('monty', mo, { room: p.room, minDelay: 1.05, dur: 2600, kind: 'cakeStolenMonty' });
+              if (frL && CHEEPS.enqueueFriend) CHEEPS.enqueueFriend(fid, frL, { room: p.room, minDelay: 1.35, dur: 2600, kind: 'cakeStolenFriend' });
+            } else {
+              if (ab) later(0.3, () => { if (HOME.say && !S().sleeping) HOME.say(ab.text, ab.mood, { dur: 2400, face: true }); });
+              if (mo) later(1.1, () => { if (F.monty && F.monty.room === HOME.room) quip('monty', mo.text, mo.mood, { keepMonkey: true, dur: 2400 }); });
+              if (frL) later(2.0, () => { if (F[fid] && F[fid].room === HOME.room) quip(fid, frL.text, frL.mood, { keepMonkey: true, dur: 2400 }); });
+            }
           }
         }
       } else if (h.ph === 'shooed') {
@@ -407,14 +420,14 @@ FRIENDS.register('party', (C) => {
         if (u < 0.18) { h.x = h.fx0 - h.side * Math.sin(u / 0.18 * Math.PI) * 3; }
         else { const su = (u - 0.18) / 0.82; h.x = h.fx0 + (h.sx - h.fx0) * ezIn(su); }
         if (typeof UI !== 'undefined' && UI.cbubbleTick) UI.cbubbleTick(h.x, h.y + HOME.topY() - 44);
-        if (u >= 1) { h.done = true; if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); }
+        if (u >= 1) { h.done = true; }
       } else if (h.ph === 'escape') {
         const u = Math.min(1, h.t / 1.25);
         const ex = h.side < 0 ? -28 : 208;
         h.x = h.ex0 + (ex - h.ex0) * ezIn(u);
         if (Math.random() < dt * 8) HOME.fx.spawn('crumb', h.x + rnd(-6, 6), h.y - 34, { c: Math.random() < 0.5 ? '#ff8ab4' : '#f2c27a', vx: -h.side * rnd(8, 22), vy: rnd(-20, -4), g: 160, life: 0.45 });
         if (typeof UI !== 'undefined' && UI.cbubbleTick) UI.cbubbleTick(h.x, h.y + HOME.topY() - 48);
-        if (u >= 1) { h.done = true; if (typeof UI !== 'undefined' && UI.chideBubble) UI.chideBubble(); }
+        if (u >= 1) { h.done = true; }
       }
     }
     p.lights += (p.lt - p.lights) * (1 - Math.exp(-4 * dt)); if (!p.lt && p.lights < 0.01) p.lights = 0; p.ball += ((p.lt ? 1 : 0) - p.ball) * (1 - Math.exp(-3 * dt));

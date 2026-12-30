@@ -89,5 +89,6 @@ step cake_party node test/verify_cake_party.js
 step cheeps_wreath_shower node test/verify_cheeps_wreath_shower.js
 step wave1 node test/verify_wave1.js
 step wave4b node test/verify_wave4b.js
+step cheeps_new5 node test/verify_cheeps_queue_and_new_games.js
 
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }
