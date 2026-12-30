@@ -135,7 +135,7 @@ const DATA = (() => {
 
     // tech:
     soundbar: { kind: 'item', room: 'zal', key: 'soundbar', v: 1, name: 'Sony BRAVIA Theater Bar 8', desc: 'Премиальный объёмный звук для ТВ', price: 950, lvl: 6, need: 'tv', tech: 1, fixed: 1, rarity: 'yellow', perk: { consoleEase: 0.05 } },
-    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игра «Супер Абибян»', price: 1850, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
+    switch2: { kind: 'item', room: 'zal', key: 'switch2', v: 1, name: 'Nintendo Switch 2', desc: 'Приставка к телевизору. Игры: «Супер Абибян» и «Зума джунглей»', price: 1850, lvl: 7, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.04 } },
     ps5: { kind: 'item', room: 'zal', key: 'ps5', v: 1, name: 'PS5 Pro', desc: 'Мощная приставка к телевизору. Игры «Банановые гонки», «Космо-Абибян» и «Арканоид джунглей»', price: 2800, lvl: 8, need: 'tv', tech: 1, fixed: 1, rarity: 'orange', perk: { xpBoost: 0.06 } },
   };
   // things that were replaced by newer ones in real life: bought step by step (step 1 is what the flat starts with)
@@ -241,6 +241,7 @@ const DATA = (() => {
     { id: 'dig', dev: 'laptop', pay: 1.04, sec: 18, age: 'kid', name: 'Клад в пещере', icon: 'pickaxe', iconKind: 'i', desc: 'Копай вглубь к сундуку кнопками или свайпами, собирай сверкающие самоцветы для факела и берегись валунов!' },
     { id: 'surf', dev: 'tower', pay: 1.05, sec: 17, age: 'kid', name: 'Банановый сёрф', icon: 'wave', iconKind: 'i', desc: 'Рассекай тропические волны на доске, собирай бананы, прыгай с трамплинов с трюками и обходи рифы и акул!' },
     { id: 'pong', dev: 'ps5', pay: 1.10, sec: 20, name: 'Арканоид джунглей', icon: 'paddle', iconKind: 'i', desc: 'Круши храм джунглей золотым кокосом, лови бонусы, делай супер-отбив и побеждай Тотем-боссов!' },
+    { id: 'zuma', dev: 'switch2', pay: 1.12, sec: 22, name: 'Зума джунглей', icon: 'zuma', iconKind: 'i', desc: 'Стреляй цветными шарами из храма, собирай тройки и цепные реакции и не пусти змейку к пасти тотема!' },
   ];
   // every friend, in one place (FRIENDS, the save, the party, achievements all read this); Round 7 #2: + Жучок
   const FIDS = ['pusya', 'monty', 'mosq', 'zhuk'];
@@ -283,6 +284,7 @@ const DATA = (() => {
     { id: 'g_dig', name: 'Кладоискатель', desc: '10 уровень в «Кладе в пещере»', goal: 10, val: (s) => s.best.dig || 0, coins: 50, tier: 'gold' },
     { id: 'g_surf', name: 'Король волны', desc: '10 уровень в «Банановом сёрфе»', goal: 10, val: (s) => s.best.surf || 0, coins: 55, tier: 'gold' },
     { id: 'g_pong', name: 'Разрушитель храма', desc: '10 уровень в «Арканоиде джунглей»', goal: 10, val: (s) => s.best.pong || 0, coins: 70, tier: 'gold' },
+    { id: 'g_zuma', name: 'Мастер Зумы', desc: '10 уровень в «Зуме джунглей»', goal: 10, val: (s) => s.best.zuma || 0, coins: 70, tier: 'gold' },
 
     // --- Богатство ---
     { id: 'rich', name: 'Копилка', desc: 'Заработай 500 монет', goal: 500, val: (s) => s.totalCoins, coins: 30, tier: 'bronze', chain: 'rich' },

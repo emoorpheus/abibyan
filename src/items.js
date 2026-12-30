@@ -273,6 +273,11 @@ const ART = (() => {
       a.rbox(1.4, 7.2, 10.6, 10.4, 1.4, IT, a.mat('pdB', '#c8923a', 2));
       a.ell(6, 3.8, 2.4, 2.4, IT, a.mat('pdO', '#ffd23a'));
     }, (d) => { d.hline(3, 8, 8, '#ffe278'); d.px(4, 8, '#4fb04a'); d.px(7, 8, '#4fb04a'); d.px(5, 3, '#ffffff'); d.px(6, 2, '#fff8c8'); d.px(7, 4, '#e09820'); }),
+    zuma: () => SP(12, 12, (a) => {
+      a.ell(6, 6.2, 4.9, 4.8, IT, a.mat('zmG', '#d8a434', 2, { spec: 0.5 }));
+      a.ell(6, 6.2, 3.5, 3.5, IT, a.mat('zmJ', '#2ea86a', 1));
+      a.ell(6, 6.2, 2.2, 2.2, IT, a.mat('zmR', '#e83238', 1, { spec: 0.7 }));
+    }, (d) => { d.px(5, 5, '#ffffff'); d.px(6, 5, '#ffc8c8'); d.px(3, 2, '#fff4a8'); d.px(8, 2, '#fff4a8'); d.px(3, 10, '#8e5a14'); d.px(8, 10, '#8e5a14'); }),
   };
   function icon(id) { return get('i_' + id, ICON_ART[id] || ICON_ART.star); }
   const urlCache = {};

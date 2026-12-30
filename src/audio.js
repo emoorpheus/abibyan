@@ -1038,6 +1038,8 @@ const AUDIO = (() => {
       mel: M('E5 . G5 B5 . A5 G5 .  C6 . B5 G5 _ E5 . .  D5 . F#5 A5 . G5 F#5 .  E5 _ B4 _ E5 . . .  E6 . D6 B5 . G5 A5 B5  C6 . B5 G5 . E5 G5 A5  D6 . C6 A5 . F#5 G5 A5  B5 _ G5 . E5 _ . .') },
     pong: { name: 'Арканоид джунглей', bpm: 142, key: 'A minor', lead: 'pulse', lv: 0.09, leg: 0.64, bass: 'drive', comp: 'arp', drum: { k: 'x.x.x.x.', n: '..x...x.', h: 'x.x.x.x.' }, prog: P('Am F G Em Am F G E'),
       mel: M('A5 C6 E6 . C6 A5 E6 .  F5 A5 C6 . A5 F5 C6 .  G5 B5 D6 . B5 G5 D6 .  E5 . B5 . G5 . E5 .  A5 C6 E6 A6 . E6 C6 .  F5 A5 C6 F6 . C6 A5 .  G5 B5 D6 G6 . D6 B5 .  E6 _ B5 _ G#5 . E5 .') },
+    zuma: { name: 'Зума джунглей', bpm: 128, key: 'D minor', lead: 'pulse', lv: 0.09, leg: 0.56, lp: 2800, bass: 'pizz', comp: 'marimba', drum: { k: 'x...x...', T: '..x..x..', s: '.x.x.x.x', c: 'x..x..x.' }, prog: P('Dm Bb C A7 Dm Gm Bb A7'),
+      mel: M('D5 . F5 A5 . F5 G5 A5  Bb5 . A5 G5 . F5 D5 .  C5 . E5 G5 . E5 F5 G5  A5 _ G5 F5 E5 . C#5 .  D5 . F5 A5 D6 . C6 A5  G5 . Bb5 D6 . Bb5 A5 G5  F5 . A5 Bb5 . A5 G5 F5  E5 _ A4 _ D5 . . .') },
   };
   const music = (() => {
     let timer = null, next = 0, step = 0, cur = 'home', pulse = null, busA = null, busB = null, useA = true, intensity = 0; const log = [];

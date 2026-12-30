@@ -65,7 +65,7 @@ function startServer() {
     }
     assert.deepStrictEqual(badScale, [], 'Disallowed .scale() calls: ' + JSON.stringify(badScale));
 
-    for (const gid of ['sling', 'chef', 'dig', 'surf', 'pong']) {
+    for (const gid of ['sling', 'chef', 'dig', 'surf', 'pong', 'zuma']) {
       const gtxt = fs.readFileSync(path.join(gamesDir, gid + '.js'), 'utf8');
       assert(!/\b(AUDIO\.|HOME\.)?say\s*\(/.test(gtxt), `${gid}.js must not call say()/AUDIO.say()/HOME.say()`);
     }
@@ -190,7 +190,7 @@ function startServer() {
   });
 
   await check('6. Catalog, icons, achievements, tour pool, audio tracks & device tabs for 5 new games', async () => {
-    const newIds = ['sling', 'chef', 'dig', 'surf', 'pong'];
+    const newIds = ['sling', 'chef', 'dig', 'surf', 'pong', 'zuma'];
     const r = await page.evaluate((ids) => {
       const { DATA, TOUR, AUDIO, GAME, UI } = window.__game;
       const gamesOk = ids.every((id) => DATA.GAMES.some((g) => g.id === id));
@@ -213,15 +213,16 @@ function startServer() {
       const pc = checkTab('pc');
       const tv = checkTab('tv');
       const sw2 = UI.openConsolePicker('switch2');
-      const sw2Null = sw2 === null;
+      const sw2Text = sw2 ? sw2.textContent : '';
+      const sw2Overflow = sw2 ? sw2.getBoundingClientRect().right > window.innerWidth + 1 : false;
       while (UI.hasModal()) UI.closeModal();
       const ps5 = UI.openConsolePicker('ps5');
       const ps5Text = ps5 ? ps5.textContent : '';
       const ps5Overflow = ps5 ? ps5.getBoundingClientRect().right > window.innerWidth + 1 : false;
       while (UI.hasModal()) UI.closeModal();
-      return { totalGames: DATA.GAMES.length, gamesOk, tourOk, tracksOk, bestOk, achGold, phone, pc, tv, sw2Null, ps5HasPong: ps5Text.includes('Арканоид джунглей'), ps5Overflow };
+      return { totalGames: DATA.GAMES.length, gamesOk, tourOk, tracksOk, bestOk, achGold, phone, pc, tv, sw2Text, sw2Overflow, ps5HasPong: ps5Text.includes('Арканоид джунглей'), ps5Overflow };
     }, newIds);
-    assert.strictEqual(r.totalGames, 14, 'Expected 9 + 5 = 14 total solo games');
+    assert.strictEqual(r.totalGames, 15, 'Expected 14 + 1 = 15 total solo games');
     assert.strictEqual(r.gamesOk, true);
     assert.strictEqual(r.tourOk, true);
     assert.strictEqual(r.tracksOk, true);
@@ -229,9 +230,9 @@ function startServer() {
     for (const a of r.achGold) assert(a && a.tier === 'gold', 'Achievement must exist & be gold: ' + JSON.stringify(a));
     assert.strictEqual(r.phone.rows.length, 4);
     assert.strictEqual(r.pc.rows.length, 6);
-    assert.strictEqual(r.tv.rows.length, 4);
-    assert.strictEqual(r.phone.overflow || r.pc.overflow || r.tv.overflow || r.ps5Overflow, false);
-    assert.strictEqual(r.sw2Null, true, 'Switch 2 picker must still launch super directly');
+    assert.strictEqual(r.tv.rows.length, 5);
+    assert.strictEqual(r.phone.overflow || r.pc.overflow || r.tv.overflow || r.sw2Overflow || r.ps5Overflow, false);
+    assert.strictEqual(r.sw2Text.includes('Супер Абибян') && r.sw2Text.includes('Зума джунглей'), true, 'Switch 2 picker must list both Супер Абибян and Зума джунглей');
     assert.strictEqual(r.ps5HasPong, true, 'PS5 picker must include Арканоид джунглей');
     return { totalGames: r.totalGames, phone: r.phone.rows.length, pc: r.pc.rows.length, tv: r.tv.rows.length };
   });
@@ -249,7 +250,7 @@ function startServer() {
     await page.evaluate(() => { while (window.__game.UI.hasModal()) window.__game.UI.closeModal(); });
   }
 
-  for (const gid of ['sling', 'chef', 'dig', 'surf', 'pong']) {
+  for (const gid of ['sling', 'chef', 'dig', 'surf', 'pong', 'zuma']) {
     await check(`7.${gid} runs at 60Hz & 120Hz, snapshots, economy bounds, levelUp/hurt/over & Cheeps L5/L6`, async () => {
       const r = await page.evaluate((id) => {
         const { MINI, GAME, UI } = window.__game;

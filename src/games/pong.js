@@ -195,21 +195,21 @@ MINI.register('pong', (M) => {
           P.hl(x, plinthY + 4, 14, pal.hi);
           P.hl(x, plinthY + 8, 14, pal.mortar);
         }
-        // Recessed dark carved thumb-slider track groove
-        const trkX = WALL_L + 6, trkW = WALL_R - WALL_L - 12, trkY = plinthY + 13, trkH = 17;
+        // Recessed dark carved thumb-slider track groove (leaves room for right rune button)
+        const trkX = WALL_L + 4, trkW = WALL_R - WALL_L - 38, trkY = plinthY + 13, trkH = 17;
         P.r(trkX, trkY, trkW, trkH, pal.d);
         P.r(trkX + 1, trkY + 1, trkW - 2, trkH - 2, pal.mortar);
         P.hl(trkX + 1, trkY + 1, trkW - 2, '#141210');
         P.hl(trkX + 1, trkY + trkH - 1, trkW - 2, pal.hi);
         // Subtle recessed track rail line
-        P.hl(trkX + 8, trkY + 8, trkW - 16, pal.sh);
-        P.hl(trkX + 8, trkY + 9, trkW - 16, pal.d);
+        P.hl(trkX + 6, trkY + 8, trkW - 12, pal.sh);
+        P.hl(trkX + 6, trkY + 9, trkW - 12, pal.d);
         // Carved left & right chevron markers hinting horizontal thumb glide
         const chevCol = pal.b;
         const chevHi = pal.hi;
         for (let i = 0; i < 3; i++) {
-          const lx = trkX + 14 + i * 16;
-          const rx = trkX + trkW - 16 - i * 16;
+          const lx = trkX + 12 + i * 14;
+          const rx = trkX + trkW - 14 - i * 14;
           for (let cyOff = -3; cyOff <= 3; cyOff++) {
             const dx = Math.abs(cyOff);
             P.p(lx + dx, trkY + 8 + cyOff, dx === 0 ? chevHi : chevCol);
@@ -217,15 +217,24 @@ MINI.register('pong', (M) => {
           }
         }
         // Subtle center diamond notch on track
-        P.p(90, trkY + 6, pal.trim);
-        P.p(89, trkY + 8, pal.b); P.p(91, trkY + 8, pal.b);
-        P.p(90, trkY + 10, pal.trim);
+        const trkMid = trkX + Math.round(trkW / 2);
+        P.p(trkMid, trkY + 6, pal.trim);
+        P.p(trkMid - 1, trkY + 8, pal.b); P.p(trkMid + 1, trkY + 8, pal.b);
+        P.p(trkMid, trkY + 10, pal.trim);
+        // Carved brass recess frame for right-end Power-Pop Rune Button
+        const rbX = WALL_R - 31, rbY = plinthY + 6, rbW = 27, rbH = 32;
+        P.r(rbX, rbY, rbW, rbH, pal.d);
+        P.r(rbX + 1, rbY + 1, rbW - 2, rbH - 2, '#2a2016');
+        P.hl(rbX + 1, rbY + 1, rbW - 2, pal.trim);
+        P.hl(rbX + 1, rbY + rbH - 2, rbW - 2, pal.mortar);
         // Lower carved stone base apron below track groove
-        for (let x = WALL_L + 4; x < WALL_R - 4; x += 22) {
-          P.r(x, plinthY + 34, 18, 9, pal.b);
-          P.hl(x, plinthY + 34, 18, pal.hi);
-          P.hl(x, plinthY + 42, 18, pal.d);
-          if (PX.hash(x, plinthY, 23) > 0.65) {
+        for (let x = WALL_L + 4; x < rbX - 2; x += 22) {
+          const aw = Math.min(18, rbX - 2 - x);
+          if (aw <= 2) continue;
+          P.r(x, plinthY + 34, aw, 9, pal.b);
+          P.hl(x, plinthY + 34, aw, pal.hi);
+          P.hl(x, plinthY + 42, aw, pal.d);
+          if (aw >= 8 && PX.hash(x, plinthY, 23) > 0.65) {
             P.r(x + 2, plinthY + 33, 5, 2, pal.moss);
             P.p(x + 3, plinthY + 33, pal.mossHi);
           }
@@ -373,10 +382,15 @@ MINI.register('pong', (M) => {
     }));
   }
 
-  // 3D SPX(16, 12) Power-Up Relics
+  // 3D SPX(16, 12) Power-Up Relics (6 total)
   function capSpr(kind) {
-    return once('pgCap_v2_' + kind, () => SPX(16, 12, (a) => {
-      const bg = kind === 'fire' ? '#d84824' : kind === 'wide' ? '#2ea860' : kind === 'laser' ? '#2a84d8' : '#d89c20';
+    return once('pgCap_v3_' + kind, () => SPX(16, 12, (a) => {
+      const bg = kind === 'fire' ? '#d84824'
+        : kind === 'wide' ? '#2ea860'
+        : kind === 'laser' ? '#2a84d8'
+        : kind === 'magnet' ? '#c87e1c'
+        : kind === 'shield' ? '#1e9c7c'
+        : '#d89c20';
       a.rbox(0.5, 0.5, 15.5, 11.5, 3.2, IT, a.mat('cp_' + kind, bg, 2, { spec: 0.65, rim: 0.35 }));
     }, (d) => {
       d.hline(4, 11, 2, '#fff8d4');
@@ -395,6 +409,18 @@ MINI.register('pong', (M) => {
         d.hline(3, 12, 5, '#ffffff'); d.hline(4, 11, 6, '#c8ffd4');
         d.px(3, 4, '#ffffff'); d.px(12, 4, '#ffffff');
         d.px(3, 6, '#a4ffb8'); d.px(12, 6, '#a4ffb8');
+      } else if (kind === 'magnet') {
+        // Golden vine horseshoe magnet
+        d.px(4, 4, '#fff8c8'); d.px(5, 4, '#ffffff'); d.px(10, 4, '#ffffff'); d.px(11, 4, '#fff8c8');
+        d.px(4, 5, '#ffd23a'); d.px(5, 5, '#ffe888'); d.px(10, 5, '#ffe888'); d.px(11, 5, '#ffd23a');
+        d.px(4, 6, '#84e060'); d.px(5, 6, '#ffd23a'); d.px(10, 6, '#ffd23a'); d.px(11, 6, '#84e060');
+        d.hline(5, 10, 7, '#ffe888'); d.hline(6, 9, 8, '#fff8d4');
+      } else if (kind === 'shield') {
+        // Emerald temple barrier diamond
+        d.hline(6, 9, 3, '#ffffff');
+        d.hline(5, 10, 4, '#9effd8'); d.hline(5, 10, 5, '#3ee09c');
+        d.hline(6, 9, 6, '#9effd8'); d.hline(7, 8, 7, '#ffffff');
+        d.px(7, 4, '#ffffff'); d.px(8, 5, '#d8fff0');
       } else {
         // Twin cyan coconut blaster beams
         d.px(5, 3, '#ffffff'); d.px(5, 4, '#9ef4ff'); d.px(5, 5, '#9ef4ff'); d.px(5, 6, '#ffffff');
@@ -457,7 +483,7 @@ MINI.register('pong', (M) => {
 
   function makePattern(L) {
     const out = [];
-    const pat = (L - 1) % 4;
+    const pat = (L - 1) % 8;
     const isBoss = (L % 3 === 0);
     if (isBoss) {
       const cells = [
@@ -472,25 +498,65 @@ MINI.register('pong', (M) => {
       }
       return out;
     }
-    const rows = pat === 0 ? [
-      'swwgwwgs',
-      'wtwwwwwt',
-      'wwwwwwww',
-    ] : pat === 1 ? [
-      'swsggsws',
-      'wtsssswt',
-      'wwswwsww',
-      '.wwwwww.',
-    ] : pat === 2 ? [
-      'gswttwsg',
-      'swwwwwws',
-      'wwtggwww',
-    ] : [
-      'ssgwwgss',
-      'wtwwwwtw',
-      '.swwwws.',
-      '..wggw..',
+    const FORMATIONS = [
+      // 0: Pyramid
+      [
+        '...gg...',
+        '..swws..',
+        '.wtggtw.',
+        'swwwwwws',
+      ],
+      // 1: Twin Pillars
+      [
+        'sg.ww.gs',
+        'st.gg.ts',
+        'sw.ww.ws',
+        'sw....ws',
+      ],
+      // 2: Aztec Mask
+      [
+        'ssggggss',
+        's.w..w.s',
+        'swwttwws',
+        '.swggws.',
+      ],
+      // 3: Diamond Vault
+      [
+        '...ss...',
+        '..sggs..',
+        '.stwwts.',
+        '..swws..',
+      ],
+      // 4: TNT Chain Maze
+      [
+        'twsggswt',
+        'w.twwt.w',
+        'sw.tt.ws',
+        'wwswwsww',
+      ],
+      // 5: Sliding Gate
+      [
+        'gswwwwsg',
+        'wtw..wtw',
+        'sw.gg.ws',
+        '..wwww..',
+      ],
+      // 6: Fortress
+      [
+        's.sggs.s',
+        'sswwwwss',
+        'wtsssswt',
+        'wwgwwgww',
+      ],
+      // 7: Jewel Crown
+      [
+        'g..gg..g',
+        'swswwsws',
+        'wtgttgtw',
+        '.swwwws.',
+      ],
     ];
+    const rows = FORMATIONS[pat];
     for (let r = 0; r < rows.length; r++) {
       for (let c = 0; c < COLS; c++) {
         const ch = rows[r][c];
@@ -500,6 +566,19 @@ MINI.register('pong', (M) => {
       }
     }
     while (out.length > 26) out.pop();
+    // On non-boss L >= 4, add 2 gently sliding jade bricks below the main formation
+    if (L >= 4) {
+      const mRow = rows.length;
+      const m1 = mkBrick(1, mRow, 'stone');
+      m1.vx = 22;
+      m1.isMoving = true;
+      m1.hp = 2;
+      const m2 = mkBrick(6, mRow, 'stone');
+      m2.vx = -22;
+      m2.isMoving = true;
+      m2.hp = 2;
+      out.push(m1, m2);
+    }
     return out;
   }
 
@@ -512,6 +591,8 @@ MINI.register('pong', (M) => {
       type,
       hp: type === 'stone' ? 2 : 1,
       maxHp: type === 'stone' ? 2 : 1,
+      vx: 0,
+      isMoving: false,
       slime: false, slimeT: 0,
       hitFlash: 0,
       popSq: mkSpring(),
@@ -527,8 +608,10 @@ MINI.register('pong', (M) => {
 
     let level = 1, biome = 0;
     let px = 90, prevPx = 90, padVx = 0, stride = 0, basePw = 42, pw = 42, padDrag = false;
-    let powerPop = 0, popCd = 0;
-    let fireT = 0, wideT = 0, laserT = 0, laserCd = 0;
+    let powerPop = 0, popCd = 0, popBuf = 0;
+    let fireT = 0, wideT = 0, laserT = 0, laserCd = 0, magnetT = 0, shieldCharges = 0;
+    let downX = 0, downY = 0, downT = 0, didDrag = false;
+    let combo = 0, medGlow = 0;
     let noHitT = 0, hurtInv = 0;
     let mood = null, moodT = 0;
     let abSq = mkSpring(), padSq = mkSpring();
@@ -594,6 +677,8 @@ MINI.register('pong', (M) => {
         vx: vx0 !== undefined ? vx0 : Math.sin(ang) * sp,
         vy: vy0 !== undefined ? vy0 : -Math.cos(ang) * sp,
         stuck: !!stuck,
+        stuckT: 0,
+        stuckOff: 0,
         superLeft: 0,
         spin: 0,
         trail: [],
@@ -629,6 +714,7 @@ MINI.register('pong', (M) => {
           x: 90, y: TOP_Y + 42,
           w: 56, h: 40,
           hp: maxHp, maxHp,
+          phase: 1,
           dir: 1, vx: 22 + Math.min(20, L * 1.4),
           shields: [
             { x: 58, y: TOP_Y + 72, w: 30, h: 8, vx: 38 * (1 - e * 0.25), dir: 1 },
@@ -648,17 +734,23 @@ MINI.register('pong', (M) => {
       initAmbient();
     }
 
+    function serveAngle(b, t) {
+      const offset = clamp((b.x - px) / (pw / 2), -0.6, 0.6);
+      return offset * 0.55 + Math.sin((t !== undefined ? t : (M.gT || 0)) * 2.4) * 0.22;
+    }
+
     function launchStuckBalls() {
       let did = false;
       const sp = baseBallSpeed(level);
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
         if (!b.stuck) continue;
-        const offset = clamp((b.x - px) / (pw / 2), -0.6, 0.6);
-        const ang = offset * 0.55 + rnd(-0.22, 0.22);
+        const ang = serveAngle(b);
         b.vx = Math.sin(ang) * sp;
         b.vy = -Math.cos(ang) * sp;
         b.stuck = false;
+        b.stuckT = 0;
+        b.stuckOff = 0;
         did = true;
       }
       if (did) {
@@ -683,6 +775,7 @@ MINI.register('pong', (M) => {
     function triggerPowerPop() {
       hideTip();
       if (launchStuckBalls()) return;
+      popBuf = 0.14;
       if (popCd > 0) return;
       powerPop = 0.20;
       popCd = 0.44;
@@ -696,6 +789,7 @@ MINI.register('pong', (M) => {
         const b = balls[i];
         if (b.stuck) continue;
         if (Math.abs(b.x - px) <= pw / 2 + BALL_R + 5 && b.y >= padY - 16 && b.y <= padY + 6 && b.vy > -25) {
+          popBuf = 0;
           igniteSuper(b);
         }
       }
@@ -720,8 +814,20 @@ MINI.register('pong', (M) => {
       snd('combo', 4);
     }
 
+    function bumpCombo(cx, cy) {
+      combo++;
+      medGlow = clamp(medGlow + 0.22, 0, 1);
+      snd('combo', Math.min(8, combo));
+      if (combo >= 4 && combo % 4 === 0) {
+        api.popnum(cx, cy - 10, 'КОМБО ×' + combo + '!', '#fff078', 0.72);
+        api.ring(cx, cy, 4, 26, '#ffe066', 0.30, 0.78);
+        api.stars(cx, cy, '#ffe066', 8);
+        api.bonus(1, cx, cy - 10);
+      }
+    }
+
     function spawnCap(x, y) {
-      const kind = pick(['multi', 'fire', 'wide', 'laser']);
+      const kind = pick(['multi', 'fire', 'wide', 'laser', 'magnet', 'shield']);
       caps.push({ x, y, vy: 52, kind, ph: rnd(0, 6.28) });
     }
 
@@ -785,6 +891,7 @@ MINI.register('pong', (M) => {
       if (!br) return;
       noHitT = 0;
       const cx = br.x + br.w / 2, cy = br.y + br.h / 2;
+      bumpCombo(cx, cy);
       if (br.slime) {
         br.slime = false;
         api.stars(cx, cy, '#8aff5a', 5);
@@ -820,6 +927,19 @@ MINI.register('pong', (M) => {
       api.popnum(boss.x + rnd(-10, 10), boss.y - 14, '-' + amt, '#ffde59', 0.55);
       snd('crate');
       api.prog(clamp(1 - boss.hp / boss.maxHp, 0, 1));
+      // Phase 2 transition at 50% HP
+      if (boss.hp > 0 && boss.hp <= Math.ceil(boss.maxHp * 0.5) && boss.phase === 1) {
+        boss.phase = 2;
+        boss.vx *= 1.32;
+        for (let s = 0; s < boss.shields.length; s++) boss.shields[s].vx *= 1.32;
+        caps.push({ x: boss.x, y: boss.y + 16, vy: 52, kind: pick(['multi', 'laser']), ph: rnd(0, 6.28) });
+        api.hitStop(0.05);
+        api.shake(4.5);
+        api.ring(boss.x, boss.y, 6, 38, '#ff7828', 0.36, 0.9);
+        api.stars(boss.x, boss.y, '#ffe066', 10);
+        api.popnum(boss.x, boss.y - 18, 'ФАЗА 2!', '#ffae42', 0.8);
+        snd('boom');
+      }
       if (boss.hp <= 0) {
         bossDie = { x: boss.x, y: boss.y, t: 0.72, nextPop: 0 };
         boss = null;
@@ -833,7 +953,12 @@ MINI.register('pong', (M) => {
 
     function applyCap(kind) {
       snd('power');
-      const col = kind === 'fire' ? '#ff7b32' : kind === 'wide' ? '#58e882' : kind === 'laser' ? '#4ae4ff' : '#ffe066';
+      const col = kind === 'fire' ? '#ff7b32'
+        : kind === 'wide' ? '#58e882'
+        : kind === 'laser' ? '#4ae4ff'
+        : kind === 'magnet' ? '#ffd248'
+        : kind === 'shield' ? '#3ee09c'
+        : '#ffe066';
       api.ring(px, padY - 2, 4, 24, col, 0.32, 0.62);
       mood = 'happy'; moodT = 0.55;
       gSquish(abSq, 0.88, 1.14);
@@ -857,6 +982,12 @@ MINI.register('pong', (M) => {
         laserT = 6.0;
         laserCd = 0.12;
         api.popnum(px, padY - 12, 'ЛАЗЕР 6С!', '#78f2ff', 0.75);
+      } else if (kind === 'magnet') {
+        magnetT = 7.0;
+        api.popnum(px, padY - 12, 'МАГНИТ 7С!', '#ffe066', 0.75);
+      } else if (kind === 'shield') {
+        shieldCharges = 1;
+        api.popnum(px, padY - 12, 'ЩИТ!', '#72ffc8', 0.75);
       }
     }
 
@@ -873,7 +1004,7 @@ MINI.register('pong', (M) => {
 
     function stepBall(b, dt) {
       if (b.stuck) {
-        b.x = px;
+        b.x = clamp(px + (b.stuckOff || 0), WALL_L + BALL_R + 1, WALL_R - BALL_R - 1);
         b.y = padY - BALL_R - 4;
         return false;
       }
@@ -942,7 +1073,7 @@ MINI.register('pong', (M) => {
           api.ring(bm.x, bm.y, 7, 22, '#6effd8', 0.28, 0.78);
           api.stars(b.x, b.y, '#ffe888', 5);
           api.shake(1.8);
-          snd('combo', 2);
+          bumpCombo(bm.x, bm.y);
           if (bm.cd <= 0) {
             bm.cd = 0.35;
             api.bonus(1, bm.x, bm.y - 12);
@@ -955,20 +1086,47 @@ MINI.register('pong', (M) => {
       const pTop = padY - (powerPop > 0 ? 7 : 3);
       if (b.vy > 0 && b.y + BALL_R >= pTop && b.y - BALL_R <= padY + 6 &&
           b.x + BALL_R >= px - pw / 2 - 2 && b.x - BALL_R <= px + pw / 2 + 2) {
-        if (powerPop > 0) {
+        combo = 0;
+        if (powerPop > 0 || popBuf > 0) {
+          popBuf = 0;
           igniteSuper(b);
+        } else if (magnetT > 0) {
+          b.stuck = true;
+          b.stuckT = 0.9;
+          b.stuckOff = clamp(b.x - px, -pw / 2 + 4, pw / 2 - 4);
+          b.x = clamp(px + b.stuckOff, WALL_L + BALL_R + 1, WALL_R - BALL_R - 1);
+          b.y = padY - BALL_R - 4;
+          b.vx = 0; b.vy = 0;
+          gSquish(padSq, 1.12, 0.88);
+          api.dust(b.x, pTop, '#ffe066', 3);
+          snd('tick');
         } else {
           const sp = baseBallSpeed(level);
           const off = clamp((b.x - px) / (pw / 2), -0.92, 0.92);
           const ang = off * 1.05;
-          b.vx = Math.sin(ang) * sp;
+          b.vx = Math.sin(ang) * sp + clamp(padVx * 0.14, -24, 24);
           b.vy = -Math.max(0.38 * sp, Math.cos(ang) * sp);
+          const nsp = Math.hypot(b.vx, b.vy) || 1;
+          b.vx = (b.vx / nsp) * sp;
+          b.vy = (b.vy / nsp) * sp;
+          ensureMinVertical(b);
           b.y = pTop - BALL_R;
           gSquish(padSq, 1.15, 0.85);
           gSquish(abSq, 0.92, 1.10);
           snd('bounce');
           api.dust(b.x, pTop, '#f0d898', 3);
         }
+      }
+
+      // Emerald temple barrier shield below paddle
+      if (shieldCharges > 0 && b.vy > 0 && b.y + BALL_R >= padY + 34 && b.y - BALL_R <= padY + 38) {
+        b.y = padY + 34 - BALL_R;
+        b.vy = -Math.abs(b.vy);
+        shieldCharges = 0;
+        api.ring(b.x, padY + 34, 4, 28, '#3ee09c', 0.34, 0.85);
+        api.stars(b.x, padY + 34, '#9effd8', 8);
+        api.shake(2.4);
+        snd('power');
       }
 
       // Boss shield paddles & boss body
@@ -1065,14 +1223,15 @@ MINI.register('pong', (M) => {
       },
       init(L) {
         px = 90; prevPx = 90; padVx = 0; stride = 0;
-        fireT = 0; wideT = 0; laserT = 0; laserCd = 0;
-        powerPop = 0; popCd = 0; hurtInv = 0; popFlash = 0;
+        fireT = 0; wideT = 0; laserT = 0; laserCd = 0; magnetT = 0; shieldCharges = 0;
+        powerPop = 0; popCd = 0; popBuf = 0; hurtInv = 0; popFlash = 0;
+        combo = 0; medGlow = 0;
         mood = null; moodT = 0; cheepsSlimeT = 0;
-        padDrag = false; keys = { l: false, r: false };
+        padDrag = false; didDrag = false; keys = { l: false, r: false };
         abSq = mkSpring(); padSq = mkSpring();
         setupLevel(L);
         if (L === 1) {
-          tip('Веди пальцем внизу · тап — супер-отбив!');
+          tip('Веди пальцем · тап или ▲ — супер-отбив!');
           tipShown = true;
         }
       },
@@ -1080,7 +1239,7 @@ MINI.register('pong', (M) => {
         setupLevel(L);
       },
       demo() {
-        setupLevel(2); // Show sunlit courtyard + golden-jade temple bumpers!
+        setupLevel(4); // Showcase sunlit courtyard, bumpers, moving jade bricks & combo!
         biome = 0;
         bricks = [];
         const demoRows = [
@@ -1097,25 +1256,35 @@ MINI.register('pong', (M) => {
             bricks.push(br);
           }
         }
+        // Moving jade brick showcase
+        const jm = mkBrick(3, 3, 'stone');
+        jm.vx = 22; jm.isMoving = true; jm.hp = 2;
+        bricks.push(jm);
         totalBricks = bricks.length;
         px = 92; prevPx = 92; padVx = 36; stride = 1.4;
-        balls = [{
-          x: 112, y: TOP_Y + 68, vx: 72, vy: -96, stuck: false, superLeft: 1, spin: 1.4,
-          trail: [
-            { x: 106, y: TOP_Y + 74 },
-            { x: 100, y: TOP_Y + 80 },
-            { x: 94, y: TOP_Y + 86 },
-            { x: 88, y: TOP_Y + 92 },
-          ],
-        }];
-        caps = [{ x: 64, y: TOP_Y + 102, vy: 50, kind: 'laser', ph: 1.2 }];
+        combo = 4; medGlow = 0.6;
+        balls = [
+          {
+            x: 112, y: TOP_Y + 68, vx: 72, vy: -96, stuck: false, stuckT: 0, stuckOff: 0, superLeft: 1, spin: 1.4,
+            trail: [
+              { x: 106, y: TOP_Y + 74 },
+              { x: 100, y: TOP_Y + 80 },
+              { x: 94, y: TOP_Y + 86 },
+              { x: 88, y: TOP_Y + 92 },
+            ],
+          },
+          {
+            x: px, y: padY - BALL_R - 4, vx: 0, vy: 0, stuck: true, stuckT: 0, stuckOff: 0, superLeft: 0, spin: 0, trail: [],
+          },
+        ];
+        caps = [{ x: 64, y: TOP_Y + 102, vy: 50, kind: 'magnet', ph: 1.2 }];
         chips = [
           { x: 96, y: TOP_Y + 34, vx: -34, vy: -42, c: '#f4c878', sz: 3, life: 0.5 },
           { x: 112, y: TOP_Y + 30, vx: 42, vy: -50, c: '#ffd23a', sz: 2, life: 0.55 },
           { x: 104, y: TOP_Y + 42, vx: 18, vy: -22, c: '#d63e30', sz: 3, life: 0.45 },
           { x: 88, y: TOP_Y + 38, vx: -22, vy: -18, c: '#a8d4c8', sz: 2, life: 0.5 },
         ];
-        fireT = 0; wideT = 0; laserT = 0; powerPop = 0.08;
+        fireT = 0; wideT = 0; laserT = 0; magnetT = 0; shieldCharges = 1; powerPop = 0; popCd = 0;
       },
       update(dt) {
         dt = Math.min(dt, 0.05);
@@ -1124,11 +1293,14 @@ MINI.register('pong', (M) => {
         if (moodT > 0) moodT -= dt;
         if (powerPop > 0) powerPop = Math.max(0, powerPop - dt);
         if (popCd > 0) popCd = Math.max(0, popCd - dt);
+        if (popBuf > 0) popBuf = Math.max(0, popBuf - dt);
         if (popFlash > 0) popFlash = Math.max(0, popFlash - dt);
+        if (medGlow > 0) medGlow = Math.max(0, medGlow - dt * 0.55);
         if (hurtInv > 0) hurtInv = Math.max(0, hurtInv - dt);
         if (bossHitFlash > 0) bossHitFlash = Math.max(0, bossHitFlash - dt);
         if (cheepsSlimeT > 0) cheepsSlimeT = Math.max(0, cheepsSlimeT - dt);
         if (fireT > 0) fireT = Math.max(0, fireT - dt);
+        if (magnetT > 0) magnetT = Math.max(0, magnetT - dt);
         if (wideT > 0) {
           wideT = Math.max(0, wideT - dt);
           if (wideT <= 0) {
@@ -1154,9 +1326,14 @@ MINI.register('pong', (M) => {
         if (Math.abs(padVx) > 8) stride += Math.abs(padVx) * dt * 0.14;
         prevPx = px;
 
-        // Update bricks animations
+        // Update bricks animations & sliding jade bricks
         for (let i = 0; i < bricks.length; i++) {
           const br = bricks[i];
+          if (br.vx) {
+            br.x += br.vx * dt;
+            if (br.x < WALL_L + 4) { br.x = WALL_L + 4; br.vx = Math.abs(br.vx); }
+            else if (br.x > WALL_R - br.w - 4) { br.x = WALL_R - br.w - 4; br.vx = -Math.abs(br.vx); }
+          }
           if (br.hitFlash > 0) br.hitFlash = Math.max(0, br.hitFlash - dt);
           if (br.slime) { br.slimeT -= dt; if (br.slimeT <= 0) br.slime = false; }
           gSpring(br.popSq, 1, 1, 0, dt);
@@ -1216,9 +1393,9 @@ MINI.register('pong', (M) => {
             boss.teleT -= dt;
             if (boss.teleT <= 0) {
               pellets.push({ x: boss.x - 10, y: boss.y + 14, vy: boss.pelletSpd, ph: 0 });
-              if (level >= 6) pellets.push({ x: boss.x + 10, y: boss.y + 14, vy: boss.pelletSpd * 0.94, ph: 1.5 });
+              if (level >= 6 || boss.phase === 2) pellets.push({ x: boss.x + 10, y: boss.y + 14, vy: boss.pelletSpd * 0.94, ph: 1.5 });
               snd('whoosh');
-              boss.fireCd = Math.max(1.4, 2.5 - level * 0.08);
+              boss.fireCd = Math.max(1.2, (boss.phase === 2 ? 1.9 : 2.5) - level * 0.08);
             }
           } else {
             boss.fireCd -= dt;
@@ -1324,6 +1501,19 @@ MINI.register('pong', (M) => {
         let flyingAny = false;
         for (let i = balls.length - 1; i >= 0; i--) {
           const b = balls[i];
+          if (b.stuck && b.stuckT > 0) {
+            b.stuckT -= dt;
+            if (b.stuckT <= 0) {
+              const sp = baseBallSpeed(level);
+              const ang = serveAngle(b);
+              b.vx = Math.sin(ang) * sp;
+              b.vy = -Math.cos(ang) * sp;
+              b.stuck = false;
+              b.stuckT = 0;
+              b.stuckOff = 0;
+              snd('whoosh');
+            }
+          }
           if (!b.stuck) flyingAny = true;
           const steps = b.stuck ? 1 : Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 3.0));
           const sdt = dt / steps;
@@ -1342,9 +1532,10 @@ MINI.register('pong', (M) => {
         else if (!flyingAny) noHitT = 0;
 
         if (balls.length === 0 && levelClearT <= 0 && !bossDie) {
+          combo = 0;
           mood = 'hurt'; moodT = 0.7;
           if (api.hurt()) return;
-          fireT = 0; laserT = 0;
+          fireT = 0; laserT = 0; magnetT = 0;
           spawnBall(true);
           serveDelay = 1.25;
         }
@@ -1389,6 +1580,10 @@ MINI.register('pong', (M) => {
         } else if (b === 3) {
           // Shimmering crystal medallion gleam
           mgDiffuse(ctx, 90, medY, 32, 32, '#9a70ff', 0.16 + Math.sin(t * 2.8) * 0.06);
+        }
+        // Combo-reactive medallion pulse glow across all biomes
+        if (medGlow > 0.01) {
+          mgDiffuse(ctx, 90, medY, Math.round(34 + medGlow * 8), Math.round(34 + medGlow * 8), pal.glow, medGlow * 0.36);
         }
 
         // Flickering stone wall braziers + warm mgDiffuse pools
@@ -1450,6 +1645,13 @@ MINI.register('pong', (M) => {
           }
           const spr = brickSprite(br.type, br.hp);
           ctx.drawImage(br.hitFlash > 0 ? spFlash(spr) : spr, bx, by);
+          // Moving jade brick glowing trim
+          if (br.isMoving) {
+            P.hl(bx + 1, by, br.w - 2, '#9effd8');
+            P.hl(bx + 1, by + br.h - 1, br.w - 2, '#3ee09c');
+            P.p(bx + Math.round(br.w / 2) - 1, by + 4, '#ffffff');
+            P.p(bx + Math.round(br.w / 2), by + 4, '#64f4e8');
+          }
           // Animated specular sweep across Golden Banana Relief bricks
           if (br.type === 'gold') {
             const sweep = Math.floor(t * 14 + i * 3) % (br.w + 16);
@@ -1500,16 +1702,36 @@ MINI.register('pong', (M) => {
             P.r(fx0 + 1, by + 11 - fh, 4, fh - 1, f % 2 ? '#e04838' : '#32b86a');
             P.p(fx0 + 2, by + 12 - fh, '#ffe066');
           }
+          // Telegraph aim-beam columns during boss.teleT > 0
+          if (boss.teleT > 0) {
+            const pulseA = 0.28 + 0.26 * Math.abs(Math.sin(t * 24));
+            const ports = (level >= 6 || boss.phase === 2) ? [boss.x - 10, boss.x + 10] : [boss.x - 10];
+            ctx.globalAlpha = pulseA;
+            for (let pi = 0; pi < ports.length; pi++) {
+              const pxB = Math.round(ports[pi]);
+              P.r(pxB - 1, Math.round(boss.y + 16), 2, Math.max(8, padY + 6 - Math.round(boss.y + 16)), '#ff3838');
+            }
+            ctx.globalAlpha = 1;
+          }
           // Drop shadow
           P.r(bx + 7, by + 12, 48, 35, SHADOW_COL);
           const bSpr0 = bossSpr(boss.teleT > 0);
           ctx.drawImage(bossHitFlash > 0 ? spFlash(bSpr0) : bSpr0, bx, by);
           if (bossHitFlash <= 0) {
-            const eyeCol = boss.teleT > 0 ? '#fff690' : '#ff5838';
+            const isP2 = boss.phase === 2;
+            const eyeCol = boss.teleT > 0 ? '#fff690' : isP2 ? '#ff2848' : '#ff5838';
             P.r(bx + 13, by + 21, 8, 4, eyeCol);
             P.r(bx + 37, by + 21, 8, 4, eyeCol);
-            mgDiffuse(ctx, boss.x - 12, boss.y - 1, 14, 10, eyeCol, boss.teleT > 0 ? 0.55 : 0.28);
-            mgDiffuse(ctx, boss.x + 12, boss.y - 1, 14, 10, eyeCol, boss.teleT > 0 ? 0.55 : 0.28);
+            if (isP2) {
+              // Molten crimson-white core eyes & molten gold forehead crack
+              P.r(bx + 15, by + 22, 4, 2, '#ffffff');
+              P.r(bx + 39, by + 22, 4, 2, '#ffffff');
+              P.p(bx + 28, by + 10, '#ffd23a'); P.p(bx + 29, by + 11, '#fff6a8');
+              P.p(bx + 27, by + 12, '#ff8824'); P.p(bx + 28, by + 13, '#ffd23a');
+              P.p(bx + 30, by + 14, '#fff6a8'); P.p(bx + 29, by + 15, '#ff8824');
+            }
+            mgDiffuse(ctx, boss.x - 12, boss.y - 1, isP2 ? 18 : 14, isP2 ? 13 : 10, eyeCol, boss.teleT > 0 ? 0.62 : isP2 ? 0.45 : 0.28);
+            mgDiffuse(ctx, boss.x + 12, boss.y - 1, isP2 ? 18 : 14, isP2 ? 13 : 10, eyeCol, boss.teleT > 0 ? 0.62 : isP2 ? 0.45 : 0.28);
           }
           // Sliding carved wooden shields with drop shadows
           const shSpr = bossShieldSpr();
@@ -1537,7 +1759,12 @@ MINI.register('pong', (M) => {
         for (let i = 0; i < caps.length; i++) {
           const cp = caps[i];
           const cx = Math.round(cp.x - 8), cy = Math.round(cp.y - 6);
-          const col = cp.kind === 'fire' ? '#ff6424' : cp.kind === 'wide' ? '#38c86a' : cp.kind === 'laser' ? '#4ae4ff' : '#f0b828';
+          const col = cp.kind === 'fire' ? '#ff6424'
+            : cp.kind === 'wide' ? '#38c86a'
+            : cp.kind === 'laser' ? '#4ae4ff'
+            : cp.kind === 'magnet' ? '#ffd248'
+            : cp.kind === 'shield' ? '#3ee09c'
+            : '#f0b828';
           P.r(cx + 2, cy + 3, 16, 12, SHADOW_COL);
           mgDiffuse(ctx, cp.x, cp.y, 12, 9, col, 0.36);
           ctx.drawImage(capSpr(cp.kind), cx, cy);
@@ -1551,13 +1778,13 @@ MINI.register('pong', (M) => {
         }
         ctx.globalAlpha = 1;
 
-        // Live glowing jade/gold stone thumb-slider indicator inside the lower plinth groove
+        // Live glowing jade/gold stone thumb-slider indicator + Golden Power-Pop Rune Button inside plinth
         if (tall) {
           const trkY = ch - 35;
-          const slX = Math.round(clamp(px, WALL_L + 16, WALL_R - 16));
-          const slW = 22;
+          const slX = Math.round(clamp(px, WALL_L + 12, WALL_R - 42));
+          const slW = 18;
           const slCol = popFlash > 0 ? '#fff088' : pal.gem;
-          mgDiffuse(ctx, slX, trkY + 8, 18, 10, slCol, popFlash > 0 ? 0.55 : 0.28 + Math.sin(t * 3.5) * 0.06);
+          mgDiffuse(ctx, slX, trkY + 8, 16, 10, slCol, popFlash > 0 ? 0.55 : 0.28 + Math.sin(t * 3.5) * 0.06);
           P.r(slX - Math.round(slW / 2), trkY + 2, slW, 13, pal.d);
           P.r(slX - Math.round(slW / 2) + 1, trkY + 3, slW - 2, 11, pal.med);
           P.hl(slX - Math.round(slW / 2) + 1, trkY + 3, slW - 2, pal.medHi);
@@ -1566,8 +1793,35 @@ MINI.register('pong', (M) => {
           P.r(slX - 3, trkY + 6, 6, 5, pal.mortar);
           P.r(slX - 2, trkY + 7, 4, 3, slCol);
           P.p(slX - 1, trkY + 7, '#ffffff');
-          P.vl(slX - 7, trkY + 5, 7, pal.sh);
-          P.vl(slX + 6, trkY + 5, 7, pal.sh);
+          P.vl(slX - 6, trkY + 5, 7, pal.sh);
+          P.vl(slX + 5, trkY + 5, 7, pal.sh);
+
+          // Dedicated Golden Power-Pop Rune Button on right end of carved Mayan plinth
+          const rbX = WALL_R - 31, rbY = ch - 42, rbW = 27, rbH = 32;
+          const ready = popCd <= 0;
+          const rbCx = rbX + 13, rbCy = rbY + 16;
+          if (ready) {
+            const pGlow = 0.28 + Math.sin(t * 5.0) * 0.10;
+            mgDiffuse(ctx, rbCx, rbCy, 16, 18, '#ffd23a', pGlow);
+            P.r(rbX + 2, rbY + 2, rbW - 4, rbH - 4, '#5a3a14');
+            P.hl(rbX + 2, rbY + 2, rbW - 4, '#ffe888');
+            P.hl(rbX + 2, rbY + rbH - 3, rbW - 4, '#36200a');
+          } else {
+            const cdFrac = clamp(1 - popCd / 0.44, 0, 1);
+            P.r(rbX + 2, rbY + 2, rbW - 4, rbH - 4, '#241a12');
+            const fillH = Math.round((rbH - 6) * cdFrac);
+            if (fillH > 0) P.r(rbX + 3, rbY + rbH - 3 - fillH, rbW - 6, fillH, '#7e5618');
+          }
+          // Carved ▲ shockwave rune glyph
+          const gCol = ready ? '#fff4a0' : '#8a7244';
+          const gHi = ready ? '#ffffff' : '#a88c58';
+          P.r(rbCx - 1, rbCy - 6, 3, 2, gHi);
+          P.r(rbCx - 3, rbCy - 4, 7, 2, gCol);
+          P.r(rbCx - 5, rbCy - 2, 11, 2, gCol);
+          P.r(rbCx - 7, rbCy, 15, 2, ready ? '#ffd23a' : '#705832');
+          // Base shockwave chevron lines below triangle
+          P.hl(rbCx - 6, rbCy + 4, 13, ready ? '#ffe888' : '#584428');
+          P.hl(rbCx - 4, rbCy + 7, 9, ready ? '#ffd23a' : '#463620');
         }
 
         // Physical paddle-pushing embodiment: Abibyan grips & pushes the bamboo paddle with BOTH paws
@@ -1616,7 +1870,20 @@ MINI.register('pong', (M) => {
         // 3. Sculpted SPX Bamboo & Gold Bumper-Shield gripped in front of Abibyan
         P.r(pLeft + 2, pTop + 3, pw + 4, 8, SHADOW_COL);
         if (popFlash > 0) mgDiffuse(ctx, px, pTop + 4, Math.round(pw * 0.72), 12, '#ffe066', 0.5);
+        else if (popCd <= 0) mgDiffuse(ctx, px, pTop + 6, Math.round(pw * 0.56), 10, '#ffd248', 0.16 + Math.sin(t * 4.2) * 0.04);
         ctx.drawImage(pSpr, pLeft, pTop);
+
+        // Glowing carved emerald temple barrier shield below paddle
+        if (shieldCharges > 0) {
+          const shY = padY + 34;
+          mgDiffuse(ctx, 90, shY, 72, 6, '#3ee09c', 0.22 + Math.sin(t * 6) * 0.06);
+          P.hl(WALL_L + 2, shY, WALL_R - WALL_L - 4, '#24a874');
+          P.hl(WALL_L + 2, shY + 1, WALL_R - WALL_L - 4, '#9effd8');
+          for (let nx = WALL_L + 10; nx < WALL_R - 8; nx += 20) {
+            const spark = ((Math.floor(t * 8) + nx) & 1) === 0;
+            P.r(nx - 1, shY - 1, 3, 4, spark ? '#ffffff' : '#64f4e8');
+          }
+        }
 
         // 4. Welded paw-knuckle wraps OVER the bottom rim of the bamboo paddle
         if (sprM) {
@@ -1640,9 +1907,25 @@ MINI.register('pong', (M) => {
           ctx.drawImage(blSpr, pLeft + pw - 2, pTop - 6);
         }
 
-        // Spinning 3D Coconut-Gold Orbs & comet trails (PX.rot90 frames)
+        // Spinning 3D Coconut-Gold Orbs, comet trails (PX.rot90 frames) & stuck aim trajectory preview
         for (let i = 0; i < balls.length; i++) {
           const bl = balls[i];
+          if (bl.stuck) {
+            // Crisp swaying dotted golden aim trajectory preview (6 dots, 10px spacing, side-wall bounce)
+            const ang = serveAngle(bl, t);
+            let dx = Math.sin(ang), dy = -Math.cos(ang);
+            let tx = bl.x, ty = bl.y;
+            for (let di = 1; di <= 6; di++) {
+              tx += dx * 10;
+              ty += dy * 10;
+              if (tx - BALL_R < WALL_L) { tx = WALL_L + BALL_R + (WALL_L + BALL_R - tx); dx = -dx; }
+              else if (tx + BALL_R > WALL_R) { tx = WALL_R - BALL_R - (tx - (WALL_R - BALL_R)); dx = -dx; }
+              ctx.globalAlpha = 0.92 - di * 0.11;
+              P.r(Math.round(tx) - 1, Math.round(ty) - 1, 3, 3, di <= 2 ? '#ffffff' : '#ffe066');
+              P.p(Math.round(tx), Math.round(ty), '#ffffff');
+            }
+            ctx.globalAlpha = 1;
+          }
           const isFire = fireT > 0;
           const isSuper = bl.superLeft > 0;
           for (let j = bl.trail.length - 1; j >= 0; j--) {
@@ -1656,7 +1939,7 @@ MINI.register('pong', (M) => {
           ctx.globalAlpha = 1;
           const bx0 = Math.round(bl.x), by0 = Math.round(bl.y);
           P.circ(bx0 + 2, by0 + 3, 4, SHADOW_COL);
-          mgDiffuse(ctx, bx0, by0, 11, 11, isFire ? '#ff7828' : isSuper ? '#ffffff' : '#ffd23a', isSuper || isFire ? 0.52 : 0.28);
+          mgDiffuse(ctx, bx0, by0, isFire || isSuper ? 14 : 11, isFire || isSuper ? 14 : 11, isFire ? '#ff7828' : isSuper ? '#ffffff' : '#ffd23a', isSuper || isFire ? 0.56 : 0.28);
           const kind = isFire ? 'fire' : isSuper ? 'super' : 'normal';
           const oSpr = ballSpr(kind, Math.floor(bl.spin) & 3);
           ctx.drawImage(oSpr, bx0 - 5, by0 - 5);
@@ -1664,32 +1947,60 @@ MINI.register('pong', (M) => {
 
         // Minimalist active power-up timer pips (clear of top HUD, y >= 62)
         const hudY = tall ? 66 : 64;
+        let lPipY = hudY;
         if (fireT > 0) {
-          P.r(WALL_L + 4, hudY, Math.round((fireT / 5) * 26), 3, '#ff7828');
+          P.r(WALL_L + 4, lPipY, Math.round((fireT / 5) * 26), 3, '#ff7828');
+          lPipY += 5;
         }
         if (laserT > 0) {
-          P.r(WALL_L + 4, hudY + (fireT > 0 ? 5 : 0), Math.round((laserT / 6) * 26), 3, '#4ae4ff');
+          P.r(WALL_L + 4, lPipY, Math.round((laserT / 6) * 26), 3, '#4ae4ff');
+          lPipY += 5;
         }
+        if (magnetT > 0) {
+          P.r(WALL_L + 4, lPipY, Math.round((magnetT / 7) * 26), 3, '#ffd248');
+        }
+        let rPipY = hudY;
         if (wideT > 0) {
-          P.r(WALL_R - 4 - Math.round((wideT / 8) * 26), hudY, Math.round((wideT / 8) * 26), 3, '#5cd872');
+          P.r(WALL_R - 4 - Math.round((wideT / 8) * 26), rPipY, Math.round((wideT / 8) * 26), 3, '#5cd872');
+          rPipY += 5;
+        }
+        if (shieldCharges > 0) {
+          P.r(WALL_R - 14, rPipY, 10, 3, '#3ee09c');
         }
       },
-      down(x) {
+      down(x, y) {
         hideTip();
+        if (tall && x >= WALL_R - 32 && x <= WALL_R - 1 && y >= ch - 44 && y <= ch - 6) {
+          triggerPowerPop();
+          return;
+        }
         padDrag = true;
+        downX = x;
+        downY = y;
+        downT = M.gT || 0;
+        didDrag = false;
+        launchStuckBalls();
         px = clamp(x, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
-        triggerPowerPop();
       },
       secondTap() {
         hideTip();
         triggerPowerPop();
       },
-      move(x) {
+      move(x, y) {
         if (!padDrag) return;
         hideTip();
+        if (!didDrag && Math.hypot(x - downX, y - downY) >= 8) didDrag = true;
+        if (downY - y >= 14) {
+          triggerPowerPop();
+          downY = y;
+          didDrag = true;
+        }
         px = clamp(x, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
       },
       up() {
+        if (padDrag && !didDrag && ((M.gT || 0) - downT) < 0.22) {
+          triggerPowerPop();
+        }
         padDrag = false;
       },
       key(k, d) {
@@ -1705,7 +2016,9 @@ MINI.register('pong', (M) => {
         bumpers: bumpers.length,
         boss: !!boss,
         bossHp: boss ? boss.hp : 0,
+        bossPhase: boss ? boss.phase : 0,
         powerPop, fireT, wideT, laserT, noHitT,
+        combo, shield: shieldCharges, magnetT,
       }),
     };
     return g;

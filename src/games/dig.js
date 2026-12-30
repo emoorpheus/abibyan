@@ -23,7 +23,7 @@ MINI.register('dig', (M) => {
   const INV_DUR = 1.1;
 
   // Cell types:
-  // 0 empty, 1 dirt, 2 rock (2hp), 3 obsidian, 4 gem, 5 boulder, 6 chest, 7 slime, 8 lantern
+  // 0 empty, 1 dirt, 2 rock (2hp), 3 obsidian, 4 gem, 5 boulder, 6 chest, 7 slime, 8 lantern, 9 tnt, 10 relic
 
   const BIOMES = [
     {
@@ -37,6 +37,7 @@ MINI.register('dig', (M) => {
       glowTint: '#ffe888', edgeCol: '#24140e',
       timber: '#824c28', timberHi: '#b47440', timberDk: '#462614',
       ambientHex: '#20120c', ambientAlpha: 0.14,
+      shadowTint: '#0c1428',
     },
     {
       name: 'Sapphire Crystal Grotto',
@@ -49,6 +50,7 @@ MINI.register('dig', (M) => {
       glowTint: '#8ce8ff', edgeCol: '#121c30',
       timber: '#6e4e34', timberHi: '#9c724c', timberDk: '#3a281a',
       ambientHex: '#101c34', ambientAlpha: 0.16,
+      shadowTint: '#08142a',
     },
     {
       name: 'Volcanic Gold Foundry',
@@ -61,6 +63,7 @@ MINI.register('dig', (M) => {
       glowTint: '#ffbe62', edgeCol: '#1c0e12',
       timber: '#764028', timberHi: '#a66238', timberDk: '#3e2014',
       ambientHex: '#1c0e0e', ambientAlpha: 0.14,
+      shadowTint: '#160c1a',
     },
     {
       name: 'Amethyst Ancient Vault',
@@ -73,6 +76,7 @@ MINI.register('dig', (M) => {
       glowTint: '#e2c0ff', edgeCol: '#160c24',
       timber: '#6a4438', timberHi: '#986a52', timberDk: '#38221c',
       ambientHex: '#160c28', ambientAlpha: 0.16,
+      shadowTint: '#0c0a22',
     },
   ];
 
@@ -458,10 +462,50 @@ MINI.register('dig', (M) => {
     });
   }
 
+  // Red-banded Cave TNT Barrel with sparking fuse (18x20)
+  function spTnt() {
+    return once('dig4Tnt', () => SPX(18, 20, (a) => {
+      const red = a.mat('tnt4R', '#d62828', 2, { spec: true, rim: true });
+      const hoop = a.mat('tnt4H', '#362e34', 1);
+      const fuse = a.mat('tnt4F', '#d8b46c', 0);
+      a.rbox(3, 5, 15, 18, 2, IT, red);
+      a.rbox(2, 6, 16, 8, 1, IT, hoop);
+      a.rbox(2, 14, 16, 16, 1, IT, hoop);
+      a.tube([[9, 5, 1], [11, 2, 1]], IT, fuse);
+    }, (d) => {
+      d.hline(5, 12, 9, '#ffd868');
+      d.px(5, 10, '#1e1010'); d.px(6, 10, '#fff4c8');
+      d.px(8, 10, '#1e1010'); d.px(9, 10, '#fff4c8'); d.px(10, 10, '#1e1010');
+      d.px(12, 10, '#fff4c8');
+      d.hline(5, 12, 12, '#ff6a4c');
+      d.px(12, 1, '#fff8b8'); d.px(13, 2, '#ff9828');
+      d.hline(4, 7, 6, '#90848c');
+    }));
+  }
+
+  // Golden Ancient Idol / Relic (18x18)
+  function spRelic() {
+    return once('dig4Relic', () => SPX(18, 18, (a) => {
+      const gold = a.mat('rl4G', '#f0b822', 2, { spec: true, rim: true });
+      const gem = a.mat('rl4E', '#38e8c8', 1, { spec: true });
+      const base = a.mat('rl4B', '#b87618', 1);
+      a.rbox(4, 13, 14, 16, 1, IT, base);
+      a.rbox(5, 7, 13, 13, 2, IT, gold);
+      a.ell(9, 5.5, 4.2, 3.6, IT, gold);
+      a.ell(9, 10, 1.8, 1.8, IT, gem);
+    }, (d) => {
+      d.hline(7, 11, 3, '#fff6a8');
+      d.px(7, 5, '#1e1208'); d.px(11, 5, '#1e1208');
+      d.px(8, 9, '#d8fff4'); d.px(9, 10, '#ffffff');
+      d.hline(5, 12, 14, '#ffe066');
+    }));
+  }
+
   // Crisp pixel-art Pickaxe sprites (18x18), anchored around handle grip (7, 9)
   // Poses: 'idleR', 'idleL', 'upR', 'slamR', 'upL', 'slamL', 'upD', 'slamD'
-  function pickaxeSpr(pose) {
-    return once('dig4Pk_' + pose, () => {
+  function pickaxeSpr(pose, golden) {
+    const key = (golden ? 'dig4PkG_' : 'dig4Pk_') + pose;
+    return once(key, () => {
       const mirrorX = (src) => {
         const c0 = PX.canvas(src.width, src.height);
         const cx = c0.getContext('2d');
@@ -472,13 +516,13 @@ MINI.register('dig', (M) => {
         cx.restore();
         return c0;
       };
-      if (pose === 'idleL') return mirrorX(pickaxeSpr('idleR'));
-      if (pose === 'upL') return mirrorX(pickaxeSpr('upR'));
-      if (pose === 'slamL') return mirrorX(pickaxeSpr('slamR'));
+      if (pose === 'idleL') return mirrorX(pickaxeSpr('idleR', golden));
+      if (pose === 'upL') return mirrorX(pickaxeSpr('upR', golden));
+      if (pose === 'slamL') return mirrorX(pickaxeSpr('slamR', golden));
 
       return SPX(18, 18, (a) => {
-        const wood = a.mat('pk4W', '#9c5a2a', 1);
-        const steel = a.mat('pk4S', '#c8dcf0', 2, { spec: true, rim: true });
+        const wood = a.mat(golden ? 'pk4WG' : 'pk4W', golden ? '#b86c22' : '#9c5a2a', 1);
+        const steel = a.mat(golden ? 'pk4SG' : 'pk4S', golden ? '#ffd83a' : '#c8dcf0', 2, { spec: true, rim: true });
         if (pose === 'idleR') {
           a.tube([[6, 11, 1.2], [11, 4, 1.2]], IT, wood);
           a.poly([[7, 2], [14, 3], [16, 7], [10, 5]], IT, steel);
@@ -496,18 +540,20 @@ MINI.register('dig', (M) => {
           a.poly([[4, 12], [9, 16], [14, 12], [9, 13]], IT, steel);
         }
       }, (d) => {
+        const hi = golden ? '#fffbe0' : '#ffffff';
+        const sub = golden ? '#ffe866' : '#e0f4ff';
         if (pose === 'idleR') {
-          d.hline(9, 13, 3, '#ffffff');
+          d.hline(9, 13, 3, hi);
         } else if (pose === 'upR') {
-          d.px(5, 3, '#ffffff'); d.px(4, 3, '#e0f4ff');
+          d.px(5, 3, hi); d.px(4, 3, sub);
         } else if (pose === 'slamR') {
           // Bright spark crescent smear
-          d.px(13, 3, '#ffffff'); d.px(15, 5, '#e8f8ff');
-          d.px(16, 8, '#ffffff'); d.px(16, 11, '#fff098'); d.px(14, 14, '#ffffff');
+          d.px(13, 3, hi); d.px(15, 5, sub);
+          d.px(16, 8, hi); d.px(16, 11, '#fff098'); d.px(14, 14, hi);
         } else if (pose === 'upD') {
-          d.hline(6, 10, 3, '#ffffff');
+          d.hline(6, 10, 3, hi);
         } else {
-          d.px(6, 14, '#fff098'); d.px(9, 16, '#ffffff'); d.px(12, 14, '#fff098');
+          d.px(6, 14, '#fff098'); d.px(9, 16, hi); d.px(12, 14, '#fff098');
         }
       });
     });
@@ -517,8 +563,8 @@ MINI.register('dig', (M) => {
     let L = 1, biome = 0, rows = 0, targetDepth = 16;
     let grid = [];
     let beetles = [];
-    let pCol = 3, pRow = 0, face = 1;
-    let visX = 3 * TILE, visY = 0;
+    let pCol = 3, pRow = 1, face = 1;
+    let visX = 3 * TILE, visY = 1 * TILE;
     let slideStartX = 0, slideStartY = 0, slideT = 0;
     let swingT = 0, digDir = 0; // -1 left, 0 down, 1 right
     let bufDir = null;
@@ -528,9 +574,12 @@ MINI.register('dig', (M) => {
     let abSq = mkSpring();
     let ptrDown = false, ptrX = 0, ptrY = 0, ptrDragged = false, ptrMode = null;
     let padPressed = null, heldDir = null, heldKeyDir = null, repeatTimer = 0;
-    let levelCleared = false, clearT = 0, flashT = 0, timeT = 0;
+    let levelCleared = false, clearT = 0, flashT = 0, flashLight = 0, timeT = 0;
     let tipDismissed = false;
-    let embers = [];
+    let gemChain = 0, gemChainTimer = 0, feverT = 0;
+    let hitArcs = [];
+    let atmoParticles = [];
+    let lmCv = null, lmCtx = null, lmW = 0, lmH = 0;
 
     const isTall = () => !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
     const chNow = () => (typeof cv !== 'undefined' && cv && cv.height) ? cv.height : RH;
@@ -605,6 +654,39 @@ MINI.register('dig', (M) => {
       }
     }
 
+    function ensureLightmap(lw, lh) {
+      if (!lmCv || lmW !== lw || lmH !== lh) {
+        lmCv = PX.canvas(lw, lh);
+        lmCtx = lmCv.getContext('2d');
+        lmW = lw;
+        lmH = lh;
+      }
+      return lmCtx;
+    }
+
+    function punchLight(lctx, x, y, r, alpha) {
+      if (r <= 1) return;
+      const g = lctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(0,0,0,' + alpha + ')');
+      g.addColorStop(0.55, 'rgba(0,0,0,' + (alpha * 0.55).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      lctx.fillStyle = g;
+      lctx.beginPath();
+      lctx.arc(x, y, r, 0, Math.PI * 2);
+      lctx.fill();
+    }
+
+    function spawnHitArc(r, c, dir) {
+      hitArcs.push({
+        x: c * TILE + 11,
+        y: r * TILE + 11,
+        dir,
+        t: 0.12,
+        dur: 0.12,
+        gold: feverT > 0,
+      });
+    }
+
     function buildLevel(lv) {
       L = lv;
       biome = (lv - 1) % 4; // cycles through all 4 vibrant biomes!
@@ -612,9 +694,10 @@ MINI.register('dig', (M) => {
       rows = targetDepth + 2;
       grid = [];
       beetles = [];
-      embers = [];
+      hitArcs = [];
+      atmoParticles = [];
       pCol = 3;
-      pRow = 0;
+      pRow = 1;
       face = 1;
       visX = pCol * TILE;
       visY = pRow * TILE;
@@ -626,21 +709,31 @@ MINI.register('dig', (M) => {
       bufDir = null;
       stride = 0;
       torch = 1;
-      maxDepth = 0;
+      maxDepth = 1;
       inv = 0;
-      camY = -22;
-      targetCamY = -22;
+      camY = 0;
+      targetCamY = 0;
       levelCleared = false;
       clearT = 0;
       flashT = 0;
+      flashLight = 0;
+      gemChain = 0;
+      gemChainTimer = 0;
+      feverT = 0;
       abSq = mkSpring();
       heldDir = null;
       padPressed = null;
 
-      if (biome === 2) {
-        for (let i = 0; i < 12; i++) {
-          embers.push({ x: rnd(GRID_X, GRID_X + GRID_W), y: rnd(0, 260), vy: rnd(12, 26), ph: rnd(0, 6.28) });
-        }
+      // Biome atmospheric particles
+      const pCount = biome === 2 ? 14 : 12;
+      for (let i = 0; i < pCount; i++) {
+        atmoParticles.push({
+          x: rnd(GRID_X + 4, GRID_X + GRID_W - 4),
+          y: rnd(0, 220),
+          vy: biome === 2 ? rnd(12, 26) : biome === 0 ? rnd(-6, -12) : rnd(4, 10),
+          ph: rnd(0, 6.28),
+          sz: i % 3 === 0 ? 2 : 1,
+        });
       }
 
       for (let r = 0; r < rows; r++) {
@@ -660,7 +753,7 @@ MINI.register('dig', (M) => {
       let sc = 3;
       for (let r = 0; r <= targetDepth; r++) {
         safe[r + ',' + sc] = true;
-        if (r > 0 && r < targetDepth) {
+        if (r > 1 && r < targetDepth) {
           const nc = clamp(sc + Math.floor(rnd(-1, 2)), 1, COLS - 2);
           safe[r + ',' + nc] = true;
           sc = nc;
@@ -670,12 +763,15 @@ MINI.register('dig', (M) => {
       for (let c = sc; c !== 3; c += stepTo3) safe[targetDepth + ',' + c] = true;
       safe[targetDepth + ',3'] = true;
 
-      // Bright open starting shaft pocket
-      for (let c = 2; c <= 4; c++) {
-        grid[0][c] = emptyCell();
-        safe['0,' + c] = true;
-        safe['1,' + c] = true;
+      // Bright sunlit entrance chamber (rows 0..1, cols 2..4)
+      for (let r = 0; r <= 1; r++) {
+        for (let c = 2; c <= 4; c++) {
+          grid[r][c] = emptyCell();
+          safe[r + ',' + c] = true;
+        }
       }
+      // Keep row 2 col 3 safe beneath entrance
+      safe['2,3'] = true;
 
       // Bottom treasure chest room
       grid[targetDepth][2] = emptyCell();
@@ -750,18 +846,46 @@ MINI.register('dig', (M) => {
       for (let k = 0; k < clusters; k++) {
         const gc = pair[k & 1];
         const size = Math.floor(rnd(2, 4));
-        let gr = Math.floor(rnd(1, targetDepth));
+        let gr = Math.floor(rnd(2, targetDepth));
         let gcol = Math.floor(rnd(0, COLS));
         for (let s = 0; s < size; s++) {
-          if (gr >= 1 && gr < targetDepth && gcol >= 0 && gcol < COLS) {
+          if (gr >= 2 && gr < targetDepth && gcol >= 0 && gcol < COLS) {
             const cell = grid[gr][gcol];
             if (cell.t === 1 || cell.t === 2) {
               grid[gr][gcol] = { t: 4, hp: 1, gc, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
             }
           }
           const d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-          gr = clamp(gr + d[0], 1, targetDepth - 1);
+          gr = clamp(gr + d[0], 2, targetDepth - 1);
           gcol = clamp(gcol + d[1], 0, COLS - 1);
+        }
+      }
+
+      // Cave TNT barrels (2-3 per level embedded in rock/dirt clusters)
+      const tntTarget = lv >= 2 ? 3 : 2;
+      let placedTnt = 0;
+      for (let tries = 0; tries < 60 && placedTnt < tntTarget; tries++) {
+        const r = Math.floor(rnd(3, targetDepth - 1));
+        const c = Math.floor(rnd(0, COLS));
+        const cell = grid[r][c];
+        if (cell.t === 1 || cell.t === 2) {
+          grid[r][c] = { t: 9, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+          placedTnt++;
+        }
+      }
+
+      // Ancient Relics (1-2 high-value optional rewards tucked off col 3 behind stone)
+      const relicTarget = lv >= 2 ? 2 : 1;
+      const sideCols = [0, 1, 5, 6];
+      let placedRelic = 0;
+      for (let tries = 0; tries < 60 && placedRelic < relicTarget; tries++) {
+        const r = Math.floor(rnd(3, targetDepth - 1));
+        const c = pick(sideCols);
+        if (safe[r + ',' + c]) continue;
+        const cell = grid[r][c];
+        if (cell.t === 1 || cell.t === 2) {
+          grid[r][c] = { t: 10, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+          placedRelic++;
         }
       }
 
@@ -799,6 +923,81 @@ MINI.register('dig', (M) => {
       }
     }
 
+    function triggerFever(cx, cy) {
+      feverT = 4.5;
+      api.ring(cx, cy, 6, 30, '#ffe866', 0.45, 2);
+      api.stars(cx, cy, '#fff6a8', 10);
+      api.popnum(cx, cy - 16, 'ЗОЛОТАЯ!', '#ffe866', 0.72);
+      snd('combo');
+    }
+
+    function explodeTnt(sr, sc) {
+      const queue = [[sr, sc]];
+      const visited = {};
+      visited[sr + ',' + sc] = true;
+      let totalKills = 0;
+
+      while (queue.length) {
+        const cur = queue.shift();
+        const tr = cur[0], tc = cur[1];
+        const cx = cellScreenX(tc) + 11, cy = cellScreenY(tr) + 11;
+        grid[tr][tc] = emptyCell();
+
+        api.ring(cx, cy, 6, 38, '#ffbe48', 0.46, 2);
+        api.ring(cx, cy, 3, 24, '#ff6832', 0.34, 2);
+        api.dust(cx, cy, '#ffbe62', 10);
+        for (let k = 0; k < 12; k++) {
+          fx.spawn('crumb', cx, cy, {
+            c: k % 3 === 0 ? '#fff288' : k % 3 === 1 ? '#ff7a28' : '#d62828',
+            sz: k % 2 ? 2 : 3,
+            vx: rnd(-78, 78),
+            vy: rnd(-84, 30),
+            g: 170,
+            life: 0.48,
+          });
+        }
+
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = tr + dr, nc = tc + dc;
+            if (nr < 0 || nr >= rows || nc < 0 || nc >= COLS) continue;
+            const cell = grid[nr][nc];
+            if (cell.t === 0 || cell.t === 3 || cell.t === 6 || cell.t === 8 || cell.t === 10) continue;
+            if (cell.t === 9) {
+              const key = nr + ',' + nc;
+              if (!visited[key]) {
+                visited[key] = true;
+                queue.push([nr, nc]);
+              }
+            } else {
+              if (cell.t === 4) totalKills++;
+              grid[nr][nc] = emptyCell();
+            }
+          }
+        }
+
+        // Blast nearby beetles
+        for (let i = 0; i < beetles.length; i++) {
+          const bt = beetles[i];
+          if (!bt.alive) continue;
+          const bx = bt.x, by = bt.row * TILE + 11;
+          if (Math.abs(bx - (tc * TILE + 11)) <= TILE * 1.6 && Math.abs(by - (tr * TILE + 11)) <= TILE * 1.6) {
+            bt.alive = false;
+            totalKills++;
+            api.stars(GRID_X + bx, viewTop() + by - camY, '#ffe066', 6);
+          }
+        }
+      }
+
+      const wx = cellScreenX(sc) + 11, wy = cellScreenY(sr) + 11;
+      flashLight = 0.5;
+      api.hitStop(0.05);
+      api.shake(4.8);
+      api.popnum(wx, wy - 10, 'БАБАХ!', '#ff9848', 0.8);
+      snd('crash');
+      api.bonus(totalKills >= 2 ? 2 : 1, wx, wy - 16);
+    }
+
     function mineGemCluster(sr, sc) {
       const targetColor = grid[sr][sc].gc;
       const q = [[sr, sc]];
@@ -830,15 +1029,29 @@ MINI.register('dig', (M) => {
           fx.spawn('crumb', wx, wy, { c: gCol.base, sz: 2, vx: rnd(-46, 46), vy: rnd(-56, -12), g: 190, life: 0.42 });
         }
       }
+
+      // Gem combo chain window (3.8s)
+      if (gemChainTimer > 0) gemChain++;
+      else gemChain = 1;
+      gemChainTimer = 3.8;
+
       const count = hits.length;
       const cx = cellScreenX(sc) + 11, cy = cellScreenY(sr) + 11;
-      torch = Math.min(1, torch + 0.14 + count * 0.08);
+      torch = Math.min(1, torch + 0.14 + count * 0.08 + Math.min(0.18, gemChain * 0.04));
       api.ring(cx, cy, 4, 18 + count * 4, gCol.hi, 0.34, 1);
-      api.popnum(cx, cy - 8, count > 1 ? '+' + count + '!' : '+1', gCol.sp, 0.65);
+      if (gemChain >= 2) {
+        api.popnum(cx, cy - 8, 'ЦЕПЬ ×' + gemChain + '!', '#ffe866', 0.68);
+      } else {
+        api.popnum(cx, cy - 8, count > 1 ? '+' + count + '!' : '+1', gCol.sp, 0.65);
+      }
       api.hitStop(count >= 3 ? 0.04 : 0.024);
       api.shake(count >= 3 ? 3.0 : 1.8);
-      snd(count >= 2 ? 'combo' : 'star');
+      snd(gemChain >= 2 || count >= 2 ? 'combo' : 'star');
       api.bonus(1, cx, cy - 12);
+
+      if ((gemChain >= 3 || count >= 4) && feverT <= 0) {
+        triggerFever(cx, cy);
+      }
     }
 
     function executeDir(dir) {
@@ -882,6 +1095,23 @@ MINI.register('dig', (M) => {
         return;
       }
 
+      if (cell.t === 10) {
+        pRow = nr; pCol = nc;
+        grid[nr][nc] = emptyCell();
+        startSlide();
+        torch = Math.min(1, torch + 0.35);
+        api.ring(wx, wy, 5, 28, '#ffe866', 0.44, 2);
+        api.stars(wx, wy, '#fff6a8', 12);
+        api.popnum(wx, wy - 8, 'РЕЛИКВИЯ!', '#ffe866', 0.72);
+        api.hitStop(0.036);
+        api.shake(2.4);
+        gSquish(abSq, 0.88, 1.16, 0);
+        snd('combo');
+        api.bonus(2, wx, wy - 14);
+        advanceDepth();
+        return;
+      }
+
       if (cell.t === 6) {
         pRow = nr; pCol = nc;
         levelCleared = true;
@@ -905,7 +1135,31 @@ MINI.register('dig', (M) => {
 
       // 3-phase pickaxe swing on solid tiles
       swingT = SWING_DUR;
+      spawnHitArc(nr, nc, dir);
       gSquish(abSq, dir === 'D' ? 1.16 : 1.12, dir === 'D' ? 0.86 : 0.9, 0);
+
+      if (cell.t === 9) {
+        explodeTnt(nr, nc);
+        return;
+      }
+
+      if (cell.t === 5 && feverT > 0) {
+        grid[nr][nc] = emptyCell();
+        api.dust(wx, wy, '#d4ccca', 8);
+        for (let i = 0; i < 8; i++) {
+          fx.spawn('crumb', wx, wy, {
+            c: i % 2 ? '#80767a' : '#ffe866',
+            sz: 2, vx: rnd(-56, 56), vy: rnd(-68, -8), g: 210, life: 0.44,
+          });
+        }
+        api.ring(wx, wy, 4, 24, '#ffe866', 0.34, 2);
+        api.popnum(wx, wy - 8, 'КЛАЦ! +1', '#ffe866', 0.68);
+        api.hitStop(0.032);
+        api.shake(2.6);
+        snd('crash');
+        api.bonus(1, wx, wy - 12);
+        return;
+      }
 
       if (cell.t === 3 || cell.t === 5) {
         cell.flash = 0.08;
@@ -937,11 +1191,11 @@ MINI.register('dig', (M) => {
       }
 
       if (cell.t === 2) {
-        cell.hp--;
+        cell.hp -= (feverT > 0 ? 2 : 1);
         cell.flash = 0.09;
         if (cell.hp <= 0) {
           grid[nr][nc] = emptyCell();
-          api.dust(wx, wy, BIOMES[biome].rockHi, 6);
+          api.dust(wx, wy, feverT > 0 ? '#ffe866' : BIOMES[biome].rockHi, 6);
           for (let i = 0; i < 6; i++) {
             fx.spawn('crumb', wx, wy, {
               c: i % 2 ? BIOMES[biome].rock : BIOMES[biome].vein,
@@ -1110,31 +1364,34 @@ MINI.register('dig', (M) => {
       demo() {
         buildLevel(1);
         tipDismissed = true;
-        // Bright sunlit-entry sandstone shaft with Abibyan, sparkling gems, lantern & bottom pad
-        pRow = 2; pCol = 3; face = 1; digDir = 1;
+        // Bright sunlit-entry sandstone shaft with Abibyan, gems, TNT, relic, lantern & bottom pad
+        pRow = 1; pCol = 3; face = 1; digDir = 1;
         visX = pCol * TILE; visY = pRow * TILE;
-        maxDepth = 2;
-        for (let r = 0; r <= 2; r++) {
+        maxDepth = 1;
+        for (let r = 0; r <= 1; r++) {
           for (let c = 2; c <= 4; c++) grid[r][c] = emptyCell();
         }
-        grid[2][5] = emptyCell();
-        grid[3][3] = emptyCell();
-        // Sparkling ruby & emerald gems flanking the shaft
+        grid[2][3] = emptyCell();
+        grid[2][4] = emptyCell();
+        // Sparkling ruby & emerald gem cluster flanking the shaft
         grid[1][1] = { t: 4, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         grid[2][1] = { t: 4, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[3][3] = { t: 4, hp: 1, gc: 1, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         grid[3][4] = { t: 4, hp: 1, gc: 1, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        grid[3][5] = { t: 4, hp: 1, gc: 1, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
-        grid[4][2] = { t: 4, hp: 1, gc: 3, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        // Cave TNT barrel visible on the right
+        grid[2][5] = { t: 9, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        // Ancient golden relic tucked on the left side
+        grid[3][0] = { t: 10, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         // Glowing oil lantern pickup
-        grid[2][5] = { t: 8, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[1][5] = { t: 8, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         // Mossy grey boulder clearly visible off to the side
-        grid[1][5] = { t: 5, hp: 99, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
+        grid[2][2] = { t: 5, hp: 99, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         // Cracked stone block below
         grid[4][4] = { t: 2, hp: 1, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         beetles = [];
-        torch = 0.92;
-        camY = -22;
-        targetCamY = -22;
+        torch = 0.88;
+        camY = 0;
+        targetCamY = 0;
       },
 
       update(dt) {
@@ -1142,9 +1399,21 @@ MINI.register('dig', (M) => {
         timeT += dt;
         gSpring(abSq, 1, 1, 0, dt);
         if (flashT > 0) flashT = Math.max(0, flashT - dt);
+        if (flashLight > 0) flashLight = Math.max(0, flashLight - dt);
         if (inv > 0) inv = Math.max(0, inv - dt);
         if (swingT > 0) swingT = Math.max(0, swingT - dt);
+        if (feverT > 0) feverT = Math.max(0, feverT - dt);
+        if (gemChainTimer > 0) {
+          gemChainTimer = Math.max(0, gemChainTimer - dt);
+          if (gemChainTimer <= 0) gemChain = 0;
+        }
         if (levelCleared) clearT += dt;
+
+        // Decay pickaxe impact slash arcs
+        for (let i = hitArcs.length - 1; i >= 0; i--) {
+          hitArcs[i].t -= dt;
+          if (hitArcs[i].t <= 0) hitArcs.splice(i, 1);
+        }
 
         // Smooth ease-out interpolation between grid cells (0.11s)
         if (slideT > 0) {
@@ -1176,22 +1445,21 @@ MINI.register('dig', (M) => {
           executeDir(next);
         }
 
-        if (!tipDismissed && timeT > 3.2 && L === 1) hideTip();
+        if (!tipDismissed && timeT > 2.2 && L === 1) hideTip();
 
-        // Smooth dt-invariant camera follow
+        // Smooth dt-invariant camera follow (zero clipping on frame 1!)
         const vh = viewH();
         const maxCam = Math.max(0, rows * TILE - vh);
-        targetCamY = clamp(visY - vh * 0.36, -22, maxCam);
+        targetCamY = clamp(visY - vh * 0.32, 0, maxCam);
         camY += (targetCamY - camY) * (1 - Math.exp(-9 * dt));
 
-        // Volcanic embers
-        if (biome === 2) {
-          for (let i = 0; i < embers.length; i++) {
-            const em = embers[i];
-            em.y -= em.vy * dt;
-            em.x += Math.sin(timeT * 2 + em.ph) * 7 * dt;
-            if (em.y < -10) { em.y = vh + 10; em.x = rnd(GRID_X, GRID_X + GRID_W); }
-          }
+        // Biome atmospheric particles
+        for (let i = 0; i < atmoParticles.length; i++) {
+          const ap = atmoParticles[i];
+          ap.y -= ap.vy * dt;
+          ap.x += Math.sin(timeT * (biome === 3 ? 2.6 : 1.8) + ap.ph) * 6 * dt;
+          if (ap.y < -8) { ap.y = vh + 8; ap.x = rnd(GRID_X + 4, GRID_X + GRID_W - 4); }
+          if (ap.y > vh + 8) { ap.y = -8; ap.x = rnd(GRID_X + 4, GRID_X + GRID_W - 4); }
         }
 
         // Decay hit flashes
@@ -1298,8 +1566,20 @@ MINI.register('dig', (M) => {
           } else {
             bt.x = nx;
           }
-          if (inv <= 0 && Math.abs(bt.x - (visX + 11)) < 11 && Math.abs(bt.row * TILE - visY) < 11) {
-            hurtPlayer(false);
+          if (Math.abs(bt.x - (visX + 11)) < 11 && Math.abs(bt.row * TILE - visY) < 11) {
+            if (feverT > 0) {
+              bt.alive = false;
+              const sx = GRID_X + bt.x, sy = viewTop() + bt.row * TILE + 11 - camY;
+              api.stars(sx, sy, '#ffe866', 8);
+              api.ring(sx, sy, 4, 22, '#ffe866', 0.32, 2);
+              api.popnum(sx, sy - 8, 'КЛАЦ! +1', '#ffe866', 0.65);
+              api.hitStop(0.03);
+              api.shake(2.4);
+              snd('crash');
+              api.bonus(1, sx, sy - 12);
+            } else if (inv <= 0) {
+              hurtPlayer(false);
+            }
           }
         }
       },
@@ -1327,22 +1607,71 @@ MINI.register('dig', (M) => {
           ctx.drawImage(backStrip, GRID_X, by);
         }
 
-        // Subtle warm sunlit opening gradient at the very top of the mine shaft
-        if (camY < 48) {
-          ctx.globalAlpha = 0.16;
-          P.r(GRID_X, vTop, GRID_W, Math.max(0, 28 - Math.round(camY * 0.5)), '#ffe8a8');
+        // Cozy Sunlit Timbered Mine Entrance on row 0 (visible when near surface)
+        const entY = cellScreenY(0);
+        if (entY + TILE * 2 > vTop - 4) {
+          const openX = cellScreenX(2);
+          const openW = TILE * 3;
+          // Daylight sky peek inside opening
+          P.r(openX, entY, openW, 8, '#7ac8f8');
+          P.r(openX, entY + 8, openW, 7, '#a8e4ff');
+          P.r(openX, entY + 15, openW, 7, '#ffe8b4');
+          ctx.globalAlpha = 0.28;
+          P.r(openX - 2, entY + 22, openW + 4, 18, '#fff0b8');
           ctx.globalAlpha = 1;
-        }
+          // Soft sunbeam rays angled subtly across entrance
+          ctx.globalAlpha = 0.16;
+          P.r(openX + 10, entY + 4, 12, 34, '#fff8c8');
+          P.r(openX + 36, entY + 4, 10, 32, '#fff8c8');
+          ctx.globalAlpha = 1;
 
-        // Volcanic embers behind foreground blocks
-        if (biome === 2) {
-          for (let i = 0; i < embers.length; i++) {
-            const em = embers[i];
-            const ey = vTop + Math.round(em.y);
-            if (ey < vTop || ey > vBot) continue;
-            P.r(Math.round(em.x), ey, 2, 2, i % 2 ? '#ff8234' : '#ffe066');
+          // Tiny wooden minecart rails behind Abibyan (cols 3 center)
+          const railX = cellScreenX(3) + 5;
+          for (let ry = entY + 18; ry < entY + TILE * 2; ry += 5) {
+            P.r(railX - 2, ry, 16, 2, '#5c341c');
+          }
+          P.vl(railX, entY + 16, TILE * 2 - 16, '#8a929e');
+          P.vl(railX + 1, entY + 16, TILE * 2 - 16, '#cfd8e4');
+          P.vl(railX + 11, entY + 16, TILE * 2 - 16, '#8a929e');
+          P.vl(railX + 12, entY + 16, TILE * 2 - 16, '#cfd8e4');
+
+          // Timber header arch beam across top of entrance
+          P.r(GRID_X, entY, GRID_W, 5, b.timber);
+          P.hl(GRID_X, entY, GRID_W, b.timberHi);
+          P.hl(GRID_X, entY + 4, GRID_W, b.timberDk);
+          for (let rx = GRID_X + 6; rx < GRID_X + GRID_W - 4; rx += 22) {
+            P.p(rx, entY + 2, '#ffd25a');
+          }
+          // Left/right arch corner braces
+          P.r(openX - 2, entY + 5, 4, 10, b.timberDk);
+          P.r(openX + openW - 2, entY + 5, 4, 10, b.timberDk);
+
+          // Hanging emerald grass/vines overhang under the header beam
+          for (let gx = GRID_X + 2; gx < GRID_X + GRID_W - 2; gx += 4) {
+            const vLen = 2 + Math.floor(PX.hash(gx, 3, 41) * 5);
+            P.vl(gx, entY + 5, vLen, '#2ea858');
+            if (vLen >= 4) P.p(gx, entY + 5 + vLen - 1, '#6ee892');
+            if (gx % 8 === 2) P.r(gx + 1, entY + 5, 2, 2, '#3cc468');
           }
         }
+
+        // Biome atmospheric particles behind foreground blocks
+        for (let i = 0; i < atmoParticles.length; i++) {
+          const ap = atmoParticles[i];
+          const py = vTop + Math.round(ap.y);
+          if (py < vTop || py > vBot) continue;
+          const pCol = biome === 0
+            ? (i % 2 ? '#fff4be' : '#d8f0ff')
+            : biome === 1
+              ? (i % 2 ? '#6eeeff' : '#b8f8ff')
+              : biome === 2
+                ? (i % 2 ? '#ff8234' : '#ffe066')
+                : (i % 2 ? '#e2a8ff' : '#fff0ff');
+          if (biome === 0 && py > vTop + 72) continue; // sunlit motes stay near entrance
+          ctx.globalAlpha = biome === 0 ? 0.55 : 0.72;
+          P.r(Math.round(ap.x), py, ap.sz, ap.sz, pCol);
+        }
+        ctx.globalAlpha = 1;
 
         const rStart = Math.max(0, Math.floor(camY / TILE) - 1);
         const rEnd = Math.min(rows - 1, Math.ceil((camY + vh) / TILE) + 1);
@@ -1351,6 +1680,11 @@ MINI.register('dig', (M) => {
         const slimeImg = makeSlimeTile();
         const boulderImg = spBoulder();
         const lanternImg = spLantern();
+        const tntImg = spTnt();
+        const relicImg = spRelic();
+
+        // Collect dynamic lights for both half-res lightmap and post-lightmap additive blooms
+        const blooms = [];
 
         for (let r = rStart; r <= rEnd; r++) {
           const sy = cellScreenY(r);
@@ -1373,9 +1707,7 @@ MINI.register('dig', (M) => {
               const gCol = GEMS[cell.gc % GEMS.length];
               const gImg = spGem(cell.gc);
               const bob = Math.round(Math.sin(timeT * 3.6 + r + c * 1.4) * 1.1);
-              mgDiffuse(ctx, sx + 11, sy + 11, 16, 16, gCol.glow, 0.24 + 0.08 * Math.sin(timeT * 4 + c));
               ctx.drawImage(gImg, sx + 3, sy + 3 + bob);
-              // Animated crisp sparkle glint
               const sw = Math.floor(timeT * 6 + r * 3 + c * 2) % 12;
               if (sw < 3) {
                 P.p(sx + 6 + sw, sy + 5 + bob, '#ffffff');
@@ -1384,13 +1716,51 @@ MINI.register('dig', (M) => {
                   P.p(sx + 7, sy + 6 + bob, gCol.hi);
                 }
               }
+              blooms.push({
+                x: sx + 11, y: sy + 11, rx: 16, ry: 16, cutR: 26, cutA: 0.72,
+                col: gCol.glow, a: 0.28 + 0.08 * Math.sin(timeT * 4 + c),
+              });
             } else if (cell.t === 8) {
               const bob = Math.round(Math.sin(timeT * 4 + r) * 1);
-              mgDiffuse(ctx, sx + 11, sy + 11, 24, 24, '#ffd058', 0.34 + 0.08 * Math.sin(timeT * 7));
               ctx.drawImage(lanternImg, sx + 3, sy + 2 + bob);
+              blooms.push({
+                x: sx + 11, y: sy + 11, rx: 24, ry: 24, cutR: 40, cutA: 0.92,
+                col: '#ffd058', a: 0.36 + 0.08 * Math.sin(timeT * 7),
+              });
+            } else if (cell.t === 9) {
+              ctx.drawImage(tntImg, sx + 2, sy + 1);
+              // Animated sparking fuse tip
+              const spk = Math.floor(timeT * 14 + r + c) & 1;
+              P.r(sx + 13, sy + 1 + (spk ? 0 : 1), 2, 2, spk ? '#fff8b8' : '#ff7a28');
+              blooms.push({
+                x: sx + 14, y: sy + 2, rx: 12, ry: 12, cutR: 22, cutA: 0.65,
+                col: '#ff7a28', a: 0.26 + 0.1 * spk,
+              });
+            } else if (cell.t === 10) {
+              const bob = Math.round(Math.sin(timeT * 3.2 + r * 2) * 1.1);
+              ctx.drawImage(relicImg, sx + 2, sy + 2 + bob);
+              if ((Math.floor(timeT * 5 + r) % 4) === 0) {
+                P.p(sx + 10, sy + 3 + bob, '#ffffff');
+              }
+              blooms.push({
+                x: sx + 11, y: sy + 11, rx: 20, ry: 20, cutR: 32, cutA: 0.85,
+                col: '#ffe066', a: 0.32 + 0.1 * Math.sin(timeT * 5),
+              });
             } else if (cell.t === 5) {
               const jx = cell.bState === 'tremble' ? (Math.sin(timeT * 64) > 0 ? 1 : -1) : 0;
               const jy = cell.bState === 'fall' ? Math.round(cell.yOff) : 0;
+              if (cell.bState === 'tremble') {
+                // Pulsing vertical red dotted warning line through empty tiles beneath
+                const blink = Math.floor(timeT * 14) & 1;
+                const lineCol = blink ? '#ff4a38' : '#ffe866';
+                for (let tr = r + 1; tr < rows; tr++) {
+                  if (grid[tr][c].t !== 0) break;
+                  const ty0 = cellScreenY(tr);
+                  for (let dy = 2; dy < TILE; dy += 5) {
+                    P.r(sx + 10, ty0 + dy, 2, 3, lineCol);
+                  }
+                }
+              }
               if (cell.bState === 'rest' || cell.bState === 'tremble') {
                 ctx.globalAlpha = 0.28;
                 P.r(sx + 4, sy + TILE - 3, TILE - 8, 3, '#0e0810');
@@ -1402,8 +1772,7 @@ MINI.register('dig', (M) => {
                 pxText(P, '!', sx + 11, sy - 6, blink ? '#ffe866' : '#ff3a30', 'center', { out: '#180c14' });
               }
             } else if (cell.t === 6) {
-              const pulse = 0.36 + 0.14 * Math.sin(timeT * 5);
-              mgDiffuse(ctx, sx + 11, sy + 11, 34, 34, '#ffd23a', pulse);
+              const pulse = 0.38 + 0.14 * Math.sin(timeT * 5);
               const rOff = Math.floor(timeT * 6) & 1;
               ctx.globalAlpha = 0.28;
               P.vl(sx + 10, sy - 10 + rOff, 10, '#fff29a');
@@ -1413,6 +1782,10 @@ MINI.register('dig', (M) => {
               ctx.globalAlpha = 1;
               const open = levelCleared && clearT > 0.05;
               ctx.drawImage(spChest(open), sx, sy + 1);
+              blooms.push({
+                x: sx + 11, y: sy + 11, rx: 36, ry: 36, cutR: 56, cutA: 0.98,
+                col: '#ffd23a', a: pulse,
+              });
             }
           }
         }
@@ -1446,6 +1819,9 @@ MINI.register('dig', (M) => {
         const moving = slideT > 0;
         const swinging = swingT > 0;
         const swingProg = swinging ? clamp(1 - swingT / SWING_DUR, 0, 1) : 0;
+        const hasFever = feverT > 0;
+        let headLightX = ax + face * 10;
+        let headLightY = ay - 22;
 
         if (!(inv > 0 && (Math.floor(timeT * 16) & 1))) {
           // Grounded shadow
@@ -1503,16 +1879,47 @@ MINI.register('dig', (M) => {
             const hx = Math.round(ax + sprM.head.x);
             const hy = Math.round(ay + sprM.head.y - sprM.head.ry);
             ctx.drawImage(helmetSpr(face), hx - 9, hy - 5);
-            mgDiffuse(ctx, hx + face * 10, hy - 1, 22, 14, '#ffe888', 0.24);
+            headLightX = hx + (digDir === 0 ? 0 : face * 22);
+            headLightY = hy + (digDir === 0 ? 22 : 0);
           }
           const hand = (activeHand === 'L' ? sprM.handL : sprM.handR) || sprM.handR;
           if (hand) {
             const px0 = Math.round(ax + hand.x);
             const py0 = Math.round(ay + hand.y);
-            ctx.drawImage(pickaxeSpr(pickPose), px0 - 7, py0 - 9);
+            ctx.drawImage(pickaxeSpr(pickPose, hasFever), px0 - 7, py0 - 9);
             P.r(px0 - 1, py0 - 1, 3, 3, '#d8b298');
+            if (hasFever) {
+              blooms.push({
+                x: px0, y: py0, rx: 14, ry: 14, cutR: 20, cutA: 0.55,
+                col: '#ffe866', a: 0.34 + 0.1 * Math.sin(timeT * 12),
+              });
+            }
           }
         }
+
+        // Brief crisp white-gold pickaxe impact slash crescents
+        for (let i = 0; i < hitArcs.length; i++) {
+          const ha = hitArcs[i];
+          const hx = Math.round(GRID_X + ha.x);
+          const hy = Math.round(vTop + ha.y - camY);
+          const u = ha.t / ha.dur;
+          const col = ha.gold ? '#ffe866' : '#fff8e0';
+          ctx.globalAlpha = clamp(u * 1.4, 0, 1);
+          if (ha.dir === 'D') {
+            P.hl(hx - 7, hy + 4, 14, col);
+            P.hl(hx - 5, hy + 5, 10, '#ffffff');
+            P.p(hx - 8, hy + 2, col); P.p(hx + 7, hy + 2, col);
+          } else if (ha.dir === 'L') {
+            P.vl(hx - 4, hy - 7, 14, col);
+            P.vl(hx - 5, hy - 5, 10, '#ffffff');
+            P.p(hx - 2, hy - 8, col); P.p(hx - 2, hy + 7, col);
+          } else {
+            P.vl(hx + 4, hy - 7, 14, col);
+            P.vl(hx + 5, hy - 5, 10, '#ffffff');
+            P.p(hx + 2, hy - 8, col); P.p(hx + 2, hy + 7, col);
+          }
+        }
+        ctx.globalAlpha = 1;
 
         // Carved wooden mine-shaft support timbers flanking both sides (13px each)
         for (let r = rStart; r <= rEnd; r++) {
@@ -1527,21 +1934,64 @@ MINI.register('dig', (M) => {
           ctx.drawImage(tImg, 0, 0);
           ctx.restore();
           if (hasLan) {
-            const flick = 0.22 + 0.08 * Math.sin(timeT * 9 + r);
-            mgDiffuse(ctx, 10, sy + 11, 20, 18, '#ffd268', flick);
-            mgDiffuse(ctx, RW - 10, sy + 11, 20, 18, '#ffd268', flick);
+            const flick = 0.24 + 0.08 * Math.sin(timeT * 9 + r);
+            blooms.push({
+              x: 10, y: sy + 11, rx: 20, ry: 18, cutR: 34, cutA: 0.85,
+              col: '#ffd268', a: flick,
+            });
+            blooms.push({
+              x: RW - 10, y: sy + 11, rx: 20, ry: 18, cutR: 34, cutA: 0.85,
+              col: '#ffd268', a: flick,
+            });
           }
         }
 
-        // Subtle comfortable warm ambient tint (never pitch-black!)
-        const lowTorch = clamp(1 - torch, 0, 1);
-        ctx.globalAlpha = b.ambientAlpha + lowTorch * 0.22;
-        P.r(GRID_X, vTop, GRID_W, vh, b.ambientHex);
-        ctx.globalAlpha = 1;
+        // === True Dynamic 2D Half-Res Subterranean Lightmap (Warm Key / Cool Fill) ===
+        const lw = Math.ceil(RW / 2);
+        const lh = Math.ceil(vh / 2);
+        const lctx = ensureLightmap(lw, lh);
+        const darkAlpha = clamp(0.32 + (1 - torch) * 0.34 - (flashLight > 0 ? flashLight * 0.3 : 0), 0.24, 0.70);
+
+        lctx.globalCompositeOperation = 'source-over';
+        lctx.clearRect(0, 0, lw, lh);
+        lctx.globalAlpha = darkAlpha;
+        lctx.fillStyle = b.shadowTint;
+        lctx.fillRect(0, 0, lw, lh);
+        lctx.globalAlpha = 1;
+
+        lctx.globalCompositeOperation = 'destination-out';
+        // Sunlit surface entrance daylight cutout
+        if (entY + TILE * 2 > vTop - 10) {
+          punchLight(lctx, (RW / 2) * 0.5, (entY - vTop + 18) * 0.5, 48, 0.96);
+        }
+        // Abibyan body halo + directional headlamp cone
+        const bodyRad = (34 + torch * 26) * 0.5;
+        punchLight(lctx, ax * 0.5, (ay - 12 - vTop) * 0.5, bodyRad, 0.96);
+        punchLight(lctx, headLightX * 0.5, (headLightY - vTop) * 0.5, (28 + torch * 22) * 0.5, 0.88);
+        // Visible gems, pickups, TNT, relics, wall lanterns & treasure chest
+        for (let i = 0; i < blooms.length; i++) {
+          const bl = blooms[i];
+          punchLight(lctx, bl.x * 0.5, (bl.y - vTop) * 0.5, bl.cutR * 0.5, bl.cutA);
+        }
+        lctx.globalCompositeOperation = 'source-over';
+
+        ctx.drawImage(lmCv, 0, vTop, RW, vh);
+
+        // Post-lightmap additive warm/colored key blooms for vivid contrast against cool shadows
+        for (let i = 0; i < blooms.length; i++) {
+          const bl = blooms[i];
+          mgDiffuse(ctx, bl.x, bl.y, Math.round(bl.rx), Math.round(bl.ry), bl.col, bl.a);
+        }
+        mgDiffuse(ctx, headLightX, headLightY, Math.round(22 + torch * 8), Math.round(14 + torch * 5), '#ffe888', 0.24 + torch * 0.10);
 
         if (flashT > 0) {
           ctx.globalAlpha = Math.min(0.32, flashT);
           P.r(GRID_X, vTop, GRID_W, vh, '#ff4838');
+          ctx.globalAlpha = 1;
+        }
+        if (flashLight > 0) {
+          ctx.globalAlpha = Math.min(0.36, flashLight * 0.72);
+          P.r(GRID_X, vTop, GRID_W, vh, '#fff4b8');
           ctx.globalAlpha = 1;
         }
 
@@ -1551,14 +2001,14 @@ MINI.register('dig', (M) => {
         const hY = topStripY();
         const hH = topStripH();
         P.r(0, hY, RW, hH, '#2a1a12');
-        P.hl(0, hY, RW, '#764e34');
+        P.hl(0, hY, RW, feverT > 0 ? '#ffe866' : '#764e34');
         P.hl(0, hY + hH - 1, RW, '#160c08');
         P.p(2, hY + 3, '#ffd25a'); P.p(RW - 3, hY + 3, '#ffd25a');
 
         // Flame icon
         const ff = Math.floor(timeT * 10) & 1;
         P.r(7, hY + 3, 5, 10, '#160c0a');
-        P.r(8, hY + 5 + (ff ? 0 : 1), 3, 5, torch > 0.35 ? '#ff9828' : '#ff4838');
+        P.r(8, hY + 5 + (ff ? 0 : 1), 3, 5, feverT > 0 ? '#ffe866' : torch > 0.35 ? '#ff9828' : '#ff4838');
         P.r(9, hY + 4 + ff, 1, 3, '#fff6a0');
 
         // Torch fuel bar (left)
@@ -1567,15 +2017,15 @@ MINI.register('dig', (M) => {
         P.r(barX, barY, barW, barH, '#2e1e1c');
         const fw = Math.round(barW * clamp(torch, 0, 1));
         if (fw > 0) {
-          const fc = torch > 0.35 ? '#ffbe38' : ff ? '#ff483c' : '#ff8c30';
+          const fc = feverT > 0 ? '#ffe852' : torch > 0.35 ? '#ffbe38' : ff ? '#ff483c' : '#ff8c30';
           P.r(barX, barY, fw, barH, fc);
           P.hl(barX, barY, fw, '#fff09c');
-          P.hl(barX, barY + barH - 1, fw, '#a85418');
+          P.hl(barX, barY + barH - 1, fw, feverT > 0 ? '#d89a14' : '#a85418');
         }
 
-        // Crisp depth progress (e.g. "12/20")
+        // Crisp depth progress (e.g. "12-20")
         const depthStr = String(maxDepth) + '-' + String(targetDepth);
-        pxText(P, depthStr, 128, hY + 4, '#ffe89c', 'center', { out: '#160c0a' });
+        pxText(P, depthStr, 128, hY + 4, feverT > 0 ? '#fff6a8' : '#ffe89c', 'center', { out: '#160c0a' });
 
         // Mini golden chest icon (right)
         const chX = RW - 14, chY = hY + 4;
@@ -1683,6 +2133,10 @@ MINI.register('dig', (M) => {
         gems: countType(4),
         boulders: countType(5),
         lanterns: countType(8),
+        tnt: countType(9),
+        relics: countType(10),
+        gemChain,
+        feverT,
         beetles: beetles.filter((x) => x.alive).length,
         inv,
       }),
