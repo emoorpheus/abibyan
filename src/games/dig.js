@@ -579,6 +579,9 @@ MINI.register('dig', (M) => {
     let gemChain = 0, gemChainTimer = 0, feverT = 0;
     let cheepsModeIdx = 0, cheepsGustT = 0, cheepsSlimePos = null;
     let hitArcs = [];
+    let hitSparks = [];
+    let swipeTrail = [];
+    let padGlow = { L: 0, D: 0, R: 0 };
     let atmoParticles = [];
     let lmCv = null, lmCtx = null, lmW = 0, lmH = 0;
 
@@ -678,14 +681,52 @@ MINI.register('dig', (M) => {
     }
 
     function spawnHitArc(r, c, dir) {
+      const cx = c * TILE + 11;
+      const cy = r * TILE + 11;
+      const gold = feverT > 0;
       hitArcs.push({
-        x: c * TILE + 11,
-        y: r * TILE + 11,
+        x: cx,
+        y: cy,
         dir,
-        t: 0.12,
-        dur: 0.12,
-        gold: feverT > 0,
+        t: 0.13,
+        dur: 0.13,
+        gold,
       });
+      // Directional pickaxe impact sparks biased away from the struck block face
+      const n = gold ? 9 : 6;
+      const ox = dir === 'L' ? -5 : dir === 'R' ? 5 : 0;
+      const oy = dir === 'D' ? 6 : 0;
+      for (let i = 0; i < n; i++) {
+        let vx, vy;
+        if (dir === 'D') {
+          vx = rnd(-64, 64);
+          vy = rnd(-74, -22);
+        } else if (dir === 'L') {
+          vx = rnd(24, 78);
+          vy = rnd(-52, 24);
+        } else {
+          vx = rnd(-78, -24);
+          vy = rnd(-52, 24);
+        }
+        const col = gold
+          ? (i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe852' : '#ffb828')
+          : (i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#fff0a8' : '#a8e0ff');
+        hitSparks.push({
+          x: cx + ox + rnd(-2, 2),
+          y: cy + oy + rnd(-2, 2),
+          vx,
+          vy,
+          t: rnd(0.16, 0.28),
+          dur: 0.28,
+          col,
+          sz: i % 3 === 0 ? 2 : 1,
+        });
+      }
+    }
+
+    function pushSwipePoint(x, y) {
+      if (swipeTrail.length >= 24) swipeTrail.shift();
+      swipeTrail.push({ x, y, t: 0.26, dur: 0.26, sx: rnd(-1.5, 1.5), sy: rnd(-1.5, 1.5) });
     }
 
     function buildLevel(lv) {
@@ -696,6 +737,9 @@ MINI.register('dig', (M) => {
       grid = [];
       beetles = [];
       hitArcs = [];
+      hitSparks = [];
+      swipeTrail = [];
+      padGlow.L = 0; padGlow.D = 0; padGlow.R = 0;
       atmoParticles = [];
       pCol = 3;
       pRow = 1;
@@ -1256,34 +1300,47 @@ MINI.register('dig', (M) => {
       for (let i = 0; i < btns.length; i++) {
         const btn = btns[i];
         const active = padPressed === btn.dir || heldKeyDir === btn.dir;
+        const glowPulse = padGlow[btn.dir] || 0;
         const press = active ? 2 : 0;
         const bx = btn.x, by = btn.y + press, bw = btn.w, bh = btn.h - (active ? 2 : 0);
 
         // Button drop shadow
         P.r(bx, btn.y + btn.h - 2, bw, 3, '#120806');
 
+        // Tactile outer golden bevel halo when pressed or just tapped
+        if (active || glowPulse > 0.01) {
+          ctx.globalAlpha = active ? 0.85 : clamp(glowPulse * 3.5, 0, 0.75);
+          P.r(bx - 1, by - 1, bw + 2, bh + 2, '#ffe86a');
+          ctx.globalAlpha = 1;
+        }
+
         // Outer dark trim & brass bevel
-        P.r(bx, by, bw, bh, active ? '#ffd86a' : '#8c5a2c');
-        P.r(bx + 1, by + 1, bw - 2, bh - 2, active ? '#a86e20' : '#4a2e1c');
+        P.r(bx, by, bw, bh, active ? '#fff08a' : glowPulse > 0.02 ? '#e6b848' : '#8c5a2c');
+        P.r(bx + 1, by + 1, bw - 2, bh - 2, active ? '#b87a1c' : '#4a2e1c');
 
         // Inner wood face
-        const faceCol = active ? '#6e4824' : '#3d2416';
+        const faceCol = active ? '#7c5228' : '#3d2416';
         P.r(bx + 2, by + 2, bw - 4, bh - 4, faceCol);
-        P.hl(bx + 2, by + 2, bw - 4, active ? '#ffe888' : '#7a5234');
-        P.hl(bx + 2, by + bh - 3, bw - 4, active ? '#d89a2a' : '#24140c');
+        P.hl(bx + 2, by + 2, bw - 4, active ? '#fff8c0' : '#7a5234');
+        P.hl(bx + 2, by + bh - 3, bw - 4, active ? '#e6a828' : '#24140c');
+        if (active) {
+          P.vl(bx + 2, by + 2, bh - 4, '#ffd852');
+          P.vl(bx + bw - 3, by + 2, bh - 4, '#ffd852');
+          P.hl(bx + 3, by + 3, bw - 6, '#ffe888');
+        }
 
         // Corner brass rivets on tall buttons
         if (tallMode) {
-          P.p(bx + 4, by + 4, active ? '#fff8c8' : '#c89232');
-          P.p(bx + bw - 5, by + 4, active ? '#fff8c8' : '#c89232');
-          P.p(bx + 4, by + bh - 5, active ? '#fff0a0' : '#9c6c20');
-          P.p(bx + bw - 5, by + bh - 5, active ? '#fff0a0' : '#9c6c20');
+          P.p(bx + 4, by + 4, active ? '#ffffff' : '#c89232');
+          P.p(bx + bw - 5, by + 4, active ? '#ffffff' : '#c89232');
+          P.p(bx + 4, by + bh - 5, active ? '#fff6a8' : '#9c6c20');
+          P.p(bx + bw - 5, by + bh - 5, active ? '#fff6a8' : '#9c6c20');
         }
 
         // Crisp pixel-art directional arrow glyph centered
         const cx = bx + Math.floor(bw / 2);
         const cy = by + Math.floor(bh / 2);
-        const aCol = active ? '#fff8c8' : '#ffd878';
+        const aCol = active ? '#ffffff' : '#ffd878';
         const aShd = '#1a0e0a';
         if (btn.dir === 'L') {
           for (let k = 0; k < 6; k++) P.vl(cx - 4 + k + 1, cy - k + 1, (k + 1) * 2 - 1, aShd);
@@ -1302,8 +1359,9 @@ MINI.register('dig', (M) => {
           P.r(cx - 2, cy - 5, 4, 3, aCol);
         }
 
-        if (active) {
-          mgDiffuse(ctx, cx, cy, 18, 12, b.glowTint, 0.2);
+        if (active || glowPulse > 0.01) {
+          const ga = active ? 0.30 : clamp(glowPulse * 1.1, 0, 0.24);
+          mgDiffuse(ctx, cx, cy, 24, 16, '#ffe066', ga);
         }
       }
     }
@@ -1434,11 +1492,26 @@ MINI.register('dig', (M) => {
         }
         if (levelCleared) clearT += dt;
 
-        // Decay pickaxe impact slash arcs
+        // Decay pickaxe impact slash arcs, directional sparks, swipe dust trail & button glow
         for (let i = hitArcs.length - 1; i >= 0; i--) {
           hitArcs[i].t -= dt;
           if (hitArcs[i].t <= 0) hitArcs.splice(i, 1);
         }
+        for (let i = hitSparks.length - 1; i >= 0; i--) {
+          const sp = hitSparks[i];
+          sp.t -= dt;
+          if (sp.t <= 0) { hitSparks.splice(i, 1); continue; }
+          sp.vy += 190 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+        }
+        for (let i = swipeTrail.length - 1; i >= 0; i--) {
+          swipeTrail[i].t -= dt;
+          if (swipeTrail[i].t <= 0) swipeTrail.splice(i, 1);
+        }
+        if (padGlow.L > 0) padGlow.L = Math.max(0, padGlow.L - dt);
+        if (padGlow.D > 0) padGlow.D = Math.max(0, padGlow.D - dt);
+        if (padGlow.R > 0) padGlow.R = Math.max(0, padGlow.R - dt);
 
         // Smooth ease-out interpolation between grid cells (0.11s)
         if (slideT > 0) {
@@ -1629,8 +1702,37 @@ MINI.register('dig', (M) => {
         const backStrip = makeBackStrip(biome);
         const stripH = backStrip.height;
         const pScroll = Math.round(camY * 0.42) % stripH;
+        const veinPal = biome === 0
+          ? ['#ffd25a', '#6ee892', '#fff4b8']
+          : biome === 1
+            ? ['#5ceeff', '#ffe072', '#d4fcff']
+            : biome === 2
+              ? ['#ffd248', '#ff7a58', '#fff6a8']
+              : ['#e2a8ff', '#78f0ff', '#fff0ff'];
         for (let by = vTop - pScroll; by < vBot; by += stripH) {
           ctx.drawImage(backStrip, GRID_X, by);
+          // Sparkling embedded ore veins drifting subtly in parallax depth
+          for (let v = 0; v < 14; v++) {
+            const vx = GRID_X + 6 + Math.floor(PX.hash(v, 5, 113 + biome) * (GRID_W - 14));
+            const vy = by + 4 + Math.floor(PX.hash(v, 9, 137 + biome) * (stripH - 8));
+            if (vy < vTop - 2 || vy > vBot + 2) continue;
+            const vc = veinPal[v % veinPal.length];
+            const gl = Math.sin(timeT * (2.4 + (v % 3) * 0.9) + v * 1.9);
+            ctx.globalAlpha = 0.28;
+            P.p(vx, vy, vc);
+            P.p(vx + 1, vy + 1, vc);
+            if (gl > 0.72) {
+              ctx.globalAlpha = gl > 0.9 ? 0.9 : 0.65;
+              P.p(vx, vy, '#ffffff');
+              if (gl > 0.9) {
+                P.p(vx - 1, vy, vc);
+                P.p(vx + 1, vy, vc);
+                P.p(vx, vy - 1, vc);
+                P.p(vx, vy + 1, vc);
+              }
+            }
+          }
+          ctx.globalAlpha = 1;
         }
 
         // Cozy Sunlit Timbered Mine Entrance on row 0 (visible when near surface)
@@ -1711,6 +1813,7 @@ MINI.register('dig', (M) => {
 
         // Collect dynamic lights for both half-res lightmap and post-lightmap additive blooms
         const blooms = [];
+        let chestBeacon = null;
 
         for (let r = rStart; r <= rEnd; r++) {
           const sy = cellScreenY(r);
@@ -1798,19 +1901,24 @@ MINI.register('dig', (M) => {
                 pxText(P, '!', sx + 11, sy - 6, blink ? '#ffe866' : '#ff3a30', 'center', { out: '#180c14' });
               }
             } else if (cell.t === 6) {
-              const pulse = 0.38 + 0.14 * Math.sin(timeT * 5);
+              const pulse = 0.44 + 0.16 * Math.sin(timeT * 5);
               const rOff = Math.floor(timeT * 6) & 1;
-              ctx.globalAlpha = 0.28;
-              P.vl(sx + 10, sy - 10 + rOff, 10, '#fff29a');
-              P.vl(sx + 11, sy - 12 + rOff, 12, '#ffe066');
-              P.hl(sx - 5 + rOff, sy + 10, 7, '#fff29a');
-              P.hl(sx + TILE - 2 - rOff, sy + 10, 7, '#fff29a');
+              ctx.globalAlpha = 0.30;
+              P.vl(sx + 10, sy - 14 + rOff, 14, '#fff29a');
+              P.vl(sx + 11, sy - 18 + rOff, 18, '#ffe066');
+              P.hl(sx - 6 + rOff, sy + 10, 8, '#fff29a');
+              P.hl(sx + TILE - 2 - rOff, sy + 10, 8, '#fff29a');
               ctx.globalAlpha = 1;
               const open = levelCleared && clearT > 0.05;
               ctx.drawImage(spChest(open), sx, sy + 1);
+              chestBeacon = { x: sx + 11, y: sy + 6, open };
               blooms.push({
-                x: sx + 11, y: sy + 11, rx: 36, ry: 36, cutR: 56, cutA: 0.98,
+                x: sx + 11, y: sy + 11, rx: 38, ry: 36, cutR: 60, cutA: 0.99,
                 col: '#ffd23a', a: pulse,
+              });
+              blooms.push({
+                x: sx + 11, y: sy - 16, rx: 28, ry: 36, cutR: 48, cutA: 0.88,
+                col: '#ffe878', a: (open ? 0.34 : 0.22) + 0.08 * Math.sin(timeT * 4.2),
               });
             }
           }
@@ -2011,6 +2119,66 @@ MINI.register('dig', (M) => {
         }
         mgDiffuse(ctx, headLightX, headLightY, Math.round(22 + torch * 8), Math.round(14 + torch * 5), '#ffe888', 0.24 + torch * 0.10);
 
+        // Dynamic Golden Chest Beacon: upward shimmering light rays & rising sparkle motes
+        if (chestBeacon) {
+          const bx0 = chestBeacon.x;
+          const by0 = chestBeacon.y;
+          const rayBoost = chestBeacon.open ? 1.35 : 1;
+          const rayDefs = [
+            { dx: -9, w: 3, h: 38, ph: 0.0 },
+            { dx: -2, w: 5, h: 52, ph: 1.4 },
+            { dx: 7, w: 3, h: 36, ph: 2.8 },
+          ];
+          for (let i = 0; i < rayDefs.length; i++) {
+            const rd = rayDefs[i];
+            const sh = 0.09 + 0.06 * Math.sin(timeT * 4.5 + rd.ph);
+            ctx.globalAlpha = clamp(sh * rayBoost, 0, 0.28);
+            const rx = Math.round(bx0 + rd.dx);
+            P.r(rx, by0 - rd.h, rd.w, rd.h, '#ffe878');
+            P.vl(rx + (rd.w >> 1), by0 - rd.h + 6, rd.h - 6, '#fff8c8');
+          }
+          // Rising golden sparkle motes drifting upward from chest crown
+          for (let i = 0; i < 8; i++) {
+            const prog = (timeT * (0.45 + (i % 3) * 0.16) + i * 0.19) % 1;
+            const mx = Math.round(bx0 + Math.sin(timeT * 2.5 + i * 1.7) * (6 + prog * 10) + ((i & 1) ? 3 : -3));
+            const my = Math.round(by0 - 2 - prog * 46);
+            if (my < vTop || my > vBot) continue;
+            ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.92;
+            const mCol = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe866' : '#ffd23a';
+            P.r(mx, my, prog < 0.5 && (i % 3 === 0) ? 2 : 1, prog < 0.5 && (i % 3 === 0) ? 2 : 1, mCol);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Crisp post-lightmap directional pickaxe hit-sparks (pop sharply over dark rock!)
+        for (let i = 0; i < hitSparks.length; i++) {
+          const sp = hitSparks[i];
+          const sxp = Math.round(GRID_X + sp.x);
+          const syp = Math.round(vTop + sp.y - camY);
+          if (syp < vTop || syp > vBot) continue;
+          ctx.globalAlpha = clamp((sp.t / sp.dur) * 1.35, 0, 1);
+          P.r(sxp, syp, sp.sz, sp.sz, sp.col);
+        }
+        ctx.globalAlpha = 1;
+
+        // Subtle shimmering dust trail on swipe gestures
+        if (swipeTrail.length > 0) {
+          for (let i = 0; i < swipeTrail.length; i++) {
+            const tp = swipeTrail[i];
+            const u = tp.t / tp.dur;
+            const tx = Math.round(tp.x + tp.sx * (1 - u));
+            const ty = Math.round(tp.y + tp.sy * (1 - u));
+            if (ty < vTop || ty > vBot) continue;
+            ctx.globalAlpha = u * 0.78;
+            P.p(tx, ty, u > 0.65 ? '#ffffff' : u > 0.35 ? '#ffe888' : b.glowTint);
+            if (i % 3 === 0 && u > 0.45) {
+              P.p(tx + 1, ty, '#fff6c0');
+              P.p(tx, ty - 1, '#fff6c0');
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+
         if (flashT > 0) {
           ctx.globalAlpha = Math.min(0.32, flashT);
           P.r(GRID_X, vTop, GRID_W, vh, '#ff4838');
@@ -2062,6 +2230,24 @@ MINI.register('dig', (M) => {
         P.p(chX + 3, chY + 3, '#fff8c8');
         P.p(chX + 4, chY + 3, '#fff8c8');
 
+        // Floating ×N КОМБО / ЖАР! badge below the top status bar when chaining gems toward Fever Pickaxe
+        if (gemChain >= 2 || feverT > 0) {
+          const isFever = feverT > 0;
+          const bw = 66, bh = 13;
+          const bx = Math.round(RW / 2 - bw / 2);
+          const by = hY + hH + 2;
+          const pulse = Math.floor(timeT * 10) & 1;
+          P.r(bx, by, bw, bh, isFever ? (pulse ? '#fff4a8' : '#ffe04a') : '#e6b83c');
+          P.r(bx + 1, by + 1, bw - 2, bh - 2, isFever ? '#5c3208' : '#2a1810');
+          const ratio = isFever ? clamp(feverT / 4.5, 0, 1) : clamp(gemChainTimer / 3.8, 0, 1);
+          const barW2 = Math.round((bw - 4) * ratio);
+          if (barW2 > 0) P.hl(bx + 2, by + bh - 2, barW2, isFever ? '#ffe852' : '#ffbe38');
+          const label = isFever
+            ? '×' + Math.max(3, gemChain) + ' ЖАР!'
+            : '×' + gemChain + ' КОМБО';
+          pxText(P, label, Math.round(RW / 2), by + 3, isFever ? '#fff8c8' : '#ffe866', 'center', { out: '#160c0a' });
+        }
+
         // Tactile bottom 3-button Dig-Pad
         drawDigPad(ctx, P);
       },
@@ -2074,6 +2260,7 @@ MINI.register('dig', (M) => {
           ptrMode = 'pad';
           padPressed = padDir;
           heldDir = padDir;
+          padGlow[padDir] = 0.16;
           repeatTimer = REPEAT_DUR;
           queueInput(padDir);
           return;
@@ -2083,6 +2270,7 @@ MINI.register('dig', (M) => {
         ptrX = x;
         ptrY = y;
         ptrDragged = false;
+        pushSwipePoint(x, y);
       },
 
       move(x, y) {
@@ -2093,16 +2281,21 @@ MINI.register('dig', (M) => {
             padPressed = padDir;
             heldDir = padDir;
             if (padDir) {
+              padGlow[padDir] = 0.16;
               repeatTimer = REPEAT_DUR;
               queueInput(padDir);
             }
           }
           return;
         }
+        pushSwipePoint(x, y);
         if (ptrDragged) return;
         const dx = x - ptrX, dy = y - ptrY;
         if (dx * dx + dy * dy >= 196) { // >= 14px swipe threshold
           ptrDragged = true;
+          for (let s = 1; s <= 4; s++) {
+            pushSwipePoint(ptrX + dx * (s / 4), ptrY + dy * (s / 4));
+          }
           if (Math.abs(dx) > Math.abs(dy)) queueInput(dx < 0 ? 'L' : 'R');
           else if (dy > 0) queueInput('D');
         }
@@ -2143,6 +2336,7 @@ MINI.register('dig', (M) => {
         if (d) {
           if (heldKeyDir !== dir) {
             heldKeyDir = dir;
+            padGlow[dir] = 0.16;
             repeatTimer = REPEAT_DUR;
             queueInput(dir);
           }

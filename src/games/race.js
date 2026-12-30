@@ -43,27 +43,55 @@ MINI.register('race', (M) => {
       if (bananas.some((b) => b.x === px && Math.abs(b.z - pz) < 2500) || peels.some((p) => Math.abs(p.z - pz) < 3000) || cars.some((c) => Math.abs(c.z + vt * tp - pz) < 3500)) continue; peels.push({ z: pz, x: px }); k++; }
     return { segs, cars, bananas, peels, len, n, vmax, vt, time: Math.round((len / (0.87 * vmax) + 3) * 10) / 10 };
   }
-  function raDeco(tr) { // roadside things per segment: palms, bushes, banana billboards, chevrons on the outside of the curves
+  function raDeco(tr) { // roadside things per segment: palms/cacti, bushes, banana billboards, chevrons on curves, gantries
     const out = []; for (let i = -12; i < tr.segs.length; i++) { const q = [], h = (k) => PX.hash(i, k, 91), c = i >= 0 ? tr.segs[i].curve : 0;
       if (h(1) < 0.2) q.push({ k: 'palm', x: -(1.5 + h(2) * 1.3), f: h(9) < 0.5 }); if (h(3) < 0.2) q.push({ k: 'palm', x: 1.5 + h(4) * 1.3, f: h(8) < 0.5 });
       if (h(5) < 0.12) q.push({ k: 'bush', x: (h(6) < 0.5 ? -1 : 1) * (1.3 + h(7) * 0.5) });
       if (h(12) < 0.04) q.push({ k: 'tire', x: (h(13) < 0.5 ? -1 : 1) * 1.56 });
       else if (h(14) < 0.02) q.push({ k: 'stand', x: (h(15) < 0.5 ? -1 : 1) * 2.45 });
       if (i % 6 === 0) q.push({ k: 'lamp', x: -1.42, f: false }, { k: 'lamp', x: 1.42, f: true });
+      if (i > 40 && i < tr.n - 40 && i % 110 === 0) q.push({ k: 'gantry', x: 0 });
       if (Math.abs(c) >= 1.5 && i % 4 === 0) q.push({ k: c > 0 ? 'chevR' : 'chevL', x: c > 0 ? -1.3 : 1.3 });
       else if (h(10) < 0.018) q.push({ k: 'board', x: (h(11) < 0.5 ? -1 : 1) * 2.1 });
       out[i + 12] = q; }
     return (i) => out[i + 12] || [];
   }
   // art (all drawn at the scale of the car's depth; further away they are scaled down)
-  const RCOL = ['#e0483e', '#3f7fd8', '#3fae5a', '#e8e8f0', '#9a62d8', '#f08a3a'];
-  function raCars() { return once('raCars', () => RCOL.map((c, k) => { const lt = PX.shade(c, 1.2), dk = PX.shade(c, 0.72), ol = '#2a1a28', van = k % 3 === 2;
-    return van ? tile(38, 34, (P) => { P.r(3, 27, 7, 7, '#1a1a22'); P.r(28, 27, 7, 7, '#1a1a22'); P.p(5, 29, '#6a6a78'); P.p(30, 29, '#6a6a78'); P.r(1, 1, 36, 29, ol); P.r(2, 2, 34, 27, c); P.r(2, 2, 34, 1, lt); P.r(2, 24, 34, 4, dk);
-      P.r(5, 4, 28, 9, '#2a3a5a'); P.r(6, 5, 8, 1, '#9ac4ec'); P.line(7, 12, 13, 5, '#5a7ea4'); P.r(18, 4, 2, 9, c); P.r(3, 17, 5, 4, '#e8283a'); P.r(30, 17, 5, 4, '#e8283a'); P.p(4, 17, '#ff9aa0'); P.p(31, 17, '#ff9aa0'); P.r(14, 19, 10, 4, '#f4f4f4'); P.r(15, 20, 8, 1, '#8a8a96'); P.r(2, 27, 34, 3, '#4a4a56'); P.r(2, 27, 34, 1, '#7a7a86'); P.r(29, 30, 3, 2, '#2a2a30'); })
-      : tile(40, 28, (P) => { P.r(3, 21, 7, 7, '#1a1a22'); P.r(30, 21, 7, 7, '#1a1a22'); P.p(5, 23, '#6a6a78'); P.p(32, 23, '#6a6a78'); P.r(6, 1, 28, 2, ol); P.r(4, 3, 32, 10, ol); P.r(6, 2, 28, 11, c); P.r(5, 4, 30, 9, c); P.r(6, 2, 28, 1, lt);
-      P.r(1, 9, 3, 2, ol); P.r(36, 9, 3, 2, ol); P.p(2, 9, lt); P.p(37, 9, lt); // side mirrors
-      P.r(8, 4, 24, 7, '#2a3a5a'); P.r(9, 5, 7, 1, '#9ac4ec'); P.line(10, 10, 14, 5, '#5a7ea4'); P.r(1, 12, 38, 12, ol); P.r(2, 12, 36, 11, c); P.r(2, 12, 36, 1, lt); P.r(2, 19, 36, 4, dk); P.r(3, 14, 7, 3, '#e8283a'); P.r(30, 14, 7, 3, '#e8283a'); P.p(4, 14, '#ff9aa0'); P.p(31, 14, '#ff9aa0');
-      P.r(15, 16, 10, 4, '#f4f4f4'); P.r(16, 17, 8, 1, '#8a8a96'); P.r(2, 21, 36, 2, '#4a4a56'); P.r(2, 21, 36, 1, '#7a7a86'); P.r(30, 23, 3, 2, '#2a2a30'); }); })); }
+  const RCOL = ['#e03c3c', '#f4c428', '#3fae5a', '#e8eef6', '#4a7ae8', '#f07c2e'];
+  function raCars() { return once('raCars2', () => RCOL.map((c, k) => { const lt = PX.shade(c, 1.24), dk = PX.shade(c, 0.7), ol = '#241826', kind = k % 3;
+    if (kind === 2) return tile(38, 34, (P) => { // box delivery truck
+      P.r(3, 27, 7, 7, '#181820'); P.r(28, 27, 7, 7, '#181820'); P.p(5, 29, '#6a6a78'); P.p(30, 29, '#6a6a78');
+      P.r(1, 1, 36, 29, ol); P.r(2, 2, 34, 27, c); P.r(2, 2, 34, 2, lt); P.r(2, 24, 34, 4, dk);
+      P.r(6, 3, 2, 2, '#ff6838'); P.r(30, 3, 2, 2, '#ff6838'); // upper marker lights
+      P.r(5, 6, 28, 12, PX.shade(c, 0.88)); P.r(6, 7, 26, 10, '#dce2ec');
+      for (let ry = 9; ry <= 15; ry += 2) P.hl(7, ry, 24, '#b8c0cc');
+      P.r(16, 15, 6, 1, '#5a6070'); // door handle
+      P.r(3, 19, 6, 4, '#e82238'); P.r(29, 19, 6, 4, '#e82238'); P.r(4, 19, 2, 1, '#ff9aa0'); P.r(30, 19, 2, 1, '#ff9aa0');
+      P.r(14, 20, 10, 4, '#f4f4f4'); P.r(15, 21, 8, 1, '#7e808c'); P.r(2, 27, 34, 3, '#4a4a56'); P.r(2, 27, 34, 1, '#848494'); P.r(29, 30, 3, 2, '#2a2a30');
+    });
+    if (kind === 1) return tile(40, 28, (P) => { // arcade taxi / city sedan
+      P.r(3, 21, 7, 7, '#181820'); P.r(30, 21, 7, 7, '#181820'); P.p(5, 23, '#6a6a78'); P.p(32, 23, '#6a6a78');
+      if (k === 1) { P.r(15, 0, 10, 3, ol); P.r(16, 1, 8, 1, '#fff2a0'); } // taxi roof sign
+      P.r(6, 2, 28, 2, ol); P.r(4, 4, 32, 9, ol); P.r(6, 3, 28, 10, c); P.r(5, 5, 30, 8, c); P.r(6, 3, 28, 1, lt);
+      P.r(1, 9, 3, 2, ol); P.r(36, 9, 3, 2, ol); P.p(2, 9, lt); P.p(37, 9, lt);
+      P.r(8, 5, 24, 6, '#263654'); P.r(9, 6, 8, 1, '#9ac4ec'); P.line(10, 10, 14, 6, '#5a7ea4');
+      P.r(1, 12, 38, 12, ol); P.r(2, 12, 36, 11, c); P.r(2, 12, 36, 1, lt); P.r(2, 19, 36, 4, dk);
+      if (k === 1) for (let q = 0; q < 18; q++) P.r(2 + q * 2, 13, 1, 1, q % 2 ? '#1a1a22' : '#f4f4f4'); // taxi stripe
+      P.r(3, 15, 7, 3, '#e82238'); P.r(30, 15, 7, 3, '#e82238'); P.r(4, 15, 2, 1, '#ff9aa0'); P.r(31, 15, 2, 1, '#ff9aa0');
+      P.r(15, 16, 10, 4, '#f4f4f4'); P.r(16, 17, 8, 1, '#8a8a96'); P.r(2, 21, 36, 2, '#4a4a56'); P.r(2, 21, 36, 1, '#848494'); P.r(30, 23, 3, 2, '#2a2a30');
+    });
+    return tile(40, 28, (P) => { // widebody sports coupe w/ rear spoiler
+      P.r(2, 21, 8, 7, '#181820'); P.r(30, 21, 8, 7, '#181820'); P.p(5, 23, '#7a7a88'); P.p(33, 23, '#7a7a88');
+      P.r(7, 2, 26, 2, ol); P.r(5, 4, 30, 9, ol); P.r(7, 3, 26, 10, c); P.r(6, 5, 28, 8, c); P.r(7, 3, 26, 1, lt);
+      P.r(8, 5, 24, 6, '#222e48'); P.r(10, 6, 7, 1, '#9ac4ec'); P.line(11, 10, 14, 6, '#5c84b2');
+      P.r(1, 10, 38, 14, ol); P.r(2, 11, 36, 12, c); P.r(2, 11, 36, 2, lt); P.r(2, 19, 36, 4, dk);
+      P.r(3, 9, 34, 3, ol); P.r(4, 10, 32, 1, lt); // rear wing spoiler
+      P.r(3, 14, 8, 3, '#e81e34'); P.r(29, 14, 8, 3, '#e81e34');
+      P.r(4, 15, 2, 1, '#ffb0b4'); P.r(8, 15, 2, 1, '#ffb0b4'); P.r(30, 15, 2, 1, '#ffb0b4'); P.r(34, 15, 2, 1, '#ffb0b4'); // quad round lenses
+      P.r(15, 16, 10, 4, '#f4f4f4'); P.r(16, 17, 8, 1, '#8a8a96'); P.r(2, 21, 36, 2, '#3a3a46'); P.r(2, 21, 36, 1, '#787888');
+      P.r(7, 23, 3, 2, '#2a2a30'); P.r(30, 23, 3, 2, '#2a2a30');
+    });
+  })); }
   function raMyCar(steer = 0) { return once('raMy_' + steer, () => tile(48, 26, (P) => { // 3 native steer poses (-1 left, 0 straight, +1 right) — zero ctx.rotate/scale
     const sx = steer || 0, shL = sx < 0 ? 1 : 0, shR = sx > 0 ? -1 : 0;
     if (sx < 0) P.r(0, 12, 3, 6, '#1a1a22'); else if (sx > 0) P.r(45, 12, 3, 6, '#1a1a22'); // exposed front turn wheel peek
@@ -117,11 +145,21 @@ MINI.register('race', (M) => {
       }
     }));
   }
+  function raCactus() {
+    return once('raCactus', () => tile(24, 44, (P) => {
+      P.r(9, 6, 6, 38, '#286432'); P.r(10, 6, 4, 38, '#3d8a3c'); P.r(11, 6, 1, 36, '#62b454');
+      P.r(3, 18, 6, 4, '#286432'); P.r(3, 11, 4, 11, '#286432'); P.r(4, 12, 2, 9, '#3d8a3c'); P.r(4, 19, 5, 2, '#3d8a3c');
+      P.r(15, 23, 6, 4, '#286432'); P.r(17, 14, 4, 13, '#286432'); P.r(18, 15, 2, 11, '#3d8a3c'); P.r(15, 24, 4, 2, '#3d8a3c');
+      P.p(11, 5, '#62b454'); P.p(4, 11, '#62b454'); P.p(18, 14, '#62b454');
+    }));
+  }
   function raLamp(bi) {
-    return once('raLamp_' + (bi % 4), () => tile(14, 34, (P) => {
-      P.r(6, 4, 2, 30, '#4a4e5e'); P.r(6, 3, 7, 2, '#323644');
-      const col = bi === 2 ? '#59e8ff' : bi === 1 ? '#ffd880' : '#f4f8ff';
-      P.r(10, 5, 3, 2, col); P.p(11, 5, '#ffffff');
+    return once('raLamp_' + (bi % 4), () => tile(18, 38, (P) => {
+      P.r(6, 8, 2, 30, '#44485c'); P.r(6, 7, 8, 2, '#2c3040');
+      const col = bi === 1 ? '#59f0ff' : bi === 0 ? '#ffd880' : '#f4f8ff';
+      const core = '#ffffff';
+      P.ell(12, 10, 5, 3, bi === 1 ? '#2c7ea8' : '#7a5c30');
+      P.r(10, 9, 4, 2, col); P.r(11, 9, 2, 1, core);
     }));
   }
   function raBush() { return once('raBush', () => tile(28, 14, (P) => { P.ell(8, 9, 8, 5, '#2f7a32'); P.ell(18, 8, 9, 6, '#3f8f3a'); P.ell(14, 6, 6, 4, '#4fae3a'); P.p(12, 4, '#7fd06a'); P.p(20, 5, '#7fd06a'); P.p(7, 9, '#e8453c'); P.p(22, 10, '#ffd23a'); })); }
@@ -150,51 +188,94 @@ MINI.register('race', (M) => {
     P.p(19, 6, '#b8ff58');
   })); }
   const RA_BIOMES = [
-    { // Coastal Noon (L1,5)
-      sky: ['#2976d2', '#4492e2', '#6ab2ee', '#98d0f6', '#c6e6fa', '#e8f4fa'],
-      sun: '#fff4b0', mtn1: '#9ab0d8', mtnHi: '#c8d8f0', mtn2: '#7a92c4', tr: '#2f7a3a', trC: '#246630',
-      hz: '#cfe4ee', g1: '#5fb83e', g2: '#56ab36', r1: '#e8453c', r2: '#f4f4f4', a1: '#6c6c76', a2: '#666670', l: '#f4f4f4', st: '#4ca432',
+    { // 0: Coastal Sunset Palms (L1,5)
+      sky: ['#2e2f78', '#7a3e8c', '#c85a7c', '#ee8e5c', '#f8c678', '#fff0b8'],
+      sun: '#ffd878', sunCore: '#fff6d0', mtn1: '#6e5288', mtnHi: '#c87ca0', mtn2: '#4c386c', tr: '#285e3e', trC: '#1a422c',
+      hz: '#f6c28e', g1: '#489a6a', g2: '#3d8a5e', shd: '#d4b484', r1: '#f04a42', r2: '#fff2d8', a1: '#524e62', a2: '#484458', l: '#ffe89c', st: '#2d7a74',
     },
-    { // Golden Sunset (L2,6)
-      sky: ['#5c3e88', '#985086', '#cf6e68', '#ee9654', '#f8c474', '#ffebb4'],
-      sun: '#ffd880', mtn1: '#9a7490', mtnHi: '#cc9ea0', mtn2: '#785470', tr: '#58682e', trC: '#3e4a22',
-      hz: '#f4c89c', g1: '#7e9a34', g2: '#6e882c', r1: '#e8583c', r2: '#fff0d8', a1: '#645c6a', a2: '#5a5260', l: '#ffe8a8', st: '#647c28',
+    { // 1: Neon Night City Expressway (L2,6)
+      sky: ['#07091e', '#0d1338', '#171e52', '#242868', '#3a2d7c', '#5b3a8c'],
+      sun: '#ff64b4', sunCore: '#ffe0f4', mtn1: '#1a2048', mtnHi: '#42508a', mtn2: '#101430', tr: '#141a36', trC: '#0c1024',
+      hz: '#6a469a', g1: '#162038', g2: '#111a2e', shd: '#3e325c', r1: '#ff3ea8', r2: '#44ecff', a1: '#232234', a2: '#1c1b2c', l: '#6cf4ff', st: '#12203a',
     },
-    { // Twilight Synth Highway (L3,7)
-      sky: ['#0f1030', '#1c184c', '#322068', '#5a2c7c', '#903c86', '#c8608a'],
-      sun: '#ff88b8', mtn1: '#2e2254', mtnHi: '#6c48a0', mtn2: '#1e163a', tr: '#162c3c', trC: '#102030',
-      hz: '#784888', g1: '#203848', g2: '#182e3c', r1: '#ff48b0', r2: '#4ae4ff', a1: '#2b283c', a2: '#232032', l: '#74f0ff', st: '#1a2e3c',
+    { // 2: Red-Rock Canyon (L3,7)
+      sky: ['#2a6ec4', '#4c94d8', '#82b8e4', '#c8d6d8', '#f0cca0', '#ffe4b8'],
+      sun: '#fff0a4', sunCore: '#ffffff', mtn1: '#b85a3a', mtnHi: '#e49264', mtn2: '#8e4028', tr: '#9c5c34', trC: '#7a4224',
+      hz: '#ecd0a6', g1: '#cc884e', g2: '#be7a42', shd: '#b89668', r1: '#d84232', r2: '#fff4e2', a1: '#565258', a2: '#4c484e', l: '#fff2be', st: '#a86c3a',
     },
-    { // Mountain Dawn (L4,8)
-      sky: ['#2a5288', '#4876a8', '#789cc8', '#b8b6d0', '#e4c8c0', '#ffe6c8'],
-      sun: '#ffe8b8', mtn1: '#8c98b8', mtnHi: '#e4e8f4', mtn2: '#6c7898', tr: '#28644c', trC: '#1e4e3a',
-      hz: '#e4dce8', g1: '#4aa05c', g2: '#3e9250', r1: '#d84848', r2: '#f4f4f8', a1: '#5e6270', a2: '#565a68', l: '#ffffff', st: '#3c844a',
+    { // 3: Tropical Rainforest Bridge (L4,8)
+      sky: ['#1c7c9c', '#38a6be', '#6ecad6', '#a8e2e6', '#d8f4ee', '#f2fcf6'],
+      sun: '#fff6bc', sunCore: '#ffffff', mtn1: '#2d7a72', mtnHi: '#6cc8ba', mtn2: '#1e5a56', tr: '#1e6e44', trC: '#145232',
+      hz: '#b8ece6', g1: '#2a789c', g2: '#236a8a', shd: '#788492', r1: '#e6c232', r2: '#f4f8fc', a1: '#4c525e', a2: '#444a56', l: '#fff8d4', st: '#1c5a7a',
     },
   ];
   function raSky(h = RA.HZ + 2, bi = 0) {
     const B = RA_BIOMES[bi % 4];
-    return once('raSky_' + h + '_' + (bi % 4), () => tile(RW, h, (P) => {
+    return once('raSky2_' + h + '_' + (bi % 4), () => tile(RW, h, (P) => {
       mgSkyBand(P, 0, h, B.sky);
-      if (bi % 4 === 2) {
-        for (let k = 0; k < 26; k++) P.p(Math.floor(PX.hash(k, 1, 93) * RW), 10 + Math.floor(PX.hash(k, 2, 93) * Math.max(40, h - 38)), k % 4 === 0 ? '#ffffff' : '#b8c8ff');
+      if (bi % 4 === 1) {
+        for (let k = 0; k < 28; k++) P.p(Math.floor(PX.hash(k, 1, 93) * RW), 8 + Math.floor(PX.hash(k, 2, 93) * Math.max(36, h - 42)), k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? '#80e8ff' : '#ffa8d8');
       }
     }));
   }
   function raMtn(bi = 0) {
-    const B = RA_BIOMES[bi % 4];
-    return once('raMtn_' + (bi % 4), () => tile(360, 46, (P) => {
+    const b = bi % 4, B = RA_BIOMES[b];
+    return once('raMtn2_' + b, () => tile(360, 48, (P) => {
+      if (b === 1) { // Neon Night City skyline w/ glowing windows
+        P.r(0, 40, 360, 8, B.mtn2);
+        let xx = 0;
+        for (let k = 0; k < 28 && xx < 360; k++) {
+          const bw = 9 + Math.floor(PX.hash(k, 1, 77) * 14);
+          const bh = 12 + Math.floor(PX.hash(k, 2, 77) * 32);
+          P.r(xx, 48 - bh, bw, bh, k % 2 ? B.mtn1 : B.mtn2);
+          P.hl(xx, 48 - bh, bw, k % 4 === 0 ? '#ff54b8' : k % 4 === 1 ? '#44e8ff' : B.mtnHi);
+          if (k % 5 === 0) P.r(xx + Math.floor(bw / 2), 48 - bh - 3, 1, 3, '#ff4868');
+          for (let wy = 48 - bh + 3; wy < 46; wy += 4) {
+            for (let wx = xx + 2; wx < xx + bw - 2; wx += 3) {
+              if (PX.hash(wx, wy, 19) < 0.42) P.p(wx, wy, PX.hash(wx, wy, 23) < 0.25 ? '#ff7ad0' : PX.hash(wx, wy, 29) < 0.55 ? '#6cf0ff' : '#ffe898');
+            }
+          }
+          xx += bw + 1 + Math.floor(PX.hash(k, 3, 77) * 3);
+        }
+        return;
+      }
+      if (b === 2) { // Red-Rock Canyon stepped mesas & strata
+        for (let xx = 0; xx < 360; xx++) {
+          const a = xx / 360 * 6.2832;
+          const raw1 = Math.sin(a * 3 + 0.5) * 14 + Math.sin(a * 7 + 1) * 7;
+          const h1 = Math.round(clamp(22 + raw1, 14, 38));
+          const qh1 = Math.round(h1 / 6) * 6;
+          const h2 = Math.round(12 + Math.sin(a * 4 + 2) * 5 + Math.sin(a * 9) * 3);
+          P.r(xx, 48 - qh1, 1, qh1, B.mtn1);
+          P.p(xx, 48 - qh1, B.mtnHi);
+          if (qh1 > 20) P.p(xx, 48 - qh1 + 8, '#a0482e');
+          if (qh1 > 28) P.p(xx, 48 - qh1 + 16, '#cc7246');
+          P.r(xx, 48 - h2, 1, h2, B.mtn2);
+        }
+        return;
+      }
       for (let xx = 0; xx < 360; xx++) {
         const a = xx / 360 * 6.2832;
         const h1 = Math.round(26 + Math.sin(a * 2 + 1) * 9 + Math.sin(a * 5 + 2) * 6 + Math.sin(a * 11) * 2), h2 = Math.round(14 + Math.sin(a * 3 + 4) * 6 + Math.sin(a * 7 + 1) * 3);
-        P.r(xx, 46 - h1, 1, h1, B.mtn1); P.p(xx, 46 - h1, B.mtnHi); P.r(xx, 46 - h2, 1, h2, B.mtn2);
+        P.r(xx, 48 - h1, 1, h1, B.mtn1); P.p(xx, 48 - h1, B.mtnHi); P.r(xx, 48 - h2, 1, h2, B.mtn2);
+        if (b === 3 && xx % 92 > 42 && xx % 92 < 46 && h1 > 20) P.r(xx, 48 - h1 + 6, 1, h1 - 6, '#b8f4f0'); // distant waterfall
       }
     }));
   }
   function raTrees(bi = 0) {
-    const B = RA_BIOMES[bi % 4];
-    return once('raTrees_' + (bi % 4), () => tile(360, 22, (P) => {
+    const b = bi % 4, B = RA_BIOMES[b];
+    return once('raTrees2_' + b, () => tile(360, 22, (P) => {
+      if (b === 1) { // distant expressway barrier & lit skyline base
+        P.r(0, 15, 360, 7, B.tr);
+        for (let k = 0; k < 36; k++) P.r(k * 10 + 2, 14, 4, 1, k % 2 ? '#44ecff' : '#ff44b0');
+        return;
+      }
+      if (b === 2) { // desert scrub & red rock shelf
+        for (let xx = 0; xx < 360; xx++) { const a = xx / 360 * 6.2832, h = Math.round(5 + Math.sin(a * 8) * 2 + Math.sin(a * 19 + 1) * 1.5); P.r(xx, 22 - h, 1, h, B.tr); }
+        for (let k = 0; k < 14; k++) { const px = Math.floor(PX.hash(k, 3, 5) * 348) + 6; P.r(px, 14, 2, 8, '#387638'); P.p(px - 1, 17, '#387638'); P.p(px + 2, 16, '#387638'); }
+        return;
+      }
       for (let xx = 0; xx < 360; xx++) { const a = xx / 360 * 6.2832, h = Math.round(7 + Math.sin(a * 9) * 2 + Math.sin(a * 23 + 1) * 1.5); P.r(xx, 22 - h, 1, h, B.tr); }
-      // Fuller rounded multi-leaf horizon canopies (replacing 1px T-sticks!)
       for (let k = 0; k < 16; k++) {
         const px = Math.floor(PX.hash(k, 3, 5) * 348) + 6, ph = 11 + Math.floor(PX.hash(k, 4, 5) * 6);
         P.r(px - 1, 22 - ph + 3, 2, ph - 3, '#3c2e22');
@@ -206,7 +287,7 @@ MINI.register('race', (M) => {
   const RDG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
   function raNum(P, x, y, s, k, c, sh) { for (let j = 0; j < s.length; j++) { const g = RDG[+s[j]]; if (!g) continue; for (let q = 0; q < 15; q++) if (g[q] === '1') { const px = x + j * 4 * k + (q % 3) * k, py = y + Math.floor(q / 3) * k; if (sh) P.r(px, py + k, k, k, sh); P.r(px, py, k, k, c); } } }
   function Race() {
-    let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, dustT, exhT, skidT, lastSec, flash, mood, moodT, pal, overtakes, carSq = mkSpring();
+    let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, dustT, exhT, skidT, driftT, turboT, nmLastT, lastSec, flash, mood, moodT, pal, overtakes, carSq = mkSpring();
     let cheepsModeIdx = 0, activeYank = null, cheepsStats = { yanks: 0, slicks: 0, smudges: 0 };
     const SEG = RA.SEG, segAt = (i) => (i >= 0 && i < tr.segs.length ? tr.segs[i] : ZSEG);
     const roadY = (zz) => { const i = Math.floor(zz / SEG), u = zz / SEG - i; return segAt(i).y + (segAt(i + 1).y - segAt(i).y) * u; };
@@ -314,7 +395,7 @@ MINI.register('race', (M) => {
       update(dt) {
         if (!dt || dt <= 0) return;
         if (!M.quiet && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.state && CHEEPS.mg.state().active) tip(null);
-        step += dt; if (inv > 0) inv -= dt; if (spin > 0) spin -= dt; if (moodT > 0) moodT -= dt; if (flash > 0) flash -= dt;
+        step += dt; if (inv > 0) inv -= dt; if (spin > 0) spin -= dt; if (moodT > 0) moodT -= dt; if (flash > 0) flash -= dt; if (turboT > 0) turboT -= dt;
         gSpring(carSq, 1, 1, clamp((vx || 0) * 0.04, -0.09, 0.09), dt);
         const x0 = x;
         if (phase === 'wreck' || phase === 'out') { speed = Math.max(0, speed - vmax * 0.8 * dt); z += speed * dt; moveCars(dt); vx = 0; return; }
@@ -329,18 +410,27 @@ MINI.register('race', (M) => {
         if (dir) x += dir * str * dt; else if (tx !== null) { const d = tx - x, m = (finger ? str : RA.HOLD) * dt; x += clamp(d, -m, m); }
         const cv = segAt(Math.floor(z / SEG)).curve; x -= cv * sp * RA.DRIFT * dt; skyOff += cv * sp * dt * 16;
         x = clamp(x, -RA.XMAX, RA.XMAX); off = Math.abs(x) > RA.OFF; vx = (x - x0) / Math.max(dt, 0.001);
-        // speed: up by itself; off the road it slows right down; a skid brakes
-        const top = (off ? RA.OFFV : 1) * vmax;
-        if (spin > 0) speed = Math.max(0, speed - vmax * 0.3 * dt); else if (speed < top) speed = Math.min(top, speed + RA.ACC * vmax * dt); else speed = Math.max(top, speed - RA.BRAKE * vmax * dt);
+        // speed: up by itself; off the road it slows right down; a skid brakes; turbo briefly adds +8% peak
+        const top = (off ? RA.OFFV : (turboT > 0 ? 1.08 : 1)) * vmax;
+        if (spin > 0) speed = Math.max(0, speed - vmax * 0.3 * dt); else if (speed < top) speed = Math.min(top, speed + (turboT > 0 ? 0.65 : RA.ACC) * vmax * dt); else speed = Math.max(top, speed - RA.BRAKE * vmax * dt);
         z += speed * dt; moveCars(dt);
         if (!M.quiet) {
           if (off && speed > vmax * 0.2) {
             dustT -= dt;
             if (dustT <= 0) { dustT = 0.065; fx.spawn('puff', carSX() + rnd(-16, 16), raceRy0() - 2, { c: '#d8c088', r0: 1.5, r1: 5, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.45 }); }
           } else dustT = 0;
-          if (speed > vmax * 0.75) {
+          if (!off && Math.abs(vx) > 0.85 && speed > vmax * 0.55) {
+            driftT -= dt;
+            if (driftT <= 0) {
+              driftT = 0.045;
+              const side = vx > 0 ? -1 : 1;
+              const sx = Math.round(carSX()) + side * 14, sy = Math.round(raceRy0()) - 3;
+              fx.spawn('spark', sx, sy, { c: turboT > 0 ? '#59e8ff' : pick(['#ffaa28', '#ffe478', '#59d8ff']), vx: side * rnd(18, 46), vy: rnd(-26, -8), life: 0.22 });
+            }
+          } else driftT = 0;
+          if (speed > vmax * 0.75 || turboT > 0) {
             exhT -= dt;
-            if (exhT <= 0) { exhT = 0.15; fx.spawn('puff', Math.round(carSX()) + (Math.random() < 0.5 ? -12 : 12), Math.round(raceRy0()) - 2, { c: '#d8dce4', r0: 1, r1: 3, vx: rnd(-6, 6), vy: -8, life: 0.28, alpha: 0.4 }); }
+            if (exhT <= 0) { exhT = turboT > 0 ? 0.07 : 0.15; fx.spawn('puff', Math.round(carSX()) + (Math.random() < 0.5 ? -10 : 10), Math.round(raceRy0()) - 2, { c: turboT > 0 ? '#74e8ff' : '#d8dce4', r0: 1, r1: turboT > 0 ? 3.5 : 3, vx: rnd(-6, 6), vy: -10, life: 0.26, alpha: turboT > 0 ? 0.55 : 0.4 }); }
           } else exhT = 0;
           if (spin > 0) {
             skidT -= dt;
@@ -377,13 +467,15 @@ MINI.register('race', (M) => {
         for (let n = 0; n <= RA.DRAW; n++) { const d = Math.max(10, EZ[n] - zc), s = RA.D / d; ED[n] = d; SX[n] = 90 + s * (EX[n] - camX); SY[n] = hz + s * (camY - EY[n]); SW[n] = s * RA.RWID; }
         // the sky, the sun, clouds, far hills and the palm line (they slide with the curves)
         ctx.drawImage(raSky(hz + 2, bi), 0, 0);
-        mgDiffuse(ctx, 142, 56 + skyDy, 44, 34, B.sun, bi === 2 ? 0.24 : 0.30, { core: 0.45, coreCol: '#fffce0' });
-        P.circ(142, 56 + skyDy, 13, B.sun); P.circ(142, 56 + skyDy, 10, '#fff2a8'); P.circ(142, 56 + skyDy, 8, bi === 2 ? '#ffe8f4' : '#ffffff');
-        ctx.globalAlpha = bi === 2 ? 0.22 : 0.9;
+        // Lean pixel-art sun w/ arcade horizon stripes on Sunset & Neon City (zero extra radial gradients)
+        P.circ(142, 56 + skyDy, 16, bi === 1 ? '#5e2468' : bi === 0 ? '#d8765c' : B.sun);
+        P.circ(142, 56 + skyDy, 13, B.sun); P.circ(142, 56 + skyDy, 10, B.sunCore);
+        if (bi === 0 || bi === 1) { P.r(129, 59 + skyDy, 26, 1, B.sky[4]); P.r(131, 63 + skyDy, 22, 1, B.sky[3]); P.r(134, 67 + skyDy, 16, 1, B.sky[2]); }
+        ctx.globalAlpha = bi === 1 ? 0.16 : 0.85;
         for (let k = 0; k < 4; k++) { const cx = ((k * 64 + 20 - skyOff * 0.25 - step * 2) % 256 + 256) % 256 - 38; ROOMS.cloud(P, cx, 44 + skyDy + (k % 2) * 20 + k * 5, 0.5 + (k % 3) * 0.12); }
         ctx.globalAlpha = 1;
         const mo = Math.round(((skyOff * 0.5) % 360 + 360) % 360) % 360, to = Math.round((skyOff % 360 + 360) % 360) % 360;
-        ctx.drawImage(raMtn(bi), -mo, hz - 46); ctx.drawImage(raMtn(bi), 360 - mo, hz - 46); ctx.drawImage(raTrees(bi), -to, hz - 22); ctx.drawImage(raTrees(bi), 360 - to, hz - 22);
+        ctx.drawImage(raMtn(bi), -mo, hz - 48); ctx.drawImage(raMtn(bi), 360 - mo, hz - 48); ctx.drawImage(raTrees(bi), -to, hz - 22); ctx.drawImage(raTrees(bi), 360 - to, hz - 22);
         if (!M.quiet) P.r(0, hz - 1, RW, 1, B.hz);
         P.r(0, hz, RW, ch - hz, pal[5][0].g);
         // the road, front to back, row by row; rows already covered by a nearer stretch (a hill crest) are skipped
@@ -394,12 +486,24 @@ MINI.register('race', (M) => {
           const y0 = Math.max(0, Math.ceil(ya - 0.5)), y1 = Math.min(maxy, Math.ceil(yb - 0.5)), band = Math.min(5, Math.floor(n / RA.DRAW * 7)), c = pal[band][(((Math.floor(i / RA.RUMB)) % 2) + 2) % 2], lanes = (((Math.floor(i / RA.RUMB)) % 2) + 2) % 2 === 1;
           const fin = i === tr.n, st0 = i === 0;
           for (let y = y0; y < y1; y++) { const t = (yb - y - 0.5) / (yb - ya), cx = SX[n] + (SX[n + 1] - SX[n]) * t, w = SW[n] + (SW[n + 1] - SW[n]) * t, rw = w / 7, gr = w / 16;
-            P.r(0, y, RW, 1, c.g); if (lanes && w > 8) { P.r(Math.round(cx - w * 1.45), y, Math.max(1, Math.round(w * 0.14)), 1, B.st); P.r(Math.round(cx + w * 1.31), y, Math.max(1, Math.round(w * 0.14)), 1, B.st); }
-            P.r(cx - w - rw - gr, y, 2 * (w + rw + gr), 1, bi === 2 ? '#4c3e5e' : '#9c8862'); P.r(cx - w - rw, y, 2 * (w + rw), 1, c.r); P.r(cx - w, y, 2 * w, 1, c.a);
+            P.r(0, y, RW, 1, c.g);
+            if (lanes && w > 8) { P.r(Math.round(cx - w * 1.45), y, Math.max(1, Math.round(w * 0.14)), 1, B.st); P.r(Math.round(cx + w * 1.31), y, Math.max(1, Math.round(w * 0.14)), 1, B.st); }
+            P.r(cx - w - rw - gr, y, 2 * (w + rw + gr), 1, B.shd); P.r(cx - w - rw, y, 2 * (w + rw), 1, c.r); P.r(cx - w, y, 2 * w, 1, c.a);
             if (fin) { const q = Math.max(1, (2 * w) / 10), row = (y - y0) < (y1 - y0) / 2 ? 0 : 1; for (let k = 0; k < 10; k++) if ((k + row) % 2) P.r(cx - w + k * q, y, q + 0.5, 1, '#1a1a22'); else P.r(cx - w + k * q, y, q + 0.5, 1, '#f4f4f4'); }
             else if (st0) { if (t > 0.35 && t < 0.65) P.r(cx - w, y, 2 * w, 1, '#f4f4f4'); }
             else if (lanes && w > 10) { const lw = Math.max(1, w / 28); P.r(cx - w / 3 - lw / 2, y, lw, 1, c.l); P.r(cx + w / 3 - lw / 2, y, lw, 1, c.l); } }
           maxy = Math.min(maxy, y0);
+        }
+        // Subtle twin headlight cones on Neon Night City Expressway (fast solid rects, zero gradients)
+        if (bi === 1 && !M.quiet && phase === 'race') {
+          const sx0 = Math.round(carSX()), ry0 = Math.round(raceRy0());
+          ctx.save(); ctx.globalAlpha = 0.09; ctx.fillStyle = '#d8f6ff';
+          ctx.fillRect(sx0 - 26, ry0 - 52, 16, 26);
+          ctx.fillRect(sx0 + 10, ry0 - 52, 16, 26);
+          ctx.globalAlpha = 0.06;
+          ctx.fillRect(sx0 - 32, ry0 - 76, 24, 24);
+          ctx.fillRect(sx0 + 8, ry0 - 76, 24, 24);
+          ctx.restore();
         }
         // Asphalt twin tire-skid ticks during peel spin
         if (spin > 0 && phase === 'race') {
@@ -414,22 +518,23 @@ MINI.register('race', (M) => {
           const Xc = EX[n] + (EX[n + 1] - EX[n]) * u, Yc = EY[n] + (EY[n + 1] - EY[n]) * u, s = RA.D / d; return { d, s, k: s / RSP, sx: 90 + s * (Xc + xu * RA.RWID - camX), sy: hz + s * (camY - Yc - (lift || 0)), clip: CLIP[n] }; };
         const put = (img, zw, xu, o) => { const q = at(zw, xu, o && o.lift); if (!q) return; renderL.push({ d: q.d, img, q, o: o || {} }); };
         for (let n = RA.DRAW - 1; n >= 1; n--) { const i = base + n; if (CLIP[n] <= hz - 40) continue; for (const it of deco(i)) { const zw = i * SEG + SEG / 2;
-          if (it.k === 'palm') put(raPalm(it.f), zw, it.x, { sc: 1.6, palm: 1 });
+          if (it.k === 'palm') put(bi === 2 ? raCactus() : raPalm(it.f), zw, it.x, { sc: bi === 2 ? 1.45 : 1.6, palm: bi !== 2 });
           else if (it.k === 'bush') put(raBush(), zw, it.x);
           else if (it.k === 'tire') put(raTireWall(), zw, it.x, { sc: 1.1 });
           else if (it.k === 'stand') put(raStand(), zw, it.x, { sc: 1.25 });
-          else if (it.k === 'lamp') { if (bi === 2) put(raLamp(bi), zw, it.x, { sc: 1.2, lampGlow: 1 }); }
+          else if (it.k === 'lamp') { if (bi === 1) put(raLamp(bi), zw, it.x, { sc: 1.2, lampGlow: 1 }); }
+          else if (it.k === 'gantry') { const qg = at(zw, 0); if (qg && qg.d >= RA.PZ + 200) renderL.push({ d: qg.d, q: qg, gate: 'arch', bi }); }
           else if (it.k === 'board') put(raBoard(), zw, it.x, { sc: 1.4 });
           else put(raChev(it.k === 'chevR'), zw, it.x); } }
-        const qStart = at(300, 0); if (qStart && qStart.d >= RA.PZ + 150) renderL.push({ d: qStart.d, q: qStart, gate: 'start' });
-        const qFin = at(tr.len, 0); if (qFin && qFin.d >= RA.PZ + 150) renderL.push({ d: qFin.d, q: qFin, gate: 'fin' });
+        const qStart = at(300, 0); if (qStart && qStart.d >= RA.PZ + 150) renderL.push({ d: qStart.d, q: qStart, gate: 'start', bi });
+        const qFin = at(tr.len, 0); if (qFin && qFin.d >= RA.PZ + 150) renderL.push({ d: qFin.d, q: qFin, gate: 'fin', bi });
         const ban = ART.food('banana'), gold = ARTG.gold(), carsI = raCars();
         for (const b of bananas) if (!b.taken) put(b.gold ? gold : ban, b.z, b.x, { lift: 260 + Math.sin(step * 5 + b.z) * 50, sc: 1.6, shadow: 1 });
         for (const p of peels) put(p.kind === 'booger' ? raBoogerSlick() : raPeel(), p.z, p.x, { sc: 1.5 });
-        for (const c of cars) put(carsI[c.type % carsI.length], c.z, c.x, { bump: c.bump, carSh: 1, yank: c.yank, tailGlow: bi === 2 });
+        for (const c of cars) put(carsI[c.type % carsI.length], c.z, c.x, { bump: c.bump, carSh: 1, yank: c.yank, tailGlow: bi === 1 });
         renderL.push({ d: RA.PZ, me: 1 });
         renderL.sort((a, b) => b.d - a.d);
-        for (const e of renderL) { if (e.me) { drawMe(ctx, P); continue; } if (e.gate) { gate(P, e.q, e.gate); continue; } spr(ctx, P, e); }
+        for (const e of renderL) { if (e.me) { drawMe(ctx, P); continue; } if (e.gate) { gate(P, e.q, e.gate, e.bi || 0); continue; } spr(ctx, P, e); }
         // Slipstream wind lines behind nearby traffic ahead
         if (phase === 'race' && speed > vmax * 0.65 && !M.quiet) {
           for (const c of cars) {
@@ -458,26 +563,53 @@ MINI.register('race', (M) => {
           P.r(ax + dir * 4, ay - 3, 2, 5, col);
           P.p(ax + dir * 6, ay - 1, col);
         }
-        // nitro speed lines at high speed
-        if (phase === 'race' && speed > vmax * 0.85 && !M.quiet) {
-          ctx.save(); ctx.globalAlpha = 0.25 * ((speed / vmax - 0.85) / 0.15); ctx.fillStyle = '#ffffff';
-          for (let k = 0; k < 4; k++) { const lx = k < 2 ? 4 + k * 6 : RW - 6 - (k - 2) * 6, ly = hz + 24 + ((Math.floor(step * 40) * 19 + k * 37) % Math.max(40, ch - hz - 32)); P.r(lx, ly, 1, 10, '#ffffff'); }
+        // nitro speed lines at high speed or turbo
+        if (phase === 'race' && (speed > vmax * 0.84 || turboT > 0) && !M.quiet) {
+          const boost = turboT > 0;
+          ctx.save(); ctx.globalAlpha = boost ? 0.34 : 0.24 * clamp((speed / vmax - 0.84) / 0.16, 0, 1);
+          const colL = boost ? '#74efff' : '#ffffff';
+          const cnt = boost ? 6 : 4;
+          for (let k = 0; k < cnt; k++) {
+            const side = k % 2 === 0;
+            const lx = side ? 3 + Math.floor(k / 2) * 5 : RW - 4 - Math.floor(k / 2) * 5;
+            const ly = hz + 20 + ((Math.floor(step * 46) * 23 + k * 37) % Math.max(40, ch - hz - 34));
+            P.r(lx, ly, 1, boost ? 14 : 10, k === 2 && boost ? '#ffe878' : colL);
+          }
           ctx.restore();
         }
-        // Beveled clock frame + compact 3-bar nitro/speed readout
+        // Beveled clock frame + Bottom Arcade Speedometer & Nitro Gauge on tall screens
         const clockY = ch > RH ? 56 : 17;
         const tS = String(Math.max(0, Math.ceil(time - 1e-6))), low = time <= 5 && phase === 'race', k = 2, w = tS.length * 4 * k - k + 12;
         P.rbox(Math.round(90 - w / 2 - 4), clockY - 1, w + 8, 18, ['#1a1020', '#2a1a28', '#3c2c44', '#6c5878']);
         const cx0 = Math.round(90 - w / 2); P.circ(cx0 + 4, clockY + 8, 4, '#f4f4f4'); P.circ(cx0 + 4, clockY + 8, 3, low ? '#ff8a96' : '#59c1ff'); P.r(cx0 + 4, clockY + 5, 1, 3, '#2a1a28'); P.r(cx0 + 4, clockY + 8, 2, 1, '#2a1a28');
         const col = flash > 0 ? '#7fff9a' : low ? (Math.floor(step * 4) % 2 ? '#ff5c6c' : '#ffffff') : '#ffffff'; raNum(P, cx0 + 12, clockY + 3, tS, k, col, '#000000');
         if (!M.quiet) {
-          const spFrac = clamp(speed / Math.max(1, vmax), 0, 1);
-          const bx0 = RW - 16, by0 = ch - 18;
-          P.r(bx0 - 1, by0 - 2, 13, 12, '#1a1020'); P.r(bx0, by0 - 1, 11, 10, '#2a2234');
-          for (let b = 0; b < 3; b++) {
-            const on = spFrac >= (b + 1) * 0.28;
-            const bc = b === 2 ? '#ff6838' : b === 1 ? '#ffd23a' : '#58e078';
-            P.r(bx0 + 1 + b * 3, by0 + 6 - b * 2, 2, 3 + b * 2, on ? bc : '#443c52');
+          const spFrac = clamp(speed / Math.max(1, vmax), 0, 1.08);
+          if (ch > RH) {
+            // Centered sleek arcade speedometer & nitro gauge (leaves Cheeps corner smudge zones clear!)
+            const gx = 46, gy = ch - 23, gw = 88, gh = 17;
+            P.rbox(gx, gy, gw, gh, ['#140c1a', '#24182e', '#362646', '#604e74']);
+            const kmh = String(Math.round(spFrac * 240)).padStart(3, ' ');
+            raNum(P, gx + 4, gy + 4, kmh.replace(/ /g, ''), 1, turboT > 0 ? '#74f0ff' : '#ffffff', '#000000');
+            // Segmented RPM/Speed bar
+            for (let b = 0; b < 10; b++) {
+              const on = spFrac >= (b + 1) * 0.095;
+              const bc = b >= 8 ? '#ff4858' : b >= 6 ? '#ffd23a' : '#4ee87a';
+              P.r(gx + 22 + b * 6, gy + 4, 5, 4, on ? bc : '#3a2e46');
+            }
+            // Nitro / Turbo charge strip
+            const ntFrac = turboT > 0 ? clamp(turboT / 1.85, 0, 1) : clamp((spFrac - 0.5) * 1.4, 0, 0.7);
+            P.r(gx + 22, gy + 10, 59, 3, '#1e1628');
+            const nw = Math.round(ntFrac * 59);
+            if (nw > 0) P.r(gx + 22, gy + 10, nw, 3, turboT > 0 ? ((Math.floor(step * 18) & 1) ? '#ffe878' : '#58f0ff') : '#42a8e8');
+          } else {
+            const bx0 = RW - 16, by0 = ch - 18;
+            P.r(bx0 - 1, by0 - 2, 13, 12, '#1a1020'); P.r(bx0, by0 - 1, 11, 10, '#2a2234');
+            for (let b = 0; b < 3; b++) {
+              const on = spFrac >= (b + 1) * 0.28;
+              const bc = b === 2 ? '#ff6838' : b === 1 ? '#ffd23a' : '#58e078';
+              P.r(bx0 + 1 + b * 3, by0 + 6 - b * 2, 2, 3 + b * 2, on ? bc : '#443c52');
+            }
           }
         }
       },
@@ -501,7 +633,7 @@ MINI.register('race', (M) => {
       tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = Math.round(tr.time * (1 + e * 0.95) * 10) / 10;
       cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0, passed: 0, yank: null }));
       bananas = tr.bananas.map((b) => Object.assign({ taken: 0 }, b)); peels = tr.peels.map((p) => Object.assign({ hit: 0 }, p));
-      z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
+      z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; driftT = 0; turboT = 0; nmLastT = -9; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
       cheepsModeIdx = 0; activeYank = null; cheepsStats = { yanks: 0, slicks: 0, smudges: 0 };
       pal = raPal((L - 1) % 4); api.prog(0); snd('beepGo');
       if (L === api.st0) tip('Веди пальцем — машина поедет за ним!');
@@ -520,16 +652,17 @@ MINI.register('race', (M) => {
         }
         if (c.side) { c.x += clamp(c.side * 1.45 - c.x, -2.2 * dt, 2.2 * dt); c.v = Math.max(0, c.v - vmax * 0.5 * dt); }
         let nz = c.z + c.v * dt; if (c.z - z <= RA.ZA && nz - z > RA.ZA && Math.abs(c.x - x) < RA.CW + 0.08) nz = z + RA.ZA - 0.5; c.z = nz;
-        if (phase === 'race' && !c.nm && !c.side && Math.abs(c.z - z) < 350 && Math.abs(c.x - x) >= RA.CW && Math.abs(c.x - x) < 0.78 && speed > vmax * 0.72) {
+        if (phase === 'race' && !c.nm && !c.side && Math.abs(c.z - z) < 380 && Math.abs(c.x - x) >= RA.CW && Math.abs(c.x - x) < 0.82 && speed > vmax * 0.7) {
           c.nm = 1;
-          if (!M.quiet) {
+          if (!M.quiet && step - nmLastT >= 1.25) {
+            nmLastT = step;
             const side = c.x > x ? 1 : -1;
-            for (let k = 0; k < 3; k++) fx.spawn('spark', carSX() + side * 16, raceRy0() - 10 + rnd(-4, 4), { vx: -side * rnd(20, 48), vy: rnd(-30, -8), life: 0.28, c: '#9ce8ff' });
+            for (let k = 0; k < 4; k++) fx.spawn('spark', carSX() + side * 16, raceRy0() - 10 + rnd(-4, 4), { vx: -side * rnd(20, 48), vy: rnd(-30, -8), life: 0.28, c: k % 2 ? '#ffe478' : '#9ce8ff' });
             snd('whoosh');
             api.addTrauma(0.08);
             api.kick(-side * 1.8, 0);
             api.bonus(1);
-            api.popnum(carSX(), raceRy0() - 36, '+1!', '#9ce8ff', 0.45);
+            api.popnum(carSX(), raceRy0() - 38, 'ОБГОН! +1', '#9ce8ff', 0.55);
           }
         }
         if (phase === 'race' && !c.passed && !c.side && c.z < z - 45 && speed > vmax * 0.72) {
@@ -547,8 +680,16 @@ MINI.register('race', (M) => {
       for (let k = 0; k < 5; k++) fx.spawn('puff', carSX() + rnd(-12, 12), ry0 - 10, { c: '#b8b8c4', r0: 2, r1: 7, vx: rnd(-25, 25), vy: rnd(-40, -15), life: 0.7 });
       if (api.hurt()) { why = 'crash'; phase = 'wreck'; mood = 'sad'; moodT = 9; msg('Авария!'); } else flt(carSX(), ry0 - 40, 'Бам!');
     }
-    function grab(b) { const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35; const sx = carSX(), sy = ry0 - 44; gSquish(carSq, 0.92, 1.12); api.stars(sx, ry0 - 28, '#ffd23a', b.gold ? 6 : 4); api.ring(sx, ry0 - 24, 4, 18, b.gold ? '#fff080' : '#ffe066', 0.28, 0.6);
-      if (b.gold) { api.bonus(2, sx, sy); mood = 'yay'; moodT = 0.6; } else { snd('pop'); flt(sx, sy, '+1 с'); } }
+    function grab(b) {
+      const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35;
+      turboT = Math.max(turboT, b.gold ? 1.85 : 1.15);
+      const sx = carSX(), sy = ry0 - 44;
+      gSquish(carSq, 0.92, 1.12);
+      api.stars(sx, ry0 - 28, b.gold ? '#fff080' : '#74f0ff', b.gold ? 6 : 4);
+      api.ring(sx, ry0 - 24, 4, 20, b.gold ? '#fff080' : '#74e8ff', 0.28, 0.6);
+      if (b.gold) { api.bonus(2, sx, sy); mood = 'yay'; moodT = 0.6; flt(sx, sy - 10, 'ТУРБО!'); }
+      else { snd('pop'); flt(sx, sy, '+1 с · ТУРБО!'); }
+    }
     function slip(p) {
       p.hit = 1;
       if (p.kind === 'booger') {
@@ -576,18 +717,39 @@ MINI.register('race', (M) => {
       if (o.palm && q.k >= 0.25) P.shadow(sx + Math.round(w * 0.7), q.sy - 1, Math.max(2, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.08)), 0.24);
       if (o.shadow) P.shadow(q.sx, q.sy + q.s * (o.lift || 0), Math.max(1, w * 0.4), Math.max(1, w * 0.14), 0.25);
       if (o.carSh) P.shadow(sx + w * 0.5, q.sy - Math.max(0, Math.round(h * 0.04)), Math.max(2, Math.round(w * 0.48)), Math.max(1, Math.round(h * 0.12)), 0.34);
-      if (o.lampGlow) mgDiffuse(ctx, sx + w * 0.85, sy + 2, Math.max(4, Math.round(10 * q.k)), Math.max(4, Math.round(8 * q.k)), '#59e8ff', 0.38);
+      if (o.lampGlow) { ctx.save(); ctx.globalAlpha = 0.28; P.r(sx + Math.round(w * 0.55), sy - 1, Math.max(3, Math.round(w * 0.6)), Math.max(2, Math.round(h * 0.22)), '#59f0ff'); ctx.restore(); }
       ctx.drawImage(img, sx, sy, w, h);
       if (o.tailGlow && q.k >= 0.25) {
-        mgDiffuse(ctx, sx + w * 0.16, sy + h * 0.58, Math.max(2, Math.round(4 * q.k)), Math.max(2, Math.round(3 * q.k)), '#ff2848', 0.42);
-        mgDiffuse(ctx, sx + w * 0.84, sy + h * 0.58, Math.max(2, Math.round(4 * q.k)), Math.max(2, Math.round(3 * q.k)), '#ff2848', 0.42);
+        const tw = Math.max(2, Math.round(w * 0.22)), th = Math.max(2, Math.round(h * 0.14));
+        ctx.save(); ctx.globalAlpha = 0.42;
+        P.r(sx + Math.round(w * 0.08), sy + Math.round(h * 0.52), tw, th, '#ff2848');
+        P.r(sx + Math.round(w * 0.7), sy + Math.round(h * 0.52), tw, th, '#ff2848');
+        ctx.restore();
       }
       if (clip) ctx.restore();
     }
-    function gate(P, q, kind) { const s = q.s, w = s * RA.RWID * 1.22, top = q.sy - s * 2100, bh = Math.max(2, s * 380), pw = Math.max(1, s * 70); if (q.sy - s * 2100 > q.clip || bh > 90) return;
-      const cx = q.sx - (s * (x * RA.RWID * RA.CAMF)) * 0, L0 = cx - w, R0 = cx + w; P.r(L0 - pw / 2, top, pw, q.sy - top, '#8a8a96'); P.r(R0 - pw / 2, top, pw, q.sy - top, '#8a8a96');
-      const n = 14, cw = (R0 - L0) / n; for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) P.r(L0 + k * cw, top + j * bh / 2, cw + 0.5, bh / 2 + 0.5, kind === 'fin' ? ((k + j) % 2 ? '#1a1a22' : '#f4f4f4') : ((k + j) % 2 ? '#e8453c' : '#f4f4f4'));
-      if (kind === 'start' && s > 0.02) { const r = Math.max(1, s * 55), gap = s * 150, ly = top + bh + s * 90; P.r(cx - gap - r * 2, ly - r * 1.8, gap * 2 + r * 4, r * 3.6, '#1a1a22'); for (let k = 0; k < 3; k++) P.circ(cx + (k - 1) * gap, ly, r, k === 2 ? '#3fdc7a' : '#4a2a2a'); } }
+    function gate(P, q, kind, bi = 0) {
+      const s = q.s, w = s * RA.RWID * 1.22, top = q.sy - s * 2100, bh = Math.max(2, s * 380), pw = Math.max(1, s * 74);
+      if (q.sy - s * 2100 > q.clip || bh > 90) return;
+      const cx = q.sx, L0 = cx - w, R0 = cx + w;
+      const towerCol = bi === 1 ? '#3a3458' : '#7a7e8a', towerHi = bi === 1 ? '#48ecff' : '#a8acb8';
+      P.r(L0 - pw / 2, top, pw, q.sy - top, towerCol); P.r(R0 - pw / 2, top, pw, q.sy - top, towerCol);
+      P.r(L0 - pw / 2, top, Math.max(1, pw * 0.3), q.sy - top, towerHi); P.r(R0 - pw / 2, top, Math.max(1, pw * 0.3), q.sy - top, towerHi);
+      if (kind === 'arch') {
+        const ac = bi === 1 ? '#ff3ea8' : bi === 2 ? '#e07a32' : bi === 3 ? '#2c8a72' : '#2a7ac8';
+        const acHi = bi === 1 ? '#48f0ff' : '#ffd878';
+        P.r(L0, top, R0 - L0, bh, '#241a28');
+        P.r(L0 + 1, top + 1, R0 - L0 - 2, Math.max(1, bh - 2), ac);
+        P.r(L0 + 1, top + 1, R0 - L0 - 2, Math.max(1, Math.round(bh * 0.25)), acHi);
+        if (bh >= 8) for (let k = 1; k < 6; k++) P.r(L0 + k * (R0 - L0) / 6, top + Math.round(bh * 0.45), Math.max(2, (R0 - L0) / 14), Math.max(1, bh * 0.22), '#fff8d4');
+        return;
+      }
+      const n = 14, cw = (R0 - L0) / n;
+      for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) P.r(L0 + k * cw, top + j * bh / 2, cw + 0.5, bh / 2 + 0.5, kind === 'fin' ? ((k + j) % 2 ? '#1a1a22' : '#f4f4f4') : ((k + j) % 2 ? '#e8453c' : '#f4f4f4'));
+      P.r(L0 - pw / 2, top - 1, R0 - L0 + pw, Math.max(1, Math.round(bh * 0.14)), kind === 'fin' ? '#ffd23a' : '#ffffff');
+      if (s > 0.025) { P.circ(L0, top - 2, Math.max(1, s * 45), kind === 'fin' ? '#ffd23a' : '#44f088'); P.circ(R0, top - 2, Math.max(1, s * 45), kind === 'fin' ? '#ffd23a' : '#44f088'); }
+      if (kind === 'start' && s > 0.02) { const r = Math.max(1, s * 55), gap = s * 150, ly = top + bh + s * 90; P.r(cx - gap - r * 2, ly - r * 1.8, gap * 2 + r * 4, r * 3.6, '#1a1a22'); for (let k = 0; k < 3; k++) P.circ(cx + (k - 1) * gap, ly, r, k === 2 ? '#3fdc7a' : '#4a2a2a'); }
+    }
     function drawMe(ctx, P) { // Абибян in the yellow convertible, from behind: leans into the turns, shakes after a bump, alpha-blinks while invulnerable
       const invBlink = inv > 0 && phase === 'race' && (Math.floor(step * 14) & 1);
       const lean = Math.max(-1, Math.min(1, vx * 0.42)), wob = spin > 0 ? Math.round(Math.sin(step * 50) * 2.5) : 0, bob = off ? (Math.floor(step * 24) % 2) : (speed > vmax * 0.6 && Math.floor(step * 8) % 5 === 0 ? 1 : 0);
@@ -602,9 +764,17 @@ MINI.register('race', (M) => {
       const car = raMyCar(steer); ctx.drawImage(car, -24, -26);
       const wf = Math.floor(z * 0.04) & 3;
       for (const tx of [-19 + steer + (steer < 0 ? 1 : 0), 15 + steer + (steer > 0 ? -1 : 0)]) { P.r(tx, -9 + wf, 3, 1, '#585868'); P.r(tx, -5 - wf, 3, 1, '#32323c'); }
-      if (speed > vmax * 0.72 && phase === 'race') {
-        const ef = Math.floor(step * 24) & 3;
-        for (const ex of [-10 + steer, 7 + steer]) { P.r(ex, -2, 2, 1 + (ef & 1), '#ff8a2a'); P.p(ex + (ef === 2 ? 1 : 0), -1 + (ef & 1), '#fff2a8'); }
+      if ((speed > vmax * 0.72 || turboT > 0) && phase === 'race') {
+        const ef = Math.floor(step * 28) & 3;
+        if (turboT > 0) {
+          for (const ex of [-10 + steer, 7 + steer]) {
+            P.r(ex - 1, -2, 4, 3 + (ef & 1), '#28a8ff');
+            P.r(ex, -2, 2, 4 + (ef % 2), '#78f4ff');
+            P.p(ex + (ef === 2 ? 1 : 0), 0, '#fff29c');
+          }
+        } else {
+          for (const ex of [-10 + steer, 7 + steer]) { P.r(ex, -2, 2, 1 + (ef & 1), '#ff8a2a'); P.p(ex + (ef === 2 ? 1 : 0), -1 + (ef & 1), '#fff2a8'); }
+        }
       }
       if (spin > 0 || off || phase !== 'race') { P.r(-20 + steer, -14, 7, 2, '#ff4a5a'); P.r(13 + steer, -14, 7, 2, '#ff4a5a'); P.r(-19 + steer, -14, 3, 1, '#ffd0d4'); P.r(14 + steer, -14, 3, 1, '#ffd0d4'); }
       ctx.restore();

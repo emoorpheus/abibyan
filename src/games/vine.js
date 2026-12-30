@@ -12,24 +12,69 @@ MINI.register('vine', (M) => {
     ['#101536', '#18204c', '#222e64', '#2e3c78', '#3c4a8c', '#4c58a0'],
     ['#080614', '#0e0b22', '#161030', '#1e163e', '#281d4c', '#34265c'],
   ];
-  // far jungle (trunks + canopy clumps) for depth; tiles vertically, drawn with slow parallax
+  // far jungle (giant trunks + canopy clumps + buttress roots) for depth; tiles vertically, drawn with slow parallax
   const JH = 360;
-  function jungle() { return once('vjungle', () => tile(RW, JH, (P, x) => {
-    const h = PX.hash, sh = '#0a2618', mid = '#143824', rim = '#285c3c';
-    for (let k = 0; k < 6; k++) { const tx = Math.floor(8 + h(k, 1, 31) * (RW - 16)), w = 5 + Math.floor(h(k, 2, 31) * 7);
-      for (let y = 0; y < JH; y++) { const wob = Math.round(Math.sin((y + k * 47) / 29 * Math.PI * 2 / 2) * 1.5); P.r(tx + wob, y, w, 1, sh); P.p(tx + wob, y, rim); if (w >= 7 && (y + k * 5) % 9 < 5) P.p(tx + wob + 2, y, mid); } }
-    for (let k = 0; k < 30; k++) { const cx = h(k, 3, 41) * RW, cy = h(k, 4, 41) * JH, r = 7 + h(k, 5, 41) * 11;
+  function jungle() { return once('vjungle', () => tile(RW, JH, (P) => {
+    const h = PX.hash, sh = '#0a2618', mid = '#143824', rim = '#285c3c', moss = '#3a7c4a';
+    for (let k = 0; k < 6; k++) {
+      const tx = Math.floor(8 + h(k, 1, 31) * (RW - 16)), w = 6 + Math.floor(h(k, 2, 31) * 8);
+      for (let y = 0; y < JH; y++) {
+        const wob = Math.round(Math.sin((y + k * 47) / 29 * Math.PI) * 1.5);
+        P.r(tx + wob, y, w, 1, sh);
+        P.p(tx + wob, y, rim);
+        if (w >= 8) P.p(tx + wob + 1, y, mid);
+        if (w >= 7 && (y + k * 5) % 9 < 5) P.p(tx + wob + 2, y, mid);
+        if ((y + k * 11) % 23 === 0) P.r(tx + wob + 1, y, Math.max(2, w - 3), 2, moss);
+      }
+    }
+    for (let k = 0; k < 30; k++) {
+      const cx = h(k, 3, 41) * RW, cy = h(k, 4, 41) * JH, r = 7 + h(k, 5, 41) * 11;
       const parts = [[-0.7, 0.15, 0.75], [0, -0.3, 0.85], [0.75, 0.1, 0.7], [0.1, 0.25, 0.9]];
-      for (const oy of [-JH, 0, JH]) { if (cy + oy < -r * 2 || cy + oy > JH + r * 2) continue; for (const [a, b, q] of parts) P.ell(cx + a * r - 1, cy + oy + b * r - 1, r * q, r * q * 0.62, rim); for (const [a, b, q] of parts) P.ell(cx + a * r, cy + oy + b * r, r * q, r * q * 0.62, sh); } }
-    for (let k = 0; k < 14; k++) { const fx0 = Math.floor(h(k, 7, 51) * (RW - 10)), fy0 = Math.floor(h(k, 8, 51) * JH); P.vl(fx0, fy0, 8, rim); P.r(fx0 - 2, fy0 + 2, 5, 1, mid); P.r(fx0 - 1, fy0 + 5, 3, 1, rim); }
+      for (const oy of [-JH, 0, JH]) {
+        if (cy + oy < -r * 2 || cy + oy > JH + r * 2) continue;
+        for (const [a, b, q] of parts) P.ell(cx + a * r - 1, cy + oy + b * r - 1, r * q, r * q * 0.62, rim);
+        for (const [a, b, q] of parts) P.ell(cx + a * r, cy + oy + b * r, r * q, r * q * 0.62, sh);
+      }
+    }
+    for (let k = 0; k < 14; k++) {
+      const fx0 = Math.floor(h(k, 7, 51) * (RW - 10)), fy0 = Math.floor(h(k, 8, 51) * JH);
+      P.vl(fx0, fy0, 9, rim); P.r(fx0 - 2, fy0 + 2, 5, 1, mid); P.r(fx0 - 1, fy0 + 5, 3, 1, moss);
+    }
+  })); }
+  // distant Mayan stone ruin silhouettes for misty jungle floor & sunlit canopy
+  const RH_TILE = 260;
+  function ruins() { return once('vruins', () => tile(RW, RH_TILE, (P) => {
+    const sh = '#102c22', hi = '#285240', gly = '#1c3e30';
+    // stepped pyramid silhouette on the right
+    const px = 114, py = 205;
+    for (let s = 0; s < 5; s++) {
+      const tw = 56 - s * 10, tx = px - Math.floor(tw / 2), ty = py - s * 8;
+      P.r(tx, ty, tw, 8, sh);
+      P.hl(tx, ty, tw, hi);
+      P.r(tx + Math.floor(tw / 2) - 4, ty, 8, 8, gly);
+    }
+    // temple sanctuary atop pyramid
+    P.r(px - 8, py - 50, 16, 10, sh); P.hl(px - 9, py - 51, 18, hi); P.r(px - 2, py - 46, 4, 6, '#0a1e16');
+    // broken mossy stone arch on the left
+    P.r(20, 162, 10, 56, sh); P.r(44, 174, 10, 44, sh); P.r(18, 154, 38, 10, sh);
+    P.hl(18, 154, 38, hi); P.vl(20, 162, 40, hi); P.vl(44, 174, 30, hi);
+    P.r(24, 152, 8, 2, '#3a7a4a'); P.r(42, 152, 10, 3, '#3a7a4a');
+    // stepped pillar near center
+    P.r(74, 190, 9, 44, sh); P.hl(74, 190, 9, hi); P.r(72, 186, 13, 4, sh); P.hl(72, 186, 13, hi);
+    // hanging moss silhouettes along arches
+    P.vl(29, 164, 7, '#2f6a3a'); P.vl(38, 164, 11, '#2f6a3a'); P.vl(102, 198, 8, '#2f6a3a');
   })); }
   function vineSky(i, ch = RH) { return once('vsky_' + i + '_' + ch, () => tile(RW, ch, (P) => mgSkyBand(P, 0, ch, VZ[Math.min(VZ.length - 1, i)]))); }
   function Vine() {
-    let m, plats, camTop, maxH, nextY, birds, golds, keys = {}, ptr = null, base, lastBird, lastGold, dead, curH = RH, sp = mkSpring(), vAcc = 0, lastSolidX = 90;
-    let tipT = 3.0, tipJumps = 0, tipOn = true, streakT = 0, platSeed = 1;
+    let m, plats, camTop, maxH, nextY, birds, bees, golds, pickups, banners, keys = {}, ptr = null, base, lastBird, lastBee, lastGold, lastCop, dead, curH = RH, sp = mkSpring(), vAcc = 0, lastSolidX = 90;
+    let tipT = 3.0, tipJumps = 0, tipOn = true, streakT = 0, jetFxT = 0, wrapGlowT = 0, platSeed = 1, beeSeed = 1;
     const hideTip = () => { if (tipOn) { tipOn = false; tip(null); } };
     const LH = 900, GR = 1000;
     const v0 = () => 520 * (1 - 0.12 * GAME.fat()), jumpH = () => v0() * v0() / (2 * GR);
+    const pushBanner = (x, y, txt, c) => {
+      if (M.quiet) return;
+      banners.push({ x: clamp(Math.round(x), 36, RW - 36), y: Math.round(y), txt, c: c || '#ffe066', life: 0.9, age: 0 });
+    };
     const g = {
       snapY: 150,
       get state() { return m ? { x: m.x, y: m.y, vx: m.vx, vy: m.vy, camTop } : null; },
@@ -54,27 +99,51 @@ MINI.register('vine', (M) => {
       init(L) {
         curH = (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
         const startY = curH > RH ? curH - 34 : 292;
-        m = { x: 90, y: startY - 2, vx: 0, vy: -v0(), sq: 0, happy: 0, inv: 0 }; sp = mkSpring(); camTop = 0; maxH = 0; base = 0; plats = []; birds = []; golds = []; dead = false; lastBird = 0; lastGold = 300; vAcc = 0; lastSolidX = 90; ptr = null; keys = {};
-        tipT = 3.0; tipJumps = 0; tipOn = true; streakT = 0; platSeed = 1;
+        m = { x: 90, y: startY - 2, vx: 0, vy: -v0(), sq: 0, happy: 0, inv: 0, jet: 0 };
+        sp = mkSpring(); camTop = 0; maxH = 0; base = 0;
+        plats = []; birds = []; bees = []; golds = []; pickups = []; banners = [];
+        dead = false; lastBird = 0; lastBee = 180; lastGold = 300; lastCop = 600;
+        vAcc = 0; lastSolidX = 90; ptr = null; keys = {};
+        tipT = 3.0; tipJumps = 0; tipOn = true; streakT = 0; jetFxT = 0; wrapGlowT = 0; platSeed = 1; beeSeed = 1;
         plats.push({ x: 90, y: startY, w: 64, type: 'n', seed: platSeed++ }); nextY = startY; fill(); api.prog(0); tip('Веди пальцем по экрану!');
       },
       update(dt) {
         const L = api.level;
         if (m.sq > 0) m.sq -= dt; if (m.happy > 0) m.happy -= dt;
         if (m.inv > 0) m.inv = Math.max(0, m.inv - dt);
+        if (wrapGlowT > 0) wrapGlowT = Math.max(0, wrapGlowT - dt);
         if (sp.flash > 0) sp.flash = Math.max(0, sp.flash - dt * 5);
+        for (let i = banners.length - 1; i >= 0; i--) {
+          const bn = banners[i]; bn.age += dt; bn.y -= 18 * dt;
+          if (bn.age >= bn.life) banners.splice(i, 1);
+        }
         if (tipOn) {
           tipT -= dt;
           const chAct = !M.quiet && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.state && CHEEPS.mg.state().active;
           if (tipT <= 0 || tipJumps >= 2 || chAct) hideTip();
         }
-        if (!M.quiet && !dead && m.vy < -560) {
+        // Bamboo-copter soaring ascent FX
+        if (m.jet > 0 && !dead) {
+          m.jet = Math.max(0, m.jet - dt);
+          m.happy = Math.max(m.happy, 0.2);
+          if (!M.quiet) {
+            jetFxT -= dt;
+            if (jetFxT <= 0) {
+              jetFxT = 0.03;
+              fx.spawn('crumb', m.x + rnd(-5, 5), m.y - camTop + 2, { c: pick(['#ffe066', '#ffb43a', '#ffffff']), sz: 2, vx: rnd(-26, 26), vy: rnd(80, 150), g: 60, life: 0.28 });
+              fx.spawn('puff', m.x + rnd(-4, 4), m.y - camTop + 4, { c: '#fff0b8', r0: 1.5, r1: 4.5, vx: rnd(-14, 14), vy: rnd(40, 80), life: 0.24, alpha: 0.65 });
+              fx.spawn('streak', m.x + rnd(-16, 16), m.y - camTop - rnd(8, 28), { vx: 0, vy: 280, len: 0.075, life: 0.16, c: '#d8faff', alpha: 0.85 });
+            }
+          }
+          if (m.jet <= 0) { m.vy = -v0() * 0.85; m.inv = Math.max(m.inv, 0.45); }
+        } else if (!M.quiet && !dead && m.vy < -560) {
           streakT -= dt;
           if (streakT <= 0) {
             streakT = 0.035;
             fx.spawn('streak', m.x + rnd(-12, 12), m.y - camTop - rnd(4, 24), { vx: 0, vy: 220, len: 0.055, life: 0.16, c: '#e8ffdf', alpha: 0.75 });
           }
         } else streakT = 0;
+
         const VSTEP = 1 / 120;
         vAcc = Math.min(0.1, vAcc + dt);
         while (vAcc >= VSTEP) {
@@ -100,11 +169,17 @@ MINI.register('vine', (M) => {
               if (Math.abs(m.vx) < 8) m.vx = 0;
             }
             m.x += m.vx * VSTEP;
-            if (m.x < 0) m.x += RW;
-            if (m.x >= RW) m.x -= RW;
+            if (m.x < 0) { m.x += RW; wrapGlowT = 0.25; }
+            if (m.x >= RW) { m.x -= RW; wrapGlowT = 0.25; }
           }
-          const py = m.y; m.vy = Math.min(600, m.vy + GR * VSTEP); m.y += m.vy * VSTEP;
-          if (!dead && m.vy > 0) for (const p of plats) {
+          const py = m.y;
+          if (m.jet > 0 && !dead) {
+            m.vy = -560;
+          } else {
+            m.vy = Math.min(600, m.vy + GR * VSTEP);
+          }
+          m.y += m.vy * VSTEP;
+          if (!dead && m.jet <= 0 && m.vy > 0) for (const p of plats) {
             if (p.broken) continue;
             const dxW = Math.min(Math.abs(m.x - p.x), RW - Math.abs(m.x - p.x));
             if (py <= p.y + 3 && m.y >= p.y - 1 && dxW <= p.w / 2 + 9) {
@@ -116,18 +191,44 @@ MINI.register('vine', (M) => {
                   api.stars(p.x, p.y - camTop - 10, '#ffe066', 4);
                   snd('pop');
                 }
-                p.broken = 1; p.vy = 0; snd('crack'); for (let k = 0; k < 4; k++) fx.spawn('crumb', p.x + rnd(-10, 10), p.y - camTop, { c: '#b69e7c', sz: 2, vx: rnd(-30, 30), vy: rnd(-20, 20), g: 400, life: 0.8 }); continue;
+                p.broken = 1; p.shakeT = 0.12; p.vy = 0; snd('crack');
+                api.kick(0, 1.2);
+                if (!M.quiet) for (let k = 0; k < 6; k++) {
+                  fx.spawn('crumb', p.x + rnd(-12, 12), p.y - camTop, { c: k % 2 ? '#b69e7c' : '#6e5844', sz: k < 2 ? 3 : 2, vx: rnd(-48, 48), vy: rnd(-38, 12), g: 420, life: 0.75 });
+                }
+                continue;
               }
               m.y = p.y; m.vy = -v0(); m.sq = 0.12; tipJumps++; p.dip = 4.2; p.dipT = 0.34;
-              if (p.spring) { m.vy = -v0() * 1.6; snd('spring'); m.happy = 0.9; p.sprT = 0.36; gSquish(sp, 0.76, 1.30); api.ring(p.x, p.y - camTop - 4, 3, 18, '#ff7868', 0.34, 0.6); api.stars(p.x, p.y - camTop - 6, '#ffe066', 5); }
-              else { snd('jump'); gSquish(sp, 0.84, 1.20); api.dust(m.x, p.y - camTop, '#a4d49e', 4); }
+              if (p.spring) {
+                m.vy = -v0() * 1.6; snd('spring'); m.happy = 0.9; p.sprT = 0.36;
+                gSquish(sp, 0.74, 1.32); api.kick(0, 2.0);
+                api.ring(p.x, p.y - camTop - 4, 3, 22, '#ff7868', 0.36, 0.55);
+                api.ring(p.x, p.y - camTop - 4, 2, 14, '#ffe066', 0.28, 0.55);
+                api.stars(p.x, p.y - camTop - 6, '#ffe066', 6);
+                pushBanner(p.x, p.y - camTop - 18, 'СУПЕР-ПРЫЖОК!', '#ffe066');
+              } else {
+                snd('jump'); gSquish(sp, 0.82, 1.22);
+                api.dust(m.x, p.y - camTop, p.type === 'm' ? '#d8f8b0' : '#a4d49e', 4);
+                if (!M.quiet && p.type === 'n') {
+                  for (let k = 0; k < 3; k++) fx.spawn('crumb', m.x + rnd(-8, 8), p.y - camTop + 1, { c: k ? '#58b448' : '#8ee068', sz: 2, vx: rnd(-34, 34), vy: rnd(-26, -6), g: 260, life: 0.45 });
+                }
+              }
               break;
             }
           }
           for (const p of plats) {
-            if (p.type === 'm') { p.x += p.vx * VSTEP; if (p.x < p.w / 2 + 2) { p.x = p.w / 2 + 2; p.vx = Math.abs(p.vx); } else if (p.x > RW - p.w / 2 - 2) { p.x = RW - p.w / 2 - 2; p.vx = -Math.abs(p.vx); } }
+            if (p.type === 'm') {
+              p.x += p.vx * VSTEP;
+              const loX = p.minX !== undefined ? p.minX : p.w / 2 + 2;
+              const hiX = p.maxX !== undefined ? p.maxX : RW - p.w / 2 - 2;
+              if (p.x < loX) { p.x = loX; p.vx = Math.abs(p.vx); }
+              else if (p.x > hiX) { p.x = hiX; p.vx = -Math.abs(p.vx); }
+            }
             if (p.yankT > 0) { p.yankT = Math.max(0, p.yankT - VSTEP); p.x = clamp(p.x + p.yankVx * VSTEP, p.w / 2 + 4, RW - p.w / 2 - 4); }
-            if (p.broken) { p.vy += GR * VSTEP; p.y += p.vy * VSTEP; }
+            if (p.broken) {
+              if (p.shakeT > 0) p.shakeT = Math.max(0, p.shakeT - VSTEP);
+              else { p.vy += GR * VSTEP; p.y += p.vy * VSTEP; }
+            }
           }
         }
         // Collect mini-bananas on fragile branches when passing through mid-air
@@ -146,11 +247,66 @@ MINI.register('vine', (M) => {
         const sy = m.y - camTop; if (sy < camAnchor) camTop = m.y - camAnchor;
         const h = startY - m.y; if (h > maxH) maxH = h;
         if (!api.over_) { const pr = (maxH - base) / LH; if (pr >= 1) { base += LH; api.levelUp(); } api.prog((maxH - base) / LH); }
-        fill(); { const cut = camTop + Math.max(RH, curH) + 60; let w = 0; for (let i = 0; i < plats.length; i++) if (plats[i].y < cut) plats[w++] = plats[i]; plats.length = w; }
+        fill();
+        { const cut = camTop + Math.max(RH, curH) + 60; let w = 0; for (let i = 0; i < plats.length; i++) if (plats[i].y < cut) plats[w++] = plats[i]; plats.length = w; }
+        // Bamboo-copter pickups
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const pk = pickups[i];
+          if (!dead && Math.abs(pk.x - m.x) < 16 && Math.abs(pk.y - (m.y - 22 * GK(0.6))) < 22) {
+            pickups.splice(i, 1);
+            m.jet = 2.8; m.happy = 2.8; m.inv = Math.max(m.inv, 3.0);
+            snd('spring'); gSquish(sp, 0.72, 1.35); api.shake(2); api.kick(0, 2);
+            api.ring(pk.x, pk.y - camTop, 4, 24, '#7ef8ff', 0.4);
+            api.stars(pk.x, pk.y - camTop, '#ffe066', 7);
+            pushBanner(pk.x, pk.y - camTop - 16, 'ПОЛЁТ!', '#7ef8ff');
+          } else if (pk.y > camTop + Math.max(RH, curH) + 60) pickups.splice(i, 1);
+        }
+        // Buzzing Jungle Bees (L2+ patrol; stomp from above for +2 super bounce!)
+        if (L >= 2 && maxH - lastBee > Math.max(240, 520 - L * 22)) {
+          lastBee = maxH;
+          const by = camTop + rnd(44, 108);
+          const bdir = Math.random() < 0.5 ? 1 : -1;
+          bees.push({ x: clamp(rnd(28, RW - 28), 28, RW - 28), y: by, baseY: by, vx: bdir * (30 + Math.min(35, L * 3.2)) * (1 - easeOf('vine') * 0.55), ph: rnd(0, 6.28), id: beeSeed++ });
+        }
+        for (let i = bees.length - 1; i >= 0; i--) {
+          const be = bees[i];
+          be.x += be.vx * dt;
+          if (be.x < 14) { be.x = 14; be.vx = Math.abs(be.vx); }
+          else if (be.x > RW - 14) { be.x = RW - 14; be.vx = -Math.abs(be.vx); }
+          be.y = be.baseY + Math.sin(M.gT * 7 + be.ph) * 2.5;
+          if (be.y > camTop + Math.max(RH, curH) + 40) { bees.splice(i, 1); continue; }
+          if (!dead) {
+            const dxW = Math.min(Math.abs(be.x - m.x), RW - Math.abs(be.x - m.x));
+            const dy = (m.y - 16 * GK(0.6)) - be.y;
+            if (dxW < 14 && Math.abs(dy) < 16) {
+              // Stomp from above!
+              if (m.vy > 0 && m.y - 4 <= be.y + 5) {
+                bees.splice(i, 1);
+                m.vy = -v0() * 1.45; m.happy = 0.8; m.sq = 0.14;
+                api.hitStop(0.03); api.shake(2.5); api.kick(0, 2.2);
+                gSquish(sp, 0.72, 1.34);
+                snd('spring');
+                api.bonus(2, be.x, be.y - camTop - 10);
+                api.popnum(be.x, be.y - camTop - 14, '+2', '#ffe066', 0.65);
+                api.ring(be.x, be.y - camTop, 3, 20, '#ffe066', 0.34);
+                api.stars(be.x, be.y - camTop, '#ffd23a', 6);
+                if (!M.quiet) for (let k = 0; k < 5; k++) fx.spawn('crumb', be.x, be.y - camTop, { c: k % 2 ? '#ffd23a' : '#2b1822', sz: 2, vx: rnd(-48, 48), vy: rnd(-35, 25), g: 240, life: 0.65 });
+              } else if (m.inv <= 0 && m.jet <= 0) {
+                bees.splice(i, 1);
+                m.inv = 0.9; sp.flash = 0.85;
+                gSquish(sp, 1.24, 0.78, 0.16); api.kick(Math.sign(be.vx || 1) * 2.5, 1.5);
+                if (!M.quiet) for (let k = 0; k < 5; k++) fx.spawn('crumb', be.x, be.y - camTop, { c: k % 2 ? '#ffd23a' : '#2b1822', sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 220, life: 0.7 });
+                m.vx += Math.sign(be.vx || 1) * 55;
+                m.vy = Math.min(m.vy, -80);
+                api.hurt();
+              }
+            }
+          }
+        }
         // birds
         if (L >= 3 && maxH - lastBird > Math.max(260, 620 - L * 30)) { lastBird = maxH; const d = Math.random() < 0.5 ? 1 : -1; birds.push({ x: d > 0 ? -16 : RW + 16, y: camTop + rnd(48, 120), vx: d * (45 + L * 5) * (1 - easeOf('vine') * 0.7), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']), warn: 0.65 }); }
         for (let i = birds.length - 1; i >= 0; i--) { const b = birds[i]; if (b.warn > 0) { b.warn -= dt; continue; } b.x += b.vx * dt; if (b.x < -30 || b.x > RW + 30 || b.y > camTop + Math.max(RH, curH) + 40) { birds.splice(i, 1); continue; }
-          if (!dead && m.inv <= 0 && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) {
+          if (!dead && m.inv <= 0 && m.jet <= 0 && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) {
             birds.splice(i, 1); snd('flap'); m.inv = 0.9; sp.flash = 0.85;
             gSquish(sp, 1.24, 0.78, 0.16); api.kick(Math.sign(b.vx) * 2.5, 1.5);
             for (let k = 0; k < 6; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 200, life: 0.8 });
@@ -159,15 +315,15 @@ MINI.register('vine', (M) => {
             api.hurt();
           }
         }
-        // golden bananas
-        for (let i = golds.length - 1; i >= 0; i--) { const gd = golds[i]; if (Math.abs(gd.x - m.x) < 12 && Math.abs(gd.y - (m.y - 26 * GK(0.6))) < 20) { golds.splice(i, 1); gSquish(sp, 0.88, 1.16); api.bonus(1, gd.x, gd.y - camTop - 10); api.stars(gd.x, gd.y - camTop, '#ffd23a', 6); api.ring(gd.x, gd.y - camTop, 3, 16, '#fff080', 0.3); } else if (gd.y > camTop + 440) golds.splice(i, 1); }
+        // golden banana clusters
+        for (let i = golds.length - 1; i >= 0; i--) { const gd = golds[i]; if (Math.abs(gd.x - m.x) < 14 && Math.abs(gd.y - (m.y - 26 * GK(0.6))) < 20) { golds.splice(i, 1); gSquish(sp, 0.88, 1.16); api.bonus(1, gd.x, gd.y - camTop - 10); api.popnum(gd.x, gd.y - camTop - 12, '+1', '#ffe066', 0.55); api.stars(gd.x, gd.y - camTop, '#ffd23a', 6); api.ring(gd.x, gd.y - camTop, 3, 16, '#fff080', 0.3); } else if (gd.y > camTop + Math.max(RH, curH) + 80) golds.splice(i, 1); }
         if (!M.quiet && !dead && !api.over_ && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg) {
           const hz = CHEEPS.mg.hazards();
           for (let i = hz.length - 1; i >= 0; i--) {
             const h = hz[i];
             if (Math.abs(h.x - m.x) < 12 && Math.abs(h.y - (m.y - camTop - 26 * GK(0.6))) < 14) {
               CHEEPS.mg.hitHazard(i);
-              if (m.inv <= 0) {
+              if (m.inv <= 0 && m.jet <= 0) {
                 m.inv = 0.9; sp.flash = 0.85;
                 m.vy = Math.min(m.vy, -80);
                 gSquish(sp, 1.24, 0.78, 0.16); api.kick(0, 2);
@@ -181,30 +337,90 @@ MINI.register('vine', (M) => {
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH; curH = ch;
         const zone = maxH / (LH * 2), zi = Math.floor(zone), zf = zone - zi;
-        ctx.drawImage(vineSky(zi, ch), 0, 0); if (zf > 0.7 && zi + 1 < VZ.length) { ctx.globalAlpha = (zf - 0.7) / 0.3; ctx.drawImage(vineSky(zi + 1, ch), 0, 0); ctx.globalAlpha = 1; }
-        decor(ctx, P, zi);
+        ctx.drawImage(vineSky(zi, ch), 0, 0);
+        if (zf > 0.65 && zi + 1 < VZ.length) {
+          ctx.globalAlpha = (zf - 0.65) / 0.35;
+          ctx.drawImage(vineSky(zi + 1, ch), 0, 0);
+          ctx.globalAlpha = 1;
+        }
+        decor(ctx, P, zi, zf, ch);
         if (zi <= 3) {
-          mgDiffuse(ctx, 138, 42, 46, 36, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0 ? 0.14 : zi === 3 ? 0.24 : 0.18);
-          drawSunRays(ctx, ch, M.gT, zi === 3 ? '#ffd890' : '#fff4c8', zi === 0 ? 0.08 : zi === 3 ? 0.14 : 0.10);
+          const sunY = zi === 3 ? Math.round(ch * 0.68) : 42;
+          const sunCol = zi === 3 ? '#ffd890' : zi === 2 ? '#ffffff' : '#fff4c8';
+          mgDiffuse(ctx, zi === 3 ? 90 : 138, sunY, zi === 3 ? 64 : 46, zi === 3 ? 42 : 36, sunCol, zi === 0 ? 0.14 : zi === 3 ? 0.28 : 0.20);
+          drawSunRays(ctx, ch, M.gT, sunCol, zi === 0 ? 0.08 : zi === 3 ? 0.15 : 0.11);
         }
         for (const p of plats) drawPlat(ctx, P, p);
-        if (!M.quiet) for (let m0 = 0; m0 < 5; m0++) {
-          const px0 = (m0 * 37 + Math.round(M.gT * (10 + m0 * 2))) % RW;
-          const py0 = (m0 * 67 + Math.round(Math.sin(M.gT * 2 + m0) * 14)) % Math.max(80, ch);
-          P.p(px0, py0, m0 % 2 ? '#c8f0a8' : '#ffe888');
+        // Drifting pollen / sunset embers / cosmic stardust
+        if (!M.quiet) {
+          const pColA = zi <= 1 ? '#c8f0a8' : zi === 2 ? '#ffffff' : zi === 3 ? '#ffd080' : '#c8d8ff';
+          const pColB = zi <= 1 ? '#ffe888' : zi === 2 ? '#d8f4ff' : zi === 3 ? '#ff9858' : '#ffffff';
+          for (let m0 = 0; m0 < 7; m0++) {
+            const px0 = (m0 * 37 + Math.round(M.gT * (9 + m0 * 2))) % RW;
+            const py0 = (m0 * 67 + Math.round(Math.sin(M.gT * 2 + m0) * 14)) % Math.max(80, ch);
+            P.p(px0, py0, m0 % 2 ? pColA : pColB);
+          }
         }
-        for (const gd of golds) { const gy0 = Math.round(gd.y - camTop + Math.sin(M.gT * 4 + gd.x) * 2); mgDiffuse(ctx, gd.x, gy0, 14, 14, '#ffd84a', 0.48, { core: 0.4 }); ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8); }
+        // Floating Banana Clusters
+        for (const gd of golds) {
+          const gy0 = Math.round(gd.y - camTop + Math.sin(M.gT * 4 + gd.x) * 2.2);
+          if (gy0 < -20 || gy0 > ch + 20) continue;
+          mgDiffuse(ctx, gd.x, gy0, 15, 15, '#ffd84a', 0.45, { core: 0.35 });
+          ctx.drawImage(ARTG.gold(), Math.round(gd.x - 8), gy0 - 8);
+          if ((Math.floor(M.gT * 6 + gd.x) % 5) === 0) P.p(Math.round(gd.x + 5), gy0 - 5, '#ffffff');
+        }
+        // Bamboo-copter pickups
+        for (const pk of pickups) {
+          const py0 = Math.round(pk.y - camTop + Math.sin(M.gT * 5 + pk.x) * 2.5);
+          if (py0 < -24 || py0 > ch + 24) continue;
+          mgDiffuse(ctx, pk.x, py0, 16, 12, '#7ef8ff', 0.42, { core: 0.3 });
+          drawCopter(P, Math.round(pk.x), py0, M.gT * 18);
+        }
+        for (const be of bees) drawBee(P, be);
         for (const b of birds) drawBird(P, b);
-        const apex = Math.abs(m.vy) < 85, rising = m.vy <= -85;
-        const p = mp(0.6, { pose: apex ? 'catch' : rising ? 'up' : 'fall', legs: rising ? 'tuck' : 'spread', ear: apex ? 0 : rising ? 1 : -1, hatLag: apex ? 0 : rising ? 1 : -1, tailMood: rising ? 'happy' : 'alert' });
-        p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, apex ? 1 : rising ? -1 : 1];
-        if (m.vy > 380) { p.eyes = { mode: 'wide' }; p.mouth = 'o'; } if (m.happy > 0) { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
+
+        // Expressive climber Abibyan
+        const apex = Math.abs(m.vy) < 95, rising = m.vy <= -95;
+        const p = mp(0.6, {
+          pose: m.jet > 0 ? 'up' : apex ? 'catch' : rising ? 'up' : 'fall',
+          legs: m.jet > 0 ? 'spread' : apex ? 'tuck' : rising ? 'tuck' : 'spread',
+          ear: m.jet > 0 ? 1 : apex ? 0 : rising ? 1 : -1,
+          hatLag: m.jet > 0 ? 1 : apex ? 0 : rising ? 1 : -1,
+          tailMood: rising || m.jet > 0 ? 'happy' : 'alert',
+        });
+        p.eyes.look = [Math.abs(m.vx) > 40 ? Math.sign(m.vx) : 0, m.jet > 0 ? -1 : apex ? 0 : rising ? -1 : 1];
+        if (m.vy > 360) { p.eyes = { mode: 'wide' }; p.mouth = 'o'; }
+        if (m.happy > 0 || m.jet > 0) { p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; }
         if (dead) { p.eyes = { mode: 'wide' }; p.mouth = 'open'; p.open = 1; }
         const y = m.y - camTop;
-        const blinkInv = m.inv > 0 && !dead && (Math.floor(M.gT * 16) & 1);
+        const blinkInv = m.inv > 0 && m.jet <= 0 && !dead && (Math.floor(M.gT * 16) & 1);
+        // Subtle edge-wrap shimmer when crossing side boundary
+        if (wrapGlowT > 0 || m.x < 16 || m.x > RW - 16) {
+          const ga = clamp(wrapGlowT > 0 ? wrapGlowT * 2.2 : (16 - Math.min(m.x, RW - m.x)) / 24, 0, 0.55);
+          ctx.save(); ctx.globalAlpha = ga;
+          const sy0 = Math.max(0, Math.round(y - 24));
+          P.r(0, sy0, 2, 28, '#9ef8ff');
+          P.r(RW - 2, sy0, 2, 28, '#9ef8ff');
+          ctx.restore();
+        }
         if (blinkInv) { ctx.save(); ctx.globalAlpha = 0.55; }
-        drawM(ctx, p, m.x, y, sp); if (m.x < 24) drawM(ctx, p, m.x + RW, y, sp); if (m.x > RW - 24) drawM(ctx, p, m.x - RW, y, sp);
+        drawM(ctx, p, m.x, y, sp);
+        if (m.x < 24) drawM(ctx, p, m.x + RW, y, sp);
+        if (m.x > RW - 24) drawM(ctx, p, m.x - RW, y, sp);
+        if (m.jet > 0) {
+          drawCopter(P, Math.round(m.x), Math.round(y - 29 * GK(0.6) - 4), M.gT * 34);
+          if (m.x < 24) drawCopter(P, Math.round(m.x + RW), Math.round(y - 29 * GK(0.6) - 4), M.gT * 34);
+          if (m.x > RW - 24) drawCopter(P, Math.round(m.x - RW), Math.round(y - 29 * GK(0.6) - 4), M.gT * 34);
+        }
         if (blinkInv) ctx.restore();
+        // Crisp Cyrillic pixel banners (СУПЕР-ПРЫЖОК! / ПОЛЁТ!)
+        for (const bn of banners) {
+          const k = bn.age / bn.life;
+          ctx.save();
+          ctx.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
+          pxText(P, bn.txt, bn.x, bn.y, bn.c, 'center', { shadow: '#2a1628' });
+          ctx.restore();
+        }
       },
       down(x, y) { hideTip(); ptr = { x, y }; }, move(x, y) { if (ptr) ptr = { x, y }; }, up() { ptr = null; if (m) m.vx *= 0.2; },
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') { keys.L = d; if (d) hideTip(); } if (k === 'ArrowRight' || k === 'KeyD') { keys.R = d; if (d) hideTip(); } },
@@ -214,21 +430,44 @@ MINI.register('vine', (M) => {
       while (nextY > camTop - 60) {
         const gap = Math.min(maxGap, (30 + L * 3.2) * rnd(0.8, 1.2)); nextY -= gap;
         const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
-        if (r < Math.min(0.4, 0.06 * (L - 1))) type = 'm';
+        if (L >= 2 && r < Math.min(0.4, 0.08 + 0.06 * (L - 1))) type = 'm';
         const lo = Math.max(w / 2 + 4, lastSolidX - 110), hi = Math.min(RW - w / 2 - 4, lastSolidX + 110);
         const px = rnd(lo, hi); lastSolidX = px;
         const p = { x: px, y: nextY, w, type, seed: platSeed++, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
-        if (type === 'n' && Math.random() < 0.07) p.spring = 1; plats.push(p);
-        if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b', seed: platSeed++, mini: Math.random() < 0.40 ? 1 : 0 });
+        if (type === 'm') {
+          const halfRail = Math.min(48, Math.max(26, Math.round(rnd(26, 48))));
+          p.minX = Math.max(w / 2 + 4, Math.round(px - halfRail));
+          p.maxX = Math.min(RW - w / 2 - 4, Math.round(px + halfRail));
+          if (p.maxX - p.minX < 28) { p.minX = Math.round(w / 2 + 4); p.maxX = Math.round(RW - w / 2 - 4); }
+        }
+        if (type === 'n' && Math.random() < 0.085) p.spring = 1;
+        plats.push(p);
+        if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) {
+          plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b', seed: platSeed++, mini: Math.random() < 0.42 ? 1 : 0 });
+        }
         const startY = curH > RH ? curH - 34 : 292;
-        if (startY - nextY - lastGold > 700) { lastGold = startY - nextY; golds.push({ x: p.x, y: nextY - 26 }); }
+        if (startY - nextY - lastGold > 680) { lastGold = startY - nextY; golds.push({ x: p.x, y: nextY - 26 }); }
+        if (startY - nextY - lastCop > 1150 && !p.spring && type === 'n') {
+          lastCop = startY - nextY + rnd(0, 280);
+          pickups.push({ x: clamp(p.x, 18, RW - 18), y: nextY - 18, kind: 'copter' });
+        }
       }
+    }
+    function drawCopter(P, x, y, phase) {
+      const span = 3 + Math.round(Math.abs(Math.sin(phase)) * 7);
+      // Spinning golden-bamboo propeller blades
+      P.r(x - span - 1, y - 4, span * 2 + 2, 3, '#2a1822');
+      P.hl(x - span, y - 3, span * 2, '#ffe066');
+      P.p(x - span, y - 3, '#ffffff'); P.p(x + span - 1, y - 3, '#ffffff');
+      // Center hub & vertical shaft
+      P.r(x - 2, y - 2, 4, 4, '#2a1822'); P.r(x - 1, y - 1, 2, 2, '#7ef8ff');
+      P.r(x - 1, y + 2, 2, 4, '#5a361a'); P.p(x, y + 2, '#d49a58');
     }
     function drawPlat(ctx, P, p) {
       const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
       const dipOff = p.dipT > 0 ? Math.round(Math.sin((p.dipT / 0.34) * Math.PI * 2.5) * (p.dip || 3.5) * (p.dipT / 0.34)) : 0;
       const x = Math.round(p.x - p.w / 2), y = Math.round(p.y - camTop) + dipOff, w = Math.round(p.w);
-      if (y < -20 || y > ch + 20) return;
+      if (y < -24 || y > ch + 24) return;
       if (p.slimeT > 0 && p.slimeFromX !== undefined) {
         const fx0 = Math.round(p.slimeFromX), tx0 = Math.round(p.x), stepD = tx0 >= fx0 ? 5 : -5;
         ctx.save(); ctx.globalAlpha = clamp(p.slimeT / 1.2, 0.25, 0.85);
@@ -236,6 +475,14 @@ MINI.register('vine', (M) => {
         ctx.restore();
       }
       if (p.type === 'm') {
+        // Subtle bamboo rail track & endpoint markers
+        const rL = Math.round((p.minX !== undefined ? p.minX : w / 2 + 2) - w / 2 + 2);
+        const rR = Math.round((p.maxX !== undefined ? p.maxX : RW - w / 2 - 2) + w / 2 - 2);
+        ctx.save(); ctx.globalAlpha = 0.42;
+        for (let rx = rL; rx <= rR; rx += 6) P.p(rx, y + 3, '#d8f8d0');
+        P.r(rL - 2, y + 1, 2, 5, '#1e3226'); P.p(rL - 1, y + 2, '#ffe066');
+        P.r(rR, y + 1, 2, 5, '#1e3226'); P.p(rR, y + 2, '#ffe066');
+        ctx.restore();
         const dir = p.vx >= 0 ? 1 : -1, fl = (Math.floor(M.gT * 10) & 1);
         const wingC = fl ? '#7ef8ff' : '#ffd866';
         // Trailing motion dots behind moving direction
@@ -245,11 +492,11 @@ MINI.register('vine', (M) => {
         P.p(trailX - dir * 4, y + 3, '#8cd8ff');
         P.p(trailX - dir * 8, y + 3, '#58b4e8');
         ctx.restore();
-        // Glowing wing endcaps
+        // Sliding brass/cyan endcaps
         P.r(x - 3, y + 1, 3, 5, '#1d3442'); P.r(x - 2, y + 2, 2, 3, wingC); P.p(x - 2, y + 1, '#ffffff');
         P.r(x + w, y + 1, 3, 5, '#1d3442'); P.r(x + w, y + 2, 2, 3, wingC); P.p(x + w + 1, y + 1, '#ffffff');
         P.rbox(x, y, w, 7, ['#1e3226', '#4a8c32', '#78c448', '#d0f890']);
-        for (let k = 6; k < w - 3; k += 8) P.vl(x + k, y + 1, 5, '#3e7828');
+        for (let k = 7; k < w - 3; k += 8) { P.vl(x + k, y + 1, 5, '#2e6020'); P.p(x + k + 1, y + 1, '#e8ffd0'); }
         P.p(x + 2, y + 2, '#e8ffd0'); P.p(x + w - 3, y + 2, '#e8ffd0');
         if (p.slimeT > 0) { P.hl(x + 2, y, w - 4, '#9eff3a'); P.p(x + 4, y + 7, '#7ee028'); P.p(x + w - 5, y + 7, '#9eff3a'); }
         return;
@@ -257,8 +504,15 @@ MINI.register('vine', (M) => {
       if (p.type === 'b') {
         const palB = ['#3b2433', '#6e5844', '#b69e7c', '#dcc8a8'];
         if (p.broken) {
-          const sep = Math.min(8, Math.round((p.vy || 0) * 0.025)), hw0 = Math.floor(w / 2) - 1;
-          ctx.save(); ctx.globalAlpha = clamp(1 - (p.vy || 0) / 500, 0.25, 0.92);
+          if (p.shakeT > 0) {
+            const jx = (Math.floor(M.gT * 60) & 1) ? 2 : -2;
+            P.rbox(x + jx, y, w, 5, ['#3b2433', '#8c4430', '#ffd890', '#ffffff']);
+            const mx0 = x + jx + Math.floor(w / 2);
+            P.vl(mx0, y, 5, '#3b2433');
+            return;
+          }
+          const sep = Math.min(9, Math.round((p.vy || 0) * 0.025)), hw0 = Math.floor(w / 2) - 1;
+          ctx.save(); ctx.globalAlpha = clamp(1 - (p.vy || 0) / 500, 0.2, 0.92);
           P.rbox(x - sep, y, hw0, 5, palB); P.r(x - sep + hw0 - 1, y + 1, 2, 3, '#dcc8a8');
           P.rbox(x + Math.ceil(w / 2) + 1 + sep, y + 3, hw0, 5, palB); P.r(x + Math.ceil(w / 2) + sep, y + 4, 2, 3, '#dcc8a8');
           ctx.restore(); return;
@@ -275,7 +529,9 @@ MINI.register('vine', (M) => {
         }
         return;
       }
-      P.rbox(x, y, w, 7, ['#3b2433', '#6e4422', '#946234', '#b88248']); P.hl(x + 2, y + 1, w - 4, '#d49a58');
+      // Mossy solid bough
+      P.rbox(x, y, w, 7, ['#3b2433', '#6e4422', '#946234', '#b88248']);
+      P.hl(x + 2, y, w - 4, '#2c6830'); P.hl(x + 2, y + 1, w - 4, '#58b448'); P.hl(x + 3, y + 1, Math.max(2, w - 10), '#8ee068');
       P.hl(x + 3, y + 3, w - 8, '#7a4c26'); P.hl(x + 4, y + 5, w - 10, '#5a361a');
       if (w > 18) { P.p(x + Math.round(w * 0.35), y + 3, '#5a361a'); P.p(x + Math.round(w * 0.68), y + 4, '#5a361a'); }
       // Seeded hanging leaf tendrils & occasional tiny tropical orchid
@@ -294,11 +550,27 @@ MINI.register('vine', (M) => {
       if (p.slimeT > 0) { P.hl(x + 2, y, w - 4, '#9eff3a'); P.r(x + 5, y + 7, 2, 3, '#7ee028'); P.r(x + w - 8, y + 7, 2, 2, '#9eff3a'); }
       if (p.spring) {
         const u = p.sprT > 0 ? 1 - p.sprT / 0.36 : 1, mx = x + Math.round(w / 2);
-        const [stH, capY, crx, cry] = u < 0.22 ? [1, y - 2, 7.8, 2.6] : u < 0.55 ? [7, y - 8, 5.5, 4.5] : u < 0.80 ? [3, y - 4, 7.0, 3.2] : [4, y - 5, 6.5, 3.6];
+        const [stH, capY, crx, cry] = u < 0.22 ? [1, y - 2, 8.2, 2.5] : u < 0.55 ? [7, y - 8, 5.5, 4.6] : u < 0.80 ? [3, y - 4, 7.2, 3.1] : [4, y - 5, 6.8, 3.6];
         P.r(mx - 3, y - stH, 6, stH, '#3b2433'); P.r(mx - 2, y - stH, 4, stH, '#f0e6d0'); P.vl(mx - 2, y - stH, stH, '#fff8e8');
         P.ell(mx, capY, crx, cry, '#3b2433'); P.ell(mx, capY, crx - 1, cry - 0.6, '#e8453c');
-        P.p(mx - 3, capY - 2, '#ffffff'); P.p(mx + 2, capY - 1, '#ffffff'); P.p(mx, capY - 3, '#ffffff');
+        P.p(mx - 3, capY - 2, '#ffffff'); P.p(mx + 2, capY - 1, '#ffffff'); P.p(mx, capY - 3, '#ffe066');
       }
+    }
+    function drawBee(P, be) {
+      const x = Math.round(be.x), y = Math.round(be.y - camTop);
+      if (y < -20 || y > Math.max(RH, curH) + 20) return;
+      const d = be.vx >= 0 ? 1 : -1;
+      const flap = (Math.floor(M.gT * 24 + be.ph) & 1) ? -5 : -3;
+      // Translucent fluttering wings
+      P.ell(x - d * 2, y + flap, 3, 2, '#d8f8ff');
+      P.ell(x + d * 1, y + flap + 1, 2, 1.5, '#ffffff');
+      // Crisp dark outline + yellow/black striped body
+      P.ell(x, y, 6, 4.5, '#2b1822');
+      P.ell(x, y, 5, 3.5, '#ffd23a');
+      P.vl(x - 2, y - 3, 6, '#2b1822'); P.vl(x + 1, y - 3, 6, '#2b1822');
+      // Eye highlight & tiny stinger
+      P.p(x + d * 3, y - 1, '#2b1822'); P.p(x + d * 3, y - 2, '#ffffff');
+      P.r(x - d * 6 - (d > 0 ? 1 : 0), y, 2, 1, '#2b1822');
     }
     function drawBird(P, b) {
       if (b.warn > 0) {
@@ -312,20 +584,80 @@ MINI.register('vine', (M) => {
       const x = Math.round(b.x), y = Math.round(b.y - camTop), d = Math.sign(b.vx), wph = Math.floor(M.gT * 10 + b.x * 0.05) & 3, wy = [-5, -2, 2, -2][wph]; P.ell(x, y, 6, 4, '#3b2433'); P.ell(x, y, 5, 3, b.c); P.circ(x + d * 5, y - 2, 3, b.c); P.p(x + d * 6, y - 3, '#ffffff'); P.r(x + d * 8 - (d < 0 ? 2 : 0), y - 2, 3, 2, '#ffb02a'); P.r(x - d * 2 - 1, y + wy, 4, 3, PX.shade(b.c, 0.75)); P.r(x - d * 7 - 1, y - 1, 3, 2, PX.shade(b.c, 0.7)); }
     const vineHanging = () => once('vvines', () => tile(RW, 400, (P) => {
       for (let k = 0; k < 7; k++) {
-        const x = (k * 37 + 11) % RW, y0 = (k * 97) % 400, len = 50 + (k * 13) % 50;
+        const x = (k * 37 + 11) % RW, y0 = (k * 97) % 400, len = 54 + (k * 13) % 54;
         for (const oy of [0, -400, 400]) {
           if (y0 + oy + len < 0 || y0 + oy > 400) continue;
           for (let j = 0; j < len; j++) P.p(x + Math.sin((j + k * 9) / 9) * 2, y0 + oy + j, '#1e4a2a');
-          for (let j = 8; j < len; j += 12) P.ell(x + 2, y0 + oy + j, 3, 1.5, '#2f6a3a');
+          for (let j = 8; j < len; j += 12) {
+            const vx = x + Math.sin((j + k * 9) / 9) * 2;
+            P.ell(vx + 2, y0 + oy + j, 3, 1.5, '#2f6a3a');
+            if ((k + j) % 24 === 0) {
+              const fc = k % 2 ? '#ff98c8' : '#ffe878';
+              P.p(vx + 3, y0 + oy + j - 1, fc); P.p(vx + 4, y0 + oy + j, '#fff8e8');
+            }
+          }
         }
       }
     }));
-    function decor(ctx, P, zi) {
+    function decor(ctx, P, zi, zf, ch) {
       const par = camTop * 0.35;
-      if (zi <= 1) { const zone = maxH / (LH * 2), fade = zi === 0 ? 0.30 : 0.20 * (1 - Math.max(0, (zone - 1 - 0.6) / 0.4)); if (fade > 0.01) { const oy = ((-camTop * 0.12) % JH + JH) % JH; ctx.globalAlpha = fade; ctx.drawImage(jungle(), 0, Math.round(oy) - JH); ctx.drawImage(jungle(), 0, Math.round(oy)); ctx.globalAlpha = 1; } }
-      if (zi <= 1) { const oy = Math.round(((-par) % 400 + 400) % 400), vh = vineHanging(); ctx.globalAlpha = zi === 0 ? 0.55 : 0.35; ctx.drawImage(vh, 0, oy - 400); ctx.drawImage(vh, 0, oy); ctx.globalAlpha = 1; }
-      if (zi >= 1 && zi <= 3) { ctx.globalAlpha = 0.85; for (let k = 0; k < 4; k++) { const y = ((k * 131 - camTop * 0.25) % 420 + 420) % 420 - 50; ROOMS.cloud(P, (k * 61 + 20) % 200 - 10, y, 0.6 + (k % 2) * 0.3); } ctx.globalAlpha = 1; }
-      if (zi >= 4) { for (let k = 0; k < 40; k++) { const y = ((PX.hash(k, 2, 7) * 500 - camTop * 0.1) % 500 + 500) % 500 - 90; P.p(Math.floor(PX.hash(k, 1, 7) * RW), y, (k + Math.floor(M.gT * 2)) % 7 ? '#c8d2ff' : '#ffffff'); } if (zi >= 5) { const y = ((200 - camTop * 0.05) % 600 + 600) % 600 - 100; P.circ(140, y, 14, '#c86ad8'); P.circ(136, y - 3, 6, '#e898f0'); P.hl(118, y + 1, 44, '#f0c8ff'); } }
+      if (zi <= 1) {
+        const zone = maxH / (LH * 2);
+        const rFade = zi === 0 ? 0.36 : 0.24 * (1 - Math.max(0, (zone - 1 - 0.55) / 0.45));
+        if (rFade > 0.01) {
+          const ry = ((-camTop * 0.07) % RH_TILE + RH_TILE) % RH_TILE;
+          ctx.globalAlpha = rFade;
+          ctx.drawImage(ruins(), 0, Math.round(ry) - RH_TILE);
+          ctx.drawImage(ruins(), 0, Math.round(ry));
+          ctx.globalAlpha = 1;
+        }
+        const fade = zi === 0 ? 0.32 : 0.22 * (1 - Math.max(0, (zone - 1 - 0.6) / 0.4));
+        if (fade > 0.01) {
+          const oy = ((-camTop * 0.12) % JH + JH) % JH;
+          ctx.globalAlpha = fade;
+          ctx.drawImage(jungle(), 0, Math.round(oy) - JH);
+          ctx.drawImage(jungle(), 0, Math.round(oy));
+          ctx.globalAlpha = 1;
+        }
+        const oy2 = Math.round(((-par) % 400 + 400) % 400), vh = vineHanging();
+        ctx.globalAlpha = zi === 0 ? 0.58 : 0.36;
+        ctx.drawImage(vh, 0, oy2 - 400); ctx.drawImage(vh, 0, oy2);
+        ctx.globalAlpha = 1;
+      }
+      if (zi >= 1 && zi <= 3) {
+        ctx.globalAlpha = zi === 3 ? 0.72 : 0.85;
+        for (let k = 0; k < 5; k++) {
+          const y = ((k * 117 - camTop * 0.22) % 460 + 460) % 460 - 50;
+          const drift = Math.round(M.gT * (k % 2 ? 3 : -2));
+          ROOMS.cloud(P, ((k * 57 + 20 + drift) % 210 + 210) % 210 - 15, y, 0.58 + (k % 3) * 0.22);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (zi >= 4) {
+        for (let k = 0; k < 46; k++) {
+          const sy = ((PX.hash(k, 2, 7) * 500 - camTop * 0.1) % 500 + 500) % 500 - 90;
+          const sx = Math.floor(PX.hash(k, 1, 7) * RW);
+          const tw = (k + Math.floor(M.gT * 2.5)) % 7 === 0;
+          P.p(sx, sy, tw ? '#ffffff' : k % 3 ? '#c8d2ff' : '#ffd8a8');
+          if (tw && k % 5 === 0) { P.p(sx - 1, sy, '#9ab0ff'); P.p(sx + 1, sy, '#9ab0ff'); P.p(sx, sy - 1, '#9ab0ff'); P.p(sx, sy + 1, '#9ab0ff'); }
+        }
+        if (zi >= 5) {
+          const py = ((200 - camTop * 0.05) % 600 + 600) % 600 - 100;
+          P.circ(140, py, 14, '#c86ad8'); P.circ(136, py - 3, 6, '#e898f0'); P.hl(118, py + 1, 44, '#f0c8ff');
+          // crescent moon high left
+          P.circ(38, Math.round(((110 - camTop * 0.03) % 540 + 540) % 540 - 60), 9, '#fff2c4');
+          P.circ(42, Math.round(((108 - camTop * 0.03) % 540 + 540) % 540 - 60), 8, '#0c0820');
+        }
+      }
+      // Misty ground haze band near jungle floor
+      if (zi === 0 && ch > 80) {
+        const hazeA = clamp(0.18 * (1 - maxH / (LH * 0.9)), 0, 0.18);
+        if (hazeA > 0.01) {
+          ctx.save(); ctx.globalAlpha = hazeA;
+          P.r(0, ch - 36, RW, 36, '#8ee0a8');
+          ctx.restore();
+        }
+      }
     }
     return g;
   }

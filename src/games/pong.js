@@ -275,11 +275,19 @@ MINI.register('pong', (M) => {
           d.hline(2, 6, 1, '#58c04e'); d.px(3, 1, '#a0f478'); d.px(4, 2, '#429a3e');
           d.hline(BW - 5, BW - 3, 2, '#4ca848');
           if (hp === 1) {
-            // Dynamic glowing jade crack overlay
-            d.px(5, 2, '#1a2422'); d.px(6, 3, '#1a2422'); d.px(7, 4, '#1a2422');
-            d.px(8, 5, '#1a2422'); d.px(7, 6, '#1a2422'); d.px(6, 7, '#1a2422');
-            d.px(9, 5, '#1a2422'); d.px(10, 6, '#1a2422'); d.px(11, 6, '#1a2422');
-            d.px(8, 4, '#b8ffe8'); d.px(9, 6, '#84f4d4'); d.px(6, 4, '#c8ffe8');
+            // Crisp branching crack fissure with inner jade glow edge
+            d.px(4, 1, '#1a2422'); d.px(5, 2, '#1a2422'); d.px(6, 3, '#1a2422');
+            d.px(7, 4, '#1a2422'); d.px(8, 5, '#1a2422'); d.px(7, 6, '#1a2422');
+            d.px(6, 7, '#1a2422'); d.px(5, 8, '#1a2422');
+            // Right branch fissure
+            d.px(9, 4, '#1a2422'); d.px(10, 5, '#1a2422'); d.px(11, 5, '#1a2422');
+            d.px(12, 6, '#1a2422'); d.px(13, 7, '#1a2422');
+            // Secondary upper twig
+            d.px(10, 3, '#1a2422'); d.px(11, 2, '#1a2422');
+            // Lit inner fissure rim
+            d.px(6, 2, '#c8ffe8'); d.px(8, 4, '#b8ffe8');
+            d.px(9, 5, '#84f4d4'); d.px(7, 5, '#d8fff4');
+            d.px(11, 6, '#84f4d4'); d.px(6, 6, '#a0f8e0');
           }
         });
       }
@@ -616,6 +624,7 @@ MINI.register('pong', (M) => {
     let mood = null, moodT = 0;
     let abSq = mkSpring(), padSq = mkSpring();
     let balls = [], bricks = [], bumpers = [], caps = [], pellets = [], bolts = [], chips = [], flies = [], embers = [];
+    let padRipples = [], padHitT = 0, padLean = 0;
     let boss = null, bossDie = null;
     let keys = { l: false, r: false };
     let totalBricks = 1;
@@ -773,6 +782,11 @@ MINI.register('pong', (M) => {
       snd('tick');
     }
 
+    function spawnPadRipple(rx, ry, col, maxW, maxT) {
+      if (padRipples.length >= 6) padRipples.shift();
+      padRipples.push({ x: rx, y: ry, col, w: maxW, t: 0, maxT: maxT || 0.22 });
+    }
+
     function triggerPowerPop() {
       hideTip();
       if (launchStuckBalls()) return;
@@ -781,10 +795,12 @@ MINI.register('pong', (M) => {
       powerPop = 0.20;
       popCd = 0.44;
       popFlash = 0.22;
-      gSquish(padSq, 1.22, 0.78);
-      gSquish(abSq, 0.88, 1.16);
+      padHitT = 0.16;
+      gSquish(padSq, 1.24, 0.76);
+      gSquish(abSq, 0.86, 1.18);
       snd('jump');
       api.ring(px, padY - 4, 5, 22, '#ffe066', 0.24, 0.55);
+      spawnPadRipple(px, padY - 7, '#fff6a8', pw * 1.15, 0.26);
       if (laserT > 0 && laserCd <= 0.14) { fireLasers(); laserCd = 0.42; }
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
@@ -810,6 +826,9 @@ MINI.register('pong', (M) => {
       api.kick(0, -2.5);
       api.ring(b.x, b.y, 4, 26, '#ffffff', 0.28, 0.85);
       api.stars(b.x, b.y, '#ffe066', 8);
+      spawnPadRipple(b.x, padY - 6, '#ffffff', pw * 1.25, 0.28);
+      padHitT = 0.18;
+      padLean = clamp((b.x - px) / (pw / 2), -1, 1) * 1.6;
       api.popnum(b.x, b.y - 8, 'СУПЕР!', '#fff078', 0.65);
       api.bonus(1, b.x, b.y - 16);
       snd('combo', 4);
@@ -1098,6 +1117,9 @@ MINI.register('pong', (M) => {
           b.x = clamp(px + b.stuckOff, WALL_L + BALL_R + 1, WALL_R - BALL_R - 1);
           b.y = padY - BALL_R - 4;
           b.vx = 0; b.vy = 0;
+          padHitT = 0.11;
+          padLean = clamp((b.x - px) / (pw / 2), -1, 1) * 0.9;
+          spawnPadRipple(b.x, pTop, '#ffd248', pw * 0.68, 0.18);
           gSquish(padSq, 1.12, 0.88);
           api.dust(b.x, pTop, '#ffe066', 3);
           snd('tick');
@@ -1112,8 +1134,11 @@ MINI.register('pong', (M) => {
           b.vy = (b.vy / nsp) * sp;
           ensureMinVertical(b);
           b.y = pTop - BALL_R;
-          gSquish(padSq, 1.15, 0.85);
-          gSquish(abSq, 0.92, 1.10);
+          padHitT = 0.14;
+          padLean = clamp(off * 1.4, -1.4, 1.4);
+          spawnPadRipple(b.x, pTop, '#ffe888', pw * 0.92, 0.22);
+          gSquish(padSq, 1.17, 0.83);
+          gSquish(abSq, 0.90, 1.12);
           snd('bounce');
           api.dust(b.x, pTop, '#f0d898', 3);
         }
@@ -1259,6 +1284,7 @@ MINI.register('pong', (M) => {
         combo = 0; medGlow = 0;
         mood = null; moodT = 0; cheepsSlimeT = 0;
         padDrag = false; didDrag = false; keys = { l: false, r: false };
+        padRipples = []; padHitT = 0; padLean = 0;
         abSq = mkSpring(); padSq = mkSpring();
         setupLevel(L);
         if (L === 1) {
@@ -1326,6 +1352,12 @@ MINI.register('pong', (M) => {
         if (popCd > 0) popCd = Math.max(0, popCd - dt);
         if (popBuf > 0) popBuf = Math.max(0, popBuf - dt);
         if (popFlash > 0) popFlash = Math.max(0, popFlash - dt);
+        if (padHitT > 0) padHitT = Math.max(0, padHitT - dt);
+        padLean *= Math.max(0, 1 - dt * 10);
+        for (let i = padRipples.length - 1; i >= 0; i--) {
+          padRipples[i].t += dt;
+          if (padRipples[i].t >= padRipples[i].maxT) padRipples.splice(i, 1);
+        }
         if (medGlow > 0) medGlow = Math.max(0, medGlow - dt * 0.55);
         if (hurtInv > 0) hurtInv = Math.max(0, hurtInv - dt);
         if (bossHitFlash > 0) bossHitFlash = Math.max(0, bossHitFlash - dt);
@@ -1567,7 +1599,8 @@ MINI.register('pong', (M) => {
           }
           if (!b.stuck) {
             b.trail.unshift({ x: b.x, y: b.y });
-            if (b.trail.length > (fireT > 0 || b.superLeft > 0 ? 8 : 5)) b.trail.pop();
+            const maxTrail = (fireT > 0 || b.superLeft > 0 || combo >= 6) ? 9 : combo >= 3 ? 7 : 6;
+            if (b.trail.length > maxTrail) b.trail.pop();
           }
           if (lost) balls.splice(i, 1);
         }
@@ -1629,20 +1662,27 @@ MINI.register('pong', (M) => {
           mgDiffuse(ctx, 90, medY, Math.round(34 + medGlow * 8), Math.round(34 + medGlow * 8), pal.glow, medGlow * 0.36);
         }
 
-        // Flickering stone wall braziers + warm mgDiffuse pools
+        // Flickering stone wall braziers + warm dual-layer mgDiffuse pools
         const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 36, padY - 26];
         for (let i = 0; i < torchYs.length; i++) {
           const ty = torchYs[i];
-          const flick = Math.sin(t * 14 + i * 2.1) * 0.12;
-          mgDiffuse(ctx, WALL_L + 1, ty, 22, 18, pal.glow, 0.22 + flick);
-          mgDiffuse(ctx, WALL_R - 1, ty, 22, 18, pal.glow, 0.22 + flick);
+          const flick = Math.sin(t * 13 + i * 2.1) * 0.08 + Math.sin(t * 23 + i * 4.7) * 0.04;
+          const poolR = 26 + Math.round(flick * 24);
+          // Broad warm ambient column spill
+          mgDiffuse(ctx, WALL_L + 1, ty, poolR, 22, pal.glow, 0.20 + flick * 0.8);
+          mgDiffuse(ctx, WALL_R - 1, ty, poolR, 22, pal.glow, 0.20 + flick * 0.8);
+          // Tight bright hearth core near the brazier
+          mgDiffuse(ctx, WALL_L + 1, ty, 12, 11, b === 3 ? '#c6fbff' : '#ffe896', 0.24 + flick);
+          mgDiffuse(ctx, WALL_R - 1, ty, 12, 11, b === 3 ? '#c6fbff' : '#ffe896', 0.24 + flick);
           for (let s = 0; s < 2; s++) {
             const tx = s === 0 ? WALL_L - 2 : WALL_R - 2;
             P.r(tx, ty + 2, 4, 5, '#2b1e16');
             P.hl(tx, ty + 2, 4, '#7a5c44');
+            P.p(tx + 1, ty + 4, b === 3 ? '#4ee4ff' : '#ff9c38');
             const fh = 3 + ((Math.floor(t * 10) + i + s) & 1);
+            const tipSway = ((Math.floor(t * 7) + i * 2 + s) & 1);
             P.r(tx + 1, ty - fh + 2, 2, fh, b === 3 ? '#4ee4ff' : '#ff7b24');
-            P.p(tx + 1, ty - fh + 2, '#fff4a8');
+            P.p(tx + 1 + tipSway, ty - fh + 2, '#fff4a8');
           }
         }
 
@@ -1688,6 +1728,15 @@ MINI.register('pong', (M) => {
           }
           const spr = brickSprite(br.type, br.hp);
           ctx.drawImage(br.hitFlash > 0 ? spFlash(spr) : spr, bx, by);
+          // Subtle pulsing crack glint on damaged multi-hit bricks for instant readability
+          if (br.maxHp > 1 && br.hp < br.maxHp && br.hitFlash <= 0) {
+            const gA = 0.28 + 0.35 * (0.5 + 0.5 * Math.sin(t * 7 + i * 1.4));
+            ctx.globalAlpha = gA;
+            P.p(bx + 7, by + 4, '#e0fff6');
+            P.p(bx + 9, by + 5, '#a0ffe4');
+            P.p(bx + 6, by + 6, '#e0fff6');
+            ctx.globalAlpha = 1;
+          }
           // Moving jade brick glowing trim
           if (br.isMoving) {
             P.hl(bx + 1, by, br.w - 2, '#9effd8');
@@ -1798,7 +1847,7 @@ MINI.register('pong', (M) => {
           else P.p(px0 + 2, py0, '#ff6848');
         }
 
-        // 3D SPX Power-Up Relics with drop shadows
+        // 3D SPX Power-Up Relics with drop shadows & shimmering vertical light aura
         for (let i = 0; i < caps.length; i++) {
           const cp = caps[i];
           const cx = Math.round(cp.x - 8), cy = Math.round(cp.y - 6);
@@ -1808,15 +1857,29 @@ MINI.register('pong', (M) => {
             : cp.kind === 'magnet' ? '#ffd248'
             : cp.kind === 'shield' ? '#3ee09c'
             : '#f0b828';
+          const shim = 0.5 + 0.5 * Math.sin(t * 8 + cp.ph);
           P.r(cx + 2, cy + 3, 16, 12, SHADOW_COL);
-          mgDiffuse(ctx, cp.x, cp.y, 12, 9, cp.kind === 'booger' ? '#8cff38' : col, 0.36);
           if (cp.kind === 'booger') {
+            mgDiffuse(ctx, cp.x, cp.y, 12, 9, '#8cff38', 0.32 + shim * 0.14);
             P.ell(Math.round(cp.x), Math.round(cp.y), 7, 5, '#2d5c10');
             P.ell(Math.round(cp.x), Math.round(cp.y - 1), 6, 4, '#7cd82a');
             P.r(Math.round(cp.x - 3), Math.round(cp.y - 3), 3, 2, '#d8ff72');
             P.r(Math.round(cp.x - 2), Math.round(cp.y + 3), 2, 3, '#7cd82a');
           } else {
+            // Shimmering vertical light aura beam so beneficial relics pop cleanly
+            const beamX = Math.round(cp.x);
+            const beamH = 18 + Math.round(shim * 6);
+            ctx.globalAlpha = 0.18 + shim * 0.12;
+            P.r(beamX - 4, Math.round(cp.y - beamH), 8, beamH * 2, col);
+            ctx.globalAlpha = 0.32 + shim * 0.18;
+            P.r(beamX - 1, Math.round(cp.y - beamH + 4), 2, (beamH - 4) * 2, '#ffffff');
+            ctx.globalAlpha = 1;
+            mgDiffuse(ctx, cp.x, cp.y, 14, 11, col, 0.36 + shim * 0.14);
             ctx.drawImage(capSpr(cp.kind), cx, cy);
+            // Tiny alternating twinkle pixels flanking the relic
+            const twY = Math.round(cp.y + Math.sin(t * 10 + cp.ph) * 4);
+            P.p(cx - 2, twY, '#ffffff');
+            P.p(cx + 17, Math.round(cp.y - Math.sin(t * 10 + cp.ph) * 4), '#fff6a8');
           }
         }
 
@@ -1875,10 +1938,12 @@ MINI.register('pong', (M) => {
         }
 
         // Physical paddle-pushing embodiment: Abibyan grips & pushes the bamboo paddle with BOTH paws
-        const lungeY = powerPop > 0 ? -6 : 0;
+        const recoilY = padHitT > 0 ? Math.round((padHitT / 0.14) * 1.6) : 0;
+        const lungeY = (powerPop > 0 ? -6 : 0) + recoilY;
         const pStyle = popFlash > 0 ? 'pop' : wideT > 0 ? 'wide' : 'normal';
         const pSpr = paddleSpr(pw, pStyle);
         const pLeft = Math.round(px - (pw + 4) / 2), pTop = Math.round(padY - 4 + lungeY);
+        const leanPx = Math.round(clamp(padLean + padVx / 90, -2, 2));
         let sprM = null;
         if (hurtInv <= 0 || ((Math.floor(t * 16) & 1) === 0)) {
           const p = mp(0.52, { legs: 'stand', pose: 'idle' });
@@ -1889,8 +1954,11 @@ MINI.register('pong', (M) => {
           if (Math.abs(padVx) > 10) {
             p.legs = 'rn' + (Math.floor(stride) % 6);
             p.wdir = padVx > 0 ? 1 : -1;
-            p.hx = clamp(Math.round(padVx / 48), -2, 2);
+            p.hx = clamp(Math.round(padVx / 48) + Math.round(padLean), -3, 3);
             p.ear = padVx > 0 ? 2 : -2;
+          } else if (Math.abs(padLean) > 0.25) {
+            p.hx = leanPx;
+            p.ear = leanPx > 0 ? 1 : -1;
           }
           const lookBall = balls[0];
           const lx = lookBall ? clamp(Math.round((lookBall.x - px) / 28), -1, 1) : 0;
@@ -1901,6 +1969,8 @@ MINI.register('pong', (M) => {
             p.eyes = { mode: 'wide', look: [0, -1], brow: 'up' };
             p.mouth = 'o';
             p.ear = 1;
+          } else if (padHitT > 0) {
+            p.bob = 1;
           }
           if (moodT > 0 && mood === 'happy') {
             p.eyes = { mode: 'happy' };
@@ -1914,7 +1984,7 @@ MINI.register('pong', (M) => {
           // 1. Contact shadow beneath Abibyan's feet
           P.shadow(Math.round(px), abY + 1, 10, 2, 0.36);
           // 2. Draw Abibyan and capture hand anchors
-          sprM = drawM(ctx, p, Math.round(px), abY + (powerPop > 0 ? -2 : 0), abSq);
+          sprM = drawM(ctx, p, Math.round(px), abY + (powerPop > 0 ? -2 : 0) + (padHitT > 0 ? 1 : 0), abSq);
         }
 
         // 3. Sculpted SPX Bamboo & Gold Bumper-Shield gripped in front of Abibyan
@@ -1922,6 +1992,48 @@ MINI.register('pong', (M) => {
         if (popFlash > 0) mgDiffuse(ctx, px, pTop + 4, Math.round(pw * 0.72), 12, '#ffe066', 0.5);
         else if (popCd <= 0) mgDiffuse(ctx, px, pTop + 6, Math.round(pw * 0.56), 10, '#ffd248', 0.16 + Math.sin(t * 4.2) * 0.04);
         ctx.drawImage(pSpr, pLeft, pTop);
+
+        // Active Magnet rim glint along top edge of paddle
+        if (magnetT > 0) {
+          const mPulse = 0.5 + 0.5 * Math.sin(t * 11);
+          mgDiffuse(ctx, px, pTop + 2, Math.round(pw * 0.62), 7, '#ffd248', 0.22 + mPulse * 0.16);
+          ctx.globalAlpha = 0.65 + mPulse * 0.35;
+          P.hl(pLeft + 5, pTop + 1, pw - 6, '#ffe066');
+          const mScan = Math.floor(t * 36) % Math.max(8, pw - 10);
+          P.r(pLeft + 5 + mScan, pTop, 3, 2, '#ffffff');
+          ctx.globalAlpha = 1;
+          // Tiny rising magnetic arc pips
+          const mpOff = Math.floor(t * 18) % 5;
+          P.p(pLeft + 8, pTop - 1 - mpOff, '#ffe888');
+          P.p(pLeft + pw - 5, pTop - 1 - ((mpOff + 2) % 5), '#ffe888');
+        }
+        // Active Shield rim glint along bottom edge of paddle
+        if (shieldCharges > 0) {
+          const sPulse = 0.5 + 0.5 * Math.sin(t * 9);
+          ctx.globalAlpha = 0.55 + sPulse * 0.35;
+          P.hl(pLeft + 6, pTop + 8, pw - 8, '#3ee09c');
+          const sScan = Math.floor(t * 28) % Math.max(8, pw - 10);
+          P.r(pLeft + 6 + sScan, pTop + 8, 3, 1, '#d8fff0');
+          ctx.globalAlpha = 1;
+        }
+
+        // Paddle impact horizontal shockwave ripples
+        for (let i = 0; i < padRipples.length; i++) {
+          const rp = padRipples[i];
+          const prog = rp.t / rp.maxT;
+          const rw = Math.round(6 + rp.w * prog);
+          const rx0 = Math.round(rp.x - rw / 2);
+          const ry0 = Math.round(rp.y);
+          ctx.globalAlpha = (1 - prog) * 0.85;
+          P.hl(rx0, ry0, rw, rp.col);
+          if (prog < 0.65) {
+            P.hl(rx0 + Math.round(rw * 0.2), ry0 - 1, Math.round(rw * 0.6), '#ffffff');
+          }
+          // Crisp outer shockwave bracket pips
+          P.r(rx0 - 1, ry0 - 1, 2, 3, '#ffffff');
+          P.r(rx0 + rw - 1, ry0 - 1, 2, 3, '#ffffff');
+        }
+        ctx.globalAlpha = 1;
 
         // Glowing carved emerald temple barrier shield below paddle
         if (shieldCharges > 0) {
@@ -1978,18 +2090,44 @@ MINI.register('pong', (M) => {
           }
           const isFire = fireT > 0;
           const isSuper = bl.superLeft > 0;
-          for (let j = bl.trail.length - 1; j >= 0; j--) {
+          // Dynamic color-shifting afterimage ribbon (gold -> fiery orange -> cyan-white as volley combo grows)
+          const tLen = bl.trail.length;
+          for (let j = tLen - 1; j >= 0; j--) {
             const tr = bl.trail[j];
-            const ratio = 1 - (j + 1) / (bl.trail.length + 1);
-            ctx.globalAlpha = ratio * 0.58;
-            const trCol = isFire ? (j % 2 ? '#ff6420' : '#ffd248') : isSuper ? '#fff6a8' : '#ffd23a';
-            const r = Math.max(1, Math.round(BALL_R * ratio));
+            const ratio = 1 - (j + 1) / (tLen + 1);
+            let trCol;
+            if (isFire) {
+              trCol = ratio > 0.65 ? '#fff4a8' : ratio > 0.32 ? '#ff9e28' : '#e84818';
+            } else if (isSuper) {
+              trCol = ratio > 0.62 ? '#ffffff' : ratio > 0.32 ? '#fff6a8' : '#ffd23a';
+            } else if (combo >= 8) {
+              trCol = ratio > 0.62 ? '#ffffff' : ratio > 0.32 ? '#9ef6ff' : '#36d8ff';
+            } else if (combo >= 4) {
+              trCol = ratio > 0.62 ? '#fff098' : ratio > 0.32 ? '#ff9e2c' : '#e85a1c';
+            } else {
+              trCol = ratio > 0.65 ? '#fff4a8' : ratio > 0.32 ? '#ffd23a' : '#c88e1e';
+            }
+            const r = Math.max(1, Math.round(BALL_R * (0.28 + ratio * 0.68)));
+            // Interpolated bridge dot for smooth continuous pixel ribbon on fast rallies
+            if (j < tLen - 1) {
+              const trPrev = bl.trail[j + 1];
+              const mx = Math.round((tr.x + trPrev.x) * 0.5);
+              const my = Math.round((tr.y + trPrev.y) * 0.5);
+              ctx.globalAlpha = ratio * 0.34;
+              P.circ(mx, my, Math.max(1, r - 1), trCol);
+            }
+            ctx.globalAlpha = ratio * (isFire || isSuper || combo >= 8 ? 0.66 : 0.54);
             P.circ(Math.round(tr.x), Math.round(tr.y), r, trCol);
+            if (j <= 2 && (isFire || isSuper || combo >= 4)) {
+              ctx.globalAlpha = ratio * 0.72;
+              P.p(Math.round(tr.x), Math.round(tr.y), '#ffffff');
+            }
           }
           ctx.globalAlpha = 1;
           const bx0 = Math.round(bl.x), by0 = Math.round(bl.y);
+          const auraCol = isFire ? '#ff7828' : isSuper ? '#ffffff' : combo >= 8 ? '#66eeff' : combo >= 4 ? '#ff9c38' : '#ffd23a';
           P.circ(bx0 + 2, by0 + 3, 4, SHADOW_COL);
-          mgDiffuse(ctx, bx0, by0, isFire || isSuper ? 14 : 11, isFire || isSuper ? 14 : 11, isFire ? '#ff7828' : isSuper ? '#ffffff' : '#ffd23a', isSuper || isFire ? 0.56 : 0.28);
+          mgDiffuse(ctx, bx0, by0, isFire || isSuper || combo >= 8 ? 15 : 11, isFire || isSuper || combo >= 8 ? 15 : 11, auraCol, isSuper || isFire || combo >= 8 ? 0.54 : 0.28);
           const kind = isFire ? 'fire' : isSuper ? 'super' : 'normal';
           const oSpr = ballSpr(kind, Math.floor(bl.spin) & 3);
           ctx.drawImage(oSpr, bx0 - 5, by0 - 5);

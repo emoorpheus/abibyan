@@ -407,14 +407,11 @@ const MINI = (() => {
     super: 'тапай — прыжок, держи — выше',
     race: 'веди пальцем или ← →',
     space: 'веди пальцем или ← → ↑ ↓, 2-й тап / Пробел — мега-бомба',
-    sling: 'тапай по целям или зажми для супер-выстрела; ← → и Пробел',
-    chef: 'веди пальцем или ← → — лови и подбрасывай блинчики!',
     dig: 'жми ◄ ▼ ► внизу или свайпай — копать',
-    surf: 'веди пальцем или ← →; тап / Пробел — прыжок с трюком',
     pong: 'веди пальцем внизу или ← →; кнопка ▲ / тап / Пробел — супер-отбив',
     zuma: 'тапай или тяни — прицел и выстрел; кнопка внизу / C — смена шара',
   };
-  const MAXH = { catch: 3, vine: 3, tsypa: 3, bongo: 3, gym: 3, stack: 3, super: 3, race: 3, space: 3, sling: 3, chef: 3, dig: 3, surf: 3, pong: 3, zuma: 3 };
+  const MAXH = { catch: 3, vine: 3, tsypa: 3, bongo: 3, gym: 3, stack: 3, super: 3, race: 3, space: 3, dig: 3, pong: 3, zuma: 3 };
   // Round 6 E / Round 7 #4: no game (or duel) before the tutorial is done and the phone is bought; a computer game needs its computer.
   // Checked at every way in (the sheets, the intro, a friend's duel button, «Ещё раз», MINI.start) — true = may play
   function canGo(gid) { // false (with a toast) while the games are locked or this one needs a better device

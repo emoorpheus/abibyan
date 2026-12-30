@@ -236,10 +236,7 @@ const DATA = (() => {
     { id: 'super', dev: 'switch2', pay: 1.08, sec: 22, name: 'Супер Абибян', icon: 'shroom', iconKind: 'i', desc: 'Беги направо до флажка! Тапай — прыжок, держи — выше. Прыгай грибам на головы, уворачивайся от пчёл и широких ям.' },
     { id: 'race', dev: 'ps5', pay: 1.10, sec: 22, name: 'Банановые гонки', icon: 'car', iconKind: 'i', desc: 'Гонка по шоссе! Веди машину пальцем, объезжай других, собирай бананы. Успей к финишу до конца времени!' },
     { id: 'space', dev: 'ps5', pay: 1.10, sec: 20, name: 'Космо-Абибян', icon: 'rocket', iconKind: 'i', desc: 'Абибян за штурвалом звёздного истребителя! Лови цветные капсулы пушек, вкусняшки и круши 4 уникальных боссов!' },
-    { id: 'sling', dev: 'phone', pay: 1.02, sec: 16, name: 'Кокосовый тир', icon: 'sling', iconKind: 'i', desc: 'Тапай по целям или зажми для пробивного супер-кокоса! Ломай бочки, пиньяты и боссов в тире джунглей.' },
-    { id: 'chef', dev: 'phone', pay: 1.00, sec: 15, name: 'Блинный шеф', icon: 'pan', iconKind: 'i', desc: 'Лови и подбрасывай блинчики сковородкой через ягоды и мёд до золотой корочки, собирай стопку и избегай углей!' },
     { id: 'dig', dev: 'laptop', pay: 1.04, sec: 18, age: 'kid', name: 'Клад в пещере', icon: 'pickaxe', iconKind: 'i', desc: 'Копай вглубь к сундуку кнопками или свайпами, собирай сверкающие самоцветы для факела и берегись валунов!' },
-    { id: 'surf', dev: 'tower', pay: 1.05, sec: 17, age: 'kid', name: 'Банановый сёрф', icon: 'wave', iconKind: 'i', desc: 'Рассекай тропические волны на доске, собирай бананы, прыгай с трамплинов с трюками и обходи рифы и акул!' },
     { id: 'pong', dev: 'ps5', pay: 1.10, sec: 20, name: 'Арканоид джунглей', icon: 'paddle', iconKind: 'i', desc: 'Круши храм джунглей золотым кокосом, лови бонусы, делай супер-отбив и побеждай Тотем-боссов!' },
     { id: 'zuma', dev: 'switch2', pay: 1.12, sec: 22, name: 'Зума джунглей', icon: 'zuma', iconKind: 'i', desc: 'Стреляй цветными шарами из храма, собирай тройки и цепные реакции и не пусти змейку к пасти тотема!' },
   ];
@@ -279,10 +276,7 @@ const DATA = (() => {
     { id: 'g_super', name: 'Супер-прыгун', desc: '10 уровень в «Супер Абибяне»', goal: 10, val: (s) => s.best.super || 0, coins: 60, tier: 'gold' },
     { id: 'g_race', name: 'Гонщик', desc: '10 уровень в «Банановых гонках»', goal: 10, val: (s) => s.best.race || 0, coins: 70, tier: 'gold' },
     { id: 'g_space', name: 'Космонавт', desc: '10 уровень в «Космо-Абибяне»', goal: 10, val: (s) => s.best.space || 0, coins: 70, tier: 'gold' },
-    { id: 'g_sling', name: 'Снайпер джунглей', desc: '10 уровень в «Кокосовом тире»', goal: 10, val: (s) => s.best.sling || 0, coins: 40, tier: 'gold' },
-    { id: 'g_chef', name: 'Шеф-блинопек', desc: '10 уровень в «Блинном шефе»', goal: 10, val: (s) => s.best.chef || 0, coins: 40, tier: 'gold' },
     { id: 'g_dig', name: 'Кладоискатель', desc: '10 уровень в «Кладе в пещере»', goal: 10, val: (s) => s.best.dig || 0, coins: 50, tier: 'gold' },
-    { id: 'g_surf', name: 'Король волны', desc: '10 уровень в «Банановом сёрфе»', goal: 10, val: (s) => s.best.surf || 0, coins: 55, tier: 'gold' },
     { id: 'g_pong', name: 'Разрушитель храма', desc: '10 уровень в «Арканоиде джунглей»', goal: 10, val: (s) => s.best.pong || 0, coins: 70, tier: 'gold' },
     { id: 'g_zuma', name: 'Мастер Зумы', desc: '10 уровень в «Зуме джунглей»', goal: 10, val: (s) => s.best.zuma || 0, coins: 70, tier: 'gold' },
 

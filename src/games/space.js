@@ -29,42 +29,108 @@ MINI.register('space', (M) => {
     return src._flash;
   }
 
-  function spBg(ch = RH) {
-    return once('spBg_v122_' + ch, () => tile(RW, ch, (P) => {
-      ROOMS.vgrad(P, 0, 0, RW, ch, ['#040614', '#080c22', '#120e2e', '#070918']);
+  const SP_BIOMES = [
+    {
+      name: 'Orion Cyan',
+      bg: ['#030612', '#071228', '#0b1c36', '#050a18'],
+      n0: ['#0d2a44', '#164266', '#1e5e88'],
+      n1: ['#1c1238', '#2b1c54', '#3d2874'],
+      starTint: '#9ce0ff',
+      dust: ['#38506e', '#263450'],
+    },
+    {
+      name: 'Crimson Supernova',
+      bg: ['#0a0412', '#18081c', '#260c20', '#0c0412'],
+      n0: ['#381024', '#561a2e', '#782834'],
+      n1: ['#1a0e32', '#281648', '#3c2064'],
+      starTint: '#ffb4a8',
+      dust: ['#5e3848', '#3e2438'],
+    },
+    {
+      name: 'Emerald Rift',
+      bg: ['#030a0e', '#07181c', '#0b2426', '#040c10'],
+      n0: ['#0e2e2c', '#184842', '#226656'],
+      n1: ['#0d1e36', '#163252', '#1e4670'],
+      starTint: '#9cf5d8',
+      dust: ['#2e5854', '#1e3c40'],
+    },
+    {
+      name: 'Golden Core',
+      bg: ['#080610', '#161020', '#24181e', '#0a0812'],
+      n0: ['#322014', '#4e321c', '#704824'],
+      n1: ['#241432', '#38204c', '#4e2c64'],
+      starTint: '#ffe09c',
+      dust: ['#5e4c36', '#403428'],
+    },
+  ];
+  const spBiomeIdx = (L) => ((Math.floor((Math.max(1, L) - 1) / 2)) % SP_BIOMES.length);
+
+  function spBg(ch = RH, bi = 0) {
+    const b = SP_BIOMES[bi] || SP_BIOMES[0];
+    return once('spBg_v143_' + bi + '_' + ch, () => tile(RW, ch, (P) => {
+      ROOMS.vgrad(P, 0, 0, RW, ch, b.bg);
     }));
   }
-  function spNeb(layer, ch = RH) {
-    return once('spNeb_' + layer + '_' + ch, () => tile(RW, ch, (P, x) => {
-      const cols = layer === 0 ? ['#1a0e3a', '#261452', '#341c6c'] : ['#0d2442', '#143860', '#1c4e7e'];
-      const phase = layer === 0 ? 0.4 : 2.2, amp = layer === 0 ? 22 : 16, bw = layer === 0 ? 26 : 18;
-      for (let y = 0; y < ch; y++) {
-        const cx = Math.round(RW * 0.5 + Math.sin(y / ch * Math.PI * 2 + phase) * amp + Math.cos(y / 28 + phase) * 8);
-        x.globalAlpha = layer === 0 ? 0.16 : 0.13;
-        P.r(cx - bw, y, bw * 2, 1, cols[0]);
-        x.globalAlpha = layer === 0 ? 0.14 : 0.12;
-        P.r(cx - Math.round(bw * 0.6), y, Math.round(bw * 1.2), 1, cols[1]);
-        x.globalAlpha = layer === 0 ? 0.10 : 0.09;
-        P.r(cx - Math.round(bw * 0.25), y, Math.round(bw * 0.5), 1, cols[2]);
+  function spNeb(layer, ch = RH, bi = 0) {
+    const b = SP_BIOMES[bi] || SP_BIOMES[0];
+    return once('spNeb_v143_' + bi + '_' + layer + '_' + ch, () => tile(RW, ch, (P, x) => {
+      const cols = layer === 0 ? b.n0 : b.n1;
+      const phase = (layer === 0 ? 0.4 : 2.2) + bi * 1.1;
+      const amp = layer === 0 ? 24 : 18, bw = layer === 0 ? 28 : 20;
+      for (let y = 0; y < ch; y += 2) {
+        const cx = Math.round(RW * 0.5 + Math.sin((y / ch) * Math.PI * 2 + phase) * amp + Math.cos(y / 26 + phase) * 9);
+        const w1 = bw + Math.round(Math.sin(y / 19 + phase) * 5);
+        x.globalAlpha = layer === 0 ? 0.14 : 0.11;
+        P.r(cx - w1, y, w1 * 2, 2, cols[0]);
+        x.globalAlpha = layer === 0 ? 0.12 : 0.09;
+        P.r(cx - Math.round(w1 * 0.62), y, Math.round(w1 * 1.24), 2, cols[1]);
+        x.globalAlpha = layer === 0 ? 0.09 : 0.07;
+        P.r(cx - Math.round(w1 * 0.28), y, Math.round(w1 * 0.56), 2, cols[2]);
+      }
+      // Sparse pixel cloud puffs for painterly cosmic depth
+      for (let k = 0; k < 7; k++) {
+        const py0 = Math.round(((k + 0.5) / 7) * ch);
+        const px0 = Math.round(((k * 53 + layer * 71 + bi * 37) % (RW - 32)) + 16);
+        const rx = layer === 0 ? 18 + (k % 3) * 6 : 12 + (k % 3) * 4;
+        x.globalAlpha = layer === 0 ? 0.08 : 0.07;
+        P.circ(px0, py0, rx, cols[1]);
+        x.globalAlpha = layer === 0 ? 0.06 : 0.05;
+        P.circ(px0 - 2, py0 - 2, Math.max(4, rx - 6), cols[2]);
       }
       x.globalAlpha = 1;
     }));
   }
 
   function spPlanetSpr(kind) {
-    return once('spPl_v123_' + kind, () => SPX(28, 28, (a) => {
+    return once('spPl_v143_' + kind, () => SPX(30, 30, (a) => {
       if (kind === 'ring') {
-        a.ell(14, 14, 7.5, 7.5, IT, a.mat('plR', '#d87848', 3));
-        a.poly([[1, 16], [9, 12], [19, 12], [27, 16], [19, 19], [9, 19]], IT, a.mat('plRg', '#ffd690', 2));
+        a.poly([[1, 17], [10, 12], [20, 12], [29, 17], [20, 20], [10, 20]], IT, a.mat('plRgB', '#986030', 2));
+        a.ell(15, 15, 7.6, 7.6, IT, a.mat('plR', '#c86c42', 3));
+        a.poly([[1, 18], [10, 15], [20, 15], [29, 18], [20, 21], [10, 21]], IT, a.mat('plRg', '#ffd690', 2));
       } else if (kind === 'lava') {
-        a.ell(14, 14, 6.8, 6.8, IT, a.mat('plL', '#4a1c38', 3));
+        a.ell(15, 15, 6.8, 6.8, IT, a.mat('plL', '#461a36', 3));
+      } else if (kind === 'gas') {
+        a.ell(15, 15, 8.2, 8.2, IT, a.mat('plG', '#2b6a8a', 3));
       } else {
-        a.ell(14, 14, 6.2, 6.2, IT, a.mat('plM', '#d8c272', 3));
+        a.ell(15, 15, 6.2, 6.2, IT, a.mat('plM', '#c8bc82', 3));
       }
     }, (d) => {
-      if (kind === 'ring') { d.hline(8, 20, 10, '#f4a868'); d.hline(7, 21, 12, '#b05830'); d.hline(5, 23, 15, '#ffe8b8'); d.hline(6, 22, 17, '#c89246'); }
-      else if (kind === 'lava') { d.px(11, 10, '#ff683a'); d.px(12, 11, '#ffd23a'); d.px(13, 12, '#ff683a'); d.px(15, 13, '#ff4878'); d.px(16, 14, '#ffd23a'); d.px(11, 16, '#ff683a'); d.px(12, 16, '#ffd23a'); }
-      else { d.px(11, 10, '#a08438'); d.px(12, 10, '#8a6e28'); d.px(15, 13, '#a08438'); d.px(16, 14, '#8a6e28'); d.px(12, 16, '#a08438'); d.px(10, 12, '#fff4b8'); }
+      if (kind === 'ring') {
+        d.hline(9, 20, 10, '#f4b072'); d.hline(8, 21, 12, '#a85030');
+        d.hline(10, 14, 9, '#ffe2b0');
+        d.hline(4, 26, 17, '#fff0c8'); d.hline(6, 24, 19, '#c89246');
+      } else if (kind === 'lava') {
+        d.px(11, 10, '#ff683a'); d.px(12, 11, '#ffd23a'); d.px(13, 12, '#ff683a');
+        d.px(16, 13, '#ff4878'); d.px(17, 14, '#ffd23a'); d.px(11, 16, '#ff683a');
+        d.px(12, 17, '#ffd23a'); d.px(10, 11, '#8c3252');
+      } else if (kind === 'gas') {
+        d.hline(9, 21, 10, '#66b8d8'); d.hline(8, 22, 13, '#4290b4');
+        d.hline(8, 22, 16, '#1f4f6e'); d.hline(10, 20, 19, '#153852');
+        d.px(12, 9, '#b8f0ff'); d.px(13, 9, '#d8f8ff'); d.px(18, 13, '#9ce4ff');
+      } else {
+        d.px(12, 11, '#988848'); d.px(13, 11, '#7c6c34'); d.px(16, 14, '#988848');
+        d.px(17, 15, '#7c6c34'); d.px(13, 17, '#8e7e40'); d.px(11, 12, '#fff8d0');
+      }
     }));
   }
 
@@ -288,7 +354,7 @@ MINI.register('space', (M) => {
     let bullets = [], eBullets = [], enemies = [], ups = [], loots = [], exps = [], stars = [], dust = [], planets = [];
     const bPool = [], ebPool = [], exPool = [];
     for (let i = 0; i < 48; i++) bPool.push({ x: 0, y: 0, vx: 0, vy: 0, dmg: 1, pierceLeft: 0, h0: -1, h1: -1, splash: 0, col: '', glow: '', age: 0 });
-    for (let i = 0; i < 68; i++) ebPool.push({ x: 0, y: 0, vx: 0, vy: 0, t: 0, kind: 'dot', waveAmp: 0, waveFreq: 6.5, bounces: 0 });
+    for (let i = 0; i < 68; i++) ebPool.push({ x: 0, y: 0, vx: 0, vy: 0, t: 0, kind: 'dot', waveAmp: 0, waveFreq: 6.5, bounces: 0, grazed: 0 });
     for (let i = 0; i < 28; i++) exPool.push({ x: 0, y: 0, t: 0, dur: 0.28, col: '#ffd23a', big: false });
     const retireB = (i) => { const p = bullets[i], last = bullets.pop(); if (i < bullets.length) bullets[i] = last; bPool.push(p); };
     const clearB = () => { while (bullets.length) bPool.push(bullets.pop()); };
@@ -296,18 +362,19 @@ MINI.register('space', (M) => {
     const clearEB = () => { while (eBullets.length) ebPool.push(eBullets.pop()); };
     const retireExp = (i) => { const p = exps[i], last = exps.pop(); if (i < exps.length) exps[i] = last; exPool.push(p); };
     const clearExps = () => { while (exps.length) exPool.push(exps.pop()); };
-    let boss = null, finger = null, step = 0, fireT = 0, tipT = 2.5, tipOn = true, bossFlashT = 0;
+    let boss = null, finger = null, step = 0, fireT = 0, tipT = 2.5, tipOn = true, bossFlashT = 0, bossWarnT = 0, bossTrailHp = 0;
     const hideTip = () => { if (tipOn) { tipOn = false; tip(null); } };
-    let clearActive = false, clearEl = 0, clearMin = 1.1, clearMax = 3.8;
+    let clearActive = false, clearEl = 0, clearMin = 1.1, clearMax = 3.8, warpBurstT = 0;
     let wt = 0, tier = 1, shield = 0, bombs = 1, bombCharge = 0, combo = 0, comboT = 0;
     let cheerT = 0, hurtT = 0, invT = 0, bombFlashT = 0, bombX = 90, bombY = 260, courierT = 0, muzzleT = 0;
+    let grazeT = 0, grazeFltT = 0, grazeSfxT = 0, grazeCount = 0;
     let waveIdx = 0, totalWaves = 2;
     let bossCheepsCount = 0, bossCheepsMax = 3, cheepsDrops = [], cheepsSpawned = 0;
     const keys = { L: 0, R: 0, U: 0, D: 0 };
     const ch0 = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const minY = () => (ch0() > RH ? 64 : 40);
     const maxY = () => (ch0() > RH ? ch0() - 68 : 260);
-    const bombBtnPos = () => ({ x: RW - 18, y: ch0() > RH ? ch0() - 40 : ch0() - 32, r: 12 });
+    const bombBtnPos = () => ({ x: RW - 20, y: ch0() > RH ? ch0() - 36 : ch0() - 30, r: 12 });
 
     function addExp(x, y, col, big) {
       let ex;
@@ -404,13 +471,17 @@ MINI.register('space', (M) => {
       if (boss.hp <= 0) {
         const bx = boss.x, by = boss.y;
         boss = null;
-        bossFlashT = 0.05;
+        bossFlashT = 0.08;
+        bossTrailHp = 0;
+        bossWarnT = 0;
         clearEB();
         snd('spBoom', 1);
         api.addTrauma(0.95);
         api.hitStop(0.06);
         for (let k = 0; k < 4; k++) addExp(bx + rnd(-16, 16), by + rnd(-12, 12), k % 2 ? '#ffd23a' : '#ff6848', true);
-        api.ring(bx, by, 6, 84, '#fff2a8', 0.45);
+        api.ring(bx, by, 6, 92, '#fff2a8', 0.48);
+        api.ring(bx, by, 3, 56, '#ff6848', 0.34);
+        api.ring(bx, by, 2, 34, '#ffffff', 0.22);
         for (let k = 0; k < 6; k++) dropLoot(bx + rnd(-16, 16), by + rnd(-8, 8), false);
         for (let k = 0; k < 2; k++) dropLoot(bx + rnd(-14, 14), by + rnd(-6, 6), true);
         dropPod(bx - 12, by, 'w' + ((wt + 1) % 3));
@@ -427,8 +498,13 @@ MINI.register('space', (M) => {
       if (!e) return;
       enemies.splice(idx, 1);
       snd('spBoom', e.maxHp >= 3 ? 1 : 0);
-      addExp(e.x, e.y, e.kind === 'washer' ? '#59c1ff' : e.kind === 'coco' ? '#d89048' : '#ffd23a', e.maxHp >= 3);
-      if (!fromBomb && e.maxHp >= 3) api.hitStop(e.maxHp >= 4 ? 0.035 : 0.025);
+      const eCol = e.kind === 'washer' ? '#59c1ff' : e.kind === 'coco' ? '#d89048' : '#ffd23a';
+      addExp(e.x, e.y, eCol, e.maxHp >= 3);
+      if (!fromBomb && e.maxHp >= 3) {
+        api.hitStop(0.03);
+        api.ring(e.x, e.y, 4, 24, eCol, 0.28);
+        if (e.maxHp >= 4) api.ring(e.x, e.y, 2, 14, '#ffffff', 0.2);
+      }
       if (e.kind === 'coco' && api.level >= 5 && !fromBomb) {
         const shardSpd = 68 * (1 - easeOf('space') * 0.35);
         spawnEBullet(e.x, e.y, -42, shardSpd, { kind: 'dot' });
@@ -455,6 +531,7 @@ MINI.register('space', (M) => {
       b.waveAmp = o.waveAmp || 0;
       b.waveFreq = o.waveFreq || 6.5;
       b.bounces = o.bounces || 0;
+      b.grazed = 0;
       eBullets.push(b);
     }
 
@@ -525,6 +602,8 @@ MINI.register('space', (M) => {
       bossCheepsCount = 0;
       bossCheepsMax = (Math.floor(L / 3) % 2 === 1) ? 2 : 3;
       cheepsDrops = [];
+      bossWarnT = 1.65;
+      bossTrailHp = maxHp;
       hideTip();
       snd('spWarn');
       msg('ВНИМАНИЕ! БОСС!', spec.name);
@@ -844,11 +923,20 @@ MINI.register('space', (M) => {
         if (invT > 0) invT = Math.max(0, invT - dt);
         if (bombFlashT > 0) bombFlashT = Math.max(0, bombFlashT - dt);
         if (bossFlashT > 0) bossFlashT = Math.max(0, bossFlashT - dt);
+        if (bossWarnT > 0) bossWarnT = Math.max(0, bossWarnT - dt);
+        if (warpBurstT > 0) warpBurstT = Math.max(0, warpBurstT - dt);
         if (muzzleT > 0) muzzleT = Math.max(0, muzzleT - dt);
+        if (grazeT > 0) grazeT = Math.max(0, grazeT - dt);
+        if (grazeFltT > 0) grazeFltT = Math.max(0, grazeFltT - dt);
+        if (grazeSfxT > 0) grazeSfxT = Math.max(0, grazeSfxT - dt);
+        if (boss) {
+          if (bossTrailHp < boss.hp) bossTrailHp = boss.hp;
+          else if (bossTrailHp > boss.hp) bossTrailHp = Math.max(boss.hp, bossTrailHp - boss.maxHp * 0.42 * dt);
+        }
         if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
 
-        const warpOn = clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45);
-        const starMul = warpOn ? 3.4 : 1;
+        const warpOn = warpBurstT > 0 || (clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45));
+        const starMul = warpOn ? 3.8 : 1;
         for (const s of stars) {
           s.y += s.sp * starMul * dt;
           if (s.y > ch) { s.y -= ch; s.x = rnd(2, RW - 2); }
@@ -974,9 +1062,25 @@ MINI.register('space', (M) => {
             api.stars(b.x, b.y, '#c870ff', 2);
           }
           if (b.y > ch + 10 || b.y < minY() - 6 || b.x < -12 || b.x > RW + 12) { retireEB(i); continue; }
-          if (invT <= 0 && Math.hypot(b.x - px, b.y - py) < 5.5) {
-            retireEB(i);
-            if (hitPlayer()) return;
+          if (invT <= 0) {
+            const dxp = b.x - px, dyp = b.y - py;
+            const d2 = dxp * dxp + dyp * dyp;
+            if (d2 < 30.25) {
+              retireEB(i);
+              if (hitPlayer()) return;
+            } else if (!b.grazed && d2 < 210.25) {
+              b.grazed = 1;
+              grazeCount++;
+              grazeT = 0.14;
+              bombCharge++;
+              if (bombCharge >= 12) {
+                bombCharge = 0;
+                if (bombs < 3) { bombs++; flt(px, py - 20, '+БОМБА!'); }
+              }
+              api.stars(px + dxp * 0.5, py + dyp * 0.5, '#9ce8ff', 2);
+              if (grazeSfxT <= 0) { grazeSfxT = 0.12; snd('spLoot', 1); }
+              if (grazeFltT <= 0) { grazeFltT = 0.9; flt(px, py - 16, 'РЯДОМ!'); }
+            }
           }
         }
 
@@ -1191,10 +1295,12 @@ MINI.register('space', (M) => {
             if (waveIdx + 1 < totalWaves) {
               waveIdx++;
               cheerT = 0.65;
+              warpBurstT = 0.65;
               spawnWave(api.level, waveIdx);
               api.prog(waveIdx / totalWaves);
             } else {
               api.prog(1);
+              warpBurstT = 0.75;
               flt(90, minY() + 60, 'Волна пройдена!');
               startClearWindow(false);
             }
@@ -1209,19 +1315,29 @@ MINI.register('space', (M) => {
         }
       },
       render(ctx, P) {
-        const ch = ch0(), mY = minY();
-        // 1) Space backdrop + 2 scrolling nebula ribbons + planets + stars + asteroid dust
-        ctx.drawImage(spBg(ch), 0, 0);
-        const ny0 = Math.floor((step * 6) % ch), ny1 = Math.floor((step * 11) % ch);
-        const n0 = spNeb(0, ch), n1 = spNeb(1, ch);
+        const ch = ch0(), mY = minY(), bi = spBiomeIdx(api.level);
+        // 1) Deep multi-layer cosmic parallax (pre-cached biome backdrop & nebulae)
+        ctx.drawImage(spBg(ch, bi), 0, 0);
+        const ny0 = Math.floor((step * 5) % ch), ny1 = Math.floor((step * 10) % ch);
+        const n0 = spNeb(0, ch, bi), n1 = spNeb(1, ch, bi);
         ctx.drawImage(n0, 0, ny0 - ch); ctx.drawImage(n0, 0, ny0);
         ctx.drawImage(n1, 0, ny1 - ch); ctx.drawImage(n1, 0, ny1);
-        for (const p of planets) ctx.drawImage(spPlanetSpr(p.kind), Math.round(p.x - 14), Math.round(p.y - 14));
-        const warpOn = clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45);
+        ctx.save(); ctx.globalAlpha = 0.78;
+        for (const p of planets) ctx.drawImage(spPlanetSpr(p.kind), Math.round(p.x - 15), Math.round(p.y - 15));
+        ctx.restore();
+        const warpOn = warpBurstT > 0 || (clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45));
+        const stTick = Math.floor(step * 5);
         for (const s of stars) {
-          const sy = Math.round(s.y);
-          P.p(Math.round(s.x), sy, s.col);
-          if (warpOn && s.sp > 20) P.vl(Math.round(s.x), sy - 3, 4, s.col);
+          const sx0 = Math.round(s.x), sy0 = Math.round(s.y);
+          const tw = ((stTick + Math.floor(s.tw)) & 7) === 0;
+          if (tw && s.layer === 0) {
+            P.r(sx0, sy0 - 1, 1, 3, s.col);
+            P.r(sx0 - 1, sy0, 3, 1, s.col);
+            P.p(sx0, sy0, '#ffffff');
+          } else {
+            P.p(sx0, sy0, tw ? '#ffffff' : s.col);
+          }
+          if (warpOn && s.sp > 18) P.vl(sx0, sy0 - (s.sp > 40 ? 6 : 3), s.sp > 40 ? 7 : 4, s.col);
         }
         for (const d of dust) P.r(Math.round(d.x), Math.round(d.y), d.sz, d.sz, d.col);
 
@@ -1314,16 +1430,33 @@ MINI.register('space', (M) => {
           }
         }
 
-        // 7) Player ship (never vanish on invT!), 2x2 glowing hitbox core & contiguous dashed shield ellipse
+        // 7) Player ship (never vanish on invT!), twin ion thrusters, muzzle flash & hitbox core
         const sx = Math.round(px), sy = Math.round(py);
         const shipInv = invT > 0 && (Math.floor(step * 14) & 1);
         if (shipInv) { ctx.save(); ctx.globalAlpha = 0.45; }
-        const fl = Math.floor(step * 24) & 3, fLen = [3, 5, 4, 6][fl], fx0 = sx + bank * 2;
-        P.r(fx0 - 2, sy + 11, 4, fLen - 1, '#ff5a2a');
-        P.r(fx0 - 1, sy + 11, 2, fLen, '#ffaa32');
-        P.p(fx0, sy + 12 + (fl & 1), '#fff8c8');
-        if (fl === 1 || fl === 3) P.p(fx0 + (fl === 1 ? -1 : 1), sy + 12 + fLen, '#ffd27a');
-        if (muzzleT > 0) P.r(sx + bank * 2 - 1, sy - 16, 3, 3, '#fff6c0');
+        const fl = Math.floor(step * 26) & 3;
+        const thrustBoost = keys.U ? 2 : (finger && finger.y < py - 4 ? 1 : 0);
+        const fLen = [4, 6, 5, 7][fl] + thrustBoost;
+        const fx0 = sx + bank * 2;
+        // Pulsing twin ion thrusters
+        for (const txOff of [-3, 2]) {
+          const tx = fx0 + txOff;
+          P.r(tx - 1, sy + 11, 3, fLen - 1, '#1e6eff');
+          P.r(tx, sy + 11, 1, fLen, '#6ce4ff');
+          P.p(tx, sy + 11 + (fl & 1), '#ffffff');
+          if (fl === 1 || fl === 3) P.p(tx, sy + 11 + fLen, muzzleT > 0 ? '#ffd23a' : '#80f0ff');
+        }
+        if (muzzleT > 0) {
+          const mw = SP_WEAPS[wt];
+          const mx = sx + bank * 2, my = sy - 16;
+          P.r(mx - 3, my - 2, 7, 4, mw.col);
+          P.r(mx - 1, my - 4, 3, 7, mw.glow);
+          P.r(mx - 1, my - 1, 3, 3, '#ffffff');
+          if (tier >= 2) {
+            P.r(mx - 7, my + 2, 3, 3, mw.glow);
+            P.r(mx + 5, my + 2, 3, 3, mw.glow);
+          }
+        }
 
         const recY = muzzleT > 0 ? 1 : 0;
         ctx.save(); ctx.translate(sx, sy + recY); ctx.imageSmoothingEnabled = false;
@@ -1355,8 +1488,12 @@ MINI.register('space', (M) => {
         if (shipInv) ctx.restore();
 
         // Crisp 2x2 glowing cyan/white hitbox core dot inside fighter
-        P.r(sx - 2, sy - 2, 4, 4, '#59c1ff');
+        P.r(sx - 2, sy - 2, 4, 4, grazeT > 0 ? '#ffffff' : '#59c1ff');
         P.r(sx - 1, sy - 1, 2, 2, '#ffffff');
+        if (grazeT > 0) {
+          P.p(sx - 5, sy - 3, '#a8f0ff'); P.p(sx + 5, sy - 3, '#a8f0ff');
+          P.p(sx - 4, sy + 4, '#ffffff'); P.p(sx + 4, sy + 4, '#ffffff');
+        }
 
         if (shield > 0) {
           mgDiffuse(ctx, sx, sy, 18, 18, '#59c1ff', 0.20);
@@ -1383,25 +1520,28 @@ MINI.register('space', (M) => {
           }
         }
 
-        // 9) Enemy bullets (brightest lethal layer: hot white core + neon rim, strictly UNDER Boss HP bar!)
+        // 9) Enemy bullets (high-contrast dark outline + vivid neon rim + hot white core, strictly UNDER Boss HP bar!)
+        const bBlink = (Math.floor(step * 14) & 1);
         for (const b of eBullets) {
           const bx = Math.round(b.x), by = Math.round(b.y);
           if (b.kind === 'feather') {
-            P.r(bx - 2, by - 2, 4, 5, '#ff2e88'); P.r(bx - 1, by - 2, 2, 4, '#ff78d8'); P.p(bx, by, '#ffffff');
+            P.r(bx - 3, by - 3, 6, 7, '#1a0618'); P.r(bx - 2, by - 2, 4, 5, '#ff2e88'); P.r(bx - 1, by - 2, 2, 4, bBlink ? '#ffa8e8' : '#ff78d8'); P.p(bx, by, '#ffffff');
           } else if (b.kind === 'bubble') {
-            P.r(bx - 3, by - 3, 7, 7, '#ff2e88'); P.r(bx - 2, by - 2, 5, 5, '#2b0d38'); P.r(bx - 1, by - 1, 3, 3, '#ff88d8'); P.p(bx, by, '#ffffff');
+            P.r(bx - 4, by - 4, 9, 9, '#1a0624'); P.r(bx - 3, by - 3, 7, 7, '#ff2e88'); P.r(bx - 2, by - 2, 5, 5, '#2b0d38'); P.r(bx - 1, by - 1, 3, 3, '#ff98e0'); P.p(bx, by, '#ffffff');
           } else if (b.kind === 'zap') {
-            P.r(bx - 2, by - 3, 4, 7, '#ff2868'); P.r(bx - 1, by - 2, 2, 5, '#ff9848'); P.p(bx, by, '#ffffff');
+            P.r(bx - 3, by - 4, 6, 9, '#1c0614'); P.r(bx - 2, by - 3, 4, 7, '#ff2868'); P.r(bx - 1, by - 2, 2, 5, bBlink ? '#ffe078' : '#ff9848'); P.p(bx, by, '#ffffff');
           } else if (b.kind === 'steam') {
-            P.r(bx - 3, by - 3, 6, 6, '#ff2e54'); P.r(bx - 2, by - 2, 4, 4, '#ff6838'); P.r(bx - 1, by - 1, 2, 2, '#ffffff');
+            P.r(bx - 4, by - 4, 8, 8, '#1e080e'); P.r(bx - 3, by - 3, 6, 6, '#ff2e54'); P.r(bx - 2, by - 2, 4, 4, '#ff7838'); P.r(bx - 1, by - 1, 2, 2, '#ffffff');
           } else if (b.kind === 'ice') {
-            P.r(bx - 3, by - 1, 7, 3, '#ff2e88'); P.r(bx - 1, by - 3, 3, 7, '#ff2e88'); P.r(bx - 1, by - 1, 3, 3, '#d8f6ff'); P.p(bx, by, '#ffffff');
+            P.r(bx - 4, by - 2, 9, 5, '#08182e'); P.r(bx - 2, by - 4, 5, 9, '#08182e');
+            P.r(bx - 3, by - 1, 7, 3, '#2ec8ff'); P.r(bx - 1, by - 3, 3, 7, '#2ec8ff');
+            P.r(bx - 1, by - 1, 3, 3, bBlink ? '#ffffff' : '#c8f6ff'); P.p(bx, by, '#ffffff');
           } else if (b.kind === 'wave') {
-            P.r(bx - 3, by - 2, 7, 4, '#ff2e88'); P.r(bx - 2, by - 1, 5, 2, '#ff88e0'); P.r(bx - 1, by - 1, 2, 2, '#ffffff');
+            P.r(bx - 4, by - 3, 9, 6, '#1c0620'); P.r(bx - 3, by - 2, 7, 4, '#ff2e88'); P.r(bx - 2, by - 1, 5, 2, '#ff98e8'); P.r(bx - 1, by - 1, 2, 2, '#ffffff');
           } else if (b.kind === 'spore') {
-            P.r(bx - 3, by - 3, 6, 6, '#1a0a24'); P.r(bx - 2, by - 2, 4, 4, '#c03aff'); P.p(bx, by, '#ffffff');
+            P.r(bx - 4, by - 4, 8, 8, '#140620'); P.r(bx - 3, by - 3, 6, 6, '#c842ff'); P.r(bx - 2, by - 2, 4, 4, bBlink ? '#f0a8ff' : '#8020c8'); P.p(bx, by, '#ffffff');
           } else {
-            P.r(bx - 2, by - 2, 5, 5, '#ff2e63'); P.r(bx - 1, by - 1, 3, 3, '#ff88aa'); P.p(bx, by, '#ffffff');
+            P.r(bx - 3, by - 3, 7, 7, '#1a0614'); P.r(bx - 2, by - 2, 5, 5, '#ff2e63'); P.r(bx - 1, by - 1, 3, 3, '#ff98b8'); P.p(bx, by, '#ffffff');
           }
         }
 
@@ -1434,27 +1574,49 @@ MINI.register('space', (M) => {
           ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, RW, ch); ctx.restore();
         }
 
-        // 11) Boss-entry red warning border vignette
-        if (boss && boss.enterT > 0) {
-          const va = 0.22 * (0.5 + 0.5 * Math.sin(step * 18));
+        // 11) Dramatic Boss Warning Banner & red hazard vignette
+        if (boss && (boss.enterT > 0 || bossWarnT > 0)) {
+          const va = 0.24 * (0.5 + 0.5 * Math.sin(step * 18));
           ctx.save(); ctx.globalAlpha = va; ctx.fillStyle = '#ff2848';
           ctx.fillRect(0, mY, RW, 4); ctx.fillRect(0, ch - 4, RW, 4);
           ctx.fillRect(0, mY, 4, ch - mY); ctx.fillRect(RW - 4, mY, 4, ch - mY);
           ctx.restore();
+          if (bossWarnT > 0 && !M.quiet) {
+            const wy = Math.round(ch * 0.36);
+            P.r(0, wy - 14, RW, 28, '#140610');
+            const shOff = Math.floor(step * 36) & 7;
+            for (let sx0 = -8; sx0 < RW + 8; sx0 += 8) {
+              const bx0 = sx0 + shOff;
+              P.r(bx0, wy - 14, 4, 3, '#ffd23a');
+              P.r(bx0 + 4, wy - 14, 4, 3, '#ff2848');
+              P.r(bx0, wy + 11, 4, 3, '#ff2848');
+              P.r(bx0 + 4, wy + 11, 4, 3, '#ffd23a');
+            }
+            const warnCol = (Math.floor(step * 12) & 1) ? '#ffe868' : '#ff4868';
+            pxText(P, 'ВНИМАНИЕ: БОСС!', 90, wy - 8, warnCol, 'center', { shadow: '#08040c' });
+            pxText(P, boss.name, 90, wy + 1, '#ffffff', 'center', { font: '57', shadow: '#08040c' });
+          }
         }
 
-        // 12) Boss HP bar (drawn ABOVE all bullets so it is 100% readable!)
+        // 12) Boss HP bar (metallic beveled frame, trailing damage bar, pulsing edge, ABOVE all bullets!)
         if (boss) {
           const by = mY + 2;
-          P.r(10, by, 160, 18, '#0c1022');
-          P.r(11, by + 1, 158, 16, '#181228');
-          P.hl(11, by + 1, 158, boss.p2 ? '#ff4878' : '#584478');
+          const pPulse = (boss.p2 || boss.hp <= boss.maxHp * 0.25) && (Math.floor(step * 12) & 1);
+          P.r(9, by, 162, 19, '#080c18');
+          P.r(10, by + 1, 160, 17, boss.p2 ? (pPulse ? '#ff4878' : '#a82048') : '#4e5c78');
+          P.r(11, by + 2, 158, 15, '#141226');
+          P.hl(11, by + 2, 158, boss.p2 ? '#ff88a8' : '#7a8ca8');
           const label = boss.name + (boss.p2 ? ' · ФАЗА 2' : '');
-          pxText(P, label, 90, by + 2, boss.p2 ? '#ff88a8' : '#fff4d0', 'center', { font: '57', shadow: '#080614' });
-          P.r(14, by + 11, 152, 4, '#2a1c38');
+          pxText(P, label, 90, by + 3, boss.p2 ? (pPulse ? '#fff088' : '#ff88a8') : '#fff4d0', 'center', { font: '57', shadow: '#080614' });
+          P.r(14, by + 11, 152, 5, '#261830');
+          const trailW = Math.max(0, Math.round(152 * (Math.max(boss.hp, bossTrailHp) / boss.maxHp)));
           const bw = Math.max(0, Math.round(152 * (boss.hp / boss.maxHp)));
-          P.r(14, by + 11, bw, 3, boss.p2 ? '#ff3a68' : '#ff6b4a');
-          P.r(14, by + 11, bw, 1, '#ffd0d8');
+          if (trailW > bw) P.r(14, by + 11, trailW, 4, '#ffe898');
+          P.r(14, by + 11, bw, 4, boss.p2 ? (pPulse ? '#ff6888' : '#ff2e5c') : '#ff6b4a');
+          P.r(14, by + 11, bw, 1, boss.p2 ? '#fff4d0' : '#ffd8d8');
+          P.vl(14 + 38, by + 11, 5, '#141226');
+          P.vl(14 + 76, by + 11, 5, '#ffd23a');
+          P.vl(14 + 114, by + 11, 5, '#141226');
         }
 
         if (bombFlashT > 0) {
@@ -1467,34 +1629,64 @@ MINI.register('space', (M) => {
           ROOMS.pool(ctx, bombX, bombY, Math.round(16 + bk * 110), Math.round(16 + bk * 110), '#7ad8ff', (1 - bk) * 0.35);
         }
 
-        // 13) Weapon HUD & redesigned cartoon naval bomb button
+        // 13) Sleek metallic bottom HUD (Weapon Level gauge + glowing animated MEGA-BOMB rune button)
         if (!M.quiet) {
-          const w = SP_WEAPS[wt], hy = ch > RH ? ch - 40 : ch - 32;
-          P.r(6, hy - 9, 58, 16, '#0c1224');
-          P.r(7, hy - 8, 56, 14, '#18223c');
-          ctx.drawImage(spUpSpr('w' + wt), 8, hy - 8);
-          for (let k = 0; k < 4; k++) P.r(24 + k * 9, hy - 3, 7, 5, k < tier ? w.col : '#2a3654');
+          const w = SP_WEAPS[wt], bb = bombBtnPos(), hy = bb.y;
+          if (ch > RH) {
+            // Metallic cockpit bottom tray (clear of playfield)
+            P.r(0, ch - 56, RW, 1, '#4c6282');
+            P.r(0, ch - 55, RW, 55, '#0b1020');
+            P.r(0, ch - 54, RW, 1, '#263650');
+            P.p(3, ch - 52, '#627a9c'); P.p(RW - 4, ch - 52, '#627a9c');
+          }
+          // Left: beveled metallic Weapon Level gauge
+          P.r(5, hy - 11, 68, 22, '#060a14');
+          P.r(6, hy - 10, 66, 20, '#3a4c68');
+          P.r(7, hy - 9, 64, 18, '#141e34');
+          P.hl(7, hy - 9, 64, '#6a82a4');
+          P.r(9, hy - 7, 14, 14, '#0c1222');
+          ctx.drawImage(spUpSpr('w' + wt), 9, hy - 7);
+          const maxPulse = tier === 4 && (Math.floor(step * 10) & 1);
+          pxText(P, 'LV' + tier + (tier === 4 ? '!' : ''), 26, hy - 7, maxPulse ? '#ffffff' : w.glow, 'left', { font: '57', shadow: '#060812' });
+          for (let k = 0; k < 4; k++) {
+            const bx0 = 26 + k * 10;
+            P.r(bx0, hy + 1, 8, 6, '#0a0e1a');
+            P.r(bx0 + 1, hy + 2, 6, 4, k < tier ? (maxPulse ? '#ffffff' : w.col) : '#26324c');
+            if (k < tier) P.hl(bx0 + 1, hy + 2, 6, '#ffffff');
+          }
           if (combo >= 2) {
-            P.r(68, hy - 7, 24, 12, '#281840');
-            pxText(P, 'X' + combo, 80, hy - 3, '#ffd23a', 'center');
+            P.r(77, hy - 8, 26, 15, '#1e1034');
+            P.hl(77, hy - 8, 26, '#8450c8');
+            pxText(P, 'X' + combo, 90, hy - 3, '#ffd23a', 'center', { shadow: '#0a0614' });
           }
-          const bb = bombBtnPos();
-          const pulse = bombs > 0 && (Math.floor(step * 6) & 1);
-          P.circ(bb.x, bb.y, bb.r, pulse ? '#ffd23a' : (bombs > 0 ? '#681a28' : '#181e30'));
-          P.circ(bb.x, bb.y, bb.r - 1, bombs > 0 ? '#8c2234' : '#263048');
-          P.circ(bb.x, bb.y, bb.r - 2, bombs > 0 ? '#b82c3c' : '#263048');
-          P.circ(bb.x, bb.y + 1, 5, '#12101a');
-          P.circ(bb.x, bb.y + 1, 4, bombs > 0 ? '#2e3448' : '#4a5268');
-          P.p(bb.x - 2, bb.y - 1, bombs > 0 ? '#98a8c4' : '#6e7890');
-          P.r(bb.x - 1, bb.y - 5, 3, 2, '#d8a224');
-          P.p(bb.x + 1, bb.y - 6, '#e8dcc0');
-          if (bombs > 0) {
-            const sf = Math.floor(step * 18) & 1;
-            P.p(bb.x + 2, bb.y - 7, sf ? '#ffffff' : '#ffe066');
-            P.p(bb.x + 3, bb.y - 6, '#ff6838');
+
+          // Right: glowing animated MEGA-BOMB rune button (>= 44x44 screen px)
+          const rdy = bombs > 0;
+          const pulse = rdy && (Math.floor(step * 8) & 1);
+          if (rdy) {
+            const spk = Math.floor(step * 10) % 4;
+            const haloCol = pulse ? '#ffd23a' : '#4ae4ff';
+            P.p(bb.x + (spk === 0 ? -bb.r - 2 : spk === 2 ? bb.r + 2 : 0), bb.y + (spk === 1 ? -bb.r - 2 : spk === 3 ? bb.r + 2 : 0), haloCol);
           }
-          for (let k = 0; k < 3; k++) P.r(bb.x - 7 + k * 5, bb.y + bb.r + 2, 3, 2, k < bombs ? '#ffd23a' : '#2a344c');
-          if (bombs < 3 && bombCharge > 0) P.r(bb.x - 8, bb.y + bb.r + 6, Math.round(16 * (bombCharge / 12)), 2, '#59c1ff');
+          P.circ(bb.x, bb.y, bb.r + 1, rdy ? (pulse ? '#ffe066' : '#ff4068') : '#1c2438');
+          P.circ(bb.x, bb.y, bb.r, rdy ? '#6a1a2e' : '#2a364e');
+          P.circ(bb.x, bb.y, bb.r - 2, rdy ? '#a8223c' : '#182032');
+          P.circ(bb.x, bb.y, bb.r - 4, rdy ? '#261428' : '#141a2a');
+          // Glowing rune star emblem inside
+          const rCol = rdy ? (pulse ? '#ffffff' : '#ffd23a') : '#4e5c78';
+          P.r(bb.x - 1, bb.y - 5, 3, 11, rCol);
+          P.r(bb.x - 5, bb.y - 1, 11, 3, rCol);
+          P.r(bb.x - 2, bb.y - 2, 5, 5, rdy ? '#ff5838' : '#3a4660');
+          P.p(bb.x, bb.y, rdy ? '#ffffff' : '#6e7c98');
+          // Bomb count pips + charge progress bar
+          for (let k = 0; k < 3; k++) {
+            const px0 = bb.x - 7 + k * 6;
+            P.r(px0, bb.y + bb.r + 2, 4, 2, k < bombs ? '#ffd23a' : '#2a344c');
+          }
+          if (bombs < 3) {
+            P.r(bb.x - 9, bb.y + bb.r + 6, 18, 2, '#182238');
+            if (bombCharge > 0) P.r(bb.x - 9, bb.y + bb.r + 6, Math.round(18 * (bombCharge / 12)), 2, '#59c1ff');
+          }
         }
       },
       down(x, y) {
@@ -1621,7 +1813,8 @@ MINI.register('space', (M) => {
       px = 90; py = ch > RH ? ch - 76 : 254; vx = 0; bank = 0;
       clearB(); clearEB(); clearExps(); enemies = []; ups = []; loots = []; boss = null;
       cheepsDrops = []; cheepsSpawned = 0; bossCheepsCount = 0;
-      step = 0; fireT = 0.08; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; bossFlashT = 0; muzzleT = 0;
+      step = 0; fireT = 0.08; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; bossFlashT = 0; bossWarnT = 0; bossTrailHp = 0; warpBurstT = 0; muzzleT = 0;
+      grazeT = 0; grazeFltT = 0; grazeSfxT = 0; grazeCount = 0;
       tipT = 2.5; tipOn = true;
       clearActive = false; clearEl = 0;
       finger = null; courierT = rnd(9, 14);
@@ -1631,14 +1824,25 @@ MINI.register('space', (M) => {
       if (L % 3 === 0) spawnBoss(L);
       else spawnWave(L, 0);
 
+      const bPal = SP_BIOMES[spBiomeIdx(L)];
       stars = [];
-      for (let i = 0; i < 44; i++) stars.push({ x: rnd(2, RW - 2), y: rnd(0, ch), sp: i % 3 === 0 ? 54 : i % 2 ? 30 : 14, col: i % 5 === 0 ? '#9ce0ff' : i % 7 === 0 ? '#ffd88a' : '#cfd6f0' });
+      for (let i = 0; i < 48; i++) {
+        const layer = i % 3;
+        stars.push({
+          x: rnd(2, RW - 2), y: rnd(0, ch),
+          sp: layer === 0 ? 52 : layer === 1 ? 28 : 13,
+          tw: (i * 1.7) % 8,
+          layer,
+          col: i % 5 === 0 ? bPal.starTint : i % 7 === 0 ? '#ffd88a' : (layer === 2 ? '#8090b4' : '#dce4ff'),
+        });
+      }
       dust = [];
-      for (let i = 0; i < 12; i++) dust.push({ x: rnd(4, RW - 4), y: rnd(0, ch), sp: 18 + (i % 3) * 10, sz: i % 4 === 0 ? 2 : 1, col: i % 2 ? '#4c5474' : '#3a3254' });
+      for (let i = 0; i < 12; i++) dust.push({ x: rnd(4, RW - 4), y: rnd(0, ch), sp: 16 + (i % 3) * 10, sz: i % 4 === 0 ? 2 : 1, col: bPal.dust[i % 2] });
       planets = [
-        { x: 36, y: minY() + 48, sp: 7, kind: 'ring' },
-        { x: 142, y: minY() + 148, sp: 10, kind: 'lava' },
+        { x: 34, y: minY() + 48, sp: 6, kind: 'ring' },
+        { x: 146, y: minY() + 148, sp: 9, kind: 'gas' },
         { x: 64, y: minY() + 228, sp: 12, kind: 'moon' },
+        { x: 132, y: minY() - 18, sp: 8, kind: 'lava' },
       ];
       api.prog(0);
       if (L === api.st0 && !keepLoadout && !boss) tip('Веди пальцем, лови капсулы пушек! 2-й тап — бомба');

@@ -69,7 +69,7 @@ function startServer() {
       assert(!txt.slice(idx).includes('beginPath('), `${fnName} must have 0 beginPath( calls`);
     }
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v142-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v143-"), 'sw.js CACHE must be v133');
     return { rotHits: 0, scaleHits: scaleHits.length, badScale: 0, sw: 'v133' };
   });
 

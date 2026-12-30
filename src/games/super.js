@@ -39,36 +39,52 @@ MINI.register('super', (M) => {
   }
   const SU_WORLDS = [
     { // Overworld (L1,5,9)
-      sky: ['#3892e0', '#58aef0', '#84caf6', '#b0e0fa', '#d4f0fc', '#eef8e8'],
-      mtn: '#7a9ec8', mtnHi: '#a8c6e6',
-      h1: '#70c258', h1Hi: '#9ae478', h2: '#5cb048', h2Hi: '#86d668', pine: '#2f6e34',
-      brick: ['#c87038', '#eb9f64', '#e08e52', '#7a3e1c', '#f8c28a', '#f4b47c'],
-      grass: ['#3f9f2a', '#7fdf5a', '#5fbf3a'],
+      sky: ['#2f86da', '#50a6ee', '#7ec6f6', '#aedeFA', '#d2f0fc', '#eef9e6'],
+      mtn: '#6890bc', mtnSh: '#4c6e98', mtnHi: '#a4c6e8', peakCap: '#f4f8ff',
+      arch: '#9c9278', archHi: '#d4cab0', archSh: '#544c3c', water: '#4cb8f0', foam: '#e6f8ff',
+      h1: '#68bc50', h1Hi: '#98e474', h2: '#50a43c', h2Hi: '#7ed260', pine: '#28642e',
+      brick: ['#c86e34', '#ee9e60', '#df8c4e', '#6f3518', '#fac890', '#f4b47c'],
+      grass: ['#389624', '#80e258', '#5cc236', '#226418'],
+      flower: ['#ff5a6e', '#ffe048', '#ffffff'],
+      gem: ['#4ce4ff', '#d6faff', '#2298c4'],
       ray: '#fff6d4',
+      chasm: ['#243a56', '#16243a', '#0c1424', '#060a14'],
     },
     { // Sunset Canyon (L2,6,10)
-      sky: ['#5c3e84', '#9e547e', '#d6705c', '#ef9a52', '#f8c870', '#ffebb2'],
-      mtn: '#7c5268', mtnHi: '#b47c80',
-      h1: '#c87246', h1Hi: '#ee9a64', h2: '#a45232', h2Hi: '#cc7448', pine: '#522c24',
-      brick: ['#b85c32', '#df8852', '#d07642', '#6a2e18', '#f2b480', '#ea9e6c'],
-      grass: ['#8c7228', '#c8a846', '#a88c34'],
+      sky: ['#54367c', '#984e7a', '#d46c56', '#ef964e', '#f8c66c', '#ffebb0'],
+      mtn: '#764a62', mtnSh: '#523044', mtnHi: '#b87a7c', peakCap: '#f2b88a',
+      arch: '#9a684e', archHi: '#d89a74', archSh: '#4e2e20', water: '#f0a870', foam: '#fff0d0',
+      h1: '#c66e40', h1Hi: '#ee9a62', h2: '#9e4c2c', h2Hi: '#cc7246', pine: '#4e2820',
+      brick: ['#b6582e', '#e0864e', '#ce743e', '#622814', '#f4b882', '#ea9e6a'],
+      grass: ['#846c24', '#ccaa44', '#a88c32', '#564414'],
+      flower: ['#ffb840', '#ff6450', '#ffe8a8'],
+      gem: ['#ff9c44', '#ffe8a8', '#c4581e'],
       ray: '#ffdca0',
+      chasm: ['#3a2034', '#241422', '#140c16', '#0a060c'],
     },
     { // Twilight Cavern (L3,7,11)
-      sky: ['#0f1430', '#182048', '#222e62', '#303c78', '#42468a', '#584e94'],
-      mtn: '#202648', mtnHi: '#3a4270',
-      h1: '#283658', h1Hi: '#425882', h2: '#1e2844', h2Hi: '#304068', pine: '#12182c',
-      brick: ['#48526e', '#6c7a9c', '#5a6686', '#242a3c', '#98a8cc', '#8290b4'],
-      grass: ['#286058', '#44a08c', '#328272'],
+      sky: ['#0d122c', '#161e44', '#202c60', '#2e3a76', '#404488', '#564c92'],
+      mtn: '#1e2446', mtnSh: '#12162e', mtnHi: '#424c80', peakCap: '#7898e0',
+      arch: '#38405e', archHi: '#627098', archSh: '#181c2e', water: '#58c0e8', foam: '#c8f4ff',
+      h1: '#263456', h1Hi: '#425884', h2: '#1c2642', h2Hi: '#30426a', pine: '#101628',
+      brick: ['#46506c', '#6e7ca0', '#5a6688', '#22283a', '#9cace0', '#8492b8'],
+      grass: ['#245a52', '#44a892', '#308676', '#163a34'],
+      flower: ['#7ef0ff', '#c88aff', '#98ffc8'],
+      gem: ['#c068ff', '#f0d4ff', '#7834b8'],
       ray: '#a8b8ff',
+      chasm: ['#141a34', '#0e1226', '#080a18', '#04060e'],
     },
     { // Autumn Woods (L4,8,12)
-      sky: ['#4478b4', '#6896cc', '#98b4d8', '#ccbaac', '#eed09c', '#ffe8b8'],
-      mtn: '#7c7e98', mtnHi: '#aab0c4',
-      h1: '#c87c2e', h1Hi: '#eeaa50', h2: '#a25824', h2Hi: '#c87838', pine: '#5c2c18',
-      brick: ['#a85a30', '#cc8050', '#be7042', '#5e2c14', '#e8aa7c', '#de9868'],
-      grass: ['#886222', '#c89838', '#a87c2a'],
+      sky: ['#4074b0', '#6492c8', '#94b2d6', '#cab8aa', '#eccd98', '#ffe8b6'],
+      mtn: '#747692', mtnSh: '#50526c', mtnHi: '#aeb4c8', peakCap: '#f4efe6',
+      arch: '#8e7c64', archHi: '#c8b496', archSh: '#4a3e2e', water: '#6cc0e4', foam: '#eef8ff',
+      h1: '#c6782a', h1Hi: '#eeaa4c', h2: '#a05622', h2Hi: '#c87836', pine: '#5a2a16',
+      brick: ['#a6582c', '#ce7e4c', '#be6e40', '#582812', '#eaac7c', '#de9868'],
+      grass: ['#845e20', '#cc9836', '#aa7e28', '#543c12'],
+      flower: ['#ff7a30', '#ffe066', '#fff4d8'],
+      gem: ['#44e098', '#d2ffe8', '#1e905a'],
       ray: '#ffe2a8',
+      chasm: ['#2a2028', '#1c141c', '#100c12', '#08060a'],
     },
   ];
   function bgSuper(ch = RH, gy = SU.GY, bi = 0) {
@@ -76,42 +92,122 @@ MINI.register('super', (M) => {
     return once('bgSuper_' + ch + '_' + gy + '_' + (bi % 4), () => tile(RW, ch, (P) => {
       mgSkyBand(P, 0, gy, w.sky);
       if (bi % 4 === 2) {
-        for (let k = 0; k < 28; k++) P.p(Math.floor(PX.hash(k, 1, 77) * RW), 16 + Math.floor(PX.hash(k, 2, 77) * Math.max(60, gy - 80)), k % 4 === 0 ? '#ffffff' : '#b8c8ff');
-        P.circ(136, 76, 8, '#fff2b0'); P.circ(140, 74, 7, w.sky[2]);
+        for (let k = 0; k < 34; k++) {
+          const sx = Math.floor(PX.hash(k, 1, 77) * RW);
+          const sy = 14 + Math.floor(PX.hash(k, 2, 77) * Math.max(60, gy - 76));
+          P.p(sx, sy, k % 5 === 0 ? '#ffffff' : k % 3 === 0 ? '#c8d8ff' : '#8ea4e0');
+          if (k % 9 === 0) { P.p(sx - 1, sy, '#8ea4e0'); P.p(sx + 1, sy, '#8ea4e0'); P.p(sx, sy - 1, '#8ea4e0'); P.p(sx, sy + 1, '#8ea4e0'); }
+        }
+        P.circ(136, 72, 9, '#fff2b0'); P.circ(140, 70, 8, w.sky[2]);
       }
-      if (ch > gy) ROOMS.vgrad(P, 0, gy, RW, ch - gy, ['#6ea0c4', '#384a68', '#1c2238', '#0e101e']);
+      if (ch > gy) ROOMS.vgrad(P, 0, gy, RW, ch - gy, w.chasm);
     }));
   }
   function farMtnsSuper(bi = 0) {
     const w = SU_WORLDS[bi % 4];
-    return once('suMtn_' + (bi % 4), () => tile(240, 72, (P) => {
+    return once('suMtn2_' + (bi % 4), () => tile(240, 82, (P) => {
+      const peaks = [[36, 56, 48], [108, 72, 68], [176, 50, 44], [218, 60, 56]];
       for (let x = 0; x < 240; x++) {
-        const a = x / 240 * Math.PI * 2;
-        const h = Math.round(30 + Math.abs(Math.sin(a * 2 + 0.5)) * 28 + Math.sin(a * 5) * 6);
-        P.vl(x, 72 - h, h, w.mtn);
-        P.p(x, 72 - h, w.mtnHi);
-        if (h > 48) P.vl(x, 72 - h, 2, w.mtnHi);
+        let bestH = 14, bestSlope = 0, bestPx = 0, bestCap = false;
+        for (const [px, pw, ph] of peaks) {
+          for (const ox of [0, 240, -240]) {
+            const dx = x - (px + ox);
+            const adx = Math.abs(dx);
+            if (adx < pw) {
+              const t = 1 - adx / pw;
+              const jag = Math.sin(x * 0.27 + px) * 2.5 + Math.cos(x * 0.13) * 1.5;
+              const h = Math.round(14 + ph * Math.pow(t, 1.15) + jag * t);
+              if (h > bestH) { bestH = h; bestSlope = dx; bestPx = adx; bestCap = t > 0.68; }
+            }
+          }
+        }
+        const y0 = 82 - bestH;
+        const lit = bestSlope <= 0;
+        P.vl(x, y0, bestH, lit ? w.mtn : w.mtnSh);
+        if (lit) { P.p(x, y0, w.mtnHi); if (bestH > 42) P.p(x, y0 + 1, w.mtnHi); }
+        // Volcanic crater dip on the tallest central peak (Overworld / Sunset)
+        if (bestPx < 5 && bestH > 64 && (bi % 4 === 0 || bi % 4 === 1)) {
+          P.r(x, y0, 1, 3, bi % 4 === 1 ? '#ff7a38' : '#3a3444');
+        } else if (bestCap) {
+          const capH = Math.max(2, Math.round((bestH - 36) * 0.32));
+          P.vl(x, y0, Math.min(capH, bestH - 8), lit ? w.peakCap : w.mtnHi);
+        }
+      }
+      // Subtle atmospheric base mist ribbon
+      for (let x = 0; x < 240; x += 2) {
+        P.p(x, 80, w.mtnHi);
+        if ((x & 2) === 0) P.p(x, 79, w.mtnHi);
+      }
+    }));
+  }
+  const SU_WF_X = [64, 184]; // waterfall centers in the 240px arches layer
+  function archesSuper(bi = 0) {
+    const w = SU_WORLDS[bi % 4];
+    return once('suArch_' + (bi % 4), () => tile(240, 68, (P) => {
+      // Two sunlit Mayan stepped stone arches with waterfall channels
+      for (const cx of SU_WF_X) {
+        const ax = cx - 26;
+        // Back wall silhouette & stepped pyramid shoulders
+        P.r(ax + 4, 24, 44, 44, w.archSh);
+        P.r(ax + 6, 18, 40, 6, w.arch); P.hl(ax + 6, 18, 40, w.archHi);
+        P.r(ax + 12, 12, 28, 6, w.arch); P.hl(ax + 12, 12, 28, w.archHi);
+        // Main arch pillars (left sunlit, right shaded)
+        P.r(ax, 24, 16, 44, w.arch); P.r(ax + 2, 24, 3, 44, w.archHi); P.r(ax + 13, 24, 3, 44, w.archSh);
+        P.r(ax + 36, 24, 16, 44, w.arch); P.r(ax + 38, 24, 2, 44, w.archHi); P.r(ax + 49, 24, 3, 44, w.archSh);
+        // Top lintel & carved Mayan frieze
+        P.r(ax - 2, 22, 56, 8, w.arch); P.hl(ax - 2, 22, 56, w.archHi); P.hl(ax - 2, 29, 56, w.archSh);
+        for (let k = 0; k < 7; k++) { P.r(ax + 2 + k * 7, 24, 4, 3, w.archSh); P.p(ax + 3 + k * 7, 25, w.archHi); }
+        // Recessed shadow arch opening
+        P.r(ax + 16, 30, 20, 38, '#1a2030');
+        P.r(ax + 18, 30, 16, 38, '#26344c');
+        // Waterfall base column
+        P.r(cx - 5, 30, 10, 38, w.water);
+        P.vl(cx - 3, 30, 38, w.foam);
+        // Mossy overgrowth on top & shoulders
+        for (let mx = ax; mx < ax + 52; mx += 4) {
+          P.r(mx, 21, 3, 2, w.grass[0]); P.p(mx, 21, w.grass[1]);
+          if (((mx / 4) & 1) === 0) P.p(mx + 1, 23, w.grass[0]);
+        }
+        P.r(ax + 13, 11, 26, 2, w.grass[0]); P.hl(ax + 14, 11, 24, w.grass[1]);
+      }
+      // Small weathered ruin pillar between arches
+      for (const rx of [122, 232]) {
+        P.r(rx, 46, 8, 22, w.arch); P.vl(rx + 1, 46, 22, w.archHi); P.vl(rx + 7, 46, 22, w.archSh);
+        P.r(rx - 1, 44, 10, 3, w.archHi); P.p(rx + 1, 43, w.grass[1]);
       }
     }));
   }
   function hillsSuper(bi = 0) {
     const w = SU_WORLDS[bi % 4];
-    return once('hillsSuper_' + (bi % 4), () => tile(240, 64, (P) => {
-      for (const [cx, rw, h, c, hi] of [[40, 70, 44, w.h1, w.h1Hi], [150, 90, 56, w.h2, w.h2Hi], [215, 60, 34, w.h1, w.h1Hi]]) {
+    return once('hillsSuper2_' + (bi % 4), () => tile(240, 64, (P) => {
+      for (const [cx, rw, h, c, hi] of [[40, 70, 42, w.h1, w.h1Hi], [150, 90, 52, w.h2, w.h2Hi], [215, 60, 34, w.h1, w.h1Hi]]) {
         for (let x = -rw; x <= rw; x++) {
           const y = Math.round(h * Math.sqrt(Math.max(0, 1 - (x / rw) ** 2)));
-          for (const dx of [0, 240, -240]) { P.r(cx + x + dx, 64 - y, 1, y, c); if (y > 1) P.p(cx + x + dx, 64 - y, hi); }
+          for (const dx of [0, 240, -240]) {
+            const px = cx + x + dx;
+            P.r(px, 64 - y, 1, y, c);
+            if (y > 1) P.p(px, 64 - y, hi);
+            if (x < -rw * 0.15 && y > 8) P.p(px, 64 - y + 2, hi);
+          }
         }
       }
-      // Midground pines & wooden fence silhouettes
-      for (const px of [24, 98, 174, 212]) {
-        P.r(px, 54, 2, 10, '#3e2618');
-        P.r(px - 5, 50, 12, 4, w.pine); P.r(px - 4, 46, 10, 4, w.pine); P.r(px - 2, 42, 6, 4, w.pine); P.p(px, 40, w.h1Hi);
+      // Midground layered pines with warm top rim
+      for (const px of [22, 98, 174, 212]) {
+        P.r(px, 53, 2, 11, '#3e2618'); P.p(px, 54, '#603e28');
+        P.r(px - 6, 49, 14, 4, w.pine); P.hl(px - 5, 49, 10, w.h2);
+        P.r(px - 4, 45, 10, 4, w.pine); P.hl(px - 3, 45, 7, w.h1);
+        P.r(px - 2, 41, 6, 4, w.pine); P.p(px - 1, 40, w.h1Hi);
       }
-      for (let fx0 = 56; fx0 < 88; fx0 += 6) {
+      // Classic rounded bushes with tiny berry dots
+      for (const bx of [44, 128, 196]) {
+        P.r(bx, 58, 14, 6, w.pine); P.r(bx + 2, 56, 10, 2, w.h1); P.hl(bx + 3, 56, 6, w.h1Hi);
+        P.p(bx + 4, 59, w.flower[0]); P.p(bx + 9, 60, w.flower[1]);
+      }
+      // Rustic wooden fence
+      for (let fx0 = 58; fx0 < 88; fx0 += 6) {
         P.vl(fx0, 56, 8, '#5a3a22'); P.p(fx0, 56, '#8c6244');
       }
-      P.hl(56, 58, 28, '#6e482c'); P.hl(56, 61, 28, '#52341c');
+      P.hl(58, 58, 26, '#764e30'); P.hl(58, 61, 26, '#52341c');
       for (let k = 0; k < 24; k++) {
         const hx = Math.floor(PX.hash(k, 1, 7) * 240), hy = 40 + Math.floor(PX.hash(k, 2, 7) * 20);
         P.r(hx, hy, 2, 1, w.h2); P.p(hx, hy - 1, w.h1Hi);
@@ -119,53 +215,76 @@ MINI.register('super', (M) => {
     }));
   }
   function suStrata(P, sx, y, row, col, bi = 0) {
-    if (row === 0) { suBrick(P, sx, y, bi); const g0 = SU_WORLDS[bi % 4].grass[0]; P.p(sx + 2, y, g0); P.p(sx + 8, y, g0); return; }
-    if (row <= 2) { // rich sienna earth with pebbles & root tendrils
-      P.r(sx, y, 12, 12, '#6a3d22'); P.hl(sx, y, 12, row === 1 ? '#7d4b2c' : '#5e351c');
-      P.r(sx + 2, y + 3, 3, 2, '#8b6246'); P.p(sx + 2, y + 3, '#a47a5c');
-      P.r(sx + 7, y + 7, 3, 2, '#4d2a16'); P.p(sx + 8, y + 2, '#442412'); P.p(sx + 4, y + 9, '#542e18');
-      if (row === 1) { P.vl(sx + 5, y, 4, '#3e2110'); P.p(sx + 6, y + 4, '#3e2110'); }
-    } else if (row <= 4) { // upper bedrock with buried pipe sections & gold ore
-      const h = PX.hash(col, row, 17);
-      P.r(sx, y, 12, 12, '#3d251b'); P.hl(sx, y, 12, row === 3 ? '#583828' : '#2e1b13'); P.hl(sx, y + 6, 12, '#321e15');
-      if (row === 3 && ((col % 4 + 4) % 4 === 1)) {
-        P.r(sx + 2, y + 3, 7, 5, '#4c703c'); P.hl(sx + 2, y + 3, 7, '#76a45c');
-      } else if (h > 0.78) {
-        P.r(sx + 3, y + 4, 2, 2, '#f2c83a'); P.p(sx + 3, y + 4, '#fff6b0');
-      } else {
-        P.r(sx + 1, y + 2, 4, 3, '#523628'); P.p(sx + 1, y + 2, '#684836');
-        P.r(sx + 7, y + 7, 4, 3, '#291710'); P.p(sx + 8, y + 3, '#5a3d2c');
+    const w = SU_WORLDS[bi % 4];
+    if (row === 0) { suBrick(P, sx, y, bi); const g0 = w.grass[0]; P.p(sx + 2, y, g0); P.p(sx + 8, y, g0); return; }
+    if (row <= 2) { // rich sienna earth with pebbles & gnarled roots
+      const h = PX.hash(col, row, 11);
+      P.r(sx, y, 12, 12, '#643820'); P.hl(sx, y, 12, row === 1 ? '#7c482a' : '#58301a');
+      P.hl(sx, y + 6, 12, '#5c331c');
+      P.r(sx + 2, y + 3, 3, 2, '#8b6246'); P.p(sx + 2, y + 3, '#b08666');
+      P.r(sx + 7, y + 7, 3, 2, '#4a2814'); P.p(sx + 8, y + 2, '#422210'); P.p(sx + 4, y + 9, '#522c16');
+      if (row === 1 && h > 0.32) { // gnarled hanging roots
+        const rx = sx + 2 + ((col * 3) & 5);
+        P.vl(rx, y, 5, '#3a1f10'); P.p(rx + 1, y + 4, '#3a1f10'); P.p(rx + 2, y + 6, '#4c2a16');
+        if (h > 0.65) { P.vl(rx + 1, y + 1, 3, '#5c3822'); P.p(rx - 1, y + 3, '#3a1f10'); }
       }
-    } else if (row <= 7) { // deep dark-shale strata with fossils & crystal flecks
+      if (row === 2 && h > 0.68) { // deeper root tip
+        P.vl(sx + 5, y, 4, '#321a0c'); P.p(sx + 6, y + 4, '#3e2212');
+      }
+    } else if (row <= 4) { // upper ochre-slate bedrock with buried ancient relics & gold ore
+      const h = PX.hash(col, row, 17);
+      P.r(sx, y, 12, 12, '#3a241b'); P.hl(sx, y, 12, row === 3 ? '#583828' : '#2c1a13'); P.hl(sx, y + 6, 12, '#301d15');
+      if (row === 3 && ((col % 5 + 5) % 5 === 1)) { // buried emerald warp pipe fragment
+        P.r(sx + 2, y + 3, 8, 5, '#205a28'); P.hl(sx + 2, y + 3, 8, '#62a452'); P.hl(sx + 2, y + 7, 8, '#143818');
+      } else if (row === 4 && ((col % 6 + 6) % 6 === 3)) { // buried carved Mayan relic face
+        P.r(sx + 2, y + 2, 8, 8, '#5c4e3c'); P.hl(sx + 2, y + 2, 8, '#8c7a62');
+        P.p(sx + 4, y + 4, '#241c14'); P.p(sx + 7, y + 4, '#241c14'); P.hl(sx + 4, y + 7, 4, '#241c14');
+      } else if (h > 0.78) { // gold ore seam
+        P.r(sx + 3, y + 4, 3, 2, '#d8a428'); P.p(sx + 3, y + 4, '#fff6b0'); P.p(sx + 6, y + 6, '#f2c83a');
+      } else if (h < 0.18) { // spiral ammonite fossil
+        P.r(sx + 3, y + 3, 5, 5, '#b8ae98'); P.r(sx + 4, y + 4, 3, 3, '#584a3e'); P.p(sx + 5, y + 5, '#d8d0bc');
+      } else {
+        P.r(sx + 1, y + 2, 4, 3, '#4e3426'); P.p(sx + 1, y + 2, '#684836');
+        P.r(sx + 7, y + 7, 4, 3, '#261610'); P.p(sx + 8, y + 3, '#563a2a');
+      }
+    } else if (row <= 7) { // deep crystal-strata cavern shale with embedded gems & veins
       const h = PX.hash(col, row, 29);
-      P.r(sx, y, 12, 12, '#2c1d1a'); P.hl(sx, y, 12, '#3a2722'); P.hl(sx, y + 7, 12, '#221513');
-      if (h > 0.82) { P.r(sx + 3, y + 4, 5, 1, '#d8d0bc'); P.p(sx + 2, y + 3, '#d8d0bc'); P.p(sx + 8, y + 5, '#b8b09c'); }
-      else if (h < 0.2) { P.r(sx + 6, y + 3, 2, 2, '#4ea8e8'); P.p(sx + 6, y + 3, '#b8ecff'); }
-      else { P.r(sx + 2, y + 2, 4, 2, '#3d2a26'); P.r(sx + 7, y + 8, 3, 2, '#1e1210'); }
-    } else { // deep volcanic basalt with cracks & warm ember ore glints
+      P.r(sx, y, 12, 12, '#221c2a'); P.hl(sx, y, 12, '#30263a'); P.hl(sx, y + 7, 12, '#181420');
+      if (h > 0.62) { // shimmering crystal vein cluster
+        P.vl(sx + 4, y + 2, 6, w.gem[2]); P.vl(sx + 5, y + 1, 7, w.gem[0]); P.p(sx + 5, y + 2, w.gem[1]);
+        P.vl(sx + 7, y + 4, 4, w.gem[0]); P.p(sx + 7, y + 4, w.gem[1]);
+        P.p(sx + 3, y + 5, w.gem[0]);
+      } else if (h < 0.22) { // buried bone fossil
+        P.r(sx + 3, y + 5, 5, 1, '#d8d0bc'); P.p(sx + 2, y + 4, '#d8d0bc'); P.p(sx + 8, y + 6, '#b8b09c');
+      } else {
+        P.r(sx + 2, y + 2, 4, 2, '#322a3e'); P.r(sx + 7, y + 8, 3, 2, '#14101a');
+      }
+    } else { // deep volcanic obsidian/basalt with recessed strata & ember/geode veins
       const h = PX.hash(col, row, 43);
-      P.r(sx, y, 12, 12, '#1e1418'); P.hl(sx, y, 12, '#2a1d22');
-      P.r(sx + 1, y + 4, 5, 2, '#140c10'); P.r(sx + 7, y + 8, 4, 2, '#2e2026');
-      if (h > 0.8) { P.p(sx + 4, y + 6, '#e86838'); P.p(sx + 5, y + 6, '#ffd268'); }
+      P.r(sx, y, 12, 12, '#16111c'); P.hl(sx, y, 12, '#221b2a'); P.hl(sx, y + 11, 12, '#0e0a12');
+      P.r(sx + 1, y + 4, 5, 2, '#100c14'); P.r(sx + 7, y + 8, 4, 2, '#261d30');
+      if (h > 0.72) { P.p(sx + 4, y + 6, '#e86838'); P.p(sx + 5, y + 6, '#ffd268'); P.p(sx + 6, y + 7, '#a83824'); }
+      else if (h < 0.22) { P.p(sx + 8, y + 3, w.gem[0]); P.p(sx + 7, y + 4, w.gem[2]); }
     }
   }
   function suShrSprite(fr, flat, flash) {
-    return once('suShr_' + (flat ? 'flat' : fr) + (flash ? '_f' : ''), () => tile(14, 14, (P, x) => {
+    return once('suShr2_' + (flat ? 'flat' : fr) + (flash ? '_f' : ''), () => tile(14, 14, (P, x) => {
       if (flat) {
-        P.r(1, 10, 12, 4, '#3b1a0a'); P.r(2, 11, 10, 2, '#c8542c'); P.r(4, 12, 6, 1, '#f4d8a8');
-        P.p(3, 11, '#ffe4b8'); P.p(9, 11, '#ffe4b8');
+        P.r(1, 10, 12, 4, '#361608'); P.r(2, 11, 10, 2, '#c84e28'); P.hl(3, 11, 8, '#f07c48');
+        P.r(4, 12, 6, 1, '#f4d8a8'); P.p(3, 12, '#2a120a'); P.p(10, 12, '#2a120a');
       } else {
         const bob = (fr === 1 || fr === 3) ? 1 : 0;
         const y = 1 + bob;
-        P.r(2, y, 10, 1, '#581e12'); P.r(1, y + 1, 12, 5, '#581e12');
-        P.r(2, y + 1, 10, 5, '#c84e2c'); P.r(3, y + 1, 8, 2, '#e47242'); P.r(4, y + 1, 4, 1, '#f49a64');
-        P.p(3, y + 2, '#fff0d0'); P.p(4, y + 3, '#f4d8b0'); P.p(9, y + 2, '#fff0d0'); P.p(10, y + 3, '#f4d8b0');
-        P.r(3, y + 6, 8, 4, '#581e12'); P.r(4, y + 6, 6, 3, '#f4d8a8'); P.hl(4, y + 6, 6, '#fff0cc');
-        P.p(4, y + 6, '#3b1a0a'); P.p(9, y + 6, '#3b1a0a');
-        P.p(5, y + 7, '#1a0a04'); P.p(8, y + 7, '#1a0a04');
+        P.r(2, y, 10, 1, '#4c180e'); P.r(1, y + 1, 12, 5, '#4c180e');
+        P.r(2, y + 1, 10, 5, '#c84a28'); P.r(3, y + 1, 8, 2, '#e87240'); P.r(4, y + 1, 4, 1, '#ff9c68');
+        P.p(3, y + 2, '#fff4d8'); P.p(4, y + 3, '#f4d8b0'); P.p(9, y + 2, '#fff4d8'); P.p(10, y + 3, '#f4d8b0');
+        // Angry slanted eyebrows & expressive face
+        P.r(3, y + 6, 8, 4, '#4c180e'); P.r(4, y + 6, 6, 3, '#f4d8a8'); P.hl(4, y + 6, 6, '#fff0cc');
+        P.p(4, y + 5, '#2a1008'); P.p(5, y + 6, '#2a1008'); P.p(9, y + 5, '#2a1008'); P.p(8, y + 6, '#2a1008');
+        P.p(5, y + 7, '#1a0a04'); P.p(8, y + 7, '#1a0a04'); P.p(4, y + 7, '#ffffff'); P.p(9, y + 7, '#ffffff');
         const lY = fr === 0 ? y + 9 : y + 10, rY = fr === 2 ? y + 9 : y + 10;
-        P.r(2, Math.min(12, lY), 4, 2, '#2a120a'); P.p(3, Math.min(12, lY), '#582e1c');
-        P.r(8, Math.min(12, rY), 4, 2, '#2a120a'); P.p(9, Math.min(12, rY), '#582e1c');
+        P.r(2, Math.min(12, lY), 4, 2, '#281008'); P.p(3, Math.min(12, lY), '#60321e');
+        P.r(8, Math.min(12, rY), 4, 2, '#281008'); P.p(9, Math.min(12, rY), '#60321e');
       }
       if (flash) {
         x.globalCompositeOperation = 'source-atop';
@@ -180,26 +299,40 @@ MINI.register('super', (M) => {
     P.r(x, y, 12, 12, b[0]); P.r(x, y, 12, 1, b[1]); P.r(x, y + 6, 12, 1, b[2]);
     P.r(x, y + 5, 12, 1, b[3]); P.r(x, y + 11, 12, 1, b[3]);
     P.r(x + 5, y, 1, 5, b[3]); P.r(x + 2, y + 6, 1, 5, b[3]); P.r(x + 9, y + 6, 1, 5, b[3]);
-    P.p(x + 1, y + 1, b[4]); P.p(x + 4, y + 7, b[5]);
+    P.p(x + 1, y + 1, b[4]); P.p(x + 6, y + 1, b[4]); P.p(x + 4, y + 7, b[5]); P.p(x + 10, y + 8, b[3]);
   }
   function suPipe(P, x, top, h) {
     const w = SU.PW; x = Math.round(x); const y = Math.round(top);
-    P.r(x + 1, y + 6, w - 2, h - 6, '#123a12'); P.r(x + 2, y + 6, w - 4, h - 6, '#3fae3a'); P.r(x + 4, y + 6, 3, h - 6, '#7fe06a'); P.r(x + w - 5, y + 6, 2, h - 6, '#1f7a1f');
-    P.vl(x + 4, y + 7, Math.max(1, h - 8), '#b4ffa8');
-    P.r(x - 1, y, w + 2, 7, '#123a12'); P.r(x, y + 1, w, 5, '#3fae3a'); P.r(x + 2, y + 1, 3, 5, '#8af07a'); P.r(x + w - 4, y + 1, 3, 5, '#1f7a1f');
-    P.hl(x + 1, y + 1, 5, '#c8ffc0');
-    if (h >= SU.TALL) { // clinging vine leaf on tall pipes
-      P.r(x + 1, y + 12, 2, 6, '#266c2a'); P.p(x + 3, y + 14, '#58c448'); P.p(x + 3, y + 17, '#82e068');
+    // Cylindrical specular-shaded emerald body
+    P.r(x + 1, y + 6, w - 2, h - 6, '#0e3210'); P.r(x + 2, y + 6, w - 4, h - 6, '#2ea42c');
+    P.r(x + 3, y + 6, 4, h - 6, '#6ae05e'); P.r(x + w - 5, y + 6, 2, h - 6, '#1a681c');
+    P.vl(x + 4, y + 8, Math.max(1, h - 9), '#d4ffca');
+    // Dark overhang shadow right beneath lip collar
+    P.hl(x + 2, y + 7, w - 4, '#0c2c0e');
+    // Glossy beveled collar rim
+    P.r(x - 1, y, w + 2, 7, '#0e3210'); P.r(x, y + 1, w, 5, '#34b432');
+    P.r(x + 2, y + 1, 4, 5, '#86f274'); P.r(x + w - 4, y + 1, 3, 5, '#18641a');
+    P.hl(x + 1, y + 1, 6, '#d8ffd0'); P.hl(x, y + 5, w, '#1a681c');
+    if (h >= SU.TALL) { // clinging mossy vine leaf & dewdrop on tall pipes
+      P.r(x + 1, y + 12, 2, 7, '#226026'); P.p(x + 3, y + 14, '#58c848'); P.p(x + 3, y + 17, '#84e468'); P.p(x + 4, y + 18, '#b8f4ff');
     }
   }
   function suBlock(P, x, y, used, bump, tStep) {
     x = Math.round(x); y = Math.round(y - bump);
-    P.r(x, y, 12, 12, '#5a2a0a'); P.r(x + 1, y + 1, 10, 10, used ? '#a8743a' : '#f4b82a'); if (used) { P.r(x + 1, y + 1, 10, 1, '#c8945a'); return; }
-    P.r(x + 1, y + 1, 10, 1, '#ffe08a'); P.r(x + 1, y + 10, 10, 1, '#c8841a'); for (const [a, b] of [[2, 2], [9, 2], [2, 9], [9, 9]]) P.p(x + a, y + b, '#8a4a12');
-    // Diagonal 4-frame glint sweep (softened so white '?' glyph stays crisp)
-    const gf = Math.floor((tStep || 0) * 5) & 7;
-    if (gf < 4) for (let d = 0; d < 10; d++) { const gx = 1 + d, gy = 1 + (gf * 3 - d); if (gy >= 1 && gy <= 10) P.p(x + gx, y + gy, '#ffe478'); }
-    for (const [a, b] of [[5, 3], [6, 3], [7, 4], [6, 5], [5, 6], [5, 8]]) { P.p(x + a + 1, y + b + 1, '#8a4a12'); P.p(x + a, y + b, '#ffffff'); }
+    P.r(x, y, 12, 12, '#4a2006');
+    if (used) {
+      P.r(x + 1, y + 1, 10, 10, '#8a5e32'); P.hl(x + 1, y + 1, 10, '#b4844e'); P.hl(x + 1, y + 10, 10, '#5a3a1c');
+      for (const [a, b] of [[2, 2], [9, 2], [2, 9], [9, 9]]) P.p(x + a, y + b, '#4a2a10');
+      return;
+    }
+    P.r(x + 1, y + 1, 10, 10, '#f4b422');
+    P.r(x + 1, y + 1, 10, 1, '#ffe696'); P.vl(x + 1, y + 1, 10, '#ffd452');
+    P.r(x + 1, y + 10, 10, 1, '#b87212'); P.vl(x + 10, y + 1, 10, '#c88016');
+    for (const [a, b] of [[2, 2], [9, 2], [2, 9], [9, 9]]) P.p(x + a, y + b, '#7a3e0c');
+    // Diagonal 4-frame glint sweep (keeps white '?' glyph crisp)
+    const gf = Math.floor((tStep || 0) * 6) & 7;
+    if (gf < 4) for (let d = 0; d < 10; d++) { const gx = 1 + d, gy = 1 + (gf * 3 - d); if (gy >= 1 && gy <= 10) P.p(x + gx, y + gy, '#ffec98'); }
+    for (const [a, b] of [[5, 3], [6, 3], [7, 4], [6, 5], [5, 6], [5, 8]]) { P.p(x + a + 1, y + b + 1, '#7a3e0c'); P.p(x + a, y + b, '#ffffff'); }
   }
   function suCoinSpr() {
     return once('suCoin', () => tile(8, 8, (P) => {
@@ -290,30 +423,106 @@ MINI.register('super', (M) => {
           drawSunRays(ctx, GY, step, w.ray, 0.12);
         }
         const clY = (!M.quiet && ch > RH) ? 68 : 40;
-        ctx.globalAlpha = bi === 2 ? 0.24 : 0.9;
-        for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - cam * 0.12) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, clY + (k % 2) * 22 + k * 6, 0.55 + (k % 3) * 0.12); }
+        ctx.globalAlpha = bi === 2 ? 0.28 : 0.92;
+        for (let k = 0; k < 4; k++) { const cx = ((k * 70 + 30 - (cam * 0.11 + step * (2 + k * 0.4))) % 280 + 280) % 280 - 50; ROOMS.cloud(P, cx, clY + (k % 2) * 20 + k * 5, 0.56 + (k % 3) * 0.12); }
         ctx.globalAlpha = 1;
-        const mx = Math.round(-((cam * 0.16) % 240)); ctx.drawImage(farMtnsSuper(bi), mx, GY - 72); ctx.drawImage(farMtnsSuper(bi), mx + 240, GY - 72);
+        // Far volcanic/snow peaks
+        const mx = Math.round(-((cam * 0.15) % 240)); ctx.drawImage(farMtnsSuper(bi), mx, GY - 82); ctx.drawImage(farMtnsSuper(bi), mx + 240, GY - 82);
+        // Sunlit Mayan stone arches & live animated cascading waterfalls
+        const ax = Math.round(-((cam * 0.28) % 240));
+        ctx.drawImage(archesSuper(bi), ax, GY - 68); ctx.drawImage(archesSuper(bi), ax + 240, GY - 68);
+        for (const base of [ax, ax + 240]) {
+          for (const wfx of SU_WF_X) {
+            const sxw = base + wfx;
+            if (sxw < -12 || sxw > RW + 12) continue;
+            const sy0 = GY - 38;
+            for (let k = 0; k < 5; k++) {
+              const fy = sy0 + Math.floor((step * 34 + k * 8) % 36);
+              P.vl(sxw - 2 + (k & 1) * 4, fy, 4, w.foam);
+            }
+            const sp = Math.floor(step * 12) & 1;
+            P.r(sxw - 6 - sp, GY - 3, 12 + sp * 2, 3, w.foam);
+          }
+        }
+        // Layered foreground hills
         const hx = Math.round(-((cam * 0.45) % 240)); ctx.drawImage(hillsSuper(bi), hx, GY - 64); ctx.drawImage(hillsSuper(bi), hx + 240, GY - 64);
-        // ground (layered underground strata with grass lip), with the pits cut out
+        // Ambient drifting sun motes / fireflies / autumn leaves
+        if (!M.quiet) {
+          for (let k = 0; k < 7; k++) {
+            const px = Math.round(((k * 31 + step * (bi === 3 ? -12 : 6) - cam * 0.2) % RW + RW) % RW);
+            const py = Math.round(GY - 26 - k * 14 + Math.sin(step * 2.2 + k * 1.7) * 5);
+            if (bi === 2) { P.p(px, py, (Math.floor(step * 5 + k) & 1) ? '#d8ff98' : '#7ef0ff'); }
+            else if (bi === 3) { P.r(px, py, 2, 1, k & 1 ? '#e86828' : '#f4b438'); }
+            else { ctx.globalAlpha = 0.55; P.p(px, py, '#fffbe0'); ctx.globalAlpha = 1; }
+          }
+        }
+        // Ground: layered crystal-strata cavern with mossy overhangs & blooming flowers
         const x0 = Math.floor(cam / 12) * 12;
-        for (let x = x0; x < cam + RW + 12; x += 12) { if (!groundTile(x)) continue; const sx = Math.round(x - cam), col = Math.floor(x / 12); for (let y = GY, r = 0; y < ch; y += 12, r++) suStrata(P, sx, y, r, col, bi); P.r(sx, GY - 1, 12, 3, w.grass[0]); P.r(sx, GY - 1, 12, 1, w.grass[1]); for (let k = 0; k < 3; k++) P.p(sx + 2 + k * 4, GY - 2, w.grass[2]); if (!groundTile(x - 12)) P.r(sx, GY - 1, 1, ch - GY + 1, '#5a2a0a'); if (!groundTile(x + 12)) P.r(sx + 11, GY - 1, 1, ch - GY + 1, '#5a2a0a'); }
+        for (let x = x0; x < cam + RW + 12; x += 12) {
+          if (!groundTile(x)) continue;
+          const sx = Math.round(x - cam), col = Math.floor(x / 12);
+          for (let y = GY, r = 0; y < ch; y += 12, r++) suStrata(P, sx, y, r, col, bi);
+          // Lush mossy grass lip + uneven overhanging tufts
+          P.r(sx, GY - 1, 12, 3, w.grass[0]); P.r(sx, GY - 1, 12, 1, w.grass[1]);
+          for (let k = 0; k < 3; k++) {
+            P.p(sx + 2 + k * 4, GY - 2, w.grass[2]);
+            if (((col + k) & 1) === 0) P.p(sx + 1 + k * 4, GY + 2, w.grass[3]);
+          }
+          // Blooming pixel flowers swaying gently
+          const fh = PX.hash(col, 3, 53);
+          if (fh > 0.62) {
+            const flx = sx + 3 + ((col * 5) & 5), sway = Math.sin(step * 3 + col) > 0.35 ? 1 : 0;
+            P.vl(flx, GY - 4, 3, w.grass[0]);
+            P.p(flx + sway, GY - 5, w.flower[col % w.flower.length]);
+            P.p(flx + sway, GY - 4, '#ffe048');
+          }
+          if (!groundTile(x - 12)) { P.r(sx, GY - 1, 1, ch - GY + 1, '#3a1a08'); P.p(sx + 1, GY + 4, w.grass[0]); }
+          if (!groundTile(x + 12)) { P.r(sx + 11, GY - 1, 1, ch - GY + 1, '#3a1a08'); P.p(sx + 10, GY + 4, w.grass[0]); }
+          // Animated crystal vein twinkle inside the tall-screen underground cavern
+          if (!M.quiet && ch > RH) {
+            for (let y = GY + 60, r = 5; y < ch - 18 && r < 9; y += 12, r++) {
+              const gh = PX.hash(col, r, 29);
+              if (gh > 0.66 && Math.sin(step * 3.8 + col * 1.9 + r) > 0.82) {
+                P.p(sx + 5, y + 2, '#ffffff');
+              }
+            }
+          }
+        }
+        // Subtle wind speed lines when running fast / at speed
+        if (!M.quiet && phase === 'run' && m.kb <= 0 && (v >= 92 || !m.ground)) {
+          ctx.globalAlpha = 0.22;
+          for (let k = 0; k < 3; k++) {
+            const lx = Math.round(((RW - (step * 180 + k * 67) % (RW + 40))));
+            const ly = Math.round(GY - 22 - k * 24 + (k & 1) * 8);
+            P.hl(lx, ly, 10 + (k & 1) * 6, '#ffffff');
+          }
+          ctx.globalAlpha = 1;
+        }
         // the flag and the little castle
         const fx0 = Math.round(lv.flag - cam); if (fx0 > -40 && fx0 < RW + 40) {
           P.r(fx0, GY - 92, 1, 92, '#e8e8ec'); P.r(fx0 + 1, GY - 92, 1, 92, '#a8a8b4'); P.ell(fx0 + 0.5, GY - 94, 2.2, 2.2, '#3fdc7a'); P.r(fx0 - 4, GY - 3, 10, 3, '#5a5a66');
           const fy = Math.round(GY - 88 + (phase === 'flag' || phase === 'next' ? Math.min(70, pt * 70) : 0)); P.r(fx0 - 15, fy, 15, 10, '#ffd23a'); P.r(fx0 - 15, fy, 15, 1, '#fff08a'); P.r(fx0 - 15, fy + 9, 15, 1, '#c89a12'); P.ell(fx0 - 8, fy + 5, 3.5, 2, '#a86a28'); P.p(fx0 - 9, fy + 4, '#f4d8a8');
           const cx = fx0 + 36; for (let y = GY - 36; y < GY; y += 12) for (let x = cx; x < cx + 36; x += 12) suBrick(P, x, y, bi); for (let k = 0; k < 3; k++) suBrick(P, cx + k * 12 + 2, GY - 44, bi); P.r(cx + 14, GY - 18, 8, 18, '#1a0a04'); P.r(cx + 15, GY - 20, 6, 2, '#1a0a04'); }
         for (const o of lv.obs) if (o.type === 'pipe') { const sx = o.x - cam; if (sx > -24 && sx < RW + 4) suPipe(P, sx, GY - o.h, o.h + 2); }
-        for (const b of lv.blocks) { const sx = b.x - cam; if (sx > -14 && sx < RW + 2) { if (!b.used) drawGlow(ctx, sx + 6, GY - b.y - 6, 10, '#ffd84a', 0.25 + 0.1 * Math.sin(step * 4 + b.x)); suBlock(P, sx, GY - b.y - 12, b.used, b.bump > 0 ? Math.sin(Math.PI * (1 - b.bump / 0.15)) * 3 : 0, step + b.x * 0.01); } }
+        for (const b of lv.blocks) { const sx = b.x - cam; if (sx > -14 && sx < RW + 2) { if (!b.used) drawGlow(ctx, sx + 6, GY - b.y - 6, 11, '#ffd84a', 0.28 + 0.12 * Math.sin(step * 4.5 + b.x)); suBlock(P, sx, GY - b.y - 12, b.used, b.bump > 0 ? Math.sin(Math.PI * (1 - b.bump / 0.15)) * 4 : 0, step + b.x * 0.01); } }
         for (const e of en) { const sx = e.x - cam; if (sx < -14 || sx > RW + 14) continue; if (e.alive) suShroom(ctx, sx, GY, e.step, false, false); else if (e.flat > 0) suShroom(ctx, sx, GY, 0, true, e.flat > 0.39); }
         const bee = ARTG.bee(); for (const b of bees) {
           const sx = Math.round(b.x - cam);
-          if (sx >= RW && sx <= RW + 52) {
+          if (sx >= RW && sx <= RW + 56) {
             const wy0 = clamp(Math.round(GY - b.y - 5), 58, GY - 24), bl = (Math.floor(step * 14) & 1);
-            P.r(RW - 11, wy0, 9, 11, '#3b2433'); P.r(RW - 10, wy0 + 1, 7, 9, bl ? '#e8453c' : '#ffd23a');
-            pxText(P, '!', RW - 7, wy0 + 3, bl ? '#ffffff' : '#3b2433');
+            P.r(RW - 13, wy0, 11, 11, '#3b2433'); P.r(RW - 12, wy0 + 1, 9, 9, bl ? '#e8453c' : '#ffd23a');
+            pxText(P, '!', RW - 9, wy0 + 3, bl ? '#ffffff' : '#3b2433');
+            P.p(RW - 4, wy0 + 5, bl ? '#ffffff' : '#3b2433');
           }
-          if (sx > -14 && sx < RW + 14) { const by = Math.round(GY - b.y - 7); ctx.drawImage(bee, sx - 8, by); const bf = Math.floor(step * 28 + b.x) & 3; const wy = bf === 0 ? by : bf === 2 ? by + 2 : by + 1; P.r(sx - 1, wy, 5, 2, '#7ca8c4'); P.r(sx, wy, 3, 1, bf & 1 ? '#e8f6ff' : '#ffffff'); }
+          if (sx > -14 && sx < RW + 14) {
+            const by = Math.round(GY - b.y - 7);
+            const bf = Math.floor(step * 28 + b.x) & 3;
+            const wy = bf === 0 ? by : bf === 2 ? by + 2 : by + 1;
+            // Wing-blur telegraph trails behind the buzzing bee
+            ctx.globalAlpha = 0.4; P.hl(sx + 5, wy, 4, '#d8f4ff'); P.hl(sx + 4, wy + 2, 3, '#ffffff'); ctx.globalAlpha = 1;
+            ctx.drawImage(bee, sx - 8, by);
+            P.r(sx - 1, wy, 5, 2, '#7ca8c4'); P.r(sx, wy, 3, 1, bf & 1 ? '#e8f6ff' : '#ffffff');
+          }
         }
         // Абибян: run cycle / jump / fall; alpha/flash blink while hurt (never vanishes!)
         const air = !m.ground && phase !== 'next', f6 = Math.floor(m.step * 15) % 6;
@@ -336,6 +545,23 @@ MINI.register('super', (M) => {
         if (m.inv > 0 && phase === 'run') ctx.restore();
         // the coins popping out of the blocks
         for (const c of hop) { const k = c.t / 0.5; if (k > 1) continue; const img = suCoinSpr(); const cx0 = Math.round(c.x - cam + 6), cy0 = Math.round(GY - c.y - 14 - Math.sin(Math.PI * k) * 22); drawGlow(ctx, cx0, cy0 + 4, 8, '#ffd23a', 0.45 * (1 - k)); ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; ctx.drawImage(img, cx0 - 4, cy0); ctx.globalAlpha = 1; }
+        // Sleek translucent «ПРЫЖОК ▲» touch zone cue inside lower underground cavern on tall screens
+        if (!M.quiet && ch > RH && phase === 'run') {
+          const bw = 68, bh = 20, bx = Math.round((RW - bw) / 2), by = Math.round(Math.min(ch - 36, GY + (ch - GY) * 0.52) - bh / 2) + (heldBtn ? 1 : 0);
+          const pulse = heldBtn ? 0.5 : 0.24 + 0.08 * Math.sin(step * 3.2);
+          ctx.globalAlpha = pulse;
+          P.r(bx, by, bw, bh, '#0e1020');
+          ctx.globalAlpha = heldBtn ? 0.92 : 0.55;
+          P.hl(bx + 1, by, bw - 2, heldBtn ? '#ffe066' : '#c8e4ff');
+          P.hl(bx + 1, by + bh - 1, bw - 2, '#3a4a6c');
+          P.vl(bx, by + 1, bh - 2, heldBtn ? '#ffe066' : '#7a96c0');
+          P.vl(bx + bw - 1, by + 1, bh - 2, heldBtn ? '#ffe066' : '#7a96c0');
+          const tc = heldBtn ? '#ffe066' : '#eef6ff';
+          pxText(P, 'ПРЫЖОК', bx + 28, by + 7, tc, 'center', { shadow: '#0c0e18' });
+          const tx = bx + 53, ty = by + 7;
+          P.p(tx + 2, ty, tc); P.r(tx + 1, ty + 1, 3, 1, tc); P.r(tx, ty + 2, 5, 2, tc);
+          ctx.globalAlpha = 1;
+        }
       },
       down() { if (phase !== 'run') return; hideTip(); heldBtn = true; if (m.ground || coy > 0) jump(); else buf = 0.12; },
       up() { heldBtn = false; if (phase !== 'run') return; if (m.vy < -SU.CUT) m.vy = -SU.CUT; },
@@ -367,15 +593,17 @@ MINI.register('super', (M) => {
       m = { x: 30, h: 0, vy: 0, ground: true, kb: 0, inv: 0, step: 0 }; sp = mkSpring(); cam = 0; phase = 'run'; pt = 0; api.prog(0);
       if (L === api.st0) { tipT = 3.5; tipOn = true; tip('Тапай — прыжок, держи — выше!'); }
     }
-    function landFx() { gSquish(sp, 1.20, 0.82); api.dust(m.x - cam, GY - m.h, '#e8e0c8', 4); for (let k = 0; k < 3; k++) fx.spawn('crumb', m.x - cam + rnd(-5, 5), GY - m.h, { c: '#e8e0c8', sz: 2, vx: rnd(-20, 20) - v * 0.5, vy: rnd(-30, -10), g: 200, life: 0.35 }); }
-    function bonk(b) { b.used = true; b.bump = 0.15; used++; snd('pop'); gSquish(sp, 1.14, 0.88); api.stars(b.x - cam + 6, GY - b.y - 12, '#ffd23a', 4); api.ring(b.x - cam + 6, GY - b.y - 6, 3, 14, '#ffe066', 0.28); if (used === 1 || used === 3) { hop.push({ x: b.x, y: b.y + 12, t: 0 }); api.bonus(1, b.x - cam + 6, GY - b.y - 34); } else flt(b.x - cam + 6, GY - b.y - 24, 'Пусто!'); }
-    function stomp(e) { e.alive = 0; e.flat = 0.45; stomps++; chain++; mood = 'yay'; moodT = 0.5; snd(chain >= 2 ? 'spLoot' : 'squeak', chain + 2); m.vy = -(heldBtn ? 230 : 190); m.ground = false; gSquish(sp, 0.82, 1.24); api.hitStop(0.04); api.shake(3.2); api.kick(0, 2.5);
+    function landFx() { gSquish(sp, 1.22, 0.80); api.dust(m.x - cam, GY - m.h, '#e8e0c8', 5); for (let k = 0; k < 4; k++) fx.spawn('crumb', m.x - cam + rnd(-6, 6), GY - m.h, { c: k & 1 ? '#fff4d8' : '#d8c8a8', sz: 2, vx: rnd(-34, 34) - v * 0.4, vy: rnd(-32, -10), g: 200, life: 0.38 }); }
+    function bonk(b) { b.used = true; b.bump = 0.15; used++; snd('pop'); gSquish(sp, 1.14, 0.88); const bx = b.x - cam + 6, by = GY - b.y - 12; api.stars(bx, by, '#ffd23a', 5); api.ring(bx, by + 6, 3, 15, '#ffe066', 0.28); for (let k = 0; k < 6; k++) fx.spawn('spark', bx + rnd(-4, 4), by, { c: k & 1 ? '#fff8c8' : '#ffd23a', vx: rnd(-46, 46), vy: rnd(-75, -35), g: 220, life: 0.36 }); if (used === 1 || used === 3) { hop.push({ x: b.x, y: b.y + 12, t: 0 }); api.bonus(1, bx, GY - b.y - 34); } else flt(bx, GY - b.y - 24, 'Пусто!'); }
+    function stomp(e) { e.alive = 0; e.flat = 0.45; stomps++; chain++; mood = 'yay'; moodT = 0.5; snd(chain >= 2 ? 'spLoot' : 'squeak', chain + 2); m.vy = -(heldBtn ? 230 : 190); m.ground = false; gSquish(sp, 0.80, 1.26); api.hitStop(0.035); api.shake(3.4); api.kick(0, 2.5);
       const sx = e.x - cam, sy = GY - (e.y !== undefined ? e.y : 6);
-      api.ring(sx, sy, 3, 18, '#ffd23a', 0.32, 0.5);
-      api.popnum(sx, sy - 10, chain >= 2 ? '×' + chain + '!' : '+1', chain >= 2 ? '#ffe066' : '#fff8e0', 0.5);
+      api.ring(sx, sy, 3, 19, '#ffd23a', 0.32, 0.5);
+      api.stars(sx, sy, chain >= 2 ? '#ffe066' : '#ffd23a', chain >= 2 ? 6 : 4);
+      api.popnum(sx, sy - 10, chain >= 2 ? '×' + chain + '!' : '+1', chain >= 2 ? '#ffe066' : '#fff8e0', 0.55);
+      if (chain >= 2) flt(sx, sy - 26, '×' + chain + '!');
       hop.push({ x: e.x - 6, y: (e.y !== undefined ? e.y : 6), t: 0 });
       api.coin(1, sx, sy - 20);
-      for (let k = 0; k < 5; k++) fx.spawn('spark', sx + rnd(-6, 6), sy + rnd(-4, 4), { life: 0.35, vx: -v }); if (chain >= 3) api.bonus(1, sx, sy - 32); }
+      for (let k = 0; k < 6; k++) fx.spawn('spark', sx + rnd(-6, 6), sy + rnd(-4, 4), { life: 0.35, vx: rnd(-40, 40) - v * 0.5 }); if (chain >= 3) api.bonus(1, sx, sy - 32); }
     function hurt(why) { mood = 'hurt'; moodT = 0.6; m.inv = 0.85; gSquish(sp, 1.26, 0.76, -0.14); if (api.hurt()) die(); }
     function pitFall() { const o = lv.obs.find((q) => q.type === 'pit' && m.x > q.x - SU.MW && m.x < q.x + q.w + SU.MW); mood = 'hurt'; moodT = 0.6;
       if (api.hurt()) { die(); return; } m.inv = 1.5; m.x = o ? o.x + o.w + SU.MW : m.x + 30; m.h = 64; m.vy = 0; m.ground = false; m.kb = 0; snd('whoosh'); }

@@ -663,42 +663,54 @@ MINI.register('zuma', (M) => {
       }
     }
 
-    function activatePower(power, x, y) {
+    function activatePower(power, x, y, anchorIdx) {
       if (power === 'bomb') {
-        api.popnum(x, y - 6, 'БАБАХ!', '#ffe066', 0.9);
-        api.hitStop(0.052);
+        api.popnum(x, y - 6, 'БАБАХ!', '#ffe066', 0.95);
+        api.hitStop(0.04);
         api.shake(7);
         snd('hit');
-        addRing(x, y, 4, 42, '#ffae34', 0.42);
-        burst(x, y, '#ffcf48', 18);
-        const blasted = [];
-        for (let i = chain.length - 1; i >= 0; i--) {
-          const [ox, oy] = posAt(chain[i].s);
-          if (Math.hypot(ox - x, oy - y) <= 36) {
-            blasted.push({ idx: i, ox, oy, col: chain[i].col });
-            chain.splice(i, 1);
-            popped++;
-            score += 15;
-          }
+        addRing(x, y, 4, 44, '#ff5a22', 0.44);
+        addRing(x, y, 2, 30, '#ffe066', 0.30);
+        burst(x, y, '#ff6a22', 14);
+        burst(x, y, '#ffe066', 10);
+        const blastSet = new Set();
+        if (typeof anchorIdx === 'number' && chain.length > 0) {
+          const loB = Math.max(0, anchorIdx - 3);
+          const hiB = Math.min(chain.length - 1, anchorIdx + 2);
+          for (let i = loB; i <= hiB; i++) blastSet.add(i);
         }
-        for (let k = 0; k < blasted.length; k++) {
-          burst(blasted[k].ox, blasted[k].oy, ORB_PAL[blasted[k].col].hi, 5);
+        for (let i = 0; i < chain.length; i++) {
+          const [ox, oy] = posAt(chain[i].s);
+          if (Math.hypot(ox - x, oy - y) <= 36) blastSet.add(i);
+        }
+        const indices = Array.from(blastSet).sort((a, b) => b - a);
+        for (let k = 0; k < indices.length; k++) {
+          const idx = indices[k];
+          const [ox, oy] = posAt(chain[idx].s);
+          burst(ox, oy, ORB_PAL[chain[idx].col].hi, 5);
+          chain.splice(idx, 1);
+          popped++;
+          score += 15;
         }
         api.bonus(1, x, y - 10);
       } else if (power === 'reverse') {
-        revT = 3.0;
-        api.popnum(x, y - 6, 'НАЗАД!', '#88f4ff', 0.9);
-        addRing(x, y, 4, 28, '#88f4ff', 0.36);
+        revT = Math.max(revT, 1.4);
+        api.popnum(x, y - 6, 'НАЗАД!', '#62f0ff', 0.9);
+        addRing(x, y, 4, 30, '#52e8ff', 0.36);
+        addRing(x, y, 2, 18, '#d8ffff', 0.24);
+        burst(x, y, '#52e8ff', 14);
         snd('whoosh');
       } else if (power === 'slow') {
         slowT = 4.5;
-        api.popnum(x, y - 6, 'МЕДЛЕННО!', '#88ffaa', 0.9);
-        addRing(x, y, 4, 28, '#88ffaa', 0.36);
+        api.popnum(x, y - 6, 'МЕДЛЕННО!', '#88ffdd', 0.9);
+        addRing(x, y, 4, 28, '#52f0c8', 0.36);
+        burst(x, y, '#52f0c8', 10);
         snd('happy');
       } else if (power === 'laser') {
         laserT = 6.5;
         api.popnum(x, y - 6, 'ЛАЗЕР!', '#ff88ff', 0.9);
         addRing(x, y, 4, 28, '#ff88ff', 0.36);
+        burst(x, y, '#ff88ff', 10);
         snd('star');
       }
     }
@@ -737,24 +749,32 @@ MINI.register('zuma', (M) => {
       popped += count;
       score += count * 10 * combo;
 
-      addRing(mx, my, 4, 22 + count * 2, ORB_PAL[col].hi, 0.30);
-      api.hitStop(clamp(0.024 + combo * 0.008, 0.026, 0.055));
+      if (combo >= 2) {
+        addRing(mx, my, 4, 28 + count * 2 + combo * 4, ORB_PAL[col].base, 0.34);
+        addRing(mx, my, 2, 18 + count * 2 + combo * 2, combo >= 3 ? '#ffe066' : '#ffffff', 0.22);
+        burst(mx, my, ORB_PAL[col].hi, 8 + combo * 3);
+        burst(mx, my, '#fff4b0', 6);
+        api.hitStop(0.03);
+      } else {
+        addRing(mx, my, 4, 22 + count * 2, ORB_PAL[col].hi, 0.30);
+        api.hitStop(0.022);
+      }
       api.shake(clamp(2.2 + combo * 1.1, 2, 6));
       snd('combo', Math.min(8, combo));
 
       let label = '+' + count;
       let lcol = '#fff6d0';
-      if (combo === 2) { label = 'ЦЕПЬ X2!'; lcol = '#ffe066'; }
-      else if (combo === 3) { label = 'ЦЕПЬ X3!'; lcol = '#ffaa38'; }
-      else if (combo >= 4) { label = 'МЕГА!'; lcol = '#ff5c6c'; }
-      api.popnum(mx, my - 4, label, lcol, combo >= 2 ? 0.85 : 0.65);
+      if (combo === 2) { label = 'ЦЕПЬ ×2!'; lcol = '#ffe066'; }
+      else if (combo === 3) { label = 'ЦЕПЬ ×3!'; lcol = '#ffaa38'; }
+      else if (combo >= 4) { label = 'ЦЕПЬ ×' + combo + '!'; lcol = '#ff5c6c'; }
+      api.popnum(mx, my - 4, label, lcol, combo >= 2 ? 0.9 : 0.65);
 
       if (combo >= 2 || count >= 5) {
         api.bonus(1, mx, my - 12);
       }
 
       for (let k = 0; k < powers.length; k++) {
-        activatePower(powers[k].p, powers[k].x, powers[k].y);
+        activatePower(powers[k].p, powers[k].x, powers[k].y, lo);
       }
 
       ensureValidTurretColors();
@@ -837,6 +857,7 @@ MINI.register('zuma', (M) => {
       let hitX = ox + dx * maxD;
       let hitY = oy + dy * maxD;
       let hitType = 'none';
+      let hitIdx = -1;
       const yTop = tall ? 62 : 40;
       const yBot = tall ? ch - 48 : ch - 28;
       for (let d = 6; d <= maxD; d += step) {
@@ -857,13 +878,14 @@ MINI.register('zuma', (M) => {
           if (Math.hypot(px - bx, py - by) <= HIT_R - 0.6) {
             hitX = px; hitY = py;
             hitType = 'orb';
+            hitIdx = i;
             found = true;
             break;
           }
         }
         if (found) break;
       }
-      return { ox, oy, hitX, hitY, hitType };
+      return { ox, oy, hitX, hitY, hitType, hitIdx };
     }
 
     function spawnBonusCoin() {
@@ -939,33 +961,68 @@ MINI.register('zuma', (M) => {
     }
 
     function drawPowerOverlay(ctx, x, y, power, t) {
-      const pulse = Math.sin(t * 7) > 0;
+      const pulse = Math.sin(t * 9) > 0;
+      if (power === 'bomb') {
+        mgDiffuse(ctx, x, y, 11, 11, pulse ? '#ff5a20' : '#ffae34', pulse ? 0.34 : 0.22);
+      } else if (power === 'reverse' || power === 'slow') {
+        mgDiffuse(ctx, x, y, 11, 11, '#52e8ff', pulse ? 0.32 : 0.20);
+      } else if (power === 'laser') {
+        mgDiffuse(ctx, x, y, 11, 11, '#ff78ff', pulse ? 0.30 : 0.18);
+      }
       ctx.save();
-      ctx.fillStyle = pulse ? '#fff8c0' : '#f5b82e';
+      // Glowing cardinal rim ticks
+      ctx.fillStyle = power === 'bomb'
+        ? (pulse ? '#ffe680' : '#ff5a20')
+        : (power === 'reverse' || power === 'slow')
+          ? (pulse ? '#ffffff' : '#4ee8ff')
+          : (pulse ? '#fff8c0' : '#ff88ff');
       ctx.fillRect(x - 6, y - 1, 1, 3);
       ctx.fillRect(x + 6, y - 1, 1, 3);
       ctx.fillRect(x - 1, y - 6, 3, 1);
       ctx.fillRect(x - 1, y + 6, 3, 1);
       if (power === 'bomb') {
-        ctx.fillStyle = '#1a0a0a';
-        ctx.fillRect(x - 2, y - 2, 5, 5);
-        ctx.fillStyle = '#ff6a28';
-        ctx.fillRect(x - 1, y - 1, 3, 3);
-        ctx.fillStyle = '#fff8a0';
-        ctx.fillRect(x, y - 3, 1, 1);
+        // Flashing fiery skull/bomb rune
+        ctx.fillStyle = '#180606';
+        ctx.fillRect(x - 3, y - 2, 7, 5);
+        ctx.fillRect(x - 2, y - 3, 5, 7);
+        ctx.fillStyle = pulse ? '#ff5018' : '#ff9a24';
+        ctx.fillRect(x - 2, y - 1, 5, 3);
+        ctx.fillRect(x - 1, y - 2, 3, 5);
+        ctx.fillStyle = pulse ? '#fff8b0' : '#ff3218';
+        ctx.fillRect(x - 1, y - 1, 3, 2);
+        // Burning fuse spark
+        ctx.fillStyle = pulse ? '#ffffff' : '#ffe066';
+        ctx.fillRect(x, y - 4, 2, 1);
       } else if (power === 'reverse') {
-        ctx.fillStyle = '#ffffff';
+        // Glowing cyan hourglass/back-arrow rune
+        ctx.fillStyle = '#082230';
+        ctx.fillRect(x - 3, y - 2, 7, 5);
+        ctx.fillStyle = '#4ee8ff';
         ctx.fillRect(x - 2, y, 5, 1);
-        ctx.fillRect(x - 1, y - 1, 1, 3);
+        ctx.fillRect(x - 1, y - 1, 2, 3);
+        ctx.fillRect(x + 2, y - 1, 1, 3);
+        ctx.fillStyle = pulse ? '#ffffff' : '#b8f8ff';
         ctx.fillRect(x - 2, y - 1, 1, 1);
+        ctx.fillRect(x - 2, y + 1, 1, 1);
+        ctx.fillRect(x - 1, y, 3, 1);
       } else if (power === 'slow') {
-        ctx.fillStyle = '#d8fff0';
+        // Glowing cyan hourglass rune
+        ctx.fillStyle = '#082230';
+        ctx.fillRect(x - 3, y - 3, 7, 7);
+        ctx.fillStyle = '#52f0ff';
         ctx.fillRect(x - 2, y - 2, 5, 1);
         ctx.fillRect(x - 1, y - 1, 3, 1);
         ctx.fillRect(x, y, 1, 1);
         ctx.fillRect(x - 1, y + 1, 3, 1);
         ctx.fillRect(x - 2, y + 2, 5, 1);
+        if (pulse) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x, y - 1, 1, 1);
+        }
       } else if (power === 'laser') {
+        ctx.fillStyle = '#240828';
+        ctx.fillRect(x - 3, y - 1, 7, 3);
+        ctx.fillRect(x - 1, y - 3, 3, 7);
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(x - 3, y, 7, 1);
         ctx.fillRect(x, y - 3, 1, 7);
@@ -1046,6 +1103,35 @@ MINI.register('zuma', (M) => {
         if (bonusCoin) {
           bonusCoin.life -= dt;
           if (bonusCoin.life <= 0) bonusCoin = null;
+        }
+
+        // Update cyan reverse-rune trail particles & skull danger embers
+        if (!M.quiet && revT > 0 && chain.length > 0 && Math.random() < dt * 20) {
+          const ro = chain[Math.floor(Math.random() * chain.length)];
+          const [rx, ry] = posAt(ro.s);
+          parts.push({
+            x: rx + rnd(-4, 4),
+            y: ry + rnd(-4, 4),
+            vx: rnd(-10, 10),
+            vy: -rnd(16, 36),
+            life: rnd(0.24, 0.42),
+            max: 0.42,
+            col: Math.random() < 0.35 ? '#ffffff' : '#52e8ff',
+            sz: Math.random() < 0.5 ? 2 : 1,
+          });
+        }
+        if (!M.quiet && chain.length > 0 && (chain[chain.length - 1].s / Math.max(1, lut.len)) >= 0.75 && Math.random() < dt * 10) {
+          const [skx, sky] = posAt(lut.len);
+          parts.push({
+            x: skx + rnd(-8, 8),
+            y: sky + rnd(0, 8),
+            vx: rnd(-18, 18),
+            vy: -rnd(12, 30),
+            life: rnd(0.2, 0.36),
+            max: 0.36,
+            col: Math.random() < 0.4 ? '#ffae34' : '#ff3a24',
+            sz: 1,
+          });
         }
 
         // Update particles
@@ -1241,15 +1327,16 @@ MINI.register('zuma', (M) => {
         const bg = buildArenaTile(biomeIdx, trackIdx, ch, tall, lut);
         ctx.drawImage(bg, 0, 0);
 
-        // 2. Danger warning runes on final 18% of track when head nears skull
+        // 2. Danger warning runes on final 25% of track when head nears skull
         const leadS = chain.length > 0 ? chain[chain.length - 1].s : 0;
         const dangerRatio = leadS / Math.max(1, lut.len);
-        if (dangerRatio > 0.58) {
-          const pulse = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(time * (dangerRatio > 0.78 ? 14 : 7)));
+        const inDanger = dangerRatio >= 0.75;
+        if (dangerRatio > 0.62) {
+          const pulse = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(time * (inDanger ? 16 : 8)));
           ctx.save();
-          ctx.fillStyle = '#ff3828';
-          ctx.globalAlpha = pulse * clamp((dangerRatio - 0.55) * 2.2, 0, 1);
-          const startD = Math.floor(lut.len * 0.82);
+          ctx.fillStyle = inDanger && Math.floor(time * 12) % 2 === 0 ? '#ff7828' : '#ff3824';
+          ctx.globalAlpha = pulse * clamp((dangerRatio - 0.60) * 2.5, 0, 1);
+          const startD = Math.floor(lut.len * 0.75);
           for (let s = startD; s <= lut.len - 8; s += 8) {
             ctx.fillRect(Math.round(lut.lutX[s]) - 2, Math.round(lut.lutY[s]) - 2, 4, 4);
           }
@@ -1280,33 +1367,46 @@ MINI.register('zuma', (M) => {
         // Warm pool around central pedestal
         mgDiffuse(ctx, CX, cy, 32, 28, b.keyCol, 0.14);
 
-        // 5. Aim beam & Ghost Impact Circle (under flying orbs, clear readability!)
+        // 5. Crisp Dotted Aim Laser + Pulsing Hollow Target Ring
         const ray = raycastAim();
         const aimPal = ORB_PAL[curCol] || ORB_PAL[0];
+        const aimMatch = ray.hitType === 'orb' && ray.hitIdx >= 0 && chain[ray.hitIdx] && chain[ray.hitIdx].col === curCol;
         const beamDist = Math.hypot(ray.hitX - ray.ox, ray.hitY - ray.oy);
-        const dotStep = laserT > 0 ? 5 : 8;
+        const dotStep = laserT > 0 ? 5 : 7;
+        const dotPhase = (time * (laserT > 0 ? 44 : 26)) % dotStep;
         ctx.save();
-        for (let d = 6; d < beamDist - 4; d += dotStep) {
+        for (let d = dotPhase + 4; d < beamDist - 4; d += dotStep) {
           const f = d / Math.max(1, beamDist);
           const px = Math.round(ray.ox + (ray.hitX - ray.ox) * f);
           const py = Math.round(ray.oy + (ray.hitY - ray.oy) * f);
-          ctx.globalAlpha = laserT > 0 ? 0.9 : 0.78 - f * 0.25;
-          ctx.fillStyle = '#180c0c';
+          ctx.globalAlpha = laserT > 0 ? 0.94 : 0.88 - f * 0.24;
+          ctx.fillStyle = '#140808';
           ctx.fillRect(px - 1, py - 1, 3, 3);
-          ctx.fillStyle = laserT > 0 ? '#ffffff' : aimPal.hi;
+          ctx.fillStyle = laserT > 0 ? '#ffffff' : aimPal.base;
           ctx.fillRect(px, py, 1, 1);
+          if (laserT > 0 || (d < beamDist * 0.65 && Math.floor(d) % 2 === 0)) {
+            ctx.fillStyle = aimPal.hi;
+            ctx.fillRect(px, py, 1, 1);
+          }
         }
-        // Ghost impact circle
+        // Pulsing hollow target ring on marble/coin impact
         if (ray.hitType !== 'none') {
           const gx = Math.round(ray.hitX);
           const gy = Math.round(ray.hitY);
-          const gp = Math.sin(time * 10) > 0 ? 1 : 0;
-          ctx.globalAlpha = 0.85;
+          const rad = Math.round(5 + Math.sin(time * (aimMatch ? 16 : 11)) * 1);
+          ctx.globalAlpha = aimMatch ? 0.96 : 0.88;
+          ctx.strokeStyle = '#140808';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = aimMatch ? '#ffffff' : aimPal.hi;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.fillStyle = aimPal.hi;
-          ctx.fillRect(gx - 5 - gp, gy - 1, 1, 3);
-          ctx.fillRect(gx + 5 + gp, gy - 1, 1, 3);
-          ctx.fillRect(gx - 1, gy - 5 - gp, 3, 1);
-          ctx.fillRect(gx - 1, gy + 5 + gp, 3, 1);
+          ctx.fillRect(gx - 1, gy - 1, 2, 2);
         }
         ctx.restore();
 
@@ -1344,13 +1444,27 @@ MINI.register('zuma', (M) => {
           }
         }
 
-        // 7. Animated Tiki Skull goal at track end
+        // 7. Animated Tiki Skull goal at track end (chattering jaw + warning pulse in final 25%)
         const [skX, skY] = posAt(lut.len);
-        const jaw = dangerRatio > 0.72 ? 'wide' : dangerRatio > 0.48 ? 'half' : 'closed';
-        if (jaw === 'wide') {
-          mgDiffuse(ctx, Math.round(skX), Math.round(skY), 24, 24, '#ff3a24', 0.28 + 0.1 * Math.sin(time * 12));
+        let jaw = dangerRatio > 0.72 ? 'wide' : dangerRatio > 0.48 ? 'half' : 'closed';
+        let skJx = 0;
+        let skJy = 0;
+        if (inDanger) {
+          jaw = Math.floor(time * 14) % 2 === 0 ? 'wide' : 'half';
+          skJx = Math.round(Math.sin(time * 48));
+          skJy = Math.round(Math.cos(time * 37));
+          const dp = 0.5 + 0.5 * Math.sin(time * 16);
+          mgDiffuse(ctx, Math.round(skX), Math.round(skY), 32, 32, dp > 0.5 ? '#ff3a20' : '#ff8a24', 0.28 + 0.16 * dp);
+          ctx.save();
+          ctx.globalAlpha = 0.45 + 0.4 * dp;
+          ctx.strokeStyle = dp > 0.5 ? '#ff3a20' : '#ff9a28';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(Math.round(skX), Math.round(skY), Math.round(14 + dp * 3), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.drawImage(skullSpr(jaw, biomeIdx), Math.round(skX - 14), Math.round(skY - 14));
+        ctx.drawImage(skullSpr(jaw, biomeIdx), Math.round(skX - 14) + skJx, Math.round(skY - 14) + skJy);
 
         // 8. Bonus golden banana coin
         if (bonusCoin) {
@@ -1477,7 +1591,18 @@ MINI.register('zuma', (M) => {
           ctx.restore();
         }
 
-        // Screen edge crimson flash on skull chomp
+        // Screen edge crimson-orange flash on skull chomp or extreme danger
+        if (dangerRatio >= 0.85) {
+          const vp = 0.14 + 0.14 * (0.5 + 0.5 * Math.sin(time * 16));
+          ctx.save();
+          ctx.globalAlpha = vp;
+          ctx.fillStyle = '#ff381c';
+          ctx.fillRect(0, 0, RW, 3);
+          ctx.fillRect(0, ch - 3, RW, 3);
+          ctx.fillRect(0, 0, 3, ch);
+          ctx.fillRect(RW - 3, 0, 3, ch);
+          ctx.restore();
+        }
         if (hurtFlash > 0) {
           ctx.save();
           ctx.globalAlpha = hurtFlash * 0.55;

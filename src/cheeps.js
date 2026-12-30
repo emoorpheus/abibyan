@@ -1341,21 +1341,6 @@ const CHEEPS = (() => {
       const sx = side < 0 ? 22 : 158;
       return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
     }
-    if (gid === 'sling') {
-      const sy = Math.max(114, (minY || 56) + 58);
-      const sx = side < 0 ? 20 : 160;
-      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
-    }
-    if (gid === 'chef') {
-      const sy = Math.max(118, (minY || 56) + 62);
-      const sx = side < 0 ? 20 : 160;
-      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
-    }
-    if (gid === 'surf') {
-      const sy = Math.max(112, (minY || 56) + 56);
-      const sx = side < 0 ? 20 : 160;
-      return { edge: side < 0 ? 'left' : 'right', x: sx, y: sy, ox: side < 0 ? -30 : 210, oy: sy };
-    }
     // vine, tsypa, gym, super -> lean out from side bezel
     const sy = gid === 'gym' ? 148 : gid === 'super' ? 132 : 118;
     const sx = side < 0 ? (gid === 'gym' ? 22 : 18) : 162;

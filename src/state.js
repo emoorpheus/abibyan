@@ -16,7 +16,7 @@ const GAME = (() => {
     wear: { hat: null, glasses: null, top: null, bottom: null, neck: null, feet: null },
     home: { items: { tv: 'none', pc: 'none', vacuum: 'none', linux: 'none' }, rackOpen: false }, phone: false, // Round 6 E: no computer at the start; the phone is bought in the tutorial
     room: 'zal', light: true, sleeping: false,
-    best: { catch: 0, vine: 0, tsypa: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0, sling: 0, chef: 0, dig: 0, surf: 0, pong: 0, zuma: 0 },
+    best: { catch: 0, vine: 0, tsypa: 0, bongo: 0, gym: 0, stack: 0, super: 0, race: 0, space: 0, dig: 0, pong: 0, zuma: 0 },
     stats: { fed: 0, washed: 0, slept: 0, games: 0, bananas: 0, harvested: 0, petted: 0, mic: 0, photos: 0, boughtClothes: 0, boughtDecor: 0, maxKg: 1.28, wants: 0, levels: 0, tickled: 0, gameCoins: 0, watered: 0, tasks: 0, cloth: 0 },
     // growth: care points (pts), stage index in DATA.AGES, care today (capped), days with 30+ care
     grow: { pts: 0, stage: 0, seen: 0, day: '', today: 0, src: {}, capped: 0, days: 0, born: Date.now(), party: 0 }, // party: Round 17 — the growth party still to come (stage)
@@ -131,10 +131,10 @@ const GAME = (() => {
       S.best.tsypa = Math.max(Number.isFinite(curT) && curT > 0 ? curT : 0, Number.isFinite(oldB) && oldB > 0 ? oldB : 0);
       delete S.best.balloon;
     }
-    for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball', 'crypt']) {
+    for (const oldk of ['roofs', 'brick', 'palmdef', 'maze', 'merge', 'tetris', 'pinball', 'crypt', 'sling', 'chef', 'surf']) {
       if (Object.prototype.hasOwnProperty.call(S.best, oldk)) delete S.best[oldk];
     }
-    for (const gk of ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'sling', 'chef', 'dig', 'surf', 'pong', 'zuma']) {
+    for (const gk of ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'dig', 'pong', 'zuma']) {
       if (!Number.isFinite(S.best[gk]) || S.best[gk] < 0) S.best[gk] = 0;
     }
     if (S.ach && typeof S.ach === 'object') {
@@ -142,10 +142,11 @@ const GAME = (() => {
         if (!S.ach.g_tsypa && S.ach.g_balloon) S.ach.g_tsypa = S.ach.g_balloon;
         delete S.ach.g_balloon;
       }
-      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt']) {
+      for (const oldA of ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball', 'g_crypt', 'g_sling', 'g_chef', 'g_surf']) {
         if (Object.prototype.hasOwnProperty.call(S.ach, oldA)) delete S.ach[oldA];
       }
     }
+    if (S.tour && ['sling', 'chef', 'surf'].includes(S.tour.gid)) S.tour = null;
     if (S.stats && !Number.isFinite(S.stats.wants)) S.stats.wants = 0;
     if (S.want === undefined || (S.want !== null && (typeof S.want !== 'object' || typeof S.want.type !== 'string'))) S.want = null;
     if (!Number.isFinite(S.nextWant)) S.nextWant = Date.now() + 90e3;
