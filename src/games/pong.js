@@ -40,9 +40,9 @@ MINI.register('pong', (M) => {
     return src._flash;
   }
 
-  // Rich sunlit jungle temple courtyard background with flagstones, Mayan sun-disc medallion & lower thumb plinth
+  // Rich sunlit jungle temple courtyard background with flagstones, recessed arched alcoves, Mayan sun-disc medallion & lower thumb plinth
   function bgPong(ch, biome, medY) {
-    return once('bgPong_v3_' + ch + '_' + biome + '_' + medY, () => tile(RW, ch, (P) => {
+    return once('bgPong_v4_' + ch + '_' + biome + '_' + medY, () => tile(RW, ch, (P) => {
       const b = biome % 4;
       const pal = BIOME_STONE[b];
       const isTall = ch > RH;
@@ -79,6 +79,53 @@ MINI.register('pong', (M) => {
           if (h < 0.14 && sw > 5) {
             P.r(sx + 1, y, 4, 2, pal.moss);
             P.p(sx + 2, y, pal.mossHi);
+          }
+        }
+      }
+
+      // Recessed stepped Mayan arched stone alcoves with glowing jade mosaic reliefs
+      const alcoveYs = isTall ? [TOP_Y + 56, TOP_Y + 148] : [TOP_Y + 52];
+      for (let ai = 0; ai < alcoveYs.length; ai++) {
+        const ay = alcoveYs[ai];
+        const aw = 22, ah = 42;
+        for (let side = 0; side < 2; side++) {
+          const ax = side === 0 ? WALL_L + 10 : WALL_R - 10 - aw;
+          const acx = ax + Math.round(aw / 2);
+          // Outer carved arch frame
+          P.r(ax - 2, ay + 6, aw + 4, ah - 6, pal.d);
+          P.r(ax, ay + 3, aw, 4, pal.d);
+          P.r(ax + 3, ay, aw - 6, 4, pal.d);
+          P.hl(ax + 3, ay, aw - 6, pal.hi);
+          P.hl(ax, ay + 3, aw, pal.hi);
+          P.vl(ax - 1, ay + 6, ah - 6, pal.hi);
+          P.vl(ax + aw, ay + 6, ah - 6, pal.sh);
+          // Stepped inner recess cavity
+          P.r(ax + 1, ay + 6, aw - 2, ah - 8, pal.mortar);
+          P.r(ax + 3, ay + 4, aw - 6, 3, pal.mortar);
+          P.r(ax + 5, ay + 2, aw - 10, 3, pal.mortar);
+          // Inner top shadow rim
+          P.hl(ax + 5, ay + 2, aw - 10, '#101412');
+          P.hl(ax + 3, ay + 5, aw - 6, '#141816');
+          // Inner stone plinth ledge
+          P.r(ax + 1, ay + ah - 5, aw - 2, 4, pal.b);
+          P.hl(ax + 1, ay + ah - 5, aw - 2, pal.hi);
+          P.hl(ax + 1, ay + ah - 2, aw - 2, pal.d);
+          // Carved jade mosaic relief glyph inside alcove
+          P.r(acx - 5, ay + 12, 10, 20, pal.sh);
+          P.hl(acx - 4, ay + 13, 8, pal.med);
+          P.hl(acx - 4, ay + 30, 8, pal.d);
+          // Diamond mosaic inlay
+          P.r(acx - 2, ay + 17, 4, 10, pal.gem);
+          P.r(acx - 4, ay + 19, 8, 6, pal.gem);
+          P.r(acx - 1, ay + 19, 2, 6, pal.medHi);
+          P.p(acx - 1, ay + 20, '#ffffff');
+          // Flanking gold step notches
+          P.p(acx - 4, ay + 15, pal.trim); P.p(acx + 3, ay + 15, pal.trim);
+          P.p(acx - 4, ay + 28, pal.trim); P.p(acx + 3, ay + 28, pal.trim);
+          // Tiny moss overhang on alcove arch shoulder
+          if (PX.hash(side, ay, b + 5) > 0.3) {
+            P.r(ax + (side === 0 ? 1 : aw - 6), ay + 2, 5, 2, pal.moss);
+            P.p(ax + (side === 0 ? 2 : aw - 5), ay + 2, pal.mossHi);
           }
         }
       }
@@ -489,6 +536,39 @@ MINI.register('pong', (M) => {
     }));
   }
 
+  // Flanking floating stone guardian mask SPX(16, 20)
+  function bossMaskSpr() {
+    return once('pgBMask_v1', () => SPX(16, 20, (a) => {
+      const stone = a.mat('bmSt', '#6c523c', 2, { spec: 0.32 });
+      const gold = a.mat('bmGd', '#d8a438', 2, { spec: 0.65 });
+      const jade = a.mat('bmJd', '#389c7e', 2, { spec: 0.5 });
+      a.rbox(2, 2, 14, 18, 2.5, IT, stone);
+      a.rbox(0.5, 5, 3, 12, 1, IT, gold);
+      a.rbox(13, 5, 15.5, 12, 1, IT, gold);
+      a.rbox(3.5, 3, 12.5, 6, 1, IT, jade);
+    }, (d) => {
+      d.hline(4, 11, 4, '#92f0d2');
+      d.px(7, 2, '#fff098'); d.px(8, 2, '#ffe066');
+      d.hline(4, 6, 9, '#1e0e0e'); d.hline(4, 6, 10, '#1e0e0e');
+      d.hline(9, 11, 9, '#1e0e0e'); d.hline(9, 11, 10, '#1e0e0e');
+      d.hline(5, 10, 14, '#241210');
+      d.px(6, 14, '#f4e8c8'); d.px(9, 14, '#f4e8c8');
+      d.px(2, 7, '#fff4a8'); d.px(13, 7, '#fff4a8');
+    }));
+  }
+
+  // Precomputed 8-spoke rune positions for central Mayan sun-mandala
+  const MANDALA_RUNES = [];
+  for (let i = 0; i < 8; i++) {
+    const ang = i * Math.PI / 4;
+    MANDALA_RUNES.push({
+      dx: Math.round(Math.cos(ang) * 28),
+      dy: Math.round(Math.sin(ang) * 28),
+      ix: Math.round(Math.cos(ang) * 19),
+      iy: Math.round(Math.sin(ang) * 19),
+    });
+  }
+
   function makePattern(L) {
     const out = [];
     const pat = (L - 1) % 8;
@@ -624,8 +704,9 @@ MINI.register('pong', (M) => {
     let mood = null, moodT = 0;
     let abSq = mkSpring(), padSq = mkSpring();
     let balls = [], bricks = [], bumpers = [], caps = [], pellets = [], bolts = [], chips = [], flies = [], embers = [];
-    let padRipples = [], padHitT = 0, padLean = 0;
+    let padRipples = [], crescents = [], padHitT = 0, padLean = 0;
     let boss = null, bossDie = null;
+    let bossRecoilX = 0, bossRecoilY = 0, bossBlinkT = 2.6, bossBeamParts = [];
     let keys = { l: false, r: false };
     let totalBricks = 1;
     let levelClearT = 0;
@@ -634,9 +715,11 @@ MINI.register('pong', (M) => {
     let cheepsSlimeT = 0;
     let cheepsModeIdx = 0;
     let bossHitFlash = 0;
-    let tipShown = false;
+    let footDustCd = 0, lastPadDir = 0;
+    let tipShown = false, tipT = 0;
 
     function hideTip() {
+      tipT = 0;
       if (tipShown) { tip(''); tipShown = false; }
     }
 
@@ -716,7 +799,12 @@ MINI.register('pong', (M) => {
       levelClearT = 0;
       serveDelay = 0.85;
       bossHitFlash = 0;
+      bossRecoilX = 0;
+      bossRecoilY = 0;
+      bossBlinkT = 2.4;
+      bossBeamParts = [];
       bossDie = null;
+      crescents = [];
       if (L % 3 === 0) {
         const e = easeOf('pong');
         const maxHp = 10 + Math.min(10, Math.floor(L / 3) * 2);
@@ -792,15 +880,17 @@ MINI.register('pong', (M) => {
       if (launchStuckBalls()) return;
       popBuf = 0.14;
       if (popCd > 0) return;
-      powerPop = 0.20;
+      powerPop = 0.24;
       popCd = 0.44;
-      popFlash = 0.22;
+      popFlash = 0.26;
       padHitT = 0.16;
-      gSquish(padSq, 1.24, 0.76);
-      gSquish(abSq, 0.86, 1.18);
+      gSquish(padSq, 1.28, 0.72);
+      gSquish(abSq, 1.18, 0.80);
       snd('jump');
-      api.ring(px, padY - 4, 5, 22, '#ffe066', 0.24, 0.55);
-      spawnPadRipple(px, padY - 7, '#fff6a8', pw * 1.15, 0.26);
+      api.ring(px, padY - 4, 5, 24, '#ffe066', 0.26, 0.58);
+      spawnPadRipple(px, padY - 7, '#fff6a8', pw * 1.2, 0.26);
+      if (crescents.length >= 4) crescents.shift();
+      crescents.push({ x: px, y: padY - 4, w: pw, t: 0, maxT: 0.24 });
       if (laserT > 0 && laserCd <= 0.14) { fireLasers(); laserCd = 0.42; }
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
@@ -852,18 +942,38 @@ MINI.register('pong', (M) => {
     }
 
     function spawnChips(x, y, type, n) {
-      const pal = type === 'wood' ? ['#be7838', '#f4c878', '#7d4a20']
-        : type === 'stone' ? ['#5d8278', '#a8d4c8', '#58c04e']
-        : type === 'tnt' ? ['#d63e30', '#ff9878', '#ffd23a']
-        : ['#f2b824', '#fff8b8', '#b87414'];
+      const pal = type === 'wood' ? { m: '#be7838', hi: '#f4c878', sh: '#6a3c1a' }
+        : type === 'stone' ? { m: '#5d8278', hi: '#a8d4c8', sh: '#2d443e' }
+        : type === 'tnt' ? { m: '#d63e30', hi: '#ff9878', sh: '#681a14' }
+        : { m: '#f2b824', hi: '#fff8b8', sh: '#a46410' };
       const cnt = n || 5;
       for (let i = 0; i < cnt; i++) {
         chips.push({
+          kind: 'chip',
           x: x + rnd(-4, 4), y: y + rnd(-3, 3),
-          vx: rnd(-58, 58), vy: rnd(-88, -20),
-          c: pick(pal), sz: pick([2, 3]),
-          life: rnd(0.35, 0.64),
+          vx: rnd(-64, 64), vy: rnd(-96, -24),
+          c: pal.m, cHi: pal.hi, cSh: pal.sh,
+          sz: pick([2, 3, 4]),
+          frame: Math.floor(rnd(0, 4)),
+          frRate: rnd(10, 18),
+          flashT: 0.08,
+          life: rnd(0.38, 0.68),
+          maxLife: 0.68,
         });
+      }
+      if (type === 'tnt') {
+        for (let i = 0; i < 4; i++) {
+          chips.push({
+            kind: 'smoke',
+            x: x + rnd(-6, 6), y: y + rnd(-4, 4),
+            vx: rnd(-18, 18), vy: rnd(-38, -16),
+            c: pick(['#544038', '#3c2d28', '#6e5244']),
+            sz: pick([4, 5]),
+            frame: 0, frRate: 0, flashT: 0,
+            life: rnd(0.35, 0.55),
+            maxLife: 0.55,
+          });
+        }
       }
     }
 
@@ -939,7 +1049,11 @@ MINI.register('pong', (M) => {
       noHitT = 0;
       boss.hp = Math.max(0, boss.hp - amt);
       bossHitFlash = 0.14;
-      gSquish(boss.sq, 1.16, 0.84);
+      const rdx = boss.x - hx, rdy = boss.y - hy;
+      const rd = Math.hypot(rdx, rdy) || 1;
+      bossRecoilX = clamp((rdx / rd) * 5.5, -5, 5);
+      bossRecoilY = clamp((rdy / rd) * 4.5 - 2.5, -6, 3);
+      gSquish(boss.sq, 1.18, 0.82);
       api.hitStop(0.028);
       api.shake(3.0);
       api.stars(hx, hy, '#ffe066', 6);
@@ -1284,12 +1398,17 @@ MINI.register('pong', (M) => {
         combo = 0; medGlow = 0;
         mood = null; moodT = 0; cheepsSlimeT = 0;
         padDrag = false; didDrag = false; keys = { l: false, r: false };
-        padRipples = []; padHitT = 0; padLean = 0;
+        padRipples = []; crescents = []; padHitT = 0; padLean = 0;
+        bossRecoilX = 0; bossRecoilY = 0; bossBlinkT = 2.6; bossBeamParts = [];
+        footDustCd = 0; lastPadDir = 0;
         abSq = mkSpring(); padSq = mkSpring();
         setupLevel(L);
         if (L === 1) {
           tip('Веди пальцем · тап или ▲ — супер-отбив!');
           tipShown = true;
+          tipT = 3.2;
+        } else {
+          tipT = 0;
         }
       },
       onLevel(L) {
@@ -1336,15 +1455,19 @@ MINI.register('pong', (M) => {
         ];
         caps = [{ x: 64, y: TOP_Y + 102, vy: 50, kind: 'magnet', ph: 1.2 }];
         chips = [
-          { x: 96, y: TOP_Y + 34, vx: -34, vy: -42, c: '#f4c878', sz: 3, life: 0.5 },
-          { x: 112, y: TOP_Y + 30, vx: 42, vy: -50, c: '#ffd23a', sz: 2, life: 0.55 },
-          { x: 104, y: TOP_Y + 42, vx: 18, vy: -22, c: '#d63e30', sz: 3, life: 0.45 },
-          { x: 88, y: TOP_Y + 38, vx: -22, vy: -18, c: '#a8d4c8', sz: 2, life: 0.5 },
+          { kind: 'chip', x: 96, y: TOP_Y + 34, vx: -34, vy: -42, c: '#be7838', cHi: '#f4c878', cSh: '#6a3c1a', sz: 3, frame: 0, frRate: 12, flashT: 0.04, life: 0.5, maxLife: 0.5 },
+          { kind: 'chip', x: 112, y: TOP_Y + 30, vx: 42, vy: -50, c: '#f2b824', cHi: '#fff8b8', cSh: '#a46410', sz: 2, frame: 1, frRate: 14, flashT: 0, life: 0.55, maxLife: 0.55 },
+          { kind: 'chip', x: 104, y: TOP_Y + 42, vx: 18, vy: -22, c: '#d63e30', cHi: '#ff9878', cSh: '#681a14', sz: 3, frame: 2, frRate: 16, flashT: 0.06, life: 0.45, maxLife: 0.45 },
+          { kind: 'chip', x: 88, y: TOP_Y + 38, vx: -22, vy: -18, c: '#5d8278', cHi: '#a8d4c8', cSh: '#2d443e', sz: 2, frame: 3, frRate: 12, flashT: 0, life: 0.5, maxLife: 0.5 },
         ];
         fireT = 0; wideT = 0; laserT = 0; magnetT = 0; shieldCharges = 1; powerPop = 0; popCd = 0;
       },
       update(dt) {
         dt = Math.min(dt, 0.05);
+        if (tipT > 0) {
+          tipT -= dt;
+          if (tipT <= 0) hideTip();
+        }
         gSpring(abSq, 1, 1, 0, dt);
         gSpring(padSq, 1, 1, 0, dt);
         if (moodT > 0) moodT -= dt;
@@ -1358,6 +1481,11 @@ MINI.register('pong', (M) => {
           padRipples[i].t += dt;
           if (padRipples[i].t >= padRipples[i].maxT) padRipples.splice(i, 1);
         }
+        for (let i = crescents.length - 1; i >= 0; i--) {
+          crescents[i].t += dt;
+          if (crescents[i].t >= crescents[i].maxT) crescents.splice(i, 1);
+        }
+        if (footDustCd > 0) footDustCd = Math.max(0, footDustCd - dt);
         if (medGlow > 0) medGlow = Math.max(0, medGlow - dt * 0.55);
         if (hurtInv > 0) hurtInv = Math.max(0, hurtInv - dt);
         if (bossHitFlash > 0) bossHitFlash = Math.max(0, bossHitFlash - dt);
@@ -1386,7 +1514,13 @@ MINI.register('pong', (M) => {
         if (keys.r) px += pSpd * dt;
         px = clamp(px, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
         padVx = dt > 0.001 ? (px - prevPx) / dt : 0;
+        const padDir = padVx > 16 ? 1 : padVx < -16 ? -1 : 0;
         if (Math.abs(padVx) > 8) stride += Math.abs(padVx) * dt * 0.14;
+        if (padDir !== 0 && ((padDir !== lastPadDir && lastPadDir !== 0) || (Math.abs(padVx) > 95 && footDustCd <= 0))) {
+          api.dust(px - padDir * 4, abY + 1, '#c8b890', 2);
+          footDustCd = 0.18;
+        }
+        if (padDir !== 0) lastPadDir = padDir;
         prevPx = px;
 
         // Update bricks animations & sliding jade bricks
@@ -1441,6 +1575,8 @@ MINI.register('pong', (M) => {
         }
 
         // Boss AI
+        bossRecoilX *= Math.max(0, 1 - dt * 12);
+        bossRecoilY *= Math.max(0, 1 - dt * 12);
         if (boss) {
           gSpring(boss.sq, 1, 1, 0, dt);
           boss.x += boss.dir * boss.vx * dt;
@@ -1452,11 +1588,36 @@ MINI.register('pong', (M) => {
             if (sh.x - sh.w / 2 < WALL_L + 2) { sh.x = WALL_L + 2 + sh.w / 2; sh.dir = 1; }
             if (sh.x + sh.w / 2 > WALL_R - 2) { sh.x = WALL_R - 2 - sh.w / 2; sh.dir = -1; }
           }
+          // Periodic menacing eye blink (disabled during beam telegraph)
+          if (boss.teleT <= 0) {
+            bossBlinkT -= dt;
+            if (bossBlinkT < -0.14) bossBlinkT = rnd(2.2, 3.8);
+          } else {
+            bossBlinkT = 1.6;
+          }
           if (boss.teleT > 0) {
             boss.teleT -= dt;
+            // Spawn converging energy particles into active crimson firing ports
+            const ports = (level >= 6 || boss.phase === 2) ? [boss.x - 10, boss.x + 10] : [boss.x - 10];
+            if (bossBeamParts.length < 18 && M.rng() < dt * 36) {
+              const ptx = pick(ports);
+              const pty = boss.y + 15;
+              const ang = rnd(0, 6.283);
+              const dist = rnd(10, 18);
+              bossBeamParts.push({
+                ox: Math.cos(ang) * dist,
+                oy: Math.sin(ang) * dist,
+                txOff: ptx - boss.x,
+                tyOff: pty - boss.y,
+                t: 0,
+                maxT: rnd(0.20, 0.34),
+                col: pick(['#ff3848', '#ff9848', '#fff6a0']),
+              });
+            }
             if (boss.teleT <= 0) {
               pellets.push({ x: boss.x - 10, y: boss.y + 14, vy: boss.pelletSpd, ph: 0 });
               if (level >= 6 || boss.phase === 2) pellets.push({ x: boss.x + 10, y: boss.y + 14, vy: boss.pelletSpd * 0.94, ph: 1.5 });
+              bossBeamParts = [];
               snd('whoosh');
               boss.fireCd = Math.max(1.2, (boss.phase === 2 ? 1.9 : 2.5) - level * 0.08);
             }
@@ -1464,6 +1625,10 @@ MINI.register('pong', (M) => {
             boss.fireCd -= dt;
             if (boss.fireCd <= 0) boss.teleT = 0.65;
           }
+        }
+        for (let i = bossBeamParts.length - 1; i >= 0; i--) {
+          bossBeamParts[i].t += dt;
+          if (bossBeamParts[i].t >= bossBeamParts[i].maxT) bossBeamParts.splice(i, 1);
         }
 
         // Laser bolts
@@ -1529,32 +1694,44 @@ MINI.register('pong', (M) => {
           if (cp.y > padY + 44) caps.splice(i, 1);
         }
 
-        // Flying brick crumbs
+        // Flying multi-frame brick crumbs & smoke wisps
         for (let i = chips.length - 1; i >= 0; i--) {
           const c = chips[i];
           c.x += c.vx * dt;
           c.y += c.vy * dt;
-          c.vy += 220 * dt;
+          if (c.kind === 'smoke') {
+            c.vx *= Math.max(0, 1 - dt * 3);
+            c.vy -= 14 * dt;
+          } else {
+            c.vy += 220 * dt;
+            c.frame = (c.frame + c.frRate * dt) % 4;
+            if (c.flashT > 0) c.flashT = Math.max(0, c.flashT - dt);
+          }
           c.life -= dt;
           if (c.life <= 0) chips.splice(i, 1);
         }
 
-        // Rising brazier embers
-        if (M.rng() < dt * 7 && embers.length < 18) {
-          const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 36, padY - 26];
+        // Rising ember motes from all 6 flickering wall braziers
+        if (M.rng() < dt * 14 && embers.length < 28) {
+          const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 34, Math.round((TOP_Y + 34 + padY - 24) * 0.5), padY - 24];
           const s = M.rng() < 0.5 ? 0 : 1;
           const ty = pick(torchYs);
+          const ml = rnd(0.65, 1.25);
           embers.push({
-            x: s === 0 ? WALL_L : WALL_R - 1,
+            x: s === 0 ? WALL_L + rnd(0, 2) : WALL_R - 2 - rnd(0, 2),
             y: ty - 2,
-            vx: (s === 0 ? 1 : -1) * rnd(3, 10),
-            vy: rnd(-24, -12),
-            life: rnd(0.55, 1.05),
+            vx: (s === 0 ? 1 : -1) * rnd(3, 12),
+            vy: rnd(-28, -14),
+            ph: rnd(0, 6.28),
+            sz: M.rng() < 0.35 ? 2 : 1,
+            life: ml,
+            maxLife: ml,
           });
         }
         for (let i = embers.length - 1; i >= 0; i--) {
           const em = embers[i];
-          em.x += em.vx * dt;
+          em.ph += dt * 7;
+          em.x += (em.vx + Math.sin(em.ph) * 6) * dt;
           em.y += em.vy * dt;
           em.life -= dt;
           if (em.life <= 0) embers.splice(i, 1);
@@ -1657,13 +1834,84 @@ MINI.register('pong', (M) => {
           // Shimmering crystal medallion gleam
           mgDiffuse(ctx, 90, medY, 32, 32, '#9a70ff', 0.16 + Math.sin(t * 2.8) * 0.06);
         }
+
+        // Animated gently swaying side hanging jungle vines along both stone pillars (all biomes)
+        for (let side = 0; side < 2; side++) {
+          const anchorX = side === 0 ? WALL_L : WALL_R - 2;
+          const dirIn = side === 0 ? 1 : -1;
+          const vineCount = tall ? 4 : 3;
+          for (let vi = 0; vi < vineCount; vi++) {
+            const vy0 = TOP_Y + 2 + vi * (tall ? 54 : 46);
+            const vLen = 18 + ((vi + side) % 3) * 7;
+            const segs = 5;
+            for (let s = 0; s < segs; s++) {
+              const frac = (s + 1) / segs;
+              const sway = Math.round(Math.sin(t * 1.6 + vi * 1.7 + side * 2.3 - s * 0.55) * (1.2 + frac * 1.6));
+              const vx = anchorX + dirIn * (Math.round(frac * 2) + (sway > 0 ? 1 : 0)) + sway;
+              const vy = vy0 + Math.round(frac * vLen);
+              P.r(vx, vy, 2, 4, (s & 1) ? pal.moss : pal.mossHi);
+              if (s === 2 || s === 4) {
+                P.p(vx + dirIn * 2, vy + 1, pal.mossHi);
+              }
+            }
+            // Tiny luminous dew/blossom tip pixel
+            const tipSway = Math.round(Math.sin(t * 1.6 + vi * 1.7 + side * 2.3 - segs * 0.55) * 2.8);
+            const tipX = anchorX + dirIn * 2 + tipSway;
+            const tipY = vy0 + vLen + 2;
+            P.p(tipX, tipY, ((Math.floor(t * 3) + vi) & 1) ? '#ffffff' : pal.gem);
+          }
+        }
+
+        // Animated pulsing jade mosaic relief glow inside recessed stone alcoves
+        const alcoveYs = tall ? [TOP_Y + 56, TOP_Y + 148] : [TOP_Y + 52];
+        for (let ai = 0; ai < alcoveYs.length; ai++) {
+          const ay = alcoveYs[ai];
+          const aPulse = 0.45 + 0.55 * Math.sin(t * 2.4 + ai * 1.8);
+          for (let side = 0; side < 2; side++) {
+            const acx = side === 0 ? WALL_L + 21 : WALL_R - 21;
+            const acy = ay + 22;
+            ctx.globalAlpha = 0.16 + aPulse * 0.24 + medGlow * 0.25;
+            P.r(acx - 2, acy - 4, 4, 8, pal.gem);
+            P.r(acx - 4, acy - 2, 8, 4, pal.gem);
+            ctx.globalAlpha = 0.45 + aPulse * 0.45;
+            P.p(acx - 1, acy - 2, '#ffffff');
+            P.p(acx, acy + 1, pal.medHi);
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Central Mayan sun-mandala animated pulsing rune ring (pure pixel frames, zero spinning transforms)
+        const runeStep = Math.floor(t * 3.0) % 8;
+        const oppStep = (runeStep + 4) % 8;
+        for (let ri = 0; ri < 8; ri++) {
+          const rn = MANDALA_RUNES[ri];
+          const rx = 90 + rn.dx, ry = medY + rn.dy;
+          const isHot = (ri === runeStep || ri === oppStep);
+          const isTrail = (ri === (runeStep + 7) % 8 || ri === (oppStep + 7) % 8);
+          if (isHot || isTrail || medGlow > 0.25) {
+            ctx.globalAlpha = isHot ? (0.85 + medGlow * 0.15) : isTrail ? 0.5 : (0.25 + medGlow * 0.35);
+            const rCol = isHot ? '#ffffff' : isTrail ? pal.medHi : pal.gem;
+            P.r(rx - 1, ry - 1, 3, 3, isHot ? pal.gem : rCol);
+            P.p(rx, ry, rCol);
+            if (isHot) {
+              P.p(90 + rn.ix, medY + rn.iy, pal.medHi);
+            }
+          }
+        }
+        // Breathing jade core glint in sun-mandala center
+        const coreA = 0.45 + 0.5 * Math.sin(t * 3.6);
+        ctx.globalAlpha = clamp(coreA + medGlow * 0.4, 0, 1);
+        P.r(89, medY - 1, 3, 3, pal.gem);
+        P.p(89, medY - 1, '#ffffff');
+        ctx.globalAlpha = 1;
+
         // Combo-reactive medallion pulse glow across all biomes
         if (medGlow > 0.01) {
           mgDiffuse(ctx, 90, medY, Math.round(34 + medGlow * 8), Math.round(34 + medGlow * 8), pal.glow, medGlow * 0.36);
         }
 
-        // Flickering stone wall braziers + warm dual-layer mgDiffuse pools
-        const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 36, padY - 26];
+        // All 6 flickering stone wall braziers + warm dual-layer mgDiffuse pools
+        const torchYs = tall ? [TOP_Y + 38, TOP_Y + 124, padY - 26] : [TOP_Y + 34, Math.round((TOP_Y + 34 + padY - 24) * 0.5), padY - 24];
         for (let i = 0; i < torchYs.length; i++) {
           const ty = torchYs[i];
           const flick = Math.sin(t * 13 + i * 2.1) * 0.08 + Math.sin(t * 23 + i * 4.7) * 0.04;
@@ -1678,19 +1926,25 @@ MINI.register('pong', (M) => {
             const tx = s === 0 ? WALL_L - 2 : WALL_R - 2;
             P.r(tx, ty + 2, 4, 5, '#2b1e16');
             P.hl(tx, ty + 2, 4, '#7a5c44');
+            P.hl(tx + 1, ty + 7, 2, '#1d140e');
             P.p(tx + 1, ty + 4, b === 3 ? '#4ee4ff' : '#ff9c38');
             const fh = 3 + ((Math.floor(t * 10) + i + s) & 1);
             const tipSway = ((Math.floor(t * 7) + i * 2 + s) & 1);
-            P.r(tx + 1, ty - fh + 2, 2, fh, b === 3 ? '#4ee4ff' : '#ff7b24');
-            P.p(tx + 1 + tipSway, ty - fh + 2, '#fff4a8');
+            P.r(tx + 1, ty - fh + 2, 2, fh, b === 3 ? '#4ee4ff' : '#ff6820');
+            P.r(tx + 1, ty - fh + 3, 2, Math.max(1, fh - 2), b === 3 ? '#9efaff' : '#ffd248');
+            P.p(tx + 1 + tipSway, ty - fh + 1, '#fff8c8');
           }
         }
 
-        // Rising brazier ember sparks
+        // Rising brazier ember motes (white-hot -> gold -> orange fade)
         for (let i = 0; i < embers.length; i++) {
           const em = embers[i];
-          ctx.globalAlpha = clamp(em.life * 1.4, 0, 1);
-          P.p(Math.round(em.x), Math.round(em.y), b === 3 ? '#a6f8ff' : '#ffd248');
+          const frac = clamp(em.life / (em.maxLife || 1), 0, 1);
+          const col = b === 3
+            ? (frac > 0.65 ? '#ffffff' : frac > 0.35 ? '#a6f8ff' : '#7864e8')
+            : (frac > 0.72 ? '#fff8c8' : frac > 0.40 ? '#ffd248' : '#ff6a28');
+          ctx.globalAlpha = clamp(frac * 1.4, 0, 1);
+          P.r(Math.round(em.x), Math.round(em.y), em.sz || 1, em.sz || 1, col);
         }
         ctx.globalAlpha = 1;
 
@@ -1773,10 +2027,14 @@ MINI.register('pong', (M) => {
           P.r(lx, ly - 3, 1, 4, '#ffffff');
         }
 
-        // 3D Carved Mayan Totem Boss
+        // 3D Carved Articulated Mayan Totem Boss
         if (boss) {
-          const bx = Math.round(boss.x - 29);
-          const by = Math.round(boss.y - 23) + (boss.sq.sy < 0.9 ? 2 : 0);
+          const brx = boss.x + bossRecoilX;
+          const bry = boss.y + bossRecoilY;
+          const bx = Math.round(brx - 29);
+          const by = Math.round(bry - 23) + (boss.sq.sy < 0.9 ? 2 : 0);
+          const isP2 = boss.phase === 2;
+          const isBlinking = (boss.teleT <= 0 && bossBlinkT < 0);
           // Boss HP bar cleanly tucked under top lintel
           const hpW = 84, hpX = Math.round((RW - hpW) / 2), hpY = TOP_Y + 4;
           P.r(hpX - 1, hpY - 1, hpW + 2, 6, '#1c1218');
@@ -1786,6 +2044,29 @@ MINI.register('pong', (M) => {
             P.r(hpX, hpY, fillW, 4, '#e8483c');
             P.hl(hpX, hpY, fillW, '#ff8e68');
           }
+          // Animated flanking floating stone guardian masks
+          const mSpr = bossMaskSpr();
+          const mDraw = bossHitFlash > 0 ? spFlash(mSpr) : mSpr;
+          const eyeColM = boss.teleT > 0 ? '#fff690' : isP2 ? '#ff2848' : '#3ee8b8';
+          for (let mi = 0; mi < 2; mi++) {
+            const sgn = mi === 0 ? -1 : 1;
+            const bob = Math.round(Math.sin(t * 3.4 + mi * 3.14) * 3);
+            const mx = Math.round(brx + sgn * 36 - 8);
+            const my = Math.round(bry - 10 + bob);
+            P.r(mx + 3, my + 5, 12, 14, SHADOW_COL);
+            ctx.drawImage(mDraw, mx, my);
+            if (bossHitFlash <= 0) {
+              if (isBlinking) {
+                P.hl(mx + 4, my + 10, 3, '#381e18');
+                P.hl(mx + 9, my + 10, 3, '#381e18');
+              } else {
+                P.r(mx + 4, my + 9, 3, 2, eyeColM);
+                P.r(mx + 9, my + 9, 3, 2, eyeColM);
+                P.p(mx + 5, my + 9, '#ffffff');
+                P.p(mx + 10, my + 9, '#ffffff');
+              }
+            }
+          }
           // Feathered swaying headdress behind crown
           for (let f = 0; f < 5; f++) {
             const fx0 = bx + 9 + f * 9 + Math.round(Math.sin(t * 4 + f) * 1);
@@ -1794,14 +2075,35 @@ MINI.register('pong', (M) => {
             P.r(fx0 + 1, by + 11 - fh, 4, fh - 1, f % 2 ? '#e04838' : '#32b86a');
             P.p(fx0 + 2, by + 12 - fh, '#ffe066');
           }
-          // Telegraph aim-beam columns during boss.teleT > 0
+          // Telegraph aim-beam columns + converging energy particles during boss.teleT > 0
           if (boss.teleT > 0) {
-            const pulseA = 0.28 + 0.26 * Math.abs(Math.sin(t * 24));
-            const ports = (level >= 6 || boss.phase === 2) ? [boss.x - 10, boss.x + 10] : [boss.x - 10];
+            const pulseA = 0.28 + 0.30 * Math.abs(Math.sin(t * 24));
+            const ports = (level >= 6 || isP2) ? [brx - 10, brx + 10] : [brx - 10];
             ctx.globalAlpha = pulseA;
             for (let pi = 0; pi < ports.length; pi++) {
               const pxB = Math.round(ports[pi]);
-              P.r(pxB - 1, Math.round(boss.y + 16), 2, Math.max(8, padY + 6 - Math.round(boss.y + 16)), '#ff3838');
+              const beamY = Math.round(bry + 16);
+              const beamH = Math.max(8, padY + 6 - beamY);
+              const beamW = boss.teleT < 0.22 ? 4 : 2;
+              P.r(pxB - Math.round(beamW / 2), beamY, beamW, beamH, '#ff3838');
+              if (boss.teleT < 0.22) P.r(pxB, beamY, 1, beamH, '#fff6a8');
+            }
+            ctx.globalAlpha = 1;
+            // Blazing port cores
+            for (let pi = 0; pi < ports.length; pi++) {
+              const pxB = Math.round(ports[pi]), pyB = Math.round(bry + 15);
+              P.circ(pxB, pyB, boss.teleT < 0.22 ? 4 : 3, '#ff4848');
+              P.r(pxB - 1, pyB - 1, 2, 2, '#fff8c8');
+            }
+            // Converging pixel energy particles pulling inward
+            for (let pi = 0; pi < bossBeamParts.length; pi++) {
+              const pt = bossBeamParts[pi];
+              const pr = clamp(pt.t / pt.maxT, 0, 1);
+              const inv = 1 - pr;
+              const pxx = Math.round(brx + pt.txOff + pt.ox * inv);
+              const pyy = Math.round(bry + pt.tyOff + pt.oy * inv);
+              ctx.globalAlpha = clamp(0.4 + pr * 0.6, 0, 1);
+              P.r(pxx, pyy, pr < 0.5 ? 2 : 1, pr < 0.5 ? 2 : 1, pr > 0.72 ? '#ffffff' : pt.col);
             }
             ctx.globalAlpha = 1;
           }
@@ -1810,20 +2112,31 @@ MINI.register('pong', (M) => {
           const bSpr0 = bossSpr(boss.teleT > 0);
           ctx.drawImage(bossHitFlash > 0 ? spFlash(bSpr0) : bSpr0, bx, by);
           if (bossHitFlash <= 0) {
-            const isP2 = boss.phase === 2;
             const eyeCol = boss.teleT > 0 ? '#fff690' : isP2 ? '#ff2848' : '#ff5838';
-            P.r(bx + 13, by + 21, 8, 4, eyeCol);
-            P.r(bx + 37, by + 21, 8, 4, eyeCol);
+            if (isBlinking) {
+              P.hl(bx + 12, by + 23, 10, '#3e1e18');
+              P.hl(bx + 36, by + 23, 10, '#3e1e18');
+              P.p(bx + 16, by + 23, eyeCol);
+              P.p(bx + 40, by + 23, eyeCol);
+            } else {
+              P.r(bx + 13, by + 21, 8, 4, eyeCol);
+              P.r(bx + 37, by + 21, 8, 4, eyeCol);
+              if (isP2 || boss.teleT > 0) {
+                // Molten crimson-white core eyes & molten gold forehead crack
+                P.r(bx + 15, by + 22, 4, 2, '#ffffff');
+                P.r(bx + 39, by + 22, 4, 2, '#ffffff');
+              } else {
+                P.p(bx + 16, by + 22, '#fff6a8');
+                P.p(bx + 40, by + 22, '#fff6a8');
+              }
+              mgDiffuse(ctx, brx - 12, bry - 1, isP2 ? 18 : 14, isP2 ? 13 : 10, eyeCol, boss.teleT > 0 ? 0.62 : isP2 ? 0.45 : 0.28);
+              mgDiffuse(ctx, brx + 12, bry - 1, isP2 ? 18 : 14, isP2 ? 13 : 10, eyeCol, boss.teleT > 0 ? 0.62 : isP2 ? 0.45 : 0.28);
+            }
             if (isP2) {
-              // Molten crimson-white core eyes & molten gold forehead crack
-              P.r(bx + 15, by + 22, 4, 2, '#ffffff');
-              P.r(bx + 39, by + 22, 4, 2, '#ffffff');
               P.p(bx + 28, by + 10, '#ffd23a'); P.p(bx + 29, by + 11, '#fff6a8');
               P.p(bx + 27, by + 12, '#ff8824'); P.p(bx + 28, by + 13, '#ffd23a');
               P.p(bx + 30, by + 14, '#fff6a8'); P.p(bx + 29, by + 15, '#ff8824');
             }
-            mgDiffuse(ctx, boss.x - 12, boss.y - 1, isP2 ? 18 : 14, isP2 ? 13 : 10, eyeCol, boss.teleT > 0 ? 0.62 : isP2 ? 0.45 : 0.28);
-            mgDiffuse(ctx, boss.x + 12, boss.y - 1, isP2 ? 18 : 14, isP2 ? 13 : 10, eyeCol, boss.teleT > 0 ? 0.62 : isP2 ? 0.45 : 0.28);
           }
           // Sliding carved wooden shields with drop shadows
           const shSpr = bossShieldSpr();
@@ -1883,11 +2196,44 @@ MINI.register('pong', (M) => {
           }
         }
 
-        // Flying brick crumbs
+        // Multi-frame tumbling brick debris chips (white flash frame) & TNT smoke wisps
         for (let i = 0; i < chips.length; i++) {
           const c = chips[i];
-          ctx.globalAlpha = clamp(c.life * 2.2, 0, 1);
-          P.r(Math.round(c.x), Math.round(c.y), c.sz, c.sz, c.c);
+          const cx0 = Math.round(c.x), cy0 = Math.round(c.y);
+          if (c.kind === 'smoke') {
+            ctx.globalAlpha = clamp((c.life / (c.maxLife || 0.55)) * 0.55, 0, 0.55);
+            const r0 = Math.round(c.sz * (1.2 - (c.life / (c.maxLife || 0.55)) * 0.4));
+            P.r(cx0 - Math.round(r0 / 2), cy0 - Math.round(r0 / 2), r0, r0, c.c);
+          } else {
+            ctx.globalAlpha = clamp(c.life * 2.4, 0, 1);
+            const isFl = c.flashT > 0;
+            const cm = isFl ? '#ffffff' : c.c;
+            const ch0 = isFl ? '#ffffff' : (c.cHi || c.c);
+            const cs = isFl ? '#ffffff' : (c.cSh || c.c);
+            const fr = Math.floor(c.frame || 0) & 3;
+            const s = c.sz;
+            if (fr === 0) {
+              // Flat slab tumble frame
+              P.r(cx0, cy0, s + 1, Math.max(2, s - 1), cm);
+              P.hl(cx0, cy0, s + 1, ch0);
+              P.p(cx0 + s, cy0 + Math.max(1, s - 2), cs);
+            } else if (fr === 1) {
+              // Diagonal shard L
+              P.r(cx0, cy0, s, s, cm);
+              P.p(cx0 - 1, cy0 + 1, ch0);
+              P.p(cx0 + s, cy0 + s - 1, cs);
+            } else if (fr === 2) {
+              // Vertical slab tumble frame
+              P.r(cx0, cy0 - 1, Math.max(2, s - 1), s + 1, cm);
+              P.p(cx0, cy0 - 1, ch0);
+              P.p(cx0 + Math.max(1, s - 2), cy0 + s - 1, cs);
+            } else {
+              // Diamond tumble frame
+              P.r(cx0, cy0, s, s, cm);
+              P.p(cx0 + 1, cy0 - 1, ch0);
+              P.p(cx0 + 1, cy0 + s, cs);
+            }
+          }
         }
         ctx.globalAlpha = 1;
 
@@ -1938,8 +2284,12 @@ MINI.register('pong', (M) => {
         }
 
         // Physical paddle-pushing embodiment: Abibyan grips & pushes the bamboo paddle with BOTH paws
+        // Power-Pop phases: anticipation crouch (0.18..0.24) -> upward slam thrust (0.06..0.18) -> settle (0..0.06)
+        const popCrouch = powerPop > 0.18;
+        const popThrust = powerPop > 0.06 && powerPop <= 0.18;
+        const popSettle = powerPop > 0 && powerPop <= 0.06;
         const recoilY = padHitT > 0 ? Math.round((padHitT / 0.14) * 1.6) : 0;
-        const lungeY = (powerPop > 0 ? -6 : 0) + recoilY;
+        const lungeY = (popCrouch ? 3 : popThrust ? -8 : popSettle ? -2 : 0) + recoilY;
         const pStyle = popFlash > 0 ? 'pop' : wideT > 0 ? 'wide' : 'normal';
         const pSpr = paddleSpr(pw, pStyle);
         const pLeft = Math.round(px - (pw + 4) / 2), pTop = Math.round(padY - 4 + lungeY);
@@ -1948,13 +2298,13 @@ MINI.register('pong', (M) => {
         if (hurtInv <= 0 || ((Math.floor(t * 16) & 1) === 0)) {
           const p = mp(0.52, { legs: 'stand', pose: 'idle' });
           const effS = Math.max(0.28, (p.s || 0.52));
-          const gripMy = clamp(Math.round((padY + lungeY + 3 - abY) / effS), -88, -72);
+          const gripMy = clamp(Math.round((padY + lungeY + 3 - abY) / effS), -90, -68);
           p.armL = [-21, gripMy, 1];
           p.armR = [21, gripMy, 1];
-          if (Math.abs(padVx) > 10) {
+          if (Math.abs(padVx) > 10 && !popCrouch && !popThrust) {
             p.legs = 'rn' + (Math.floor(stride) % 6);
             p.wdir = padVx > 0 ? 1 : -1;
-            p.hx = clamp(Math.round(padVx / 48) + Math.round(padLean), -3, 3);
+            p.hx = clamp(Math.round(padVx / 44) + Math.round(padLean), -3, 3);
             p.ear = padVx > 0 ? 2 : -2;
           } else if (Math.abs(padLean) > 0.25) {
             p.hx = leanPx;
@@ -1963,14 +2313,25 @@ MINI.register('pong', (M) => {
           const lookBall = balls[0];
           const lx = lookBall ? clamp(Math.round((lookBall.x - px) / 28), -1, 1) : 0;
           p.eyes = { mode: 'open', look: [lx, -1] };
-          if (powerPop > 0) {
+          if (popCrouch) {
             p.legs = 'spread';
-            p.bob = -3;
+            p.bob = 2;
+            p.eyes = { mode: 'wide', look: [lx, -1] };
+            p.ear = -1;
+          } else if (popThrust) {
+            p.legs = 'spread';
+            p.bob = -4;
             p.eyes = { mode: 'wide', look: [0, -1], brow: 'up' };
             p.mouth = 'o';
+            p.ear = 2;
+          } else if (popSettle) {
+            p.legs = 'spread';
+            p.bob = -1;
             p.ear = 1;
           } else if (padHitT > 0) {
+            p.legs = 'spread';
             p.bob = 1;
+            p.eyes = { mode: 'wide', look: [lx, -1] };
           }
           if (moodT > 0 && mood === 'happy') {
             p.eyes = { mode: 'happy' };
@@ -1982,9 +2343,9 @@ MINI.register('pong', (M) => {
           }
           if (api.over_) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
           // 1. Contact shadow beneath Abibyan's feet
-          P.shadow(Math.round(px), abY + 1, 10, 2, 0.36);
+          P.shadow(Math.round(px), abY + 1, popCrouch ? 12 : 10, 2, 0.36);
           // 2. Draw Abibyan and capture hand anchors
-          sprM = drawM(ctx, p, Math.round(px), abY + (powerPop > 0 ? -2 : 0) + (padHitT > 0 ? 1 : 0), abSq);
+          sprM = drawM(ctx, p, Math.round(px), abY + (popCrouch ? 2 : popThrust ? -3 : popSettle ? -1 : 0) + (padHitT > 0 ? 1 : 0), abSq);
         }
 
         // 3. Sculpted SPX Bamboo & Gold Bumper-Shield gripped in front of Abibyan
@@ -2032,6 +2393,24 @@ MINI.register('pong', (M) => {
           // Crisp outer shockwave bracket pips
           P.r(rx0 - 1, ry0 - 1, 2, 3, '#ffffff');
           P.r(rx0 + rw - 1, ry0 - 1, 2, 3, '#ffffff');
+        }
+        // Golden Power-Pop upward shockwave crescents
+        for (let i = 0; i < crescents.length; i++) {
+          const cr = crescents[i];
+          const pr = clamp(cr.t / cr.maxT, 0, 1);
+          const cw = Math.round(cr.w * (0.65 + pr * 0.72));
+          const cyBase = Math.round(cr.y - 4 - pr * 18);
+          const half = Math.max(6, Math.round(cw * 0.5));
+          ctx.globalAlpha = (1 - pr) * 0.92;
+          for (let dx = -half; dx <= half; dx += 2) {
+            const nf = dx / half;
+            const curveY = Math.round(nf * nf * (5 + pr * 4));
+            const wx = Math.round(cr.x + dx);
+            const wy = cyBase + curveY;
+            P.r(wx, wy, 2, 2, Math.abs(nf) < 0.55 ? '#ffffff' : '#fff088');
+            P.p(wx, wy + 2, '#ffd23a');
+            if (pr < 0.6 && Math.abs(nf) < 0.75) P.p(wx, wy + 3, '#ff9c28');
+          }
         }
         ctx.globalAlpha = 1;
 

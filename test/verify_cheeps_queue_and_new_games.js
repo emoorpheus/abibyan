@@ -431,6 +431,38 @@ function startServer() {
     return r;
   });
 
+  await check('7.6 v144 Zuma #gtip hides on tap/shot AND auto-dismisses after 3.5s', async () => {
+    const r = await page.evaluate(() => {
+      const { MINI, GAME } = window.__game;
+      GAME.S.st.energy = 100;
+
+      // Case A: tap immediately dismisses #gtip
+      MINI.start('zuma', 1);
+      window.advanceTime(80);
+      const shownA = !!document.getElementById('gtip');
+      MINI.down(90, 90);
+      MINI.up(90, 90);
+      window.advanceTime(50);
+      const afterTap = !!document.getElementById('gtip');
+      MINI.home();
+
+      // Case B: idle auto-dismiss after ~3.5s
+      MINI.start('zuma', 1);
+      window.advanceTime(80);
+      const shownB = !!document.getElementById('gtip');
+      for (let i = 0; i < 72; i++) window.advanceTime(50);
+      const afterIdle = !!document.getElementById('gtip');
+      MINI.home();
+
+      return { shownA, afterTap, shownB, afterIdle };
+    });
+    assert.strictEqual(r.shownA, true, 'Zuma L1 should initially show #gtip');
+    assert.strictEqual(r.afterTap, false, 'Zuma #gtip must disappear immediately after tap/shot');
+    assert.strictEqual(r.shownB, true, 'Zuma L1 should initially show #gtip (idle case)');
+    assert.strictEqual(r.afterIdle, false, 'Zuma #gtip must auto-dismiss after 3.5s idle');
+    return r;
+  });
+
   await check('8. Zero console/page errors & 100% voice lines coverage', async () => {
     const lines = JSON.parse(execSync('node tools/lines.js', { cwd: ROOT }).toString());
     const missing = await page.evaluate((ls) => ls.filter((l) => {

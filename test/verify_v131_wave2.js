@@ -55,7 +55,7 @@ function startServer() {
     }
     assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/*.js');
     const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v143-"), 'sw.js CACHE must be v133');
+    assert(swTxt.includes("CACHE = 'abibyan-v144-"), 'sw.js CACHE must be v133');
     return { rotHits: 0, sw: 'v133' };
   });
 

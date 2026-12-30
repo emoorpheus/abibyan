@@ -134,9 +134,19 @@ MINI.register('gym', (M) => {
       // Center warm oak hardwood strip for high figure-to-ground contrast
       const wx = 58, ww = 64, wy = flY + 10, wh = mh - 8;
       P.r(wx, wy, ww, wh, '#4a3222');
-      for (let px = wx + 8; px < wx + ww; px += 8) P.vl(px, wy, wh, '#362216');
-      P.hl(wx, wy, ww, '#8c6444');
-      P.vl(wx, wy, wh, '#704c34');
+      for (let px = wx + 8; px < wx + ww; px += 8) {
+        P.vl(px, wy, wh, '#342014');
+        P.vl(px + 1, wy, wh, '#5a3d2a');
+      }
+      // Subtle wood plank grain knots & warm top bevel
+      for (let k = 0; k < 14; k++) {
+        const gx = wx + 2 + Math.floor(PX.hash(k, 3, 29) * (ww - 6));
+        const gy = wy + 4 + Math.floor(PX.hash(k, 7, 29) * Math.max(2, wh - 8));
+        P.hl(gx, gy, 3 + (k & 1), k % 3 === 0 ? '#684730' : '#3a2418');
+      }
+      P.hl(wx, wy, ww, '#b88658');
+      P.hl(wx, wy + 1, ww, '#8c6444');
+      P.vl(wx, wy, wh, '#7e5538');
       P.vl(wx + ww - 1, wy, wh, '#2a1a10');
       // Subtle steel trim brackets on platform corners
       for (const [bx, by] of [[27, flY + 9], [151, flY + 9], [27, flY + mh + 2], [151, flY + mh + 2]]) P.p(bx, by, '#8c98b0');
@@ -146,61 +156,110 @@ MINI.register('gym', (M) => {
       }
     }
   })); }
+  const GYM_BAYER = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+  const GYM_DUST = [];
+  for (let i = 0; i < 18; i++) {
+    GYM_DUST.push({
+      x: 20 + ((i * 37) % 140),
+      y0: (i * 53) % 210,
+      spd: 4 + (i % 5) * 1.4,
+      amp: 2 + (i % 4),
+      ph: i * 1.73,
+      sz: (i % 5 === 0) ? 2 : 1,
+      tw: i * 2.31
+    });
+  }
   function gymCone(ch = RH) {
     return once('gymCone_' + ch, () => tile(RW, ch, (P, x) => {
       const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, lampY = ch > RH ? 74 : 22, my = 268 + dy;
-      const y0 = lampY + 4, y1 = my + 12;
+      const y0 = lampY + 4, y1 = my + 14;
       const h = Math.max(1, y1 - y0);
-      // Two dramatic warm spotlight cones converging on the lifting platform
+      // Silky 4x4 Bayer ordered-dithered golden spotlight cones converging on the platform
       for (let y = y0; y < y1; y++) {
         const u = (y - y0) / h;
-        const fade = (1 - u * 0.35);
-        // Left lamp cone (center 48 -> aims toward 78)
-        const lcx = 48 + u * 30, lw = 10 + u * 38;
-        x.globalAlpha = 0.052 * fade;
-        P.r(Math.round(lcx - lw), y, Math.round(lw * 2), 1, '#ffd488');
-        x.globalAlpha = 0.042 * fade;
-        P.r(Math.round(lcx - lw * 0.52), y, Math.round(lw * 1.04), 1, '#fff0c8');
-        // Right lamp cone (center 132 -> aims toward 92)
-        const rcx = 132 - u * 40, rw = 10 + u * 38;
-        x.globalAlpha = 0.052 * fade;
-        P.r(Math.round(rcx - rw), y, Math.round(rw * 2), 1, '#ffd488');
-        x.globalAlpha = 0.042 * fade;
-        P.r(Math.round(rcx - rw * 0.52), y, Math.round(rw * 1.04), 1, '#fff0c8');
+        const vFade = 1 - u * 0.42;
+        const brow = GYM_BAYER[y & 3];
+        const lcx = 48 + u * 30, rcx = 132 - u * 40, hw = 10 + u * 42;
+        const xStart = Math.max(0, Math.floor(Math.min(lcx, rcx) - hw));
+        const xEnd = Math.min(RW - 1, Math.ceil(Math.max(lcx, rcx) + hw));
+        for (let px = xStart; px <= xEnd; px++) {
+          const dl = Math.abs(px - lcx) / hw;
+          const dr = Math.abs(px - rcx) / hw;
+          const d = Math.min(dl, dr);
+          if (d >= 1) continue;
+          // Smooth quadratic falloff so beam edges dissolve organically via Bayer threshold
+          const strength = (1 - d * d) * vFade;
+          const thr = (brow[px & 3] + 0.5) / 16;
+          if (strength < thr * 0.78) continue;
+          if (strength > 0.62) {
+            x.globalAlpha = 0.085;
+            P.p(px, y, '#fff3c8');
+          } else if (strength > 0.34) {
+            x.globalAlpha = 0.068;
+            P.p(px, y, '#ffd480');
+          } else {
+            x.globalAlpha = 0.048;
+            P.p(px, y, '#d89c52');
+          }
+        }
       }
       x.globalAlpha = 1;
     }));
   }
+  // Pre-allocated offscreen mirror buffer (96x88) — zero vector path clipping
+  let _mirrorBuf = null, _mirrorCtx = null, _mirrorP = null;
+  function getMirrorBuf(gw, gh) {
+    if (!_mirrorBuf || _mirrorBuf.width !== gw || _mirrorBuf.height !== gh) {
+      _mirrorBuf = PX.canvas(gw, gh);
+      _mirrorCtx = _mirrorBuf.getContext('2d');
+      _mirrorCtx.imageSmoothingEnabled = false;
+      _mirrorP = Painter(_mirrorCtx);
+    }
+    return { cv: _mirrorBuf, ctx: _mirrorCtx, P: _mirrorP };
+  }
   function drawGymMirror(ctx, P, dy, fn) {
     const gx = 42, gy = 52 + dy, gw = 96, gh = 88;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
-    ctx.imageSmoothingEnabled = false;
+    const mb = getMirrorBuf(gw, gh);
+    const mc = mb.ctx, mP = mb.P;
+    mc.save();
+    mc.globalAlpha = 1;
+    mc.clearRect(0, 0, gw, gh);
     // Deep smoked-chrome underground gym mirror tint
-    P.r(gx, gy, gw, gh, '#202c3a');
-    P.r(gx, gy, gw, 22, '#2a3848');
-    P.r(gx, gy + 58, gw, 30, '#1a2430');
-    P.hl(gx, gy + 58, gw, '#36465a');
-    ctx.globalAlpha = 0.64;
-    fn();
+    mP.r(0, 0, gw, gh, '#1e2a38');
+    mP.r(0, 0, gw, 22, '#283648');
+    mP.r(0, 58, gw, 30, '#18222e');
+    mP.hl(0, 58, gw, '#36465a');
+    mc.globalAlpha = 0.72;
+    mc.save();
+    mc.translate(-gx, -gy);
+    fn(mc, mP);
+    mc.restore();
     // Subtle cool specular wash
-    ctx.globalAlpha = 0.10;
-    P.r(gx, gy, gw, gh, '#98c8ee');
+    mc.globalAlpha = 0.10;
+    mP.r(0, 0, gw, gh, '#98c8ee');
     // Edge-placed bevel specular strips (never slicing reflection face)
-    ctx.globalAlpha = 0.28;
-    P.r(gx + 3, gy + 3, 2, gh - 6, '#eef8ff');
-    P.r(gx + 6, gy + 7, 1, gh - 16, '#c8e4fa');
-    P.r(gx + gw - 6, gy + 5, 2, gh - 12, '#eef8ff');
-    ctx.restore();
+    mc.globalAlpha = 0.28;
+    mP.r(3, 3, 2, gh - 6, '#eef8ff');
+    mP.r(6, 7, 1, gh - 16, '#c8e4fa');
+    mP.r(gw - 6, 5, 2, gh - 12, '#eef8ff');
+    mc.restore();
+    ctx.drawImage(mb.cv, gx, gy);
   }
   function Gym() {
-    let reps, need, cur, prevCur1, prevCur2, dir, zoneY, zoneH, speed, phase, pt, faceT, perfect, perfStreak = 0, clanked = false, drove = false, chalkT = 0, rattleT = 0, sp = mkSpring();
+    let reps, need, cur, prevCur1, prevCur2, dir, zoneY, zoneH, speed, phase, pt, faceT, perfect, perfStreak = 0, clanked = false, drove = false, dropped = false, chalkT = 0, rattleT = 0, sp = mkSpring();
     const MX0 = 158;
     const dyOf = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.6) : 0;
     const MY0 = () => 64 + Math.round(dyOf() * 0.45), MY1 = () => 236 + dyOf();
+    const safeIdx = (i, n) => ((i % n) + n) % n;
     const plateCols = (L, streak) => {
-      if (streak >= 5 || L >= 9) return ['#ffd23a', '#44f0d8', '#ff5478', '#fff098'];
-      if (streak >= 3 || L >= 6) return ['#ffd23a', '#e8453c', '#3f86d8', '#78f078'];
+      const sL = Math.max(1, L || 1);
+      if (streak >= 5 || sL >= 9) return ['#ffd23a', '#44f0d8', '#ff5478', '#fff098'];
+      if (streak >= 3 || sL >= 6) return ['#ffd23a', '#e8453c', '#3f86d8', '#78f078'];
       return ['#e8453c', '#3f86d8', '#f0b830', '#4fb04a'];
     };
     const g = {
@@ -233,27 +292,41 @@ MINI.register('gym', (M) => {
         else {
           pt += dt;
           const dy = dyOf(), my = 268 + dy;
-          if (phase === 'lift' && !drove && pt >= 0.11) {
+          if (phase === 'lift' && !drove && pt >= 0.12) {
             drove = true;
-            gSquish(sp, 0.84, 1.20);
-            // Chalk cloud & sweat droplets flying during heavy strain drive
-            for (let k = 0; k < 5; k++) fx.spawn('puff', 122 + rnd(-4, 4), 224 + dy, { c: '#f4f8ff', r0: 1.4, r1: 4.0, vx: rnd(-18, 12), vy: rnd(-30, -10), life: 0.45, alpha: 0.72 });
-            for (let k = 0; k < 3; k++) fx.spawn('drop', 84 + rnd(-12, 12), my - 46, { c: '#bfe6ff', vx: rnd(-34, 34), vy: rnd(-50, -16), g: 280, life: 0.55 });
-          }
-          if (phase === 'lift' && !clanked && pt >= 0.36) {
-            clanked = true; rattleT = 0.24; snd('clank');
-            gSquish(sp, perfect ? 1.24 : 1.18, perfect ? 0.78 : 0.84);
-            api.hitStop(perfect ? 0.04 : 0.025);
-            api.kick(0, perfect ? 3.5 : 2.5);
-            if (perfect) api.shake(3.2);
-            api.dust(84, my, '#ece4d0', perfect ? 8 : 6);
-            api.ring(84, my - 4, 4, perfect ? 30 : 22, perfect ? '#ffd23a' : '#bfe6ff', 0.36, 0.46);
-            if (perfect) {
-              api.stars(84, my - 56, '#ffd23a', 10);
-              for (let k = 0; k < 6; k++) fx.spawn('spark', 84 + rnd(-22, 22), my - 58 + rnd(-4, 4), { vx: rnd(-54, 54), vy: rnd(-60, -14), g: 160, life: 0.42, c: k % 2 ? '#fff4b0' : '#ffae30' });
+            gSquish(sp, 0.84, 1.22);
+            // Chalk cloud & wide flying sweat arcs during trembling strain drive
+            for (let k = 0; k < 6; k++) fx.spawn('puff', 122 + rnd(-4, 4), 224 + dy, { c: '#f4f8ff', r0: 1.4, r1: 4.2, vx: rnd(-20, 14), vy: rnd(-32, -10), life: 0.48, alpha: 0.74 });
+            for (let sd of [-1, 1]) {
+              for (let k = 0; k < 2; k++) fx.spawn('drop', 84 + sd * (10 + k * 2), my - 46 + k * 2, { c: k === 0 ? '#d8f2ff' : '#8fd0ff', vx: sd * rnd(26, 48), vy: rnd(-58, -32), g: 290, life: 0.58 });
             }
           }
-          if (phase === 'lift' && pt > 0.62) { phase = 'aim'; if (reps >= need) api.levelUp(); }
+          if (phase === 'lift' && !clanked && pt >= 0.34) {
+            clanked = true; rattleT = 0.28; snd('clank');
+            gSquish(sp, perfect ? 1.26 : 1.20, perfect ? 0.76 : 0.82);
+            api.hitStop(perfect ? 0.045 : 0.025);
+            api.kick(0, perfect ? 3.8 : 2.6);
+            if (perfect) api.shake(3.4);
+            api.dust(84, my, '#ece4d0', perfect ? 9 : 6);
+            api.ring(84, my - 4, 4, perfect ? 34 : 24, perfect ? '#ffd23a' : '#bfe6ff', 0.36, 0.48);
+            // Blazing golden-cyan triumph burst behind locked-out barbell
+            const burstN = perfect || perfStreak >= 3 ? 10 : 5;
+            for (let k = 0; k < burstN; k++) {
+              fx.spawn('spark', 84 + rnd(-26, 26), my - 58 + rnd(-6, 4), { vx: rnd(-62, 62), vy: rnd(-68, -18), g: 150, life: 0.44, c: k % 3 === 0 ? '#66fff0' : k % 2 ? '#fff6be' : '#ffae30' });
+            }
+            if (perfect) api.stars(84, my - 56, '#ffd23a', 10);
+          }
+          // Phase 4: weighty barbell drop slams the oak platform with floor dust cloud
+          if (phase === 'lift' && !dropped && pt >= 0.54) {
+            dropped = true; rattleT = Math.max(rattleT, 0.14);
+            gSquish(sp, 1.15, 0.86);
+            api.kick(0, 1.8);
+            api.dust(84, my, '#ece4d0', 7);
+            for (let sd of [-1, 1]) {
+              fx.spawn('puff', 84 + sd * 26, my - 2, { c: '#e8e0cc', r0: 1.8, r1: 5.5, vx: sd * rnd(12, 22), vy: rnd(-12, -5), life: 0.52, alpha: 0.65 });
+            }
+          }
+          if (phase === 'lift' && pt > 0.66) { phase = 'aim'; if (reps >= need) api.levelUp(); }
           if (phase === 'fail' && pt > 0.65) phase = 'aim';
         }
         if (faceT > 0) faceT -= dt;
@@ -267,94 +340,175 @@ MINI.register('gym', (M) => {
         mgDiffuse(ctx, 132, lampY + 6, 36, 20, '#ffdfa0', 0.24);
         mgDiffuse(ctx, 84, my + 2, 62, 18, '#ffd488', 0.20, { bounce: [84, my - 24, 34, 28, 0.14, '#ffe8b8'] });
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(gymCone(ch), 0, 0); ctx.restore();
-        // Animated neon "ЗАЛ" bloom pulse
+        // Warm animated rim-light bounce shimmer on the oak platform & steel drop plates
+        const rimPulse = 0.22 + 0.05 * Math.sin(M.gT * 2.4);
+        ctx.save();
+        ctx.globalAlpha = rimPulse;
+        P.hl(58, 246 + dy, 64, '#ffe8b0');
+        ctx.globalAlpha = rimPulse * 0.6;
+        P.hl(64, 247 + dy, 52, '#ffd078');
+        ctx.globalAlpha = rimPulse * 0.45;
+        P.hl(30, 246 + dy, 28, '#9cb4d4');
+        P.hl(122, 246 + dy, 28, '#9cb4d4');
+        ctx.restore();
+        // Living lit white chalk-dust motes drifting through the golden spotlight cones
+        {
+          const beamTop = lampY + 6, beamH = Math.max(120, my - beamTop + 6);
+          ctx.save();
+          for (let i = 0; i < GYM_DUST.length; i++) {
+            const m = GYM_DUST[i];
+            const myp = beamTop + ((m.y0 + M.gT * m.spd) % beamH);
+            const mxp = Math.round(m.x + Math.sin(M.gT * 0.85 + m.ph) * m.amp);
+            const u = (myp - beamTop) / beamH;
+            const lcx = 48 + u * 30, rcx = 132 - u * 40, hw = 10 + u * 40;
+            const inBeam = Math.abs(mxp - lcx) < hw || Math.abs(mxp - rcx) < hw;
+            const tw = 0.65 + 0.35 * Math.sin(M.gT * 4.5 + m.tw);
+            if (inBeam) {
+              ctx.globalAlpha = 0.62 * tw;
+              P.r(mxp, Math.round(myp), m.sz, m.sz, '#fffdf0');
+              if (m.sz > 1 && tw > 0.88) { ctx.globalAlpha = 0.30; P.p(mxp + 2, Math.round(myp), '#ffe6a4'); }
+            } else {
+              ctx.globalAlpha = 0.20 * tw;
+              P.p(mxp, Math.round(myp), '#b8c4d8');
+            }
+          }
+          ctx.restore();
+        }
+        // Crisp animated double-tube neon "ЗАЛ" bloom pulse with electric micro-flicker
         const bY = lampY + 6;
         if (bY + 11 < 50 + dy) {
-          const neonPulse = 0.22 + 0.09 * Math.sin(M.gT * 4.2) + (perfStreak >= 3 ? 0.10 : 0);
-          mgDiffuse(ctx, 90, bY + 5, 30, 10, '#ff4872', neonPulse);
-          pxText(P, 'ЗАЛ', 90, bY + 3, (Math.sin(M.gT * 17) > -0.92) ? '#ff8aa4' : '#ff4872', 'center', { out: '#3a1020' });
+          const hot = perfStreak >= 3;
+          const flick = Math.sin(M.gT * 19) * Math.sin(M.gT * 7.3) > -0.84;
+          const neonPulse = (hot ? 0.34 : 0.22) + 0.10 * Math.sin(M.gT * 4.6) + (flick ? 0.05 : -0.06);
+          mgDiffuse(ctx, 90, bY + 5, hot ? 34 : 30, 11, hot ? '#ff5890' : '#ff406c', Math.max(0.10, neonPulse));
+          if (hot) mgDiffuse(ctx, 90, bY + 5, 22, 7, '#ffe088', 0.18 + 0.08 * Math.sin(M.gT * 9));
+          pxText(P, 'ЗАЛ', 90, bY + 3, flick ? (hot ? '#ffe0ec' : '#ff98b4') : '#d83862', 'center', { out: '#3a0e20' });
         }
         // Crisp red LED rep counter display
         const tmY = ch > RH ? 74 : 22;
         if (tmY + 2 < 50 + dy + 22) {
           const repStr = (reps < 10 ? '0' : '') + Math.min(99, reps);
-          mgDiffuse(ctx, 158, tmY - 6, 16, 8, '#ff344c', 0.16 + (phase === 'lift' ? 0.16 : 0));
+          mgDiffuse(ctx, 158, tmY - 6, 16, 8, '#ff344c', 0.16 + (phase === 'lift' ? 0.18 : 0));
           pxText(P, repStr, 158, tmY - 9, '#ff4c60', 'center');
         }
-        // 3-stage lift kinematics pose selection
-        let pose = 'liftLow', shake = 0, barFlex = 0; const p = mp(1.0, { pose }); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
+        // Hilarious Disney 4-phase lift kinematics pose selection
+        let pose = 'liftLow', shake = 0, barFlex = 0, strainLv = 0, triumph = false;
+        const p = mp(1.0, { pose }); p.eyes = { mode: 'open', look: [1, 0] }; p.mouth = 'flat';
         if (phase === 'aim') { const br = Math.floor(M.gT * 3.2) & 3; p.bob = [0, 0.5, 1, 0.5][br]; p.hy = [0, 0, 0.5, 0][br]; }
         if (phase === 'lift') {
           const k = pt;
-          if (k < 0.11) {
-            // Stage 1: Crouch grip & anticipation
-            p.pose = 'liftLow'; p.legs = 'tuck'; p.hy = 2; p.ear = -1;
+          if (k < 0.12) {
+            // Phase 1: Deep crouch grip & comedic anticipation
+            p.pose = 'liftLow'; p.legs = 'tuck'; p.bob = 3; p.hy = 3; p.ear = -1;
             p.eyes = { mode: 'closed', brow: 'angry' }; p.mouth = 'flat';
+            strainLv = 1;
           } else if (k < 0.34) {
-            // Stage 2: Strain shudder drive
-            shake = Math.round(Math.sin(k * 78) * 1.4);
-            barFlex = 1;
+            // Phase 2: Trembling red/blush-cheeked strain drive with flexing steel bar
+            shake = Math.round(Math.sin(k * 86) * (1.2 + Math.sin(k * 20) * 0.6));
+            barFlex = 1 + ((api.level || 1) >= 6 ? 1 : 0);
+            strainLv = 2;
             p.pose = 'liftHigh'; p.legs = 'spread'; p.hy = -1; p.hx = shake; p.ear = 0;
             p.eyes = { mode: 'wide', brow: 'angry' }; p.mouth = 'o'; p.sweat = 1;
           } else if (k < 0.50) {
-            // Stage 3: Explosive overhead lock-out
-            p.pose = 'liftHigh'; p.legs = 'stand'; p.hy = -2; p.ear = 1;
+            // Phase 3: Explosive overhead lock-out with roaring triumph
+            triumph = true;
+            p.pose = 'liftHigh'; p.legs = 'stand'; p.hy = -3; p.ear = 1;
             p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.sweat = 1;
           } else {
-            // Smooth settle back down
-            p.pose = 'liftLow'; p.legs = 'stand'; p.hy = 0; p.ear = 0;
+            // Phase 4: Weighty barbell drop & athletic settle
+            const dropImpact = k >= 0.52 && k < 0.58;
+            p.pose = 'liftLow'; p.legs = dropImpact ? 'tuck' : 'stand'; p.bob = dropImpact ? 2 : 0; p.hy = dropImpact ? 2 : 0; p.ear = dropImpact ? -1 : 0;
             p.eyes = { mode: 'happy' }; p.mouth = 'smile';
           }
         }
-        if (phase === 'fail') { p.eyes = { mode: 'closed' }; p.mouth = 'wavy'; p.sweat = 1; shake = Math.round(Math.sin(M.gT * 50) * 1.5); }
-        if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
-        // Live bevelled mirror reflection
-        drawGymMirror(ctx, P, dy, () => {
+        if (phase === 'fail') { p.eyes = { mode: 'closed' }; p.mouth = 'wavy'; p.sweat = 1; strainLv = 1; shake = Math.round(Math.sin(M.gT * 50) * 1.5); }
+        if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; strainLv = 0; }
+        const safeL = Math.max(1, api.level || 1);
+        const auraHot = (perfStreak >= 3 || triumph) && !api.over_;
+        const auraCyan = perfStreak >= 5 || (triumph && perfect);
+        // Live bevelled mirror reflection (pure offscreen pixel blit)
+        drawGymMirror(ctx, P, dy, (mc, mP) => {
           const rm = SPR.get(Object.assign({}, p, { s: GS(0.62), back: 1 }), 'mirror');
           const rx = 88 + shake, ry = 148 + dy;
-          ctx.drawImage(rm.cv, Math.round(rx - rm.ox), Math.round(ry - rm.oy));
+          if (auraHot) {
+            const mpulse = 0.5 + 0.5 * Math.sin(M.gT * 16);
+            mc.save();
+            mc.globalCompositeOperation = 'lighter';
+            mc.globalAlpha = 0.34 + mpulse * 0.16;
+            mP.ell(rx, ry - 18, 16 + Math.round(mpulse * 3), 20 + Math.round(mpulse * 4), auraCyan ? '#44f0d8' : '#ff9828');
+            mc.globalAlpha = 0.28 + mpulse * 0.12;
+            mP.ell(rx, ry - 20, 10, 14, auraCyan ? '#c8fff8' : '#ffe478');
+            mc.restore();
+          }
+          mc.drawImage(rm.cv, Math.round(rx - rm.ox), Math.round(ry - rm.oy));
           if (!api.over_ && rm.handL && rm.handR) {
             const by = Math.round(ry + rm.handR.y);
-            const plates = Math.min(4, 1 + Math.floor((api.level - 1) / 3) + (perfStreak >= 3 ? 1 : 0));
-            const pCols = plateCols(api.level, perfStreak);
+            const sagM = barFlex > 0 ? 1 : 0;
+            const plates = Math.min(4, 1 + Math.floor((safeL - 1) / 3) + (perfStreak >= 3 ? 1 : 0));
+            const pCols = plateCols(safeL, perfStreak);
             const half = 18 + (plates - 1) * 2;
-            P.r(rx - half, by, half * 2, 2, '#1e202c');
+            mP.r(rx - half + 4, by, (half - 4) * 2, 2, '#1e202c');
+            mP.r(rx - half, by + sagM, 5, 2, '#1e202c');
+            mP.r(rx + half - 5, by + sagM, 5, 2, '#1e202c');
             for (let k = 0; k < plates; k++) {
-              const px0 = half - 1 - k * 3, ph0 = Math.max(6, 11 - k + Math.min(2, Math.floor(api.level / 4)));
-              P.r(rx - px0 - 2, by - (ph0 >> 1), 3, ph0, pCols[k % pCols.length]);
-              P.r(rx + px0 - 1, by - (ph0 >> 1), 3, ph0, pCols[k % pCols.length]);
+              const px0 = half - 1 - k * 3, ph0 = Math.max(6, 11 - k + Math.min(2, Math.floor(safeL / 4)));
+              const pc = pCols[safeIdx(k, pCols.length)];
+              mP.r(rx - px0 - 2, by + sagM - (ph0 >> 1), 3, ph0, pc);
+              mP.r(rx + px0 - 1, by + sagM - (ph0 >> 1), 3, ph0, pc);
             }
           }
         });
-        // Combo Pump Aura (ПАМП ×3+) rising behind Abibyan
-        if (perfStreak >= 3 && !api.over_) {
+        // Blazing Golden-Cyan ПАМП Flames rising behind Abibyan (streak x3+ or explosive lock-out)
+        if (auraHot) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const pulse = 0.5 + 0.5 * Math.sin(M.gT * 14);
-          const aCol = perfStreak >= 5 ? '#44f0d8' : '#ff9828';
-          const coreCol = perfStreak >= 5 ? '#b8fff6' : '#ffe066';
-          ctx.globalAlpha = 0.22 + pulse * 0.14;
-          P.ell(84, my - 26, 22 + Math.round(pulse * 4), 28 + Math.round(pulse * 5), aCol);
-          ctx.globalAlpha = 0.18 + pulse * 0.10;
-          P.ell(84, my - 30, 14 + Math.round(pulse * 2), 20 + Math.round(pulse * 3), coreCol);
-          // Rising aura flame streaks
-          ctx.globalAlpha = 0.58;
-          for (let i = 0; i < 6; i++) {
-            const u = ((M.gT * 2.4 + i * 0.17) % 1);
-            const ax = 84 + Math.round(Math.sin(i * 2.7 + M.gT * 6) * 18);
-            const ay = my - 4 - Math.round(u * 56);
-            P.r(ax, ay, 2, 4, u < 0.5 ? coreCol : aCol);
+          const pulse = 0.5 + 0.5 * Math.sin(M.gT * 15);
+          const aCol = auraCyan ? '#44f0d8' : '#ff9828';
+          const bCol = auraCyan ? '#ffd23a' : '#ffe066';
+          const coreCol = auraCyan ? '#e4fffb' : '#fff4c2';
+          ctx.globalAlpha = (triumph ? 0.30 : 0.22) + pulse * 0.14;
+          P.ell(84, my - 26, 23 + Math.round(pulse * 5), 30 + Math.round(pulse * 6), aCol);
+          ctx.globalAlpha = (triumph ? 0.26 : 0.18) + pulse * 0.10;
+          P.ell(84, my - 30, 15 + Math.round(pulse * 3), 22 + Math.round(pulse * 4), bCol);
+          // Rising layered pixel flame tongues (gold-cyan dual-tone)
+          ctx.globalAlpha = 0.72;
+          const nFl = triumph ? 10 : 7;
+          for (let i = 0; i < nFl; i++) {
+            const u = ((M.gT * (triumph ? 3.2 : 2.5) + i * (1 / nFl)) % 1);
+            const ax = 84 + Math.round(Math.sin(i * 2.7 + M.gT * 7) * (triumph ? 22 : 18));
+            const ay = my - 4 - Math.round(u * (triumph ? 66 : 56));
+            const fh = u < 0.45 ? 5 : 3;
+            P.r(ax, ay, 2, fh, u < 0.32 ? coreCol : (i % 2 === 0 ? bCol : aCol));
+            if (u < 0.5) P.p(ax, ay - 1, coreCol);
           }
           ctx.restore();
-          mgDiffuse(ctx, 84, my - 28, 30, 34, aCol, 0.22 + pulse * 0.10);
+          mgDiffuse(ctx, 84, my - 28, 32, 36, aCol, (triumph ? 0.28 : 0.22) + pulse * 0.10);
         }
         // Subtle warm rim glow behind Abibyan for crisp silhouette separation
-        mgDiffuse(ctx, 84, my - 24, 24, 26, '#ffe0a8', 0.14);
-        P.shadow(84, my, 36 * GK(1) * sp.sx, 6, 0.42);
+        mgDiffuse(ctx, 84, my - 24, 24, 26, '#ffe0a8', 0.15);
+        P.shadow(84, my, 36 * GK(1) * sp.sx, 6, 0.44);
         const sprM = drawM(ctx, p, 84 + shake, my, sp);
-        const rattleY = rattleT > 0 ? Math.round(Math.sin(rattleT * 95) * 1.6) : 0;
+        // Comedic crimson blush cheeks & anime vein-pop mark during deep crouch / heavy strain
+        if (strainLv > 0 && !api.over_) {
+          const bx = 84 + shake, by = my - 30 + (strainLv === 1 ? 3 : 0);
+          ctx.save();
+          ctx.globalAlpha = strainLv === 2 ? 0.72 : 0.48;
+          P.r(bx - 11, by, 4, 2, '#ff4864');
+          P.r(bx + 7, by, 4, 2, '#ff4864');
+          if (strainLv === 2) {
+            ctx.globalAlpha = 0.90;
+            const vx = bx + 11, vy = by - 14 + (Math.floor(M.gT * 24) & 1);
+            // Crisp tiny pulsing pixel strain cross
+            P.p(vx, vy - 2, '#ff4864'); P.p(vx, vy + 2, '#ff4864');
+            P.p(vx - 2, vy, '#ff4864'); P.p(vx + 2, vy, '#ff4864');
+            P.p(vx - 1, vy - 1, '#fff0f4'); P.p(vx + 1, vy - 1, '#fff0f4');
+            P.p(vx - 1, vy + 1, '#fff0f4'); P.p(vx + 1, vy + 1, '#fff0f4');
+          }
+          ctx.restore();
+        }
+        const rattleY = rattleT > 0 ? Math.round(Math.sin(rattleT * 95) * 1.8) : 0;
         if (!api.over_ && sprM.handL && sprM.handR) {
-          drawBar(ctx, P, 84 + shake + (sprM.handL.x + sprM.handR.x) / 2, my + sprM.handR.y * sp.sy + 1 + rattleY, Math.abs(sprM.handR.x - sprM.handL.x), barFlex, rattleT > 0);
+          drawBar(ctx, P, 84 + shake + (sprM.handL.x + sprM.handR.x) / 2, my + sprM.handR.y * sp.sy + 1 + rattleY, Math.abs(sprM.handR.x - sprM.handL.x), barFlex, rattleT > 0 || triumph);
         } else {
           drawBar(ctx, P, 84, my + 2, 30, 0, false);
         }
@@ -425,18 +579,39 @@ MINI.register('gym', (M) => {
         } else if (perfStreak >= 2) {
           pxText(P, '×' + perfStreak, 34, stY, '#ffe066', 'left', { out: '#181420' });
         }
-        // Tactile bottom "ЖИМ!" visual cue zone on tall screens (!M.quiet)
+        // Ultra-crisp tactile bottom "ЖИМ!" arcade button on tall screens (!M.quiet)
         if (!M.quiet && ch > RH) {
-          const bw = 112, bh = 26, bx = Math.round((RW - bw) / 2), by = ch - 46;
+          const bw = 128, bh = 30, bx = Math.round((RW - bw) / 2), by = ch - 48;
           const pressed = phase === 'lift' && pt < 0.22;
           const py = by + (pressed ? 2 : 0);
-          const padCol = inP ? '#c89218' : inZ ? '#248c38' : '#8c2432';
-          const padHi = inP ? '#ffe878' : inZ ? '#78f890' : '#e05868';
-          if (inZ && !pressed) mgDiffuse(ctx, RW / 2, by + bh / 2, 62, 16, inP ? '#ffe066' : '#58f078', inP ? 0.34 : 0.22);
-          P.r(bx, by + 3, bw, bh, '#100e18');
-          P.rbox(bx, py, bw, bh - 2, ['#16121e', padCol, padCol, padHi]);
+          const sweetPulse = 0.5 + 0.5 * Math.sin(M.gT * 18);
+          const padCol = inP ? '#c89218' : inZ ? '#228c38' : '#8c2232';
+          const padMid = inP ? '#e6ac24' : inZ ? '#2ea846' : '#a82c3e';
+          const padHi = inP ? '#fff08a' : inZ ? '#88ff9c' : '#e46070';
+          const rimGlow = inP ? (sweetPulse > 0.4 ? '#fff8b8' : '#ffd23a') : inZ ? (sweetPulse > 0.4 ? '#a0ffb0' : '#4ce868') : '#4a1824';
+          if (inZ && !pressed) {
+            mgDiffuse(ctx, RW / 2, by + bh / 2, 70, 19, inP ? '#ffe066' : '#58f078', (inP ? 0.34 : 0.22) + sweetPulse * 0.14);
+            // Pulsing outer border glow halo when needle crosses sweet-spot
+            P.r(bx - 2, py - 2, bw + 4, bh + 2, rimGlow);
+            P.r(bx - 1, py - 1, bw + 2, bh, '#100e18');
+          }
+          // Deep 3D arcade bezel shadow base
+          P.r(bx, by + 3, bw, bh, '#0e0c16');
+          P.rbox(bx, py, bw, bh - 2, ['#14101c', padCol, padMid, padHi]);
           P.hl(bx + 2, py + 1, bw - 4, padHi);
-          pxText(P, inP ? 'ИДЕАЛЬНО!' : 'ЖИМ!', RW / 2, py + 9, inP ? '#fffce0' : '#fff4f0', 'center', { out: '#1c1018' });
+          P.hl(bx + 3, py + bh - 4, bw - 6, inP ? '#8c600c' : inZ ? '#145824' : '#5a1420');
+          // Corner rivets / sweet-spot glints
+          for (const [rx, ry] of [[bx + 4, py + 4], [bx + bw - 6, py + 4], [bx + 4, py + bh - 7], [bx + bw - 6, py + bh - 7]]) {
+            P.r(rx, ry, 2, 2, inZ ? '#fffce0' : '#2c1820');
+          }
+          // Razor-sharp faux-bold double-stroke pixel lettering
+          const label = inP ? 'ИДЕАЛЬНО!' : 'ЖИМ!';
+          const tx = Math.round(RW / 2), ty = py + 10;
+          const tCol = inP ? '#fffce0' : '#ffffff';
+          const tOut = inP ? '#3a2204' : inZ ? '#0e2c14' : '#260c14';
+          pxText(P, label, tx, ty + 1, tOut, 'center', { out: tOut });
+          pxText(P, label, tx + 1, ty, tCol, 'center', { out: tOut });
+          pxText(P, label, tx, ty, tCol, 'center', { out: tOut });
         }
       },
       down() {
@@ -444,7 +619,7 @@ MINI.register('gym', (M) => {
         const dy = dyOf(), my = 268 + dy;
         if (cur >= zoneY - 1 && cur <= zoneY + zoneH + 1) {
           reps++; perfect = Math.abs(cur - (zoneY + zoneH / 2)) < 3; perfStreak = perfect ? perfStreak + 1 : 0;
-          phase = 'lift'; pt = 0; clanked = false; drove = false; snd('lift');
+          phase = 'lift'; pt = 0; clanked = false; drove = false; dropped = false; snd('lift');
           gSquish(sp, 1.16, 0.85);
           api.dust(84, my, '#ece4d0', 5);
           if (perfect) {
@@ -461,15 +636,15 @@ MINI.register('gym', (M) => {
       },
       key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
     };
-    function setup(L) { const e = easeOf('gym'); reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15) * (1 - e * 0.75); zoneH = Math.max(13, 48 - L * 2.4) * (1 + e * 0.9); cur = prevCur1 = prevCur2 = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; clanked = false; drove = false; rattleT = 0; newZone(); api.prog(0); }
+    function setup(L) { const e = easeOf('gym'); reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15) * (1 - e * 0.75); zoneH = Math.max(13, 48 - L * 2.4) * (1 + e * 0.9); cur = prevCur1 = prevCur2 = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; clanked = false; drove = false; dropped = false; rattleT = 0; newZone(); api.prog(0); }
     function newZone() { zoneY = rnd(MY0() + 4, MY1() - zoneH - 4); }
     function drawBar(ctx, P, cx, y, span, flex, glowing) {
-      const L = api.level;
+      const L = Math.max(1, api.level || 1);
       const plates = Math.min(4, 1 + Math.floor((L - 1) / 3) + (perfStreak >= 3 ? 1 : 0));
       const half = Math.max(32, span / 2 + 18 + Math.min(4, plates - 1));
-      const icx = Math.round(cx), iy = Math.round(y), sag = (L >= 4 && flex) ? 1 : 0;
+      const icx = Math.round(cx), iy = Math.round(y), sag = flex > 0 ? Math.min(2, flex) : 0;
       const sizeBoost = Math.min(4, Math.floor((L - 1) / 2) + (perfStreak >= 3 ? 1 : 0));
-      // Chrome bar shaft
+      // Chrome bar shaft with slight flex droop under heavy strain
       P.r(Math.round(icx - half + 8), iy - 1, Math.round(half * 2 - 16), 3, '#1a1824');
       P.hl(Math.round(icx - half + 9), iy, Math.round(half * 2 - 18), '#dce4f0');
       for (const sd of [-1, 1]) {
@@ -485,15 +660,18 @@ MINI.register('gym', (M) => {
         for (let k = 0; k < plates; k++) {
           const px = Math.round(icx + sd * (half - 5 - k * 6)) - 3;
           const h = 18 + sizeBoost * 2 - k * 2, py = Math.round(iy + sag - h / 2);
-          const col = cols[k % cols.length];
+          const col = cols[safeIdx(k, cols.length)];
           if (isChampionship && (glowing || k === 0)) {
-            mgDiffuse(ctx, px + 3, iy + sag, 8, Math.round(h * 0.65), col, glowing ? 0.34 : 0.16);
+            mgDiffuse(ctx, px + 3, iy + sag, 8, Math.round(h * 0.65), col, glowing ? 0.36 : 0.18);
           }
           P.r(px, py, 7, h, '#14121c');
           P.r(px + 1, py + 1, 5, h - 2, col);
           P.vl(px + 1, py + 1, h - 2, PX.shade(col, 1.32));
           P.vl(px + 5, py + 1, h - 2, PX.shade(col, 0.7));
-          P.hl(px + 1, py + 1, 5, PX.shade(col, 1.45));
+          P.hl(px + 1, py + 1, 5, PX.shade(col, 1.48));
+          // Warm golden rim-light bounce from overhead gym lamps
+          P.hl(px + 1, py + h - 2, 5, '#ffd898');
+          if (glowing) P.p(px + 2, py + 1, '#fffce0');
           P.r(px + 2, iy + sag - 1, 3, 3, '#e0e6f0'); P.p(px + 3, iy + sag, '#586070');
         }
       }

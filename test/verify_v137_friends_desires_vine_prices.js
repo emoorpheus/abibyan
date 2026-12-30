@@ -54,14 +54,14 @@ function startServer() {
     const agentsTxt = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
     const handoffTxt = fs.readFileSync(path.join(ROOT, 'HANDOFF.md'), 'utf8');
 
-    assert(buildTxt.includes('APP_VER = 143'), 'build.py APP_VER must be 137');
-    assert(swTxt.includes("CACHE = 'abibyan-v143-"), 'sw.js CACHE must be abibyan-v143-');
+    assert(buildTxt.includes('APP_VER = 144'), 'build.py APP_VER must be 137');
+    assert(swTxt.includes("CACHE = 'abibyan-v144-"), 'sw.js CACHE must be abibyan-v144-');
     const siteHtml = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
     assert(uiTxt.includes('Версия /*APP_VER*/'), 'src/ui.js must use Версия /*APP_VER*/');
-    assert(siteHtml.includes('Версия 143'), 'site/index.html must display Версия 143');
+    assert(siteHtml.includes('Версия 144'), 'site/index.html must display Версия 144');
     assert(!/120\s*hz|promotion/i.test(agentsTxt), 'AGENTS.md must target 60 FPS without 120Hz/ProMotion rules');
     assert(!/120\s*hz|promotion/i.test(handoffTxt), 'HANDOFF.md must target 60 FPS without 120Hz/ProMotion rules');
-    assert(agentsTxt.includes('42,000') && handoffTxt.includes('APP_VER = 143'), 'Docs must lock v137 shop buyout and APP_VER = 143');
+    assert(agentsTxt.includes('42,000') && handoffTxt.includes('APP_VER = 144'), 'Docs must lock v137 shop buyout and APP_VER = 144');
 
     let rotCount = 0;
     for (const f of pw.listSrcJs(path.join(ROOT, 'src'))) {

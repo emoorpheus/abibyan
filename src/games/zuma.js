@@ -9,20 +9,26 @@ MINI.register('zuma', (M) => {
   const COIN_R = 9.5;
   const CX = 90;
 
-  // 4 Mesoamerican temple biomes (warm key / cool fill / rim)
+  // 4 Mesoamerican temple biomes (saint11 hue-shifted ramps: warm key / cool indigo-slate crevices / rim)
   const BIOMES = [
     { // 0: Crimson Mayan Sun Temple
       name: 'SUN',
-      bg: '#381518',
-      stoneA: '#542024',
-      stoneB: '#3c1619',
-      stoneHi: '#8a4236',
-      stoneSh: '#1e0a0d',
-      accent: '#d9a441',
-      grooveIn: '#18080a',
-      grooveMid: '#2a1013',
-      grooveRim: '#9a5a3a',
-      stud: '#e8b84b',
+      bg: '#1c0c14',
+      stoneA: '#542228',
+      stoneB: '#3e1820',
+      stoneC: '#4a1d26',
+      stoneHi: '#9e543c',
+      stoneSh: '#160912',
+      mossDk: '#244a34',
+      mossHi: '#4a8a52',
+      accent: '#e4ad42',
+      goldHi: '#fff0a8',
+      goldSh: '#8a5818',
+      grooveIn: '#11060c',
+      grooveMid: '#240f18',
+      grooveRim: '#a8643c',
+      grooveSpec: '#d48a54',
+      stud: '#f2c454',
       keyCol: '#ff9a38',
       keyAlpha: 0.19,
       rimCol: '#ffd080',
@@ -32,16 +38,22 @@ MINI.register('zuma', (M) => {
     },
     { // 1: Emerald Jungle Ruins
       name: 'JUNGLE',
-      bg: '#162f24',
-      stoneA: '#244837',
-      stoneB: '#183326',
-      stoneHi: '#5a9464',
-      stoneSh: '#0e1d16',
-      accent: '#d6c252',
-      grooveIn: '#0b1812',
-      grooveMid: '#152920',
-      grooveRim: '#5a9f6c',
-      stud: '#e8d464',
+      bg: '#0d1e1c',
+      stoneA: '#24483a',
+      stoneB: '#18342c',
+      stoneC: '#1f3e34',
+      stoneHi: '#62a068',
+      stoneSh: '#0b1618',
+      mossDk: '#1e5e32',
+      mossHi: '#58b454',
+      accent: '#dec854',
+      goldHi: '#fff6b8',
+      goldSh: '#7c641c',
+      grooveIn: '#071212',
+      grooveMid: '#122622',
+      grooveRim: '#5ca46e',
+      grooveSpec: '#8ed088',
+      stud: '#f0dc6c',
       keyCol: '#ffd966',
       keyAlpha: 0.17,
       rimCol: '#98e088',
@@ -51,16 +63,22 @@ MINI.register('zuma', (M) => {
     },
     { // 2: Obsidian Gold Sanctum
       name: 'SANCTUM',
-      bg: '#18161f',
-      stoneA: '#262330',
-      stoneB: '#191720',
-      stoneHi: '#78603a',
-      stoneSh: '#0c0b10',
+      bg: '#100e18',
+      stoneA: '#282436',
+      stoneB: '#1c1828',
+      stoneC: '#221f30',
+      stoneHi: '#886a42',
+      stoneSh: '#0a0812',
+      mossDk: '#383022',
+      mossHi: '#8a6c30',
       accent: '#f5c242',
-      grooveIn: '#09080c',
-      grooveMid: '#16131c',
+      goldHi: '#fff2a4',
+      goldSh: '#7a4f12',
+      grooveIn: '#07060c',
+      grooveMid: '#151220',
       grooveRim: '#c89638',
-      stud: '#ffd454',
+      grooveSpec: '#f0be58',
+      stud: '#ffda62',
       keyCol: '#ff7a28',
       keyAlpha: 0.21,
       rimCol: '#ffba52',
@@ -70,16 +88,22 @@ MINI.register('zuma', (M) => {
     },
     { // 3: Sapphire Star Shrine
       name: 'STAR',
-      bg: '#131d36',
-      stoneA: '#1d2d52',
-      stoneB: '#121c34',
-      stoneHi: '#4a74a8',
-      stoneSh: '#0a1020',
+      bg: '#0c1224',
+      stoneA: '#1e2e54',
+      stoneB: '#141e3a',
+      stoneC: '#1a2748',
+      stoneHi: '#5280b8',
+      stoneSh: '#080c1a',
+      mossDk: '#18425e',
+      mossHi: '#4ad0e8',
       accent: '#6ae8ff',
-      grooveIn: '#080e1a',
-      grooveMid: '#131f38',
+      goldHi: '#d8fbff',
+      goldSh: '#22608a',
+      grooveIn: '#060a16',
+      grooveMid: '#111c36',
       grooveRim: '#4aa6d6',
-      stud: '#88f2ff',
+      grooveSpec: '#82d8ff',
+      stud: '#8cf4ff',
       keyCol: '#52d8ff',
       keyAlpha: 0.17,
       rimCol: '#8cecff',
@@ -137,20 +161,32 @@ MINI.register('zuma', (M) => {
   ];
 
   // ---------- Cached SPX Sprites ----------
+  function biomeAt(idx) {
+    const n = BIOMES.length;
+    return BIOMES[((idx % n) + n) % n];
+  }
+
   function orbSpr(colIdx, rollFrame) {
-    const rf = rollFrame & 3;
-    return once('zuma_orb_' + colIdx + '_' + rf, () => {
+    const rf = ((rollFrame % 6) + 6) % 6;
+    return once('zuma_orb6_' + colIdx + '_' + rf, () => {
       const p = ORB_PAL[colIdx] || ORB_PAL[0];
       return SPX(12, 12, (a) => {
-        const m = a.mat('zorb_' + colIdx, p.base, 0, { spec: 0.42, specPow: 16, rim: 0.18 });
+        const m = a.mat('zorb_' + colIdx, p.base, 0, { spec: 0.44, specPow: 16, rim: 0.20 });
         a.ell(6, 6, 5.2, 5.2, IT, m);
       }, (d) => {
-        // Horizontal roll offset for carved emblem (integer pixel shift)
-        const sh = (rf - 1.5) * 1.4;
+        // Rolling Mayan stone band & emblem locked to roll phase
+        const phase = (rf / 6) * Math.PI * 2;
+        const sh = Math.sin(phase) * 2.2;
+        const sy = Math.cos(phase) * 1.1;
         const ex = Math.round(6 + sh);
-        const ey = Math.round(6 + (rf === 1 ? -1 : rf === 3 ? 1 : 0));
+        const ey = Math.round(6 + sy);
         const e = p.emb;
         const dk = p.sh;
+
+        // Subtle rolling equatorial sheen arc inside the orb
+        const glY = clamp(Math.round(3 + ((rf + 1) % 6) * 1.1), 2, 9);
+        d.hline(clamp(ex - 2, 2, 9), clamp(ex + 2, 2, 9), glY, p.mid);
+
         if (colIdx === 0) {
           // Diamond flame emblem
           d.px(ex, ey - 2, e);
@@ -184,11 +220,14 @@ MINI.register('zuma', (M) => {
           d.px(ex, ey + 1, e); d.px(ex, ey + 2, e);
           d.px(ex, ey, '#ffffff');
         }
-        // Locked top-left specular highlight
+        // Locked top-left key specular highlight + rolling glints
         d.px(3, 2, '#ffffff');
-        d.px(4, 2, '#ffffff');
+        d.px(4, 2, rf < 3 ? '#ffffff' : p.hi);
         d.px(2, 3, '#ffffff');
         d.px(3, 3, p.hi);
+        // Subtle rolling secondary rim glint on bottom-right
+        if (rf === 1 || rf === 2) { d.px(8, 8, p.hi); d.px(9, 7, p.hi); }
+        else if (rf === 4 || rf === 5) { d.px(7, 9, p.mid); d.px(8, 8, p.mid); }
       });
     });
   }
@@ -196,67 +235,73 @@ MINI.register('zuma', (M) => {
   function skullSpr(jawState, biomeIdx) {
     return once('zuma_skull_' + jawState + '_' + biomeIdx, () => {
       const st = jawState === 'wide' ? 2 : jawState === 'half' ? 1 : 0;
-      const b = BIOMES[biomeIdx % BIOMES.length];
+      const b = biomeAt(biomeIdx);
       return SPX(28, 28, (a) => {
-        const stone = a.mat('zsk_' + biomeIdx, '#8c8070', 1, { spec: 0.12, rim: 0.12 });
-        const dark = a.mat('zskd_' + biomeIdx, '#52483e', 1, { rim: 0.05 });
-        const gold = a.mat('zskg', '#d9a441', 0, { spec: 0.34, specPow: 16, rim: 0.16 });
+        const stone = a.mat('zsk_' + biomeIdx, '#c8a658', 1, { spec: 0.24, rim: 0.16 });
+        const dark = a.mat('zskd_' + biomeIdx, '#4e3c24', 1, { rim: 0.06 });
+        const gold = a.mat('zskg', '#f0c048', 0, { spec: 0.42, specPow: 16, rim: 0.22 });
         // Back carved collar
-        a.ell(14, 14, 12.2, 11.4, IT, dark);
+        a.ell(14, 14, 12.4, 11.6, IT, dark);
         // Crown & cheek headdress
-        a.box(5, 3, 23, 8, IT, gold);
+        a.box(4, 3, 24, 8, IT, gold);
+        a.box(8, 1, 20, 4, IT, gold);
         a.ell(14, 10.5, 9.2, 7.6, IT, stone);
         // Lower jaw shifts down based on danger state
         const jawY = 19 + st * 2;
         a.rbox(7, jawY - 2, 21, Math.min(27, jawY + 4), 2, IT, stone);
         // Side ear plugs
-        a.ell(4.5, 13, 2.2, 3.0, IT, gold);
-        a.ell(23.5, 13, 2.2, 3.0, IT, gold);
+        a.ell(4.5, 13, 2.3, 3.2, IT, gold);
+        a.ell(23.5, 13, 2.3, 3.2, IT, gold);
       }, (d) => {
+        // Crown bevel highlight
+        d.hline(9, 18, 2, '#fff6c4');
         // Dark or fiery maw opening
         const mawTop = 15;
         const mawBot = 17 + st * 3;
         for (let y = mawTop; y <= Math.min(24, mawBot); y++) {
-          d.hline(9, 18, y, st === 2 && y >= mawTop + 1 && y <= mawBot - 1 ? '#ff4422' : '#180608');
+          d.hline(9, 18, y, st === 2 && y >= mawTop + 1 && y <= mawBot - 1 ? '#ff3a18' : st === 1 && y === mawTop + 1 ? '#4a120a' : '#14060a');
         }
         if (st === 2) {
-          d.hline(11, 16, mawTop + 2, '#ffb834');
+          d.hline(10, 17, mawTop + 2, '#ffae34');
+          d.hline(12, 15, mawTop + 2, '#fff4b0');
         }
         // Upper teeth
         for (let tx = 9; tx <= 18; tx += 3) {
-          d.px(tx, mawTop, '#f0e4c8');
-          d.px(tx + 1, mawTop, '#d8c8a8');
+          d.px(tx, mawTop, '#fff2d0');
+          d.px(tx + 1, mawTop, '#e0c896');
         }
         // Lower teeth
         for (let tx = 10; tx <= 17; tx += 3) {
-          d.px(tx, Math.min(24, mawBot), '#e6d6b8');
+          d.px(tx, Math.min(24, mawBot), '#f2e0b4');
         }
         // Eyes glow brighter & redder with danger
-        const eyeCol = st === 2 ? '#ff3a24' : st === 1 ? '#ff9a28' : b.accent;
-        const eyeCore = st === 2 ? '#ffe680' : '#fff8d0';
+        const eyeCol = st === 2 ? '#ff321c' : st === 1 ? '#ff9a28' : b.accent;
+        const eyeCore = st === 2 ? '#fff488' : '#fffbe0';
         for (const ex of [8, 17]) {
           d.hline(ex, ex + 2, 9, '#1a0a0c');
           d.hline(ex, ex + 2, 10, eyeCol);
           d.hline(ex, ex + 2, 11, eyeCol);
           d.px(ex + 1, 10, eyeCore);
         }
+        // Cheek temple glyphs
+        d.px(6, 12, '#6a4818'); d.px(21, 12, '#6a4818');
         // Nose cavity
         d.px(13, 13, '#1e0e0e');
         d.px(14, 13, '#1e0e0e');
         // Crown gem
         d.hline(13, 14, 4, st === 2 ? '#ff3838' : b.accent);
-        d.hline(13, 14, 5, st === 2 ? '#ff8866' : '#fff4c4');
+        d.hline(13, 14, 5, st === 2 ? '#ffa070' : '#fff6d0');
       });
     });
   }
 
   function pedestalSpr(biomeIdx) {
     return once('zuma_ped_' + biomeIdx, () => {
-      const b = BIOMES[biomeIdx % BIOMES.length];
+      const b = biomeAt(biomeIdx);
       return SPX(34, 34, (a) => {
         const rim = a.mat('zpr_' + biomeIdx, b.stoneHi, 1, { spec: 0.16, rim: 0.14 });
         const body = a.mat('zpb_' + biomeIdx, b.stoneA, 1, { rim: 0.08 });
-        const gold = a.mat('zpg', '#d9a441', 0, { spec: 0.34, specPow: 16, rim: 0.16 });
+        const gold = a.mat('zpg', '#e4b242', 0, { spec: 0.36, specPow: 16, rim: 0.18 });
         a.ell(17, 17, 16.0, 15.2, IT, body);
         a.ell(17, 16.5, 13.6, 12.8, IT, rim);
         a.ell(17, 16.5, 11.4, 10.6, IT, gold);
@@ -276,35 +321,49 @@ MINI.register('zuma', (M) => {
 
   function archSpr(biomeIdx) {
     return once('zuma_arch_' + biomeIdx, () => {
-      const b = BIOMES[biomeIdx % BIOMES.length];
-      return SPX(24, 24, (a) => {
-        const st = a.mat('zar_' + biomeIdx, b.stoneHi, 1, { rim: 0.12 });
+      const b = biomeAt(biomeIdx);
+      return SPX(26, 26, (a) => {
+        const st = a.mat('zar_' + biomeIdx, b.stoneHi, 1, { rim: 0.14 });
         const dk = a.mat('zard_' + biomeIdx, b.stoneSh, 1);
-        const gd = a.mat('zarg', '#d9a441', 0, { spec: 0.3, rim: 0.15 });
-        a.rbox(2, 2, 22, 22, 3, IT, st);
-        a.ell(12, 13, 7.6, 7.8, IT, dk);
-        a.box(4, 2, 20, 6, IT, gd);
+        const gd = a.mat('zarg', '#f0c048', 0, { spec: 0.38, specPow: 16, rim: 0.20 });
+        a.rbox(2, 3, 24, 24, 3, IT, st);
+        a.ell(13, 14, 7.8, 8.2, IT, dk);
+        a.box(4, 2, 22, 6, IT, gd);
+        a.box(9, 0, 17, 4, IT, gd);
       }, (d) => {
-        d.hline(8, 15, 3, '#fff0b8');
-        for (let y = 8; y <= 19; y++) {
-          d.hline(8, 15, y, '#0c0506');
+        // Glowing gold keystone crown
+        d.hline(10, 16, 1, '#fff6c4');
+        d.hline(6, 19, 3, b.goldHi);
+        d.px(12, 3, b.accent); d.px(13, 3, b.accent);
+        // Deep shadowed tunnel portal with glowing rune sides
+        for (let y = 8; y <= 20; y++) {
+          d.hline(9, 16, y, '#0a0408');
         }
-        d.hline(9, 14, 18, '#1b080a');
+        d.px(8, 10, b.accent); d.px(17, 10, b.accent);
+        d.px(8, 14, b.goldHi); d.px(17, 14, b.goldHi);
+        d.px(8, 18, b.accent); d.px(17, 18, b.accent);
+        d.hline(10, 15, 19, '#1b080c');
+        // Tiny mossy corner specks
+        d.px(3, 21, b.mossDk); d.px(4, 22, b.mossHi);
+        d.px(22, 21, b.mossDk); d.px(21, 22, b.mossHi);
       });
     });
   }
 
   function brazierSpr(biomeIdx) {
     return once('zuma_brz_' + biomeIdx, () => {
-      const b = BIOMES[biomeIdx % BIOMES.length];
-      return SPX(12, 14, (a) => {
-        const gd = a.mat('zbg', '#c48f32', 0, { spec: 0.3, rim: 0.14 });
+      const b = biomeAt(biomeIdx);
+      return SPX(14, 15, (a) => {
+        const gd = a.mat('zbg', '#d8a238', 0, { spec: 0.34, rim: 0.16 });
         const dk = a.mat('zbd_' + biomeIdx, b.stoneSh, 1);
-        a.box(3, 8, 9, 13, IT, dk);
-        a.rbox(1, 5, 11, 9, 2, IT, gd);
+        a.box(4, 9, 10, 14, IT, dk);
+        a.box(3, 12, 11, 14, IT, dk);
+        a.rbox(1, 5, 13, 10, 2, IT, gd);
       }, (d) => {
-        d.hline(3, 8, 5, '#2b1008');
-        d.hline(3, 8, 6, '#5a1e0c');
+        d.hline(2, 11, 6, '#fff0b8');
+        d.hline(3, 10, 5, '#2b1008');
+        d.hline(4, 9, 5, '#6a220c');
+        d.px(5, 8, b.goldSh); d.px(8, 8, b.goldSh);
       });
     });
   }
@@ -398,44 +457,60 @@ MINI.register('zuma', (M) => {
 
   // ---------- Cached Arena Background with Recessed Track Groove ----------
   function buildArenaTile(biomeIdx, trackIdx, ch, tall, lut) {
-    const key = 'zuma_bg_' + biomeIdx + '_' + trackIdx + '_' + ch + '_' + (tall ? 1 : 0);
+    const key = 'zuma_bg2_' + biomeIdx + '_' + trackIdx + '_' + ch + '_' + (tall ? 1 : 0);
     return once(key, () => tile(RW, ch, (P, c) => {
-      const b = BIOMES[biomeIdx % BIOMES.length];
-      // Base temple stone
+      const b = biomeAt(biomeIdx);
+      // Cool indigo-slate base crevice color
       P.r(0, 0, RW, ch, b.bg);
 
-      // Flagstone grid with warm/cool alternating blocks
-      const fw = 22, fh = 18;
+      // Varied mossy basalt flagstones (warm sunlit top bevels, cool crevices)
+      const fh = 16;
       for (let gy = 0; gy < ch; gy += fh) {
         const row = Math.floor(gy / fh);
-        const ox = (row & 1) * 11 - 11;
-        for (let gx = ox; gx < RW; gx += fw) {
-          const h = ((gx * 73856093) ^ (gy * 19349663) ^ (biomeIdx * 83492791)) & 7;
-          const col = h < 3 ? b.stoneA : b.stoneB;
+        let gx = -((row * 9) % 18);
+        let colIdx = 0;
+        while (gx < RW) {
+          const h = ((gx * 73856093) ^ (gy * 19349663) ^ (biomeIdx * 83492791) ^ (colIdx * 2654435761)) >>> 0;
+          const fw = 18 + (h % 3) * 6; // varied 18 / 24 / 30 px basalt blocks
+          const shadeSel = (h >> 3) & 3;
+          const col = shadeSel === 0 ? b.stoneA : shadeSel === 1 ? b.stoneB : b.stoneC;
           P.r(gx + 1, gy + 1, fw - 2, fh - 2, col);
+          // Warm sunlit top & left bevels
           P.hl(gx + 1, gy + 1, fw - 2, b.stoneHi);
-          P.hl(gx + 1, gy + fh - 2, fw - 2, b.stoneSh);
           P.vl(gx + 1, gy + 1, fh - 2, b.stoneHi);
+          // Cool dark bottom & right bevels
+          P.hl(gx + 1, gy + fh - 2, fw - 2, b.stoneSh);
           P.vl(gx + fw - 2, gy + 1, fh - 2, b.stoneSh);
-          // Occasional carved glyph
-          if (h === 0) {
-            P.r(gx + 6, gy + 5, 10, 8, b.stoneSh);
-            P.r(gx + 7, gy + 6, 8, 6, col);
-            P.hl(gx + 8, gy + 8, 6, b.accent);
-            P.p(gx + 10, gy + 7, b.accent);
-            P.p(gx + 10, gy + 10, b.accent);
-          } else if (h === 6 && biomeIdx === 1) {
-            // Creeping jungle moss tufts on Biome 1
-            P.r(gx + 2, gy + 1, 5, 2, '#3a7a42');
-            P.p(gx + 4, gy + 3, '#4ea052');
-          } else if (h === 5 && biomeIdx === 2) {
-            // Molten gold seam on Biome 2
-            P.hl(gx + 4, gy + fh - 1, 10, '#f5a623');
-          } else if (h === 4 && biomeIdx === 3) {
-            // Cyan starlight speck on Biome 3
-            P.p(gx + 9, gy + 8, '#66e8ff');
-            P.p(gx + 12, gy + 11, '#4ca8e8');
+          // Subtle surface pitting / weathered basalt texture
+          if ((h & 15) < 5) {
+            const px1 = gx + 3 + ((h >> 5) % (fw - 7));
+            const py1 = gy + 4 + ((h >> 9) % (fh - 8));
+            P.p(px1, py1, b.stoneSh);
+            P.p(px1 + 1, py1 + 1, b.stoneHi);
           }
+          // Carved Mayan geometric glyph or moss creeping from mortar joints
+          if ((h & 15) === 0 && fw >= 24) {
+            const mx = gx + Math.floor(fw / 2) - 5;
+            P.r(mx, gy + 4, 10, 8, b.stoneSh);
+            P.r(mx + 1, gy + 5, 8, 6, col);
+            P.hl(mx + 2, gy + 7, 6, b.accent);
+            P.p(mx + 4, gy + 6, b.goldHi);
+            P.p(mx + 5, gy + 9, b.accent);
+          } else if (((h >> 4) & 7) === 1 || (biomeIdx === 1 && ((h >> 4) & 3) === 0)) {
+            // Organic moss tufts nestled along basalt joints
+            const mx = gx + 2 + ((h >> 8) % Math.max(2, fw - 8));
+            P.r(mx, gy + 1, 5, 2, b.mossDk);
+            P.p(mx + 1, gy + 1, b.mossHi);
+            P.p(mx + 3, gy + 2, b.mossHi);
+            P.p(mx + 2, gy + 3, b.mossDk);
+          } else if ((h & 15) === 6 && biomeIdx === 2) {
+            P.hl(gx + 3, gy + fh - 1, Math.min(12, fw - 6), '#f5a623');
+          } else if ((h & 15) === 5 && biomeIdx === 3) {
+            P.p(gx + 7, gy + 7, '#6ae8ff');
+            P.p(gx + 10, gy + 10, '#4ca8e8');
+          }
+          gx += fw;
+          colIdx++;
         }
       }
 
@@ -448,52 +523,98 @@ MINI.register('zuma', (M) => {
       P.hl(0, yBot + 1, RW, b.stoneSh);
       for (let x = 6; x < RW - 6; x += 16) {
         P.r(x, yTop - 2, 6, 2, b.accent);
+        P.p(x + 1, yTop - 2, b.goldHi);
         P.r(x, yBot + 1, 6, 2, b.accent);
+        P.p(x + 1, yBot + 1, b.goldHi);
       }
 
-      // Corner stepped Aztec reliefs
-      for (const [cx0, cy0] of [[2, yTop + 3], [RW - 14, yTop + 3], [2, yBot - 13], [RW - 14, yBot - 13]]) {
-        P.r(cx0, cy0, 12, 10, b.stoneSh);
-        P.r(cx0 + 1, cy0 + 1, 10, 8, b.stoneHi);
-        P.r(cx0 + 3, cy0 + 3, 6, 4, b.accent);
-        P.r(cx0 + 4, cy0 + 4, 4, 2, b.stoneSh);
+      // Subtle ordered 2x2 Bayer vignette dithering at left & right temple walls
+      for (let y = yTop + 2; y < yBot; y++) {
+        for (let x = 0; x < 7; x++) {
+          if (x < 2 || ((x + y) & 1) === 0 && x < 5 || (x === 5 && (y & 1) === 0 && (x & 1) === 1)) {
+            P.p(x, y, b.stoneSh);
+            P.p(RW - 1 - x, y, b.stoneSh);
+          }
+        }
       }
 
-      // Subtle cool vignette around perimeter
-      c.save();
-      c.fillStyle = b.stoneSh;
-      c.globalAlpha = 0.24;
-      c.fillRect(0, yTop, 6, yBot - yTop);
-      c.fillRect(RW - 6, yTop, 6, yBot - yTop);
-      c.restore();
+      // Inlaid gold corner medallions
+      for (const [cx0, cy0] of [[2, yTop + 3], [RW - 15, yTop + 3], [2, yBot - 14], [RW - 15, yBot - 14]]) {
+        P.r(cx0, cy0, 13, 11, b.stoneSh);
+        P.r(cx0 + 1, cy0 + 1, 11, 9, b.goldSh);
+        P.r(cx0 + 2, cy0 + 2, 9, 7, b.accent);
+        P.r(cx0 + 3, cy0 + 3, 7, 5, b.stoneSh);
+        P.r(cx0 + 5, cy0 + 4, 3, 3, b.goldHi);
+        P.p(cx0 + 1, cy0 + 1, b.goldHi);
+        P.p(cx0 + 11, cy0 + 1, b.goldHi);
+      }
 
-      // Recessed marble track channel (bevelled stone rim -> mid wall -> dark inner floor -> distance studs)
+      // Creeping draped jungle vines from top-left and top-right corners
+      const drawVine = (sx, dir, lenPx) => {
+        for (let i = 0; i < lenPx; i++) {
+          const vx = Math.round(sx + dir * (i * 0.55 + Math.sin(i * 0.28) * 1.8));
+          const vy = Math.round(yTop + 1 + i * 0.72);
+          if (vx >= 1 && vx < RW - 1 && vy >= yTop && vy < yBot - 4) {
+            P.p(vx, vy, b.stoneSh);
+            P.p(vx, vy - 1, b.mossDk);
+            if (i % 4 === 2) {
+              P.p(vx + dir, vy, b.mossHi);
+              P.p(vx + dir * 2, vy + 1, b.mossDk);
+            } else if (i % 4 === 0) {
+              P.p(vx - dir, vy + 1, b.mossDk);
+              P.p(vx, vy, b.mossHi);
+            }
+          }
+        }
+      };
+      drawVine(6, 1, 34);
+      drawVine(18, 1, 18);
+      drawVine(RW - 7, -1, 34);
+      drawVine(RW - 19, -1, 18);
+
+      // 3D Recessed stone track trench
       const len = lut.len;
-      // 1. Outer drop shadow / rim border
+      // 1. Offset deep cool outer drop shadow (gives real carved-in depth)
       for (let s = 0; s <= len; s += 2) {
-        P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 9, b.stoneSh);
+        P.circ(Math.round(lut.lutX[s]) + 1, Math.round(lut.lutY[s]) + 1, 9, b.stoneSh);
       }
-      // 2. Bevelled outer stone rim
+      // 2. Sculpted beveled outer stone rim
       for (let s = 0; s <= len; s += 2) {
         P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 8, b.grooveRim);
       }
-      // 3. Recessed groove wall
+      // 3. Lower specular lip pixel highlight along bottom edge of rim
+      for (let s = 0; s <= len; s += 3) {
+        const rx = Math.round(lut.lutX[s]);
+        const ry = Math.round(lut.lutY[s]);
+        P.p(rx, ry + 8, b.grooveSpec);
+      }
+      // 4. Recessed inner groove wall
       for (let s = 0; s <= len; s += 2) {
         P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 7, b.grooveMid);
       }
-      // 4. Deep dark track channel floor
+      // 5. Deep dark track channel floor
       for (let s = 0; s <= len; s += 2) {
         P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 6, b.grooveIn);
       }
-      // 5. Tiny golden center distance studs every 14px
-      for (let s = 14; s < len - 18; s += 14) {
+      // 6. Carved directional stone chevrons inside the groove (point toward skull!)
+      for (let s = 22; s < len - 20; s += 24) {
+        const sx = lut.lutX[s];
+        const sy = lut.lutY[s];
+        const tx = lut.lutTX[s];
+        const ty = lut.lutTY[s];
+        const nx = -ty;
+        const ny = tx;
+        P.p(Math.round(sx + tx * 2), Math.round(sy + ty * 2), b.grooveRim);
+        P.p(Math.round(sx - tx + nx * 2), Math.round(sy - ty + ny * 2), b.grooveMid);
+        P.p(Math.round(sx - tx - nx * 2), Math.round(sy - ty - ny * 2), b.grooveMid);
+        P.p(Math.round(sx + nx * 1.4), Math.round(sy + ny * 1.4), b.accent);
+        P.p(Math.round(sx - nx * 1.4), Math.round(sy - ny * 1.4), b.accent);
+      }
+      // 7. Tiny golden center distance studs between chevrons
+      for (let s = 10; s < len - 18; s += 24) {
         const sx = Math.round(lut.lutX[s]);
         const sy = Math.round(lut.lutY[s]);
         P.p(sx, sy, b.stud);
-        if (s % 42 === 0) {
-          P.p(sx - 1, sy, b.accent);
-          P.p(sx + 1, sy, b.accent);
-        }
       }
     }));
   }
@@ -512,6 +633,7 @@ MINI.register('zuma', (M) => {
     let projs = [];
     let parts = [];
     let rings = [];
+    let puffs = [];
 
     let curCol = 0;
     let nextCol = 1;
@@ -521,6 +643,22 @@ MINI.register('zuma', (M) => {
     let recoilT = 0;
     let swapAnim = 0;
     let abSq = mkSpring();
+
+    let tipT = 0;
+    let tipOn = false;
+    const hideTip = () => { if (tipOn) { tipOn = false; tip(null); } };
+
+    // Ambient drifting golden temple dust motes
+    const motes = [];
+    for (let i = 0; i < 14; i++) {
+      motes.push({
+        x: rnd(8, RW - 8),
+        y: rnd(48, RH - 34),
+        vx: rnd(-4, 4),
+        vy: rnd(-7, -2.5),
+        ph: rnd(0, Math.PI * 2),
+      });
+    }
 
     let totalOrbs = 36;
     let spawned = 0;
@@ -630,6 +768,10 @@ MINI.register('zuma', (M) => {
       rings.push({ x, y, r0, r1, col, t: 0, dur: dur || 0.32 });
     }
 
+    function addPuff(x, y, col, big) {
+      puffs.push({ x, y, col, t: 0, dur: big ? 0.34 : 0.26, big: !!big });
+    }
+
     function spawnOrb(atS) {
       // Cluster colors gently like real Zuma Deluxe so match-3 opportunities flow naturally
       let col;
@@ -671,6 +813,7 @@ MINI.register('zuma', (M) => {
         snd('hit');
         addRing(x, y, 4, 44, '#ff5a22', 0.44);
         addRing(x, y, 2, 30, '#ffe066', 0.30);
+        addPuff(x, y, '#ff8a24', true);
         burst(x, y, '#ff6a22', 14);
         burst(x, y, '#ffe066', 10);
         const blastSet = new Set();
@@ -687,6 +830,7 @@ MINI.register('zuma', (M) => {
         for (let k = 0; k < indices.length; k++) {
           const idx = indices[k];
           const [ox, oy] = posAt(chain[idx].s);
+          addPuff(ox, oy, ORB_PAL[chain[idx].col].hi, false);
           burst(ox, oy, ORB_PAL[chain[idx].col].hi, 5);
           chain.splice(idx, 1);
           popped++;
@@ -739,6 +883,7 @@ MINI.register('zuma', (M) => {
         const [ox, oy] = posAt(chain[i].s);
         mx += ox;
         my += oy;
+        addPuff(ox, oy, ORB_PAL[col].base, false);
         burst(ox, oy, ORB_PAL[col].base, 7);
         if (chain[i].power) powers.push({ p: chain[i].power, x: ox, y: oy });
       }
@@ -752,6 +897,7 @@ MINI.register('zuma', (M) => {
       if (combo >= 2) {
         addRing(mx, my, 4, 28 + count * 2 + combo * 4, ORB_PAL[col].base, 0.34);
         addRing(mx, my, 2, 18 + count * 2 + combo * 2, combo >= 3 ? '#ffe066' : '#ffffff', 0.22);
+        addPuff(mx, my, combo >= 3 ? '#ffe066' : ORB_PAL[col].hi, true);
         burst(mx, my, ORB_PAL[col].hi, 8 + combo * 3);
         burst(mx, my, '#fff4b0', 6);
         api.hitStop(0.03);
@@ -815,6 +961,7 @@ MINI.register('zuma', (M) => {
     }
 
     function fire() {
+      hideTip();
       if (fireCd > 0 || levelDone || api.over_) return;
       const dx = Math.cos(aimAng);
       const dy = Math.sin(aimAng);
@@ -831,19 +978,20 @@ MINI.register('zuma', (M) => {
       curCol = nextCol;
       nextCol = pickTurretColor();
       fireCd = 0.19;
-      recoilT = 0.16;
-      gSquish(abSq, 1.18, 0.84, 0);
-      burst(sx, sy, '#e8dcc0', 4);
+      recoilT = 0.18;
+      gSquish(abSq, 1.20, 0.82, dx * 0.28);
+      burst(sx, sy, '#fff4cc', 5);
       snd('whoosh');
     }
 
     function swapOrbs() {
+      hideTip();
       const tmp = curCol;
       curCol = nextCol;
       nextCol = tmp;
-      swapAnim = 0.18;
-      gSquish(abSq, 0.90, 1.10, 0);
-      burst(CX, cy - 8, ORB_PAL[curCol].hi, 4);
+      swapAnim = 0.24;
+      gSquish(abSq, 0.88, 1.12, 0);
+      burst(CX, cy - 8, ORB_PAL[curCol].hi, 5);
       snd('click');
     }
 
@@ -917,8 +1065,9 @@ MINI.register('zuma', (M) => {
     }
 
     function setupLevel(L) {
-      biomeIdx = (L - 1) % BIOMES.length;
-      trackIdx = (L - 1) % TRACK_DEFS.length;
+      const lv = Math.max(1, L || 1);
+      biomeIdx = (lv - 1) % BIOMES.length;
+      trackIdx = (lv - 1) % TRACK_DEFS.length;
       ch = M.quiet ? RH : ((typeof cv !== 'undefined' && cv && cv.height) || RH);
       tall = !M.quiet && ch > RH + 10;
       cy = tall ? 212 : 174;
@@ -929,6 +1078,7 @@ MINI.register('zuma', (M) => {
       projs = [];
       parts = [];
       rings = [];
+      puffs = [];
       levelDone = false;
       zumaShown = false;
       zumaFlash = 0;
@@ -941,9 +1091,9 @@ MINI.register('zuma', (M) => {
       coinTimer = 8;
 
       const ease = easeOf('zuma') || 0;
-      totalOrbs = Math.min(72, 30 + L * 6);
-      numCols = L >= 3 ? 5 : 4;
-      baseSpd = clamp((15 + L * 2.1) * (1 - ease * 0.65), 11, 34);
+      totalOrbs = Math.min(72, 30 + lv * 6);
+      numCols = lv >= 3 ? 5 : 4;
+      baseSpd = clamp((15 + lv * 2.1) * (1 - ease * 0.65), 11, 34);
       spawned = 0;
       popped = 0;
       spawnAcc = 0;
@@ -1038,9 +1188,16 @@ MINI.register('zuma', (M) => {
         score = 0;
         maxCombo = 0;
         setupLevel(L || 1);
-        tip('тапай или тяни — прицел и выстрел; кнопка внизу — смена шара');
+        tipOn = false;
+        tipT = 0;
+        if ((L || 1) === api.st0) {
+          tip('Тапай — выстрел · внизу — смена шара');
+          tipOn = true;
+          tipT = 3.0;
+        }
       },
       onLevel(L) {
+        hideTip();
         setupLevel(L);
       },
       demo() {
@@ -1072,10 +1229,17 @@ MINI.register('zuma', (M) => {
         projs = [];
         parts = [];
         rings = [];
+        puffs = [];
       },
       update(dt) {
         dt = Math.min(dt, 0.05);
         time += dt;
+        if (tipOn) {
+          tipT -= dt;
+          if (tipT <= 0 || (!M.quiet && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.state && CHEEPS.mg.state().active)) {
+            hideTip();
+          }
+        }
         if (fireCd > 0) fireCd -= dt;
         if (recoilT > 0) recoilT -= dt;
         if (swapAnim > 0) swapAnim -= dt;
@@ -1087,6 +1251,35 @@ MINI.register('zuma', (M) => {
         if (surgeT > 0) surgeT = Math.max(0, surgeT - dt);
 
         gSpring(abSq, 1, 1, 0, dt);
+
+        // Ambient drifting golden temple dust motes
+        const mTop = tall ? 62 : 40;
+        const mBot = tall ? ch - 50 : ch - 30;
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.x += (m.vx + Math.sin(time * 1.4 + m.ph) * 2.5) * dt;
+          m.y += m.vy * dt;
+          if (m.y < mTop) { m.y = mBot; m.x = rnd(8, RW - 8); }
+          if (m.x < 6) m.x = RW - 8;
+          else if (m.x > RW - 6) m.x = 8;
+        }
+
+        // Rising fire sparks from the 4 corner Mayan braziers
+        if (!M.quiet && Math.random() < dt * 11) {
+          const brzs = brazierCoords();
+          const b = biomeAt(biomeIdx);
+          const br = brzs[Math.floor(Math.random() * brzs.length)];
+          parts.push({
+            x: br[0] + rnd(-2, 2),
+            y: br[1] - 5,
+            vx: rnd(-7, 7),
+            vy: -rnd(14, 28),
+            life: rnd(0.28, 0.56),
+            max: 0.56,
+            col: Math.random() < 0.45 ? '#fff6c4' : b.brazierFlame,
+            sz: 1,
+          });
+        }
 
         // Keyboard aim rotation
         if (keyLeft) aimAng -= 2.8 * dt;
@@ -1148,6 +1341,11 @@ MINI.register('zuma', (M) => {
           const r = rings[i];
           r.t += dt;
           if (r.t >= r.dur) rings.splice(i, 1);
+        }
+        for (let i = puffs.length - 1; i >= 0; i--) {
+          const pf = puffs[i];
+          pf.t += dt;
+          if (pf.t >= pf.dur) puffs.splice(i, 1);
         }
 
         // Insertion easing timers
@@ -1300,6 +1498,7 @@ MINI.register('zuma', (M) => {
         if (chain.length > 0 && chain[chain.length - 1].s >= lut.len) {
           const [sx, sy] = posAt(lut.len);
           hurtFlash = 0.45;
+          addPuff(sx, sy, '#ff5a24', true);
           burst(sx, sy, '#ff4830', 18);
           addRing(sx, sy, 4, 30, '#ff4830', 0.4);
           const eat = Math.min(4, chain.length);
@@ -1321,11 +1520,22 @@ MINI.register('zuma', (M) => {
       render(ctx, P) {
         const curCh = (ctx.canvas && ctx.canvas.height) || RH;
         syncLayout(curCh);
-        const b = BIOMES[biomeIdx % BIOMES.length];
+        const b = biomeAt(biomeIdx);
 
         // 1. Pre-baked carved temple arena + recessed track groove
         const bg = buildArenaTile(biomeIdx, trackIdx, ch, tall, lut);
         ctx.drawImage(bg, 0, 0);
+
+        // 1b. Ambient drifting golden temple dust motes
+        ctx.save();
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          const tw = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(time * 3.4 + m.ph));
+          ctx.globalAlpha = tw;
+          ctx.fillStyle = tw > 0.52 ? '#fff4b8' : b.accent;
+          ctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
+        }
+        ctx.restore();
 
         // 2. Danger warning runes on final 25% of track when head nears skull
         const leadS = chain.length > 0 ? chain[chain.length - 1].s : 0;
@@ -1343,24 +1553,29 @@ MINI.register('zuma', (M) => {
           ctx.restore();
         }
 
-        // 3. Entrance Arch at track start
+        // 3. Glowing gold stone entrance archway at track start
         const [ax0, ay0] = posAt(0);
-        ctx.drawImage(archSpr(biomeIdx), Math.round(ax0 - 12), Math.round(ay0 - 12));
+        mgDiffuse(ctx, Math.round(ax0), Math.round(ay0), 18, 18, b.accent, 0.14);
+        ctx.drawImage(archSpr(biomeIdx), Math.round(ax0 - 13), Math.round(ay0 - 13));
 
-        // 4. Flickering wall braziers + warm mgDiffuse key light pools
+        // 4. Flickering corner Mayan braziers + dual-layer warm mgDiffuse key light pools
         const brzs = brazierCoords();
         const bSpr = brazierSpr(biomeIdx);
         for (let i = 0; i < brzs.length; i++) {
           const [bx, by] = brzs[i];
-          const fl = 0.85 + 0.15 * Math.sin(time * 9 + i * 2.1);
-          mgDiffuse(ctx, Math.round(bx), Math.round(by), Math.round(34 * fl), Math.round(28 * fl), b.keyCol, b.keyAlpha * fl);
-          ctx.drawImage(bSpr, Math.round(bx - 6), Math.round(by - 7));
-          // Animated pixel flame
-          const fy = Math.round(by - 6 - (Math.floor(time * 8 + i) % 2));
+          const fl = 0.86 + 0.14 * Math.sin(time * 9.5 + i * 2.1);
+          mgDiffuse(ctx, Math.round(bx), Math.round(by), Math.round(38 * fl), Math.round(32 * fl), b.keyCol, b.keyAlpha * fl);
+          mgDiffuse(ctx, Math.round(bx), Math.round(by - 2), Math.round(16 * fl), Math.round(14 * fl), '#fff0a8', 0.14 * fl);
+          ctx.drawImage(bSpr, Math.round(bx - 7), Math.round(by - 8));
+          // Animated 3-tone pixel flame
+          const fStep = Math.floor(time * 9 + i) % 3;
+          const fy = Math.round(by - 6 - (fStep & 1));
+          ctx.fillStyle = '#ff6a18';
+          ctx.fillRect(Math.round(bx - 3), fy + 1, 7, 3);
           ctx.fillStyle = b.brazierFlame;
           ctx.fillRect(Math.round(bx - 2), fy, 5, 4);
-          ctx.fillRect(Math.round(bx - 1), fy - 2, 3, 2);
-          ctx.fillStyle = '#fff8c8';
+          ctx.fillRect(Math.round(bx - 1), fy - (fStep === 2 ? 3 : 2), 3, fStep === 2 ? 3 : 2);
+          ctx.fillStyle = '#fff8d0';
           ctx.fillRect(Math.round(bx - 1), fy + 1, 2, 2);
         }
 
@@ -1428,7 +1643,7 @@ MINI.register('zuma', (M) => {
           ctx.fillRect(ix - 4, iy + 4, 9, 3);
           ctx.restore();
 
-          const rollFrame = Math.floor(o.s / 3) & 3;
+          const rollFrame = Math.floor(o.s / 2.2) % 6;
           ctx.drawImage(orbSpr(o.col, rollFrame), ix - 6, iy - 6);
           if (o.power) {
             drawPowerOverlay(ctx, ix, iy, o.power, time);
@@ -1487,22 +1702,26 @@ MINI.register('zuma', (M) => {
         ctx.fillRect(markX - 1, markY - 1, 3, 3);
 
         // Next orb socket on front lip of pedestal
-        const nextSpr = orbSpr(nextCol, 0);
+        const sockX = CX;
+        const sockY = cy + 13;
         ctx.save();
         ctx.fillStyle = '#180c08';
         ctx.fillRect(CX - 5, cy + 9, 10, 9);
-        ctx.drawImage(nextSpr, CX - 6, cy + 7);
+        if (swapAnim <= 0) {
+          ctx.drawImage(orbSpr(nextCol, 0), CX - 6, cy + 7);
+        }
         ctx.restore();
 
-        // 10. Physical Abibyan perched on pedestal, cradling the live current orb!
+        // 10. Expressive Animated Abibyan Turret (Disney anticipation, lunge-throw, follow-through!)
         // Quantize arm targets to keep SPR cache fast & hitch-free
         const qAng = Math.round(aimAng / (Math.PI / 6)) * (Math.PI / 6);
         const qdx = Math.cos(qAng);
         const qdy = Math.sin(qAng);
-        const push = recoilT > 0 ? 4 : 0;
+        const lunge = recoilT > 0.12;
+        const push = lunge ? 5 : recoilT > 0 ? 2 : aiming ? -2 : 0;
         const handDist = 14 + push;
-        const perpX = -qdy * 6;
-        const perpY = qdx * 6;
+        const perpX = -qdy * (aiming ? 5 : 6);
+        const perpY = qdx * (aiming ? 5 : 6);
         const axL = clamp(Math.round((qdx * handDist + perpX) * 1.15), -24, 24);
         const ayL = clamp(Math.round(-44 + (qdy * handDist + perpY) * 1.1), -74, -20);
         const axR = clamp(Math.round((qdx * handDist - perpX) * 1.15), -24, 24);
@@ -1510,25 +1729,47 @@ MINI.register('zuma', (M) => {
 
         const lookX = Math.round(dirX);
         const lookY = Math.round(dirY);
+        const wdir = dirX < -0.22 ? -1 : dirX > 0.22 ? 1 : 0;
+        const abBob = aiming ? 1 : lunge ? -1 : 0;
+        const earLag = recoilT > 0 ? -Math.sign(dirX || 1) : swapAnim > 0 ? 1 : 0;
         const p = mp(0.44, {
           legs: 'stand',
+          wdir,
+          hx: Math.round(dirX * 1.2),
+          hy: Math.round(dirY * 1.0) + abBob,
+          ear: earLag,
+          bob: abBob,
           armL: [axL, ayL, 1],
           armR: [axR, ayR, 1],
-          mouth: recoilT > 0 ? 'o' : 'smile',
-          eyes: { mode: 'open', look: [lookX, lookY] },
+          mouth: lunge ? 'o' : recoilT > 0 ? 'open' : aiming ? 'grin' : 'smile',
+          eyes: { mode: lunge ? 'happy' : 'open', look: [lookX, lookY] },
         });
-        const sprM = drawM(ctx, p, CX + Math.round(dirX * 1.5), cy + 5, abSq);
+        const sprM = drawM(ctx, p, CX + Math.round(dirX * (lunge ? 3 : 1.5)), cy + 5 + abBob, abSq);
 
-        // Live glowing current orb cradled between Abibyan's paws
+        // Live glowing current orb cradled between Abibyan's paws (or spinning toss arc during swap!)
         const curX = Math.round(CX + dirX * (15 + push));
-        const curY = Math.round(cy - 8 + dirY * (15 + push));
-        if (sprM && sprM.handL && sprM.handR) {
-          // Subtle warm glow around held orb
-          mgDiffuse(ctx, curX, curY, 12, 12, aimPal.hi, 0.24);
+        const curY = Math.round(cy - 8 + abBob + dirY * (15 + push));
+        if (swapAnim > 0) {
+          const sf = 1 - clamp(swapAnim / 0.24, 0, 1);
+          const arc = Math.sin(sf * Math.PI);
+          // New curCol arcs up from pedestal socket -> paws (curving left)
+          const upX = Math.round(sockX + (curX - sockX) * sf - arc * 10);
+          const upY = Math.round(sockY + (curY - sockY) * sf - arc * 8);
+          // Old curCol (now nextCol) arcs down from paws -> pedestal socket (curving right)
+          const dnX = Math.round(curX + (sockX - curX) * sf + arc * 10);
+          const dnY = Math.round(curY + (sockY - curY) * sf - arc * 4);
+          const spinF = Math.floor(sf * 10) % 6;
+          mgDiffuse(ctx, upX, upY, 12, 12, aimPal.hi, 0.24);
+          ctx.drawImage(orbSpr(nextCol, (spinF + 3) % 6), dnX - 6, dnY - 6);
+          ctx.drawImage(orbSpr(curCol, spinF), upX - 6, upY - 6);
         } else {
-          mgDiffuse(ctx, curX, curY, 12, 12, aimPal.hi, 0.20);
+          if (sprM && sprM.handL && sprM.handR) {
+            mgDiffuse(ctx, curX, curY, 12, 12, aimPal.hi, 0.24);
+          } else {
+            mgDiffuse(ctx, curX, curY, 12, 12, aimPal.hi, 0.20);
+          }
+          ctx.drawImage(orbSpr(curCol, Math.floor(time * 5) % 6), curX - 6, curY - 6);
         }
-        ctx.drawImage(orbSpr(curCol, Math.floor(time * 4) & 3), curX - 6, curY - 6);
 
         // 11. Active projectiles with colored comet trails
         for (let i = 0; i < projs.length; i++) {
@@ -1542,10 +1783,10 @@ MINI.register('zuma', (M) => {
             ctx.fillRect(Math.round(tp[0]) - 2, Math.round(tp[1]) - 2, 4, 4);
             ctx.restore();
           }
-          ctx.drawImage(orbSpr(pr.col, Math.floor(time * 18) & 3), Math.round(pr.x - 6), Math.round(pr.y - 6));
+          ctx.drawImage(orbSpr(pr.col, Math.floor(time * 22) % 6), Math.round(pr.x - 6), Math.round(pr.y - 6));
         }
 
-        // 12. Shockwave rings & shatter particles
+        // 12. Shockwave rings, 4-frame pixel shatter puffs & shatter particles
         for (let i = 0; i < rings.length; i++) {
           const r = rings[i];
           const f = r.t / r.dur;
@@ -1557,6 +1798,48 @@ MINI.register('zuma', (M) => {
           ctx.beginPath();
           ctx.arc(Math.round(r.x), Math.round(r.y), Math.max(1, rad), 0, Math.PI * 2);
           ctx.stroke();
+          ctx.restore();
+        }
+        for (let i = 0; i < puffs.length; i++) {
+          const pf = puffs[i];
+          const f = clamp(pf.t / pf.dur, 0, 0.999);
+          const fr = Math.floor(f * 4);
+          const px = Math.round(pf.x);
+          const py = Math.round(pf.y);
+          const sc = pf.big ? 2 : 1;
+          ctx.save();
+          if (fr === 0) {
+            // Frame 0: blinding white-hot star core
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 3 * sc, py - 3 * sc, 6 * sc, 6 * sc);
+            ctx.fillRect(px - 5 * sc, py - 1 * sc, 10 * sc, 2 * sc);
+            ctx.fillRect(px - 1 * sc, py - 5 * sc, 2 * sc, 10 * sc);
+          } else if (fr === 1) {
+            // Frame 1: expanding hue-shifted bloom diamond + cardinal sparks
+            ctx.fillStyle = pf.col;
+            ctx.fillRect(px - 5 * sc, py - 3 * sc, 10 * sc, 6 * sc);
+            ctx.fillRect(px - 3 * sc, py - 5 * sc, 6 * sc, 10 * sc);
+            ctx.fillStyle = '#fff8d4';
+            ctx.fillRect(px - 2 * sc, py - 2 * sc, 4 * sc, 4 * sc);
+          } else if (fr === 2) {
+            // Frame 2: 4 outward-flying pixel shards + pale halo
+            ctx.fillStyle = pf.col;
+            ctx.fillRect(px - 6 * sc, py - 6 * sc, 3 * sc, 3 * sc);
+            ctx.fillRect(px + 3 * sc, py - 6 * sc, 3 * sc, 3 * sc);
+            ctx.fillRect(px - 6 * sc, py + 3 * sc, 3 * sc, 3 * sc);
+            ctx.fillRect(px + 3 * sc, py + 3 * sc, 3 * sc, 3 * sc);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 1, py - 7 * sc, 2, 2);
+            ctx.fillRect(px - 1, py + 5 * sc, 2, 2);
+          } else {
+            // Frame 3: dissipating smoke wisps & sparkle specks
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#e8dcc8';
+            ctx.fillRect(px - 8 * sc, py - 2 * sc, 2 * sc, 2 * sc);
+            ctx.fillRect(px + 6 * sc, py - 3 * sc, 2 * sc, 2 * sc);
+            ctx.fillRect(px - 2 * sc, py + 6 * sc, 2 * sc, 2 * sc);
+            ctx.fillRect(px + 4 * sc, py + 5 * sc, 2 * sc, 2 * sc);
+          }
           ctx.restore();
         }
         for (let i = 0; i < parts.length; i++) {
@@ -1626,6 +1909,7 @@ MINI.register('zuma', (M) => {
         pxText(P, 'ОБМЕН', btn.x + Math.floor(btn.w / 2) + 5, btn.y + Math.floor(btn.h / 2) - 2 + pressY, '#fff6d8', 'center', { shadow: '#140a08' });
       },
       down(x, y) {
+        hideTip();
         const btn = swapBtnRect();
         if (x >= btn.x - 4 && x <= btn.x + btn.w + 4 && y >= btn.y - 4 && y <= btn.y + btn.h + 4) {
           swapOrbs();
@@ -1645,6 +1929,7 @@ MINI.register('zuma', (M) => {
         aimAng = Math.atan2(y - (cy - 8), x - CX);
       },
       up(x, y) {
+        hideTip();
         if (!aiming) return;
         aiming = false;
         const btn = swapBtnRect();
@@ -1654,6 +1939,7 @@ MINI.register('zuma', (M) => {
         fire();
       },
       key(k, d) {
+        if (d) hideTip();
         if (k === 'ArrowLeft' || k === 'KeyA') keyLeft = d;
         else if (k === 'ArrowRight' || k === 'KeyD') keyRight = d;
         else if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp' || k === 'KeyW')) fire();

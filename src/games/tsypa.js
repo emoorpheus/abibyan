@@ -337,106 +337,204 @@ MINI.register('tsypa', (M) => {
     }));
   }
 
-  // Hero Monkey-Tsypa with bright golden-cream rim lighting & 4-frame feathered wingbeat
+  // Carved Mayan stone face mask inset (breaks vertical pillar repetition)
+  function mayanMaskSpr(mv = false) {
+    return once('tsMask_' + (mv ? 1 : 0), () => tile(18, 18, (P) => {
+      const dark = mv ? '#1a2414' : '#122416';
+      const mid = mv ? '#4a6838' : '#326646';
+      const hi = mv ? '#8ab25c' : '#64aa6e';
+      const sh = mv ? '#2b3e22' : '#1c402b';
+      const gem = mv ? '#ffd858' : '#68f0e8';
+      const gold = mv ? '#ffae38' : '#e6be4c';
+      // Inset frame
+      P.r(1, 0, 16, 18, dark);
+      P.r(2, 1, 14, 16, sh);
+      P.r(2, 1, 12, 14, mid);
+      P.hl(2, 1, 13, hi);
+      P.vl(2, 1, 14, hi);
+      // Stepped headdress crown
+      P.r(3, 2, 12, 2, gold);
+      P.hl(3, 2, 9, '#fff2a8');
+      P.p(8, 2, gem); P.p(9, 2, gem);
+      // Recessed brows & glowing jade/amber eyes
+      P.r(4, 5, 4, 2, dark); P.r(10, 5, 4, 2, dark);
+      P.p(5, 6, gem); P.p(6, 6, '#ffffff');
+      P.p(11, 6, gem); P.p(12, 6, '#ffffff');
+      // Sculpted nose bridge + cheek ridges
+      P.r(8, 6, 2, 5, hi);
+      P.r(7, 9, 4, 2, mid);
+      P.p(8, 10, gold); P.p(9, 10, '#fff2a8');
+      P.hl(4, 9, 2, sh); P.hl(12, 9, 2, sh);
+      // Carved stone grin
+      P.r(5, 13, 8, 2, dark);
+      P.p(6, 13, '#d8c89c'); P.p(8, 13, '#fff0c8'); P.p(10, 13, '#d8c89c'); P.p(11, 13, '#d8c89c');
+      // Rim bottom shadow
+      P.hl(2, 16, 14, dark);
+    }));
+  }
+
+  // Carved golden collar ring band wrapped around pillar shaft
+  function goldRingBandSpr(mv = false) {
+    return once('tsRingB_' + (mv ? 1 : 0), () => tile(22, 6, (P) => {
+      const dark = '#24180c';
+      const goldD = mv ? '#9e5c14' : '#9c6e18';
+      const goldM = mv ? '#e69828' : '#e4b838';
+      const goldH = '#fff4a8';
+      const gem = mv ? '#ff6438' : '#58f0e8';
+      P.r(0, 0, 22, 6, dark);
+      P.r(1, 1, 20, 4, goldM);
+      P.hl(1, 1, 16, goldH);
+      P.hl(1, 4, 20, goldD);
+      P.vl(18, 1, 4, goldD); P.vl(19, 1, 4, goldD); P.vl(20, 1, 4, goldD);
+      // Rivet studs
+      for (const rx of [3, 6, 15, 18]) { P.p(rx, 2, goldH); P.p(rx, 3, goldD); }
+      // Center cabochon gem
+      P.r(9, 1, 4, 4, dark);
+      P.r(10, 2, 2, 2, gem);
+      P.p(10, 2, '#ffffff');
+    }));
+  }
+
+  // Hero Monkey-Tsypa with luminous cream rim lighting, fluffy tail-feathers & 4-frame smear wingbeat
   function tsypaHeroSpr(mode = 'glide', wFrame = 0) {
     const wf = wFrame & 3;
     const mKey = mode === 'flap' ? 'climb' : mode;
-    return once('tsHero3_' + mKey + '_' + wf, () => {
+    return once('tsHero4_' + mKey + '_' + wf, () => {
       const climb = mKey === 'climb', dive = mKey === 'dive', dead = mKey === 'dead';
       const dy = climb ? -2 : dive ? 2 : 0;
       const bdy = climb ? 1 : dive ? -1 : 0;
-      // 4-frame wing pose offsets: 0=up, 1=mid-up, 2=downstroke, 3=tucked recovery
-      const wY = wf === 0 ? -9 : wf === 1 ? -3 : wf === 2 ? 7 : 3;
-      const wX = wf === 0 ? -2 : wf === 1 ? -1 : wf === 2 ? 1 : -3;
-      const wTipY = wf === 0 ? -13 : wf === 1 ? -4 : wf === 2 ? 11 : 4;
-      const wTipX = wf === 0 ? -6 : wf === 1 ? -7 : wf === 2 ? -4 : -7;
-      return SPX(46, 38, (a) => {
-        // Warm bright plush fur (high readability across all 4 biomes!)
-        const fur = a.mat('tsH_F', '#aaa0b0');
-        const furD = a.mat('tsH_FD', '#807688');
-        const face = a.mat('tsH_M', '#edd0b0');
-        const belly = a.mat('tsH_B', '#f6e4c4');
-        const ear = a.mat('tsH_E', '#c2b4bc');
-        const wGold = a.mat('tsH_WG', '#f4c868');
-        const wCream = a.mat('tsH_WC', '#fff4cc');
-        const crest = a.mat('tsH_CR', '#ffd858');
+      // 4-frame wing pose offsets: 0=upstroke peak, 1=mid-downstroke smear, 2=downstroke burst, 3=tucked recovery
+      const wY = wf === 0 ? -10 : wf === 1 ? -2 : wf === 2 ? 8 : 3;
+      const wX = wf === 0 ? -2 : wf === 1 ? 0 : wf === 2 ? 1 : -3;
+      const wTipY = wf === 0 ? -14 : wf === 1 ? -3 : wf === 2 ? 12 : 4;
+      const wTipX = wf === 0 ? -6 : wf === 1 ? -8 : wf === 2 ? -5 : -7;
+      // Tail feather fan reacts to vertical pitch & wing stroke
+      const tY = dive ? -1 : climb ? 2 : 0;
+      const tLift = wf === 0 ? 1 : wf === 2 ? -1 : 0;
+      return SPX(48, 40, (a) => {
+        // Luminous saint11-shifted plush fur (cool plum shadow -> warm cream rim!)
+        const fur = a.mat('tsH4_F', '#b2a6ba');
+        const furD = a.mat('tsH4_FD', '#74667e');
+        const face = a.mat('tsH4_M', '#f2d4b4');
+        const belly = a.mat('tsH4_B', '#faf0d2');
+        const ear = a.mat('tsH4_E', '#cab8c4');
+        const wGold = a.mat('tsH4_WG', '#f6c858');
+        const wGoldD = a.mat('tsH4_WGD', '#d49030');
+        const wCream = a.mat('tsH4_WC', '#fff6d4');
+        const crest = a.mat('tsH4_CR', '#ffe058');
 
-        // Back feathered wing (far side, peeks slightly for 3D depth)
+        // Back feathered wing (far side, peeks for 3D depth)
         if (!dead) {
-          a.tube([[20, 18 + bdy * 0.5, 2.5], [14 + wX, 16 + wY * 0.85, 3.0], [10 + wTipX, 16 + wTipY * 0.8, 2.0]], IT, wGold);
+          a.tube([[21, 19 + bdy * 0.5, 2.5], [15 + wX, 17 + wY * 0.85, 3.0], [11 + wTipX, 17 + wTipY * 0.8, 2.1]], IT, wGold);
         }
+
+        // Fluffy golden chick tail-feathers fanning behind the torso
+        a.tube([[10.5, 21.5 + tY, 2.3], [5.8, 19.0 + tY + tLift, 2.1], [3.5, 17.5 + tY + tLift, 1.3]], IT, wCream);
+        a.tube([[10.2, 23.0 + tY, 2.4], [5.0, 22.0 + tY, 2.0], [2.8, 21.8 + tY, 1.2]], IT, wGold);
+        a.tube([[10.8, 24.5 + tY, 2.0], [6.5, 25.0 + tY - tLift, 1.6], [4.5, 25.8 + tY - tLift, 1.0]], IT, wGoldD);
 
         // Tucked little taupe feet neatly pressed at back-bottom
-        a.ell(10.5, 27.0 + bdy, 3.8, 2.2, IT, face);
-        a.ell(14.5, 28.4 + bdy, 3.5, 2.0, IT, face);
+        a.ell(11.5, 28.0 + bdy, 3.8, 2.2, IT, face);
+        a.ell(15.5, 29.4 + bdy, 3.5, 2.0, IT, face);
 
         // Sleek oval bird-monkey torso with warm cream chest highlight
-        a.ell(19.0, 21.2 + (dive ? -1 : 0), 11.2, 6.8, IT, fur);
-        a.ell(17.2, 23.6 + (dive ? -1 : 0), 8.2, 4.0, IT, furD);
-        a.ell(23.5, 22.8 + (dive ? -1 : 0), 4.6, 3.8, IT, belly);
+        a.ell(20.0, 22.2 + (dive ? -1 : 0), 11.4, 6.9, IT, fur);
+        a.ell(18.0, 24.8 + (dive ? -1 : 0), 8.4, 3.9, IT, furD);
+        a.ell(24.6, 23.8 + (dive ? -1 : 0), 4.8, 3.9, IT, belly);
 
-        // Cute golden chick crest tuft on head
-        a.tube([[27.2, 6.8 + dy, 1.5], [25.2, 4.2 + dy, 1.3]], IT, crest);
-        a.tube([[29.2, 6.5 + dy, 1.4], [28.6, 3.8 + dy, 1.2]], IT, wCream);
+        // Cute golden chick crest tuft on head (3 buoyant plumes!)
+        a.tube([[27.8, 7.6 + dy, 1.4], [25.6, 4.4 + dy, 1.2]], IT, crest);
+        a.tube([[29.8, 7.3 + dy, 1.5], [29.4, 3.6 + dy, 1.2]], IT, wCream);
+        a.tube([[31.4, 8.0 + dy, 1.1], [32.2, 5.4 + dy, 0.9]], IT, crest);
 
         // Smooth round monkey head pitched by flight pose
-        a.ell(28.6, 13.6 + dy, 7.7, 7.3, IT, fur);
-        a.ell(23.2, 12.6 + dy, 2.7, 2.2, IT, ear);
-        a.ell(32.8, 11.5 + dy, 4.3, 3.5, IT, face);
-        a.ell(35.2, 15.2 + dy * 1.15, 5.2, 4.1, IT, face);
-        a.ell(39.3, 14.0 + dy * 1.25, 1.8, 1.4, IT, face);
+        a.ell(29.6, 14.6 + dy, 7.8, 7.4, IT, fur);
+        a.ell(24.1, 13.6 + dy, 2.8, 2.3, IT, ear);
+        a.ell(33.8, 12.5 + dy, 4.4, 3.6, IT, face);
+        a.ell(36.2, 16.2 + dy * 1.15, 5.3, 4.2, IT, face);
+        a.ell(40.3, 15.0 + dy * 1.25, 1.8, 1.4, IT, face);
 
         // Front feathered wing (crisp layered chick-angel wing with cream rim!)
-        a.tube([[21.5, 20.5, 3.2], [15.5 + wX, 20 + wY * 0.72, 3.8], [10.5 + wTipX, 20 + wTipY * 0.78, 2.5]], IT, wCream);
-        a.tube([[20.5, 22.0, 2.4], [15.0 + wX, 21.8 + wY * 0.78, 2.9], [10.8 + wTipX, 22.0 + wTipY * 0.85, 1.9]], IT, wGold);
+        a.tube([[22.5, 21.5, 3.3], [16.5 + wX, 21 + wY * 0.72, 3.9], [11.2 + wTipX, 21 + wTipY * 0.78, 2.6]], IT, wCream);
+        a.tube([[21.5, 23.0, 2.5], [16.0 + wX, 22.8 + wY * 0.78, 3.0], [11.5 + wTipX, 23.0 + wTipY * 0.85, 2.0]], IT, wGold);
+        if (wf === 2) {
+          // Splayed primary feather tips at full power downstroke
+          a.tube([[13.5 + wX, 24.5 + wY * 0.75, 1.7], [9.5 + wTipX, 26.8 + wTipY * 0.7, 1.2]], IT, wCream);
+        }
       }, (d) => {
-        const ol = '#3b2433';
-        const rim = '#fff4c8';
-        // Warm golden-cream rim light along top crown & back for instant pop against pillars & sky
-        d.hline(25, 7 + dy, 31, rim);
-        d.px(23, 8 + dy, rim); d.px(24, 7 + dy, rim);
-        d.px(32, 8 + dy, '#fffbe0');
-        d.hline(14, 15 + (dive ? -1 : 0), 21, rim);
-        d.px(11, 16 + (dive ? -1 : 0), '#ffe4a0');
-        d.px(23, 12 + dy, '#9c8c96');
+        const ol = '#382034';
+        const rim = '#fff8d4';
+        // Crisp warm-cream rim light along crown, crest tips, snout bridge & back
+        d.hline(26, 8 + dy, 33, rim);
+        d.px(24, 9 + dy, rim); d.px(25, 8 + dy, rim);
+        d.px(29, 3 + dy, '#ffffff'); d.px(33, 9 + dy, '#ffffff');
+        d.hline(14, 16 + (dive ? -1 : 0), 22, rim);
+        d.px(11, 17 + (dive ? -1 : 0), '#ffe6a0');
+        d.px(24, 13 + dy, '#9c8a98');
+        // Golden tail-feather sheen
+        d.px(4, 17 + tY + tLift, '#ffffff');
+        d.px(3, 21 + tY, '#fff8c8');
+        d.px(5, 24 + tY - tLift, '#ffd858');
 
-        // Rosy warm cheek blush
-        d.px(34, 14 + dy, '#f28c92'); d.px(35, 14 + dy, '#f28c92');
+        // Dual-tone rosy animated cheek blush
+        d.px(35, 15 + dy, '#ff9aa4'); d.px(36, 15 + dy, '#f27284');
+        if (climb) d.px(34, 15 + dy, '#ffbcc2');
 
-        // Expressive eyes
+        // Expressive animated eyes
         if (dead) {
-          for (let y = 9; y <= 12; y++) for (let x = 32; x <= 35; x++) d.px(x, y, '#ffffff');
-          d.px(33, 10, '#161218'); d.px(34, 10, '#161218');
-          d.px(33, 11, '#161218'); d.px(34, 11, '#161218');
+          for (let y = 10; y <= 13; y++) for (let x = 33; x <= 36; x++) d.px(x, y, '#ffffff');
+          d.px(34, 11, '#161218'); d.px(35, 11, '#161218');
+          d.px(34, 12, '#161218'); d.px(35, 12, '#161218');
         } else {
-          for (let y = 9 + dy; y <= 12 + dy; y++) for (let x = 32; x <= 34; x++) d.px(x, y, '#161218');
-          d.px(33, 9 + dy, '#ffffff');
-          d.px(32, 11 + dy, '#fff0c8');
+          for (let y = 10 + dy; y <= 13 + dy; y++) for (let x = 33; x <= 35; x++) d.px(x, y, '#16101a');
+          // Primary crisp white sparkle catchlight + warm amber lower-iris bounce
+          d.px(34, 10 + dy, '#ffffff');
+          if (climb) d.px(35, 10 + dy, '#fffbe8');
+          d.px(33, 12 + dy, '#ffd898');
+          // Subtle expressive brow line
+          if (dive) { d.px(33, 9 + dy, ol); d.px(34, 9 + dy, ol); d.px(35, 10 + dy, ol); }
+          else if (climb) { d.px(33, 8 + dy, ol); d.px(34, 8 + dy, ol); }
         }
 
-        // Tiny snout nose
-        d.px(40, Math.round(13.5 + dy * 1.25), '#8c6858');
-        d.px(39, Math.round(14.5 + dy * 1.25), '#8c6858');
+        // Tiny snout nose with top highlight
+        d.px(41, Math.round(14.5 + dy * 1.25), '#8c6454');
+        d.px(40, Math.round(15.5 + dy * 1.25), '#7a5244');
+        d.px(41, Math.round(13.5 + dy * 1.25), '#fff4dc');
 
         // Mouth / cheerful chirp
-        const my = Math.round(16.6 + dy * 1.15);
+        const my = Math.round(17.6 + dy * 1.15);
         if (climb || dead) {
-          d.px(36, my, ol); d.px(37, my, ol); d.px(38, my, ol);
-          d.px(36, my + 1, '#e85a68'); d.px(37, my + 1, '#e85a68'); d.px(38, my + 1, ol);
-          d.px(36, my + 2, ol); d.px(37, my + 2, ol);
+          d.px(37, my, ol); d.px(38, my, ol); d.px(39, my, ol);
+          d.px(37, my + 1, '#ee586c'); d.px(38, my + 1, '#ff7a8a'); d.px(39, my + 1, ol);
+          d.px(37, my + 2, ol); d.px(38, my + 2, ol);
         } else {
-          d.px(33, my, ol); d.px(34, my + 1, ol); d.px(35, my + 1, ol);
-          d.px(36, my + 1, ol); d.px(37, my + 1, ol); d.px(38, my, ol);
+          d.px(34, my, ol); d.px(35, my + 1, ol); d.px(36, my + 1, ol);
+          d.px(37, my + 1, ol); d.px(38, my + 1, ol); d.px(39, my, ol);
         }
 
-        // Wing feather notch details
-        const fy = Math.round(20 + wY * 0.72);
-        const fx0 = Math.round(14 + wX);
-        d.px(fx0, fy, '#d8a040');
-        d.px(fx0 - 2, fy + (wf === 2 ? 2 : -1), '#fffaf0');
+        // Wing feather notch details + crisp white motion-smear pixel arcs!
+        const fy = Math.round(21 + wY * 0.72);
+        const fx0 = Math.round(15 + wX);
+        d.px(fx0, fy, '#d89a38');
+        d.px(fx0 - 2, fy + (wf === 2 ? 2 : -1), '#fffcf0');
+
+        if (!dead && wf === 1) {
+          // Mid-downstroke sweeping white smear arc above trailing wing edge
+          d.px(6, 13, '#ffffff'); d.px(7, 12, '#fff8d8'); d.px(8, 11, '#fff8d8');
+          d.px(5, 15, '#e8f6ff'); d.px(6, 14, '#ffffff');
+          d.px(9, 10, '#e8f6ff'); d.px(11, 9, '#fff8d8');
+        } else if (!dead && wf === 2) {
+          // Full downstroke burst smear arc curling underneath wing
+          d.px(6, 29, '#ffffff'); d.px(7, 30, '#fff8d8'); d.px(8, 31, '#e8f6ff');
+          d.px(5, 27, '#e8f6ff'); d.px(9, 32, '#ffffff'); d.px(11, 32, '#fff8d8');
+          d.px(12, 31, '#e8f6ff');
+        } else if (!dead && wf === 0) {
+          // Crisp upward anticipation flick pixels
+          d.px(7, 7, '#fff8d8'); d.px(8, 6, '#ffffff');
+        }
 
         // Toe tips
-        d.px(10, 28 + bdy, '#8c7464'); d.px(14, 29 + bdy, '#8c7464');
+        d.px(11, 29 + bdy, '#8c7262'); d.px(15, 30 + bdy, '#8c7262');
       });
     });
   }
@@ -468,6 +566,7 @@ MINI.register('tsypa', (M) => {
   function Tsypa() {
     let m, cols, passed, started, dead, scroll, nextGold, nextShield, sayCD, talkT;
     let grazeStreak = 0, shield = false, streakPopT = 0, sp = mkSpring(), bAcc = 0;
+    let colSeq = 0, trail = [], trailT = 0;
     const BX = 56;
     const playH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const floorY = () => { const ph = playH(); return ph - (ph > RH ? 20 : 10); };
@@ -501,6 +600,9 @@ MINI.register('tsypa', (M) => {
         streakPopT = 0;
         shield = false;
         bAcc = 0;
+        colSeq = 0;
+        trail = [];
+        trailT = 0;
         api.prog(0);
         tip('Тапни, чтобы подлететь!');
       },
@@ -578,6 +680,14 @@ MINI.register('tsypa', (M) => {
         if (sayCD <= 0) { chirp(); sayCD = rnd(4.0, 6.8); }
         const speed = Math.min(165, 76 + L * 6.5);
         scroll += speed * dt;
+        // Update trailing wind-stream ribbon behind Monkey-Tsypa
+        trailT += dt;
+        if (trailT >= 0.03) {
+          trailT = 0;
+          trail.unshift({ x: m.x - 12, y: m.y + 1, f: m.flap > 0 });
+          if (trail.length > 8) trail.length = 8;
+        }
+        for (let ti = 0; ti < trail.length; ti++) trail[ti].x -= speed * dt * 0.92;
         for (const c of cols) {
           c.x -= speed * dt;
           if (c.vy) {
@@ -693,7 +803,8 @@ MINI.register('tsypa', (M) => {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         const gndH = ch > RH ? 20 : 10, gOff = gndH - 10;
         const sunY = ch > RH ? 76 : 48;
-        const biome = Math.floor((api.level - 1) / 2) % 4;
+        const safeLvl = Math.max(1, api.level || 1);
+        const biome = ((Math.floor((safeLvl - 1) / 2) % 4) + 4) % 4;
         const B = TS_BIOMES[biome];
 
         // 1) Sky gradient + night stars/crescent moon
@@ -733,19 +844,38 @@ MINI.register('tsypa', (M) => {
         ctx.drawImage(peaksTsypa(biome), Math.round(px0), ch - 134 - gOff);
         ctx.drawImage(peaksTsypa(biome), Math.round(px0 + RW), ch - 134 - gOff);
 
-        // 6) 2-frame distant V-wing sky birds (or fireflies at night!)
+        // 6) Parallax tropical flocks (far chevron + near sunlit tropical birds)
         if (biome !== 3) {
-          const bCol = biome === 2 ? '#442e48' : '#3b4e60';
-          const wCol = biome === 2 ? '#8a586c' : '#648098';
-          for (let bi = 0; bi < 3; bi++) {
-            const bx = Math.round(((bi * 68 - scroll * 0.2 + M.gT * 9) % 210 + 210) % 210 - 15);
-            const by = (ch > RH ? 68 : 44) + bi * 22 + Math.round(Math.sin(M.gT * 4 + bi) * 2);
+          const bCol = biome === 2 ? '#442e48' : '#354a5c';
+          const wCol = biome === 2 ? '#e68c64' : '#58a8c4';
+          const wHi = biome === 2 ? '#ffd288' : '#ffe478';
+          // Far chevron flock
+          for (let bi = 0; bi < 4; bi++) {
+            const bx = Math.round(((bi * 14 - scroll * 0.16 + M.gT * 10 + 180) % 220 + 220) % 220 - 20);
+            const by = (ch > RH ? 64 : 42) + (bi % 2) * 5 + Math.round(Math.sin(M.gT * 3.8 + bi) * 1.5);
             const wy = (Math.floor(M.gT * 7 + bi) & 1) ? -1 : 1;
-            P.p(bx - 2, by + wy, wCol); P.p(bx - 1, by, bCol); P.p(bx, by + 1, bCol); P.p(bx + 1, by, bCol); P.p(bx + 2, by + wy, wCol);
+            P.p(bx - 2, by + wy, bCol); P.p(bx - 1, by, bCol); P.p(bx, by + 1, bCol); P.p(bx + 1, by, bCol); P.p(bx + 2, by + wy, bCol);
+          }
+          // Nearer tropical parrot/toucan flock with bright wing accents
+          for (let bi = 0; bi < 3; bi++) {
+            const bx = Math.round(((bi * 72 - scroll * 0.25 + M.gT * 14) % 230 + 230) % 230 - 25);
+            const by = (ch > RH ? 84 : 58) + bi * 22 + Math.round(Math.sin(M.gT * 4.4 + bi * 1.5) * 2.5);
+            const wy = (Math.floor(M.gT * 9 + bi) & 1) ? -2 : 1;
+            P.p(bx - 3, by + wy, wCol); P.p(bx - 2, by + Math.round(wy * 0.5), wHi);
+            P.p(bx - 1, by, bCol); P.p(bx, by + 1, bCol); P.p(bx + 1, by, wCol);
+            P.p(bx + 2, by, wHi); P.p(bx + 3, by + wy, wCol);
+          }
+        } else {
+          // Moonlit distant silhouette flock
+          for (let bi = 0; bi < 3; bi++) {
+            const bx = Math.round(((bi * 74 - scroll * 0.18 + M.gT * 12) % 220 + 220) % 220 - 20);
+            const by = (ch > RH ? 76 : 52) + bi * 20 + Math.round(Math.sin(M.gT * 4.2 + bi) * 2);
+            const wy = (Math.floor(M.gT * 8 + bi) & 1) ? -1 : 1;
+            P.p(bx - 2, by + wy, '#4c6898'); P.p(bx - 1, by, '#202c48'); P.p(bx, by + 1, '#202c48'); P.p(bx + 1, by, '#202c48'); P.p(bx + 2, by + wy, '#4c6898');
           }
         }
 
-        // 7) Distant Mayan stone aqueduct (0.34x) + animated cascading waterfall
+        // 7) Distant Mayan stone aqueduct (0.34x) + animated cascading waterfall foam
         const ax0 = -((scroll * 0.34) % RW);
         const aqY = ch - 110 - gOff;
         ctx.drawImage(aqueductTsypa(biome), Math.round(ax0), aqY);
@@ -754,15 +884,23 @@ MINI.register('tsypa', (M) => {
           const wx = Math.round(ax0 + rep + 18);
           if (wx > -16 && wx < RW + 8) {
             P.r(wx, aqY + 19, 8, 42, B.waterA);
-            const wfPhase = Math.floor(M.gT * 14);
-            for (let wy = 0; wy < 40; wy += 6) {
-              const fy0 = aqY + 20 + ((wy + wfPhase * 2) % 40);
-              P.vl(wx + 2, fy0, 3, B.waterB);
-              P.vl(wx + 5, aqY + 20 + ((wy + wfPhase * 2 + 3) % 40), 2, B.waterB);
+            const wfPhase = Math.floor(M.gT * 16);
+            // White tumbling crest foam along aqueduct lip
+            P.hl(wx, aqY + 19, 8, B.waterB);
+            P.p(wx + (wfPhase % 4), aqY + 20, '#ffffff');
+            P.p(wx + 4 + ((wfPhase + 2) % 3), aqY + 20, '#ffffff');
+            for (let wy = 0; wy < 38; wy += 5) {
+              const fy0 = aqY + 21 + ((wy + wfPhase * 2) % 38);
+              P.vl(wx + 1, fy0, 3, B.waterB);
+              P.vl(wx + 4, aqY + 21 + ((wy + wfPhase * 2 + 2) % 38), 3, '#ffffff');
+              P.vl(wx + 6, aqY + 21 + ((wy + wfPhase * 2 + 4) % 38), 2, B.waterB);
             }
-            // Splash mist at waterfall base
-            ctx.globalAlpha = 0.55;
+            // Billowing splash foam & upward mist droplets at waterfall base
+            ctx.globalAlpha = 0.72;
             P.r(wx - 2, aqY + 56 + (wfPhase & 1), 12, 3, B.waterB);
+            P.r(wx, aqY + 55, 8, 2, '#ffffff');
+            P.p(wx - 2 + (wfPhase % 3), aqY + 53 - ((wfPhase >> 1) & 1), '#ffffff');
+            P.p(wx + 8 - (wfPhase % 3), aqY + 54 - (wfPhase & 1), B.waterB);
             ctx.globalAlpha = 1;
           }
         }
@@ -815,8 +953,21 @@ MINI.register('tsypa', (M) => {
           ctx.globalAlpha = 1;
         }
 
-        // 12) Hero backlight glow (ensures strong figure-ground contrast!)
-        mgDiffuse(ctx, m.x, m.y, 21, 18, biome === 3 ? '#c8f0ff' : '#fff6d0', biome === 3 ? 0.24 : 0.20);
+        // 12) Subtle trailing wind-stream ribbon + hero backlight glow
+        if (!dead && started && trail.length > 1) {
+          const ribbonCol = grazeStreak >= 3 ? '#ffe878' : (biome === 3 ? '#b8f4ff' : '#fffaf0');
+          for (let ti = 1; ti < trail.length; ti++) {
+            const p0 = trail[ti - 1], p1 = trail[ti];
+            const fade = (1 - ti / trail.length) * (p0.f ? 0.58 : 0.32);
+            ctx.globalAlpha = fade;
+            const tx = Math.round((p0.x + p1.x) * 0.5), ty = Math.round((p0.y + p1.y) * 0.5);
+            const w = ti < 3 ? 4 : 2;
+            const h = ti < 2 && p0.f ? 2 : 1;
+            P.r(tx - 1, ty, w, h, ribbonCol);
+          }
+          ctx.globalAlpha = 1;
+        }
+        mgDiffuse(ctx, m.x, m.y, 22, 19, biome === 3 ? '#c8f0ff' : '#fff6d0', biome === 3 ? 0.25 : 0.21);
 
         // 13) Monkey-Tsypa hero sprite (4-frame wingbeat + climb/glide/dive/dead + integer squash/stretch)
         const tPose = dead ? 'dead' : (m.flap > 0 || m.vy < -70 || talkT > 0) ? 'climb' : m.vy > 105 ? 'dive' : 'glide';
@@ -892,7 +1043,7 @@ MINI.register('tsypa', (M) => {
     };
 
     function mkCol(x, cy, gap = 88) {
-      return { x, cy, gap, passed: false, vy: 0 };
+      return { x, cy, gap, passed: false, vy: 0, id: colSeq++ };
     }
 
     function crash(why, col) {
@@ -961,22 +1112,47 @@ MINI.register('tsypa', (M) => {
       const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, mv = !!c.vy;
       const x = Math.round(c.x - 13), top = Math.round(c.cy - c.gap / 2), bot = Math.round(c.cy + c.gap / 2);
       const tl = mv ? thornTileMove() : thornTile(), cap = mv ? thornCapMove() : thornCap();
+      const mask = mayanMaskSpr(mv), ringB = goldRingBandSpr(mv);
+      const cid = c.id || 0;
 
-      // Golden Gap Shimmer ribbon inside unpassed gaps
+      // Shimmering animated gap-portal motes inside unpassed gaps
       if (!c.passed) {
-        const shimmer = 0.14 + 0.08 * Math.sin(M.gT * 5 + c.cy * 0.1);
+        const shimmer = 0.12 + 0.07 * Math.sin(M.gT * 5 + cid);
         ctx.save();
         ctx.globalAlpha = shimmer;
-        P.r(Math.round(c.x - 2), top + 6, 4, Math.max(0, bot - top - 12), '#ffe878');
-        ctx.globalAlpha = shimmer * 1.4;
-        const spY = Math.round(c.cy + Math.sin(M.gT * 4.5 + c.x * 0.05) * (c.gap * 0.22));
-        P.p(Math.round(c.x), spY, '#ffffff');
+        P.r(Math.round(c.x - 3), top + 6, 6, Math.max(0, bot - top - 12), mv ? '#ffda68' : '#ffe878');
+        ctx.globalAlpha = shimmer * 1.45;
+        P.r(Math.round(c.x - 1), top + 8, 2, Math.max(0, bot - top - 16), '#ffffff');
+        // Rising portal motes & center sweet-spot diamond glint
+        const gSpan = Math.max(12, bot - top - 16);
+        for (let mi = 0; mi < 4; mi++) {
+          const mp = (M.gT * 18 + mi * 17 + cid * 7) % gSpan;
+          const my = Math.round(bot - 8 - mp);
+          const mx = Math.round(c.x + Math.sin(M.gT * 4.5 + mi * 1.7 + cid) * 5);
+          ctx.globalAlpha = 0.55 + 0.35 * Math.sin(M.gT * 7 + mi);
+          P.p(mx, my, mi % 2 === 0 ? '#ffffff' : B.rune);
+        }
+        const cyR = Math.round(c.cy);
+        ctx.globalAlpha = 0.42 + 0.25 * Math.sin(M.gT * 6 + cid);
+        P.p(Math.round(c.x - 5), cyR, '#fff4a8');
+        P.p(Math.round(c.x + 5), cyR, '#fff4a8');
         ctx.restore();
       }
 
       // Vertical carved Mayan stone + wrapped vine shaft
       for (let y = top - 24; y > -24; y -= 24) ctx.drawImage(tl, x, y);
       for (let y = bot; y < ch; y += 24) ctx.drawImage(tl, x, y);
+
+      // Sculpted varied Mayan masks & golden collar rings along columns (breaks vertical repetition!)
+      const topMaskY = top - 40 - ((cid % 2) * 20);
+      if (topMaskY > -20) ctx.drawImage(mask, x + 4, topMaskY);
+      const topRingY = top - 22 - ((cid % 3 === 0) ? 24 : 0);
+      if (topRingY > -8) ctx.drawImage(ringB, x + 2, topRingY);
+
+      const botRingY = bot + 14 + ((cid % 2) * 10);
+      if (botRingY < ch - 6) ctx.drawImage(ringB, x + 2, botRingY);
+      const botMaskY = bot + 28 + (((cid + 1) % 2) * 18);
+      if (botMaskY < ch - 10) ctx.drawImage(mask, x + 4, botMaskY);
 
       // Contact shadows + side moss tufts tucked flush against vine shaft
       ctx.save();
@@ -996,6 +1172,20 @@ MINI.register('tsypa', (M) => {
       // Vine caps (drawn IN FRONT of bushes; preserves red thorn pixel at local (3, 1)!)
       ctx.drawImage(cap, x - 3, top - 8);
       ctx.drawImage(cap, x - 3, bot - 4);
+
+      // Swaying hanging blossom vines draped from top pillar caps
+      for (let vi = 0; vi < 2; vi++) {
+        const vx0 = vi === 0 ? x - 1 : x + 25;
+        const vLen = 7 + ((cid + vi * 3) % 6);
+        const sway = Math.round(Math.sin(M.gT * 2.8 + cid * 1.3 + vi * 2.1) * 1.3);
+        for (let vy = 0; vy < vLen; vy++) {
+          const dx = Math.round((sway * vy) / vLen);
+          P.p(vx0 + dx, top + 2 + vy, vy % 3 === 0 ? '#74d658' : '#2c7e34');
+        }
+        const fxV = vx0 + sway, fyV = top + 2 + vLen;
+        P.p(fxV, fyV, mv ? '#ffd858' : B.flower);
+        P.p(fxV + (vi === 0 ? -1 : 1), fyV, '#fff6d0');
+      }
 
       if (mv) {
         const ax = Math.round(c.x), up = c.vy < 0;

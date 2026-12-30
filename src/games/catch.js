@@ -14,14 +14,16 @@ MINI.register('catch', (M) => {
       mtnFar: '#5b93a8', mtnFarHi: '#8dc4d4',
       mtnMid: '#4c8e7e', mtnMidHi: '#82c8b0',
       ruinMain: '#8a8572', ruinShad: '#5a5c54', ruinHi: '#c4be9e', ruinVine: '#4ea044',
-      hill1: '#72b880', hill1Hi: '#b4e8b4',
-      hill2: '#469c4c', hill2Hi: '#88d876',
-      bush: ['#2c742e', '#48a440', '#7cd862'],
-      water: ['#78dcff', '#c8f6ff', '#48a8d8'],
+      hill1: '#64b278', hill1Hi: '#ccf098', hill1Sh: '#2e6e6c',
+      hill2: '#388e52', hill2Hi: '#a4e66c', hill2Sh: '#1c544e',
+      bush: ['#205c38', '#3c9646', '#86e266'],
+      water: ['#5ec4ea', '#d8faff', '#2c7ea8'],
+      canopy: ['#1c5234', '#2e7c3e', '#58b848', '#a8ee6e'],
       cloudA: 0.88,
-      soil: ['#6e4024', '#4d2d1a', '#2e1c16'], soilHi: ['#92603c', '#683e26', '#462c22'], soilEdge: '#482612',
-      grass: ['#4ea23c', '#86dc64', '#6ec650', '#38762a'],
-      gems: ['#ffd858', '#68f2c8', '#c898ff'],
+      soil: ['#6e4024', '#4a2a1c', '#26181c'], soilHi: ['#9c683e', '#6c4028', '#3e282e'], soilEdge: '#3a1e12',
+      root: ['#7a4c28', '#9c6a3c', '#3c2012'],
+      grass: ['#469c3c', '#98ea68', '#6ac64c', '#266034'],
+      gems: ['#ffd858', '#5cf2d0', '#c898ff'],
     },
     {
       // 1: Golden Sunset
@@ -32,13 +34,15 @@ MINI.register('catch', (M) => {
       mtnFar: '#5f4674', mtnFarHi: '#a47088',
       mtnMid: '#4e565c', mtnMidHi: '#a89474',
       ruinMain: '#8a6c58', ruinShad: '#4e3838', ruinHi: '#e4b878', ruinVine: '#4e7c38',
-      hill1: '#6c845a', hill1Hi: '#b8be7c',
-      hill2: '#48703c', hill2Hi: '#8eb45c',
-      bush: ['#2c5828', '#488836', '#84b852'],
-      water: ['#96c4d8', '#ffe4c4', '#587ca0'],
+      hill1: '#647e5c', hill1Hi: '#d4cc7c', hill1Sh: '#2e444a',
+      hill2: '#3e6440', hill2Hi: '#a4c45a', hill2Sh: '#20383a',
+      bush: ['#22462e', '#407c38', '#98c456'],
+      water: ['#86b6d4', '#ffecd2', '#4a6890'],
+      canopy: ['#1c3c28', '#346232', '#689844', '#c4d468'],
       cloudA: 0.82,
-      soil: ['#623620', '#442416', '#281814'], soilHi: ['#865032', '#5c3420', '#3e241e'], soilEdge: '#3e2010',
-      grass: ['#488a32', '#94c852', '#70aa40', '#306224'],
+      soil: ['#623620', '#402218', '#221418'], soilHi: ['#8e5834', '#5e3422', '#3a2224'], soilEdge: '#32180e',
+      root: ['#6e4020', '#965c32', '#321a0e'],
+      grass: ['#428232', '#a8d458', '#6ea840', '#264e2a'],
       gems: ['#ffaa58', '#ff88a8', '#ffe878'],
     },
     {
@@ -50,13 +54,15 @@ MINI.register('catch', (M) => {
       mtnFar: '#2c405c', mtnFarHi: '#587894',
       mtnMid: '#24464e', mtnMidHi: '#4a7c82',
       ruinMain: '#526266', ruinShad: '#2e3a42', ruinHi: '#86a2a8', ruinVine: '#2e6e48',
-      hill1: '#2e5858', hill1Hi: '#588c84',
-      hill2: '#224840', hill2Hi: '#447c6a',
-      bush: ['#183c30', '#266044', '#469066'],
-      water: ['#6ec6e8', '#e4f8ff', '#3c7ea2'],
+      hill1: '#2a565c', hill1Hi: '#62a498', hill1Sh: '#18323e',
+      hill2: '#1e4644', hill2Hi: '#4e8e74', hill2Sh: '#10282e',
+      bush: ['#143430', '#225c48', '#4ea072'],
+      water: ['#5cbce4', '#e8faff', '#2a6890'],
+      canopy: ['#102c28', '#1a483a', '#32765a', '#64b28a'],
       cloudA: 0.50,
-      soil: ['#4c3024', '#34201a', '#201414'], soilHi: ['#6c4836', '#4a2e26', '#342220'], soilEdge: '#2e1a12',
-      grass: ['#2f7644', '#58b468', '#429654', '#205230'],
+      soil: ['#4a2e24', '#301c1c', '#1a1218'], soilHi: ['#6c4636', '#4a2c28', '#2e2026'], soilEdge: '#261410',
+      root: ['#5a3a26', '#7a5236', '#28160e'],
+      grass: ['#2a7044', '#64c272', '#409454', '#184430'],
       gems: ['#68e8ff', '#a8c8ff', '#78ffbe'],
     },
     {
@@ -68,13 +74,15 @@ MINI.register('catch', (M) => {
       mtnFar: '#1e2c4e', mtnFarHi: '#3e5e80',
       mtnMid: '#1c3a4c', mtnMidHi: '#3e7278',
       ruinMain: '#42505a', ruinShad: '#222b36', ruinHi: '#7896a4', ruinVine: '#2a684a',
-      hill1: '#244c4e', hill1Hi: '#467e78',
-      hill2: '#1a3c36', hill2Hi: '#366858',
-      bush: ['#163426', '#245838', '#428e54'],
-      water: ['#54d8c8', '#c8fff2', '#287e7e'],
+      hill1: '#204850', hill1Hi: '#4c948c', hill1Sh: '#122836',
+      hill2: '#16383a', hill2Hi: '#3e7c66', hill2Sh: '#0c2026',
+      bush: ['#122e26', '#1e523a', '#489c5e'],
+      water: ['#48d0c4', '#d4fff6', '#1e6a74'],
+      canopy: ['#0c2420', '#163e32', '#2a684e', '#5cb47e'],
       cloudA: 0.24,
-      soil: ['#442c22', '#2e1c18', '#1a1214'], soilHi: ['#644234', '#422a24', '#2e2022'], soilEdge: '#281812',
-      grass: ['#2c6c3e', '#58b468', '#3e9250', '#1e4a2a'],
+      soil: ['#422a22', '#2a1a1a', '#141016'], soilHi: ['#644032', '#422826', '#2a1e26'], soilEdge: '#22120e',
+      root: ['#503224', '#724a34', '#20120c'],
+      grass: ['#28663c', '#62c272', '#3c9050', '#163e28'],
       gems: ['#78ffe4', '#d898ff', '#ffe878'],
     },
   ];
@@ -83,20 +91,20 @@ MINI.register('catch', (M) => {
   function bgCatch(ch = RH, gy = ch - 66, mood = 0) {
     const mi = ((mood | 0) % 4 + 4) % 4;
     const B = CATCH_BIOMES[mi] || CATCH_BIOMES[0];
-    return once('bgCatchV2_' + ch + '_' + gy + '_' + mi, () => tile(RW, ch, (P, x) => {
+    return once('bgCatchV3_' + ch + '_' + gy + '_' + mi, () => tile(RW, ch, (P, x) => {
       const dy = gy - 292;
       const sunY = ch > RH ? 82 : 56;
       mgSkyBand(P, 0, gy - 4, B.sky);
 
       // Stars & Moon / Sun
       if (B.moon) {
-        const starCount = mood === 3 ? 34 : 12;
+        const starCount = mi === 3 ? 34 : 12;
         for (let k = 0; k < starCount; k++) {
-          const sx = Math.floor(PX.hash(k, 1, 91 + mood) * RW);
-          const sy = (ch > RH ? 48 : 16) + Math.floor(PX.hash(k, 2, 91 + mood) * Math.max(40, gy - 140));
+          const sx = Math.floor(PX.hash(k, 1, 91 + mi) * RW);
+          const sy = (ch > RH ? 48 : 16) + Math.floor(PX.hash(k, 2, 91 + mi) * Math.max(40, gy - 140));
           P.p(sx, sy, k % 4 === 0 ? '#ffffff' : k % 2 === 0 ? '#c8d8ff' : '#96b4d8');
         }
-        x.globalAlpha = mood === 3 ? 0.22 : 0.14;
+        x.globalAlpha = mi === 3 ? 0.22 : 0.14;
         P.circ(144, sunY, 17, B.sunHalo);
         x.globalAlpha = 1;
         P.circ(144, sunY, 9, B.sun);
@@ -106,28 +114,47 @@ MINI.register('catch', (M) => {
         P.circ(144, sunY, 12, B.sun); P.circ(141, sunY - 3, 5, B.sunCore);
       }
 
-      // Layer 1: Far atmospheric mountain ridge silhouettes
+      // Layer 1: Far atmospheric mountain ridge silhouettes with sunlit right slopes
       for (let i = 0; i < RW; i++) {
         const ridge = Math.round(176 + dy + Math.sin(i / 28 + 0.8) * 14 + Math.sin(i / 11 + 2.1) * 5 + Math.cos(i / 5.7) * 2);
+        const ridgeNext = Math.round(176 + dy + Math.sin((i + 1) / 28 + 0.8) * 14 + Math.sin((i + 1) / 11 + 2.1) * 5 + Math.cos((i + 1) / 5.7) * 2);
         P.vl(i, ridge, gy - ridge, B.mtnFar);
-        if (i % 2 === 0) P.p(i, ridge, B.mtnFarHi);
+        if (ridgeNext >= ridge || (i % 2 === 0)) P.p(i, ridge, B.mtnFarHi);
+        if (ridgeNext > ridge) P.vl(i, ridge + 1, 2, B.mtnFarHi);
       }
 
-      // Layer 2: Mid mountain ridge with waterfall cliff notch on the right
+      // Layer 2: Mid mountain ridge with mossy waterfall cliff notch on the right
       for (let i = 0; i < RW; i++) {
         const notch = (i >= 122 && i <= 140) ? 10 : 0;
         const ridge = Math.round(196 + dy + Math.sin(i / 23 + 3.0) * 11 + Math.sin(i / 9.2) * 4) + notch;
         P.vl(i, ridge, gy - ridge, B.mtnMid);
         P.p(i, ridge, B.mtnMidHi);
+        if (i >= 116 && i <= 146) {
+          P.vl(i, ridge + 1, Math.min(3, gy - ridge), B.mtnMidHi);
+        }
       }
 
-      // Distant waterfall channel carved down the right cliff (animated shimmer drawn in render)
-      const wfX = 126, wfW = 11, wfTop = 200 + dy, wfH = Math.max(20, gy - wfTop - 12);
-      P.r(wfX - 2, wfTop, wfW + 4, wfH, B.mtnMid);
+      // Waterfall cliff recess & mossy rocky walls (animated continuous cascade drawn live in render)
+      const wfX = 125, wfW = 13, wfTop = 198 + dy, wfH = Math.max(24, gy - wfTop - 10);
+      // Wet dark rocky flanking walls
+      P.r(wfX - 4, wfTop - 1, 4, wfH + 2, B.mtnMid);
+      P.r(wfX + wfW, wfTop - 1, 4, wfH + 2, B.mtnMid);
+      P.vl(wfX - 1, wfTop, wfH, B.hill1Sh);
+      P.vl(wfX + wfW, wfTop, wfH, B.hill1Sh);
+      P.vl(wfX - 3, wfTop + 2, wfH - 4, B.mtnMidHi);
+      P.vl(wfX + wfW + 2, wfTop + 1, wfH - 3, B.mtnMidHi);
+      // Mossy rock ledges overhanging cliff edges
+      for (let ry0 = wfTop + 2; ry0 < wfTop + wfH - 6; ry0 += 11) {
+        P.r(wfX - 5, ry0, 4, 2, B.bush[0]); P.hl(wfX - 5, ry0, 3, B.bush[1]);
+        P.r(wfX + wfW + 1, ry0 + 4, 4, 2, B.bush[0]); P.hl(wfX + wfW + 2, ry0 + 4, 3, B.bush[2]);
+      }
+      // Deep water base channel
       P.r(wfX, wfTop, wfW, wfH, B.water[2]);
       P.r(wfX + 2, wfTop, wfW - 4, wfH, B.water[0]);
-      P.vl(wfX + 3, wfTop, wfH, B.water[1]);
-      P.vl(wfX + wfW - 3, wfTop, wfH, B.water[1]);
+      // Plunge pool basin nestled behind grass bushes
+      P.ell(wfX + 6, wfTop + wfH + 1, 16, 4, B.water[2]);
+      P.ell(wfX + 6, wfTop + wfH, 13, 3, B.water[0]);
+      P.hl(wfX - 2, wfTop + wfH - 1, 17, B.water[1]);
 
       // Distant stepped Mayan temple ruin on the left-mid ridge (3-point sunlit/shadowed terraces)
       const rx = 28, ry = 186 + dy;
@@ -157,29 +184,47 @@ MINI.register('catch', (M) => {
         P.p(vx + 1, ry + 16 + vh - 1, B.hill1Hi);
       }
 
-      // Layer 3: Rolling canopy hills + distant palm silhouettes
+      // Layer 3: Rolling canopy hills with hue-shifted warm sunlit tops -> cool teal-emerald shadows
       for (const [px, py] of [[18, 206 + dy], [84, 198 + dy], [108, 204 + dy], [160, 198 + dy]]) {
-        P.vl(px, py - 18, 26, B.hill1);
+        P.vl(px, py - 18, 26, B.hill1Sh);
         P.r(px - 8, py - 18, 17, 2, B.hill1); P.r(px - 6, py - 21, 13, 3, B.hill1);
+        P.r(px - 3, py - 22, 7, 2, B.hill1Hi);
         P.p(px + 2, py - 21, B.hill1Hi);
       }
       for (let i = 0; i < RW; i++) {
         const h = Math.round(212 + dy + Math.sin(i / 21) * 8 + Math.sin(i / 7.3) * 3);
-        P.vl(i, h, gy - h, B.hill1);
+        const span = Math.max(0, gy - h);
+        P.vl(i, h, span, B.hill1);
         P.p(i, h, B.hill1Hi);
+        P.p(i, h + 1, i % 2 === 0 ? B.hill1Hi : B.hill1);
+        // Cool teal-emerald shadowed lower slope with gentle ordered dither edge
+        const shTop = h + Math.max(9, Math.round(span * 0.44));
+        if (shTop < gy) {
+          P.vl(i, shTop, gy - shTop, B.hill1Sh);
+          if (i % 2 === 0) P.p(i, shTop - 1, B.hill1Sh);
+          if ((i & 1) === 1) P.p(i, shTop, B.hill1);
+        }
       }
       for (let i = 0; i < RW; i++) {
         const h = Math.round(236 + dy + Math.sin(i / 29 + 2) * 7 + Math.sin(i / 11) * 2);
-        P.vl(i, h, gy - h, B.hill2);
+        const span = Math.max(0, gy - h);
+        P.vl(i, h, span, B.hill2);
         P.p(i, h, B.hill2Hi);
+        if (i % 2 === 0) P.p(i, h + 1, B.hill2Hi);
+        const shTop = h + Math.max(8, Math.round(span * 0.48));
+        if (shTop < gy) {
+          P.vl(i, shTop, gy - shTop, B.hill2Sh);
+          if (i % 2 === 0) P.p(i, shTop - 1, B.hill2Sh);
+        }
       }
 
-      // Lush rounded foreground bushes along the tree line
+      // Lush rounded foreground bushes along the tree line (with sunlit top cluster)
       for (let k = 0; k < 10; k++) {
         const bx = k * 20 + 6, br = 9 + (k % 3) * 3, by = gy - 4;
         P.ell(bx, by, br, 6 + (k % 2) * 2, B.bush[0]);
         P.ell(bx - 1, by - 2, br - 3, 4, B.bush[1]);
         P.ell(bx + 1, by - 4, Math.max(2, br - 6), 2, B.bush[2]);
+        P.p(bx + 1, by - 5, B.grass[1]);
       }
 
       // Asymmetric jungle palm trunks tucked at edges (swaying frond clusters rendered live)
@@ -187,7 +232,7 @@ MINI.register('catch', (M) => {
       x.drawImage(tr, -36, 98 + dy);
       x.save(); x.translate(RW, 0); x.scale(-1, 1); x.drawImage(tr, -46, 136 + dy); x.restore();
 
-      // Lush grass top lip + dappled leaf shadows + flowers
+      // Lush grass top lip + dappled leaf shadows + wildflowers
       P.r(0, gy - 4, RW, 11, B.grass[0]);
       P.hl(0, gy - 4, RW, B.grass[1]);
       P.hl(0, gy - 3, RW, B.grass[2]);
@@ -203,24 +248,53 @@ MINI.register('catch', (M) => {
         else if (i % 26 === 14) { P.p(i, gy - 5, '#ff8aa8'); P.p(i + 1, gy - 5, '#ffd0e0'); }
       }
 
-      // Layered underground earth cutaway: topsoil, roots, clay mid-stratum, stones, fossil & glowing gems
+      // Layered underground earth cutaway: topsoil, organic crooked roots, clay mid-stratum, stones, fossil & glowing gems
       const soilY = gy + 6, soilH = ch - soilY;
-      const midY = soilY + Math.round(soilH * 0.38), botY = soilY + Math.round(soilH * 0.70);
+      const midY = soilY + Math.round(soilH * 0.36), botY = soilY + Math.round(soilH * 0.68);
       P.r(0, soilY, RW, soilH, B.soil[0]); P.hl(0, soilY, RW, B.soilEdge); P.hl(0, soilY + 1, RW, B.soilHi[0]);
-      if (soilH > 20) { P.r(0, midY, RW, ch - midY, B.soil[1]); P.hl(0, midY, RW, B.soilEdge); P.hl(0, midY + 1, RW, B.soilHi[1]); }
-      if (soilH > 40) { P.r(0, botY, RW, ch - botY, B.soil[2]); P.hl(0, botY, RW, '#1a0e0e'); P.hl(0, botY + 1, RW, B.soilHi[2]); }
-      // Moss overhangs & hanging branching roots
+      if (soilH > 20) {
+        P.r(0, midY, RW, ch - midY, B.soil[1]);
+        P.hl(0, midY, RW, B.soilEdge);
+        P.hl(0, midY + 1, RW, B.soilHi[1]);
+        for (let dx0 = 0; dx0 < RW; dx0 += 4) P.r(dx0, midY - 1, 2, 1, B.soil[1]);
+      }
+      if (soilH > 40) {
+        P.r(0, botY, RW, ch - botY, B.soil[2]);
+        P.hl(0, botY, RW, '#140c10');
+        P.hl(0, botY + 1, RW, B.soilHi[2]);
+        for (let dx0 = 2; dx0 < RW; dx0 += 4) P.r(dx0, botY - 1, 2, 1, B.soil[2]);
+      }
+      // Moss overhangs tucked under grass edge
       for (let i = 4; i < RW; i += 8) {
         const d = 2 + Math.floor(PX.hash(i, 1, 17) * 5);
         P.vl(i, soilY, d, B.grass[3]);
-        if (PX.hash(i, 2, 17) > 0.50) {
-          const rLen = d + 5 + Math.floor(PX.hash(i, 3, 17) * 10);
-          const rx0 = i + (PX.hash(i, 4, 17) > 0.5 ? 2 : -1);
-          P.vl(rx0, soilY + 1, rLen, B.soilEdge);
-          P.p(rx0 + (rx0 > i ? 1 : -1), soilY + rLen, B.soilEdge);
-          P.p(rx0 + (rx0 > i ? -1 : 1), soilY + Math.max(3, rLen - 3), B.soilHi[0]);
-          if (rLen > 10) P.r(rx0 + 1, soilY + rLen - 4, 2, 1, B.soilEdge);
+        if (d > 3) P.p(i + 1, soilY + 1, B.grass[0]);
+      }
+      // Organic crooked branching roots tapering into soil
+      const rootCols = B.root;
+      const drawCrookedRoot = (rx0, rLen, dirSeed) => {
+        let cx0 = rx0, cy0 = soilY + 1;
+        for (let s = 0; s < rLen; s++) {
+          const thick = s < rLen * 0.35 ? 2 : 1;
+          const kink = (s > 1 && ((s + dirSeed) % 4 === 0)) ? (PX.hash(rx0, s, 31) > 0.5 ? 1 : -1) : 0;
+          cx0 = clamp(cx0 + kink, 2, RW - 4);
+          P.r(cx0, cy0, thick, 2, rootCols[2]);
+          P.p(cx0, cy0, thick === 2 ? rootCols[1] : rootCols[0]);
+          if (thick === 2) P.p(cx0 + 1, cy0 + 1, rootCols[0]);
+          // Side rootlet fork
+          if (s === Math.floor(rLen * 0.45) || s === Math.floor(rLen * 0.72)) {
+            const fd = ((s + rx0) & 1) ? 1 : -1;
+            const fx0 = cx0 + fd;
+            for (let b = 0; b < 4; b++) {
+              P.p(clamp(fx0 + fd * b, 1, RW - 2), cy0 + b, b === 0 ? rootCols[0] : rootCols[2]);
+            }
+          }
+          cy0 += 2;
+          if (cy0 >= ch - 2) break;
         }
+      };
+      for (const [rx0, rLen, dSeed] of [[16, 13, 1], [38, 9, 2], [68, 16, 0], [96, 11, 3], [128, 14, 1], [156, 12, 2]]) {
+        if (soilH > 18) drawCrookedRoot(rx0, Math.min(rLen, Math.floor((soilH - 6) / 2)), dSeed);
       }
       // Buried banana peel fossil detail
       if (soilH > 30) {
@@ -228,7 +302,7 @@ MINI.register('catch', (M) => {
         P.r(bpX, bpY, 6, 2, '#9a7a3a'); P.p(bpX + 5, bpY - 1, '#c4a448'); P.r(bpX + 1, bpY + 2, 4, 1, B.soilEdge);
       }
       // Shaded river stones & soil grain
-      for (let k = 0; k < Math.max(42, Math.round(soilH * 1.6)); k++) {
+      for (let k = 0; k < Math.max(46, Math.round(soilH * 1.7)); k++) {
         const px = Math.floor(PX.hash(k, 1, 4) * RW);
         const py = soilY + 4 + Math.floor(PX.hash(k, 2, 4) * Math.max(12, soilH - 6));
         if (k % 9 === 0 && px + 5 < RW && py + 3 < ch) {
@@ -237,14 +311,19 @@ MINI.register('catch', (M) => {
           P.p(px, py, k % 5 === 0 ? B.soilHi[0] : k % 3 === 0 ? B.soilEdge : k % 2 ? B.soil[1] : B.soilHi[1]);
         }
       }
-      // Buried gem flecks in deep bedrock stratum
-      if (soilH > 42) {
-        const gemSpots = [[24, botY + 8, 0], [82, botY + 13, 1], [148, botY + 9, 2], [118, botY + 17, 0], [56, botY + 19, 1]];
+      // Faceted glowing crystal gems embedded in deep bedrock stratum
+      if (soilH > 40) {
+        const gemSpots = [[24, botY + 7, 0], [82, botY + 12, 1], [148, botY + 8, 2], [118, botY + 16, 0], [56, botY + 18, 1], [168, botY + 15, 2]];
         for (const [gx, gy0, gi] of gemSpots) {
-          if (gy0 + 3 < ch) {
-            P.r(gx, gy0, 3, 2, B.gems[gi]);
+          if (gy0 + 5 < ch) {
+            x.globalAlpha = 0.28;
+            P.ell(gx + 1, gy0 + 1, 5, 4, B.gems[gi]);
+            x.globalAlpha = 1;
+            P.r(gx - 1, gy0 + 1, 5, 2, B.soilEdge);
+            P.r(gx, gy0, 3, 3, B.gems[gi]);
+            P.p(gx + 1, gy0 - 1, B.gems[gi]);
             P.p(gx, gy0, '#ffffff');
-            P.p(gx + 1, gy0 + 2, B.soilEdge);
+            P.p(gx + 2, gy0 + 2, B.soilEdge);
           }
         }
       }
@@ -294,36 +373,136 @@ MINI.register('catch', (M) => {
     return J;
   }
 
-  // Pixel-art woven bamboo banana basket anchored near Abibyan's chest/hands
-  function drawBasket(ctx, P, bx, by, fill, bounceY) {
+  // Pre-cached 4-frame tumbling pixel sprites (zero per-frame allocation, zero canvas transforms)
+  const BANANA_FRAMES_NORM = ['#3a2610', '#8c6a1c', '#d8a628', '#ffd83a', '#fff6a4', '#603a18'];
+  const BANANA_FRAMES_GOLD = ['#4a2e08', '#b87a14', '#f2b824', '#ffe458', '#ffffdc', '#8a5210'];
+  function bananaTumbleFrame(kind, fr) {
+    const f = ((fr | 0) % 4 + 4) % 4;
+    const isGold = kind === 'gold';
+    const pal = isGold ? BANANA_FRAMES_GOLD : BANANA_FRAMES_NORM;
+    return once('catchBan_' + kind + '_' + f, () => tile(14, 14, (P) => {
+      const [out, sh, mid, hi, spk, stem] = pal;
+      if (f === 0) {
+        // Curved crescent tilted up-right
+        P.r(3, 9, 4, 2, out); P.r(5, 7, 5, 3, out); P.r(8, 4, 3, 4, out);
+        P.p(2, 10, stem); P.p(10, 3, stem);
+        P.r(4, 9, 4, 1, mid); P.r(6, 7, 3, 2, hi); P.r(8, 5, 2, 2, hi);
+        P.p(7, 6, spk); P.p(5, 8, hi); P.p(8, 8, sh);
+      } else if (f === 1) {
+        // Vertical tumble curve facing left
+        P.r(4, 2, 4, 3, out); P.r(5, 4, 5, 6, out); P.r(4, 9, 4, 3, out);
+        P.p(5, 1, stem); P.p(5, 12, stem);
+        P.r(6, 4, 3, 5, hi); P.r(5, 3, 2, 2, mid); P.r(5, 9, 2, 2, mid);
+        P.p(7, 5, spk); P.p(8, 7, spk); P.p(5, 6, sh);
+      } else if (f === 2) {
+        // Curved crescent tilted down-left
+        P.r(3, 5, 3, 4, out); P.r(5, 4, 5, 3, out); P.r(7, 3, 4, 2, out);
+        P.p(3, 10, stem); P.p(11, 3, stem);
+        P.r(4, 6, 2, 2, hi); P.r(5, 5, 4, 1, hi); P.r(7, 4, 3, 1, mid);
+        P.p(6, 5, spk); P.p(8, 6, sh); P.p(5, 7, mid);
+      } else {
+        // Sweeping horizontal arc
+        P.r(2, 6, 4, 3, out); P.r(4, 7, 6, 3, out); P.r(8, 6, 4, 3, out);
+        P.p(2, 5, stem); P.p(11, 5, stem);
+        P.r(3, 7, 8, 1, hi); P.r(4, 8, 6, 1, mid);
+        P.p(5, 7, spk); P.p(8, 7, spk); P.p(6, 9, sh);
+      }
+    }));
+  }
+
+  function coconutTumbleFrame(fr) {
+    const f = ((fr | 0) % 4 + 4) % 4;
+    return once('catchCoco_' + f, () => tile(14, 14, (P) => {
+      // Hairy brown shell with cool umber shadow & warm sunlit rim
+      P.ell(7, 7, 5, 5, '#2c180e');
+      P.ell(7, 7, 4, 4, '#6e4226');
+      P.ell(6, 6, 3, 3, '#9a643c');
+      P.p(5, 4, '#cc9462'); P.p(4, 5, '#cc9462');
+      // Rotating cluster of 3 coconut eyes
+      const eyes = [
+        [[5, 5], [7, 5], [6, 7]],
+        [[8, 5], [8, 7], [6, 6]],
+        [[6, 8], [8, 8], [7, 6]],
+        [[5, 7], [5, 5], [7, 6]],
+      ][f];
+      for (const [ex, ey] of eyes) P.p(ex, ey, '#2c180e');
+      // Hairy edge tufts
+      if (f & 1) { P.p(2, 6, '#4a2a16'); P.p(11, 8, '#4a2a16'); }
+      else { P.p(6, 2, '#4a2a16'); P.p(8, 11, '#4a2a16'); }
+    }));
+  }
+
+  function cocoHalfSprite(side, fr) {
+    const f = ((fr | 0) % 4 + 4) % 4;
+    return once('catchCocoHalf_' + side + '_' + f, () => tile(10, 10, (P) => {
+      const s = side < 0 ? -1 : 1;
+      if (f === 0 || f === 2) {
+        // Vertical half cup showing bright white coconut meat rim
+        const ox = s < 0 ? 4 : 5;
+        P.r(ox - (s < 0 ? 3 : 1), 2, 4, 6, '#2c180e');
+        P.r(ox - (s < 0 ? 2 : 0), 3, 2, 4, '#6e4226');
+        P.vl(ox + (s < 0 ? 0 : -1), 2, 6, '#ffffff');
+        P.vl(ox + (s < 0 ? -1 : 0), 3, 4, '#e6eef2');
+      } else {
+        // Tilted shell cup
+        P.r(2, 4, 6, 4, '#2c180e');
+        P.r(3, 5, 4, 2, '#6e4226');
+        P.hl(2, f === 1 ? 3 : 7, 6, '#ffffff');
+        P.hl(3, f === 1 ? 4 : 6, 4, '#dce8ee');
+      }
+    }));
+  }
+
+  // Pixel-art woven bamboo banana basket physically gripped by Abibyan's paws
+  function drawBasket(ctx, P, bx, by, fillCount, bounceY, fever, gripPaws, gT) {
     const x = Math.round(bx), y = Math.round(by + bounceY);
-    // Peeking yellow banana tips inside basket based on recent catches
-    const tips = clamp(fill, 0, 3);
-    for (let i = 0; i < tips; i++) {
-      const tx = x - 4 + i * 4;
-      P.r(tx, y - 3 - (i === 1 ? 1 : 0), 3, 3, '#ffd83a');
-      P.p(tx + 1, y - 3 - (i === 1 ? 1 : 0), '#fff4a0');
-      P.p(tx, y - 4 - (i === 1 ? 1 : 0), '#5a3a18');
-    }
-    // Outer dark selout rim & body
-    P.r(x - 8, y - 1, 16, 2, '#3a2210');
-    P.r(x - 7, y + 1, 14, 5, '#3a2210');
-    P.r(x - 6, y + 6, 12, 1, '#3a2210');
-    // Warm sunlit bamboo top rim
-    P.hl(x - 7, y, 14, '#e6b868');
-    P.hl(x - 6, y + 1, 12, '#8c5a28');
-    // Cross-hatch woven texture
-    P.r(x - 6, y + 2, 12, 4, '#c48e42');
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 12; col += 2) {
-        const dark = ((row + (col >> 1)) & 1) === 0;
-        if (dark) P.p(x - 6 + col, y + 2 + row, '#966228');
-        else if (row === 0 || row === 2) P.p(x - 6 + col, y + 2 + row, '#e2b66a');
+    // Dynamic pile of golden curved bananas peeking above the basket rim as combo/catches climb
+    const pile = clamp(fillCount, 0, 6);
+    const spots = [
+      [-5, -2, 0], [3, -2, 1], [-1, -3, 0],
+      [-4, -4, 1], [2, -4, 0], [0, -6, 0],
+    ];
+    for (let i = 0; i < pile; i++) {
+      const [ox, oy, flip] = spots[i];
+      const tx = x + ox, ty = y + oy;
+      P.r(tx - 1, ty, 4, 2, '#4a2e10');
+      P.r(tx, ty - 1, 3, 3, fever ? '#ffe858' : '#ffd83a');
+      P.p(tx + (flip ? 0 : 2), ty - 1, '#fff8b8');
+      P.p(tx + (flip ? 2 : 0), ty - 2, '#5a3a18');
+      if (fever && i === pile - 1 && (Math.floor((gT || 0) * 10) & 1) === 0) {
+        P.p(tx + 1, ty - 2, '#ffffff');
       }
     }
-    // Cool right-edge shadow & left rim highlight
-    P.vl(x + 5, y + 2, 4, '#7a4a1e');
-    P.vl(x - 6, y + 2, 3, '#f0ca78');
+    // Outer dark selout rim & body
+    P.r(x - 9, y - 1, 18, 2, '#3a2210');
+    P.r(x - 8, y + 1, 16, 5, '#3a2210');
+    P.r(x - 7, y + 6, 14, 1, '#3a2210');
+    // Warm sunlit bamboo top rim
+    P.hl(x - 8, y, 16, '#eec474');
+    P.hl(x - 7, y + 1, 14, '#8c5a28');
+    // Cross-hatch woven bamboo texture
+    P.r(x - 7, y + 2, 14, 4, '#c48e42');
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 14; col += 2) {
+        const dark = ((row + (col >> 1)) & 1) === 0;
+        if (dark) P.p(x - 7 + col, y + 2 + row, '#966228');
+        else if (row === 0 || row === 2) P.p(x - 7 + col, y + 2 + row, '#e8bc72');
+      }
+    }
+    // Cool right-edge shadow & warm left rim highlight
+    P.vl(x + 6, y + 2, 4, '#7a4a1e');
+    P.vl(x - 7, y + 2, 3, '#f4d284');
+    // Physical gripping plush paw fingers wrapping onto left & right bamboo rim
+    if (gripPaws) {
+      for (const s of [-1, 1]) {
+        const px = x + s * 8 - (s > 0 ? 1 : 2);
+        P.r(px, y - 1, 3, 4, '#3a2012');
+        P.r(px + (s < 0 ? 0 : 1), y, 2, 2, '#d8a678');
+        P.p(px + 1, y, '#f0c8a0');
+        // Knuckle seam separating tiny fingers
+        P.p(px + 1, y + 2, '#8a5832');
+      }
+    }
   }
 
   // Pixel-art leaf umbrella shield hovering over Abibyan when active
@@ -348,16 +527,17 @@ MINI.register('catch', (M) => {
     let m, items, spawnT, caught, need, stun, invT = 0, keys = {}, target = null, faceT = 0, faceE = null, K = 1, J = null, sp = mkSpring(), combo = 0, prevJy = 0;
     let swipes = [], snatchItem = null, cheepsModeIdx = 0, cheepsStats = { swats: 0, snatches: 0, drops: 0 };
     let magnetT = 0, shieldOn = false, basketBounce = 0, prevDir = 0, nearCd = 0;
+    let cracks = [], catchHop = 0;
     const ch0 = (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const Y = ch0 > RH ? ch0 - 66 : 292;
     const g = {
       snapY: 180,
       init(L) {
         m = { x: 90, vx: 0, step: 0 };
-        items = []; swipes = []; snatchItem = null;
+        items = []; swipes = []; cracks = []; snatchItem = null;
         cheepsModeIdx = 0; cheepsStats = { swats: 0, snatches: 0, drops: 0 };
         spawnT = 0.8; stun = 0; invT = 0; combo = 0; prevJy = 0;
-        magnetT = 0; shieldOn = false; basketBounce = 0; prevDir = 0; nearCd = 0;
+        magnetT = 0; shieldOn = false; basketBounce = 0; prevDir = 0; nearCd = 0; catchHop = 0;
         sp = mkSpring(); K = GK(0.7);
         J = jumper(m, () => !api.over_ && stun <= 0, Y);
         setup(L);
@@ -465,17 +645,43 @@ MINI.register('catch', (M) => {
         if (magnetT > 0) magnetT = Math.max(0, magnetT - dt);
         if (nearCd > 0) nearCd = Math.max(0, nearCd - dt);
         if (basketBounce > 0) basketBounce = Math.max(0, basketBounce - dt * 16);
+        if (catchHop > 0) catchHop = Math.max(0, catchHop - dt * 15);
         if (sp.flash > 0) sp.flash = Math.max(0, sp.flash - dt * 5);
         J.tick(dt);
         for (let i = swipes.length - 1; i >= 0; i--) {
           swipes[i].t -= dt;
           if (swipes[i].t <= 0) swipes.splice(i, 1);
         }
+        for (let i = cracks.length - 1; i >= 0; i--) {
+          const c = cracks[i];
+          c.t -= dt;
+          if (c.t <= 0) { cracks.splice(i, 1); continue; }
+          if (c.kind === 'half') {
+            c.vy += 290 * dt;
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            c.fr += c.spin * dt;
+            if (c.y >= Y + 1) {
+              c.y = Y + 1;
+              c.vy = -Math.abs(c.vy) * 0.34;
+              c.vx *= 0.68;
+              c.spin *= 0.6;
+            }
+          } else if (c.kind === 'milk') {
+            c.vy += 210 * dt;
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+          }
+        }
         const hw = (18 + 10 * f) * (0.5 + 0.5 * K), jy = J.h();
-        // Direction reversal dust puffs when turning sharply on ground
+        // Direction reversal skid dust puffs + grass flecks when turning sharply on ground
         const curDir = Math.abs(m.vx) > 45 ? Math.sign(m.vx) : 0;
         if (curDir !== 0 && prevDir !== 0 && curDir !== prevDir && jy === 0 && stun <= 0) {
-          api.dust(m.x - curDir * 6, Y + 1, '#d8c498', 4);
+          api.dust(m.x - curDir * 6, Y + 1, '#e0cc9c', 5);
+          for (let k = 0; k < 3; k++) {
+            fx.spawn('crumb', m.x - curDir * 5, Y - 1, { c: k === 0 ? '#98ea68' : '#d8c498', sz: 1, vx: -curDir * rnd(18, 42), vy: rnd(-38, -14), g: 180, life: 0.35, floor: Y + 2 });
+          }
+          gSquish(sp, 1.12, 0.90, 0.08);
         }
         if (curDir !== 0) prevDir = curDir;
 
@@ -561,8 +767,27 @@ MINI.register('catch', (M) => {
             }
             if (it.type === 'coconut') {
               snd('hit');
-              api.dust(it.x, Y + 1, '#9c7858', 4);
-              fx.spawn('crumb', it.x, Y, { c: '#7a5236', sz: 2, vx: rnd(-20, 20), vy: -40, g: 300, life: 0.6, floor: Y + 4 });
+              api.dust(it.x, Y + 1, '#b8946e', 5);
+              // Two spinning cracked coconut shell halves with bright white meat rim
+              cracks.push({ kind: 'half', side: -1, x: it.x - 3, y: Y - 3, vx: rnd(-46, -26), vy: rnd(-105, -78), fr: 0, spin: -11, t: 0.92, dur: 0.92 });
+              cracks.push({ kind: 'half', side: 1, x: it.x + 3, y: Y - 3, vx: rnd(26, 46), vy: rnd(-105, -78), fr: 1, spin: 11, t: 0.92, dur: 0.92 });
+              // White coconut milk splash droplets & puddle ripple
+              cracks.push({ kind: 'puddle', x: it.x, y: Y + 1, t: 0.85, dur: 0.85 });
+              for (let k = 0; k < 8; k++) {
+                cracks.push({
+                  kind: 'milk',
+                  x: it.x + rnd(-2, 2),
+                  y: Y - 2,
+                  vx: rnd(-44, 44),
+                  vy: rnd(-96, -34),
+                  sz: k < 3 ? 2 : 1,
+                  t: 0.48 + rnd(0, 0.14),
+                  dur: 0.62,
+                });
+              }
+              for (let k = 0; k < 3; k++) {
+                fx.spawn('crumb', it.x, Y, { c: '#6e4226', sz: 2, vx: rnd(-26, 26), vy: rnd(-55, -24), g: 280, life: 0.55, floor: Y + 3 });
+              }
             }
           }
         }
@@ -590,8 +815,9 @@ MINI.register('catch', (M) => {
       render(ctx, P) {
         const ch = (ctx.canvas && ctx.canvas.height) || RH;
         const gy = (!M.quiet && ch > RH) ? Y : ch - 28;
-        const mood = Math.max(0, Math.floor(((api.level || 1) - 1) / 2)) % 4;
-        const B = CATCH_BIOMES[mood];
+        const lvlSafe = Math.max(1, api.level || 1);
+        const mood = ((Math.floor((lvlSafe - 1) / 2) % 4) + 4) % 4;
+        const B = CATCH_BIOMES[mood] || CATCH_BIOMES[0];
         const fever = combo >= 5 && !api.over_;
         ctx.drawImage(bgCatch(ch, gy, mood), 0, 0);
 
@@ -603,19 +829,61 @@ MINI.register('catch', (M) => {
         }
         ctx.globalAlpha = 1;
 
-        // Animated waterfall shimmer bands & mist pool puffs
+        // Continuous frothy animated pixel waterfall cascade, rising mist billows & pool ripples
         const dy = gy - 292;
-        const wfX = 126, wfTop = 200 + dy, wfH = Math.max(20, gy - wfTop - 12);
-        const shOff = Math.floor(M.gT * 28) % 10;
-        for (let y = wfTop + shOff; y < wfTop + wfH - 2; y += 10) {
-          P.r(wfX + 2, y, 3, 3, B.water[1]);
-          P.r(wfX + 6, (y + 5) % (wfTop + wfH - 2) < wfTop ? wfTop : Math.min(wfTop + wfH - 3, y + 5), 2, 3, B.water[1]);
+        const wfX = 125, wfW = 13, wfTop = 198 + dy, wfH = Math.max(24, gy - wfTop - 10);
+        const scroll = Math.floor(M.gT * 42);
+        // Crest foam spilling over rocky lip
+        P.hl(wfX - 1, wfTop, wfW + 2, B.water[1]);
+        P.hl(wfX, wfTop + 1, wfW, '#ffffff');
+        // Unbroken continuous vertical water ribbons (subtle sinusoidal shimmer across width)
+        for (let col = 0; col < wfW; col++) {
+          const speed = (col % 3 === 0) ? 1.25 : 0.9;
+          const phase = Math.floor(scroll * speed) + col * 7;
+          const isEdge = col === 0 || col === wfW - 1;
+          const isMain = col === 3 || col === 4 || col === 8 || col === 9;
+          if (isEdge) {
+            P.vl(wfX + col, wfTop + 2, wfH - 2, B.water[2]);
+          } else if (isMain) {
+            P.vl(wfX + col, wfTop + 2, wfH - 2, B.water[1]);
+            // Subtle darker water wave bands scrolling inside main froth stream (never empty dotted gaps)
+            for (let y = (phase % 14); y < wfH - 2; y += 14) {
+              P.vl(wfX + col, wfTop + 2 + y, Math.min(4, wfH - 2 - y), B.water[0]);
+            }
+          } else {
+            P.vl(wfX + col, wfTop + 2, wfH - 2, B.water[0]);
+            for (let y = ((phase + 5) % 12); y < wfH - 2; y += 12) {
+              P.vl(wfX + col, wfTop + 2 + y, Math.min(5, wfH - 2 - y), B.water[1]);
+            }
+          }
         }
-        const mistY = wfTop + wfH - 3;
-        ctx.globalAlpha = 0.45 + 0.15 * Math.sin(M.gT * 4);
-        P.ell(wfX + 5, mistY, 9 + Math.round(Math.sin(M.gT * 3)), 3, B.water[1]);
-        P.ell(wfX + 1, mistY - 2, 4, 2, '#ffffff');
+        // Bright continuous vertical center highlight streak
+        P.vl(wfX + 6, wfTop + 2, wfH - 2, '#ffffff');
+        // Plunge pool animated ripples & rising frothy mist clouds
+        const mistY = wfTop + wfH;
+        const rip = Math.floor(M.gT * 10) % 6;
+        ctx.globalAlpha = 0.55;
+        P.hl(wfX - 3 - rip, mistY + 1, 19 + rip * 2, B.water[1]);
+        ctx.globalAlpha = 0.42 + 0.14 * Math.sin(M.gT * 4.5);
+        const m1 = Math.round(Math.sin(M.gT * 2.8) * 2);
+        const m2 = Math.round(Math.cos(M.gT * 3.2) * 2);
+        P.ell(wfX + 6, mistY - 2, 11 + m1, 4, B.water[1]);
+        P.ell(wfX + 1, mistY - 4 - Math.abs(m2), 6, 3, '#ffffff');
+        P.ell(wfX + 11, mistY - 3 - Math.abs(m1), 5, 3, '#ffffff');
+        // Rising mist wisps drifting up beside cliff
+        for (let w = 0; w < 3; w++) {
+          const wt = (M.gT * 0.7 + w * 0.33) % 1;
+          ctx.globalAlpha = (1 - wt) * 0.36;
+          P.ell(wfX + 3 + w * 4 + Math.round(Math.sin(M.gT * 2 + w) * 2), mistY - 4 - Math.round(wt * 14), 3, 2, '#ffffff');
+        }
         ctx.globalAlpha = 1;
+        // Jumping spray droplets near plunge pool
+        for (let sp0 = 0; sp0 < 3; sp0++) {
+          const st = (M.gT * 3.2 + sp0 * 0.37) % 1;
+          const sx = wfX + 2 + sp0 * 4 + Math.round((sp0 - 1) * st * 8);
+          const sy = mistY - 2 - Math.round(Math.sin(st * Math.PI) * 7);
+          P.p(sx, sy, '#ffffff');
+        }
 
         // Swaying edge palm frond silhouettes breathing with breeze
         const palmSw = Math.round(Math.sin(M.gT * 1.7) * 2);
@@ -625,8 +893,24 @@ MINI.register('catch', (M) => {
           P.r(fx0 + dir * (6 + palmSw), fy0 - 3, dir * 12, 2, B.bush[2]);
         }
 
-        // Hanging top canopy lianas below #ghud
+        // Swaying top jungle canopy leaf clusters framing edges below #ghud (never blocking score pills)
         const linY = ch > RH ? 52 : 20;
+        const cSway = Math.round(Math.sin(M.gT * 1.4) * 1.5);
+        for (const [cx0, cw, side] of [[-4, 34, 1], [RW - 30, 34, -1]]) {
+          const ox = side * cSway;
+          P.ell(cx0 + cw / 2 + ox, linY + 2, cw / 2, 7, B.canopy[0]);
+          P.ell(cx0 + cw / 2 - side * 3 + ox, linY + 1, cw / 2 - 4, 5, B.canopy[1]);
+          P.ell(cx0 + (side > 0 ? 10 : cw - 10) + ox, linY, 9, 3, B.canopy[2]);
+          P.hl(cx0 + (side > 0 ? 6 : cw - 14) + ox, linY - 1, 7, B.canopy[3]);
+          // Individual hanging leaf tips
+          for (let lf = 0; lf < 3; lf++) {
+            const lx0 = cx0 + 6 + lf * 10 + ox;
+            const lTip = linY + 8 + (lf % 2) * 3;
+            P.r(lx0, lTip - 2, 3, 2, B.canopy[1]);
+            P.p(lx0 + 1, lTip, B.canopy[2]);
+          }
+        }
+        // Hanging top canopy lianas below #ghud
         for (const [lx, len] of [[18, 22], [58, 14], [124, 18], [162, 24]]) {
           const sw = Math.round(Math.sin(M.gT * 1.6 + lx * 0.1) * 1.6);
           for (let y = 0; y < len; y += 3) {
@@ -664,15 +948,37 @@ MINI.register('catch', (M) => {
           ctx.globalAlpha = 1;
         }
 
-        // Subterranean animated worm, ant & twinkling deep-earth gems
+        // Subterranean animated worm, ant, twinkling crystal gems & drifting earth fireflies
         if (ch - gy > 36) {
+          const soilY = gy + 6, soilH = ch - soilY;
+          const botY = soilY + Math.round(soilH * 0.68);
           const wx = Math.round(118 + Math.sin(M.gT * 1.1) * 14), wy = gy + 26;
           P.r(wx, wy, 4, 2, '#d88890'); P.p(wx + (Math.floor(M.gT * 4) & 1), wy - 1, '#e8a4aa');
           const ax = Math.round(28 + ((M.gT * 8) % 62)), ay = gy + 18;
           P.p(ax, ay, '#22120c'); P.p(ax + 2, ay, '#22120c');
-          if (ch - gy > 46 && (Math.floor(M.gT * 3) & 3) === 0) {
-            P.p(82, gy + 6 + Math.round((ch - gy - 6) * 0.70) + 13, '#ffffff');
+          // Twinkling subterranean crystal sparkles
+          if (soilH > 40) {
+            const gemSpark = [[24, botY + 7], [82, botY + 12], [148, botY + 8], [118, botY + 16]];
+            const gIdx = Math.floor(M.gT * 2.5) & 3;
+            const [gx, gy0] = gemSpark[gIdx];
+            if (gy0 + 2 < ch) {
+              ctx.globalAlpha = 0.5 + 0.5 * Math.sin(M.gT * 9);
+              P.p(gx + 1, gy0 - 1, '#ffffff');
+              P.p(gx - 1, gy0 + 1, '#ffffff');
+              ctx.globalAlpha = 1;
+            }
           }
+          // Drifting glowing subterranean fireflies floating through earth pockets
+          for (let ef = 0; ef < 4; ef++) {
+            const ex = Math.round(22 + ((ef * 43 + M.gT * (4 + ef * 0.8)) % 136));
+            const ey = Math.round(soilY + 10 + ((ef * 13 + Math.sin(M.gT * 1.6 + ef * 2.1) * 6) % Math.max(12, soilH - 16)));
+            const pulse = 0.25 + 0.75 * Math.abs(Math.sin(M.gT * 2.8 + ef * 1.7));
+            ctx.globalAlpha = pulse * 0.35;
+            P.ell(ex, ey, 3, 2, B.gems[ef % 3]);
+            ctx.globalAlpha = pulse;
+            P.p(ex, ey, '#ffffcc');
+          }
+          ctx.globalAlpha = 1;
         }
 
         // Animated swaying grass blades
@@ -681,10 +987,10 @@ MINI.register('catch', (M) => {
           P.p(wx + sw, gy - 8, wx % 20 === 4 ? B.grass[1] : B.grass[2]);
         }
 
-        // Warm key sun bloom & diagonal god rays (boosted during Combo Fever!)
+        // Warm key sun bloom & shifting diagonal god rays through swaying canopy
         if (!B.moon || fever) {
           mgDiffuse(ctx, 144, ch > RH ? 82 : 56, 44, 34, B.sunHalo, fever ? 0.32 : 0.24, { core: 0.35, coreCol: B.sunCore });
-          drawSunRays(ctx, gy, M.gT, fever ? '#ffe878' : B.rayCol, fever ? Math.min(0.26, B.rayA + 0.10) : B.rayA);
+          drawSunRays(ctx, gy, M.gT + cSway * 0.12, fever ? '#ffe878' : B.rayCol, fever ? Math.min(0.26, B.rayA + 0.10) : B.rayA);
         }
 
         // Items + pulsing red impact telegraphs for coconuts + dynamic ground shadows + top ! warnings
@@ -743,24 +1049,45 @@ MINI.register('catch', (M) => {
           }
         }
 
+        // Cracking coconut halves & white milk splashes on ground impact
+        if (cracks.length) {
+          for (const c of cracks) {
+            const a = clamp(c.t / c.dur, 0, 1);
+            ctx.globalAlpha = a;
+            if (c.kind === 'puddle') {
+              const rw = Math.round(6 + (1 - a) * 6);
+              P.ell(Math.round(c.x), Math.round(c.y), rw, 2, '#f2f6fa');
+              P.hl(Math.round(c.x - rw + 2), Math.round(c.y), Math.max(2, rw * 2 - 4), '#ffffff');
+            } else if (c.kind === 'milk') {
+              P.r(Math.round(c.x), Math.round(c.y), c.sz, c.sz, '#ffffff');
+            } else if (c.kind === 'half') {
+              const img = cocoHalfSprite(c.side, Math.floor(c.fr));
+              ctx.drawImage(img, Math.round(c.x - 5), Math.round(c.y - 5));
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+
         // Abibyan ground shadow, Combo Fever aura & Rainbow Magnet aura
         const f = GAME.fat(), jy = J.h();
-        P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - jy / 60) * sp.sx, 3, 0.26 - jy / 200);
+        const hopY = Math.round(Math.sin(clamp(catchHop / 3, 0, 1) * Math.PI) * 3);
+        const visJy = Math.round(jy) + hopY;
+        P.shadow(m.x, Y + 1, (14 + 8 * f) * K * (1 - visJy / 60) * sp.sx, 3, 0.26 - visJy / 200);
         if (fever) {
-          drawGlow(ctx, m.x, Y - 24 * K - jy, 26, '#ffe066', 0.30 + 0.14 * Math.sin(M.gT * 10));
+          drawGlow(ctx, m.x, Y - 24 * K - visJy, 26, '#ffe066', 0.30 + 0.14 * Math.sin(M.gT * 10));
           for (let g0 = 0; g0 < 3; g0++) {
             const gx = Math.round(m.x + Math.sin(M.gT * 5 + g0 * 2.1) * 15);
-            const gyy = Math.round(Y - 12 - ((M.gT * 26 + g0 * 14) % 42) - jy);
+            const gyy = Math.round(Y - 12 - ((M.gT * 26 + g0 * 14) % 42) - visJy);
             P.p(gx, gyy, g0 === 0 ? '#fffce0' : '#ffd848');
           }
         }
         if (magnetT > 0 && !api.over_) {
           const rCol = ['#ff78a8', '#ffe066', '#68f2ff', '#a8ff78'][Math.floor(M.gT * 10) & 3];
-          drawGlow(ctx, m.x, Y - 30 * K - jy, 34, rCol, 0.22 + 0.1 * Math.sin(M.gT * 12));
+          drawGlow(ctx, m.x, Y - 30 * K - visJy, 34, rCol, 0.22 + 0.1 * Math.sin(M.gT * 12));
           // Orbiting magnetic spark dots
           for (let s0 = 0; s0 < 4; s0++) {
             const a = M.gT * 6 + s0 * 1.57;
-            P.r(Math.round(m.x + Math.cos(a) * 24), Math.round(Y - 32 * K - jy + Math.sin(a) * 12), 2, 2, rCol);
+            P.r(Math.round(m.x + Math.cos(a) * 24), Math.round(Y - 32 * K - visJy + Math.sin(a) * 12), 2, 2, rCol);
           }
         }
 
@@ -773,7 +1100,8 @@ MINI.register('catch', (M) => {
           }
         }
         const eager = !!(near && near.y > Y - 150 && Math.abs(near.x - m.x) < 62);
-        const p = mp(0.7, { pose: (eager || faceT > 0) ? 'catch' : 'idle', tailMood: 'happy' });
+        const holdingBasket = !api.over_ && stun <= 0;
+        const p = mp(0.7, { pose: holdingBasket ? 'hold' : ((eager || faceT > 0) ? 'catch' : 'idle'), tailMood: 'happy' });
         if (near) p.eyes.look = [Math.abs(near.x - m.x) < 8 ? 0 : Math.sign(near.x - m.x), eager ? -1 : 0];
         if (eager && faceT <= 0 && stun <= 0) { p.eyes.mode = 'wide'; p.mouth = 'o'; }
         const avx = Math.abs(m.vx);
@@ -790,20 +1118,29 @@ MINI.register('catch', (M) => {
           p.hatDx = -p.wdir;
           p.hy = (f6 === 1 || f6 === 4) ? 1 : 0;
         }
+        // Physically anchor Abibyan's foreground arms onto the woven bamboo basket rim
+        const bDirPx = avx > 20 ? Math.sign(m.vx) * 2 : 0;
+        const bDirM = bDirPx / (0.7 * K);
+        const armY = (jy > 0 ? -54 : (eager || faceT > 0) ? -52 : -46) + basketBounce * 1.4;
+        if (holdingBasket) {
+          p.armL = [-12 + bDirM, armY, 1];
+          p.armR = [12 + bDirM, armY, 1];
+        }
         if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; p.ear = -1; }
         else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; p.ear = 1; }
-        if (jy > 0 && stun <= 0) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; p.hatLag = 1; }
+        if (jy > 0 && stun <= 0) { p.legs = 'tuck'; p.ear = 1; p.hatLag = 1; }
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'idle'; p.tear = 1; }
-        drawM(ctx, p, m.x, Y - Math.round(jy), sp);
+        drawM(ctx, p, m.x, Y - visJy, sp);
 
-        // Woven bamboo basket anchored in front of Abibyan's chest/hands
-        if (!api.over_ && stun <= 0) {
-          const bDir = avx > 20 ? Math.sign(m.vx) * 2 : 0;
-          drawBasket(ctx, P, m.x + bDir, Y - Math.round(jy) - 24 * K, Math.min(3, Math.floor(caught / 2)), basketBounce);
+        // Woven bamboo basket physically gripped between Abibyan's catching paws
+        if (holdingBasket) {
+          const basketY = Y - visJy + Math.round(armY * 0.7 * K) - 1;
+          const fillCount = Math.min(6, Math.max(Math.floor(caught / 2), combo));
+          drawBasket(ctx, P, m.x + bDirPx, basketY, fillCount, 0, fever, true, M.gT);
         }
         // Active Leaf Umbrella Shield over Abibyan
         if (shieldOn && !api.over_) {
-          drawLeafShield(ctx, P, m.x, Y - Math.round(jy) - 56 * K, M.gT);
+          drawLeafShield(ctx, P, m.x, Y - visJy - 56 * K, M.gT);
         }
         if (stun > 0) {
           for (let i = 0; i < 3; i++) {
@@ -902,8 +1239,9 @@ MINI.register('catch', (M) => {
       combo++;
       caught += it.type === 'bunch' ? 3 : 1;
       basketBounce = it.type === 'bunch' ? 3.5 : 2.2;
+      catchHop = it.type === 'bunch' || it.type === 'gold' ? 3.0 : 2.4;
       snd('chomp');
-      gSquish(sp, 0.90, 1.15);
+      gSquish(sp, 0.88, 1.18);
       if (it.type === 'gold') api.hitStop(0.03);
       api.stars(it.x, it.y, it.type === 'gold' ? '#fff080' : '#ffd23a', it.type === 'gold' ? 9 : it.type === 'bunch' ? 8 : 4);
       api.ring(it.x, it.y, 3, it.type === 'gold' ? 20 : it.type === 'bunch' ? 18 : 12, it.type === 'gold' ? '#fff080' : '#ffe066', 0.30);
@@ -928,12 +1266,20 @@ MINI.register('catch', (M) => {
       if (it.type === 'banana' || it.type === 'gold' || it.type === 'bunch') {
         drawGlow(ctx, x, y, it.type === 'gold' ? 14 : it.type === 'bunch' ? 11 : 8, '#ffd84a', it.type === 'gold' ? 0.55 : 0.25);
       }
-      if (it.type === 'banana' || it.type === 'gold' || it.type === 'coconut') {
-        const fr = it.type === 'coconut' ? (Math.floor(M.gT * 9 + it.ph) & 3) : (Math.floor(M.gT * 4.5 + it.ph) & 3);
-        const base = it.type === 'banana' ? ART.food('banana') : it.type === 'gold' ? ARTG.gold() : ARTG.coconut();
-        const img = PX.rot90(base, fr);
-        ctx.drawImage(img, x - Math.round(img.width / 2), y - Math.round(img.height / 2));
+      if (it.type === 'banana' || it.type === 'gold') {
+        const fr = Math.floor(M.gT * 5.2 + it.ph) & 3;
+        const img = bananaTumbleFrame(it.type, fr);
+        ctx.drawImage(img, x - 7, y - 7);
+        // Sweeping golden gleam pixel across tumbling banana
+        const gleam = Math.floor(M.gT * 9 + it.ph * 2) % 8;
+        if (gleam < 3) {
+          P.p(x - 2 + gleam * 2, y - 2 + (gleam === 1 ? 0 : 1), it.type === 'gold' ? '#ffffff' : '#fff8c8');
+        }
         if (it.type === 'gold' && Math.floor(M.gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9);
+      } else if (it.type === 'coconut') {
+        const fr = Math.floor(M.gT * 9 + it.ph) & 3;
+        const img = coconutTumbleFrame(fr);
+        ctx.drawImage(img, x - 7, y - 7);
       } else if (it.type === 'bunch') {
         ctx.drawImage(ARTG.bunch(), x - 12, y - 11);
       } else if (it.type === 'magnet') {

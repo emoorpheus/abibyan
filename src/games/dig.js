@@ -16,7 +16,7 @@ MINI.register('dig', (M) => {
   const GRID_X = 13; // 13 + 7*22 + 13 = 180 (RW)
   const GRID_W = COLS * TILE; // 154
 
-  const SWING_DUR = 0.16;
+  const SWING_DUR = 0.18;
   const SLIDE_DUR = 0.11;
   const TREMBLE_DUR = 0.68;
   const REPEAT_DUR = 0.145;
@@ -28,53 +28,69 @@ MINI.register('dig', (M) => {
   const BIOMES = [
     {
       name: 'Sandstone & Emerald Roots',
-      back: '#3a241a', backBand: '#482d20', backPillar: '#2c1a12', backSpeck: '#5c3c2a',
-      dirt: '#9c6238', dirtMid: '#8a532d', dirtHi: '#c8844c', dirtDk: '#5a321a', dirtPeb: '#e6b274',
-      crust: '#2ea858', crustHi: '#6ee892',
+      back: '#341e16', backBand: '#46291c', backBandHi: '#583524', backPillar: '#241410', backSpeck: '#6a442e',
+      dirt: '#9e6234', dirtMid: '#864f28', dirtHi: '#d48d4e', dirtDk: '#522c16', dirtPeb: '#f2c278',
+      crust: '#2aa856', crustHi: '#78f29c', crustDk: '#1a6c38',
       tendril: '#268448',
-      rock: '#6c5a56', rockHi: '#9e8a84', rockDk: '#3c2e2c', rockCrk: '#1e1412', vein: '#52e082',
+      fossil: '#ead2a8', fossilDk: '#6c4828',
+      stalCol: '#8a7a72', stalHi: '#e4d4c6', stalDk: '#3a2c26',
+      dripCol: '#9ee8ff', sporeCol: '#d8ff88',
+      batCol: '#241628', batEye: '#ff6e78',
+      rock: '#6c5a56', rockHi: '#a8928a', rockDk: '#382a2a', rockCrk: '#1c1214', vein: '#56e888',
       gemPair: [0, 1], // ruby & emerald
-      glowTint: '#ffe888', edgeCol: '#24140e',
-      timber: '#824c28', timberHi: '#b47440', timberDk: '#462614',
+      glowTint: '#ffe888', edgeCol: '#20100c',
+      timber: '#844e26', timberHi: '#be7c44', timberDk: '#422212',
       ambientHex: '#20120c', ambientAlpha: 0.14,
       shadowTint: '#0c1428',
     },
     {
       name: 'Sapphire Crystal Grotto',
-      back: '#1c2a44', backBand: '#243658', backPillar: '#141e32', backSpeck: '#365080',
-      dirt: '#364e78', dirtMid: '#2d4268', dirtHi: '#4e6ea0', dirtDk: '#1c2a46', dirtPeb: '#8ec4f8',
-      crust: '#36c2ea', crustHi: '#b0f4ff',
+      back: '#18243e', backBand: '#223456', backBandHi: '#2e4672', backPillar: '#10182a', backSpeck: '#3c5c94',
+      dirt: '#344e7a', dirtMid: '#283e66', dirtHi: '#5278b0', dirtDk: '#182642', dirtPeb: '#9ad4ff',
+      crust: '#32c6f0', crustHi: '#bdf8ff', crustDk: '#1a7498',
       tendril: '#2c9cc4',
-      rock: '#3a4a68', rockHi: '#6c84b2', rockDk: '#1e283c', rockCrk: '#0e1422', vein: '#4ee6ff',
+      fossil: '#bce8ff', fossilDk: '#244068',
+      stalCol: '#4cc8f4', stalHi: '#d8fcff', stalDk: '#1c5482',
+      dripCol: '#a6f4ff', sporeCol: '#7ef4ff',
+      batCol: '#141a34', batEye: '#72f6ff',
+      rock: '#3a4a6a', rockHi: '#7490c2', rockDk: '#1c243a', rockCrk: '#0c1220', vein: '#54ecff',
       gemPair: [2, 3], // sapphire & topaz
-      glowTint: '#8ce8ff', edgeCol: '#121c30',
-      timber: '#6e4e34', timberHi: '#9c724c', timberDk: '#3a281a',
+      glowTint: '#8ce8ff', edgeCol: '#101a2e',
+      timber: '#704e32', timberHi: '#a47850', timberDk: '#362418',
       ambientHex: '#101c34', ambientAlpha: 0.16,
       shadowTint: '#08142a',
     },
     {
       name: 'Volcanic Gold Foundry',
-      back: '#2a181c', backBand: '#382226', backPillar: '#1e1014', backSpeck: '#583236',
-      dirt: '#4e3236', dirtMid: '#40262a', dirtHi: '#704442', dirtDk: '#281618', dirtPeb: '#f0b858',
-      crust: '#e67824', crustHi: '#ffd258',
+      back: '#26141a', backBand: '#361e24', backBandHi: '#4a282e', backPillar: '#1a0c12', backSpeck: '#643438',
+      dirt: '#503034', dirtMid: '#3e2428', dirtHi: '#784844', dirtDk: '#241216', dirtPeb: '#f8c25c',
+      crust: '#ea7620', crustHi: '#ffe062', crustDk: '#9a3614',
       tendril: '#ff6e28',
-      rock: '#48343a', rockHi: '#7a585e', rockDk: '#261a1e', rockCrk: '#ff8a2c', vein: '#ffd248',
+      fossil: '#ffcb6e', fossilDk: '#4a2018',
+      stalCol: '#5e4444', stalHi: '#ffaa54', stalDk: '#221416',
+      dripCol: '#ffbe48', sporeCol: '#ff9c38',
+      batCol: '#24101a', batEye: '#ffe048',
+      rock: '#48343a', rockHi: '#825c62', rockDk: '#24161c', rockCrk: '#ff8a2c', vein: '#ffd648',
       gemPair: [3, 0], // gold nuggets & rubies
-      glowTint: '#ffbe62', edgeCol: '#1c0e12',
-      timber: '#764028', timberHi: '#a66238', timberDk: '#3e2014',
+      glowTint: '#ffbe62', edgeCol: '#180c10',
+      timber: '#784026', timberHi: '#ae683a', timberDk: '#3c1e12',
       ambientHex: '#1c0e0e', ambientAlpha: 0.14,
       shadowTint: '#160c1a',
     },
     {
       name: 'Amethyst Ancient Vault',
-      back: '#241838', backBand: '#30204a', backPillar: '#180e28', backSpeck: '#4c3474',
-      dirt: '#463066', dirtMid: '#3a2656', dirtHi: '#64468c', dirtDk: '#241638', dirtPeb: '#d6b4ff',
-      crust: '#9c58e6', crustHi: '#e4b8ff',
+      back: '#201434', backBand: '#2e1e4a', backBandHi: '#3e2864', backPillar: '#140c24', backSpeck: '#543884',
+      dirt: '#462e66', dirtMid: '#382454', dirtHi: '#6c4a96', dirtDk: '#201234', dirtPeb: '#dfc0ff',
+      crust: '#a258ee', crustHi: '#ecc4ff', crustDk: '#5c2898',
       tendril: '#7a3ec2',
-      rock: '#42345a', rockHi: '#76609c', rockDk: '#241a34', rockCrk: '#140c20', vein: '#d8a6ff',
+      fossil: '#e6c8ff', fossilDk: '#381e5c',
+      stalCol: '#b064f4', stalHi: '#f4d8ff', stalDk: '#462076',
+      dripCol: '#d8b4ff', sporeCol: '#e4a4ff',
+      batCol: '#1a0e2c', batEye: '#ea9aff',
+      rock: '#42345c', rockHi: '#7e66a6', rockDk: '#201832', rockCrk: '#120a20', vein: '#e0aaff',
       gemPair: [4, 5], // amethyst & diamond
-      glowTint: '#e2c0ff', edgeCol: '#160c24',
-      timber: '#6a4438', timberHi: '#986a52', timberDk: '#38221c',
+      glowTint: '#e2c0ff', edgeCol: '#140a22',
+      timber: '#6c4436', timberHi: '#9e6e54', timberDk: '#341e1a',
       ambientHex: '#160c28', ambientAlpha: 0.16,
       shadowTint: '#0c0a22',
     },
@@ -103,31 +119,108 @@ MINI.register('dig', (M) => {
     return src._flash;
   }
 
-  // Subtle background cavern strata strip (tileable vertically)
+  // Subtle background cavern strata strip (tileable vertically, Bayer-dithered transitions)
   function makeBackStrip(bIdx) {
-    return once('dig4Back_' + bIdx, () => tile(GRID_W, TILE * 4, (P) => {
+    return once('dig5Back_' + bIdx, () => tile(GRID_W, TILE * 4, (P) => {
       const b = BIOMES[bIdx];
       const w = GRID_W, h = TILE * 4;
       P.r(0, 0, w, h, b.back);
       for (let y = 0; y < h; y += 14) {
-        const bh = 5 + ((y >> 4) & 1) * 2;
+        const bh = 6 + ((y >> 4) & 1) * 2;
         for (let x = 0; x < w; x++) {
-          const wave = Math.round(Math.sin(x * 0.08 + y * 0.11) * 1.3);
-          P.vl(x, clamp(y + wave, 0, h - bh), bh, b.backBand);
+          const wave = Math.round(Math.sin(x * 0.08 + y * 0.11) * 1.4);
+          const wy = clamp(y + wave, 0, h - bh);
+          P.vl(x, wy, bh, b.backBand);
+          // Warm rim highlight on top lip & subtle 2x2 ordered dither transition below
+          if ((x & 1) === 0 && wy > 0) P.p(x, wy, b.backBandHi);
+          if (wy + bh < h && ((x + wy) & 1) === 0) P.p(x, wy + bh, b.backBand);
         }
       }
-      // Subtle recessed stone pillars
+      // Subtle recessed stone pillars with cool/warm rim edges
       for (const px of [16, 70, 124]) {
-        P.r(px, 0, 12, h, b.backPillar);
+        P.r(px, 0, 13, h, b.backPillar);
+        P.vl(px, 0, h, b.edgeCol);
         P.vl(px + 2, 0, h, b.backBand);
+        P.vl(px + 3, 0, h, b.backBandHi);
         P.vl(px + 10, 0, h, b.backBand);
+        P.vl(px + 12, 0, h, b.edgeCol);
+        // Carved stone mortar notches along pillars
+        for (let my = 8; my < h; my += 18) {
+          P.hl(px + 2, my, 9, b.backPillar);
+          P.hl(px + 2, my + 1, 9, b.backBand);
+        }
       }
-      // Background pebbles & mineral flecks
-      for (let i = 0; i < 36; i++) {
-        const sx = Math.floor(PX.hash(i, 1, 73 + bIdx) * (w - 4));
-        const sy = Math.floor(PX.hash(i, 2, 89 + bIdx) * (h - 3));
-        if (i % 6 === 0) P.r(sx, sy, 3, 2, b.backSpeck);
-        else P.p(sx, sy, b.backSpeck);
+      // Background pebbles, fossils & mineral flecks
+      for (let i = 0; i < 40; i++) {
+        const sx = Math.floor(PX.hash(i, 1, 73 + bIdx) * (w - 5));
+        const sy = Math.floor(PX.hash(i, 2, 89 + bIdx) * (h - 4));
+        if (i % 9 === 0) {
+          // Subtle recessed background fossil crack
+          P.p(sx, sy, b.backBandHi); P.p(sx + 1, sy, b.backSpeck);
+          P.p(sx + 2, sy + 1, b.backSpeck); P.p(sx + 1, sy + 2, b.backBandHi);
+        } else if (i % 5 === 0) {
+          P.r(sx, sy, 3, 2, b.backSpeck);
+          P.p(sx, sy, b.backBandHi);
+        } else {
+          P.p(sx, sy, b.backSpeck);
+        }
+      }
+    }));
+  }
+
+  // Protruding ceiling quartz / crystal stalactite cluster (14x9)
+  function spStalactite(bIdx, v) {
+    const varIdx = v & 1;
+    return once('dig5Stal_' + bIdx + '_' + varIdx, () => tile(14, 9, (P) => {
+      const b = BIOMES[bIdx];
+      if (varIdx === 0) {
+        // Double tapered quartz stalactite hanging from y=0
+        P.r(2, 0, 5, 2, b.stalDk);
+        P.r(3, 0, 3, 5, b.stalCol);
+        P.vl(3, 0, 5, b.stalHi);
+        P.vl(5, 0, 4, b.stalDk);
+        P.p(4, 5, b.stalCol); P.p(4, 6, b.stalHi); P.p(4, 7, '#ffffff');
+        // Secondary smaller spire
+        P.r(8, 0, 4, 2, b.stalDk);
+        P.r(9, 0, 2, 4, b.stalCol);
+        P.p(9, 0, b.stalHi); P.p(9, 3, b.stalHi); P.p(10, 4, b.stalDk);
+      } else {
+        // Angled crystal cluster with glowing tip
+        P.r(4, 0, 6, 2, b.stalDk);
+        P.r(5, 0, 4, 4, b.stalCol);
+        P.vl(5, 0, 4, b.stalHi);
+        P.r(6, 4, 2, 3, b.stalCol);
+        P.p(6, 5, b.stalHi); P.p(6, 7, '#ffffff'); P.p(7, 6, b.stalDk);
+        // Side nubs
+        P.p(3, 1, b.stalCol); P.p(3, 2, b.stalHi);
+        P.p(10, 1, b.stalDk); P.p(10, 2, b.stalCol);
+      }
+    }));
+  }
+
+  // Fluttering pixel cave bat (14x9, 2-frame wingbeat)
+  function spBat(bIdx, fr) {
+    const f = fr & 1;
+    return once('dig5Bat_' + bIdx + '_' + f, () => tile(14, 9, (P) => {
+      const b = BIOMES[bIdx];
+      // Body & ears
+      P.r(5, 3, 4, 4, b.batCol);
+      P.p(5, 2, b.batCol); P.p(8, 2, b.batCol);
+      P.p(6, 4, b.batEye); P.p(8, 4, b.batEye);
+      if (f === 0) {
+        // Wings raised up (anticipation/upstroke)
+        P.r(2, 1, 3, 3, b.batCol);
+        P.p(1, 0, b.batCol); P.p(0, 1, b.batCol); P.p(2, 1, b.backSpeck);
+        P.r(9, 1, 3, 3, b.batCol);
+        P.p(12, 0, b.batCol); P.p(13, 1, b.batCol); P.p(11, 1, b.backSpeck);
+        P.p(4, 3, b.batCol); P.p(9, 3, b.batCol);
+      } else {
+        // Wings swept down (power downstroke)
+        P.r(2, 4, 3, 3, b.batCol);
+        P.p(1, 5, b.batCol); P.p(0, 7, b.batCol); P.p(2, 4, b.backSpeck);
+        P.r(9, 4, 3, 3, b.batCol);
+        P.p(12, 5, b.batCol); P.p(13, 7, b.batCol); P.p(11, 4, b.backSpeck);
+        P.p(4, 5, b.batCol); P.p(9, 5, b.batCol);
       }
     }));
   }
@@ -174,10 +267,10 @@ MINI.register('dig', (M) => {
     }));
   }
 
-  // Soft stratified dirt block with 4-bit autotiling (22x22)
+  // Soft stratified dirt block with 4-bit autotiling, mossy/pebble top edges & glowing fossils (22x22)
   function makeDirtTile(bIdx, mask, variant) {
     const v = variant & 1;
-    return once('dig4D_' + bIdx + '_' + mask + '_' + v, () => tile(TILE, TILE, (P, cx) => {
+    return once('dig5D_' + bIdx + '_' + mask + '_' + v, () => tile(TILE, TILE, (P, cx) => {
       const b = BIOMES[bIdx];
       const topOpen = !(mask & 1);
       const rightOpen = !(mask & 2);
@@ -186,46 +279,72 @@ MINI.register('dig', (M) => {
 
       P.r(0, 0, TILE, TILE, b.dirt);
 
-      // Curved strata bands
+      // Curved multi-layered strata bands (hue-shifted warm hi -> mid -> cool shadow)
       const s1 = 5 + v * 3;
-      const s2 = 14 - v * 2;
+      const s2 = 13 - v * 2;
       for (let x = 0; x < TILE; x++) {
-        const w1 = Math.round(Math.sin(x * 0.38 + v * 2) * 0.9);
-        const w2 = Math.round(Math.cos(x * 0.32 + v) * 0.8);
-        if (s1 + w1 >= 2 && s1 + w1 < TILE - 2) {
+        const w1 = Math.round(Math.sin(x * 0.36 + v * 2.1) * 0.9);
+        const w2 = Math.round(Math.cos(x * 0.30 + v * 1.3) * 0.8);
+        if (s1 + w1 >= 2 && s1 + w1 < TILE - 3) {
           P.p(x, s1 + w1, b.dirtMid);
           P.p(x, s1 + w1 + 1, b.dirtHi);
+          if ((x & 3) === 0 && s1 + w1 + 2 < TILE - 2) P.p(x, s1 + w1 + 2, b.dirtPeb);
         }
-        if (s2 + w2 >= 2 && s2 + w2 < TILE - 2) {
+        if (s2 + w2 >= 2 && s2 + w2 < TILE - 3) {
           P.p(x, s2 + w2, b.dirtDk);
-          if (x % 2 === 0) P.p(x, s2 + w2 + 1, b.dirtMid);
+          if ((x & 1) === 0) P.p(x, s2 + w2 + 1, b.dirtMid);
         }
       }
 
-      // Embedded pebbles / crystal flecks
-      for (let i = 0; i < 5; i++) {
-        const px = 3 + Math.floor(PX.hash(i, v + mask, 19 + bIdx) * (TILE - 7));
-        const py = 4 + Math.floor(PX.hash(i, v + mask, 37 + bIdx) * (TILE - 8));
+      // Embedded pebbles, glowing crystal flecks & occasional spiral ammonite fossil
+      for (let i = 0; i < 6; i++) {
+        const px = 3 + Math.floor(PX.hash(i, v + mask, 19 + bIdx) * (TILE - 8));
+        const py = 4 + Math.floor(PX.hash(i, v + mask, 37 + bIdx) * (TILE - 9));
         if (i === 0) {
           P.r(px, py, 3, 2, b.dirtDk);
           P.p(px, py, b.dirtPeb);
+          P.p(px + 2, py + 1, b.dirtMid);
         } else if (i === 1 && v === 1) {
+          // Tiny embedded crystal glint shard
           P.p(px, py, b.crustHi);
           P.p(px + 1, py + 1, b.crust);
+          P.p(px, py + 1, b.crustDk);
         } else {
           P.p(px, py, i % 2 ? b.dirtDk : b.dirtHi);
         }
       }
+      // Subtle embedded fossil spiral on select masked tiles (variant 1, deterministic)
+      if (v === 1 && ((mask & 5) === 5) && (mask % 3 === 1)) {
+        const fx0 = 11, fy0 = 10;
+        P.p(fx0, fy0, b.fossilDk);
+        P.p(fx0 + 1, fy0, b.fossil); P.p(fx0 + 2, fy0 + 1, b.fossil);
+        P.p(fx0 + 1, fy0 + 2, b.fossil); P.p(fx0, fy0 + 2, b.fossilDk);
+        P.p(fx0 - 1, fy0 + 1, b.fossil); P.p(fx0, fy0 - 1, b.fossil);
+        P.p(fx0 + 1, fy0 + 1, b.crustHi); // faint mineral glow inside fossil!
+      }
 
       if (topOpen) {
+        // Rich auto-tiled mossy / sandstone pebble top crust
         P.hl(0, 0, TILE, b.dirtDk);
         P.hl(1, 1, TILE - 2, b.crust);
         P.hl(2, 2, TILE - 4, b.crustHi);
+        P.hl(1, 3, TILE - 2, b.crustDk);
         for (let x = 2; x < TILE - 2; x += 3) {
           const dip = Math.floor(PX.hash(x, v, 53 + bIdx) * 3);
-          if (dip > 0) P.vl(x, 2, dip + 1, b.crust);
-          if (dip === 2 && x + 1 < TILE - 2) P.p(x + 1, 2, b.crustHi);
+          if (dip > 0) {
+            P.vl(x, 2, dip + 2, b.crust);
+            P.p(x, 2 + dip + 1, b.crustDk);
+          }
+          if (dip === 2 && x + 1 < TILE - 2) {
+            P.p(x + 1, 1, b.crustHi);
+            P.p(x + 1, 2, b.crust);
+          }
         }
+        // Tiny surface pebble / glowing moss bud sitting right along top edge
+        const px0 = 5 + ((v * 7 + (mask & 3) * 3) % 10);
+        P.p(px0, 0, b.crustHi);
+        P.p(px0 + 1, 0, b.dirtPeb);
+        P.p(px0 + 1, 1, b.crustHi);
       }
       if (botOpen) {
         P.hl(0, TILE - 1, TILE, '#160c10');
@@ -236,6 +355,7 @@ MINI.register('dig', (M) => {
           P.vl(x, TILE - 2, tLen, b.tendril);
           if (bIdx === 1 && tLen >= 2) P.p(x, TILE - 1, b.crustHi);
           if (bIdx === 2 && tLen >= 2) P.p(x, TILE - 1, '#ffe066');
+          if (bIdx === 3 && tLen >= 2) P.p(x, TILE - 1, b.stalHi);
         }
       }
       if (leftOpen) {
@@ -248,7 +368,7 @@ MINI.register('dig', (M) => {
         P.vl(TILE - 2, 1, TILE - 2, b.dirtDk);
       }
 
-      // Rounded outer corners
+      // Rounded outer corners (clean selective outline)
       if (topOpen && leftOpen) {
         cx.clearRect(0, 0, 2, 1); cx.clearRect(0, 1, 1, 1);
         P.p(1, 1, b.dirtDk); P.p(2, 1, b.crustHi);
@@ -583,6 +703,11 @@ MINI.register('dig', (M) => {
     let swipeTrail = [];
     let padGlow = { L: 0, D: 0, R: 0 };
     let atmoParticles = [];
+    let waterDrops = [];
+    let splashRings = [];
+    let caveBats = [];
+    let fireballs = [];
+    let beamSwayX = 0, beamSwayY = 0;
     let lmCv = null, lmCtx = null, lmW = 0, lmH = 0;
 
     const isTall = () => !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
@@ -684,42 +809,50 @@ MINI.register('dig', (M) => {
       const cx = c * TILE + 11;
       const cy = r * TILE + 11;
       const gold = feverT > 0;
+      const cell = (grid[r] && grid[r][c]) ? grid[r][c] : null;
+      const b = BIOMES[biome];
       hitArcs.push({
         x: cx,
         y: cy,
         dir,
-        t: 0.13,
-        dur: 0.13,
+        t: 0.16,
+        dur: 0.16,
         gold,
       });
-      // Directional pickaxe impact sparks biased away from the struck block face
-      const n = gold ? 9 : 6;
+      // Directional pickaxe impact sparks & chunky rock debris biased away from struck block face
+      const n = gold ? 10 : 8;
       const ox = dir === 'L' ? -5 : dir === 'R' ? 5 : 0;
       const oy = dir === 'D' ? 6 : 0;
+      const chipCol = (cell && cell.t === 2) ? b.rockHi : (cell && cell.t === 7) ? '#9cf03c' : b.dirtHi;
+      const chipDk = (cell && cell.t === 2) ? b.rockDk : (cell && cell.t === 7) ? '#4ea81c' : b.dirtDk;
       for (let i = 0; i < n; i++) {
         let vx, vy;
         if (dir === 'D') {
-          vx = rnd(-64, 64);
-          vy = rnd(-74, -22);
+          vx = rnd(-68, 68);
+          vy = rnd(-82, -20);
         } else if (dir === 'L') {
-          vx = rnd(24, 78);
-          vy = rnd(-52, 24);
+          vx = rnd(22, 82);
+          vy = rnd(-58, 22);
         } else {
-          vx = rnd(-78, -24);
-          vy = rnd(-52, 24);
+          vx = rnd(-82, -22);
+          vy = rnd(-58, 22);
         }
-        const col = gold
-          ? (i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe852' : '#ffb828')
-          : (i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#fff0a8' : '#a8e0ff');
+        const isChunk = i >= n - 3;
+        const col = isChunk
+          ? (i % 2 ? chipCol : chipDk)
+          : gold
+            ? (i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe852' : '#ffb828')
+            : (i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#fff0a8' : '#a8e0ff');
         hitSparks.push({
           x: cx + ox + rnd(-2, 2),
           y: cy + oy + rnd(-2, 2),
           vx,
           vy,
-          t: rnd(0.16, 0.28),
-          dur: 0.28,
+          t: rnd(isChunk ? 0.24 : 0.15, isChunk ? 0.36 : 0.26),
+          dur: isChunk ? 0.36 : 0.26,
           col,
-          sz: i % 3 === 0 ? 2 : 1,
+          sz: isChunk ? 2 : (i % 3 === 0 ? 2 : 1),
+          chunk: isChunk,
         });
       }
     }
@@ -730,9 +863,9 @@ MINI.register('dig', (M) => {
     }
 
     function buildLevel(lv) {
-      L = lv;
-      biome = (lv - 1) % 4; // cycles through all 4 vibrant biomes!
-      targetDepth = Math.min(24, 14 + lv * 2);
+      L = Math.max(1, lv || 1);
+      biome = (((L - 1) % 4) + 4) % 4; // cycles safely through all 4 vibrant biomes!
+      targetDepth = Math.min(24, 14 + L * 2);
       rows = targetDepth + 2;
       grid = [];
       beetles = [];
@@ -741,6 +874,12 @@ MINI.register('dig', (M) => {
       swipeTrail = [];
       padGlow.L = 0; padGlow.D = 0; padGlow.R = 0;
       atmoParticles = [];
+      waterDrops = [];
+      splashRings = [];
+      caveBats = [];
+      fireballs = [];
+      beamSwayX = 0;
+      beamSwayY = 0;
       pCol = 3;
       pRow = 1;
       face = 1;
@@ -771,15 +910,39 @@ MINI.register('dig', (M) => {
       heldDir = null;
       padPressed = null;
 
-      // Biome atmospheric particles
-      const pCount = biome === 2 ? 14 : 12;
+      // Biome atmospheric spore fireflies / volcanic embers
+      const pCount = biome === 2 ? 16 : 14;
       for (let i = 0; i < pCount; i++) {
         atmoParticles.push({
           x: rnd(GRID_X + 4, GRID_X + GRID_W - 4),
           y: rnd(0, 220),
-          vy: biome === 2 ? rnd(12, 26) : biome === 0 ? rnd(-6, -12) : rnd(4, 10),
+          vy: biome === 2 ? rnd(12, 26) : biome === 0 ? rnd(-6, -12) : rnd(3, 9),
           ph: rnd(0, 6.28),
           sz: i % 3 === 0 ? 2 : 1,
+        });
+      }
+
+      // Dripping cave water droplet pool (spawned under solid ceiling edges)
+      for (let i = 0; i < 6; i++) {
+        waterDrops.push({
+          active: false,
+          col: Math.floor(rnd(0, COLS)),
+          row: Math.floor(rnd(1, targetDepth - 1)),
+          x: 0, y: 0, vy: 0,
+          wait: rnd(0.4, 2.8),
+          swell: 0,
+        });
+      }
+
+      // Occasional fluttering pixel cave bats
+      const batCount = 2;
+      for (let i = 0; i < batCount; i++) {
+        caveBats.push({
+          x: rnd(GRID_X + 16, GRID_X + GRID_W - 16),
+          y: rnd(26, Math.min(180, targetDepth * TILE - 32)),
+          vx: (i & 1 ? -1 : 1) * rnd(20, 32),
+          ph: rnd(0, 6.28),
+          bobAmp: rnd(3, 6),
         });
       }
 
@@ -990,17 +1153,26 @@ MINI.register('dig', (M) => {
         const cx = cellScreenX(tc) + 11, cy = cellScreenY(tr) + 11;
         grid[tr][tc] = emptyCell();
 
-        api.ring(cx, cy, 6, 38, '#ffbe48', 0.46, 2);
-        api.ring(cx, cy, 3, 24, '#ff6832', 0.34, 2);
+        // 4-frame Metal-Slug-style pixel fireball explosion (world coords for camera tracking)
+        fireballs.push({
+          wx: tc * TILE + 11,
+          wy: tr * TILE + 11,
+          t: 0,
+          dur: 0.44,
+          seed: (tr * 7 + tc * 13) & 31,
+        });
+
+        api.ring(cx, cy, 6, 40, '#ffbe48', 0.46, 2);
+        api.ring(cx, cy, 3, 26, '#ff6832', 0.34, 2);
         api.dust(cx, cy, '#ffbe62', 10);
-        for (let k = 0; k < 12; k++) {
+        for (let k = 0; k < 14; k++) {
           fx.spawn('crumb', cx, cy, {
             c: k % 3 === 0 ? '#fff288' : k % 3 === 1 ? '#ff7a28' : '#d62828',
             sz: k % 2 ? 2 : 3,
-            vx: rnd(-78, 78),
-            vy: rnd(-84, 30),
+            vx: rnd(-82, 82),
+            vy: rnd(-88, 30),
             g: 170,
-            life: 0.48,
+            life: 0.50,
           });
         }
 
@@ -1492,7 +1664,7 @@ MINI.register('dig', (M) => {
         }
         if (levelCleared) clearT += dt;
 
-        // Decay pickaxe impact slash arcs, directional sparks, swipe dust trail & button glow
+        // Decay pickaxe impact slash arcs, directional sparks/chunks, swipe dust trail & button glow
         for (let i = hitArcs.length - 1; i >= 0; i--) {
           hitArcs[i].t -= dt;
           if (hitArcs[i].t <= 0) hitArcs.splice(i, 1);
@@ -1501,7 +1673,7 @@ MINI.register('dig', (M) => {
           const sp = hitSparks[i];
           sp.t -= dt;
           if (sp.t <= 0) { hitSparks.splice(i, 1); continue; }
-          sp.vy += 190 * dt;
+          sp.vy += (sp.chunk ? 260 : 190) * dt;
           sp.x += sp.vx * dt;
           sp.y += sp.vy * dt;
         }
@@ -1509,9 +1681,24 @@ MINI.register('dig', (M) => {
           swipeTrail[i].t -= dt;
           if (swipeTrail[i].t <= 0) swipeTrail.splice(i, 1);
         }
+        for (let i = fireballs.length - 1; i >= 0; i--) {
+          fireballs[i].t += dt;
+          if (fireballs[i].t >= fireballs[i].dur) fireballs.splice(i, 1);
+        }
+        for (let i = splashRings.length - 1; i >= 0; i--) {
+          splashRings[i].t += dt;
+          if (splashRings[i].t >= splashRings[i].dur) splashRings.splice(i, 1);
+        }
         if (padGlow.L > 0) padGlow.L = Math.max(0, padGlow.L - dt);
         if (padGlow.D > 0) padGlow.D = Math.max(0, padGlow.D - dt);
         if (padGlow.R > 0) padGlow.R = Math.max(0, padGlow.R - dt);
+
+        // Secondary swaying headlamp beam lag synced to Abibyan's step/hop & idle breath
+        const targetSwayX = slideT > 0 ? face * 3.5 * Math.sin(stride * 0.9) : Math.sin(timeT * 2.1) * 1.4;
+        const targetSwayY = slideT > 0 ? Math.abs(Math.cos(stride * 0.9)) * -2.8 : Math.sin(timeT * 3.2) * 1.6;
+        const swayRate = 1 - Math.exp(-10 * dt);
+        beamSwayX += (targetSwayX - beamSwayX) * swayRate;
+        beamSwayY += (targetSwayY - beamSwayY) * swayRate;
 
         // Smooth ease-out interpolation between grid cells (0.11s)
         if (slideT > 0) {
@@ -1551,13 +1738,62 @@ MINI.register('dig', (M) => {
         targetCamY = clamp(visY - vh * 0.32, 0, maxCam);
         camY += (targetCamY - camY) * (1 - Math.exp(-9 * dt));
 
-        // Biome atmospheric particles
+        // Biome atmospheric spore fireflies / embers
         for (let i = 0; i < atmoParticles.length; i++) {
           const ap = atmoParticles[i];
           ap.y -= ap.vy * dt;
           ap.x += Math.sin(timeT * (biome === 3 ? 2.6 : 1.8) + ap.ph) * 6 * dt;
           if (ap.y < -8) { ap.y = vh + 8; ap.x = rnd(GRID_X + 4, GRID_X + GRID_W - 4); }
           if (ap.y > vh + 8) { ap.y = -8; ap.x = rnd(GRID_X + 4, GRID_X + GRID_W - 4); }
+        }
+
+        // Dripping cave water droplets with ceiling swell anticipation & floor splash rings
+        for (let i = 0; i < waterDrops.length; i++) {
+          const wd = waterDrops[i];
+          if (!wd.active) {
+            wd.wait -= dt;
+            if (wd.wait <= 0) {
+              const rMin = Math.max(1, Math.floor(camY / TILE));
+              const rMax = Math.min(rows - 2, Math.ceil((camY + vh) / TILE));
+              let found = false;
+              for (let tries = 0; tries < 8; tries++) {
+                const tc = Math.floor(rnd(0, COLS));
+                const tr = Math.floor(rnd(rMin, Math.max(rMin, rMax)));
+                if (tr > 0 && tr < rows - 1 && grid[tr][tc].t === 0 && grid[tr - 1][tc].t !== 0) {
+                  wd.col = tc; wd.row = tr;
+                  wd.x = tc * TILE + 6 + Math.floor(PX.hash(tc, tr, 19) * 10);
+                  wd.y = tr * TILE + 2;
+                  wd.vy = 0;
+                  wd.swell = 0.36;
+                  wd.active = true;
+                  found = true;
+                  break;
+                }
+              }
+              if (!found) wd.wait = rnd(0.5, 1.5);
+            }
+          } else if (wd.swell > 0) {
+            wd.swell = Math.max(0, wd.swell - dt);
+            if (wd.swell <= 0) wd.vy = 22;
+          } else {
+            wd.vy = Math.min(185, wd.vy + 290 * dt);
+            wd.y += wd.vy * dt;
+            const gr = Math.floor(wd.y / TILE);
+            if (gr >= rows || (gr >= 0 && grid[gr][wd.col].t !== 0)) {
+              const fy = gr >= rows ? rows * TILE : gr * TILE;
+              splashRings.push({ x: wd.x, y: fy, t: 0, dur: 0.24 });
+              wd.active = false;
+              wd.wait = rnd(1.0, 3.2);
+            }
+          }
+        }
+
+        // Occasional fluttering pixel cave bats
+        for (let i = 0; i < caveBats.length; i++) {
+          const bt = caveBats[i];
+          bt.x += bt.vx * dt;
+          if (bt.x < GRID_X + 10) { bt.x = GRID_X + 10; bt.vx = Math.abs(bt.vx); }
+          if (bt.x > GRID_X + GRID_W - 10) { bt.x = GRID_X + GRID_W - 10; bt.vx = -Math.abs(bt.vx); }
         }
 
         // Decay hit flashes
@@ -1783,21 +2019,49 @@ MINI.register('dig', (M) => {
           }
         }
 
-        // Biome atmospheric particles behind foreground blocks
+        // Biome atmospheric spore fireflies & volcanic embers (pulsing glow)
         for (let i = 0; i < atmoParticles.length; i++) {
           const ap = atmoParticles[i];
           const py = vTop + Math.round(ap.y);
           if (py < vTop || py > vBot) continue;
+          const pulse = 0.5 + 0.5 * Math.sin(timeT * 4.2 + ap.ph);
           const pCol = biome === 0
-            ? (i % 2 ? '#fff4be' : '#d8f0ff')
+            ? (pulse > 0.65 ? '#fff8c8' : b.sporeCol)
             : biome === 1
-              ? (i % 2 ? '#6eeeff' : '#b8f8ff')
+              ? (pulse > 0.6 ? '#ffffff' : b.sporeCol)
               : biome === 2
-                ? (i % 2 ? '#ff8234' : '#ffe066')
-                : (i % 2 ? '#e2a8ff' : '#fff0ff');
-          if (biome === 0 && py > vTop + 72) continue; // sunlit motes stay near entrance
-          ctx.globalAlpha = biome === 0 ? 0.55 : 0.72;
-          P.r(Math.round(ap.x), py, ap.sz, ap.sz, pCol);
+                ? (i % 2 ? '#ff7228' : '#ffe066')
+                : (pulse > 0.6 ? '#fff0ff' : b.sporeCol);
+          if (biome === 0 && py > vTop + 100 && (i & 1)) continue;
+          const axp = Math.round(ap.x);
+          ctx.globalAlpha = biome === 0 ? (0.35 + pulse * 0.45) : (0.45 + pulse * 0.50);
+          P.r(axp, py, ap.sz, ap.sz, pCol);
+          if (pulse > 0.78 && biome !== 2) {
+            ctx.globalAlpha = 0.25;
+            P.p(axp - 1, py, pCol); P.p(axp + ap.sz, py, pCol);
+            P.p(axp, py - 1, pCol); P.p(axp, py + ap.sz, pCol);
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Occasional fluttering pixel cave bats in background depth
+        const batFr = Math.floor(timeT * 8) & 1;
+        for (let i = 0; i < caveBats.length; i++) {
+          const bt = caveBats[i];
+          const bsy = Math.round(vTop + bt.y - camY * 0.75 + Math.sin(timeT * 5.2 + bt.ph) * bt.bobAmp);
+          if (bsy < vTop - 10 || bsy > vBot + 10) continue;
+          const bsx = Math.round(bt.x);
+          const bSpr = spBat(biome, batFr);
+          ctx.globalAlpha = 0.85;
+          if (bt.vx < 0) {
+            ctx.save();
+            ctx.translate(bsx + 7, bsy - 4);
+            ctx.scale(-1, 1);
+            ctx.drawImage(bSpr, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.drawImage(bSpr, bsx - 7, bsy - 4);
+          }
         }
         ctx.globalAlpha = 1;
 
@@ -1821,7 +2085,13 @@ MINI.register('dig', (M) => {
           for (let c = 0; c < COLS; c++) {
             const sx = cellScreenX(c);
             const cell = grid[r][c];
-            if (cell.t === 0) continue;
+            if (cell.t === 0) {
+              // Protruding quartz / crystal stalactites on exposed cavern ceilings
+              if (r >= 2 && grid[r - 1][c].t >= 1 && grid[r - 1][c].t <= 3 && ((r * 7 + c * 13) % 3 === 0)) {
+                ctx.drawImage(spStalactite(biome, r + c), sx + 4, sy);
+              }
+              continue;
+            }
 
             if (cell.t === 1) {
               ctx.drawImage(makeDirtTile(biome, dirtMask(r, c), cell.v), sx, sy);
@@ -1837,13 +2107,31 @@ MINI.register('dig', (M) => {
               const gImg = spGem(cell.gc);
               const bob = Math.round(Math.sin(timeT * 3.6 + r + c * 1.4) * 1.1);
               ctx.drawImage(gImg, sx + 3, sy + 3 + bob);
-              const sw = Math.floor(timeT * 6 + r * 3 + c * 2) % 12;
-              if (sw < 3) {
-                P.p(sx + 6 + sw, sy + 5 + bob, '#ffffff');
-                if (sw === 1) {
-                  P.p(sx + 7, sy + 4 + bob, gCol.hi);
-                  P.p(sx + 7, sy + 6 + bob, gCol.hi);
+              // Animated diagonal glint sweep masked inside gem silhouette
+              const band = Math.floor(timeT * 10 + r * 5 + c * 3) % 24;
+              if (band >= 2 && band <= 12) {
+                for (let gy = 3; gy <= 12; gy++) {
+                  const gx = band - gy + 6;
+                  if (gx >= 3 && gx <= 12) {
+                    const distCenter = Math.abs(gx - 8) + Math.abs(gy - 8);
+                    if (distCenter <= 5) {
+                      ctx.globalAlpha = 0.85;
+                      P.p(sx + 3 + gx, sy + 3 + bob + gy, '#ffffff');
+                      if (gx + 1 <= 12 && distCenter <= 4) {
+                        ctx.globalAlpha = 0.45;
+                        P.p(sx + 3 + gx + 1, sy + 3 + bob + gy, gCol.hi);
+                      }
+                    }
+                  }
                 }
+                ctx.globalAlpha = 1;
+              }
+              // Crisp twinkling cross star at apex of glint sweep
+              if (band === 5 || band === 6) {
+                const tx = sx + 8, ty = sy + 6 + bob;
+                P.p(tx, ty, '#ffffff');
+                P.p(tx - 1, ty, gCol.hi); P.p(tx + 1, ty, gCol.hi);
+                P.p(tx, ty - 1, gCol.hi); P.p(tx, ty + 1, gCol.hi);
               }
               blooms.push({
                 x: sx + 11, y: sy + 11, rx: 16, ry: 16, cutR: 26, cutA: 0.72,
@@ -1857,19 +2145,56 @@ MINI.register('dig', (M) => {
                 col: '#ffd058', a: 0.36 + 0.08 * Math.sin(timeT * 7),
               });
             } else if (cell.t === 9) {
-              ctx.drawImage(tntImg, sx + 2, sy + 1);
-              // Animated sparking fuse tip
-              const spk = Math.floor(timeT * 14 + r + c) & 1;
-              P.r(sx + 13, sy + 1 + (spk ? 0 : 1), 2, 2, spk ? '#fff8b8' : '#ff7a28');
+              // Pulsing crimson swell anticipation on TNT barrel
+              const pulse = 0.5 + 0.5 * Math.sin(timeT * 8.5 + r * 2 + c);
+              const swell = pulse > 0.78 ? 1 : 0;
+              if (swell) {
+                ctx.globalAlpha = 0.38;
+                P.r(sx + 3, sy + 4, 16, 16, '#ff3434');
+                ctx.globalAlpha = 1;
+              }
+              ctx.drawImage(tntImg, sx + 2, sy + 1 - swell);
+              if (pulse > 0.86) {
+                ctx.globalAlpha = 0.45;
+                P.r(sx + 5, sy + 7 - swell, 12, 11, '#ff9858');
+                ctx.globalAlpha = 1;
+              }
+              // Sizzling fuse sparks + tiny curling smoke wisp
+              const spk = Math.floor(timeT * 18 + r * 3 + c) & 3;
+              const fx0 = sx + 13, fy0 = sy + 1 - swell;
+              P.r(fx0, fy0 + (spk & 1), 2, 2, (spk & 1) ? '#fff8b8' : '#ff7a28');
+              P.p(fx0 + (spk === 0 ? -2 : spk === 1 ? 2 : spk === 2 ? -1 : 3), fy0 - 1 - (spk & 1), '#ffe066');
+              if (spk === 0 || spk === 2) {
+                P.p(fx0 + (spk === 0 ? 1 : -1), fy0 - 3, '#fff6c8');
+              } else {
+                ctx.globalAlpha = 0.55;
+                P.p(fx0 + 1, fy0 - 3, '#b8a8b8');
+                ctx.globalAlpha = 1;
+              }
               blooms.push({
-                x: sx + 14, y: sy + 2, rx: 12, ry: 12, cutR: 22, cutA: 0.65,
-                col: '#ff7a28', a: 0.26 + 0.1 * spk,
+                x: sx + 13, y: sy + 3, rx: 14 + swell * 4, ry: 14 + swell * 4, cutR: 24, cutA: 0.72,
+                col: pulse > 0.75 ? '#ff3a28' : '#ff7a28', a: 0.28 + 0.14 * pulse,
               });
             } else if (cell.t === 10) {
               const bob = Math.round(Math.sin(timeT * 3.2 + r * 2) * 1.1);
               ctx.drawImage(relicImg, sx + 2, sy + 2 + bob);
-              if ((Math.floor(timeT * 5 + r) % 4) === 0) {
-                P.p(sx + 10, sy + 3 + bob, '#ffffff');
+              // Diagonal golden glint sweep across ancient relic
+              const rBand = Math.floor(timeT * 9 + r * 4 + c * 5) % 26;
+              if (rBand >= 2 && rBand <= 14) {
+                for (let gy = 2; gy <= 14; gy++) {
+                  const gx = rBand - gy + 6;
+                  if (gx >= 5 && gx <= 13 && gy >= 3 && gy <= 14) {
+                    ctx.globalAlpha = 0.78;
+                    P.p(sx + 2 + gx, sy + 2 + bob + gy, '#ffffff');
+                  }
+                }
+                ctx.globalAlpha = 1;
+              }
+              if (rBand === 6 || rBand === 7) {
+                const tx = sx + 11, ty = sy + 6 + bob;
+                P.p(tx, ty, '#ffffff');
+                P.p(tx - 1, ty, '#ffe866'); P.p(tx + 1, ty, '#ffe866');
+                P.p(tx, ty - 1, '#ffe866'); P.p(tx, ty + 1, '#ffe866');
               }
               blooms.push({
                 x: sx + 11, y: sy + 11, rx: 20, ry: 20, cutR: 32, cutA: 0.85,
@@ -1947,7 +2272,56 @@ MINI.register('dig', (M) => {
           }
         }
 
-        // Player — Physical Abibyan Miner (s = 0.38) with exact sprM head/hand anchoring!
+        // Dripping cave water droplets & expanding pixel floor splash rings
+        for (let i = 0; i < waterDrops.length; i++) {
+          const wd = waterDrops[i];
+          if (!wd.active) continue;
+          const dxp = Math.round(GRID_X + wd.x);
+          const dyp = Math.round(vTop + wd.y - camY);
+          if (dyp < vTop - 4 || dyp > vBot + 4) continue;
+          if (wd.swell > 0) {
+            // Ceiling anticipation droplet swell
+            const big = wd.swell < 0.14;
+            P.r(dxp, dyp, big ? 2 : 1, big ? 2 : 1, b.dripCol);
+            if (big) P.p(dxp, dyp, '#ffffff');
+          } else {
+            // Falling stretched pixel droplet
+            const tail = wd.vy > 90 ? 3 : 2;
+            P.vl(dxp, dyp - tail, tail, b.dripCol);
+            P.p(dxp, dyp, '#ffffff');
+          }
+        }
+        for (let i = 0; i < splashRings.length; i++) {
+          const sr = splashRings[i];
+          const u = sr.t / sr.dur;
+          const sxp = Math.round(GRID_X + sr.x);
+          const syp = Math.round(vTop + sr.y - camY);
+          if (syp < vTop - 2 || syp > vBot + 2) continue;
+          const spread = Math.round(1 + u * 4);
+          ctx.globalAlpha = clamp((1 - u) * 0.95, 0, 1);
+          P.p(sxp - spread, syp - 1, b.dripCol);
+          P.p(sxp + spread, syp - 1, b.dripCol);
+          if (u < 0.55) {
+            P.p(sxp - spread + 1, syp - 2, '#ffffff');
+            P.p(sxp + spread - 1, syp - 2, '#ffffff');
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Detect rumbling or falling boulder overhead for wide-eyed alarmed expression
+        let boulderDanger = false;
+        for (let br = Math.max(0, pRow - 5); br < pRow; br++) {
+          for (let bc = Math.max(0, pCol - 1); bc <= Math.min(COLS - 1, pCol + 1); bc++) {
+            const bCell = grid[br][bc];
+            if (bCell && bCell.t === 5 && (bCell.bState === 'tremble' || bCell.bState === 'fall')) {
+              boulderDanger = true;
+              break;
+            }
+          }
+          if (boulderDanger) break;
+        }
+
+        // Player — Physical Abibyan Miner (s = 0.38) with Disney 3-phase pickaxe animation!
         const ax = Math.round(GRID_X + visX + 11);
         const ay = Math.round(vTop + visY - camY + 21);
         const moving = slideT > 0;
@@ -1963,7 +2337,10 @@ MINI.register('dig', (M) => {
           P.r(ax - 7, ay - 2, 14, 3, '#0e0810');
           ctx.globalAlpha = 1;
 
-          // Build articulated arm targets & pickaxe pose
+          // Build articulated arm targets & Disney 3-phase pickaxe pose
+          // Phase 1 (0..0.34): Anticipation wind-up high
+          // Phase 2 (0.34..0.68): Snap-down impact slam
+          // Phase 3 (0.68..1.00): Follow-through recoil settle
           let armL = null;
           let armR = [18, -56, 1];
           let activeHand = 'R';
@@ -1974,19 +2351,23 @@ MINI.register('dig', (M) => {
             armR = [16, -78, 1];
             pickPose = face < 0 ? 'upL' : 'upR';
           } else if (swinging) {
-            const slamming = swingProg >= 0.42;
+            const phaseWind = swingProg < 0.34;
+            const phaseSlam = swingProg >= 0.34 && swingProg < 0.68;
             if (digDir === 1) {
               activeHand = 'R';
-              armR = slamming ? [24, -30, 1] : [12, -82, 1];
-              pickPose = slamming ? 'slamR' : 'upR';
+              if (phaseWind) { armR = [10, -88, 1]; pickPose = 'upR'; }
+              else if (phaseSlam) { armR = [25, -28, 1]; pickPose = 'slamR'; }
+              else { armR = [20, -44, 1]; pickPose = 'idleR'; }
             } else if (digDir === -1) {
               activeHand = 'L';
-              armL = slamming ? [-24, -30, 1] : [-12, -82, 1];
-              pickPose = slamming ? 'slamL' : 'upL';
+              if (phaseWind) { armL = [-10, -88, 1]; pickPose = 'upL'; }
+              else if (phaseSlam) { armL = [-25, -28, 1]; pickPose = 'slamL'; }
+              else { armL = [-20, -44, 1]; pickPose = 'idleL'; }
             } else {
               activeHand = 'R';
-              armR = slamming ? [8, -14, 1] : [10, -86, 1];
-              pickPose = slamming ? 'slamD' : 'upD';
+              if (phaseWind) { armR = [10, -90, 1]; pickPose = 'upD'; }
+              else if (phaseSlam) { armR = [8, -12, 1]; pickPose = 'slamD'; }
+              else { armR = [12, -32, 1]; pickPose = 'slamD'; }
             }
           } else if (face < 0) {
             activeHand = 'L';
@@ -2003,8 +2384,8 @@ MINI.register('dig', (M) => {
           if (armL) p.armL = armL;
           if (armR) p.armR = armR;
           p.eyes = {
-            mode: api.over_ ? 'dizzy' : levelCleared ? 'happy' : inv > 0 ? 'wide' : 'open',
-            look: [face, swinging && digDir === 0 ? 1 : 0],
+            mode: api.over_ ? 'dizzy' : levelCleared ? 'happy' : (inv > 0 || boulderDanger) ? 'wide' : 'open',
+            look: boulderDanger ? [0, -1] : [face, swinging && digDir === 0 ? 1 : 0],
           };
           if (levelCleared) p.mouth = 'laugh';
 
@@ -2013,8 +2394,13 @@ MINI.register('dig', (M) => {
             const hx = Math.round(ax + sprM.head.x);
             const hy = Math.round(ay + sprM.head.y - sprM.head.ry);
             ctx.drawImage(helmetSpr(face), hx - 9, hy - 5);
-            headLightX = hx + (digDir === 0 ? 0 : face * 22);
-            headLightY = hy + (digDir === 0 ? 22 : 0);
+            headLightX = Math.round(hx + (digDir === 0 ? beamSwayX * 0.6 : face * 22 + beamSwayX));
+            headLightY = Math.round(hy + (digDir === 0 ? 22 + beamSwayY : beamSwayY));
+            // Tiny alarmed pixel sweat drop when boulder rumbles overhead!
+            if (boulderDanger && (Math.floor(timeT * 12) & 1)) {
+              P.r(hx - face * 8, hy - 2, 2, 3, '#7ce8ff');
+              P.p(hx - face * 8, hy - 2, '#ffffff');
+            }
           }
           const hand = (activeHand === 'L' ? sprM.handL : sprM.handR) || sprM.handR;
           if (hand) {
@@ -2031,26 +2417,45 @@ MINI.register('dig', (M) => {
           }
         }
 
-        // Brief crisp white-gold pickaxe impact slash crescents
+        // Crisp curved white/gold pickaxe impact smear arcs
         for (let i = 0; i < hitArcs.length; i++) {
           const ha = hitArcs[i];
           const hx = Math.round(GRID_X + ha.x);
           const hy = Math.round(vTop + ha.y - camY);
           const u = ha.t / ha.dur;
-          const col = ha.gold ? '#ffe866' : '#fff8e0';
-          ctx.globalAlpha = clamp(u * 1.4, 0, 1);
+          const col = ha.gold ? '#ffe866' : '#fff6cc';
+          const core = '#ffffff';
+          ctx.globalAlpha = clamp(u * 1.45, 0, 1);
           if (ha.dir === 'D') {
             P.hl(hx - 7, hy + 4, 14, col);
-            P.hl(hx - 5, hy + 5, 10, '#ffffff');
-            P.p(hx - 8, hy + 2, col); P.p(hx + 7, hy + 2, col);
+            P.hl(hx - 5, hy + 5, 10, core);
+            P.hl(hx - 9, hy + 1, 3, col);
+            P.hl(hx + 6, hy + 1, 3, col);
+            P.p(hx - 10, hy - 2, col); P.p(hx + 9, hy - 2, col);
+            if (u > 0.5) {
+              P.hl(hx - 4, hy + 6, 8, core);
+              P.p(hx - 8, hy + 3, core); P.p(hx + 7, hy + 3, core);
+            }
           } else if (ha.dir === 'L') {
             P.vl(hx - 4, hy - 7, 14, col);
-            P.vl(hx - 5, hy - 5, 10, '#ffffff');
-            P.p(hx - 2, hy - 8, col); P.p(hx - 2, hy + 7, col);
+            P.vl(hx - 5, hy - 5, 10, core);
+            P.vl(hx - 1, hy - 9, 3, col);
+            P.vl(hx - 1, hy + 6, 3, col);
+            P.p(hx + 2, hy - 10, col); P.p(hx + 2, hy + 9, col);
+            if (u > 0.5) {
+              P.vl(hx - 6, hy - 4, 8, core);
+              P.p(hx - 3, hy - 8, core); P.p(hx - 3, hy + 7, core);
+            }
           } else {
             P.vl(hx + 4, hy - 7, 14, col);
-            P.vl(hx + 5, hy - 5, 10, '#ffffff');
-            P.p(hx + 2, hy - 8, col); P.p(hx + 2, hy + 7, col);
+            P.vl(hx + 5, hy - 5, 10, core);
+            P.vl(hx + 1, hy - 9, 3, col);
+            P.vl(hx + 1, hy + 6, 3, col);
+            P.p(hx - 2, hy - 10, col); P.p(hx - 2, hy + 9, col);
+            if (u > 0.5) {
+              P.vl(hx + 6, hy - 4, 8, core);
+              P.p(hx + 3, hy - 8, core); P.p(hx + 3, hy + 7, core);
+            }
           }
         }
         ctx.globalAlpha = 1;
@@ -2150,7 +2555,7 @@ MINI.register('dig', (M) => {
           ctx.globalAlpha = 1;
         }
 
-        // Crisp post-lightmap directional pickaxe hit-sparks (pop sharply over dark rock!)
+        // Crisp post-lightmap directional pickaxe hit-sparks & rock chunks (pop sharply over dark rock!)
         for (let i = 0; i < hitSparks.length; i++) {
           const sp = hitSparks[i];
           const sxp = Math.round(GRID_X + sp.x);
@@ -2160,6 +2565,63 @@ MINI.register('dig', (M) => {
           P.r(sxp, syp, sp.sz, sp.sz, sp.col);
         }
         ctx.globalAlpha = 1;
+
+        // 4-Frame Metal-Slug-style TNT Pixel Fireball Explosions
+        // Frame 0: blinding white-hot core + rays
+        // Frame 1: expanding amber/yellow billow with white core
+        // Frame 2: scalloped crimson/orange ring clusters
+        // Frame 3: drifting cool purple-grey smoke wisps
+        for (let i = 0; i < fireballs.length; i++) {
+          const fb = fireballs[i];
+          const u = fb.t / fb.dur;
+          const fx0 = Math.round(GRID_X + fb.wx);
+          const fy0 = Math.round(vTop + fb.wy - camY);
+          if (fy0 < vTop - 36 || fy0 > vBot + 36) continue;
+          if (u < 0.16) {
+            // Frame 0: White-hot core burst + cross rays
+            P.r(fx0 - 12, fy0 - 12, 24, 24, '#ffae38');
+            P.r(fx0 - 9, fy0 - 9, 18, 18, '#fff288');
+            P.r(fx0 - 6, fy0 - 6, 12, 12, '#ffffff');
+            P.hl(fx0 - 20, fy0 - 1, 40, '#fff8c8');
+            P.vl(fx0 - 1, fy0 - 20, 40, '#fff8c8');
+          } else if (u < 0.38) {
+            // Frame 1: Expanding amber/yellow pixel billow
+            const rad = Math.round(14 + (u - 0.16) * 40);
+            const lobeOff = [[-6, -5], [6, -4], [-5, 6], [7, 5], [0, -8], [0, 8]];
+            for (let k = 0; k < lobeOff.length; k++) {
+              const lx = fx0 + Math.round(lobeOff[k][0] * (rad / 14));
+              const ly = fy0 + Math.round(lobeOff[k][1] * (rad / 14));
+              P.r(lx - 7, ly - 7, 14, 14, '#c8241e');
+              P.r(lx - 5, ly - 5, 10, 10, '#ff7a20');
+              P.r(lx - 3, ly - 3, 6, 6, '#ffe052');
+            }
+            P.r(fx0 - 6, fy0 - 6, 12, 12, '#fff8b8');
+          } else if (u < 0.68) {
+            // Frame 2: Scalloped crimson ring breaking outward
+            const spread = Math.round(12 + (u - 0.38) * 38);
+            const ringPts = 8;
+            for (let k = 0; k < ringPts; k++) {
+              const ang = (k / ringPts) * Math.PI * 2 + fb.seed * 0.1;
+              const rx = fx0 + Math.round(Math.cos(ang) * spread);
+              const ry = fy0 + Math.round(Math.sin(ang) * spread);
+              P.r(rx - 4, ry - 4, 8, 8, '#381628');
+              P.r(rx - 3, ry - 3, 6, 6, '#d62828');
+              P.r(rx - 2, ry - 2, 4, 4, '#ff8e2c');
+            }
+          } else {
+            // Frame 3: Rising cool purple-grey smoke wisps
+            const v2 = (u - 0.68) / 0.32;
+            ctx.globalAlpha = clamp(1 - v2, 0, 1) * 0.85;
+            const puffPts = [[-10, -8], [9, -10], [-4, -14], [12, 2], [-12, 4], [2, 6]];
+            for (let k = 0; k < puffPts.length; k++) {
+              const px0 = fx0 + puffPts[k][0] + Math.round(v2 * (k % 2 ? 4 : -4));
+              const py0 = fy0 + puffPts[k][1] - Math.round(v2 * 12);
+              const sz = Math.max(2, Math.round(7 - v2 * 4));
+              P.r(px0 - (sz >> 1), py0 - (sz >> 1), sz, sz, k % 2 ? '#5a4a6a' : '#8a7a9c');
+            }
+            ctx.globalAlpha = 1;
+          }
+        }
 
         // Subtle shimmering dust trail on swipe gestures
         if (swipeTrail.length > 0) {

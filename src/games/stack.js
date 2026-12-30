@@ -4,28 +4,52 @@ MINI.register('stack', (M) => {
   // =====================================================================
   // 6) Банановая башня — tower crane carrying stenciled banana crates.
   // Smooth altitude lighting: sunlit morning -> golden sunset -> starlit night.
-  // Perfect-drop chain (ТОЧНО! ×N) flashes gold, adds hit-stop, and restores
-  // +2px crate width on ×3+ streaks (capped at SBW). Zero angle transform calls.
+  // Living tropical metropolis parallax: distant haze, balloons, blinking blimp,
+  // animated apartment windows, sweeping floodlights & waving hazard pennants.
+  // Perfect-drop chain (ТОЧНО! ×N) triggers golden laser-seam flash, hit-stop,
+  // cascading 3-crate compression ripple, and +2px recovery on ×3+ streaks.
   // =====================================================================
   const SCH = 13, SBW = 60, SGND = 300, STOP = 236;
   const ST_SKIES = [
-    ['#2e7ed0', '#4ca0e6', '#7ac0f4', '#a8dcfa', '#d0ecfc', '#eef7e2'], // Sunlit Morning
-    ['#5a347c', '#9c4e7e', '#d66e5e', '#f09a4e', '#f9c870', '#ffebb4'], // Golden Sunset
-    ['#0a0f26', '#11193b', '#1b2754', '#27386e', '#344985', '#475e9c'], // Starlit Night
+    ['#2a7ad0', '#489ce6', '#76bef4', '#a6dafb', '#ceeafa', '#eff7e2'], // Sunlit Morning
+    ['#523078', '#984a7c', '#d86c5a', '#f2984a', '#fac86e', '#ffebb6'], // Golden Sunset
+    ['#090e24', '#10183a', '#1a2652', '#26366c', '#334884', '#465d9c'], // Starlit Night
   ];
+  const BAL_PALS = [
+    ['#ff5e5b', '#ffd166', '#b82a3c'], // Coral & Gold
+    ['#3ec1d3', '#f7f7e8', '#1f7a8c'], // Teal & Cream
+    ['#ff9f1c', '#ffe66d', '#c45b0e'], // Mango & Sun
+  ];
+  // Curated animated window spots inside cityStack towers for live twinkling
+  const LIVE_WINS = (() => {
+    const out = [];
+    for (let k = 0; k < 9; k++) {
+      const w = 17 + Math.floor(PX.hash(k, 1, 9) * 11);
+      const h = 30 + Math.floor(PX.hash(k, 2, 9) * 48);
+      const x = k * 21 - 4;
+      for (let yy = 90 - h + 4; yy < 80; yy += 6) {
+        for (let xx = x + 3; xx < x + w - 2; xx += 5) {
+          const hv = PX.hash(xx, yy, 17);
+          if (hv > 0.72) out.push([xx, yy, Math.floor(hv * 100)]);
+        }
+      }
+    }
+    return out;
+  })();
   function bgStack(ch = RH, idx = 0) {
-    return once('bgStack_v143_' + ch + '_' + idx, () => tile(RW, ch, (P) => {
-      mgSkyBand(P, 0, ch, ST_SKIES[idx % 3]);
-      if (idx === 2) {
-        // Twinkling starfield & soft crescent moon baked into night sky
-        for (let k = 0; k < 44; k++) {
+    const si = ((idx % 3) + 3) % 3;
+    return once('bgStack_v144_' + ch + '_' + si, () => tile(RW, ch, (P) => {
+      mgSkyBand(P, 0, ch, ST_SKIES[si]);
+      if (si === 2) {
+        // Twinkling starfield & crisp crescent moon baked into night sky
+        for (let k = 0; k < 52; k++) {
           const sx = Math.floor(PX.hash(k, 1, 88) * RW);
           const sy = 14 + Math.floor(PX.hash(k, 2, 88) * Math.max(90, ch - 110));
-          P.p(sx, sy, k % 6 === 0 ? '#ffffff' : k % 3 === 0 ? '#dce8ff' : '#9ab0e8');
+          P.p(sx, sy, k % 7 === 0 ? '#ffffff' : k % 3 === 0 ? '#dce8ff' : '#8ea6e0');
         }
         P.circ(146, 62, 8, '#fff4bf');
         P.circ(150, 60, 7, ST_SKIES[2][1]);
-      } else if (idx === 1) {
+      } else if (si === 1) {
         // High sunset clouds with warm amber undersides
         for (let k = 0; k < 3; k++) {
           ROOMS.cloud(P, 20 + k * 56, 56 + (k % 2) * 28, 0.56 + (k % 2) * 0.14);
@@ -61,11 +85,35 @@ MINI.register('stack', (M) => {
     }
     P.p(topX, topY + 1, col);
   }
+  function hazeSkyline(idx = 0) {
+    const si = ((idx % 3) + 3) % 3;
+    return once('stHaze_v144_' + si, () => tile(RW, 132, (P) => {
+      const col = ['#9ebdd6', '#b8828e', '#1c2b56'][si];
+      const hi = ['#c2d9ea', '#dca49e', '#2f4580'][si];
+      // Ultra-distant hazy mountain / skyscraper silhouettes
+      for (let m = 0; m < 6; m++) {
+        const mx = m * 34 + 2;
+        const mr = 20 + Math.floor(PX.hash(m, 5, 71) * 12);
+        P.circ(mx, 132, mr, col);
+      }
+      for (let k = 0; k < 12; k++) {
+        const w = 12 + Math.floor(PX.hash(k, 4, 63) * 12);
+        const h = 42 + Math.floor(PX.hash(k, 5, 63) * 72);
+        const x = k * 16 - 3;
+        P.r(x, 132 - h, w, h, col);
+        P.hl(x, 132 - h, w, hi);
+        if (k % 4 === 0 && h > 64) {
+          P.vl(x + (w >> 1), 132 - h - 10, 10, hi);
+        }
+      }
+    }));
+  }
   function farSkyline(idx = 0) {
-    return once('stFar_v143_' + idx, () => tile(RW, 118, (P) => {
-      const col = ['#7e9ebe', '#8f697e', '#1a264b'][idx % 3];
-      const hi = ['#a8c8e2', '#c89296', '#2e4175'][idx % 3];
-      const ridge = ['#5f8a7a', '#6d5066', '#14223d'][idx % 3];
+    const si = ((idx % 3) + 3) % 3;
+    return once('stFar_v144_' + si, () => tile(RW, 118, (P) => {
+      const col = ['#7294b6', '#845f76', '#162244'][si];
+      const hi = ['#9ec2de', '#c48c92', '#2b3e72'][si];
+      const ridge = ['#588472', '#644a60', '#121f3a'][si];
       // Distant rounded tropical jungle canopy mounds
       for (let m = 0; m < 7; m++) {
         const mx = m * 29 + 6, mr = 14 + Math.floor(PX.hash(m, 3, 55) * 9);
@@ -81,8 +129,8 @@ MINI.register('stack', (M) => {
         if (k % 3 === 1) P.vl(x + (w >> 1), 118 - h - 12, 12, hi);
         if (k % 2 === 0 && h > 52) {
           for (let wy = 118 - h + 6; wy < 110; wy += 9) {
-            P.p(x + 3, wy, idx === 2 ? '#ffd978' : hi);
-            if (w > 20) P.p(x + w - 5, wy, idx === 2 ? '#ffc860' : hi);
+            P.p(x + 3, wy, si === 2 ? '#ffd978' : hi);
+            if (w > 20) P.p(x + w - 5, wy, si === 2 ? '#ffc860' : hi);
           }
         }
       }
@@ -94,14 +142,15 @@ MINI.register('stack', (M) => {
     return [k * 19 - 4 + (w >> 1), 118 - h - 12];
   });
   function cityStack(idx = 0) {
-    return once('cityStack_v143_' + idx, () => tile(RW, 90, (P) => {
-      const body = ['#5c728c', '#5e455c', '#151e38'][idx % 3];
-      const hi = ['#849eb8', '#8c6472', '#28365e'][idx % 3];
-      const win = ['#ffeaa0', '#ffd27a', '#ffe378'][idx % 3];
-      const winWarm = ['#ffd068', '#ffad54', '#ffb84a'][idx % 3];
-      const wOff = ['#485c74', '#463246', '#0e1529'][idx % 3];
-      const palm = ['#2f5a4a', '#3d2c3c', '#0c162b'][idx % 3];
-      const palmHi = ['#4c8266', '#6e4c58', '#1d3056'][idx % 3];
+    const si = ((idx % 3) + 3) % 3;
+    return once('cityStack_v144_' + si, () => tile(RW, 90, (P) => {
+      const body = ['#526982', '#563e56', '#131b34'][si];
+      const hi = ['#7d98b4', '#865e6e', '#26345c'][si];
+      const win = ['#ffeaa0', '#ffd27a', '#ffe378'][si];
+      const winWarm = ['#ffd068', '#ffad54', '#ffb84a'][si];
+      const wOff = ['#3f526a', '#3e2c40', '#0c1226'][si];
+      const palm = ['#2b5444', '#382738', '#0a1428'][si];
+      const palmHi = ['#467e62', '#6a4856', '#1b2d52'][si];
       // Mid skyline towers
       for (let k = 0; k < 9; k++) {
         const w = 17 + Math.floor(PX.hash(k, 1, 9) * 11);
@@ -119,7 +168,7 @@ MINI.register('stack', (M) => {
           // Rooftop jungle palm terrace silhouette
           drawPalmSil(P, x + (w >> 1), 90 - h, 10, (k % 2 ? 2 : -2), palm, palmHi);
         }
-        const litThresh = idx === 2 ? 0.36 : idx === 1 ? 0.48 : 0.64;
+        const litThresh = si === 2 ? 0.36 : si === 1 ? 0.48 : 0.64;
         for (let yy = 90 - h + 4; yy < 84; yy += 6) {
           for (let xx = x + 3; xx < x + w - 2; xx += 5) {
             const hVal = PX.hash(xx, yy, 4);
@@ -138,6 +187,67 @@ MINI.register('stack', (M) => {
         P.circ(bx, 90, br, palm);
       }
     }));
+  }
+  function drawBalloon(P, x, y, pal, t, night) {
+    x = Math.round(x); y = Math.round(y);
+    const [c1, c2, sh] = pal;
+    // Envelope silhouette
+    P.r(x - 3, y - 6, 7, 2, '#3b2433');
+    P.r(x - 4, y - 4, 9, 5, '#3b2433');
+    P.r(x - 3, y, 7, 3, '#3b2433');
+    // Hue-shifted vertical stripe fill
+    P.r(x - 2, y - 5, 5, 7, c1);
+    P.r(x - 3, y - 3, 7, 3, c1);
+    P.vl(x, y - 5, 7, c2);
+    P.vl(x + 2, y - 4, 5, sh);
+    P.p(x - 2, y - 4, '#fff6d8'); // warm key highlight
+    // Burner glow at dusk/night
+    if (night && (Math.floor(t * 4) & 1) === 0) P.p(x, y + 3, '#ffe066');
+    else P.p(x, y + 3, '#5a3c28');
+    // Basket & lines
+    P.r(x - 1, y + 4, 3, 2, '#8c5a32');
+    P.p(x - 1, y + 4, '#c48a4c');
+  }
+  function drawBlimp(P, x, y, t, night) {
+    x = Math.round(x); y = Math.round(y);
+    const body = night ? '#3c4a74' : '#d8dee8';
+    const hi = night ? '#6c7ea8' : '#ffffff';
+    const stripe = night ? '#ff9e44' : '#e8523c';
+    const sh = night ? '#263052' : '#96a2b8';
+    // Tail fin
+    P.r(x - 10, y - 2, 3, 1, stripe);
+    P.r(x - 10, y + 2, 3, 1, stripe);
+    // Hull outline
+    P.r(x - 7, y - 2, 15, 5, '#2b2438');
+    P.r(x - 8, y - 1, 17, 3, '#2b2438');
+    // Hull shading
+    P.r(x - 6, y - 1, 13, 3, body);
+    P.r(x - 7, y, 15, 1, body);
+    P.hl(x - 5, y - 1, 10, hi);
+    P.hl(x - 5, y + 1, 10, sh);
+    P.r(x - 2, y, 6, 1, stripe);
+    // Gondola
+    P.r(x - 2, y + 3, 5, 2, '#3b2433');
+    P.p(x, y + 3, '#ffd23a');
+    // Blinking nav beacons
+    const blink = (Math.floor(t * 3) & 1) === 0;
+    if (blink) P.p(x + 8, y, '#ff4858');
+    if (!blink) P.p(x - 10, y, '#ffe066');
+  }
+  function drawPennants(P, x0, y0, count, step, t, seed) {
+    for (let i = 0; i < count; i++) {
+      const px = Math.round(x0 + i * step);
+      const sag = Math.round(Math.sin((i / Math.max(1, count - 1)) * Math.PI) * 2);
+      const sway = Math.round(Math.sin(t * 4.5 + i * 0.9 + seed) * 1);
+      const py = y0 + sag;
+      const col = (i & 1) === 0 ? '#ffd23a' : '#e8453c';
+      const hi = (i & 1) === 0 ? '#fff2a6' : '#ff8468';
+      P.p(px, py, '#3b2433');
+      P.r(px, py + 1, 3, 1, col);
+      P.p(px + sway, py + 2, col);
+      P.p(px + sway, py + 3, col);
+      P.p(px, py + 1, hi);
+    }
   }
   function crate(ctx, P, x, y, w, tilt, chOvr, isGold, glintX) {
     // Rich stenciled wooden banana crate; integer-pixel shear/tumble (zero transform mixels)
@@ -258,7 +368,8 @@ MINI.register('stack', (M) => {
   function Stack() {
     let tower, top, w, hx, dir, v, phase, pt, fall, chips, cam, placed, need, perf, streak, mood, moodT;
     let landSq = mkSpring(), opSq = mkSpring(), swing = 0, swingV = 0, prevVx = 0, sawCut = null, sway = 0, swayV = 0, leverT = 0;
-    let recoilT = 0, perfFlash = null;
+    let recoilT = 0, perfFlash = null, clampOpenT = 0;
+    let ripT = -1, ripAmp = 0;
     const tall = !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
     const sgnd = tall ? cv.height - 24 : SGND;
     const bY = tall ? 114 : 86, hY = bY + 26, stopY = tall ? sgnd - 72 : STOP;
@@ -283,6 +394,7 @@ MINI.register('stack', (M) => {
         tower = []; top = { x: 90 - SBW / 2, w: SBW, y: sgnd }; chips = []; cam = 0; streak = 0;
         landSq = mkSpring(); opSq = mkSpring(); swing = 0; swingV = 0; prevVx = 0;
         sawCut = null; sway = 0; swayV = 0; leverT = 0; recoilT = 0; perfFlash = null;
+        clampOpenT = 0; ripT = -1; ripAmp = 0;
         setup(L);
       },
       onLevel(L) {
@@ -308,6 +420,8 @@ MINI.register('stack', (M) => {
         if (moodT > 0) moodT -= dt;
         if (leverT > 0) leverT = Math.max(0, leverT - dt);
         if (recoilT > 0) recoilT = Math.max(0, recoilT - dt);
+        if (clampOpenT > 0) clampOpenT = Math.max(0, clampOpenT - dt);
+        if (ripT >= 0) { ripT += dt; if (ripT > 0.42) ripT = -1; }
         if (sawCut) { sawCut.t -= dt; if (sawCut.t <= 0) sawCut = null; }
         if (perfFlash) { perfFlash.t -= dt; if (perfFlash.t <= 0) perfFlash = null; }
         if (Math.abs(sway) > 0.05 || Math.abs(swayV) > 0.1) {
@@ -329,7 +443,9 @@ MINI.register('stack', (M) => {
           const lo = Math.max(18, w / 2 + 4), hi = Math.min(RW - 18, RW - w / 2 - 4);
           if (hx < lo) { hx = lo + (lo - hx); dir = 1; }
           if (hx > hi) { hx = hi - (hx - hi); dir = -1; }
-          if (dir !== prevDir) swingV -= (dir * v - prevVx) * 0.0018;
+          if (dir !== prevDir) swingV -= (dir * v - prevVx) * 0.0024;
+          // Subtle continuous trolley acceleration drag
+          swingV -= Math.cos(M.gT * 2.2) * 0.14 * dt;
           prevVx = dir * v;
         }
         let sRem = Math.min(dt, 0.05), sK = phase === 'aim' ? 36 : 42, sD = phase === 'aim' ? 3.6 : 5, sLim = phase === 'aim' ? 0.26 : 0.2;
@@ -409,26 +525,50 @@ MINI.register('stack', (M) => {
         }
         ctx.globalAlpha = 1;
 
+        // Colorful drifting hot-air balloons & tiny blinking retro blimp
+        const isNight = altRaw > 0.62;
+        const balY0 = bY + 42 + Math.round(cam * 0.06);
+        for (let bi = 0; bi < 2; bi++) {
+          const bx = ((bi * 104 + M.gT * (3.2 + bi * 1.4)) % 216) - 18;
+          const by = balY0 + bi * 26 + Math.round(Math.sin(M.gT * 1.4 + bi * 2.1) * 3);
+          ctx.globalAlpha = isNight ? 0.85 : 0.96;
+          drawBalloon(P, bx, by, BAL_PALS[(bi + Math.max(0, api.level - 1)) % 3], M.gT + bi, isNight);
+        }
+        ctx.globalAlpha = 0.95;
+        const blimpX = 204 - ((M.gT * 5.2) % 236);
+        const blimpY = bY + 26 + Math.round(Math.sin(M.gT * 1.1) * 2) + Math.round(cam * 0.04);
+        drawBlimp(P, blimpX, blimpY, M.gT, isNight);
+        ctx.globalAlpha = 1;
+
         // Gliding pixel V-wing birds (fade out as night deepens)
         if (altRaw < 0.78) {
           ctx.globalAlpha = clamp((0.78 - altRaw) / 0.35, 0, 1);
           const birdCol = altRaw > 0.35 ? '#3a2438' : '#2c3042';
-          for (let bi = 0; bi < 3; bi++) {
-            const bx = Math.round(((bi * 64 + M.gT * (12 + bi * 2)) % 210) - 15);
-            const by = bY + 34 + bi * 22 + Math.round(Math.sin(M.gT * 3 + bi) * 2);
-            const f2 = Math.floor(M.gT * 7 + bi) & 1;
-            P.p(bx - 2, by + (f2 ? -1 : 1), birdCol);
-            P.p(bx - 1, by, birdCol);
+          for (let bi = 0; bi < 4; bi++) {
+            const bx = Math.round(((bi * 52 + M.gT * (11 + bi * 2.2)) % 212) - 16);
+            const by = bY + 30 + (bi % 3) * 20 + Math.round(Math.sin(M.gT * 2.8 + bi * 1.3) * 2);
+            const f4 = Math.floor(M.gT * 8 + bi * 1.7) & 3;
+            const wy = f4 === 0 ? -1 : f4 === 2 ? 1 : 0;
+            P.p(bx - 2, by + wy, birdCol);
+            P.p(bx - 1, by + (f4 === 2 ? 1 : 0), birdCol);
             P.p(bx, by + 1, '#1a1e2c');
-            P.p(bx + 1, by, birdCol);
-            P.p(bx + 2, by + (f2 ? -1 : 1), birdCol);
+            P.p(bx + 1, by + (f4 === 2 ? 1 : 0), birdCol);
+            P.p(bx + 2, by + wy, birdCol);
           }
           ctx.globalAlpha = 1;
         }
 
-        // 2-layer city-meets-jungle skyline parallax + blinking red rooftop beacons
+        // 3-layer tropical metropolis skyline parallax + twinkling windows & beacons
+        const hazeY = Math.round(sgnd - 128 + cam * 0.08);
         const farY = Math.round(sgnd - 110 + cam * 0.14);
         const cy = Math.round(sgnd - 84 + cam * 0.32);
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(hazeSkyline(skyA), 0, hazeY);
+        if (skyFrac > 0.04) {
+          ctx.globalAlpha = 0.65 * skyFrac;
+          ctx.drawImage(hazeSkyline(skyB), 0, hazeY);
+        }
+        ctx.globalAlpha = 1;
         ctx.drawImage(farSkyline(skyA), 0, farY);
         if (skyFrac > 0.04) {
           ctx.globalAlpha = skyFrac;
@@ -444,12 +584,50 @@ MINI.register('stack', (M) => {
           ctx.drawImage(cityStack(skyB), 0, cy);
           ctx.globalAlpha = 1;
         }
+        // Twinkling live apartment windows in mid-city skyline
+        const twRate = isNight ? 1.8 : 0.9;
+        for (let wi = 0; wi < LIVE_WINS.length; wi++) {
+          const lw = LIVE_WINS[wi];
+          const wy = cy + lw[1];
+          if (wy > ch || wy < -4) continue;
+          const ph = Math.floor(M.gT * twRate + lw[2] * 0.37) & 7;
+          if (ph === 0 || (isNight && ph === 3)) {
+            P.r(lw[0], wy, 2, 3, ph === 0 ? '#fff6b8' : '#ffb84a');
+          } else if (isNight && ph === 5) {
+            P.r(lw[0], wy, 2, 3, '#111a34');
+          }
+        }
 
         const gy = Math.round(sgnd + cam);
-        const fillCol = ['#5c728c', '#5e455c', '#151e38'][domIdx];
+        const fillCol = ['#526982', '#563e56', '#131b34'][domIdx];
         if (gy > cy + 90) P.r(0, cy + 90, RW, Math.min(ch, gy) - (cy + 90), fillCol);
 
-        // Foreground construction curb: hazard stripes, foundation, cones, pallet & girder stub
+        // Warm construction floodlights sweeping upward from street level
+        const flA = isNight ? 0.14 : altRaw > 0.32 ? 0.09 : 0.04;
+        const flCol = isNight ? '#ffdf88' : '#fff0b8';
+        if (gy < ch + 28) {
+          const swL = Math.round(Math.sin(M.gT * 0.9) * 14);
+          const swR = Math.round(Math.cos(M.gT * 0.75 + 1.1) * 14);
+          ctx.fillStyle = flCol;
+          ctx.globalAlpha = flA;
+          ctx.beginPath();
+          ctx.moveTo(10, gy - 2);
+          ctx.lineTo(28 + swL, Math.max(bY, gy - 150));
+          ctx.lineTo(66 + swL, Math.max(bY, gy - 150));
+          ctx.lineTo(14, gy - 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(RW - 14, gy - 2);
+          ctx.lineTo(RW - 66 + swR, Math.max(bY, gy - 150));
+          ctx.lineTo(RW - 28 + swR, Math.max(bY, gy - 150));
+          ctx.lineTo(RW - 10, gy - 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Foreground construction curb: hazard stripes, foundation, floodlight tripods, cones & pallet
         if (gy < ch) {
           P.r(0, gy, RW, ch - gy, '#4e484a');
           P.hl(0, gy, RW, '#383034');
@@ -461,13 +639,22 @@ MINI.register('stack', (M) => {
           P.r(90 - SBW / 2 - 6, gy - 3, SBW + 12, 4, '#3b2433');
           P.r(90 - SBW / 2 - 5, gy - 2, SBW + 10, 2, '#b4bac4');
           for (const rx of [90 - SBW / 2 - 3, 90 + SBW / 2 + 2]) P.p(rx, gy - 2, '#5a6270');
+          // Street-level floodlight tripods
+          for (const fx0 of [12, RW - 12]) {
+            P.vl(fx0, gy - 8, 9, '#2b2432');
+            P.r(fx0 - 2, gy - 10, 5, 3, '#3b2433');
+            P.r(fx0 - 1, gy - 9, 3, 2, isNight ? '#fff6b8' : '#ffd866');
+          }
           // Traffic cones
-          for (const cx of [18, RW - 22]) {
+          for (const cx of [24, RW - 26]) {
             P.r(cx - 2, gy + 1, 5, 1, '#241c24');
             P.r(cx - 1, gy - 2, 3, 3, '#ff6828');
             P.p(cx, gy - 1, '#ffffff');
             P.p(cx, gy - 3, '#ff6828');
           }
+          // Waving hazard pennant bunting strung along curb posts
+          drawPennants(P, 24, gy - 6, 5, 6, M.gT, 0);
+          drawPennants(P, RW - 50, gy - 6, 5, 6, M.gT, 2.2);
           // Spare crate pallet stack on bottom left
           if (ch - gy > 14) {
             P.r(8, gy + 6, 20, 3, '#6a4424');
@@ -476,10 +663,28 @@ MINI.register('stack', (M) => {
           }
         }
 
-        // Stacked tower crates
+        // Stacked tower crates with cascading 3-crate compression ripple on impact
         const glintPos = ((M.gT * 26) % (SBW + 18)) - 6;
+        let cumDy = 0;
+        for (let bi = tower.length - 1; bi >= 0; bi--) {
+          const b = tower[bi];
+          const fromTop = tower.length - 1 - bi;
+          let rDh = 0, rDw = 0;
+          if (!b.slab && ripT >= 0 && fromTop < 3) {
+            const delay = fromTop * 0.05;
+            const lt = ripT - delay;
+            if (lt > 0 && lt < 0.24) {
+              const decay = Math.exp(-lt * 10);
+              const wave = Math.sin(lt * 34) * decay * ripAmp * [1.0, 0.65, 0.35][fromTop];
+              rDh = clamp(Math.round(-wave * 2.2), -2, 1);
+              rDw = Math.round(-rDh * 1.6);
+            }
+          }
+          b._rDh = rDh; b._rDw = rDw; b._cumDy = cumDy;
+          cumDy += -rDh;
+        }
         for (let bi = 0; bi < tower.length; bi++) {
-          const b = tower[bi], y = b.y + cam;
+          const b = tower[bi], y = b.y + cam + (b._cumDy || 0);
           if (y > ch || y < -SCH) continue;
           const fromTop = tower.length - 1 - bi;
           const swOff = (!b.slab && fromTop < 3) ? clamp(Math.round(sway * [1.0, 0.6, 0.3][fromTop]), -2, 2) : 0;
@@ -487,22 +692,37 @@ MINI.register('stack', (M) => {
             P.r(Math.round(b.x), Math.round(y), b.w, 4, '#3b2433');
             P.r(Math.round(b.x) + 1, Math.round(y) + 1, b.w - 2, 2, '#b4bac4');
             P.hl(Math.round(b.x) + 1, Math.round(y) + 1, b.w - 2, '#e2e6ee');
-          } else if (bi === tower.length - 1 && (Math.abs(landSq.sx - 1) > 0.01 || Math.abs(landSq.sy - 1) > 0.01)) {
-            const dw = Math.round((landSq.sx - 1) * 10), dh = clamp(Math.round((landSq.sy - 1) * 10), -2, 1);
-            crate(ctx, P, b.x + swOff - Math.round(dw / 2), y - dh, Math.max(4, b.w + dw), 0, Math.max(6, SCH + dh), b.gold, glintPos);
           } else {
-            crate(ctx, P, b.x + swOff, y, b.w, 0, SCH, b.gold, glintPos);
+            let dw = b._rDw || 0, dh = b._rDh || 0;
+            if (bi === tower.length - 1 && (Math.abs(landSq.sx - 1) > 0.01 || Math.abs(landSq.sy - 1) > 0.01)) {
+              dw = Math.round((landSq.sx - 1) * 10);
+              dh = clamp(Math.round((landSq.sy - 1) * 10), -2, 1);
+            }
+            crate(ctx, P, b.x + swOff - Math.round(dw / 2), y - dh, Math.max(4, b.w + dw), 0, Math.max(6, SCH + dh), b.gold, glintPos);
           }
         }
 
-        // Golden alignment flash bar on perfect drop seam
+        // Gleaming golden laser-seam flash on perfect drop (ТОЧНО! ×N)
         if (perfFlash) {
-          const fa = clamp(perfFlash.t / 0.28, 0, 1);
+          const fa = clamp(perfFlash.t / 0.34, 0, 1);
           const fy = Math.round(perfFlash.y + cam);
+          const exp = Math.round((1 - fa) * 14);
+          // Soft gold vertical shimmer curtain on ×2+ streaks
+          if (perfFlash.streak >= 2) {
+            ctx.globalAlpha = fa * 0.22;
+            P.r(Math.round(perfFlash.x), fy - SCH - 2, Math.round(perfFlash.w), SCH + 4, '#ffe066');
+          }
+          // Expanding outer gold bloom bar
           ctx.globalAlpha = fa * 0.85;
-          P.r(Math.round(perfFlash.x - 4), fy - 1, Math.round(perfFlash.w + 8), 3, '#ffd23a');
+          P.r(Math.round(perfFlash.x - 4 - exp), fy - 1, Math.round(perfFlash.w + 8 + exp * 2), 3, '#ffd23a');
+          // Razor-bright white laser seam core
           ctx.globalAlpha = fa;
-          P.hl(Math.round(perfFlash.x - 2), fy, Math.round(perfFlash.w + 4), '#ffffff');
+          P.hl(Math.round(perfFlash.x - 6 - exp), fy, Math.round(perfFlash.w + 12 + exp * 2), '#ffffff');
+          // Twin shooting star glints flanking the seam
+          const glL = Math.round(perfFlash.x - 3 - exp);
+          const glR = Math.round(perfFlash.x + perfFlash.w + 2 + exp);
+          P.r(glL - 1, fy - 2, 1, 5, '#fff8c8'); P.p(glL - 2, fy, '#ffffff');
+          P.r(glR + 1, fy - 2, 1, 5, '#fff8c8'); P.p(glR + 2, fy, '#ffffff');
           ctx.globalAlpha = 1;
         }
 
@@ -518,11 +738,13 @@ MINI.register('stack', (M) => {
           P.line(x, bY - 1, x + 4, bY + 1, '#c88c0c');
           P.line(x + 4, bY + 1, x + 8, bY - 1, '#e8a810');
         }
-        // Amber jib end beacons
+        // Amber jib end beacons + subtle waving hazard flags on jib tips
         if ((Math.floor(M.gT * 3) & 1) === 0) {
           P.p(3, bY - 5, '#ffbe32');
           P.p(RW - 4, bY - 5, '#ffbe32');
         }
+        drawPennants(P, 6, bY + 4, 3, 5, M.gT, 0.7);
+        drawPennants(P, RW - 20, bY + 4, 3, 5, M.gT, 3.1);
 
         const { tx, swX, swY } = hookPos();
         const sBoost = (!M.quiet && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn());
@@ -541,7 +763,13 @@ MINI.register('stack', (M) => {
 
         if (phase === 'aim') {
           P.line(tx, bY + 8, swX, swY, '#3b3742');
-          P.r(swX - 2, swY - 1, 5, 3, '#3b2433');
+          // Dual spreader cables clamping the crate edges for weighted pendulum feel
+          const spW = Math.min(8, Math.max(4, Math.floor(w * 0.25)));
+          P.line(swX - 2, swY, swX - spW, swY + 2, '#5a6270');
+          P.line(swX + 2, swY, swX + spW, swY + 2, '#5a6270');
+          // Yellow-steel clamp block
+          P.r(swX - 3, swY - 2, 7, 3, '#3b2433');
+          P.r(swX - 2, swY - 1, 5, 1, '#ffd23a');
           P.p(swX, swY, '#c4ccd8');
           if (sBoost) {
             // Slime glob on hook + wind-gust ticks flanking crate
@@ -575,14 +803,22 @@ MINI.register('stack', (M) => {
             if (inPerf) P.p(swX, gy0, '#fff8c8');
           }
           ctx.globalAlpha = 1;
-          crate(ctx, P, swX - w / 2, swY + 2, w, swing * 0.7, SCH, streak >= 1, glintPos);
+          crate(ctx, P, swX - w / 2, swY + 2, w, swing * 0.85, SCH, streak >= 1, glintPos);
         } else {
-          // Recoiled cable hook when dropping/waiting
+          // Recoiled cable hook with open metallic clamp jaws when dropping/waiting
           const recoilOff = recoilT > 0 ? Math.round(Math.sin((recoilT / 0.22) * Math.PI) * -5) : 0;
           const cH = Math.max(6, hY - bY - 14 + recoilOff);
+          const jawGap = clampOpenT > 0 ? 3 : 1;
           P.vl(tx, bY + 8, cH, '#3b3742');
-          P.r(tx - 2, bY + 8 + cH - 1, 5, 3, '#3b2433');
-          P.p(tx, bY + 8 + cH, '#c4ccd8');
+          P.r(tx - 3, bY + 8 + cH - 2, 7, 3, '#3b2433');
+          P.r(tx - 2, bY + 8 + cH - 1, 5, 1, '#ffd23a');
+          // Articulated pincer jaws snapping open
+          P.r(tx - 2 - jawGap, bY + 8 + cH + 1, 2, 2, '#9aa4b8');
+          P.r(tx + 1 + jawGap, bY + 8 + cH + 1, 2, 2, '#9aa4b8');
+          if (clampOpenT > 0.12) {
+            P.p(tx - jawGap, bY + 8 + cH, '#ffffff');
+            P.p(tx + jawGap, bY + 8 + cH, '#ffffff');
+          }
         }
 
         if (sawCut) {
@@ -605,23 +841,29 @@ MINI.register('stack', (M) => {
         // Abibyan (cloth.hat cleared so construction hard hat sits cleanly!)
         const p = mp(0.5, { legs: 'tuck', pose: 'idle' });
         p.cloth.hat = null;
-        p.eyes = { mode: 'open', look: [0, 1] };
+        const lookDx = phase === 'aim' ? clamp(Math.round(swing * 6), -1, 1) : 0;
+        const isBlink = (phase === 'aim' && (Math.floor(M.gT * 1.4) % 7 === 0) && ((M.gT * 1.4) % 1 < 0.12));
+        p.eyes = { mode: isBlink ? 'blink' : 'open', look: [lookDx, 1] };
         if (moodT > 0 && mood === 'perfect') { p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.ear = 1; }
         else if (moodT > 0 && mood === 'cut') { p.eyes = { mode: 'wide', look: [0, 1], brow: 'up' }; p.mouth = 'o'; p.open = 0.67; p.ear = -1; }
         else if (moodT > 0 && mood === 'miss') { p.pose = 'cover'; p.mouth = 'wavy'; p.ear = -1; }
-        else if (phase === 'aim') { p.armR = [14, -34]; }
+        else if (phase === 'aim') {
+          p.armR = [14 + (dir > 0 ? 1 : -1), -34 + (Math.floor(M.gT * 4) & 1)];
+          if (streak >= 3) p.ear = 1;
+        }
         if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
         drawM(ctx, p, cabX, bY - 4, opSq);
 
-        // Crisp yellow construction hard hat tracked to Abibyan's head bounce
-        const hatSq = opSq.sy <= 0.9 ? 2 : opSq.sy >= 1.1 ? -2 : 0;
+        // Crisp yellow construction hard hat tracked to Abibyan's head bounce + cheering hop
+        const cheerHop = (moodT > 0 && mood === 'perfect') ? ((Math.floor(M.gT * 16) & 1) ? -2 : -1) : 0;
+        const hatSq = (opSq.sy <= 0.9 ? 2 : opSq.sy >= 1.1 ? -2 : 0) + cheerHop;
         const hx0 = cabX, hy0 = bY - 22 + hatSq;
         P.r(hx0 - 5, hy0, 10, 1, '#3b2433');       // brim outline
         P.r(hx0 - 4, hy0 - 3, 8, 3, '#3b2433');    // dome outline
         P.r(hx0 - 3, hy0 - 2, 6, 2, '#ffd23a');    // dome fill
         P.hl(hx0 - 2, hy0 - 2, 4, '#fff2a6');      // warm sunlit crown
         P.r(hx0 - 4, hy0, 9, 1, '#e09a14');        // front brim facing right
-        P.p(hx0 + 2, hy0 - 1, '#ffffff');          // tiny headlamp lens dot
+        P.p(hx0 + 2, hy0 - 1, (streak >= 3 && (Math.floor(M.gT * 8) & 1)) ? '#ffe866' : '#ffffff'); // headlamp lens dot
 
         // Waist-high yellow steel bumper plate + caution ticks + corner struts
         P.r(cabX - 11, bY - 9, 22, 6, '#3b2433');
@@ -649,13 +891,15 @@ MINI.register('stack', (M) => {
       },
       down() {
         if (phase !== 'aim') return;
-        phase = 'drop'; leverT = 0.26; recoilT = 0.22;
+        phase = 'drop'; leverT = 0.26; recoilT = 0.22; clampOpenT = 0.24;
         gSquish(opSq, 1.12, 0.88);
         const { swX, swY } = hookPos();
-        // Release latch spark burst
-        for (let i = 0; i < 4; i++) {
-          fx.spawn('spark', swX, bY + 8, { vx: rnd(-38, 38), vy: rnd(-26, 22), life: 0.24 });
+        // Metallic clamp-release spark fan (bright white-gold core + directional arcs)
+        for (let i = 0; i < 7; i++) {
+          const sd = i % 2 === 0 ? -1 : 1;
+          fx.spawn('spark', swX + sd * 2, bY + 8, { vx: sd * rnd(18, 62), vy: rnd(-28, 22), life: rnd(0.18, 0.30) });
         }
+        fx.spawn('crumb', swX, swY + 1, { c: '#ffffff', sz: 2, vx: 0, vy: -8, g: 0, life: 0.08 });
         fall = { x: swX - w / 2, y: (swY + 2) - cam, w, vy: 0, miss: false, hurtDone: false, tumble: 0, vr: 0 };
         const ov = Math.min(fall.x + w, top.x + top.w) - Math.max(fall.x, top.x);
         if (ov <= 0) { fall.miss = true; fall.vr = (fall.x + w / 2 < top.x + top.w / 2) ? -3.2 : 3.2; }
@@ -685,12 +929,13 @@ MINI.register('stack', (M) => {
         const nx = clamp(top.x - Math.floor(grow / 2), 4, RW - 4 - nw);
         tower.push({ x: nx, w: nw, y, gold: 1 });
         top = { x: nx, w: nw, y };
-        mood = 'perfect'; moodT = 0.72;
-        perfFlash = { x: nx, y: y + SCH, w: nw, t: 0.28 };
-        gSquish(landSq, 1.16, 0.84); gSquish(opSq, 0.88, 1.14);
-        api.dust(nx + nw / 2, y + cam + SCH, '#ffeab0', 5);
-        api.ring(nx + nw / 2, y + cam + SCH / 2, 4, 28, '#ffd23a', 0.38, 0.55);
-        api.hitStop(0.04); api.shake(2.8); api.kick(0, 2.5);
+        mood = 'perfect'; moodT = 0.78;
+        perfFlash = { x: nx, y: y + SCH, w: nw, t: 0.34, streak };
+        ripT = 0; ripAmp = streak >= 3 ? 1.15 : 0.95;
+        gSquish(landSq, 1.18, 0.82); gSquish(opSq, 0.86, 1.16);
+        api.dust(nx + nw / 2, y + cam + SCH, '#ffeab0', 6);
+        api.ring(nx + nw / 2, y + cam + SCH / 2, 4, 32, '#ffd23a', 0.4, 0.6);
+        api.hitStop(0.044); api.shake(3.0); api.kick(0, 2.8);
         snd('crate');
         const fy = floatY();
         api.popnum(nx + nw / 2, fy + 8, streak >= 2 ? '×' + streak + '!' : '+1', '#ffe066', 0.55);
@@ -701,15 +946,21 @@ MINI.register('stack', (M) => {
         const nw = r - l;
         tower.push({ x: l, w: nw, y, gold: 0 });
         const cx = x < top.x ? x : r, cw = w - nw;
-        chips.push({ x: cx, y, w: cw, vx: x < top.x ? -42 : 42, vy: -64, tumble: 0, vr: x < top.x ? -3.2 : 3.2 });
         const cutX = x < top.x ? l : r, side = x < top.x ? -1 : 1;
-        sawCut = { x: cutX, y, t: 0.24 };
-        swayV += side * 24;
-        for (let i = 0; i < 5; i++) fx.spawn('spark', cutX, y + cam + rnd(1, SCH - 1), { vx: side * rnd(18, 56), vy: rnd(-54, -18), life: 0.35 });
-        for (let i = 0; i < 8; i++) fx.spawn('crumb', cutX, y + cam + rnd(1, SCH - 1), { c: pick(['#c8893a', '#e8b86a', '#a86a28', '#f4e6c8']), sz: pick([1, 2]), vx: side * rnd(24, 68), vy: rnd(-72, -18), g: 240, life: rnd(0.32, 0.56) });
-        top = { x: l, w: nw, y }; streak = 0; mood = 'cut'; moodT = 0.6;
-        gSquish(landSq, 1.12, 0.88); api.dust(l + nw / 2, y + cam + SCH, '#d8c8a8', 4);
-        api.hitStop(0.032); api.shake(2.5); api.kick(side * 1.5, 2.5);
+        chips.push({ x: cx, y, w: cw, vx: side * 46, vy: -72, tumble: 0, vr: side * 3.6 });
+        if (cw >= 8) {
+          chips.push({ x: cx + (side < 0 ? 1 : cw - 4), y: y + 3, w: Math.max(3, Math.floor(cw * 0.42)), vx: side * 74, vy: -48, tumble: 0.4, vr: side * 5.2 });
+        }
+        sawCut = { x: cutX, y, t: 0.26 };
+        ripT = 0; ripAmp = 0.8;
+        swayV += side * 26;
+        // Dramatic saw-cut spark spray & layered sawdust cloud puffs
+        for (let i = 0; i < 7; i++) fx.spawn('spark', cutX, y + cam + rnd(1, SCH - 1), { vx: side * rnd(20, 66), vy: rnd(-58, -16), life: rnd(0.26, 0.42) });
+        for (let i = 0; i < 11; i++) fx.spawn('crumb', cutX, y + cam + rnd(1, SCH - 1), { c: pick(['#c8893a', '#e8b86a', '#a86a28', '#f4e6c8', '#fff2cc']), sz: pick([1, 2]), vx: side * rnd(18, 76), vy: rnd(-78, -14), g: 240, life: rnd(0.32, 0.58) });
+        for (let i = 0; i < 5; i++) fx.spawn('crumb', cutX + side * rnd(0, 5), y + cam + rnd(2, SCH - 2), { c: pick(['#f6ebd2', '#e8d4ac', '#ffe5a8']), sz: 2, vx: side * rnd(8, 34), vy: rnd(-34, -8), g: -24, life: rnd(0.34, 0.54) });
+        top = { x: l, w: nw, y }; streak = 0; mood = 'cut'; moodT = 0.62;
+        gSquish(landSq, 1.14, 0.86); api.dust(l + nw / 2, y + cam + SCH, '#d8c8a8', 5);
+        api.hitStop(0.036); api.shake(2.6); api.kick(side * 1.6, 2.6);
         snd('crate'); laterSfx(60, 'saw');
       }
       w = top.w; placed++; api.prog(placed / need); phase = 'wait'; pt = 0; fall = null;

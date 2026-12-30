@@ -32,104 +32,199 @@ MINI.register('space', (M) => {
   const SP_BIOMES = [
     {
       name: 'Orion Cyan',
-      bg: ['#030612', '#071228', '#0b1c36', '#050a18'],
-      n0: ['#0d2a44', '#164266', '#1e5e88'],
-      n1: ['#1c1238', '#2b1c54', '#3d2874'],
-      starTint: '#9ce0ff',
-      dust: ['#38506e', '#263450'],
+      bg: ['#050b20', '#0a1938', '#112a52', '#071126'],
+      core: '#143b68',
+      n0: ['#10426b', '#1c729e', '#38b0d4', '#86eeff'],
+      n1: ['#2a1454', '#4a2480', '#743cb2', '#c088ff'],
+      starTint: '#9ceeff',
+      dust: ['#4c7098', '#2f4568'],
+      ast: ['#101c34', '#1d3254', '#6ec8ee'],
     },
     {
       name: 'Crimson Supernova',
-      bg: ['#0a0412', '#18081c', '#260c20', '#0c0412'],
-      n0: ['#381024', '#561a2e', '#782834'],
-      n1: ['#1a0e32', '#281648', '#3c2064'],
-      starTint: '#ffb4a8',
-      dust: ['#5e3848', '#3e2438'],
+      bg: ['#120518', '#240a26', '#3a112c', '#14061a'],
+      core: '#5c1830',
+      n0: ['#52162c', '#8c283e', '#cc4a46', '#ffa060'],
+      n1: ['#26104a', '#441e78', '#6e34a8', '#d482ff'],
+      starTint: '#ffc2ae',
+      dust: ['#8e4c5c', '#542c44'],
+      ast: ['#240e20', '#3d1c30', '#ff9868'],
     },
     {
       name: 'Emerald Rift',
-      bg: ['#030a0e', '#07181c', '#0b2426', '#040c10'],
-      n0: ['#0e2e2c', '#184842', '#226656'],
-      n1: ['#0d1e36', '#163252', '#1e4670'],
-      starTint: '#9cf5d8',
-      dust: ['#2e5854', '#1e3c40'],
+      bg: ['#041016', '#092228', '#10363a', '#06151c'],
+      core: '#124a42',
+      n0: ['#0d463e', '#1a7a62', '#34b488', '#8af4be'],
+      n1: ['#142650', '#244280', '#3c6cb0', '#88c8ff'],
+      starTint: '#9cffd8',
+      dust: ['#3f7c72', '#264f50'],
+      ast: ['#0d2024', '#193a3c', '#74f0bc'],
     },
     {
       name: 'Golden Core',
-      bg: ['#080610', '#161020', '#24181e', '#0a0812'],
-      n0: ['#322014', '#4e321c', '#704824'],
-      n1: ['#241432', '#38204c', '#4e2c64'],
-      starTint: '#ffe09c',
-      dust: ['#5e4c36', '#403428'],
+      bg: ['#0e0818', '#201428', '#34202a', '#100a18'],
+      core: '#52341a',
+      n0: ['#4c2e14', '#825022', '#c48232', '#ffd26e'],
+      n1: ['#301648', '#542874', '#8644a8', '#e098ff'],
+      starTint: '#ffe69c',
+      dust: ['#8a6a44', '#523e2c'],
+      ast: ['#1e141c', '#382422', '#ffd478'],
     },
   ];
-  const spBiomeIdx = (L) => ((Math.floor((Math.max(1, L) - 1) / 2)) % SP_BIOMES.length);
+  const spBiomeIdx = (L) => {
+    const i = Math.floor((Math.max(1, L || 1) - 1) / 2);
+    return ((i % SP_BIOMES.length) + SP_BIOMES.length) % SP_BIOMES.length;
+  };
+  const SP_BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
   function spBg(ch = RH, bi = 0) {
     const b = SP_BIOMES[bi] || SP_BIOMES[0];
-    return once('spBg_v143_' + bi + '_' + ch, () => tile(RW, ch, (P) => {
-      ROOMS.vgrad(P, 0, 0, RW, ch, b.bg);
+    return once('spBg_v144_' + bi + '_' + ch, () => tile(RW, ch, (P, x) => {
+      // Smooth vertical sky gradient with crisp 4x4 Bayer ordered dithering at band seams
+      const stops = b.bg, n = stops.length - 1;
+      for (let y = 0; y < ch; y++) {
+        const t = (y / Math.max(1, ch - 1)) * n;
+        const idx = Math.min(n - 1, Math.floor(t));
+        const frac = t - idx;
+        P.r(0, y, RW, 1, stops[idx]);
+        if (frac > 0.06) {
+          const row = (y & 3) << 2;
+          for (let px = 0; px < RW; px++) {
+            if (frac * 16 > SP_BAYER4[row | (px & 3)]) P.p(px, y, stops[idx + 1]);
+          }
+        }
+      }
+      // Subtle diagonal galactic core band
+      x.globalAlpha = 0.24;
+      for (let y = 0; y < ch; y += 2) {
+        const cx = Math.round(RW * 0.5 + Math.sin((y / ch) * Math.PI * 2 + bi * 1.4) * 34);
+        const w = 38 + Math.round(Math.cos(y / 32 + bi) * 10);
+        P.r(cx - w, y, w * 2, 2, b.core);
+      }
+      x.globalAlpha = 1;
+      // Distant baked micro-starfield specks (zero runtime cost)
+      for (let k = 0; k < 56; k++) {
+        const sx = (k * 43 + bi * 29 + 11) % RW;
+        const sy = (k * 71 + bi * 17 + 7) % ch;
+        P.p(sx, sy, k % 5 === 0 ? b.starTint : k % 3 === 0 ? '#5c6c98' : '#3a466e');
+      }
     }));
   }
+
   function spNeb(layer, ch = RH, bi = 0) {
     const b = SP_BIOMES[bi] || SP_BIOMES[0];
-    return once('spNeb_v143_' + bi + '_' + layer + '_' + ch, () => tile(RW, ch, (P, x) => {
+    return once('spNeb_v144_' + bi + '_' + layer + '_' + ch, () => tile(RW, ch, (P, x) => {
       const cols = layer === 0 ? b.n0 : b.n1;
-      const phase = (layer === 0 ? 0.4 : 2.2) + bi * 1.1;
-      const amp = layer === 0 ? 24 : 18, bw = layer === 0 ? 28 : 20;
+      const phase = (layer === 0 ? 0.45 : 2.35) + bi * 1.15;
+      const amp = layer === 0 ? 32 : 28, bw = layer === 0 ? 34 : 24;
       for (let y = 0; y < ch; y += 2) {
-        const cx = Math.round(RW * 0.5 + Math.sin((y / ch) * Math.PI * 2 + phase) * amp + Math.cos(y / 26 + phase) * 9);
-        const w1 = bw + Math.round(Math.sin(y / 19 + phase) * 5);
-        x.globalAlpha = layer === 0 ? 0.14 : 0.11;
+        const cx = Math.round(RW * 0.5 + Math.sin((y / ch) * Math.PI * 2 + phase) * amp + Math.cos(y / 22 + phase) * 10);
+        const w1 = bw + Math.round(Math.sin(y / 17 + phase) * 7);
+        x.globalAlpha = layer === 0 ? 0.30 : 0.24;
         P.r(cx - w1, y, w1 * 2, 2, cols[0]);
-        x.globalAlpha = layer === 0 ? 0.12 : 0.09;
-        P.r(cx - Math.round(w1 * 0.62), y, Math.round(w1 * 1.24), 2, cols[1]);
-        x.globalAlpha = layer === 0 ? 0.09 : 0.07;
-        P.r(cx - Math.round(w1 * 0.28), y, Math.round(w1 * 0.56), 2, cols[2]);
+        x.globalAlpha = layer === 0 ? 0.26 : 0.20;
+        P.r(cx - Math.round(w1 * 0.66), y, Math.round(w1 * 1.32), 2, cols[1]);
+        x.globalAlpha = layer === 0 ? 0.22 : 0.16;
+        P.r(cx - Math.round(w1 * 0.34), y, Math.round(w1 * 0.68), 2, cols[2]);
+        if ((y & 3) === 0) {
+          x.globalAlpha = layer === 0 ? 0.18 : 0.14;
+          P.r(cx - Math.round(w1 * 0.16) - 2, y, Math.max(4, Math.round(w1 * 0.32)), 2, cols[3]);
+        }
       }
-      // Sparse pixel cloud puffs for painterly cosmic depth
-      for (let k = 0; k < 7; k++) {
-        const py0 = Math.round(((k + 0.5) / 7) * ch);
-        const px0 = Math.round(((k * 53 + layer * 71 + bi * 37) % (RW - 32)) + 16);
-        const rx = layer === 0 ? 18 + (k % 3) * 6 : 12 + (k % 3) * 4;
-        x.globalAlpha = layer === 0 ? 0.08 : 0.07;
-        P.circ(px0, py0, rx, cols[1]);
-        x.globalAlpha = layer === 0 ? 0.06 : 0.05;
-        P.circ(px0 - 2, py0 - 2, Math.max(4, rx - 6), cols[2]);
+      // Painterly SNES cloud puffs (shadow base -> bright body -> warm sunlit crest)
+      const count = layer === 0 ? 9 : 8;
+      for (let k = 0; k < count; k++) {
+        const py0 = Math.round(((k + 0.5) / count) * ch);
+        const px0 = Math.round(((k * 53 + layer * 71 + bi * 37) % (RW - 28)) + 14);
+        const rx = layer === 0 ? 20 + (k % 3) * 7 : 14 + (k % 3) * 5;
+        x.globalAlpha = layer === 0 ? 0.22 : 0.18;
+        P.circ(px0 + 2, py0 + 2, rx, cols[0]);
+        x.globalAlpha = layer === 0 ? 0.20 : 0.16;
+        P.circ(px0, py0, Math.max(5, rx - 3), cols[1]);
+        x.globalAlpha = layer === 0 ? 0.18 : 0.14;
+        P.circ(px0 - 2, py0 - 2, Math.max(4, rx - 8), cols[2]);
+        x.globalAlpha = layer === 0 ? 0.15 : 0.12;
+        P.circ(px0 - 3, py0 - 3, Math.max(2, rx - 13), cols[3]);
+        // Tiny star-nursery diamond glint in bright nebula pocket
+        if (k % 2 === 0) {
+          x.globalAlpha = 0.72;
+          P.r(px0 - 3, py0 - 4, 1, 3, cols[3]);
+          P.r(px0 - 4, py0 - 3, 3, 1, cols[3]);
+          P.p(px0 - 3, py0 - 3, '#ffffff');
+        }
+      }
+      x.globalAlpha = 1;
+    }));
+  }
+
+  function spAstBelt(ch = RH, bi = 0) {
+    const b = SP_BIOMES[bi] || SP_BIOMES[0];
+    return once('spAst_v144_' + bi + '_' + ch, () => tile(RW, ch, (P, x) => {
+      const [cDark, cMid, cRim] = b.ast;
+      for (let k = 0; k < 14; k++) {
+        const ax = (k * 67 + bi * 41 + 19) % (RW - 16) + 8;
+        const ay = Math.round(((k + 0.5) / 14) * ch);
+        const rad = k % 5 === 0 ? 6 : k % 3 === 0 ? 4 : 2;
+        x.globalAlpha = k % 4 === 0 ? 0.58 : 0.40;
+        P.circ(ax, ay, rad, cDark);
+        if (rad >= 4) {
+          P.circ(ax - 1, ay - 1, rad - 1, cMid);
+          P.p(ax - rad + 2, ay - rad + 2, cRim);
+          P.p(ax - rad + 3, ay - rad + 1, cRim);
+          P.p(ax - 1, ay - rad + 1, cRim);
+          // Tiny crater shadow
+          P.p(ax + 1, ay + 1, cDark);
+        } else {
+          P.p(ax - 1, ay - 1, cRim);
+        }
       }
       x.globalAlpha = 1;
     }));
   }
 
   function spPlanetSpr(kind) {
-    return once('spPl_v143_' + kind, () => SPX(30, 30, (a) => {
+    return once('spPl_v144_' + kind, () => SPX(38, 38, (a) => {
       if (kind === 'ring') {
-        a.poly([[1, 17], [10, 12], [20, 12], [29, 17], [20, 20], [10, 20]], IT, a.mat('plRgB', '#986030', 2));
-        a.ell(15, 15, 7.6, 7.6, IT, a.mat('plR', '#c86c42', 3));
-        a.poly([[1, 18], [10, 15], [20, 15], [29, 18], [20, 21], [10, 21]], IT, a.mat('plRg', '#ffd690', 2));
+        a.poly([[1, 21], [12, 14], [26, 14], [37, 21], [26, 24], [12, 24]], IT, a.mat('plRgB', '#9c582c', 2));
+        a.ell(19, 19, 9.4, 9.4, IT, a.mat('plR', '#d67844', 3));
+        a.poly([[1, 22], [12, 19], [26, 19], [37, 22], [26, 26], [12, 26]], IT, a.mat('plRg', '#ffe09c', 2));
       } else if (kind === 'lava') {
-        a.ell(15, 15, 6.8, 6.8, IT, a.mat('plL', '#461a36', 3));
+        a.ell(19, 19, 8.6, 8.6, IT, a.mat('plL', '#481a38', 3));
       } else if (kind === 'gas') {
-        a.ell(15, 15, 8.2, 8.2, IT, a.mat('plG', '#2b6a8a', 3));
+        a.ell(19, 19, 10.4, 10.4, IT, a.mat('plG', '#2b7ca4', 3));
       } else {
-        a.ell(15, 15, 6.2, 6.2, IT, a.mat('plM', '#c8bc82', 3));
+        a.ell(19, 19, 7.8, 7.8, IT, a.mat('plM', '#d8cc96', 3));
       }
     }, (d) => {
       if (kind === 'ring') {
-        d.hline(9, 20, 10, '#f4b072'); d.hline(8, 21, 12, '#a85030');
-        d.hline(10, 14, 9, '#ffe2b0');
-        d.hline(4, 26, 17, '#fff0c8'); d.hline(6, 24, 19, '#c89246');
+        // Striated terracotta bands + sunlit limb crescent
+        d.hline(12, 25, 12, '#f8be7e'); d.hline(11, 27, 14, '#e08e52');
+        d.hline(10, 28, 16, '#b05434'); d.hline(11, 27, 18, '#7c3428');
+        d.hline(12, 18, 11, '#fff0c8'); d.px(12, 13, '#fff6d8');
+        // Cassini ring division + glowing front ring edge
+        d.hline(4, 34, 21, '#fff4cc'); d.hline(6, 32, 22, '#9a6028');
+        d.hline(9, 29, 24, '#f0b860');
+        d.px(2, 21, '#fff8dc'); d.px(35, 21, '#ffe090');
       } else if (kind === 'lava') {
-        d.px(11, 10, '#ff683a'); d.px(12, 11, '#ffd23a'); d.px(13, 12, '#ff683a');
-        d.px(16, 13, '#ff4878'); d.px(17, 14, '#ffd23a'); d.px(11, 16, '#ff683a');
-        d.px(12, 17, '#ffd23a'); d.px(10, 11, '#8c3252');
+        d.px(14, 12, '#ff5c38'); d.px(15, 13, '#ffd23a'); d.px(16, 14, '#fff8c8');
+        d.px(17, 15, '#ff683a'); d.px(18, 16, '#ff4068');
+        d.px(22, 16, '#ff4878'); d.px(23, 17, '#ffd23a'); d.px(24, 18, '#ff683a');
+        d.px(14, 20, '#ff683a'); d.px(15, 21, '#ffd23a'); d.px(16, 22, '#ff4068');
+        d.px(13, 13, '#ff9860'); d.px(12, 15, '#b84058');
+        d.hline(14, 19, 11, '#a04260');
       } else if (kind === 'gas') {
-        d.hline(9, 21, 10, '#66b8d8'); d.hline(8, 22, 13, '#4290b4');
-        d.hline(8, 22, 16, '#1f4f6e'); d.hline(10, 20, 19, '#153852');
-        d.px(12, 9, '#b8f0ff'); d.px(13, 9, '#d8f8ff'); d.px(18, 13, '#9ce4ff');
+        d.hline(12, 26, 11, '#8cf0ff'); d.hline(10, 28, 13, '#5ac8e8');
+        d.hline(9, 29, 16, '#3698c4'); d.hline(9, 29, 19, '#1f6490');
+        d.hline(10, 28, 22, '#16466c'); d.hline(12, 26, 25, '#0e2e4c');
+        // Great storm oval eye
+        d.hline(14, 17, 16, '#ffd298'); d.hline(14, 17, 17, '#ff8e68'); d.px(15, 16, '#fff4dc');
+        // Crisp atmospheric sunlit rim
+        d.px(13, 10, '#d8fbff'); d.px(14, 10, '#ffffff'); d.px(11, 12, '#c8f8ff');
       } else {
-        d.px(12, 11, '#988848'); d.px(13, 11, '#7c6c34'); d.px(16, 14, '#988848');
-        d.px(17, 15, '#7c6c34'); d.px(13, 17, '#8e7e40'); d.px(11, 12, '#fff8d0');
+        d.px(15, 13, '#a49456'); d.px(16, 13, '#80703a'); d.px(15, 14, '#fff8d4');
+        d.px(21, 17, '#9c8c4e'); d.px(22, 18, '#786832'); d.px(21, 18, '#786832');
+        d.px(16, 21, '#8c7c42'); d.px(17, 21, '#6c5c2e');
+        d.px(13, 14, '#ffffff'); d.px(14, 12, '#fff8dc'); d.px(12, 16, '#fff0c0');
       }
     }));
   }
@@ -155,45 +250,79 @@ MINI.register('space', (M) => {
   }
 
   function spShipBack(bank, tier) {
-    return once('spShB_' + bank + '_' + tier, () => SPX(28, 28, (a) => {
+    return once('spShB_v144_' + bank + '_' + tier, () => SPX(30, 30, (a) => {
       const wx = bank * 2;
-      const wing = a.mat('sbW', '#d83834', 2), hull = a.mat('sbH', '#ffd23a', 2), dark = a.mat('sbD', '#1a2644', 2);
-      const mt = a.mat('sbM', '#8cd8ff', 2);
-      a.poly([[11 + wx, 10], [2 + Math.max(0, bank), 19], [4 + Math.max(0, bank), 23], [12 + wx, 21]], IT, wing);
-      a.poly([[17 + wx, 10], [26 + Math.min(0, bank), 19], [24 + Math.min(0, bank), 23], [16 + wx, 21]], IT, wing);
+      const wingL = a.mat(bank < 0 ? 'sbWLd' : 'sbWL', bank < 0 ? '#a42228' : '#e03e38', 2);
+      const wingR = a.mat(bank > 0 ? 'sbWRd' : 'sbWR', bank > 0 ? '#a42228' : '#e03e38', 2);
+      const hull = a.mat('sbH', '#ffd23a', 2), dark = a.mat('sbD', '#162444', 2);
+      const mt = a.mat('sbM', '#86dcff', 2);
+      // Distinct 3-frame wing foreshortening & vertical bank tilt
+      const lTipX = bank < 0 ? 5 : bank > 0 ? 1 : 2;
+      const rTipX = bank > 0 ? 25 : bank < 0 ? 29 : 28;
+      const lTipY = bank < 0 ? 22 : bank > 0 ? 17 : 20;
+      const rTipY = bank > 0 ? 22 : bank < 0 ? 17 : 20;
+      a.poly([[12 + wx, 10], [lTipX, lTipY], [lTipX + 2, lTipY + 4], [13 + wx, 22]], IT, wingL);
+      a.poly([[18 + wx, 10], [rTipX, rTipY], [rTipX - 2, rTipY + 4], [17 + wx, 22]], IT, wingR);
       if (tier >= 2) {
-        a.rbox(1 + Math.max(0, bank), 16, 4 + Math.max(0, bank), 22, 1, IT, mt);
-        a.rbox(24 + Math.min(0, bank), 16, 27 + Math.min(0, bank), 22, 1, IT, mt);
+        a.rbox(lTipX - 1, lTipY - 3, lTipX + 2, lTipY + 3, 1, IT, mt);
+        a.rbox(rTipX - 2, rTipY - 3, rTipX + 1, rTipY + 3, 1, IT, mt);
       }
       if (tier >= 3) {
-        a.rbox(5 + Math.max(0, bank), 12, 8 + Math.max(0, bank), 19, 1, IT, hull);
-        a.rbox(20 + Math.min(0, bank), 12, 23 + Math.min(0, bank), 19, 1, IT, hull);
+        a.rbox(6 + Math.max(0, bank), lTipY - 7, 9 + Math.max(0, bank), lTipY, 1, IT, hull);
+        a.rbox(21 + Math.min(0, bank), rTipY - 7, 24 + Math.min(0, bank), rTipY, 1, IT, hull);
       }
-      a.poly([[14 + wx, 1], [19 + wx, 12], [18 + wx, 25], [10 + wx, 25], [9 + wx, 12]], IT, hull);
-      a.ell(14 + wx, 12, 4.4, 4.8, IT, dark);
+      // Tail stabilizer fins tilted slightly into turn
+      a.poly([[11 + wx, 20], [9 + bank, 26], [12 + wx, 26]], IT, wingL);
+      a.poly([[19 + wx, 20], [21 + bank, 26], [18 + wx, 26]], IT, wingR);
+      // Fuselage nose shifts strongly with bank
+      a.poly([[15 + bank * 3, 1], [20 + wx, 12], [19 + wx, 26], [11 + wx, 26], [10 + wx, 12]], IT, hull);
+      // Deep canopy recess for Abibyan pilot
+      a.ell(15 + wx, 13, 4.6, 5.0, IT, dark);
     }, (d) => {
       const wx = bank * 2;
-      d.px(14 + wx, 2, '#fff8c8'); d.px(14 + wx, 3, '#fff090');
-      d.hline(12 + wx, 16 + wx, 8, '#386098');
-      d.hline(5 + Math.max(0, bank), 9 + wx, 19, '#fff4e0'); d.hline(19 + wx, 23 + Math.min(0, bank), 19, '#fff4e0');
-      if (tier >= 2) { d.px(2 + Math.max(0, bank), 18, '#ffffff'); d.px(25 + Math.min(0, bank), 18, '#ffffff'); }
-      if (tier >= 4) { d.px(2 + Math.max(0, bank), 17, '#fff4a8'); d.px(25 + Math.min(0, bank), 17, '#fff4a8'); }
+      const nx = 15 + bank * 3;
+      const lTipX = bank < 0 ? 5 : bank > 0 ? 1 : 2;
+      const rTipX = bank > 0 ? 25 : bank < 0 ? 29 : 28;
+      const lTipY = bank < 0 ? 22 : bank > 0 ? 17 : 20;
+      const rTipY = bank > 0 ? 22 : bank < 0 ? 17 : 20;
+      // Nose specular streak
+      d.px(nx, 2, '#ffffff'); d.px(nx, 3, '#fff6a8'); d.px(nx - (bank < 0 ? 0 : 0), 4, '#ffe878');
+      // Canopy rim interior glow
+      d.hline(13 + wx, 17 + wx, 9, '#4ea0e0');
+      // Leading-edge wing highlights (brighter on raised outer wing!)
+      d.hline(lTipX + 2, 10 + wx, lTipY - 1, bank > 0 ? '#ffffff' : '#ffd8d0');
+      d.hline(20 + wx, rTipX - 2, rTipY - 1, bank < 0 ? '#ffffff' : '#ffd8d0');
+      // Warm rim on bank-side upper fuselage
+      d.px(11 + wx, 12, bank > 0 ? '#fff8c8' : '#d89818');
+      d.px(19 + wx, 12, bank < 0 ? '#fff8c8' : '#d89818');
+      if (tier >= 2) {
+        d.px(lTipX, lTipY - 1, '#ffffff'); d.px(rTipX, rTipY - 1, '#ffffff');
+      }
+      if (tier >= 4) {
+        d.px(lTipX, lTipY - 2, '#fff4a8'); d.px(rTipX, rTipY - 2, '#fff4a8');
+      }
     }));
   }
 
   function spShipFront(bank, tier) {
-    return once('spShF_' + bank + '_' + tier, () => SPX(28, 28, (a) => {
+    return once('spShF_v144_' + bank + '_' + tier, () => SPX(30, 30, (a) => {
       const wx = bank * 2;
-      const hull = a.mat('sfH', '#ffd23a', 2), rim = a.mat('sfR', '#6ee0ff', 2), eng = a.mat('sfE', '#74829c', 2);
-      a.poly([[9 + wx, 15], [19 + wx, 15], [18 + wx, 24], [10 + wx, 24]], IT, hull);
-      a.rbox(9 + wx, 14, 19 + wx, 16, 1, IT, rim);
-      a.rbox(11 + wx, 22, 17 + wx, 25, 1, IT, eng);
+      const hull = a.mat('sfH', '#ffd23a', 2), rim = a.mat('sfR', '#6ee8ff', 2), eng = a.mat('sfE', '#7c8ca8', 2);
+      a.poly([[10 + wx, 16], [20 + wx, 16], [19 + wx, 25], [11 + wx, 25]], IT, hull);
+      a.rbox(10 + wx, 15, 20 + wx, 17, 1, IT, rim);
+      // Angled twin engine cowlings
+      a.rbox(11 + wx, 23, 14 + wx, 27, 1, IT, eng);
+      a.rbox(16 + wx, 23, 19 + wx, 27, 1, IT, eng);
     }, (d) => {
       const wx = bank * 2;
-      d.hline(11 + wx, 17 + wx, 15, '#d8f8ff');
-      d.hline(11 + wx, 17 + wx, 16, '#26385c');
-      d.px(12 + wx, 17, '#ff5a5a'); d.px(14 + wx, 17, '#64ff90'); d.px(16 + wx, 17, '#ffd23a');
-      d.hline(12 + wx, 16 + wx, 23, '#b8c4da');
+      d.hline(12 + wx, 18 + wx, 16, '#e0fbff');
+      d.hline(12 + wx, 18 + wx, 17, '#243a60');
+      // Cockpit instruments
+      d.px(13 + wx, 18, '#ff5a5a'); d.px(15 + wx, 18, '#64ff90'); d.px(17 + wx, 18, '#ffd23a');
+      // Thruster exhaust rims
+      d.hline(12 + wx, 13 + wx, 24, '#cad6ec');
+      d.hline(17 + wx, 18 + wx, 24, '#cad6ec');
+      d.px(12 + wx, 26, '#384660'); d.px(18 + wx, 26, '#384660');
     }));
   }
 
@@ -350,12 +479,16 @@ MINI.register('space', (M) => {
     });
   }
   function Space() {
-    let px = 90, py = 264, vx = 0, bank = 0, enemyUid = 1;
+    let px = 90, py = 264, vx = 0, vy = 0, bank = 0, enemyUid = 1, expSeed = 1;
     let bullets = [], eBullets = [], enemies = [], ups = [], loots = [], exps = [], stars = [], dust = [], planets = [];
+    const wingTrail = [];
+    for (let i = 0; i < 8; i++) wingTrail.push({ lx: 0, ly: 0, rx: 0, ry: 0, age: 1 });
+    let wingTrailHead = 0, wingTrailT = 0;
+    const bossDeathSeq = [];
     const bPool = [], ebPool = [], exPool = [];
     for (let i = 0; i < 48; i++) bPool.push({ x: 0, y: 0, vx: 0, vy: 0, dmg: 1, pierceLeft: 0, h0: -1, h1: -1, splash: 0, col: '', glow: '', age: 0 });
     for (let i = 0; i < 68; i++) ebPool.push({ x: 0, y: 0, vx: 0, vy: 0, t: 0, kind: 'dot', waveAmp: 0, waveFreq: 6.5, bounces: 0, grazed: 0 });
-    for (let i = 0; i < 28; i++) exPool.push({ x: 0, y: 0, t: 0, dur: 0.28, col: '#ffd23a', big: false });
+    for (let i = 0; i < 32; i++) exPool.push({ x: 0, y: 0, t: 0, dur: 0.34, col: '#ffd23a', big: false, seed: 0 });
     const retireB = (i) => { const p = bullets[i], last = bullets.pop(); if (i < bullets.length) bullets[i] = last; bPool.push(p); };
     const clearB = () => { while (bullets.length) bPool.push(bullets.pop()); };
     const retireEB = (i) => { const p = eBullets[i], last = eBullets.pop(); if (i < eBullets.length) eBullets[i] = last; ebPool.push(p); };
@@ -378,9 +511,10 @@ MINI.register('space', (M) => {
 
     function addExp(x, y, col, big) {
       let ex;
-      if (exps.length >= 28) { ex = exps[0]; exps[0] = exps[exps.length - 1]; exps.length--; }
+      if (exps.length >= 32) { ex = exps[0]; exps[0] = exps[exps.length - 1]; exps.length--; }
       else ex = exPool.pop() || {};
-      ex.x = x; ex.y = y; ex.t = 0; ex.dur = big ? 0.44 : 0.28; ex.col = col || '#ffd23a'; ex.big = !!big;
+      ex.x = x; ex.y = y; ex.t = 0; ex.dur = big ? 0.56 : 0.38; ex.col = col || '#ffd23a'; ex.big = !!big;
+      ex.seed = (expSeed++) & 15;
       exps.push(ex);
       api.dust(x, y, col || '#ff8a3a', big ? 10 : 5);
     }
@@ -479,6 +613,17 @@ MINI.register('space', (M) => {
         api.addTrauma(0.95);
         api.hitStop(0.06);
         for (let k = 0; k < 4; k++) addExp(bx + rnd(-16, 16), by + rnd(-12, 12), k % 2 ? '#ffd23a' : '#ff6848', true);
+        // Queue chained secondary Metal-Slug firework bursts radiating from boss wreck
+        for (let k = 0; k < 7; k++) {
+          const ang = (k / 7) * Math.PI * 2 + 0.3;
+          const dist = 10 + (k % 3) * 9;
+          bossDeathSeq.push({
+            t: 0.14 + k * 0.14,
+            x: bx + Math.cos(ang) * dist,
+            y: by + Math.sin(ang) * (dist * 0.72),
+            col: k % 3 === 0 ? '#ffd23a' : k % 3 === 1 ? '#4ae4ff' : '#ff5878',
+          });
+        }
         api.ring(bx, by, 6, 92, '#fff2a8', 0.48);
         api.ring(bx, by, 3, 56, '#ff6848', 0.34);
         api.ring(bx, by, 2, 34, '#ffffff', 0.22);
@@ -950,7 +1095,7 @@ MINI.register('space', (M) => {
           if (p.y > ch + 22) { p.y = -22; p.x = rnd(20, RW - 20); }
         }
 
-        const ox = px;
+        const ox = px, oy = py;
         if (finger) {
           const kf = 1 - Math.exp(-16 * dt);
           px += (clamp(finger.x, 14, RW - 14) - px) * kf;
@@ -961,7 +1106,31 @@ MINI.register('space', (M) => {
           py = clamp(py + (keys.D - keys.U) * sp * dt, minY() + 48, maxY());
         }
         vx = (px - ox) / Math.max(dt, 0.001);
+        vy = (py - oy) / Math.max(dt, 0.001);
         bank = vx < -22 ? -1 : vx > 22 ? 1 : 0;
+
+        // Animated plasma wingtip contrail ring buffer (zero GC allocations)
+        for (let i = 0; i < wingTrail.length; i++) {
+          const pt = wingTrail[i];
+          if (pt.age < 1) {
+            pt.age += dt * 4.2;
+            pt.ly += (warpOn ? 110 : 52) * dt;
+            pt.ry += (warpOn ? 110 : 52) * dt;
+          }
+        }
+        wingTrailT -= dt;
+        if (wingTrailT <= 0) {
+          wingTrailT = 0.028;
+          const pt = wingTrail[wingTrailHead];
+          const lTipOff = bank < 0 ? -10 : bank > 0 ? -14 : -13;
+          const rTipOff = bank > 0 ? 10 : bank < 0 ? 14 : 13;
+          pt.lx = px + lTipOff;
+          pt.ly = py + (bank < 0 ? 9 : bank > 0 ? 4 : 7);
+          pt.rx = px + rTipOff;
+          pt.ry = py + (bank > 0 ? 9 : bank < 0 ? 4 : 7);
+          pt.age = 0;
+          wingTrailHead = (wingTrailHead + 1) % wingTrail.length;
+        }
 
         if (fireT < 0) fireT = 0;
         fireT -= dt;
@@ -1288,6 +1457,20 @@ MINI.register('space', (M) => {
           if (exps[i].t >= exps[i].dur) retireExp(i);
         }
 
+        // Chained secondary boss-defeat firework bursts
+        for (let i = bossDeathSeq.length - 1; i >= 0; i--) {
+          const bd = bossDeathSeq[i];
+          bd.t -= dt;
+          if (bd.t <= 0) {
+            bossDeathSeq.splice(i, 1);
+            addExp(bd.x, bd.y, bd.col, true);
+            api.ring(bd.x, bd.y, 3, 28, bd.col, 0.34);
+            api.stars(bd.x, bd.y, '#fff8c8', 6);
+            api.addTrauma(0.22);
+            snd('spBoom', 0);
+          }
+        }
+
         if (!boss) {
           let nonCourier = 0;
           for (let i = 0; i < enemies.length; i++) if (enemies[i].kind !== 'mouse') nonCourier++;
@@ -1316,14 +1499,16 @@ MINI.register('space', (M) => {
       },
       render(ctx, P) {
         const ch = ch0(), mY = minY(), bi = spBiomeIdx(api.level);
-        // 1) Deep multi-layer cosmic parallax (pre-cached biome backdrop & nebulae)
+        // 1) Deep multi-layer cosmic parallax (pre-cached biome backdrop, nebulae & sunlit asteroid belt)
         ctx.drawImage(spBg(ch, bi), 0, 0);
         const ny0 = Math.floor((step * 5) % ch), ny1 = Math.floor((step * 10) % ch);
-        const n0 = spNeb(0, ch, bi), n1 = spNeb(1, ch, bi);
+        const n0 = spNeb(0, ch, bi), n1 = spNeb(1, ch, bi), ast = spAstBelt(ch, bi);
         ctx.drawImage(n0, 0, ny0 - ch); ctx.drawImage(n0, 0, ny0);
         ctx.drawImage(n1, 0, ny1 - ch); ctx.drawImage(n1, 0, ny1);
-        ctx.save(); ctx.globalAlpha = 0.78;
-        for (const p of planets) ctx.drawImage(spPlanetSpr(p.kind), Math.round(p.x - 15), Math.round(p.y - 15));
+        const ay0 = Math.floor((step * 14) % ch);
+        ctx.drawImage(ast, 0, ay0 - ch); ctx.drawImage(ast, 0, ay0);
+        ctx.save(); ctx.globalAlpha = 0.88;
+        for (const p of planets) ctx.drawImage(spPlanetSpr(p.kind), Math.round(p.x - 19), Math.round(p.y - 19));
         ctx.restore();
         const warpOn = warpBurstT > 0 || (clearActive && ((loots.length === 0 && ups.length === 0) || clearEl >= clearMax - 0.45));
         const stTick = Math.floor(step * 5);
@@ -1417,10 +1602,29 @@ MINI.register('space', (M) => {
           }
         }
 
-        // 6) Boss sprite & turrets (HP bar drawn strictly AFTER bullets below!)
+        // 6) Boss sprite, turrets & animated hex-shield shimmer (HP bar drawn strictly AFTER bullets below!)
         if (boss) {
           const sp = spBossSpr(boss.id, Math.floor(step * 4), boss.p2);
           ctx.drawImage(boss.hitF > 0 ? spFlash(sp) : sp, Math.round(boss.x - sp.width / 2), Math.round(boss.y - sp.height / 2));
+          // Animated pixel hex-shield shimmer on hit or when damaged / Phase 2
+          const bDamaged = boss.hp <= boss.maxHp * 0.65;
+          if (boss.hitF > 0 || boss.p2 || bDamaged) {
+            const hTick = Math.floor(step * 16);
+            const bx0 = Math.round(boss.x), by0 = Math.round(boss.y);
+            const showFull = boss.hitF > 0;
+            const sCol = showFull ? '#ffffff' : boss.p2 ? ((hTick & 1) ? '#ff5888' : '#ffd23a') : '#66e4ff';
+            const hexPts = [
+              [-22, -6], [-18, -14], [-8, -19], [8, -19], [18, -14], [22, -6],
+              [22, 6], [18, 14], [8, 18], [-8, 18], [-18, 14], [-22, 6],
+            ];
+            for (let i = 0; i < hexPts.length; i++) {
+              if (!showFull && ((i + hTick) & 3) !== 0 && !(boss.p2 && ((i + hTick) & 3) === 1)) continue;
+              const [hx, hy] = hexPts[i];
+              P.r(bx0 + hx - 1, by0 + hy, 3, 1, sCol);
+              P.r(bx0 + hx, by0 + hy - 1, 1, 3, sCol);
+              if (showFull) P.p(bx0 + hx, by0 + hy, '#9cf0ff');
+            }
+          }
           if (boss.turrets) for (const t of boss.turrets) if (t.hp > 0) {
             const tx = Math.round(boss.x + t.dx), ty = Math.round(boss.y + t.dy);
             P.r(tx - 5, ty - 4, 10, 7, '#142038');
@@ -1430,43 +1634,62 @@ MINI.register('space', (M) => {
           }
         }
 
-        // 7) Player ship (never vanish on invT!), twin ion thrusters, muzzle flash & hitbox core
+        // 7) Player ship (never vanish on invT!), wingtip plasma contrails, dynamic twin thrusters, star-burst muzzle & hitbox core
         const sx = Math.round(px), sy = Math.round(py);
+        // Animated plasma wingtip contrails
+        for (let i = 0; i < wingTrail.length; i++) {
+          const pt = wingTrail[i];
+          if (pt.age >= 1) continue;
+          const cCol = pt.age < 0.35 ? (warpOn || tier >= 4 ? '#fff6a8' : '#d8fbff') : pt.age < 0.7 ? (tier >= 4 ? '#ffd23a' : '#4ae4ff') : '#1c6ecc';
+          const sz = pt.age < 0.4 ? 2 : 1;
+          P.r(Math.round(pt.lx), Math.round(pt.ly), sz, sz, cCol);
+          P.r(Math.round(pt.rx), Math.round(pt.ry), sz, sz, cCol);
+        }
+
         const shipInv = invT > 0 && (Math.floor(step * 14) & 1);
         if (shipInv) { ctx.save(); ctx.globalAlpha = 0.45; }
-        const fl = Math.floor(step * 26) & 3;
-        const thrustBoost = keys.U ? 2 : (finger && finger.y < py - 4 ? 1 : 0);
-        const fLen = [4, 6, 5, 7][fl] + thrustBoost;
+        const fl = Math.floor(step * 28) & 3;
+        const accelBoost = vy < -24 ? 3 : vy > 24 ? -2 : 0;
+        const warpBoost = warpOn ? 5 : 0;
+        const baseLen = clamp([4, 6, 5, 7][fl] + accelBoost + warpBoost, 2, 13);
         const fx0 = sx + bank * 2;
-        // Pulsing twin ion thrusters
-        for (const txOff of [-3, 2]) {
+        // Dynamic twin ion thrusters (outer engine flares longer when banking!)
+        for (let ei = 0; ei < 2; ei++) {
+          const txOff = ei === 0 ? -3 : 2;
+          const bankBonus = (ei === 0 && bank > 0) || (ei === 1 && bank < 0) ? 2 : 0;
+          const fLen = baseLen + bankBonus;
           const tx = fx0 + txOff;
-          P.r(tx - 1, sy + 11, 3, fLen - 1, '#1e6eff');
-          P.r(tx, sy + 11, 1, fLen, '#6ce4ff');
-          P.p(tx, sy + 11 + (fl & 1), '#ffffff');
-          if (fl === 1 || fl === 3) P.p(tx, sy + 11 + fLen, muzzleT > 0 ? '#ffd23a' : '#80f0ff');
+          P.r(tx - 1, sy + 12, 3, Math.max(2, fLen - 1), warpOn ? '#4ae4ff' : '#1e6eff');
+          P.r(tx, sy + 12, 1, fLen, warpOn ? '#fff8c8' : '#7cf0ff');
+          P.p(tx, sy + 12 + (fl & 1), '#ffffff');
+          if (fLen >= 6 && (fl & 1)) P.r(tx - 1, sy + 12 + Math.floor(fLen * 0.45), 3, 1, '#9cf4ff');
+          P.p(tx, sy + 12 + fLen, muzzleT > 0 ? '#ffd23a' : (warpOn ? '#ffffff' : '#80f0ff'));
         }
         if (muzzleT > 0) {
           const mw = SP_WEAPS[wt];
-          const mx = sx + bank * 2, my = sy - 16;
-          P.r(mx - 3, my - 2, 7, 4, mw.col);
-          P.r(mx - 1, my - 4, 3, 7, mw.glow);
+          const mx = sx + bank * 3, my = sy - 16;
+          // Crisp star-burst muzzle flash
+          P.r(mx - 4, my - 1, 9, 3, mw.col);
+          P.r(mx - 1, my - 5, 3, 9, mw.glow);
+          P.p(mx - 3, my - 3, mw.glow); P.p(mx + 3, my - 3, mw.glow);
+          P.p(mx - 3, my + 2, mw.col); P.p(mx + 3, my + 2, mw.col);
           P.r(mx - 1, my - 1, 3, 3, '#ffffff');
           if (tier >= 2) {
-            P.r(mx - 7, my + 2, 3, 3, mw.glow);
-            P.r(mx + 5, my + 2, 3, 3, mw.glow);
+            P.r(mx - 8, my + 2, 3, 2, mw.glow); P.p(mx - 7, my + 1, '#ffffff');
+            P.r(mx + 6, my + 2, 3, 2, mw.glow); P.p(mx + 7, my + 1, '#ffffff');
           }
         }
 
         const recY = muzzleT > 0 ? 1 : 0;
+        const bobY = vy < -24 ? -1 : vy > 24 ? 1 : 0;
         ctx.save(); ctx.translate(sx, sy + recY); ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(spShipBack(bank, tier), -14, -14);
+        ctx.drawImage(spShipBack(bank, tier), -15, -15);
 
         const pilot = mp(0.30, {
           back: 0, tail: -1, pose: cheerT > 0 ? 'up' : 'idle', legs: 'stand',
-          hatDx: -bank, ear: bank !== 0 ? 1 : 0,
+          hatDx: -bank * 1.5, ear: bank !== 0 ? 1 : 0,
         }, 1);
-        pilot.hx = bank;
+        pilot.hx = bank * 1.5;
         if (hurtT > 0) {
           pilot.eyes = { mode: 'closed' }; pilot.mouth = 'frown';
         } else if (cheerT > 0) {
@@ -1474,16 +1697,16 @@ MINI.register('space', (M) => {
           const w = Math.sin(step * 10) * 3;
           pilot.armL = [-22, -88 + w]; pilot.armR = [22, -84 - w];
         } else if (pilot.eyes) {
-          pilot.eyes.look = [bank, 0];
+          pilot.eyes.look = [bank, vy < -20 ? -1 : 0];
         }
         ctx.save();
         ctx.beginPath();
-        ctx.rect(-18, -32, 36, 35);
+        ctx.rect(-19, -32, 38, 35);
         ctx.clip();
-        drawM(ctx, pilot, bank * 2, 12);
+        drawM(ctx, pilot, Math.round(bank * 2.5), 12 + bobY);
         ctx.restore();
 
-        ctx.drawImage(spShipFront(bank, tier), -14, -14);
+        ctx.drawImage(spShipFront(bank, tier), -15, -15);
         ctx.restore();
         if (shipInv) ctx.restore();
 
@@ -1545,29 +1768,58 @@ MINI.register('space', (M) => {
           }
         }
 
-        // 10) Explosions & boss-kill peak white flash
+        // 10) 5-Frame Metal-Slug Pixel Fireball Explosions & boss-kill peak white flash
         for (const ex of exps) {
           const p = ex.t / ex.dur, x0 = Math.round(ex.x), y0 = Math.round(ex.y);
-          const rad = Math.max(2, Math.round((ex.big ? 15 : 9) * (0.35 + p * 0.75)));
-          mgDiffuse(ctx, x0, y0, rad * 1.4, rad * 1.4, ex.col, 0.36 * (1 - p));
-          if (p < 0.18) {
-            P.r(x0 - rad, y0 - 1, rad * 2 + 1, 3, '#ffffff');
+          const rad = Math.max(3, Math.round((ex.big ? 17 : 10) * (0.42 + p * 0.72)));
+          const sd = ex.seed || 0;
+          const ox = ((sd & 1) ? 1 : -1), oy = ((sd & 2) ? 1 : -1);
+          mgDiffuse(ctx, x0, y0, rad * 1.45, rad * 1.45, p < 0.35 ? '#fff2a8' : ex.col, 0.34 * (1 - p));
+          if (p < 0.16) {
+            // Frame 1: blinding white core + yellow cross-flash
+            P.r(x0 - rad, y0 - 1, rad * 2 + 1, 3, '#fff6a8');
             P.r(x0 - 1, y0 - rad, 3, rad * 2 + 1, '#fff6a8');
-          } else if (p < 0.42) {
-            P.circ(x0, y0, Math.max(2, rad - 1), '#ff8a3a');
-            P.circ(x0, y0, Math.max(1, rad - 3), ex.col);
-            for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.r(x0 + dx * rad, y0 + dy * rad, 2, 2, '#fff088');
-          } else if (p < 0.66) {
-            const rr = Math.max(2, rad - 2), steps = ex.big ? 16 : 12;
-            for (let s = 0; s < steps; s++) {
-              const a = (s / steps) * Math.PI * 2;
-              P.r(Math.round(x0 + Math.cos(a) * rr), Math.round(y0 + Math.sin(a) * rr), s % 2 ? 1 : 2, s % 2 ? 1 : 2, s % 3 === 0 ? '#ffd23a' : '#ff6838');
+            P.circ(x0, y0, Math.max(2, Math.round(rad * 0.55)), '#ffffff');
+          } else if (p < 0.36) {
+            // Frame 2: yellow bloom + scalloped orange fireball lobes
+            P.circ(x0, y0, rad, '#ff7828');
+            P.circ(x0 - ox * 2, y0 - oy, Math.max(2, rad - 2), '#ffd23a');
+            P.circ(x0 + ox * 2, y0 + oy, Math.max(2, Math.round(rad * 0.55)), '#fff8c8');
+            for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.r(x0 + dx * (rad + 1), y0 + dy * (rad + 1), 2, 2, '#fff4a8');
+          } else if (p < 0.58) {
+            // Frame 3: billowing orange/vermilion cloud + crimson shadow base + flying embers
+            const rSub = Math.max(2, Math.round(rad * 0.58));
+            P.circ(x0 - 3, y0 + 2, rSub, '#a81e2c');
+            P.circ(x0 + 3, y0 + 2, rSub, '#c42e28');
+            P.circ(x0, y0 - 2, rSub + 1, '#ff6828');
+            P.circ(x0 - ox * 2, y0 - 3, Math.max(2, rSub - 2), '#ffd23a');
+            P.r(x0 + ox * (rad + 1), y0 - 3, 2, 2, '#fff2a8');
+            P.r(x0 - ox * (rad + 1), y0 + 2, 2, 2, '#ff8838');
+          } else if (p < 0.80) {
+            // Frame 4: splitting crimson debris chunks + hollowing violet-gray smoke puffs
+            const rChunk = Math.max(2, rad - 2);
+            for (let s = 0; s < 6; s++) {
+              const a = ((s / 6) * Math.PI * 2) + sd * 0.4;
+              const cx0 = Math.round(x0 + Math.cos(a) * rChunk);
+              const cy0 = Math.round(y0 + Math.sin(a) * rChunk);
+              if (s % 2 === 0) {
+                P.r(cx0 - 2, cy0 - 1, 4, 3, '#981c38');
+                P.r(cx0 - 1, cy0 - 1, 2, 2, '#ff5c40');
+              } else {
+                P.circ(cx0, cy0, 2, '#5a4a68');
+                P.p(cx0 - 1, cy0 - 1, '#8c7ea0');
+              }
             }
-          } else if (p < 0.84) {
-            for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.r(x0 + dx * (rad - 2), y0 + dy * (rad - 2), 2, 2, '#ff7840');
-            for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.p(x0 + dx * (rad - 1), y0 + dy * (rad - 1), '#6a5878');
           } else {
-            for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.r(x0 + dx * (rad - 2), y0 + dy * (rad - 2), 2, 2, '#9a8ca8');
+            // Frame 5: fading smoke ring + cooling dark slate wisps
+            const rOut = Math.max(3, rad - 1);
+            for (let s = 0; s < 6; s++) {
+              const a = ((s / 6) * Math.PI * 2) + sd * 0.5;
+              const cx0 = Math.round(x0 + Math.cos(a) * rOut);
+              const cy0 = Math.round(y0 + Math.sin(a) * rOut);
+              P.r(cx0 - 1, cy0 - 1, 2, 2, s % 2 ? '#6c5e7c' : '#4a3e58');
+            }
+            P.p(x0 + ox * 2, y0 - 2, '#ff7840');
           }
         }
         if (bossFlashT > 0) {
@@ -1810,8 +2062,11 @@ MINI.register('space', (M) => {
 
     function setup(L, keepLoadout) {
       const ch = ch0();
-      px = 90; py = ch > RH ? ch - 76 : 254; vx = 0; bank = 0;
+      px = 90; py = ch > RH ? ch - 76 : 254; vx = 0; vy = 0; bank = 0;
       clearB(); clearEB(); clearExps(); enemies = []; ups = []; loots = []; boss = null;
+      bossDeathSeq.length = 0;
+      for (let i = 0; i < wingTrail.length; i++) wingTrail[i].age = 1;
+      wingTrailT = 0;
       cheepsDrops = []; cheepsSpawned = 0; bossCheepsCount = 0;
       step = 0; fireT = 0.08; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; bossFlashT = 0; bossWarnT = 0; bossTrailHp = 0; warpBurstT = 0; muzzleT = 0;
       grazeT = 0; grazeFltT = 0; grazeSfxT = 0; grazeCount = 0;

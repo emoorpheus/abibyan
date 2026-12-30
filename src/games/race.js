@@ -154,19 +154,41 @@ MINI.register('race', (M) => {
     }));
   }
   function raLamp(bi) {
-    return once('raLamp_' + (bi % 4), () => tile(18, 38, (P) => {
-      P.r(6, 8, 2, 30, '#44485c'); P.r(6, 7, 8, 2, '#2c3040');
-      const col = bi === 1 ? '#59f0ff' : bi === 0 ? '#ffd880' : '#f4f8ff';
-      const core = '#ffffff';
-      P.ell(12, 10, 5, 3, bi === 1 ? '#2c7ea8' : '#7a5c30');
-      P.r(10, 9, 4, 2, col); P.r(11, 9, 2, 1, core);
+    const b = ((bi % 4) + 4) % 4;
+    return once('raLamp_' + b, () => tile(18, 38, (P) => {
+      P.r(6, 8, 2, 30, '#44485c'); P.r(7, 8, 1, 30, '#6c728a'); P.r(6, 7, 8, 2, '#2c3040'); P.hl(7, 7, 6, '#848aa4');
+      const col = b === 1 ? '#59f0ff' : b === 0 ? '#ffd880' : '#f4f8ff';
+      const rim = b === 1 ? '#2c7ea8' : '#7a5c30';
+      P.ell(12, 10, 5, 3, rim);
+      P.r(10, 9, 4, 2, col); P.r(11, 9, 2, 1, '#ffffff');
+    }));
+  }
+  function raLampGlow(bi) {
+    const b = ((bi % 4) + 4) % 4;
+    return once('raLampGlow_' + b, () => tile(32, 38, (P) => {
+      const outer = b === 1 ? '#28a8d8' : '#d89038';
+      const mid = b === 1 ? '#59f0ff' : '#ffd878';
+      // Crisp stepped pixel halo around bulb (no radial gradient, no blocky square)
+      P.ell(16, 10, 14, 9, outer);
+      P.ell(16, 10, 9, 6, mid);
+      P.ell(16, 10, 5, 3, '#fff8e0');
+      // Tapered downward light cone strips toward the asphalt shoulder
+      for (let i = 0; i < 6; i++) {
+        const w = 6 + i * 3;
+        P.r(16 - Math.floor(w / 2), 14 + i * 4, w, 3, i < 2 ? mid : outer);
+      }
     }));
   }
   function raBush() { return once('raBush', () => tile(28, 14, (P) => { P.ell(8, 9, 8, 5, '#2f7a32'); P.ell(18, 8, 9, 6, '#3f8f3a'); P.ell(14, 6, 6, 4, '#4fae3a'); P.p(12, 4, '#7fd06a'); P.p(20, 5, '#7fd06a'); P.p(7, 9, '#e8453c'); P.p(22, 10, '#ffd23a'); })); }
   function raChev(right) { return once('raChev' + right, () => tile(16, 24, (P) => { P.r(7, 10, 2, 14, '#8a8a96'); P.r(0, 0, 16, 12, '#2a1a28'); P.r(1, 1, 14, 10, '#ffd23a');
     for (let k = 0; k < 2; k++) for (let j = 0; j < 4; j++) { const xx = 3 + k * 5 + (right ? j : 3 - j); P.r(xx, 2 + j, 2, 1, '#2a1a28'); P.r(xx, 9 - j, 2, 1, '#2a1a28'); } })); }
-  function raBoard() { return once('raBoard', () => tile(56, 44, (P, x) => { P.r(10, 26, 3, 18, '#6a6a76'); P.r(43, 26, 3, 18, '#6a6a76'); P.r(0, 0, 56, 28, '#2a1a28'); P.r(1, 1, 54, 26, '#3fa8e8'); P.r(1, 1, 54, 3, '#7fd0f8'); P.r(1, 20, 54, 7, '#2a7ac8');
-    const b = ART.food('banana'); x.drawImage(b, 20, 4); P.p(15, 11, '#fff4a8'); P.p(40, 11, '#fff4a8'); P.r(4, 22, 48, 3, '#ffd23a'); for (let k = 0; k < 6; k++) P.r(6 + k * 8, 23, 4, 1, '#c89a12'); })); }
+  function raBoard() { return once('raBoard2', () => tile(56, 44, (P, x) => {
+    P.r(10, 26, 3, 18, '#5a5e6e'); P.r(11, 26, 1, 18, '#8a8ea0'); P.r(43, 26, 3, 18, '#5a5e6e'); P.r(44, 26, 1, 18, '#8a8ea0');
+    P.r(0, 0, 56, 28, '#1e1226'); P.r(1, 1, 54, 26, '#263468'); P.r(1, 1, 54, 2, '#59d8ff'); P.r(1, 20, 54, 7, '#1b1636');
+    const b = ART.food('banana'); x.drawImage(b, 20, 4);
+    P.r(4, 22, 48, 3, '#140c1c');
+    P.p(15, 11, '#fff4a8'); P.p(40, 11, '#fff4a8');
+  })); }
   function raPeel() { return once('raPeel2', () => tile(22, 12, (P) => {
     P.ell(5.5, 8, 5.2, 2.6, '#3b2433'); P.ell(16.5, 8, 5.2, 2.6, '#3b2433'); P.ell(11, 4.8, 3.0, 4.0, '#3b2433');
     P.ell(5.5, 7.6, 4.2, 1.8, '#b07814'); P.ell(16.5, 7.6, 4.2, 1.8, '#b07814'); P.ell(11, 4.8, 2.1, 3.2, '#b07814');
@@ -210,11 +232,23 @@ MINI.register('race', (M) => {
     },
   ];
   function raSky(h = RA.HZ + 2, bi = 0) {
-    const B = RA_BIOMES[bi % 4];
-    return once('raSky2_' + h + '_' + (bi % 4), () => tile(RW, h, (P) => {
+    const b = ((bi % 4) + 4) % 4, B = RA_BIOMES[b];
+    return once('raSky3_' + h + '_' + b, () => tile(RW, h, (P) => {
       mgSkyBand(P, 0, h, B.sky);
-      if (bi % 4 === 1) {
-        for (let k = 0; k < 28; k++) P.p(Math.floor(PX.hash(k, 1, 93) * RW), 8 + Math.floor(PX.hash(k, 2, 93) * Math.max(36, h - 42)), k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? '#80e8ff' : '#ffa8d8');
+      // Warm OutRun horizon glow band with crisp ordered dither transition
+      const glow = b === 1 ? '#ff4ab0' : b === 0 ? '#ffbc70' : b === 2 ? '#ffe4a8' : '#d8fcf4';
+      const glow2 = b === 1 ? '#6e3aa8' : b === 0 ? '#ee8260' : b === 2 ? '#f4be82' : '#96dcd8';
+      for (let xx = 0; xx < RW; xx += 2) P.p(xx, h - 6, glow2);
+      P.r(0, h - 5, RW, 2, glow2);
+      for (let xx = 1; xx < RW; xx += 2) P.p(xx, h - 3, glow);
+      P.r(0, h - 2, RW, 2, glow);
+      if (b === 1) {
+        for (let k = 0; k < 34; k++) {
+          const sx = Math.floor(PX.hash(k, 1, 93) * RW);
+          const sy = 6 + Math.floor(PX.hash(k, 2, 93) * Math.max(36, h - 46));
+          P.p(sx, sy, k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? '#80e8ff' : '#ffa8d8');
+          if (k % 9 === 0) { P.p(sx - 1, sy, '#90b8e8'); P.p(sx + 1, sy, '#90b8e8'); P.p(sx, sy - 1, '#90b8e8'); P.p(sx, sy + 1, '#90b8e8'); }
+        }
       }
     }));
   }
@@ -287,7 +321,8 @@ MINI.register('race', (M) => {
   const RDG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
   function raNum(P, x, y, s, k, c, sh) { for (let j = 0; j < s.length; j++) { const g = RDG[+s[j]]; if (!g) continue; for (let q = 0; q < 15; q++) if (g[q] === '1') { const px = x + j * 4 * k + (q % 3) * k, py = y + Math.floor(q / 3) * k; if (sh) P.r(px, py + k, k, k, sh); P.r(px, py, k, k, c); } } }
   function Race() {
-    let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, dustT, exhT, skidT, driftT, turboT, nmLastT, lastSec, flash, mood, moodT, pal, overtakes, carSq = mkSpring();
+    let tr, deco, z, x, vx, speed, vmax, time, phase, pt, why, crashes, inv, spin, off, tx, finger, kl, kr, cars, peels, bananas, skyOff, step, engT, dustT, exhT, skidT, driftT, smokeT, turboT, tipT, nmLastT, lastSec, flash, mood, moodT, pal, overtakes, carSq = mkSpring();
+    let suspY = 0, suspV = 0, lastRumb = 0, prevRoadY = 0, furLag = 0;
     let cheepsModeIdx = 0, activeYank = null, cheepsStats = { yanks: 0, slicks: 0, smudges: 0 };
     const SEG = RA.SEG, segAt = (i) => (i >= 0 && i < tr.segs.length ? tr.segs[i] : ZSEG);
     const roadY = (zz) => { const i = Math.floor(zz / SEG), u = zz / SEG - i; return segAt(i).y + (segAt(i + 1).y - segAt(i).y) * u; };
@@ -394,9 +429,25 @@ MINI.register('race', (M) => {
         bananas = [{ z: z + 5600, x: -0.66, gold: false, taken: 0 }, { z: z + 6300, x: -0.66, gold: true, taken: 0 }]; peels = []; },
       update(dt) {
         if (!dt || dt <= 0) return;
-        if (!M.quiet && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.state && CHEEPS.mg.state().active) tip(null);
+        if (tipT > 0) {
+          tipT -= dt;
+          if (tipT <= 0) { tipT = 0; tip(null); }
+        }
+        if (!M.quiet && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.state && CHEEPS.mg.state().active) { tipT = 0; tip(null); }
         step += dt; if (inv > 0) inv -= dt; if (spin > 0) spin -= dt; if (moodT > 0) moodT -= dt; if (flash > 0) flash -= dt; if (turboT > 0) turboT -= dt;
         gSpring(carSq, 1, 1, clamp((vx || 0) * 0.04, -0.09, 0.09), dt);
+        furLag += ((vx || 0) - furLag) * Math.min(1, dt * 8.5);
+        // Independent vertical suspension spring reacting to rumble strips, hill crests & off-road chatter
+        const curSegI = Math.floor(z / SEG), curRumb = (((Math.floor(curSegI / RA.RUMB)) % 2) + 2) % 2;
+        const curY = roadY(z), slopeDiff = curY - prevRoadY; prevRoadY = curY;
+        if (phase === 'race' && speed > vmax * 0.25) {
+          if (curRumb !== lastRumb) { lastRumb = curRumb; if (Math.abs(x) > 0.88 && !off) suspV -= 18 * clamp(speed / vmax, 0.3, 1); }
+          if (off) suspV += (Math.sin(step * 42) * 32) * dt;
+          if (slopeDiff < -18) suspV -= 16; // light crest lift
+          else if (slopeDiff > 18) suspV += 12; // compression in dip
+        }
+        suspV += (-suspY * 140 - suspV * 14) * dt;
+        suspY = clamp(suspY + suspV * dt, -3.5, 3.5);
         const x0 = x;
         if (phase === 'wreck' || phase === 'out') { speed = Math.max(0, speed - vmax * 0.8 * dt); z += speed * dt; moveCars(dt); vx = 0; return; }
         if (phase === 'fin' || phase === 'next') { pt += dt; speed += (vmax * 0.55 - speed) * (1 - Math.exp(-1.5 * dt)); z += speed * dt; x += (nearLane(x) - x) * (1 - Math.exp(-2 * dt)); moveCars(dt); vx = (x - x0) / Math.max(dt, 0.001);
@@ -419,22 +470,27 @@ MINI.register('race', (M) => {
             dustT -= dt;
             if (dustT <= 0) { dustT = 0.065; fx.spawn('puff', carSX() + rnd(-16, 16), raceRy0() - 2, { c: '#d8c088', r0: 1.5, r1: 5, vx: rnd(-20, 20), vy: rnd(-30, -10), life: 0.45 }); }
           } else dustT = 0;
-          if (!off && Math.abs(vx) > 0.85 && speed > vmax * 0.55) {
-            driftT -= dt;
+          if (!off && Math.abs(vx) > 0.72 && speed > vmax * 0.5) {
+            driftT -= dt; smokeT -= dt;
+            const side = vx > 0 ? -1 : 1;
+            const sx = Math.round(carSX()) + side * 15, sy = Math.round(raceRy0()) - 3;
             if (driftT <= 0) {
-              driftT = 0.045;
-              const side = vx > 0 ? -1 : 1;
-              const sx = Math.round(carSX()) + side * 14, sy = Math.round(raceRy0()) - 3;
-              fx.spawn('spark', sx, sy, { c: turboT > 0 ? '#59e8ff' : pick(['#ffaa28', '#ffe478', '#59d8ff']), vx: side * rnd(18, 46), vy: rnd(-26, -8), life: 0.22 });
+              driftT = 0.036;
+              fx.spawn('spark', sx, sy, { c: turboT > 0 ? pick(['#59f0ff', '#ffffff', '#ffe878']) : pick(['#ffaa28', '#ffe478', '#ff6838']), vx: side * rnd(20, 52), vy: rnd(-28, -8), life: 0.24 });
+              if (Math.abs(vx) > 1.15) fx.spawn('spark', sx + side * 2, sy - 1, { c: '#fff8d4', vx: side * rnd(12, 34), vy: rnd(-18, -4), life: 0.16 });
             }
-          } else driftT = 0;
+            if (smokeT <= 0) {
+              smokeT = 0.065;
+              fx.spawn('puff', sx, sy + 1, { c: turboT > 0 ? '#c4f6ff' : '#e6e8f2', r0: 1.8, r1: 5.5, vx: side * rnd(8, 22), vy: rnd(-18, -6), life: 0.36, alpha: 0.58 });
+            }
+          } else { driftT = 0; smokeT = 0; }
           if (speed > vmax * 0.75 || turboT > 0) {
             exhT -= dt;
-            if (exhT <= 0) { exhT = turboT > 0 ? 0.07 : 0.15; fx.spawn('puff', Math.round(carSX()) + (Math.random() < 0.5 ? -10 : 10), Math.round(raceRy0()) - 2, { c: turboT > 0 ? '#74e8ff' : '#d8dce4', r0: 1, r1: turboT > 0 ? 3.5 : 3, vx: rnd(-6, 6), vy: -10, life: 0.26, alpha: turboT > 0 ? 0.55 : 0.4 }); }
+            if (exhT <= 0) { exhT = turboT > 0 ? 0.065 : 0.14; fx.spawn('puff', Math.round(carSX()) + (Math.random() < 0.5 ? -10 : 10), Math.round(raceRy0()) - 2, { c: turboT > 0 ? '#74e8ff' : '#d8dce4', r0: 1, r1: turboT > 0 ? 3.5 : 3, vx: rnd(-6, 6), vy: -10, life: 0.26, alpha: turboT > 0 ? 0.55 : 0.4 }); }
           } else exhT = 0;
           if (spin > 0) {
             skidT -= dt;
-            if (skidT <= 0) { skidT = 0.065; fx.spawn('puff', Math.round(carSX()) + pick([-17, 17]), Math.round(raceRy0()) - 2, { c: '#e8e8f0', r0: 2, r1: 6, vx: rnd(-20, 20), vy: rnd(-25, -5), life: 0.5 }); }
+            if (skidT <= 0) { skidT = 0.06; fx.spawn('puff', Math.round(carSX()) + pick([-17, 17]), Math.round(raceRy0()) - 2, { c: '#e8e8f0', r0: 2, r1: 6.5, vx: rnd(-22, 22), vy: rnd(-28, -6), life: 0.5 }); }
           } else skidT = 0;
         }
         if (inv <= 0) for (const c of cars) { const d = c.z - z; if (d > RA.ZA && d < RA.ZB && Math.abs(c.x - x) < RA.CW) { crash(c); if (phase !== 'race') return; break; } }
@@ -455,7 +511,7 @@ MINI.register('race', (M) => {
       },
       render(ctx, P) {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH;
-        const bi = (api.level - 1) % 4, B = RA_BIOMES[bi];
+        const bi = (((Math.max(1, api.level || 1) - 1) % 4) + 4) % 4, B = RA_BIOMES[bi];
         const hz = (!M.quiet && ch > RH) ? RA.HZ + Math.round((ch - RH) * 0.62) : RA.HZ;
         const skyDy = Math.round((hz - RA.HZ) * 0.65);
         const zc = z - RA.PZ, base = Math.floor(zc / SEG), f = zc / SEG - base, camY = roadY(z) + RA.CAMH, cK = (i) => segAt(i).curve * RA.CK;
@@ -467,15 +523,39 @@ MINI.register('race', (M) => {
         for (let n = 0; n <= RA.DRAW; n++) { const d = Math.max(10, EZ[n] - zc), s = RA.D / d; ED[n] = d; SX[n] = 90 + s * (EX[n] - camX); SY[n] = hz + s * (camY - EY[n]); SW[n] = s * RA.RWID; }
         // the sky, the sun, clouds, far hills and the palm line (they slide with the curves)
         ctx.drawImage(raSky(hz + 2, bi), 0, 0);
-        // Lean pixel-art sun w/ arcade horizon stripes on Sunset & Neon City (zero extra radial gradients)
-        P.circ(142, 56 + skyDy, 16, bi === 1 ? '#5e2468' : bi === 0 ? '#d8765c' : B.sun);
-        P.circ(142, 56 + skyDy, 13, B.sun); P.circ(142, 56 + skyDy, 10, B.sunCore);
-        if (bi === 0 || bi === 1) { P.r(129, 59 + skyDy, 26, 1, B.sky[4]); P.r(131, 63 + skyDy, 22, 1, B.sky[3]); P.r(134, 67 + skyDy, 16, 1, B.sky[2]); }
+        // Lean pixel-art OutRun sun w/ stepped outer glow ring & horizon scanline slices (zero radial gradients)
+        const sunX = 142, sunY = 56 + skyDy;
+        P.circ(sunX, sunY, 18, bi === 1 ? '#441a58' : bi === 0 ? '#c46458' : bi === 2 ? '#f6d888' : '#d0f4e8');
+        P.circ(sunX, sunY, 15, bi === 1 ? '#8a287c' : bi === 0 ? '#e4825c' : B.sun);
+        P.circ(sunX, sunY, 12, B.sun); P.circ(sunX, sunY, 9, B.sunCore);
+        if (bi === 0 || bi === 1) {
+          P.r(sunX - 13, sunY + 3, 26, 1, B.sky[4]);
+          P.r(sunX - 11, sunY + 7, 22, 1, B.sky[3]);
+          P.r(sunX - 8, sunY + 11, 16, 1, B.sky[2]);
+        }
         ctx.globalAlpha = bi === 1 ? 0.16 : 0.85;
         for (let k = 0; k < 4; k++) { const cx = ((k * 64 + 20 - skyOff * 0.25 - step * 2) % 256 + 256) % 256 - 38; ROOMS.cloud(P, cx, 44 + skyDy + (k % 2) * 20 + k * 5, 0.5 + (k % 3) * 0.12); }
         ctx.globalAlpha = 1;
         const mo = Math.round(((skyOff * 0.5) % 360 + 360) % 360) % 360, to = Math.round((skyOff % 360 + 360) % 360) % 360;
         ctx.drawImage(raMtn(bi), -mo, hz - 48); ctx.drawImage(raMtn(bi), 360 - mo, hz - 48); ctx.drawImage(raTrees(bi), -to, hz - 22); ctx.drawImage(raTrees(bi), 360 - to, hz - 22);
+        // Shimmering water reflections on coastal sunset (0), neon night bay (1), and tropical bridge (3)
+        if (!M.quiet && bi !== 2) {
+          const sf = Math.floor(step * 6);
+          const refBase = bi === 1 ? '#ff58b8' : bi === 0 ? '#ffd878' : '#e8fff8';
+          const refAlt = bi === 1 ? '#48f0ff' : bi === 0 ? '#ff9c60' : '#a8f0ea';
+          P.r(0, hz - 5, RW, 5, bi === 1 ? '#141a38' : bi === 0 ? '#3d4c7c' : '#247292');
+          for (let r = 0; r < 4; r++) {
+            const ry = hz - 4 + r;
+            const rw = Math.max(4, 24 - r * 3 + (((sf + r * 3) & 1) ? 4 : -2));
+            const rx = sunX - Math.floor(rw / 2) + Math.round(Math.sin(sf * 0.7 + r * 1.9) * 3);
+            P.r(rx, ry, rw, 1, r % 2 === 0 ? refBase : refAlt);
+            if (bi === 1) {
+              // Distant city neon reflection glints
+              const gx = ((r * 37 + sf * 5) % RW);
+              P.r(gx, ry, 4 + (r & 1) * 3, 1, r & 1 ? '#48f0ff' : '#ff54b8');
+            }
+          }
+        }
         if (!M.quiet) P.r(0, hz - 1, RW, 1, B.hz);
         P.r(0, hz, RW, ch - hz, pal[5][0].g);
         // the road, front to back, row by row; rows already covered by a nearer stretch (a hill crest) are skipped
@@ -494,22 +574,29 @@ MINI.register('race', (M) => {
             else if (lanes && w > 10) { const lw = Math.max(1, w / 28); P.r(cx - w / 3 - lw / 2, y, lw, 1, c.l); P.r(cx + w / 3 - lw / 2, y, lw, 1, c.l); } }
           maxy = Math.min(maxy, y0);
         }
-        // Subtle twin headlight cones on Neon Night City Expressway (fast solid rects, zero gradients)
+        // Crisp tapered multi-step headlight light fans on Neon Night City Expressway (zero gradients, zero blocky gray rects)
         if (bi === 1 && !M.quiet && phase === 'race') {
           const sx0 = Math.round(carSX()), ry0 = Math.round(raceRy0());
-          ctx.save(); ctx.globalAlpha = 0.09; ctx.fillStyle = '#d8f6ff';
-          ctx.fillRect(sx0 - 26, ry0 - 52, 16, 26);
-          ctx.fillRect(sx0 + 10, ry0 - 52, 16, 26);
-          ctx.globalAlpha = 0.06;
-          ctx.fillRect(sx0 - 32, ry0 - 76, 24, 24);
-          ctx.fillRect(sx0 + 8, ry0 - 76, 24, 24);
+          const leanShift = Math.round(clamp(vx * 0.42, -1, 1) * 5);
+          ctx.save();
+          for (let i = 0; i < 6; i++) {
+            const fy = ry0 - 24 - i * 8;
+            const spread = Math.round(i * 2.2);
+            const hw = 7 + i * 3;
+            const sh = Math.round(leanShift * (i + 1) / 6);
+            ctx.globalAlpha = i < 2 ? 0.13 : i < 4 ? 0.08 : 0.045;
+            const col = i < 2 ? '#fff6d0' : '#74f0ff';
+            P.r(sx0 - 15 - spread + sh, fy, hw, 8, col);
+            P.r(sx0 + 15 + spread - hw + sh, fy, hw, 8, col);
+          }
           ctx.restore();
         }
-        // Asphalt twin tire-skid ticks during peel spin
-        if (spin > 0 && phase === 'race') {
+        // Asphalt twin tire-skid ticks during peel spin or hard drift carving
+        if ((spin > 0 || (!off && Math.abs(vx) > 0.88 && speed > vmax * 0.55)) && phase === 'race') {
           const sx0 = Math.round(carSX()), ry0 = Math.round(raceRy0());
-          ctx.save(); ctx.globalAlpha = 0.55;
-          for (let k = 0; k < 4; k++) { P.r(sx0 - 15 + (k & 1), ry0 - 3 - k * 4, 3, 2, '#18141c'); P.r(sx0 + 12 - (k & 1), ry0 - 3 - k * 4, 3, 2, '#18141c'); }
+          ctx.save(); ctx.globalAlpha = spin > 0 ? 0.55 : 0.34;
+          const cnt = spin > 0 ? 4 : 3;
+          for (let k = 0; k < cnt; k++) { P.r(sx0 - 15 + (k & 1), ry0 - 3 - k * 4, 3, 2, '#18141c'); P.r(sx0 + 12 - (k & 1), ry0 - 3 - k * 4, 3, 2, '#18141c'); }
           ctx.restore();
         }
         // sprites, back to front (and the car among them)
@@ -522,9 +609,9 @@ MINI.register('race', (M) => {
           else if (it.k === 'bush') put(raBush(), zw, it.x);
           else if (it.k === 'tire') put(raTireWall(), zw, it.x, { sc: 1.1 });
           else if (it.k === 'stand') put(raStand(), zw, it.x, { sc: 1.25 });
-          else if (it.k === 'lamp') { if (bi === 1) put(raLamp(bi), zw, it.x, { sc: 1.2, lampGlow: 1 }); }
+          else if (it.k === 'lamp') { if (bi === 1) put(raLamp(bi), zw, it.x, { sc: 1.2, lampGlow: 1, bi }); }
           else if (it.k === 'gantry') { const qg = at(zw, 0); if (qg && qg.d >= RA.PZ + 200) renderL.push({ d: qg.d, q: qg, gate: 'arch', bi }); }
-          else if (it.k === 'board') put(raBoard(), zw, it.x, { sc: 1.4 });
+          else if (it.k === 'board') put(raBoard(), zw, it.x, { sc: 1.4, board: 1 });
           else put(raChev(it.k === 'chevR'), zw, it.x); } }
         const qStart = at(300, 0); if (qStart && qStart.d >= RA.PZ + 150) renderL.push({ d: qStart.d, q: qStart, gate: 'start', bi });
         const qFin = at(tr.len, 0); if (qFin && qFin.d >= RA.PZ + 150) renderL.push({ d: qFin.d, q: qFin, gate: 'fin', bi });
@@ -563,17 +650,24 @@ MINI.register('race', (M) => {
           P.r(ax + dir * 4, ay - 3, 2, 5, col);
           P.p(ax + dir * 6, ay - 1, col);
         }
-        // nitro speed lines at high speed or turbo
+        // Crisp border speed-lines at high speed or turbo (angled-stepped streaks, zero rotate)
         if (phase === 'race' && (speed > vmax * 0.84 || turboT > 0) && !M.quiet) {
           const boost = turboT > 0;
-          ctx.save(); ctx.globalAlpha = boost ? 0.34 : 0.24 * clamp((speed / vmax - 0.84) / 0.16, 0, 1);
-          const colL = boost ? '#74efff' : '#ffffff';
-          const cnt = boost ? 6 : 4;
+          ctx.save(); ctx.globalAlpha = boost ? 0.52 : 0.24 * clamp((speed / vmax - 0.84) / 0.16, 0, 1);
+          const colL = boost ? '#74f4ff' : '#ffffff';
+          const cnt = boost ? 8 : 4;
+          const span = Math.max(40, ch - hz - 34);
           for (let k = 0; k < cnt; k++) {
             const side = k % 2 === 0;
-            const lx = side ? 3 + Math.floor(k / 2) * 5 : RW - 4 - Math.floor(k / 2) * 5;
-            const ly = hz + 20 + ((Math.floor(step * 46) * 23 + k * 37) % Math.max(40, ch - hz - 34));
-            P.r(lx, ly, 1, boost ? 14 : 10, k === 2 && boost ? '#ffe878' : colL);
+            const lane = Math.floor(k / 2);
+            const lx = side ? 2 + lane * 4 : RW - 3 - lane * 4;
+            const ly = hz + 16 + ((Math.floor(step * (boost ? 62 : 46)) * 23 + k * 37) % span);
+            const len = boost ? 16 + (k & 1) * 6 : 10;
+            const cMain = boost && k % 3 === 0 ? '#ffe878' : colL;
+            P.r(lx, ly, 1, len, cMain);
+            if (boost) {
+              P.r(side ? lx + 1 : lx - 1, ly + Math.floor(len * 0.45), 1, Math.floor(len * 0.55), '#ffffff');
+            }
           }
           ctx.restore();
         }
@@ -586,22 +680,36 @@ MINI.register('race', (M) => {
         if (!M.quiet) {
           const spFrac = clamp(speed / Math.max(1, vmax), 0, 1.08);
           if (ch > RH) {
-            // Centered sleek arcade speedometer & nitro gauge (leaves Cheeps corner smudge zones clear!)
+            // Centered sleek arcade speedometer & nitro gauge with animated glow (leaves Cheeps corner smudge zones clear!)
             const gx = 46, gy = ch - 23, gw = 88, gh = 17;
-            P.rbox(gx, gy, gw, gh, ['#140c1a', '#24182e', '#362646', '#604e74']);
-            const kmh = String(Math.round(spFrac * 240)).padStart(3, ' ');
-            raNum(P, gx + 4, gy + 4, kmh.replace(/ /g, ''), 1, turboT > 0 ? '#74f0ff' : '#ffffff', '#000000');
-            // Segmented RPM/Speed bar
+            const boost = turboT > 0;
+            const pulse = Math.floor(step * 10);
+            if (boost) {
+              ctx.save(); ctx.globalAlpha = 0.28 + ((pulse & 1) ? 0.14 : 0);
+              P.r(gx - 2, gy - 1, gw + 4, gh + 2, '#58f0ff');
+              ctx.restore();
+            }
+            P.rbox(gx, gy, gw, gh, boost ? ['#102030', '#18243c', '#2e4a72', '#74f0ff'] : ['#140c1a', '#24182e', '#362646', '#604e74']);
+            const kmh = String(Math.round(spFrac * 240));
+            raNum(P, gx + 4, gy + 4, kmh, 1, boost ? '#74f0ff' : '#ffffff', '#000000');
+            // Segmented RPM/Speed bar with traveling sheen highlight
+            const sweep = Math.floor(step * 14) % 10;
             for (let b = 0; b < 10; b++) {
               const on = spFrac >= (b + 1) * 0.095;
               const bc = b >= 8 ? '#ff4858' : b >= 6 ? '#ffd23a' : '#4ee87a';
               P.r(gx + 22 + b * 6, gy + 4, 5, 4, on ? bc : '#3a2e46');
+              if (on && (b === sweep || (boost && (b + sweep) % 4 === 0))) P.r(gx + 22 + b * 6, gy + 4, 5, 1, '#ffffff');
             }
-            // Nitro / Turbo charge strip
-            const ntFrac = turboT > 0 ? clamp(turboT / 1.85, 0, 1) : clamp((spFrac - 0.5) * 1.4, 0, 0.7);
+            // Nitro / Turbo charge strip with crisp animated leading spark
+            const ntFrac = boost ? clamp(turboT / 1.85, 0, 1) : clamp((spFrac - 0.5) * 1.4, 0, 0.7);
             P.r(gx + 22, gy + 10, 59, 3, '#1e1628');
             const nw = Math.round(ntFrac * 59);
-            if (nw > 0) P.r(gx + 22, gy + 10, nw, 3, turboT > 0 ? ((Math.floor(step * 18) & 1) ? '#ffe878' : '#58f0ff') : '#42a8e8');
+            if (nw > 0) {
+              P.r(gx + 22, gy + 10, nw, 3, boost ? ((pulse & 1) ? '#ffe878' : '#58f0ff') : '#42a8e8');
+              P.r(gx + 22, gy + 10, nw, 1, boost ? '#ffffff' : '#8ce4ff');
+              P.r(gx + 21 + nw, gy + 10, 1, 3, '#ffffff');
+            }
+            if (boost) P.r(gx + 4, gy + 11, 14, 2, (pulse & 1) ? '#ffe878' : '#58f0ff');
           } else {
             const bx0 = RW - 16, by0 = ch - 18;
             P.r(bx0 - 1, by0 - 2, 13, 12, '#1a1020'); P.r(bx0, by0 - 1, 11, 10, '#2a2234');
@@ -613,10 +721,10 @@ MINI.register('race', (M) => {
           }
         }
       },
-      down(sx) { finger = true; tx = (sx - 90) / RA.PX; tip(null); },
+      down(sx) { finger = true; tx = (sx - 90) / RA.PX; tipT = 0; tip(null); },
       move(sx) { if (finger) tx = (sx - 90) / RA.PX; },
       up() { finger = false; tx = nearLane(x); },
-      key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') kl = d; else if (k === 'ArrowRight' || k === 'KeyD') kr = d; else return; if (kl || kr) { tx = null; tip(null); } else tx = nearLane(x); },
+      key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') kl = d; else if (k === 'ArrowRight' || k === 'KeyD') kr = d; else return; if (kl || kr) { tx = null; tipT = 0; tip(null); } else tx = nearLane(x); },
       // test hooks
       st: () => ({ phase: phase === 'next' ? 'fin' : phase, z, x, speed, vmax, time, off, crashes, why, len: tr.len, yankedCars: cars.filter((c) => !!c.yank).length, boogerSlicks: peels.filter((p) => p.kind === 'booger' && !p.hit).length, cheepsStats: Object.assign({}, cheepsStats), cars: cars.filter((c) => c.z - z > -2500 && c.z - z < 20000).map((c) => ({ dz: c.z - z, x: c.x, lane: RA.LANES.indexOf(nearLane(c.x)), yank: c.yank ? c.yank.ph : null })), peels: peels.filter((p) => !p.hit && p.z - z > -500).map((p) => ({ dz: p.z - z, x: p.x, kind: p.kind || 'peel' })) }),
       gen: (L, seed) => raGen(L, seed),
@@ -633,10 +741,12 @@ MINI.register('race', (M) => {
       tr = raGen(L, (api.seed() + L * 31) >>> 0); deco = raDeco(tr); vmax = tr.vmax; time = Math.round(tr.time * (1 + e * 0.95) * 10) / 10;
       cars = tr.cars.map((c, k) => ({ z: c.z, x: c.x, v: tr.vt, type: (k * 5 + L) % RCOL.length, bump: 0, passed: 0, yank: null }));
       bananas = tr.bananas.map((b) => Object.assign({ taken: 0 }, b)); peels = tr.peels.map((p) => Object.assign({ hit: 0 }, p));
-      z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; driftT = 0; turboT = 0; nmLastT = -9; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
+      z = 0; x = 0; vx = 0; speed = 0; phase = 'race'; pt = 0; why = null; inv = 0; spin = 0; off = false; tx = null; finger = false; kl = kr = false; skyOff = 0; step = 0; engT = 0; dustT = 0; exhT = 0; skidT = 0; driftT = 0; smokeT = 0; turboT = 0; tipT = 0; nmLastT = -9; lastSec = Math.ceil(time); flash = 0; mood = null; moodT = 0; overtakes = 0; carSq = mkSpring();
+      suspY = 0; suspV = 0; lastRumb = 0; prevRoadY = 0; furLag = 0;
       cheepsModeIdx = 0; activeYank = null; cheepsStats = { yanks: 0, slicks: 0, smudges: 0 };
-      pal = raPal((L - 1) % 4); api.prog(0); snd('beepGo');
-      if (L === api.st0) tip('Веди пальцем — машина поедет за ним!');
+      const bi = (((Math.max(1, L || 1) - 1) % 4) + 4) % 4;
+      pal = raPal(bi); api.prog(0); snd('beepGo');
+      if (L === api.st0) { tip('Веди пальцем — машина поедет за ним!'); tipT = 3.2; }
     }
     function moveCars(dt) { // traffic keeps its lane at one speed; a car that catches up with him from behind brakes; a bumped one rolls off onto the shoulder
       for (const c of cars) { if (c.bump > 0) c.bump -= dt;
@@ -717,13 +827,40 @@ MINI.register('race', (M) => {
       if (o.palm && q.k >= 0.25) P.shadow(sx + Math.round(w * 0.7), q.sy - 1, Math.max(2, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.08)), 0.24);
       if (o.shadow) P.shadow(q.sx, q.sy + q.s * (o.lift || 0), Math.max(1, w * 0.4), Math.max(1, w * 0.14), 0.25);
       if (o.carSh) P.shadow(sx + w * 0.5, q.sy - Math.max(0, Math.round(h * 0.04)), Math.max(2, Math.round(w * 0.48)), Math.max(1, Math.round(h * 0.12)), 0.34);
-      if (o.lampGlow) { ctx.save(); ctx.globalAlpha = 0.28; P.r(sx + Math.round(w * 0.55), sy - 1, Math.max(3, Math.round(w * 0.6)), Math.max(2, Math.round(h * 0.22)), '#59f0ff'); ctx.restore(); }
+      if (o.lampGlow) {
+        const gImg = raLampGlow(o.bi || 1);
+        const gw = Math.max(4, Math.round(gImg.width * k)), gh = Math.max(4, Math.round(gImg.height * k));
+        ctx.save(); ctx.globalAlpha = 0.24;
+        ctx.drawImage(gImg, sx + Math.round(w * 0.66 - gw / 2), sy - Math.round(h * 0.04), gw, gh);
+        ctx.restore();
+      }
       ctx.drawImage(img, sx, sy, w, h);
-      if (o.tailGlow && q.k >= 0.25) {
-        const tw = Math.max(2, Math.round(w * 0.22)), th = Math.max(2, Math.round(h * 0.14));
-        ctx.save(); ctx.globalAlpha = 0.42;
-        P.r(sx + Math.round(w * 0.08), sy + Math.round(h * 0.52), tw, th, '#ff2848');
-        P.r(sx + Math.round(w * 0.7), sy + Math.round(h * 0.52), tw, th, '#ff2848');
+      if (o.board && q.k >= 0.24) {
+        // Animated neon highway billboard: scrolling arrow/banana ticker + chasing marquee dots
+        const bf = Math.floor(step * 8);
+        const tx0 = sx + Math.round(w * 0.12), ty0 = sy + Math.round(h * 0.51), tw = Math.max(4, Math.round(w * 0.76)), th = Math.max(1, Math.round(h * 0.07));
+        const dotCount = Math.max(3, Math.min(8, Math.floor(tw / 4)));
+        const stepX = tw / dotCount;
+        for (let m = 0; m < dotCount; m++) {
+          const lit = ((m - bf) % 3 + 3) % 3 === 0;
+          if (lit) P.r(tx0 + Math.round(m * stepX), ty0, Math.max(1, Math.round(stepX * 0.55)), th, (m + bf) % 2 ? '#ffd23a' : '#59f0ff');
+        }
+        // Corner neon chasing pips
+        P.r(sx + Math.round(w * 0.04), sy + Math.round(h * 0.06), Math.max(1, Math.round(w * 0.04)), Math.max(1, Math.round(h * 0.04)), (bf & 1) ? '#ff54b8' : '#59f0ff');
+        P.r(sx + Math.round(w * 0.92), sy + Math.round(h * 0.06), Math.max(1, Math.round(w * 0.04)), Math.max(1, Math.round(h * 0.04)), (bf & 1) ? '#59f0ff' : '#ffd23a');
+      }
+      if (o.tailGlow && q.k >= 0.24) {
+        const tw = Math.max(2, Math.round(w * 0.24)), th = Math.max(1, Math.round(h * 0.10));
+        const ty = sy + Math.round(h * 0.54);
+        const lx = sx + Math.round(w * 0.06), rx = sx + Math.round(w * 0.70);
+        const braking = !!(o.yank && o.yank.ph !== 'done') || o.bump > 0;
+        ctx.save();
+        ctx.globalAlpha = braking ? 0.48 : 0.30;
+        P.r(lx - 1, ty - 1, tw + 2, th + 2, '#ff2848');
+        P.r(rx - 1, ty - 1, tw + 2, th + 2, '#ff2848');
+        ctx.globalAlpha = braking ? 0.85 : 0.58;
+        P.r(lx, ty, tw, Math.max(1, th - 1), '#ff8fa0');
+        P.r(rx, ty, tw, Math.max(1, th - 1), '#ff8fa0');
         ctx.restore();
       }
       if (clip) ctx.restore();
@@ -750,33 +887,88 @@ MINI.register('race', (M) => {
       if (s > 0.025) { P.circ(L0, top - 2, Math.max(1, s * 45), kind === 'fin' ? '#ffd23a' : '#44f088'); P.circ(R0, top - 2, Math.max(1, s * 45), kind === 'fin' ? '#ffd23a' : '#44f088'); }
       if (kind === 'start' && s > 0.02) { const r = Math.max(1, s * 55), gap = s * 150, ly = top + bh + s * 90; P.r(cx - gap - r * 2, ly - r * 1.8, gap * 2 + r * 4, r * 3.6, '#1a1a22'); for (let k = 0; k < 3; k++) P.circ(cx + (k - 1) * gap, ly, r, k === 2 ? '#3fdc7a' : '#4a2a2a'); }
     }
-    function drawMe(ctx, P) { // Абибян in the yellow convertible, from behind: leans into the turns, shakes after a bump, alpha-blinks while invulnerable
+    function drawMe(ctx, P) { // Abibyan in the yellow convertible, from behind: leans into turns, suspension spring, 3-frame tires, exhaust jets & taillight bloom
+      const bi = (((Math.max(1, api.level || 1) - 1) % 4) + 4) % 4;
       const invBlink = inv > 0 && phase === 'race' && (Math.floor(step * 14) & 1);
-      const lean = Math.max(-1, Math.min(1, vx * 0.42)), wob = spin > 0 ? Math.round(Math.sin(step * 50) * 2.5) : 0, bob = off ? (Math.floor(step * 24) % 2) : (speed > vmax * 0.6 && Math.floor(step * 8) % 5 === 0 ? 1 : 0);
+      const lean = Math.max(-1, Math.min(1, vx * 0.44)), wob = spin > 0 ? Math.round(Math.sin(step * 50) * 2.5) : 0;
+      const sp = speed / Math.max(1, vmax);
+      const bob = Math.round(suspY) + (off ? (Math.floor(step * 26) % 2) : (sp > 0.6 && Math.floor(step * 8) % 6 === 0 ? 1 : 0));
       const sqOff = Math.round((carSq.rot || 0) * 8), sqY = clamp(Math.round((1 - carSq.sy) * 8), -2, 3);
-      const sx = Math.round(carSX()) + wob + sqOff, sy = Math.round(raceRy0()) + bob + sqY;
-      P.shadow(sx, Math.round(raceRy0()) - 1, 21, 3, 0.34);
-      const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand', hatDx: -Math.round(lean), ear: Math.abs(lean) > 0.35 ? 1 : 0 }, 1); p.hx = Math.round(lean);
-      if ((mood === 'yay' && moodT > 0) || phase === 'fin' || phase === 'next') { p.pose = 'up'; const w = Math.sin(step * 8) * 3; p.armL = [-23, -90 + w]; p.armR = [23, -86 - w]; } /* waving both arms over his head */
+      const baseY = Math.round(raceRy0());
+      const sx = Math.round(carSX()) + wob + sqOff, sy = baseY + bob + sqY;
+      P.shadow(sx, baseY - 1, 22, 3, 0.36);
+      const headLean = Math.round(lean * 2.2);
+      const driverBob = Math.round(suspY * 1.15);
+      const p = mp(0.3, { back: 1, tail: -1, pose: 'idle', legs: 'stand', hatDx: -Math.round(lean * 1.3), ear: Math.abs(lean) > 0.3 ? 1 : 0 }, 1);
+      p.hx = Math.round(lean * 1.4);
+      const waving = (mood === 'yay' && moodT > 0) || phase === 'fin' || phase === 'next';
+      if (waving) {
+        p.pose = 'up'; const w = Math.sin(step * 9) * 3.5;
+        p.armL = [-23, -90 + w]; p.armR = [23, -86 - w];
+      } else if (turboT > 0 && phase === 'race') {
+        p.pose = 'up'; const w = Math.sin(step * 14) * 2.5;
+        p.armR = [22, -88 + w];
+      }
       ctx.save(); ctx.translate(sx, sy); if (invBlink) ctx.globalAlpha = 0.5;
-      drawM(ctx, p, Math.round(lean * 1.5), -10);
+      drawM(ctx, p, headLean, -10 + driverBob);
+      // Windswept fur tufts fluttering behind Abibyan's head (secondary motion lagging steering)
+      if (sp > 0.4 && phase === 'race') {
+        const ft = Math.floor(step * (turboT > 0 ? 22 : 13)) % 3;
+        const lagX = Math.round(-furLag * 1.6);
+        P.p(headLean - 4 + lagX, -29 + driverBob + (ft & 1), '#5c3c28');
+        P.p(headLean - 5 + lagX, -28 + driverBob + (ft === 2 ? 1 : 0), '#8a5d3e');
+        P.p(headLean + 4 + lagX, -29 + driverBob + ((ft + 1) & 1), '#5c3c28');
+      }
       const steer = lean < -0.25 ? -1 : lean > 0.25 ? 1 : 0;
       const car = raMyCar(steer); ctx.drawImage(car, -24, -26);
-      const wf = Math.floor(z * 0.04) & 3;
-      for (const tx of [-19 + steer + (steer < 0 ? 1 : 0), 15 + steer + (steer > 0 ? -1 : 0)]) { P.r(tx, -9 + wf, 3, 1, '#585868'); P.r(tx, -5 - wf, 3, 1, '#32323c'); }
-      if ((speed > vmax * 0.72 || turboT > 0) && phase === 'race') {
-        const ef = Math.floor(step * 28) & 3;
+      // Subtle biome-matched rim highlight on top edge of rear deck
+      const rimCol = bi === 1 ? '#74f4ff' : bi === 0 ? '#ffe090' : '#fff6d8';
+      ctx.save(); ctx.globalAlpha = 0.42;
+      P.r(-19 + steer, -18, 38, 1, rimCol);
+      ctx.restore();
+      // 3-frame animated spinning rear tires with crisp tread bands
+      const wf = Math.floor(z * 0.045) % 3;
+      for (const tx of [-19 + steer + (steer < 0 ? 1 : 0), 15 + steer + (steer > 0 ? -1 : 0)]) {
+        P.r(tx, -9 + wf, 4, 1, '#68687a');
+        P.r(tx, -6 + ((wf + 1) % 3), 4, 1, '#2f2f3c');
+        P.r(tx, -3 - wf, 4, 1, '#585868');
+      }
+      // Vibrating dual exhaust flames (3-layer jets during TURBO!)
+      if ((sp > 0.68 || turboT > 0) && phase === 'race') {
+        const ef = Math.floor(step * 30) & 3;
         if (turboT > 0) {
+          ctx.save(); ctx.globalAlpha = 0.3;
+          P.r(-13 + steer, -1, 8, 5, '#48d8ff'); P.r(5 + steer, -1, 8, 5, '#48d8ff');
+          ctx.restore();
           for (const ex of [-10 + steer, 7 + steer]) {
-            P.r(ex - 1, -2, 4, 3 + (ef & 1), '#28a8ff');
-            P.r(ex, -2, 2, 4 + (ef % 2), '#78f4ff');
-            P.p(ex + (ef === 2 ? 1 : 0), 0, '#fff29c');
+            P.r(ex - 1, -2, 4, 4 + (ef & 1), '#28a8ff');
+            P.r(ex, -2, 2, 5 + (ef % 2), '#78f4ff');
+            P.p(ex + (ef === 2 ? 1 : 0), -1 + (ef & 1), '#fff8d4');
           }
         } else {
-          for (const ex of [-10 + steer, 7 + steer]) { P.r(ex, -2, 2, 1 + (ef & 1), '#ff8a2a'); P.p(ex + (ef === 2 ? 1 : 0), -1 + (ef & 1), '#fff2a8'); }
+          for (const ex of [-10 + steer, 7 + steer]) {
+            P.r(ex, -2, 2, 2 + (ef & 1), '#ff7828');
+            P.p(ex + (ef === 2 ? 1 : 0), -1 + (ef & 1), '#fff2a8');
+          }
         }
       }
-      if (spin > 0 || off || phase !== 'race') { P.r(-20 + steer, -14, 7, 2, '#ff4a5a'); P.r(13 + steer, -14, 7, 2, '#ff4a5a'); P.r(-19 + steer, -14, 3, 1, '#ffd0d4'); P.r(14 + steer, -14, 3, 1, '#ffd0d4'); }
+      // Glowing red brake/taillight bloom (active when braking/spinning/off-road/wrecked or night)
+      const braking = spin > 0 || off || phase !== 'race';
+      if (braking || bi === 1) {
+        ctx.save(); ctx.globalAlpha = braking ? 0.50 : 0.28;
+        P.r(-21 + steer, -15, 9, 4, '#ff2848');
+        P.r(12 + steer, -15, 9, 4, '#ff2848');
+        ctx.restore();
+        P.r(-20 + steer, -14, 7, 2, braking ? '#ff4a5a' : '#e82842');
+        P.r(13 + steer, -14, 7, 2, braking ? '#ff4a5a' : '#e82842');
+        P.r(-19 + steer, -14, 3, 1, '#ffd0d4');
+        P.r(14 + steer, -14, 3, 1, '#ffd0d4');
+      }
+      // Amber turn-signal indicator flicker when carving hard
+      if (steer !== 0 && phase === 'race' && (Math.floor(step * 12) & 1) === 0) {
+        const bx = steer < 0 ? -21 + steer : 19 + steer;
+        P.r(bx, -13, 2, 1, '#ffcf48');
+      }
       ctx.restore();
     }
     function raPal(bi = 0) {
