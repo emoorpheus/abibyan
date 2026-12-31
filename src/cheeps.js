@@ -217,6 +217,7 @@ const CHEEPS = (() => {
 
   function clearAll() {
     st = null; proj = null; timers = [];
+    foamBubbles = []; foamCoins = 0; glassBooger = null;
     abQ.length = 0; frQ.length = 0; frBusyUntil = 0;
     nextLurkAt = Math.max(nextLurkAt, t + 10);
     hideBubble();
@@ -239,7 +240,11 @@ const CHEEPS = (() => {
     frBusyUntil = 0;
     hideBubble();
     if (st && st.room !== r) {
-      const canChase = st.ph !== 'flee' && !isLurkPh(st.ph) && !st.shooed && !st.didThrow;
+      const canChase = (st.act === 'booger' || st.act === 'shiv') &&
+        st.ph !== 'flee' && !isLurkPh(st.ph) && st.ph !== 'munch' &&
+        !TIMED_PRANK_PH[st.ph] && st.ph !== 'lights' && st.ph !== 'steal' && st.ph !== 'glass' &&
+        !st.shooed && !st.didThrow &&
+        !((cState().truceUntil || 0) > Date.now());
       const prevHops = pursuit ? pursuit.count : 0;
       const actKeep = st.act;
       const manKeep = !!st.manual;
@@ -742,7 +747,8 @@ const CHEEPS = (() => {
   }
 
   function shoo(deflected) {
-    if (!st && !proj) return false;
+    if (!st && !proj && !foamBubbles.length) return false;
+    foamBubbles = []; foamCoins = 0;
     const cs = cState();
     cs.shooed++;
     recordShooStreak(cs);
@@ -881,6 +887,7 @@ const CHEEPS = (() => {
         let msg = `Поймал Чепса! +${rew} 🪙`;
         if (pk === 'palmShake' && S().tree && S().tree.n < (GAME.treeMax ? GAME.treeMax() : 3)) {
           S().tree.t = (S().tree.t || Date.now()) - 15 * 60e3;
+          if (typeof GAME !== 'undefined' && GAME.tickTree) GAME.tickTree();
           msg = 'Пальма встряхнута! +2 🪙 -15м';
         }
         if (typeof UI !== 'undefined' && UI.toast) UI.toast(msg, UI.I ? UI.I('coin') : undefined);
@@ -942,7 +949,18 @@ const CHEEPS = (() => {
     if (proj && Math.hypot(x - proj.x, y - proj.y) <= 22) {
       return shoo(true);
     }
-    if (!st || st.ph === 'flee' || isLurkPh(st.ph) || st.room !== HOME.room) return false;
+    if (st && st.ph === 'munch' && st.room === HOME.room) {
+      if (Math.hypot(x - st.x, y - (st.y - 20)) <= 28) {
+        AUDIO.play('pop');
+        if (typeof HOME !== 'undefined' && HOME.fx) {
+          for (let i = 0; i < 5; i++) HOME.fx.spawn(i % 2 ? 'heart' : 'spark', st.x + rnd(-10, 10), st.y - rnd(14, 34), { c: i % 2 ? '#ff9eb5' : '#ffe970', vy: -20, life: 0.55 });
+        }
+        showBubble(CHEEPS_LINES.scream('munch'), st.x, st.y - 46, 1800, true);
+        return true;
+      }
+      return false;
+    }
+    if (!st || st.ph === 'flee' || st.ph === 'munch' || isLurkPh(st.ph) || st.room !== HOME.room) return false;
     const hitR = st.ph === 'telegraph' ? 20 : 28;
     const cy = st.ph === 'telegraph' ? st.y - 6 : st.y - 22;
     if (Math.hypot(x - st.x, y - cy) <= hitR) {
@@ -1043,6 +1061,8 @@ const CHEEPS = (() => {
     const s = S();
     if (!s.inv || !(s.inv.banana > 0)) return false;
     s.inv.banana--;
+    if (!s.inv.banana) delete s.inv.banana;
+    if (typeof GAME !== 'undefined' && GAME.emit) GAME.emit('inv');
     const cs = cState();
     cs.bribes = (cs.bribes || 0) + 1;
     cs.truceUntil = Date.now() + TRUCE_MS;
@@ -1138,9 +1158,10 @@ const CHEEPS = (() => {
     } else if (!st && !proj && !raid && !pursuit && canAmbush()) {
       if (t >= nextAmbushAt) {
         const roll = Math.random();
-        if (roll < 0.42) startLurk(HOME.room);
-        else if (roll < 0.62) { triggerPrank('steal'); if (st) st.manual = false; }
-        else if (roll < 0.76) { triggerPrank('glass'); if (st) st.manual = false; }
+        if (roll < 0.34) startLurk(HOME.room);
+        else if (roll < 0.54 && ROOM_PRANK[HOME.room]) { triggerPrank(ROOM_PRANK[HOME.room]); if (st) st.manual = false; }
+        else if (roll < 0.68) { triggerPrank('steal'); if (st) st.manual = false; }
+        else if (roll < 0.80) { triggerPrank('glass'); if (st) st.manual = false; }
         else if (roll < 0.90 && SWITCH_AT[HOME.room] && isRoomLit(HOME.room) && HOME.setRoomLight) { triggerPrank('lights'); if (st) st.manual = false; }
         else { trigger(HOME.room); if (st) st.manual = false; }
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
@@ -1166,9 +1187,10 @@ const CHEEPS = (() => {
         if (fb.life <= 0 || fb.room !== HOME.room) foamBubbles.splice(i, 1);
       }
     }
-    if (st && (S().sleeping || (typeof FRIENDS !== 'undefined' && ((FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()))) {
+    if ((st || proj || foamBubbles.length || glassBooger) && (S().sleeping || (typeof FRIENDS !== 'undefined' && ((FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()))) {
       st = null;
       proj = null;
+      foamBubbles = []; foamCoins = 0; glassBooger = null;
       cancelDeferredSpeech();
       if (!raid || !raid.active) hideBubble();
     }
@@ -1313,6 +1335,8 @@ const CHEEPS = (() => {
           cs.shooStreak = 0;
           if ((S().coins || 0) >= 15) {
             S().coins = Math.max(14, S().coins - 1);
+            if (typeof GAME !== 'undefined' && GAME.emit) GAME.emit('coins', { n: -1, why: 'cheeps_steal' });
+            if (typeof UI !== 'undefined' && UI.coinLoss) UI.coinLoss();
             if (typeof UI !== 'undefined' && UI.updateBar) UI.updateBar();
           }
           GAME.save();

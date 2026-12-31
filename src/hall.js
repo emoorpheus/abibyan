@@ -653,16 +653,17 @@ const HALL = (() => {
 
   // Round 6 D: the mirror shows him — a smaller, flipped copy behind the glass (the same pose, a little bluish), only the moving glint (me.shine) stays on top;
   // st.me = { e: his sprite composed at ~0.6 size, x, jy, k: 0..1 how much of him the mirror catches, shine: 0..1 a glint sweeping down }
-  const GLASS = [MIRROR[0] + 2, MIRROR[1] + 11, MIRROR[2] - 4, MIRROR[3] - 13]; let rc = null, rGrad = null, rGradH = 0;
+  const GLASS = [MIRROR[0] + 2, MIRROR[1] + 11, MIRROR[2] - 4, MIRROR[3] - 13];
+  const refBuf = { me: { cv: null, grad: null, h: 0 }, ch: { cv: null, grad: null, h: 0 } };
   function reflect(ctx, P, me, cheepsRef) {
     const hasMe = !!(me && me.e && me.k > 0);
     const hasCh = !!(cheepsRef && cheepsRef.e && Math.abs(cheepsRef.x - 51) < 36);
     if (!hasMe && !hasCh) return;
     const [gx, gy, gw, gh] = GLASS;
-    const blitFlipped = (cv, ox, oy, W, Hh, cx, fy, alpha, booger, bodyY) => {
-      if (!rc) rc = document.createElement('canvas');
-      if (rc.width !== W || rc.height !== Hh) { rc.width = W; rc.height = Hh; rGrad = null; }
-      const r = rc.getContext('2d');
+    const blitFlipped = (slot, cv, ox, oy, W, Hh, cx, fy, alpha, booger, bodyY) => {
+      if (!slot.cv) slot.cv = document.createElement('canvas');
+      if (slot.cv.width !== W || slot.cv.height !== Hh) { slot.cv.width = W; slot.cv.height = Hh; slot.grad = null; }
+      const r = slot.cv.getContext('2d');
       r.setTransform(1, 0, 0, 1, 0, 0);
       r.globalCompositeOperation = 'source-over';
       r.globalAlpha = 1;
@@ -674,33 +675,33 @@ const HALL = (() => {
         r.drawImage(CHEEPS_ART.booger(true), Math.round(ox - 6), Math.round(oy + bodyY));
       }
       r.setTransform(1, 0, 0, 1, 0, 0);
-      if (!rGrad || rGradH !== Hh) {
-        rGrad = r.createLinearGradient(0, 0, 0, Hh);
-        rGrad.addColorStop(0, 'rgba(200,224,242,0.16)');
-        rGrad.addColorStop(0.55, 'rgba(195,218,236,0.08)');
-        rGrad.addColorStop(1, 'rgba(195,218,236,0.03)');
-        rGradH = Hh;
+      if (!slot.grad || slot.h !== Hh) {
+        slot.grad = r.createLinearGradient(0, 0, 0, Hh);
+        slot.grad.addColorStop(0, 'rgba(200,224,242,0.16)');
+        slot.grad.addColorStop(0.55, 'rgba(195,218,236,0.08)');
+        slot.grad.addColorStop(1, 'rgba(195,218,236,0.03)');
+        slot.h = Hh;
       }
       r.globalCompositeOperation = 'source-atop';
-      r.fillStyle = rGrad;
+      r.fillStyle = slot.grad;
       r.fillRect(0, 0, W, Hh);
       r.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = alpha;
-      ctx.drawImage(rc, Math.round(cx - (W - ox)), Math.round(fy - oy));
+      ctx.drawImage(slot.cv, Math.round(cx - (W - ox)), Math.round(fy - oy));
     };
     ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip(); ctx.imageSmoothingEnabled = false;
     const mx = MIRROR[0], my = MIRROR[1];
     if (hasMe) {
       const e = me.e, cx = me.posing ? gx + Math.floor(gw / 2) : Math.round(gx + gw / 2 + (me.x - 51) * 0.72);
       const fy = gy + gh - 3 + Math.round(((me.y || 246) - 246) * 0.32) + Math.round((me.jy || 0) * 0.68);
-      blitFlipped(e.cv, e.ox, e.oy, e.w, e.h, cx, fy, (me.posing ? 0.84 : 0.72) * me.k, !!me.booger, e.body ? e.body.y - 4 : -18);
+      blitFlipped(refBuf.me, e.cv, e.ox, e.oy, e.w, e.h, cx, fy, (me.posing ? 0.84 : 0.72) * me.k, !!me.booger, e.body ? e.body.y - 4 : -18);
     }
     if (hasCh) {
       const ce = cheepsRef.e;
       const ck = Math.max(0, Math.min(1, (36 - Math.abs(cheepsRef.x - 51)) / 14));
       const cx = Math.round(gx + gw / 2 + (cheepsRef.x - 51) * 0.72);
       const fy = gy + gh - 3 + Math.round(((cheepsRef.y || 246) - 246) * 0.32);
-      blitFlipped(ce.cv, ce.ox, ce.oy, ce.w, ce.h, cx, fy, 0.72 * cheepsRef.alpha * ck, false, 0);
+      blitFlipped(refBuf.ch, ce.cv, ce.ox, ce.oy, ce.w, ce.h, cx, fy, 0.72 * cheepsRef.alpha * ck, false, 0);
     }
     // subtle 1px inner edge vignette inside frame
     ctx.globalAlpha = 0.22;

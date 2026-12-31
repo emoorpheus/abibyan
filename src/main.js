@@ -176,7 +176,7 @@ const APP = (() => {
     document.addEventListener('pointerdown', () => { document.documentElement.classList.remove('kb-nav'); poke(); downAt = lastIn; }, { capture: true, passive: true });
     for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { poke(); downAt = 0; }, { capture: true, passive: true });
     window.addEventListener('resize', () => { cvRect = null; }, { passive: true });
-    let orientT = null, greetT = null;
+    let orientT = null, greetT = null, lastWakeAt = 0;
     window.addEventListener('orientationchange', () => { cvRect = null; if (orientT) clearTimeout(orientT); orientT = setTimeout(() => { orientT = null; fit(); }, 120); }, { passive: true });
     const noContext = (e) => { if (!(e.target && e.target.closest && e.target.closest('input,textarea,.mbox .photo'))) e.preventDefault(); };
     document.addEventListener('contextmenu', noContext, { passive: false });
@@ -190,6 +190,7 @@ const APP = (() => {
         DASHA.pause();
         AUDIO.suspend();
       } else {
+        lastWakeAt = performance.now();
         startLoop();
         const dt = GAME.catchUp();
         GAME.dayRoll();
@@ -207,9 +208,9 @@ const APP = (() => {
         UI.refresh();
       }
     });
-    window.addEventListener('focus', () => { if (!document.hidden) { fit(); startLoop(); AUDIO.resume(); } }, { passive: true });
+    window.addEventListener('focus', () => { if (!document.hidden && performance.now() - lastWakeAt >= 150) { fit(); startLoop(); AUDIO.resume(); } }, { passive: true });
     window.addEventListener('pagehide', () => { GAME.save(true); AUDIO.suspend(); });
-    window.addEventListener('pageshow', () => { if (!document.hidden) { fit(); startLoop(); AUDIO.resume(); } }, { passive: true });
+    window.addEventListener('pageshow', () => { if (!document.hidden && performance.now() - lastWakeAt >= 150) { fit(); startLoop(); AUDIO.resume(); } }, { passive: true });
   }
   function unlockedAt(L) {
     const n = []; for (const id in DATA.FOODS) if (DATA.FOODS[id].lvl === L && GAME.ageOK(DATA.FOODS[id])) n.push(DATA.FOODS[id].name);
@@ -270,6 +271,7 @@ const APP = (() => {
     }
     else if (ev === 'careDay') { setTimeout(() => { AUDIO.play('star'); UI.toast(`День заботы засчитан! Всего: ${a}`, UI.I('sprout'), 'gold'); }, 600); setTimeout(() => SEASONS.check(), 2600); } // Round 10 #8: a new week of care → maybe a new event
     else if (ev === 'careCap') { UI.toast(`${s.name} получил всю заботу на сегодня — расти дальше завтра!`, UI.I('sprout')); }
+    if (ev === 'inv') UI.updateBar();
     if (ev === 'coins' || ev === 'xp' || ev === 'levelup' || ev === 'wear' || ev === 'home' || ev === 'ach') UI.refresh();
   }
   // Round 20 (battery): full 60 fps in games, for 2.5 s after a touch / key, while a finger is down and while something moves by itself

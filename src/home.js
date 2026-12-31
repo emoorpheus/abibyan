@@ -385,7 +385,10 @@ const HOME = (() => {
     const s = S(), st = s.st; const f = Math.round(GAME.fat() * 50) / 50;
     const ag = GAME.ageDef(), cl = clothes(); const p = { s: ag.s, age: ag.age, f, cloth: cl, pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
     if (GAME.clothDirtTier) { const cd = {}; let anyD = 0; for (const sl in cl) { const id = cl[sl], qt = id && s.ownedC[id] ? GAME.clothDirtTier(id) : 0; if (qt) { cd[sl] = qt; anyD = 1; } } if (anyD) p.cDirt = cd; }
-    p.tail = (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
+    const calmIdle = !trip && !mk.act && !s.sleeping && !(mk.petTail > 0) && !(mk.fearT > 0) && !showerSt && !bedHop;
+    p.tail = calmIdle
+      ? (Math.floor(tailPh / (Math.PI / 2)) & 3) * (Math.PI / 2)
+      : (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
     p.tailMood = sneaking ? 'sneak' : (dashing || (mk.act && (mk.act.name === 'wow' || mk.act.name === 'hop' || mk.act.name === 'dance'))) ? 'alert' : (GAME.mood() > 75 || mk.petTail > 0) ? 'happy' : 'idle';
     p.bob = [0, 0.5, 1, 0.5][Math.floor(t * (s.sleeping ? 1.8 : 2.8)) & 3];
     p.hy = Math.round(mk.hy || 0);
@@ -1083,7 +1086,7 @@ const HOME = (() => {
       if (!mAct && mk.x <= 96) return null;
       const k = mAct ? 0.85 : Math.max(0, Math.min(1, (58 - Math.abs(mk.x - 154)) / 24));
       if (!k) return null;
-      const e = SPR.get(Object.assign({}, pp, { s: Math.round(pp.s * 0.66 * 100) / 100, back: 0, wdir: 0 }), 'mirror', true);
+      const e = SPR.get(Object.assign({}, pp, { s: Math.round(pp.s * 0.66 * 100) / 100, back: 0, wdir: 0 }), 'mirror', false);
       return { e, x: mk.x, y: mk.y, jy: mk.jy, k, posing: mAct, booger: hasBooger, shine: 0 };
     }
     const posing = !!(trip && trip.kind === 'mirror' && trip.ph === 'do');
@@ -1091,7 +1094,7 @@ const HOME = (() => {
     const k = posing ? 1 : Math.max(0, Math.min(1, (44 - dist) / 18));
     if (!k) return null;
     const refBack = (posing || pp.back || (mk.act && !pp.back)) ? 0 : 1;
-    const e = SPR.get(Object.assign({}, pp, { s: Math.round(pp.s * 0.68 * 100) / 100, back: refBack, wdir: posing ? 0 : pp.wdir }), 'mirror', true);
+    const e = SPR.get(Object.assign({}, pp, { s: Math.round(pp.s * 0.68 * 100) / 100, back: refBack, wdir: posing ? 0 : pp.wdir }), 'mirror', false);
     return { e, x: mk.x, y: mk.y, jy: mk.jy, k, posing, booger: !refBack && hasBooger, shine: posing ? Math.min(1, (trip.pt || 0) / 0.8) : 0 };
   }
   function renderScene() {
@@ -1945,11 +1948,11 @@ const HOME = (() => {
     return 'lit';
   }
   const roomLightOn = (r = room) => r === 'zal' ? (S().light !== false || zalSpotsOn()) : roomLightMode(r) === 'lit';
-  const balLampOn = () => !S().home.items.lava ? false : th.balLamp === null ? (ROOMS.phase() === 'evening' || ROOMS.phase() === 'night') : th.balLamp; // the bought lava lamp (Round 7 #5): on by default in the evening
+  const balLampOn = () => !GAME.placed('lava') ? false : th.balLamp === null ? (ROOMS.phase() === 'evening' || ROOMS.phase() === 'night') : th.balLamp; // the bought lava lamp (Round 7 #5): on by default in the evening
   const RADIO_T = 6.4;
   // Round 7 #7: the soundbar — its LED is on with the TV; a tap plays a bass test: a boom, sound rings from both ends, he bops to it
   let sbT = -9;
-  const sbOn = () => !!S().home.items.soundbar && GAME.hasUp('tv') && ((tvOn && !S().sleeping) || t - sbT < 1.6);
+  const sbOn = () => !!GAME.placed('soundbar') && GAME.hasUp('tv') && ((tvOn && !S().sleeping) || t - sbT < 1.6);
   function sbTap(r) {
     sbT = t; AUDIO.play('bass'); for (const [x, d] of [[r[0] + 3, 0], [r[0] + r[2] - 3, 0.12]]) { later(d, () => fx.spawn('ring', x, r[1] + 3, { r0: 2, r1: 11, life: 0.45 })); later(d + 0.42, () => fx.spawn('ring', x, r[1] + 3, { r0: 2, r1: 9, life: 0.35 })); }
     if (S().sleeping || busy()) return; hop(70); later(0.42, () => hop(55)); face('wide', 'o', 0.6);

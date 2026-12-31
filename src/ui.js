@@ -175,10 +175,11 @@ const UI = (() => {
   const replay = (el, cls) => restartCls(el, cls, ['up', 'down', 'gain']);
   function coinsTo(v) {
     const el = (hudR && hudR.coinsSpan) || $('#h-coins span');
-    if (coinShown === null || document.hidden) { coinShown = v; coinTw = null; if (el) el.textContent = v; return; }
+    if (coinShown === null || document.hidden) { if (coinTw && coinTw.tm) clearTimeout(coinTw.tm); coinShown = v; coinTw = null; if (el) el.textContent = v; return; }
     if (coinTw ? coinTw.to === v : coinShown === v) return;
+    if (coinTw && coinTw.tm) clearTimeout(coinTw.tm);
     const from = coinShown, dur = Math.min(700, 260 + Math.abs(v - from) * 10);
-    const tw = coinTw = { to: v, t0: performance.now(), last: 0 };
+    const tw = coinTw = { to: v, t0: performance.now(), last: 0, tm: 0 };
     replay((hudR && hudR.coins) || $('#h-coins'), v > from ? 'up' : 'down');
     const step = (now) => {
       if (coinTw !== tw) return;
@@ -189,10 +190,10 @@ const UI = (() => {
       coinShown = Math.round(from + (v - from) * e);
       if (el) el.textContent = coinShown;
       if (k < 1) requestAnimationFrame(step);
-      else coinTw = null;
+      else { if (tw.tm) clearTimeout(tw.tm); coinTw = null; }
     };
     requestAnimationFrame(step);
-    setTimeout(() => { if (coinTw === tw) { coinTw = null; coinShown = v; if (el) el.textContent = v; } }, dur + 400);
+    tw.tm = setTimeout(() => { if (coinTw === tw) { coinTw = null; coinShown = v; if (el) el.textContent = v; } }, dur + 400);
   }
   function refresh() {
     const s = S(); if (!hud || !hudR) return;
@@ -972,7 +973,7 @@ const UI = (() => {
       <p>Выбери файл сохранения (.txt) или вставь код. Текущий прогресс на этом устройстве заменится.</p>
       <input type="file" id="im-file" accept=".txt,.json,.abibyan,text/plain,application/json" style="display:none">
       <div class="bt" style="margin-bottom:${U(2)}"><button class="btn g" id="im-pick" style="width:100%">${im(I('tasks'))}Выбрать файл сохранения</button></div>
-      <textarea id="im-code" spellcheck="false" placeholder="Или вставь код: ABIBYAN2:… или ABIBYAN1:…" style="height:${U(22)}"></textarea>
+      <textarea id="im-code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Или вставь код: ABIBYAN2:… или ABIBYAN1:…" style="height:${U(22)}"></textarea>
       <p id="im-err" class="err-tx" style="font-size:${U(6.5)};display:none">Файл или код не подошёл — проверь, что он выбран целиком.</p>
       <div class="bt"><button class="btn" id="im-paste">${im(I('tasks'))}Вставить</button><button class="btn g" id="im-ok">Загрузить код</button><button class="btn w" data-close>Отмена</button></div>`, { dismiss: true });
     const errEl = $('#im-err', w), inpFile = $('#im-file', w), ta = $('#im-code', w);

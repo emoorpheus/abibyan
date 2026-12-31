@@ -140,7 +140,9 @@ const SEASONS = (() => {
   const say = (k, mood) => { const L = DATA.LINES[k]; if (L && !S().sleeping && !GAME.ageDef().babble) HOME.say(pick(L), mood); };
 
   function check() { // synced with real calendar dates & holidays (one gift per holiday/season per year)
-    const s = S(), d = new Date(), id = calHoliday(d), yKey = d.getFullYear() + '-' + (id || 'none');
+    const s = S(), d = new Date(), id = calHoliday(d);
+    const yr = (id === 'newyear' && d.getMonth() === 0 && d.getDate() <= 15) ? d.getFullYear() - 1 : d.getFullYear();
+    const yKey = yr + '-' + (id || 'none');
     const prev = s.season || {};
     if (prev.key === yKey || (!prev.key && prev.id === id)) return null;
     const got = Object.assign({}, prev.got || {});

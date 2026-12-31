@@ -501,6 +501,14 @@ const GAME = (() => {
     if (hadBooger && typeof HOME !== 'undefined' && HOME.onBoogerCleaned) HOME.onBoogerCleaned();
     return n;
   }
+  // tree growth: depends on treeStage (max 1..3), 60 min normal / 35 min watered
+  function tickTree() {
+    if (!S || !S.tree) return;
+    const maxN = treeMax();
+    const per = (Date.now() < S.tree.water ? 35 : 60) * 60e3;
+    while (S.tree.n < maxN && Date.now() - S.tree.t > per) { S.tree.n++; S.tree.t += per; }
+    if (S.tree.n >= maxN) S.tree.t = Date.now();
+  }
   function simulate(dtSec, offline) {
     const h = dtSec / 3600, cAvg = wornDirtAvg(), b = bonuses().vals;
     for (const k in RATE) {
@@ -527,12 +535,11 @@ const GAME = (() => {
     if (clothCh) emit('wear');
     // slow natural weight loss
     S.kg = Math.max(DATA.KG0 * kgK(), S.kg - 0.05 * kgK() * h * (S.st.food < 40 ? 2 : 1));
-    // tree growth: depends on treeStage (max 1..3), 60 min normal / 35 min watered
-    const maxN = treeMax();
-    const per = (Date.now() < S.tree.water ? 35 : 60) * 60e3; while (S.tree.n < maxN && Date.now() - S.tree.t > per) { S.tree.n++; S.tree.t += per; } if (S.tree.n >= maxN) S.tree.t = Date.now();
+    tickTree();
   }
   function clampClock() {
     const n = Date.now();
+    if (S.created > n) S.created = n;
     if (S.last > n) S.last = n;
     if (S.nextWant > n + 15 * 60e3) S.nextWant = n + 90e3;
     if (S.want && S.want.until > n + 15 * 60e3) S.want.until = n + 10 * 60e3;
@@ -564,6 +571,11 @@ const GAME = (() => {
       const maxDur = S.laundry.st === 'drying' ? DRY_MS : S.laundry.st === 'sink' ? SINK_WASH_MS : S.laundry.st === 'wash' ? WASH_MS : 0;
       if (S.laundry.startAt > n) S.laundry.startAt = n;
       if (S.laundry.readyAt > n + maxDur) S.laundry.readyAt = n + maxDur;
+    }
+    if (S.cheeps && typeof S.cheeps === 'object') {
+      if (S.cheeps.truceUntil > n + 10 * 60e3) S.cheeps.truceUntil = n + 5 * 60e3;
+      if (S.cheeps.lureAt > n) S.cheeps.lureAt = n;
+      if (S.cheeps.lastAt > n) S.cheeps.lastAt = n;
     }
   }
   function catchUp() {
@@ -1142,7 +1154,7 @@ const GAME = (() => {
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
     tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, duelLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
-    treeStage, treeMax, treeNextMin, checkTreeGrow,
+    treeStage, treeMax, treeNextMin, checkTreeGrow, tickTree,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)
     get S() { return S; }, get storageOK() { return storageOK; } };

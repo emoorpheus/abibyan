@@ -3,7 +3,7 @@
 // Same shaded rasterizer as the monkey (MONKEY.sprite): light from top-left, colour outline = darkest ramp step.
 const FART = (() => {
   const K = MONKEY.K, cache = new Map();
-  const MAXC = 480;
+  const MAXC = 720;
   // pad: extra columns on both sides (a well-fed friend grows wider than the base canvas); shapes shift via the sprite origin, decals via a shifted API
   // sc (Round 8): the friend's own size — shapes are re-rasterized at that scale (crisp), decal pixels are mapped: shrinking keeps every
   // stroke (one pixel each, the last one wins), growing fills each pixel's whole block (no holes)
@@ -65,7 +65,10 @@ const FART = (() => {
     const st = o.stretch !== undefined ? o.stretch : (p === 'arch' ? 1.4 : startled ? 1.8 : 0);
     const b = (o.breath !== undefined ? br : ((p === 'idle' || p === 'talk') ? [0, 0.3, 0.6, 0.3][fr] : p === 'sniff' ? [0, -0.5, -0.9, -0.4][fr] : p === 'walk' ? (fr & 1 ? -0.6 : 0) : 0)) - st * 0.7;
     const lid = o.lid !== undefined ? o.lid : (startled ? -0.35 : (p === 'sulky' || p === 'sad') ? 0.35 : 0);
-    const fz = fatQ(o), key = 'pusya2|' + p + (hold ? '|h' : '') + '|' + fr + '|' + (o.breath | 0) + '|' + tail + '|' + ear + '|' + kn + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + (o.look ? o.look.join(',') : '') + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
+    const frK = (p === 'walk' || p === 'groom' || p === 'sniff' || p === 'talk' || hold) ? fr : 0;
+    const knK = p === 'knead' ? kn : 0;
+    const lookK = o.look ? o.look.map(Math.sign).join(',') : '';
+    const fz = fatQ(o), key = 'pusya2|' + p + (hold ? '|h' : '') + '|' + frK + '|' + (o.breath | 0) + '|' + tail + '|' + ear + '|' + knK + '|' + st + '|' + lid + '|' + (o.eyes || '') + '|' + lookK + '|' + (o.mouth || '') + '|' + (o.blush ? 1 : 0) + '|' + fz;
     const lx = 3.0 * fz, tx = 3.4 * fz;
     const eyeY = 12.7 + b;
     return get(key, 36, 40, 18, 37, (a) => {
@@ -136,7 +139,9 @@ const FART = (() => {
     const b = (p === 'sleep' || p === 'drowsy') ? (1.2 + [0, 0.4, 0.85, 0.4][fr]) : p === 'walk' ? [-0.9, 0.3, -0.9, 0.3][fr] : p === 'peekPop' ? -0.9 : [0, 0.5, 1.0, 0.5][br % 4];
     const nose = o.nose !== undefined ? o.nose : (p === 'peekPop' ? (1 + f) : 0), eyes = o.eyes || (p === 'sad' || p === 'sleep' || p === 'drowsy' ? 'sleep' : (p === 'happy' || p === 'bellyPat') ? 'happy' : p === 'peekPop' ? 'peek' : 'squint');
     const nyOff = nose === 1 ? -0.8 : nose === 2 ? -0.4 : 0;
-    const fz = fatQ(o), arm = o.arm || (p === 'talk' && f ? 'wave' : ''), key = 'monty|' + p + (hold ? '|h' : '') + '|' + fr + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4.8 * fz, fx2 = 2.4 * fz;
+    const fz = fatQ(o), arm = o.arm || (p === 'talk' && f ? 'wave' : '');
+    const frK = (p === 'walk' || p === 'talk' || hold || p === 'dig' || p === 'brushPaws' || p === 'clap' || p === 'bellyPat' || p === 'peekPop' || arm === 'dig' || arm === 'clap') ? fr : 0;
+    const key = 'monty|' + p + (hold ? '|h' : '') + '|' + frK + '|' + br + '|' + nose + '|' + eyes + '|' + (o.blush ? 1 : 0) + '|' + (o.arm || '') + '|' + fz, ax = 4.8 * fz, fx2 = 2.4 * fz;
     const lFY = p === 'walk' ? [-2.6, -0.7, 0, 0][fr] : 0, rFY = p === 'walk' ? [0, 0, -2.6, -0.7][fr] : 0;
     const M_ = 1.2, bM = b * M_, nyM = nyOff * M_;
     return get(key, 60, 48, 30, 47, (a) => {
@@ -222,8 +227,9 @@ const FART = (() => {
   function mosqPx(o, p, f, fz) {
     const wg = o.wing !== undefined ? o.wing % 4 : (f ? 2 : 0), tr = o.trail || 0, ant = o.ant || 0, hold = !!(o.hold || p === 'eat'), cy = (p === 'eat' && f) ? -1 : 0;
     const eyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' || p === 'eat' ? 'happy' : p === 'startled' ? 'startled' : 'open');
-    const key = 'mosqpx|' + p + (hold ? '|h' : '') + '|' + f + '|' + wg + '|' + tr + '|' + ant + '|' + eyes + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
-    const hit = cache.get(key); if (hit) return hit;
+    const fK = (p === 'talk' || hold) ? f : 0;
+    const key = 'mosqpx|' + p + (hold ? '|h' : '') + '|' + fK + '|' + wg + '|' + tr + '|' + ant + '|' + eyes + '|' + (o.look ? o.look.map(Math.sign).join(',') : '') + '|' + fz;
+    const hit = cache.get(key); if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
     const g = QM.map((r) => [...r]); QNOSE(g); const at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 24 - x, both = (x, y, c) => { at(x, y, c); at(MX(x), y, c); };
     // eyes: closed eyelids on sleep/drowsy, clean happy ^ ^ without X-merge, startled wide, or 2×2 pupils following look
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;
@@ -323,8 +329,10 @@ const FART = (() => {
     const fr = (o.f | 0) & 3; f = (fr === 1 || fr === 2) ? 1 : 0;
     const wg = o.wing !== undefined ? o.wing % 4 : (p === 'fly' && f ? 2 : 0), arm = o.arm || '', hold = !!(o.hold || p === 'eat'), cy = (p === 'eat' && f) ? -1 : 0;
     const zEyes = o.eyes || (p === 'sleep' || p === 'drowsy' ? 'closed' : p === 'happy' || p === 'eat' ? 'happy' : 'open');
-    const key = 'zhukpx|' + p + (hold ? '|h' : '') + '|' + fr + '|' + wg + '|' + arm + '|' + (o.look ? o.look.join(',') : '') + '|' + zEyes + '|' + fz;
-    const hit = cache.get(key); if (hit) return hit;
+    const frK = (p === 'walk' || p === 'talk' || p === 'happy' || p === 'fly' || p === 'spinHop' || p === 'brush' || p === 'scheme' || hold) ? fr : 0;
+    const lookK = o.look ? o.look.map(Math.sign).join(',') : '';
+    const key = 'zhukpx|' + p + (hold ? '|h' : '') + '|' + frK + '|' + wg + '|' + arm + '|' + lookK + '|' + zEyes + '|' + fz;
+    const hit = cache.get(key); if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
     const g = ZM.map((r) => [...r]), at = (x, y, c) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = c; }, MX = (x) => 12 - x;
     // eyes: closed eyelids have 0 white pixels; happy ^ ^; sulky brows
     const lx = o.look ? Math.sign(o.look[0]) : 0, ly = o.look && o.look[1] < 0 ? -1 : 0;

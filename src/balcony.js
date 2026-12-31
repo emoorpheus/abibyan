@@ -479,21 +479,22 @@ const BALCONY = (() => {
       (it.telescope && sx >= TEL[0] && sx < TEL[0] + 26) ||
       (it.whitebox && sx >= WHITEBOX[0] && sx < WHITEBOX[0] + 18) ||
       (it.lava && sx >= LAVA[0] && sx < LAVA[0] + 14);
-    if (ssnD === 'winter') {
-      const snC = (st.lDark || 0) > 0.45 ? '#8ca0c0' : '#eef6ff';
+    const drawSillSpans = (y, h, col) => {
+      let sx0 = -1;
       for (let sx = 4; sx < RW - 4; sx++) {
-        if (onSillProp(sx)) continue;
-        P.r(sx, SILL - 1, 1, 2, snC);
+        if (onSillProp(sx)) {
+          if (sx0 >= 0) { P.r(sx0, y, sx - sx0, h, col); sx0 = -1; }
+        } else if (sx0 < 0) sx0 = sx;
       }
+      if (sx0 >= 0) P.r(sx0, y, RW - 4 - sx0, h, col);
+    };
+    if (ssnD === 'winter') {
+      drawSillSpans(SILL - 1, 2, (st.lDark || 0) > 0.45 ? '#8ca0c0' : '#eef6ff');
     }
     const rimA = Math.min(0.18, (ss.sunVis || 0) * (ss.ambA || 0) * 0.65);
     if (rimA > 0.015) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = rimA;
-      const rimCol = ss.dark > 0.16 ? '#ffb46e' : '#ffe4bc';
-      for (let sx = 4; sx < RW - 4; sx++) {
-        if (onSillProp(sx)) continue;
-        P.p(sx, SILL, rimCol);
-      }
+      drawSillSpans(SILL, 1, ss.dark > 0.16 ? '#ffb46e' : '#ffe4bc');
       ctx.restore();
     }
     const stg = typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4;
@@ -526,10 +527,14 @@ const BALCONY = (() => {
       P.shadow(HAM[0] + 43 + Math.round(swAmt * 0.6), FLOOR + 6, 36, 3.5, 0.14);
       P.shadow(HAM[0] + 2, HAM[1] + 4, 2.5, 3, 0.22); P.shadow(HAM[0] + 84, HAM[1] + 4, 2.5, 3, 0.22);
       const hm = spr('hammock'), hw = hm.width, hh = hm.height;
-      for (let sy = 0; sy < hh; sy += 2) {
-        const sh = Math.min(2, hh - sy), frac = sy / hh;
-        const dx = Math.round(swAmt * frac), dy = Math.round(sag * Math.sin(frac * Math.PI));
-        ctx.drawImage(hm, 0, sy, hw, sh, HAM[0] + dx, HAM[1] + sy + dy, hw, sh);
+      if (Math.abs(swAmt) < 0.5 && sag < 0.5) {
+        ctx.drawImage(hm, HAM[0], HAM[1]);
+      } else {
+        for (let sy = 0; sy < hh; sy += 2) {
+          const sh = Math.min(2, hh - sy), frac = sy / hh;
+          const dx = Math.round(swAmt * frac), dy = Math.round(sag * Math.sin(frac * Math.PI));
+          ctx.drawImage(hm, 0, sy, hw, sh, HAM[0] + dx, HAM[1] + sy + dy, hw, sh);
+        }
       }
     }
     // Round 11 #3: the drawer block (and its «stash» drawer) is gone

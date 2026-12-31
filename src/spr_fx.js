@@ -1,7 +1,7 @@
 'use strict';
 // ===== Shared monkey sprite cache: LRU + compose budget per frame =====
 const SPR = (() => {
-  const cache = new Map(), MAX = 420, lastBy = {}; let budget = 3, hits = 0, misses = 0;
+  const cache = new Map(), MAX = 640, lastBy = {}; let budget = 3, hits = 0, misses = 0;
   const q2 = (v) => Math.round((+v || 0) * 2) / 2;
   const q4 = (v) => Math.round((+v || 0) * 4) / 4;
   const qA = (a) => (a ? a.map((v, i) => (i < 2 ? q2(v) : v)) : null);
@@ -13,11 +13,23 @@ const SPR = (() => {
     });
     if (p.armL) qp.armL = qA(p.armL);
     if (p.armR) qp.armR = qA(p.armR);
+    if (p.eyes) {
+      const e = Object.assign({}, p.eyes);
+      if (e.look) e.look = [Math.sign(e.look[0] || 0), Math.sign(e.look[1] || 0)];
+      if (e.lid) e.lid = [q4(e.lid[0]), q4(e.lid[1])];
+      qp.eyes = e;
+    }
     return qp;
   }
   function key(p) {
-    const e = p.eyes || {}, c = p.cloth || {}, cd = p.cDirt;
-    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${p.tailMood || ''}|${e.mode || ''}|${J(e.look)}|${J(e.lid)}|${e.brow || ''}|${e.noSkuf ? 1 : 0}|${p.mouth || ''}|${p.open || 0}|${p.vis || 0}|${c.hat || ''}.${c.glasses || ''}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}|${p.t || 0}|${p.noStubble ? 1 : 0}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.hy || 0}|${p.ear || 0}|${p.hatLag || 0}|${p.hatDx || 0}|${p.back ? 1 : 0}|${p.wdir || 0}|${p.armOv ? 1 : 0}`;
+    const e = p.eyes || {}, c = p.cloth || {}, cd = p.cDirt, bk = p.back ? 1 : 0;
+    const hLag = c.hat ? (p.hatLag || 0) : 0, hDx = c.hat ? (p.hatDx || 0) : 0;
+    const pt = c.hat === 'propeller' ? (p.t || 0) : 0;
+    const em = bk ? '' : (e.mode || ''), el = bk ? '' : J(e.look), eld = bk ? '' : J(e.lid), eb = bk ? '' : (e.brow || ''), es = bk ? 0 : (e.noSkuf ? 1 : 0);
+    const mo = bk ? '' : (p.mouth || ''), op = bk ? 0 : (p.open || 0), vi = bk ? 0 : (p.vis || 0);
+    const fl = bk ? '000' : `${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}`, ns = bk ? 0 : (p.noStubble ? 1 : 0);
+    const gl = bk ? '' : (c.glasses || '');
+    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${p.tailMood || ''}|${em}|${el}|${eld}|${eb}|${es}|${mo}|${op}|${vi}|${c.hat || ''}.${gl}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${fl}|${pt}|${ns}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.hy || 0}|${p.ear || 0}|${hLag}|${hDx}|${bk}|${p.wdir || 0}|${p.armOv ? 1 : 0}`;
   }
   function get(p, ch = 'main', force) {
     const qp = quant(p), k = key(qp); let e = cache.get(k);

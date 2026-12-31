@@ -168,7 +168,7 @@ const AUDIO = (() => {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     if (st.music && ac.state === 'running') { music.start(); if (ambRoom) setAmbience(ambRoom); }
-    if (SP.ok) setTimeout(warm, 50);
+    if (SP.ok) { if (warmT) clearTimeout(warmT); warmT = setTimeout(() => { warmT = null; warm(); }, 50); }
     return true;
   }
 
@@ -186,6 +186,7 @@ const AUDIO = (() => {
     try { stopAmbience(); } catch (e) { }
     try { hush(); } catch (e) { }
     if (voxDuckT) { clearTimeout(voxDuckT); voxDuckT = null; }
+    if (warmT) { clearTimeout(warmT); warmT = null; }
     voxDucked = false;
     if (musDuckG && ac) { try { musDuckG.gain.cancelScheduledValues(ac.currentTime); musDuckG.gain.value = 1; } catch (e) { } }
     if (typeof CHEEPS !== 'undefined' && CHEEPS.cancelDeferredSpeech) CHEEPS.cancelDeferredSpeech();
@@ -200,6 +201,11 @@ const AUDIO = (() => {
     for (const k in liveT) {
       clearTimeout(liveT[k]); delete liveT[k];
     }
+    for (const [tid, g] of discT) {
+      clearTimeout(tid);
+      try { g.disconnect(); } catch (e) { }
+    }
+    discT.clear();
     if (master && ac) {
       try {
         master.gain.cancelScheduledValues(ac.currentTime);
@@ -346,8 +352,8 @@ const AUDIO = (() => {
     }
   }
   // long appliance sounds (kettle, microwave) go through their own gain so a tap can stop them early
-  const live = {}, liveT = {};
-  let hbdTimer = null, radioTimer = null;
+  const live = {}, liveT = {}, discT = new Map();
+  let hbdTimer = null, radioTimer = null, warmT = null;
   function liveBus(name, dur) { stop(name); const t = now(), g = ac.createGain(); g.gain.setValueAtTime(1, t); g.connect(sfxG); live[name] = g; liveT[name] = setTimeout(() => { delete liveT[name]; if (live[name] === g) delete live[name]; try { g.disconnect(); } catch (e) { } }, dur * 1000 + 200); return g; }
   function stop(name) {
     if (liveT[name]) { clearTimeout(liveT[name]); delete liveT[name]; }
@@ -359,7 +365,8 @@ const AUDIO = (() => {
     try {
       const t = now(); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-      setTimeout(() => { try { g.disconnect(); } catch (e) { } }, 100);
+      const tid = setTimeout(() => { discT.delete(tid); try { g.disconnect(); } catch (e) { } }, 100);
+      discT.set(tid, g);
     } catch (e) { }
   }
   const SFX = {
@@ -648,7 +655,7 @@ const AUDIO = (() => {
   }
   if (typeof window !== 'undefined' && window.ABI_VOICE === 'files' && SP.ok) voiceFetch();
   function warm() {
-    if (!ac || SP.warm) return;
+    if (!ac || SP.warm || suspended || (typeof document !== 'undefined' && document.hidden)) return;
     SP.warm = 1;
     const prio = [
       'привет я так скучал', 'о ты вернулся', 'ура гости', 'привет',
