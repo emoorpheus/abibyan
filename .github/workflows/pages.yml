@@ -28,8 +28,7 @@ jobs:
       - name: Verify iOS/Safari compatibility & unit checks
         run: |
           node tools/compat.js
-          node test/test_drum_synthesis.js
-          node test/verify_r36.js
+          node test/verify_ci_static.js
           test -f site/index.html && test -f site/sw.js && test -f site/voice1.txt && test -f site/manifest.webmanifest
       - name: Setup Pages
         uses: actions/configure-pages@v6
