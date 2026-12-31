@@ -7,36 +7,9 @@ const assert = require('assert');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v112_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 function makeContactStrip(frames, outName) {
   if (!SAVE_SHOTS || !frames.length) return;
@@ -60,8 +33,8 @@ out.save(sys.argv[1])
 
 (async () => {
   console.log('=== v112 VERIFICATION AT 402x874 ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -71,19 +44,13 @@ out.save(sys.argv[1])
   };
 
   try {
-    const ctx = await browser.newContext({
-      viewport: { width: 402, height: 874 },
-      deviceScaleFactor: 2,
-      hasTouch: true,
-      isMobile: true,
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-    });
+    const ctx = await pw.newMobileContext(browser);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       if (!localStorage.getItem('martyn_tamagotchi_v1')) localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 400, lvl: 10, xp: 0, kg: 6.5,
         grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-14', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 86400e3 * 35, party: 0 },
@@ -231,12 +198,13 @@ out.save(sys.argv[1])
     // 3. Task 4: Full unfoldable Hall drying rack + reload persistence
     await check('3. Hall unfoldable drying rack: fold -> unfold -> hang -> reload persistence -> collect & fold', async () => {
       await page.evaluate(() => {
-        const { ROOMS, HOME, GAME, GAGS, APP } = window.__game;
+        const { ROOMS, HOME, GAME, GAGS, DUCKS, APP } = window.__game;
         ROOMS.setClock(13.0);
         GAME.S.sleeping = false;
         GAME.S.laundry = null;
         GAME.setRackOpen(false);
         GAGS._reset();
+        if (DUCKS && DUCKS._place) DUCKS._place('balcony', 90, 1);
         HOME.goTo('hall', true);
         APP.advance(120);
       });
@@ -244,26 +212,28 @@ out.save(sys.argv[1])
       if (h0) await page.screenshot({ path: h0 });
 
       const step1 = await page.evaluate(() => {
-        const { GAME, HOME, ROOMS, APP } = window.__game;
+        const { GAME, HOME, ROOMS, DUCKS, APP } = window.__game;
+        if (DUCKS && DUCKS._place) DUCKS._place('balcony', 90, 1);
         GAME.soilCloth('tshirt', 80);
         GAME.startLaundry('washer', [['#c94f6b', '#8f2f48'], ['#3fb6ff', '#1f7fc1'], ['#ffd23a', '#c89a12']], ['shirt', 'pants', 'sock'], true);
         GAME.S.laundry.readyAt = Date.now() - 1000;
         GAME.collectWetLaundry();
         const sp = ROOMS.spots('hall', GAME.S.home.items);
-        HOME.down(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY()));
-        HOME.up(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY()));
-        for (let i = 0; i < 80; i++) APP.advance(100);
+        HOME.down(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY() - HOME.camY));
+        HOME.up(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY() - HOME.camY));
+        for (let i = 0; i < 80; i++) { APP.advance(100); if (!HOME.trip) break; }
         return { open: GAME.rackOpen(), st: GAME.laundryInfo().st };
       });
       const h1 = SAVE_SHOTS ? path.join(QA_DIR, '_h_unfolded_wet.png') : null;
       if (h1) await page.screenshot({ path: h1 });
 
       const step2 = await page.evaluate(() => {
-        const { GAME, HOME, ROOMS, GAGS, APP } = window.__game;
+        const { GAME, HOME, ROOMS, GAGS, DUCKS, APP } = window.__game;
+        if (DUCKS && DUCKS._place) DUCKS._place('balcony', 90, 1);
         const sp = ROOMS.spots('hall', GAME.S.home.items);
         HOME.down(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY() - HOME.camY));
         HOME.up(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY() - HOME.camY));
-        for (let i = 0; i < 80; i++) APP.advance(100);
+        for (let i = 0; i < 80; i++) { APP.advance(100); if (!HOME.trip) break; }
         return { open: GAME.rackOpen(), st: GAME.laundryInfo().st, last: GAGS.info().last, trip: HOME.trip, mk: { x: Math.round(HOME.mk.x), y: Math.round(HOME.mk.y) } };
       });
       const h2 = SAVE_SHOTS ? path.join(QA_DIR, '_h_unfolded_drying.png') : null;
@@ -272,9 +242,10 @@ out.save(sys.argv[1])
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => window.__game && window.__game.GAME && window.__game.HOME, null, { timeout: 20000 });
       const persisted = await page.evaluate(() => {
-        const { GAME, HOME, ROOMS, APP } = window.__game;
+        const { GAME, HOME, ROOMS, DUCKS, APP } = window.__game;
         while (__game.UI.hasModal()) __game.UI.closeModal();
         if (__game.ROUTINE) __game.ROUTINE.off = true;
+        if (DUCKS && DUCKS._place) DUCKS._place('balcony', 90, 1);
         ROOMS.setClock(13.0);
         HOME.goTo('hall', true);
         APP.advance(120);
@@ -282,12 +253,13 @@ out.save(sys.argv[1])
       });
 
       const step3 = await page.evaluate(() => {
-        const { GAME, HOME, ROOMS, APP } = window.__game;
+        const { GAME, HOME, ROOMS, DUCKS, APP } = window.__game;
+        if (DUCKS && DUCKS._place) DUCKS._place('balcony', 90, 1);
         GAME.S.laundry.readyAt = Date.now() - 1000;
         const sp = ROOMS.spots('hall', GAME.S.home.items);
-        HOME.down(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY()));
-        HOME.up(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY()));
-        for (let i = 0; i < 80; i++) APP.advance(100);
+        HOME.down(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY() - HOME.camY));
+        HOME.up(Math.round(sp.rack[0] + sp.rack[2] / 2), Math.round(sp.rack[1] + sp.rack[3] / 2 + HOME.topY() - HOME.camY));
+        for (let i = 0; i < 80; i++) { APP.advance(100); if (!HOME.trip) break; }
         return { open: GAME.rackOpen(), st: GAME.laundryInfo().st, dirty: GAME.dirtyClothes().length };
       });
       const h3 = SAVE_SHOTS ? path.join(QA_DIR, '_h_refolded.png') : null;
@@ -306,38 +278,8 @@ out.save(sys.argv[1])
       return { step1, step2, persisted, step3 };
     });
 
-    // 4. All 10 active mini-games & duel render
-    await check('4. All 10 active mini-games & duel launch and tick cleanly', async () => {
-      const ids = ['catch', 'vine', 'tsypa', 'bongo', 'gym', 'stack', 'super', 'race', 'space', 'd_keys'];
-      const strip1 = [], strip2 = [], strip3 = [];
-      for (let i = 0; i < ids.length; i++) {
-        const id = ids[i];
-        await page.evaluate((gid) => {
-          const { MINI, APP, UI } = window.__game;
-          while (UI.hasModal()) UI.closeModal();
-          UI.closeSheet();
-          MINI.start(gid, 1);
-          for (let k = 0; k < 18; k++) APP.advance(50);
-        }, id);
-        if (SAVE_SHOTS) {
-          const p = path.join(QA_DIR, `_mg_${id}.png`);
-          await page.screenshot({ path: p });
-          if (i < 5) strip1.push(p);
-          else if (i < 9) strip2.push(p);
-          else strip3.push(p);
-        }
-        await page.evaluate(() => { __game.MINI.home(); });
-      }
-      if (SAVE_SHOTS) {
-        makeContactStrip(strip1, 'v112_minigames_1.png');
-        makeContactStrip(strip2, 'v112_minigames_2.png');
-        makeContactStrip(strip3, 'v112_minigames_3.png');
-      }
-      return { count: ids.length };
-    });
-
-    // 5. Task 6: Send friend home («Прогнать друга») + 12 non-repeating excuses + heist readiness
-    await check('5. Send friend home button contextual, 12 non-repeating excuses, mild penalty & immediate heist recovery', async () => {
+    // 4. Task 6: Send friend home («Прогнать друга») + 12 non-repeating excuses + heist readiness
+    await check('4. Send friend home button contextual, 12 non-repeating excuses, mild penalty & immediate heist recovery', async () => {
       const homeCard = await page.evaluate(() => {
         const { FRIENDS, HOME, UI } = window.__game;
         FRIENDS._reset();

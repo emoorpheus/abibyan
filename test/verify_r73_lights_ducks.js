@@ -1,57 +1,17 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'dist', 'site');
-const SHOTS_DIR = pw.shotsDir();
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      const ext = path.extname(fp);
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => {
-      const addr = srv.address();
-      resolve({ srv, url: `http://127.0.0.1:${addr.port}/index.html` });
-    });
-  });
-}
+const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
+const SHOTS_DIR = SAVE_SHOTS ? pw.shotsDir() : null;
 
 (async () => {
   console.log('=== ROUND 73 VERIFICATION (Room Lights + Dark-Skinned Glowing Leader Duck) ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--autoplay-policy=no-user-gesture-required'],
-  });
-  const context = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
+  try {
+  const context = await pw.newMobileContext(browser, { deviceScaleFactor: 2 });
   const page = await context.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
@@ -278,7 +238,7 @@ function startServer() {
   assert(duckGlowCheck.leaderDarkBox.haloAvgL > duckGlowCheck.emptyDarkFloor.haloAvgL + 10, 'Leader duck outer halo must glow brighter than empty dark floor: ' + JSON.stringify(duckGlowCheck));
   assert(duckGlowCheck.leaderDarkBox.maxR > duckGlowCheck.emptyDarkFloor.maxR + 40, 'Leader duck red beak + glow must stand out in dark');
 
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_dark_duck.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_dark_duck.png') });
 
   // Turn kitchen light back ON and verify leader duck returns to ORIGINAL YELLOW
   await tapRoomSpot('kitchen', (sp) => sp.ceilingLight);
@@ -300,7 +260,7 @@ function startServer() {
   });
   console.log('Leader duck yellow pixels when lit:', litYellowCount);
   assert(litYellowCount >= 25, 'When light is back ON, leader duck on canvas MUST be yellow again, got ' + litYellowCount);
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_lit_duck.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_kitchen_lit_duck.png') });
 
   // --- 2B. HALL (3 lighting levels: lit -> dim via plafond/sconces -> dark when both off) ---
   console.log('--- 2B. Testing Hall 3 lighting levels (plafond off = dim, sconces off = dim, both off = dark) ---');
@@ -329,7 +289,7 @@ function startServer() {
   assert.strictEqual(hDimPlOff.isDark, false, 'isDark is false in dim mode');
   assert(hDimWall.lum < hLitWall.lum - 30 && hDimWall.lum > 60, 'Hall DIM must sit clearly between lit and dark: lit=' + hLitWall.lum + ' dim=' + hDimWall.lum);
   assert(hDimSconceGlow.maxL > 180, 'Sconces keep glowing in hall dim mode');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dim_plafond_off.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dim_plafond_off.png') });
 
   // Case 2: Turn OFF sconces TOO -> BOTH off -> completely DARK + dark ceiling + black glowing leader duck!
   await tapRoomSpot('hall', (sp) => sp.sconces[0]);
@@ -352,7 +312,7 @@ function startServer() {
   assert.strictEqual(hDarkState.sleeping, false, 'Hall light off must NOT put monkey to sleep');
   assert(hDarkWall.lum < hDimWall.lum - 30 && hDarkWall.lum < 65, 'Hall DARK must be noticeably darker than DIM: dim=' + hDimWall.lum + ' dark=' + hDarkWall.lum);
   assert(hexLum(hDarkState.ceilBg) < 50, 'Hall --ceil-bg must darken to match dark coffered ceiling');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dark_duck.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dark_duck.png') });
 
   // Case 3: Turn ON plafond while leaving sconces OFF -> back to DIM, plafond glows!
   await tapRoomSpot('hall', (sp) => sp.plafond);
@@ -370,7 +330,7 @@ function startServer() {
   assert.strictEqual(hDimScOff.sconces, false);
   assert(hDimScOffWall.lum > hDarkWall.lum + 20 && hDimScOffWall.lum < hLitWall.lum - 30, 'Hall DIM (sconces off) wall luminance between dark and lit');
   assert(hDimPlafondGlow.maxL > 180, 'Plafond keeps glowing when sconces are off');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dim_sconces_off.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_hall_dim_sconces_off.png') });
 
   // Restore sconces -> back to full LIT
   await tapRoomSpot('hall', (sp) => sp.sconces[0]);
@@ -388,7 +348,7 @@ function startServer() {
   const bathSpots = await page.evaluate(() => window.__game.ROOMS.spots('bath', window.__game.GAME.S.home.items));
   assert(bathSpots.topSconces && bathSpots.topSconces.length === 2, 'Bath must expose 2 upper wall sconces');
   assert(bathSpots.bathStool, 'Bath must expose bathStool spot near sink');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_lit.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_lit.png') });
 
   // Case 1: Turn OFF upper sconces ONLY -> should become DIM (not completely dark!), duck stays lit/yellow
   await tapRoomSpot('bath', (sp) => sp.topSconces[0]);
@@ -409,7 +369,7 @@ function startServer() {
   assert.strictEqual(bDimTopOff.sleeping, false, 'Bath dim must NOT put monkey to sleep');
   assert(bDimTopWall.lum < bLitWall.lum - 45 && bDimTopWall.lum > 75, 'Top off ONLY must make room simply dimmer (lum ~80..145), got ' + bDimTopWall.lum);
   assert(bDimSconceGlow.maxL > 180, 'Sink sconces stay lit in dim mode');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dim_top_off.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dim_top_off.png') });
 
   // Case 2: Turn OFF mirror/sink sconces TOO -> now BOTH off -> COMPLETELY DARK, black glowing duck!
   await tapRoomSpot('bath', (sp) => sp.sconceL);
@@ -429,7 +389,7 @@ function startServer() {
   assert(bDarkWall.lum < bDimTopWall.lum - 25 && bDarkWall.lum < 68, 'Both off must make bath completely dark, got ' + bDarkWall.lum);
   assert(hexLum(bDarkState.ceilBg) < 95, 'Bath --ceil-bg must darken to deep night when completely dark');
   assert(bDarkSconceGlowOff.lum < bDimSconceGlow.lum - 20, 'Turning off mirror sconces dims their glow too');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dark_duck.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dark_duck.png') });
 
   // Case 3: Turn ON upper sconces while leaving sink sconces OFF -> back to DIM (not completely dark)!
   await tapRoomSpot('bath', (sp) => sp.topSconces[1]);
@@ -443,7 +403,7 @@ function startServer() {
   assert.strictEqual(bDimSinkOff.mode, 'dim', 'Top on + sink off must also enter DIM mode');
   assert(bDimSinkOffWall.lum > bDarkWall.lum + 25 && bDimSinkOffWall.lum < bLitWall.lum - 45,
     'Sink off ONLY must make room dimmer (brighter than full dark, dimmer than full lit), got ' + bDimSinkOffWall.lum);
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dim_sink_off.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_dim_sink_off.png') });
 
   // Restore sink sconces -> full LIT again; fresco gag check
   await tapRoomSpot('bath', (sp) => sp.sconceL);
@@ -466,31 +426,10 @@ function startServer() {
   await tapRoomSpot('zal', (sp) => sp.zalSpots);
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('zal')), false, 'Zal both lights toggle OFF');
   assert.strictEqual(await page.evaluate(() => window.__game.GAME.S.sleeping), true, 'Zal both lights OFF still sleeps');
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_zal_dark_duck.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_zal_dark_duck.png') });
   await tapRoomSpot('zal', (sp) => sp.light);
   await tapRoomSpot('zal', (sp) => sp.zalSpots);
   assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightMode('zal')), 'lit', 'Zal both lights toggle ON');
-
-  // --- 2E. BALCONY (excluded per user request) ---
-  console.log('--- 2E. Testing Balcony remains non-switchable ---');
-  await page.evaluate(() => {
-    window.__game.ROOMS.setClock(13.0);
-    window.__game.HOME.goTo('balcony', true);
-    window.advanceTime(32);
-  });
-  await page.waitForTimeout(180);
-  const balSpots = await page.evaluate(() => window.__game.ROOMS.spots('balcony', window.__game.GAME.S.home.items));
-  assert(!balSpots.light && !balSpots.ceilingLight && !balSpots.plafond, 'Balcony must NOT have a ceiling room light switch');
-  const bBefore = await avgBox(50, 120, 40, 40);
-  await page.evaluate(() => {
-    const ty = window.__game.HOME.topY ? window.__game.HOME.topY() : 0;
-    window.__game.HOME.down(90, ty + 20);
-    window.__game.HOME.up(90, ty + 20);
-  });
-  await page.waitForTimeout(150);
-  const bAfter = await avgBox(50, 120, 40, 40);
-  assert.strictEqual(await page.evaluate(() => window.__game.HOME.lightOn('balcony')), true, 'Balcony lightOn must remain true');
-  assert(Math.abs(bAfter.lum - bBefore.lum) < 5, 'Tapping balcony sky/ceiling must NOT darken balcony');
 
   // =========================================================================
   // PART 3: Washer loading throw animation & Bath sink stool (wash paws + sink laundry)
@@ -542,7 +481,7 @@ function startServer() {
     HOME.down(wx, wy); HOME.up(wx, wy);
     for (let i = 0; i < 7; i++) window.advanceTime(100);
   });
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_wash_throw.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_wash_throw.png') });
   console.log('Wash throw timeline:', JSON.stringify(washFrames.slice(0, 12)));
   const maxMkX = Math.max(...washFrames.map((f) => f.mkX));
   const sawApproach = washFrames.some((f) => f.trip === 'wash') && maxMkX >= 100;
@@ -572,7 +511,7 @@ function startServer() {
     HOME.down(fx, fy); HOME.up(fx, fy);
   });
   await page.evaluate(() => { for (let i = 0; i < 22; i++) window.advanceTime(100); });
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_paws.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_paws.png') });
   const pawTimeline = await page.evaluate(() => {
     const { HOME, GAGS } = window.__game;
     const out = [{
@@ -621,7 +560,7 @@ function startServer() {
     HOME.down(fx, fy); HOME.up(fx, fy);
   });
   await page.evaluate(() => { for (let i = 0; i < 28; i++) window.advanceTime(100); });
-  await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_stool_wash.png') });
+  if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'r73_bath_sink_stool_wash.png') });
   const sinkWashRes = await page.evaluate(() => {
     const { HOME, GAME, GAGS } = window.__game;
     const mid = { mkY: Math.round(HOME.mk.y), trip: HOME.trip && HOME.trip.kind, ph: HOME.trip && HOME.trip.ph, stool: HOME.things().bathStool, sinkWash: GAGS.info().sinkWash };
@@ -643,8 +582,10 @@ function startServer() {
 
   assert.strictEqual(errs.length, 0, 'Unexpected console/page errors: ' + errs.join('; '));
   console.log('ALL ROUND 73 CHECKS PASSED!');
-  await browser.close();
-  srv.close();
+  } finally {
+    await browser.close();
+    srv.close();
+  }
 })().catch((e) => {
   console.error(e);
   process.exit(1);

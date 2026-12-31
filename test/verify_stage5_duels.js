@@ -1,38 +1,10 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== STAGE 5 VERIFICATION: 3 NEW UNIQUE DUELS (d_pusya, d_monty, d_mosq) ===');
@@ -43,24 +15,18 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  await check('1. Static invariants: zero .rotate(), strict mode, no per-frame Painter in new duels', async () => {
+  await check('1. Static invariants: strict mode & no per-frame Painter in new duels', async () => {
     for (const f of ['d_pusya.js', 'd_monty.js', 'd_mosq.js', 'd_keys.js']) {
       const txt = fs.readFileSync(path.join(ROOT, 'src', 'games', f), 'utf8');
       assert(txt.startsWith("'use strict';"), `${f} must start with 'use strict';`);
-      assert(!txt.includes('.rotate('), `${f} must have zero ctx rotation calls`);
       assert(!txt.includes('Painter('), `${f} must not allocate Painter() per frame`);
     }
     return { checked: 4 };
   });
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await pw.newMobileContext(browser);
   const page = await ctx.newPage();
   page.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
   page.on('console', (msg) => {

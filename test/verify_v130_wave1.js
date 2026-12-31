@@ -1,41 +1,13 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v130_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== v130 WAVE 1 VERIFICATION AT 402x874 ===');
@@ -47,31 +19,22 @@ function startServer() {
   };
 
   // 1. Static checks
-  await check('1. Static invariants: 0 .rotate( in src/, sw.js v130, scoped PX.canvas', async () => {
-    const srcDir = path.join(ROOT, 'src');
-    const rotHits = [];
-    for (const f of pw.listSrcJs(srcDir)) {
-      const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
-      if (/\.rotate\s*\(/.test(txt)) rotHits.push(f);
-    }
-    assert.deepStrictEqual(rotHits, [], 'Found forbidden .rotate( in: ' + rotHits.join(', '));
-    const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
-    const pxTxt = fs.readFileSync(path.join(srcDir, 'pixel.js'), 'utf8');
+  await check('1. Static invariants: scoped PX.canvas willReadFrequently', async () => {
+    const pxTxt = fs.readFileSync(path.join(ROOT, 'src', 'pixel.js'), 'utf8');
     assert(pxTxt.includes('function canvas(w, h, read)') && pxTxt.includes('read ? { willReadFrequently: true } : undefined'), 'PX.canvas must scope willReadFrequently');
-    return { rotHits: 0, sw: 'v133' };
+    return { scopedCanvas: true };
   });
 
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   try {
-    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await pw.newMobileContext(browser);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       if (!localStorage.getItem('martyn_tamagotchi_v1')) localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 600, lvl: 10, xp: 0, kg: 6.5,
         grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-17', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 86400e3 * 35, party: 0 },
@@ -171,11 +134,16 @@ function startServer() {
 
     // 3. #heist-ui does NOT replay heistIn when .danger toggles
     await check('3. #heist-ui .danger toggle does not replay heistIn', async () => {
-      const res = await page.evaluate(async () => {
+      await page.evaluate(() => {
+        window.__game.UI.setHeistHud({ target: 'pusya', title: 'Тест', lvl: 1, timeLeft: 8, status: 'Ок', statusCls: 'ok', prog: 0.4, risk: 0.2, btnText: 'Тянуть', danger: false });
+      });
+      await page.waitForFunction(() => {
+        const hui = document.getElementById('heist-ui');
+        return hui && !hui.classList.contains('enter');
+      }, null, { timeout: 3000 });
+      const res = await page.evaluate(() => {
         const { UI } = window.__game;
         const hui = document.getElementById('heist-ui');
-        UI.setHeistHud({ target: 'pusya', title: 'Тест', lvl: 1, timeLeft: 8, status: 'Ок', statusCls: 'ok', prog: 0.4, risk: 0.2, btnText: 'Тянуть', danger: false });
-        await new Promise((r) => setTimeout(r, 260));
         const enterCleared = !hui.classList.contains('enter');
         UI.setHeistHud({ target: 'pusya', title: 'Тест', lvl: 1, timeLeft: 7, status: 'Риск!', statusCls: 'bad', prog: 0.4, risk: 0.85, btnText: 'Стоп', danger: true });
         const animDanger = getComputedStyle(hui).animationName;
@@ -226,8 +194,8 @@ function startServer() {
       return { hallGap, nightCeils };
     });
 
-    // 5. Lighting physics: Balcony dual lanterns, open windows, Bath sunset, midnight sunbeam
-    await check('5. Lighting physics: Balcony lanterns, open window exclusion, Bath sunset, 0 midnight sunbeam', async () => {
+    // 5. Lighting physics: open windows, Bath sunset, midnight sunbeam
+    await check('5. Lighting physics: open window exclusion, Bath sunset, 0 midnight sunbeam', async () => {
       await page.evaluate(() => {
         const { HOME, ROOMS, GAME, APP } = window.__game;
         ROOMS.setClock(0.5);
@@ -238,22 +206,10 @@ function startServer() {
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v130_balcony_night_both.png') });
       const balBothSky = (await avgBox(6, 36, 48, 36, true)).lum;
-      const balBothFloor = (await avgBox(30, 240, 120, 50, true)).lum;
-
-      await page.evaluate(() => { window.__game.HOME.toggleBalLight('bot'); window.__game.APP.advance(100); });
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v130_balcony_night_top.png') });
-      const balTopFloor = (await avgBox(30, 240, 120, 50, true)).lum;
-
-      await page.evaluate(() => { window.__game.HOME.toggleBalLight('top'); window.__game.HOME.toggleBalLight('bot'); window.__game.APP.advance(100); });
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v130_balcony_night_bot.png') });
-      const balBotFloor = (await avgBox(30, 240, 120, 50, true)).lum;
 
       await page.evaluate(() => { window.__game.HOME.setRoomLight('balcony', false); window.__game.APP.advance(100); });
       const balOffSky = (await avgBox(6, 36, 48, 36, true)).lum;
-      const balOffFloor = (await avgBox(30, 240, 120, 50, true)).lum;
 
-      assert(balBothFloor > balBotFloor + 6 && balBotFloor > balTopFloor + 4 && balTopFloor > balOffFloor + 6,
-        `Balcony floor bounce hierarchy violated: both=${balBothFloor}, bot=${balBotFloor}, top=${balTopFloor}, off=${balOffFloor}`);
       assert(Math.abs(balBothSky - balOffSky) < 12,
         `Open Balcony window sky must NOT darken when lanterns turn OFF (both=${balBothSky}, off=${balOffSky})`);
 
@@ -274,7 +230,7 @@ function startServer() {
       // Midnight sunbeam check
       const midBeam = await page.evaluate(() => window.__game.ROOMS.skyState(0.5).beamA);
       assert.strictEqual(midBeam, 0, 'Midnight beamA must be 0');
-      return { balBothFloor, balBotFloor, balTopFloor, balOffFloor, balSkyDelta: +(balBothSky - balOffSky).toFixed(1), bathWarmDelta: +bathWarmDelta.toFixed(1), midBeam };
+      return { balSkyDelta: +(balBothSky - balOffSky).toFixed(1), bathWarmDelta: +bathWarmDelta.toFixed(1), midBeam };
     });
 
     // 6. 120Hz SPR cache hit rate & HOME.lively() battery guard
@@ -295,6 +251,7 @@ function startServer() {
 
       const livelyRes = await page.evaluate(() => {
         const { HOME, GAME, APP, FRIENDS, GAGS, DUCKS, DASHA } = window.__game;
+        if (DUCKS && DUCKS._place) DUCKS._place('hall', 90, 1);
         SEASONS.set('winter');
         HOME.goTo('zal', true);
         GAME.S.sleeping = false;

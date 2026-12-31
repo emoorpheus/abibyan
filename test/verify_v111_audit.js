@@ -1,42 +1,13 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v111_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 function makeContactStrip(frames, outName) {
   if (!SAVE_SHOTS || !frames.length) return;
@@ -60,8 +31,8 @@ out.save(sys.argv[1])
 
 (async () => {
   console.log('=== v111 FULL AUDIT FIX VERIFICATION AT 402x874 ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -71,19 +42,13 @@ out.save(sys.argv[1])
   };
 
   try {
-    const ctx = await browser.newContext({
-      viewport: { width: 402, height: 874 },
-      deviceScaleFactor: 2,
-      hasTouch: true,
-      isMobile: true,
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-    });
+    const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       if (!localStorage.getItem('martyn_tamagotchi_v1')) localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 300, lvl: 10, xp: 0, kg: 6.5,
         grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-14', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 86400e3 * 35, party: 0 },
@@ -414,16 +379,13 @@ out.save(sys.argv[1])
       return { ...res, ...afterLeave };
     });
 
-    // 9. P1/P2: SEASONS.thumb preserves timers, Race render side-effect free, Stack 60Hz/120Hz, AUDIO, Roofs smooth beacon/flag
-    await check('9. P1/P2: SEASONS.thumb timer safety, Race render purity, Stack 60/120Hz, AUDIO, Roofs', async () => {
+    // 9. P1/P2: SEASONS.thumb preserves timers, Race render side-effect free, Stack 60Hz/120Hz, Space smooth beacon/flag
+    await check('9. P1/P2: SEASONS.thumb timer safety, Race render purity, Stack 60/120Hz, Space', async () => {
       const res = await page.evaluate(() => {
-        const { MINI, APP, AUDIO } = window.__game;
+        const { MINI, APP } = window.__game;
         SEASONS._V.fast = 1.5;
         SEASONS.thumb('halloween');
         const fastKept = SEASONS._V.fast;
-
-        AUDIO.init();
-        AUDIO.set('sfx', true);
 
         MINI.start('stack', 1);
         for (let i = 0; i < 60; i++) APP.advance(16);
@@ -451,12 +413,104 @@ out.save(sys.argv[1])
         const f0 = path.join(QA_DIR, '_race0.png');
         await page.screenshot({ path: f0 });
         await page.evaluate(() => { __game.MINI.home(); __game.MINI.start('space', 1); __game.APP.advance(120); });
-        const f1 = path.join(QA_DIR, '_roofs1.png');
+        const f1 = path.join(QA_DIR, '_space1.png');
         await page.screenshot({ path: f1 });
-        makeContactStrip([f0, f1], 'v111_race_roofs_strip.png');
+        makeContactStrip([f0, f1], 'v111_race_space_strip.png');
         await page.evaluate(() => { __game.MINI.home(); });
       }
       return res;
+    });
+
+    // Absorbed from verify_v107.js: birdhouse tap hits feeder (never opens window) & parcelTrip unboxing
+    await check('10. Birdhouse tap hits feeder (not window) & HOME.parcelTrip unboxing', async () => {
+      const birdRes = await page.evaluate(() => {
+        const { HOME, GAGS, ROOMS, GAME, APP, UI } = window.__game;
+        if (UI.closeSheet) UI.closeSheet();
+        HOME.goTo('balcony', true);
+        for (let i = 0; i < 6; i++) APP.advance(100);
+        const sp = ROOMS.spots('balcony', GAME.S.home.items);
+        const fx = Math.round(sp.feeder[0] + sp.feeder[2] / 2);
+        const fy = Math.round(sp.feeder[1] + sp.feeder[3] / 2 + HOME.topY() - HOME.camY);
+        GAGS._reset();
+        HOME.down(fx, fy); HOME.up(fx, fy);
+        APP.advance(100);
+        return { hitLast: GAGS.info().last, winState: GAGS.info().win.balcony };
+      });
+      assert.strictEqual(birdRes.hitLast, 'feeder', 'Tapping birdhouse must hit feeder, got ' + birdRes.hitLast);
+      assert.strictEqual(birdRes.winState, 'closed', 'Tapping birdhouse must NEVER open window');
+
+      const pr = await page.evaluate(() => {
+        const { HOME, APP, UI } = window.__game;
+        if (UI.closeSheet) UI.closeSheet();
+        HOME.goTo('hall', true);
+        for (let i = 0; i < 6; i++) APP.advance(100);
+        const p = { st: 'wait', x: 48, y: 254, t: 0 };
+        const ok = HOME.parcelTrip(p, () => 'banana');
+        for (let i = 0; i < 16; i++) APP.advance(100);
+        const midTrip = HOME.trip && HOME.trip.kind;
+        for (let i = 0; i < 60 && HOME.trip; i++) APP.advance(100);
+        return { ok, midTrip, done: !HOME.trip };
+      });
+      assert.strictEqual(pr.ok, true);
+      assert.strictEqual(pr.midTrip, 'parcel');
+      assert.strictEqual(pr.done, true);
+      return { birdRes, pr };
+    });
+
+    // Absorbed from verify_v109.js: fallen radiator knob (y === 242) non-overlap & tap priority + repair, and room-entry squish
+    await check('11. Fallen radiator knob (y===242) non-overlap, tap priority & repair + room-entry spring squish', async () => {
+      const knobRes = await page.evaluate(() => {
+        const { HOME, GAGS, GAME, APP, ROOMS, FRIENDS, UI } = window.__game;
+        FRIENDS._reset();
+        while (UI.hasModal()) UI.closeModal();
+        GAGS._reset();
+        GAME.S.sleeping = false;
+        GAME.S.light = true;
+        GAME.S.home.zalSpots = true;
+        GAME.S.home.items.switch2 = 1;
+        GAME.S.home.items.ps5 = 1;
+        const hadDuck = GAME.S.home.items.duck;
+        GAME.S.home.items.duck = 0;
+        ROOMS.setClock(13.0);
+        HOME.goTo('zal', true);
+        HOME.walkTo(36, 252);
+        for (let i = 0; i < 30; i++) APP.advance(100);
+        const sp = ROOMS.spots('zal', GAME.S.home.items);
+        const ty = HOME.topY();
+        const kx = sp.radiator[0] + sp.radiator[2] / 2, ky = sp.radiator[1] + sp.radiator[3] / 2 + ty;
+        for (let i = 0; i < 7; i++) { HOME.down(kx, ky); HOME.up(kx, ky); APP.advance(80); }
+        for (let i = 0; i < 80; i++) APP.advance(50);
+
+        const kn = GAGS.view().knob;
+        const sp2 = ROOMS.spots('zal', GAME.S.home.items);
+        const r = sp2.knobFloor;
+        const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+        const ov = (a, b) => !!(b && a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1]);
+        const overlapsSwitch2 = ov(r, sp2.switch2);
+        const overlapsPs5 = ov(r, sp2.ps5);
+        HOME.down(cx, cy + ty); HOME.up(cx, cy + ty);
+        APP.advance(50);
+        const tripKind = HOME.trip ? HOME.trip.kind : null;
+        for (let i = 0; i < 120; i++) APP.advance(100);
+        GAME.S.home.items.duck = hadDuck;
+        return { floorY: Math.round(kn.y), overlapsSwitch2, overlapsPs5, tripKind, fixedSt: GAGS.view().knob.st };
+      });
+      assert.strictEqual(knobRes.floorY, 242);
+      assert.strictEqual(knobRes.overlapsSwitch2, false, 'knobFloor must not overlap switch2');
+      assert.strictEqual(knobRes.overlapsPs5, false, 'knobFloor must not overlap ps5');
+      assert.strictEqual(knobRes.tripKind, 'knob', 'Tapping fallen knob must start knob repair trip, not console/guitar');
+      assert.strictEqual(knobRes.fixedSt, 'on', 'Knob must screw back onto radiator');
+
+      const squish = await page.evaluate(() => {
+        const { HOME, ROOMS, APP } = window.__game;
+        ROOMS.setClock(13.0);
+        HOME.goTo('hall', true);
+        HOME.go(1);
+        APP.advance(40);
+        return { sx: HOME.mk.sx, sy: HOME.mk.sy };
+      });
+      assert(squish.sx !== 1 || squish.sy !== 1, 'Room entry should trigger spring squish');
+      return { knobRes, squish };
     });
 
     assert.strictEqual(errors.length, 0, 'Zero console/page errors expected: ' + errors.join(' | '));

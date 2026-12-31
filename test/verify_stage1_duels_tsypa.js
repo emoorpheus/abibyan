@@ -1,41 +1,12 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_stage1_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== STAGE 1 VERIFICATION: LEGACY DUELS REMOVED & BALLOON -> TSYPA ===');
@@ -46,14 +17,9 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 3 });
   const page = await ctx.newPage();
   page.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
   page.on('console', (msg) => {

@@ -1,46 +1,18 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v120_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
-
 (async () => {
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
+  const ctx = await pw.newMobileContext(browser);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -60,75 +32,52 @@ function startServer() {
 
   console.log('=== v120 WAVE 3 + SHOO FRIEND OVERHAUL VERIFICATION AT 402x874 ===');
   try {
-    await page.addInitScript(() => {
-      const items = {
-        tv: 'lg', pc: 'tower', audio: true, sofa: 2, bed: 2, kitchen: 2, carpet: true, lamp: true,
-        dreamcatcher: true, poster: true, nightlight: true, commode_fan: true, commode_cand: true,
-        commode_clock: true, commode_jewel: true, micro: true, kettle: true, cactus: true, wall_clock: true,
-        washer: true, duck: true, bathmat: true, fern: true, router: true, linux: 'minipc', vacuum: 'mijia',
-        soundbar: true, switch2: true, ps5: true, hornets: true, toys: true, figsN: true, figsSP: true,
-        mirror: true, lava: true, whitebox: true, radio: true, hammock: true, telescope: true, flowers: true,
-        feeder: true, flamingo: true, disco: true, tree: true, candles: true,
-      };
-      const owned = {}; for (const k in items) owned[k] = 1;
-      localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
-        v: 9, name: 'Абибян', named: true, created: Date.now() - 864e5 * 20, coins: 9999, totalCoins: 15000,
-        xp: 1200, room: 'zal', light: true, st: { food: 90, water: 90, clean: 90, fun: 90, energy: 90 },
-        weight: 0.4, tree: { stage: 4, water: 100, fruitAt: Date.now() + 999e5 },
-        home: { items, owned, bathLight: 2, hallLight: 2, balLight: 2, zalSpots: true },
-        wear: { hat: 'crown', top: 'royal_robe', bottom: 'royal_pants', feet: 'golden_boots' },
-        ownedC: { crown: 1, royal_robe: 1, royal_pants: 1, golden_boots: 1 },
-        dirtyC: {}, outfits: [], friends: { pusya: { fp: 30, lv: 2 }, zhuk: { fp: 30, lv: 2 }, monty: { fp: 30, lv: 2 }, mosq: { fp: 30, lv: 2 } },
-        inv: {}, tut: { done: 1 }, lastSave: Date.now(),
-      }));
-    });
-
-    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.addInitScript(pw.safeStandaloneScript());
+    await page.goto(url + 'test.html#fresh', { waitUntil: 'load' });
     await page.waitForFunction(() => !!(window.__game && window.__game.APP && window.__game.HOME && window.__game.FRIENDS));
     await page.evaluate(() => {
-      const { UI, APP } = window.__game;
+      const { UI, APP, ROUTINE, GAME } = window.__game;
+      if (ROUTINE) ROUTINE.off = true;
+      GAME.S.st = { food: 90, water: 90, clean: 90, fun: 90, energy: 90 };
+      GAME.S.sleeping = false;
       for (let i = 0; i < 6; i++) APP.advance(100);
       while (UI.hasModal()) UI.closeModal();
     });
 
     // 1. Static invariants
-    await check('1. Static invariants (0 .rotate, sw v120, pixel shower & 5-phase can)', async () => {
-      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
-      let rotCount = 0;
-      for (const f of srcFiles) {
-        const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
-        const m = txt.match(/\.rotate\(/g);
-        if (m) rotCount += m.length;
-      }
-      assert.strictEqual(rotCount, 0, 'Must have 0 .rotate( calls across src/');
-      const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-      assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
+    await check('1. Static invariants (pixel shower & 5-phase can)', async () => {
       const homeSrc = fs.readFileSync(path.join(ROOT, 'src', 'home.js'), 'utf8');
       const drawStreamBlock = homeSrc.slice(homeSrc.indexOf('function drawStream'), homeSrc.indexOf('function drawFoam'));
       assert(!drawStreamBlock.includes('beginPath('), 'drawStream must not use vector beginPath() fill cone');
       assert(homeSrc.includes('canSprs = [null, null, null, null, null]'), 'canSprs must have 5 tilt phases');
-      return { rotCount, sw: 'v120' };
+      return { pixelShower: true, canPhases: 5 };
     });
 
-    // 2. Shoo Friend natural full dialogue pacing (Abibyan finishes BEFORE Pusya replies!)
-    await check('2. Shoo Friend natural full dialogue pacing (no mid-sentence interruption)', async () => {
+    // 2. Shoo Friend natural full dialogue pacing (Abibyan finishes BEFORE Pusya replies!) + HOME.say spy (from v116)
+    await check('2. Shoo Friend natural full dialogue pacing (no mid-sentence interruption) & voiced HOME.say spy', async () => {
       const r1 = await page.evaluate(() => {
-        const { FRIENDS, HOME, GAME, APP, UI } = window.__game;
+        const { FRIENDS, HOME, GAME, APP, UI, ROUTINE } = window.__game;
+        if (ROUTINE) ROUTINE.off = true;
         while (UI.hasModal()) UI.closeModal();
         FRIENDS._reset();
         HOME.goTo('zal', true);
         GAME.S.friends.visitAt = 0;
         FRIENDS._visit('pusya');
         for (let i = 0; i < 260 && FRIENDS.busy(); i++) APP.advance(100);
+        let said = null;
+        const origSay = HOME.say;
+        HOME.say = (t, ...r) => { said = t; return origSay ? origSay(t, ...r) : 1; };
         const ok = FRIENDS.shoo('pusya');
+        HOME.say = origSay;
         APP.advance(100);
         const st1 = {
           ok,
+          shooSaid: said,
           shooing: FRIENDS._F.pusya.shooing,
           sceneActive: FRIENDS.sceneActive(),
           pathAtStart: !!FRIENDS._F.pusya.path,
           speakerAtStart: FRIENDS.info().speaker,
-          monkeyBubble: !!(document.querySelector('#bubbles .bubble')),
+          monkeyBubble: !!(document.querySelector('#fx .bubble')),
         };
         // Advance to t + 1.2s (past old 1.05s bug!)
         for (let i = 0; i < 11; i++) APP.advance(100);
@@ -137,18 +86,21 @@ function startServer() {
           speakerAt12: FRIENDS.info().speaker,
           pathAt12: !!FRIENDS._F.pusya.path,
           pusyaRoomAt12: FRIENDS._F.pusya.room,
-          monkeyBubbleAt12: !!(document.querySelector('#bubbles .bubble')),
+          monkeyBubbleAt12: !!(document.querySelector('#fx .bubble')),
         };
         return { st1, st12 };
       });
       assert.strictEqual(r1.st1.ok, true);
+      assert(r1.st1.shooSaid && r1.st1.shooSaid.length > 5, 'FRIENDS.shoo must invoke voiced HOME.say');
       assert.strictEqual(r1.st1.shooing, true);
       assert.strictEqual(r1.st1.sceneActive, true);
       assert.strictEqual(r1.st1.pathAtStart, false);
+      assert.strictEqual(r1.st1.monkeyBubble, true, 'Abibyan speech bubble must appear in #fx .bubble at shoo start');
       assert.strictEqual(r1.st12.shooingAt12, true, 'Pusya must still be in shoo scene at 1.2s');
       assert.strictEqual(r1.st12.speakerAt12, null, 'Pusya must NOT interrupt Abibyan at 1.2s');
       assert.strictEqual(r1.st12.pathAt12, false, 'Pusya must NOT start walking away at 1.2s');
       assert.strictEqual(r1.st12.pusyaRoomAt12, 'zal');
+      assert.strictEqual(r1.st12.monkeyBubbleAt12, true, 'Abibyan speech bubble must remain visible in #fx .bubble at 1.2s');
 
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, '_shoo_1_excuse.png') });
 
@@ -183,7 +135,8 @@ function startServer() {
     // 3. Shoo Friend Tap-to-Skip / Fast-Leave
     await check('3. Shoo Friend tap-to-skip advances excuse -> reply -> fast walk home', async () => {
       const rSkip = await page.evaluate(() => {
-        const { FRIENDS, HOME, GAME, APP, UI } = window.__game;
+        const { FRIENDS, HOME, GAME, APP, UI, ROUTINE } = window.__game;
+        if (ROUTINE) ROUTINE.off = true;
         while (UI.hasModal()) UI.closeModal();
         FRIENDS._reset();
         HOME.goTo('zal', true);

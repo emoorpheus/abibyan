@@ -1,35 +1,17 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'dist', 'site');
-const SCRATCH = pw.shotsDir();
-
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('Not found'); return; }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
+const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
+const SCRATCH = SAVE_SHOTS ? pw.shotsDir() : null;
 
 (async () => {
   console.log('=== STARTING ROUND 74 VERIFICATION (Vacuum, MiniPC, Offtopic Lines, Super Nerf, Diet Tea, Fridge Mouse) ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -45,7 +27,7 @@ function startServer() {
   };
 
   try {
-    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
@@ -103,12 +85,15 @@ function startServer() {
 
     await check('1.2 Upgrading vacuum & mini-pc updates sprites, dock silver station, USB/LED mini-pc & taps', async () => {
       await page.evaluate(() => {
-        const { UI, HOME } = window.__game;
+        const { UI, HOME, GAME } = window.__game;
         while (UI.hasModal()) UI.closeModal();
         UI.closeSheet();
+        GAME.S.light = true;
         HOME.goTo('hall', true);
-        window.advanceTime(100);
+        if (HOME.mk) { HOME.mk.x = 40; HOME.mk.y = 260; }
+        window.advanceTime(120);
       });
+      await page.waitForTimeout(80);
       // Sample pixels of dock & tier 3 before upgrade
       const before = await page.evaluate(() => {
         const cv = document.getElementById('cv');
@@ -122,7 +107,7 @@ function startServer() {
         };
         return { dock: boxAvg(115, 211, 22, 18), box: boxAvg(150, 191, 21, 9) };
       });
-      await page.screenshot({ path: path.join(SCRATCH, 'r74_hall_before_upgrades.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SCRATCH, 'r74_hall_before_upgrades.png') });
 
       const after = await page.evaluate(() => {
         const { GAME, HOME, GAGS, ROOMS, UI } = window.__game;
@@ -151,7 +136,7 @@ function startServer() {
           minipcBubble
         };
       });
-      await page.screenshot({ path: path.join(SCRATCH, 'r74_hall_after_upgrades.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SCRATCH, 'r74_hall_after_upgrades.png') });
       assert(after.okV && after.okL, 'Both upgrades must succeed');
       assert.strictEqual(after.items.vacuum, 'mijia');
       assert.strictEqual(after.items.linux, 'minipc');
@@ -171,7 +156,7 @@ function startServer() {
         UI.closeSheet();
         GAME.S.st = { food: 75, fun: 75, energy: 75, clean: 75 };
         let gumba = 0, vari = 0, total = 0;
-        for (let i = 0; i < 120; i++) {
+        for (let i = 0; i < 240; i++) {
           HOME.idleTalk && HOME.idleTalk();
           const tx = UI.bubbleText || '';
           total++;
@@ -180,7 +165,7 @@ function startServer() {
         }
         return { total, gumba, vari, rate: +((gumba + vari) / total).toFixed(2) };
       });
-      assert(typeof res.rate === 'number' && res.gumba >= 6 && res.vari >= 6 && res.rate >= 0.2,
+      assert(typeof res.rate === 'number' && res.gumba >= 12 && res.vari >= 12 && res.rate >= 0.2,
         'Off-topic Gumba/Variant must trigger frequently (>=20% overall): ' + JSON.stringify(res));
       return res;
     });
@@ -294,15 +279,15 @@ function startServer() {
       assert.strictEqual(res.cAfterStomp - res.c0, res.stomps, 'Total coins must increase by stomp count');
       assert.strictEqual(res.hudCoins, '+' + res.cAfterStomp, 'HUD coin counter must match st.coins');
       assert(res.lvDelta >= 1, 'levelUp reward must not be eaten by directCoins: ' + JSON.stringify(res));
-      assert.strictEqual(res.bHearts0, 3, 'Balloon must start with 3 hearts');
-      assert.strictEqual(res.bMaxH, 3, 'Balloon maxH must be 3');
-      assert.strictEqual(res.bHudImgs, 3, 'Balloon HUD must show 3 heart icons');
-      assert.strictEqual(res.h1, 2, 'First hit in Balloon must leave 2 hearts');
+      assert.strictEqual(res.bHearts0, 3, 'Tsypa must start with 3 hearts');
+      assert.strictEqual(res.bMaxH, 3, 'Tsypa maxH must be 3');
+      assert.strictEqual(res.bHudImgs, 3, 'Tsypa HUD must show 3 heart icons');
+      assert.strictEqual(res.h1, 2, 'First hit in Tsypa must leave 2 hearts');
       assert(res.inv1 > 0 && !res.over1, 'First hit must grant invincibility and not end game');
       assert.strictEqual(res.h1After, 2, 'Invincibility must prevent multi-frame heart drain');
-      assert.strictEqual(res.h2, 1, 'Second hit in Balloon must leave 1 heart');
+      assert.strictEqual(res.h2, 1, 'Second hit in Tsypa must leave 1 heart');
       assert(!res.over2, 'Second hit must not end game');
-      assert.strictEqual(res.h3, 0, 'Third hit in Balloon must leave 0 hearts');
+      assert.strictEqual(res.h3, 0, 'Third hit in Tsypa must leave 0 hearts');
       assert.strictEqual(res.over3, true, 'Third hit must trigger game over');
       return res;
     });
@@ -321,6 +306,7 @@ function startServer() {
     await check('5.1 Diet Tea (Диет-чай) is sold in Food shop tab from level 1 and reduces kg', async () => {
       const res = await page.evaluate(() => {
         const { DATA, GAME, UI } = window.__game;
+        const prevLvl = GAME.S.lvl, prevStage = GAME.S.grow.stage, prevPts = GAME.S.grow.pts, prevDays = GAME.S.grow.days;
         GAME.S.lvl = 1;
         GAME.S.grow.stage = 1; // Baby stage (< kid) to verify no kid stage lock blocks purchase!
         GAME.S.grow.pts = 100; GAME.S.grow.days = 1;
@@ -331,6 +317,7 @@ function startServer() {
         const bought = GAME.buyFood('tea');
         const ate = bought ? GAME.eat('tea') : null;
         UI.closeSheet();
+        GAME.S.lvl = prevLvl; GAME.S.grow.stage = prevStage; GAME.S.grow.pts = prevPts; GAME.S.grow.days = prevDays;
         return { teaDef: DATA.FOODS.tea, hasTeaInFood, bought, kgBefore, kgAfter: GAME.S.kg, ateOk: !!ate, dk: ate && ate.dk };
       });
       assert(res.hasTeaInFood, 'Diet Tea must be visible right in the Food shop tab');
@@ -350,9 +337,9 @@ function startServer() {
         const sp = window.__game.ROOMS.spots('kitchen', window.__game.GAME.S.home.items);
         HOME.down(sp.fridge[0] + sp.fridge[2] / 2, sp.fridge[1] + sp.fridge[3] / 2 + HOME.topY());
         HOME.up(sp.fridge[0] + sp.fridge[2] / 2, sp.fridge[1] + sp.fridge[3] / 2 + HOME.topY());
-        for (let i = 0; i < 18; i++) window.advanceTime(100);
+        for (let i = 0; i < 50 && !HOME.fridgeOpen; i++) window.advanceTime(100);
       });
-      await page.screenshot({ path: path.join(SCRATCH, 'r74_fridge_open.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SCRATCH, 'r74_fridge_open.png') });
 
       const tapRes = await page.evaluate(() => {
         const { HOME, GAGS, ROOMS, UI, AUDIO } = window.__game;
@@ -365,13 +352,14 @@ function startServer() {
         return {
           fridgeOpen: HOME.fridgeOpen,
           fmouse: GAGS.view().fmouse,
+          last: GAGS.info().last,
           calls: AUDIO._calls.slice(callsBefore),
           bubble: UI.bubbleText
         };
       });
-      await page.screenshot({ path: path.join(SCRATCH, 'r74_fridge_mouse.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SCRATCH, 'r74_fridge_mouse.png') });
       assert(tapRes.fridgeOpen, 'Fridge must be open');
-      assert(tapRes.fmouse >= 0, 'Tapping mouse in open fridge must start fmouse animation');
+      assert(tapRes.fmouse >= 0, 'Tapping mouse in open fridge must start fmouse animation: ' + JSON.stringify(tapRes));
       assert(tapRes.calls.includes('squeak'), 'Tapping mouse must play squeak SFX');
       assert(/мышк|игрушеч/i.test(tapRes.bubble), 'Monkey must react with a fridge-mouse line, got: ' + tapRes.bubble);
       return tapRes;

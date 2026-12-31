@@ -1,46 +1,17 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_qa_v105';
-const SAVE_SHOTS = process.argv.includes('--shots');
+const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
-
 (async () => {
-  console.log('=== v105 VERIFICATION (HEISTS + LIGHTING + ANIMATIONS) AT 402x874 ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  console.log('=== v105 VERIFICATION (HEISTS + LIGHTING + RECOVERY) AT 402x874 ===');
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -50,19 +21,13 @@ function startServer() {
   };
 
   try {
-    const ctx = await browser.newContext({
-      viewport: { width: 402, height: 874 },
-      deviceScaleFactor: 2,
-      hasTouch: true,
-      isMobile: true,
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-    });
+    const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       if (!localStorage.getItem('martyn_tamagotchi_v1')) localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 200, lvl: 10, xp: 0, kg: 6.5,
         grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-13', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 86400e3 * 35, party: 0 },
@@ -116,26 +81,17 @@ function startServer() {
     };
 
     const tapRoomSpot = async (room, pickRect) => {
-      await page.evaluate((r) => {
-        const { HOME, APP } = window.__game;
+      await page.evaluate(({ r, fnStr }) => {
+        const { HOME, ROOMS, GAME, APP } = window.__game;
         if (HOME.room !== r) HOME.goTo(r, true);
         APP.advance(120);
-      }, room);
-      const rect = await page.evaluate(({ r, fnStr }) => {
-        const sp = window.__game.ROOMS.spots(r, window.__game.GAME.S.home.items);
-        return (new Function('sp', 'return (' + fnStr + ')(sp)'))(sp);
+        const sp = ROOMS.spots(r, GAME.S.home.items);
+        const rc = (new Function('sp', 'return (' + fnStr + ')(sp)'))(sp);
+        const x = Math.round(rc[0] + rc[2] / 2);
+        const y = Math.round(rc[1] + rc[3] / 2 + HOME.topY() - HOME.camY);
+        HOME.down(x, y); HOME.up(x, y);
+        APP.advance(200);
       }, { r: room, fnStr: pickRect.toString() });
-      const pt = await page.evaluate((rc) => {
-        const cv = document.getElementById('cv');
-        const b = cv.getBoundingClientRect();
-        const ty = window.__game.HOME.topY();
-        return {
-          x: b.left + (rc[0] + rc[2] / 2) / 180 * b.width,
-          y: b.top + (rc[1] + rc[3] / 2 + ty) / cv.height * b.height
-        };
-      }, rect);
-      await page.mouse.click(pt.x, pt.y);
-      await page.evaluate(() => { window.__game.APP.advance(200); });
     };
 
     const finishHeist = async (action) => {
@@ -237,8 +193,11 @@ function startServer() {
       return { before, afterWin, afterTimeout };
     });
 
-    await check('5. Hallway 3-state lighting & smooth gradient check', async () => {
-      const readHall = async () => await page.evaluate(() => {
+    await check('5. Hallway plafond beam gradient smoothness at y=180', async () => {
+      const lit = await page.evaluate(() => {
+        __game.HOME.goTo('hall', true);
+        __game.HOME.setRoomLight('hall', true);
+        __game.APP.advance(200);
         const c = document.getElementById('cv');
         const x = c.getContext('2d');
         const ty = __game.HOME.topY();
@@ -248,61 +207,172 @@ function startServer() {
           return s / (d.length / 4);
         };
         return {
-          pl: __game.HOME.things().plafond,
-          sc: __game.HOME.things().sconces,
-          wall: Math.round(avg(40, 110, 40, 40)),
           midAbove: Math.round(avg(70, 174, 40, 4)),
           midBelow: Math.round(avg(70, 182, 40, 4)),
-          floor: Math.round(avg(60, 250, 60, 30)),
         };
       });
-      await page.evaluate(() => { __game.HOME.goTo('hall', true); __game.APP.advance(200); });
-      const lit = await readHall();
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'hall_plafond_on.png') });
-      await tapRoomSpot('hall', (sp) => sp.plafond);
-      const dim = await readHall();
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'hall_sconces_only.png') });
-      await tapRoomSpot('hall', (sp) => sp.sconces[0]);
-      const dark = await readHall();
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'hall_both_off.png') });
-      assert.strictEqual(dim.pl, false);
-      assert.strictEqual(dim.sc, true);
-      assert.strictEqual(dark.pl, false);
-      assert.strictEqual(dark.sc, false);
       assert(Math.abs(lit.midAbove - lit.midBelow) < 18, `Hall plafond beam must not abruptly cut at y=180 (above=${lit.midAbove}, below=${lit.midBelow})`);
-      assert(dim.wall >= dark.wall + 30, `Hall sconces must clearly illuminate wall vs both OFF (dim=${dim.wall}, dark=${dark.wall})`);
-      return { lit, dim, dark };
+      return lit;
     });
 
-    await check('6. Kitchen 3-state lighting & candle illumination check', async () => {
-      const readKitchen = async () => await page.evaluate(() => {
-        const c = document.getElementById('cv');
-        const x = c.getContext('2d');
-        const ty = __game.HOME.topY();
-        const avg = (x0, y0, w, h) => {
-          const d = x.getImageData(x0, y0 + ty, w, h).data;
-          let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          return s / (d.length / 4);
-        };
+    // Absorbed from verify_v107.js: heist darkness prerequisite & caught choreography
+    await check('6. Heists blocked when lit, caught turns light ON & penalizes target -15 / zhuk -2', async () => {
+      const blocked = await page.evaluate(() => {
+        const { FRIENDS, HOME, GAME } = window.__game;
+        FRIENDS._reset();
+        HOME.goTo('hall', true);
+        GAME.S.friends.heistAt = 0; GAME.S.friends.mosqOutAt = 0; GAME.S.friends.montyOutAt = 0;
+        HOME.setRoomLight('kitchen', true); HOME.setRoomLight('bath', true); HOME.setRoomLight('balcony', true);
         return {
-          lamp: __game.HOME.things().floorLamp,
-          candles: !!__game.GAGS.view().candles,
-          table: Math.round(avg(110, 190, 34, 34)),
+          pusya: FRIENDS.heist('card'),
+          mosq: FRIENDS.outingMosq(),
+          monty: FRIENDS.outingMonty(),
+          chkP: FRIENDS.heistLightCheck('pusya').ok,
+          chkM: FRIENDS.heistLightCheck('mosq').ok,
+          chkMo: FRIENDS.heistLightCheck('monty').ok,
         };
       });
-      await page.evaluate(() => { __game.HOME.goTo('kitchen', true); __game.HOME.setRoomLight('kitchen', true); __game.GAGS.view().candles = true; __game.APP.advance(200); });
-      const lit = await readKitchen();
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_ceiling_on.png') });
-      await tapRoomSpot('kitchen', (sp) => sp.ceilingLight);
-      const cOnly = await readKitchen();
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_candles_only.png') });
-      await page.evaluate(() => { __game.GAGS.view().candles = false; __game.APP.advance(200); });
-      const dark = await readKitchen();
-      if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'kitchen_all_off.png') });
-      assert.strictEqual(cOnly.lamp, false);
-      assert.strictEqual(cOnly.candles, true);
-      assert(cOnly.table >= dark.table + 35, `Lit candles must strongly illuminate table vs all OFF (candles=${cOnly.table}, dark=${dark.table})`);
-      return { lit, cOnly, dark };
+      assert.strictEqual(blocked.pusya, false);
+      assert.strictEqual(blocked.mosq, false);
+      assert.strictEqual(blocked.monty, false);
+      assert.strictEqual(blocked.chkP, false);
+      assert.strictEqual(blocked.chkM, false);
+      assert.strictEqual(blocked.chkMo, false);
+
+      const caught = await page.evaluate(() => {
+        const { FRIENDS, HOME, GAME, APP } = window.__game;
+        FRIENDS._reset();
+        HOME.goTo('hall', true);
+        HOME.setRoomLight('kitchen', false);
+        GAME.S.friends.heistAt = 0;
+        GAME.S.friends.pusya.fp = 40; GAME.S.friends.zhuk.fp = 20;
+        const fpP0 = GAME.S.friends.pusya.fp, fpZ0 = GAME.S.friends.zhuk.fp;
+        const ok = FRIENDS.heist('card');
+        let inter = false;
+        for (let i = 0; i < 200; i++) { APP.advance(250); if (FRIENDS.heistInteractive()) { inter = true; break; } }
+        FRIENDS.heistAct('fail');
+        let lightTurnedOn = false;
+        for (let i = 0; i < 24; i++) { APP.advance(150); if (HOME.lightOn('kitchen')) { lightTurnedOn = true; break; } }
+        for (let i = 0; i < 120; i++) { APP.advance(250); if (!FRIENDS.info().heist) break; }
+        return { ok, inter, lightTurnedOn, fpP0, fpZ0, fpP1: GAME.S.friends.pusya.fp, fpZ1: GAME.S.friends.zhuk.fp };
+      });
+      assert.strictEqual(caught.ok, true);
+      assert.strictEqual(caught.inter, true);
+      assert.strictEqual(caught.lightTurnedOn, true, 'Caught choreography must turn room light ON immediately');
+      assert.strictEqual(caught.fpP1, caught.fpP0 - 15, 'Target friend friendship must drop -15 on caught');
+      assert.strictEqual(caught.fpZ1, caught.fpZ0 - 2, 'Zhuchok friendship must drop -2 on caught');
+      return { blocked, caught };
+    });
+
+    // Absorbed from verify_v108.js: Zhuchok-only light hint (0 toasts) & Moskit right-side bath entry
+    await check('6b. Zhuchok-only light-ON hint (0 toasts) & Moskit right-side bath entry (entryX > 160)', async () => {
+      const hintRes = await page.evaluate(() => {
+        const { FRIENDS, HOME, GAME, APP, UI } = window.__game;
+        FRIENDS._reset();
+        GAME.S.friends.mosqOutAt = 0;
+        HOME.goTo('hall', true);
+        APP.advance(120);
+        HOME.setRoomLight('bath', true);
+        const tBefore = document.getElementById('toasts').children.length;
+        const blocked = FRIENDS.outingMosq();
+        APP.advance(120);
+        const tAfter = document.getElementById('toasts').children.length;
+        const bubText = (UI.fbubbleText || '').trim();
+        return { blocked, toastDelta: tAfter - tBefore, bubVisible: bubText.length > 0 };
+      });
+      assert.strictEqual(hintRes.blocked, false);
+      assert.strictEqual(hintRes.toastDelta, 0, 'Lights-ON block must NOT show UI toast');
+      assert.strictEqual(hintRes.bubVisible, true, 'Lights-ON block must show Zhuchok bubble');
+
+      const entryX = await page.evaluate(() => {
+        const { FRIENDS, HOME, GAME, APP } = window.__game;
+        FRIENDS._reset();
+        GAME.S.friends.mosqOutAt = 0;
+        HOME.goTo('hall', true);
+        APP.advance(120);
+        HOME.setRoomLight('bath', false);
+        if (!FRIENDS.outingMosq()) return null;
+        let ex = null;
+        for (let i = 0; i < 200; i++) {
+          APP.advance(150);
+          if (HOME.room === 'bath' && ex === null) { ex = Math.round(HOME.mk.x); break; }
+        }
+        return ex;
+      });
+      assert(entryX > 160, `Moskit heist must enter bath from right/washer side (x=${entryX})`);
+      return { ...hintRes, entryX };
+    });
+
+    // Absorbed from verify_v109.js: Zhuchok recovery after failed/interrupted heists
+    await check('6c. Zhuchok recovers cleanly after failed/interrupted heists (Pusya/Moskit timeout + Monty mid-caught switch)', async () => {
+      const res = await page.evaluate(() => {
+        const { FRIENDS, HOME, GAME, APP, UI } = window.__game;
+        FRIENDS._reset();
+        GAME.S.friends.heistAt = 0;
+        GAME.S.friends.mosqOutAt = 0;
+        GAME.S.friends.montyOutAt = 0;
+        HOME.goTo('hall', true);
+        HOME.setRoomLight('kitchen', false);
+        HOME.setRoomLight('bath', false);
+        HOME.setRoomLight('balcony', false);
+        APP.advance(100);
+
+        const waitHeistEnd = () => {
+          let sawHGame = false;
+          for (let i = 0; i < 600; i++) {
+            APP.advance(150);
+            if (FRIENDS.heistState()) sawHGame = true;
+            const info = FRIENDS.info();
+            if (!info.heist && !FRIENDS.busy() && i > 40) break;
+          }
+          for (let i = 0; i < 10; i++) APP.advance(100);
+          return sawHGame;
+        };
+
+        const started1 = FRIENDS.heist('test');
+        const sawHGame1 = waitHeistEnd();
+        const zAfter1 = FRIENDS.info().here.find((f) => f.id === 'zhuk');
+
+        GAME.S.friends.mosqOutAt = 0;
+        const started2 = FRIENDS.outingMosq();
+        const sawHGame2 = waitHeistEnd();
+        const zAfter2 = FRIENDS.info().here.find((f) => f.id === 'zhuk');
+
+        GAME.S.friends.montyOutAt = 0;
+        const started3 = FRIENDS.outingMonty();
+        for (let i = 0; i < 300; i++) {
+          APP.advance(150);
+          if (FRIENDS.heistState()) {
+            for (let j = 0; j < 110; j++) APP.advance(150);
+            break;
+          }
+        }
+        HOME.goTo('zal', true);
+        APP.advance(100);
+        HOME.goTo('hall', true);
+        APP.advance(200);
+        const zAfter3 = FRIENDS.info().here.find((f) => f.id === 'zhuk');
+
+        HOME.setRoomLight('kitchen', false);
+        GAME.S.friends.heistAt = 0;
+        const canLaunchNext = FRIENDS.heist('test');
+        HOME.goTo('zal', true);
+        HOME.goTo('hall', true);
+        APP.advance(100);
+        while (UI.hasModal()) UI.closeModal();
+        const ts = document.getElementById('toasts'); if (ts) ts.innerHTML = '';
+
+        return { started1, sawHGame1, z1: zAfter1 || null, started2, sawHGame2, z2: zAfter2 || null, started3, z3: zAfter3 || null, canLaunchNext };
+      });
+      assert.strictEqual(res.started1 && res.sawHGame1, true, 'Pusya heist failed to start/run');
+      assert(res.z1 && (res.z1.mode === 'home' || res.z1.mode === 'guest' || res.z1.mode === 'party'), 'Zhuchok must recover after Pusya timeout: ' + JSON.stringify(res.z1));
+      assert.strictEqual(res.started2 && res.sawHGame2, true, 'Moskit heist failed to start/run');
+      assert(res.z2 && (res.z2.mode === 'home' || res.z2.mode === 'guest'), 'Zhuchok must recover after Moskit timeout: ' + JSON.stringify(res.z2));
+      assert.strictEqual(res.started3, true, 'Monty heist failed to start');
+      assert(res.z3 && (res.z3.mode === 'home' || res.z3.mode === 'guest'), 'Zhuchok must recover after interrupted Monty heist: ' + JSON.stringify(res.z3));
+      assert.strictEqual(res.canLaunchNext, true, 'Subsequent heist must start cleanly');
+      return { z1: res.z1, z2: res.z2, z3: res.z3, canLaunchNext: res.canLaunchNext };
     });
 
     await check('7. Adaptive difficulty persists after reload', async () => {

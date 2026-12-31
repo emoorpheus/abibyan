@@ -1,41 +1,13 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v118_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 function rgbLum(str) {
   const m = String(str || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
@@ -45,8 +17,8 @@ function rgbLum(str) {
 
 (async () => {
   console.log('=== v118 WAVE 1 VERIFICATION AT 402x874 ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -56,37 +28,21 @@ function rgbLum(str) {
   };
 
   try {
-    // 1. Static invariants: 0 .rotate(, v118 SW cache, composite-only .pbar/.fbar
-    await check('1. Static invariants: 0 .rotate( in src/, sw.js v118, composite .pbar/.fbar', async () => {
-      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
-      let rotCount = 0;
-      for (const f of srcFiles) {
-        const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
-        const m = txt.match(/\.rotate\(/g);
-        if (m) rotCount += m.length;
-      }
-      const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
+    // 1. Static invariants: composite-only .pbar/.fbar
+    await check('1. Static invariants: composite .pbar/.fbar', async () => {
       const cssTxt = fs.readFileSync(path.join(ROOT, 'src', 'style.css'), 'utf8');
-      assert.strictEqual(rotCount, 0, 'Expected 0 .rotate( calls in src/');
-      assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
       assert(cssTxt.includes('.pbar i{display:block;width:100%;height:100%;background:var(--grn);transform-origin:left center;transition:transform'), '.pbar i must transition transform');
       assert(cssTxt.includes('.mbox .fbar i{display:block;width:100%;height:100%;background:#f06c98;box-shadow:inset 0 -1px 0 #cc4672;transform-origin:left center;transition:transform'), '.fbar i must transition transform');
-      return { rotCount, swV118: true };
+      return { compositeBars: true };
     });
 
-    const ctx = await browser.newContext({
-      viewport: { width: 402, height: 874 },
-      deviceScaleFactor: 2,
-      hasTouch: true,
-      isMobile: true,
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-    });
+    const ctx = await pw.newMobileContext(browser);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 1200, totalCoins: 4500, lvl: 12, xp: 40, kg: 6.4,
         grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-15', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 86400e3 * 35, party: 0 },
@@ -205,7 +161,6 @@ function rgbLum(str) {
         ROOMS.setClock(13.0);
         HOME.goTo('zal', true);
         HOME.setRoomLight('zal', true);
-        if (!HOME.zalSpotsOn || !HOME.zalSpotsOn()) { /* ensure lit */ }
         UI.closeSheet();
         APP.advance(120);
       });
@@ -247,8 +202,21 @@ function rgbLum(str) {
         GAME.S.light = false;
         GAME.S.home.zalSpots = false;
         GAME.S.sleeping = false;
-        // Advance time until TV channel 2 (floor(t/6)%3 === 2 -> t around 12..17)
-        for (let i = 0; i < 140; i++) APP.advance(100);
+        // Advance time until TV channel 2 (floor(t/6)%3 === 2) by observing ROOMS.front's t arg
+        let lastT = null;
+        const origFront = ROOMS.front;
+        ROOMS.front = function (ctx, room, H, t, st) {
+          lastT = t;
+          return origFront.call(this, ctx, room, H, t, st);
+        };
+        try {
+          for (let i = 0; i < 300; i++) {
+            APP.advance(100);
+            if (lastT !== null && Math.floor(lastT / 6) % 3 === 2) break;
+          }
+        } finally {
+          ROOMS.front = origFront;
+        }
         UI.bubble('Ночной тест пузыря!', 90, 175, 4000);
         HOME.refresh && HOME.refresh();
         const bi = document.querySelector('#fx .bubble .bi');
@@ -262,10 +230,11 @@ function rgbLum(str) {
         let sum = 0, n = td.length / 4;
         for (let i = 0; i < td.length; i += 4) sum += 0.299 * td[i] + 0.587 * td[i + 1] + 0.114 * td[i + 2];
         const tvLuma = Math.round(sum / n);
-        return { biBg, hasWant: !!wi, tvLuma, hudDark: document.getElementById('ui').classList.contains('hud-dark') };
+        return { biBg, hasWant: !!wi, tvLuma, tvCh: lastT !== null ? Math.floor(lastT / 6) % 3 : -1, hudDark: document.getElementById('ui').classList.contains('hud-dark') };
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v118_zal_oled_night_bubble_tv.png') });
       await page.evaluate(() => { __game.UI.hideBubble(); });
+      assert.strictEqual(res.tvCh, 2, 'Must reach TV channel 2');
       assert.strictEqual(res.hudDark, true, 'Dark night Zal must have hud-dark class');
       assert(rgbLum(res.biBg) < 70, `OLED night speech bubble must be dark (<70 luma), got ${res.biBg}`);
       assert.strictEqual(res.hasWant, false, 'Want bubble must be completely removed');
@@ -279,14 +248,15 @@ function rgbLum(str) {
         APP.advance(120);
         const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
         const ty = HOME.topY();
-        // Microwave standby clock at MW[0]+20=88, MW[1]+3=151 (inside black display bezel)
-        const pMw = ctx.getImageData(88, ty + 151, 3, 1).data;
-        // Kettle standby ruby dot at KET[0]+10=124, KET[1]+24=162 (on power base)
-        const pKt = ctx.getImageData(124, ty + 162, 1, 1).data;
-        return {
-          mwG: Math.max(pMw[1], pMw[5], pMw[9]),
-          ktR: pKt[0],
-        };
+        // Microwave standby clock around MW[0]+20=88, MW[1]+3=151 (inside black display bezel)
+        const pMw = ctx.getImageData(87, ty + 150, 5, 3).data;
+        let mwG = 0;
+        for (let i = 1; i < pMw.length; i += 4) if (pMw[i] > mwG) mwG = pMw[i];
+        // Kettle standby ruby dot around KET[0]+10=124, KET[1]+24=162 (on power base)
+        const pKt = ctx.getImageData(123, ty + 161, 3, 3).data;
+        let ktR = 0;
+        for (let i = 0; i < pKt.length; i += 4) if (pKt[i] > ktR) ktR = pKt[i];
+        return { mwG, ktR };
       });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v118_kitchen_oled_night_leds.png') });
       await page.evaluate(() => { __game.HOME.setRoomLight('kitchen', true); });

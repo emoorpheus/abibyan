@@ -1,273 +1,252 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
-const SHOTS_DIR = pw.shotsDir();
 
-const SITE_DIR = path.join(__dirname, '..', 'dist', 'site');
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
+const SAVE_SHOTS = process.env.SAVE_SHOTS === '1';
 
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = (req.url || '/').split('?')[0];
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      const ext = path.extname(fp);
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => {
-      const addr = srv.address();
-      resolve({ srv, url: `http://127.0.0.1:${addr.port}/index.html` });
-    });
-  });
-}
-
-// Round 66 TDD verification suite (iPhone 17 402x874 standalone profile)
+// Round 66+36 TDD verification suite (iPhone 17 402x874 standalone profile)
 (async () => {
-  console.log('=== STARTING ROUND 66 VERIFICATION (iPhone 17 Variant 3 + Catch Fixes + Dasha End) ===');
-  const { srv, url: targetUrl } = await startServer();
-
-  const browser = await pw.launch({
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  });
-
-  const context = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true
-  });
-  const page = await context.newPage();
-
-  // Fix date at 2026-11-25 14:00 (real current day — Dasha 2026 birthday event must be ended)
-  await page.addInitScript(() => {
-    const RealDate = Date;
-    const fixed = new RealDate(2026, 10, 25, 14, 0, 0).getTime();
-    const t0 = RealDate.now();
-    class FakeDate extends RealDate {
-      constructor(...a) { if (a.length) super(...a); else super(fixed + (RealDate.now() - t0)); }
-      static now() { return fixed + (RealDate.now() - t0); }
-    }
-    window.Date = FakeDate;
-    try { Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true }); } catch (e) {}
-  });
-
-  const consoleErrors = [];
-  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-  page.on('pageerror', (e) => consoleErrors.push(e.message));
-
-  await page.goto(targetUrl, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-
+  console.log('=== STARTING ROUND 66+36 VERIFICATION (iPhone 17 + Catch Shake + Dasha Boundaries) ===');
+  const { srv, url: targetUrl } = await pw.startServer();
+  const browser = await pw.launch();
   let passed = 0, failed = 0;
-  const check = async (name, fn) => {
-    try {
-      const res = await fn();
-      console.log(`PASS ${name}`, res !== undefined ? JSON.stringify(res) : '');
-      passed++;
-    } catch (e) {
-      console.error(`FAIL ${name}:`, e.message);
-      failed++;
-    }
-  };
 
-  // Setup normal state (after gift/tut)
-  await page.evaluate(() => {
-    const G = window.__game;
-    const s = G.GAME.S;
-    s.coins = 290;
-    s.phone = true;
-    s.tut = G.DATA.TUT.length;
-    s.grow.stage = 3;
-    s.st.food = 75; s.st.fun = 86; s.st.energy = 80; s.st.clean = 90;
-    s.home.items.tv = 'hiper';
-    s.home.items.pc = 'tower';
-    s.home.items.ps5 = 1;
-    s.home.items.guitar = 1;
-    if (G.DASHA.giftOn()) G.DASHA.openGift();
-    G.DASHA.abort();
-    window.advanceTime(4500);
-    document.querySelectorAll('[data-close]').forEach((el) => el.click());
-    G.UI.refresh();
-  });
-  await page.waitForTimeout(300);
+  try {
+    const context = await pw.newMobileContext(browser);
+    const page = await context.newPage();
 
-  // 1. Dasha 2026 birthday event finished on 2026-11-25
-  await check('1.1 Dasha 2026 birthday event is ended on 2026-11-25', async () => {
-    const r = await page.evaluate(() => {
-      const D = window.__game.DASHA;
-      const dday = D.bday();
-      const due = D.due();
-      const decor = D.decor();
-      const greeting = D.isGreeting();
-      return { dday, due, decor, greeting };
-    });
-    assert.strictEqual(r.dday, null, 'DASHA.bday() must return null on 2026-11-25, got ' + JSON.stringify(r.dday));
-    assert.strictEqual(r.due, null, 'DASHA.due() must return null');
-    assert.strictEqual(r.decor, false, 'DASHA.decor() must be false');
-    assert.strictEqual(r.greeting, false, 'DASHA.isGreeting() must be false');
-    return r;
-  });
+    // Fix date at 2026-11-25 14:00 (real current day — Dasha 2026 birthday event must be ended)
+    await page.clock.setFixedTime(new Date(2026, 10, 25, 14, 0, 0));
+    await page.addInitScript(pw.safeStandaloneScript());
 
-  // Round 66 checks retained for Catch / Dasha / Desktop (Variant-3 HUD bounds superseded by Round 67 verify_r67.js)
-  await check('2.1 Tapping #h-di opens Profile modal cleanly', async () => {
-    await page.evaluate(() => window.__game.HOME.goTo('kitchen', true));
-    await page.waitForTimeout(200);
-    const r = await page.evaluate(() => {
-      document.getElementById('h-di').click();
-      const hasProf = window.__game.UI.hasModal();
-      const profTitle = document.querySelector('#modal h2') ? document.querySelector('#modal h2').textContent : null;
-      document.querySelectorAll('[data-close]').forEach((el) => el.click());
-      return { hasProf, profTitle };
-    });
-    assert(r.hasProf && r.profTitle, 'Clicking #h-di must open Profile modal');
-    return r;
-  });
+    const consoleErrors = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('pageerror', (e) => consoleErrors.push(e.message));
 
-  // 5. #cv image-rendering pixelated (no crisp-edges override) & anti-loupe touchstart preventDefault in Catch
-  await check('5.1 Catch blocks touchstart/touchend/touchmove default (anti-loupe) & uses crisp pixelated rendering', async () => {
-    await page.evaluate(() => window.__game.MINI.start('catch', 1));
-    await page.waitForTimeout(250);
-    const r = await page.evaluate(() => {
-      const cv = document.getElementById('cv');
-      const pause = document.getElementById('g-pause');
-      const ts = new Event('touchstart', { bubbles: true, cancelable: true });
-      const tm = new Event('touchmove', { bubbles: true, cancelable: true });
-      const te = new Event('touchend', { bubbles: true, cancelable: true });
-      cv.dispatchEvent(ts);
-      cv.dispatchEvent(tm);
-      cv.dispatchEvent(te);
-      const pts = new Event('touchstart', { bubbles: true, cancelable: true });
-      pause.dispatchEvent(pts);
-      const imgRend = getComputedStyle(cv).imageRendering;
-      return {
-        touchstartPrevented: ts.defaultPrevented,
-        touchmovePrevented: tm.defaultPrevented,
-        touchendPrevented: te.defaultPrevented,
-        pauseTouchPrevented: pts.defaultPrevented,
-        imgRend,
-        ghTop: Math.round(document.getElementById('ghud').getBoundingClientRect().top),
-      };
-    });
-    assert.strictEqual(r.touchstartPrevented, true, 'touchstart on #cv in catch must call preventDefault() to block iOS long-press loupe');
-    assert.strictEqual(r.touchmovePrevented, true, 'touchmove on #cv must call preventDefault()');
-    assert.strictEqual(r.touchendPrevented, true, 'touchend on #cv must call preventDefault() to block iOS double-tap zoom');
-    assert.strictEqual(r.pauseTouchPrevented, false, 'touchstart on #g-pause button must NOT call preventDefault()');
-    assert.strictEqual(r.imgRend, 'pixelated', 'Canvas image-rendering must be pixelated (not overridden by crisp-edges), got ' + r.imgRend);
-    assert(r.ghTop >= 58, '#ghud must clear #topcap (>=58px), got ' + r.ghTop);
-    return r;
-  });
+    await page.goto(targetUrl, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__game && window.__game.HOME && window.__game.UI && window.__game.DASHA);
+    await page.waitForTimeout(300);
 
-  // 6. Catch bottom floor / edge stripes bug fix during st.shake > 0
-  await check('6.1 Catch renders zero transparent seams or stripes when coconut hits head (st.shake > 0)', async () => {
-    const r = await page.evaluate(() => {
-      const G = window.__game;
-      const cv = document.getElementById('cv');
-      const ctx = cv.getContext('2d');
-      G.MINI.G.items.push({ type: 'coconut', x: G.MINI.G.m.x, y: 245, vy: 100, ph: 0 });
-      window.advanceTime(25);
-      let badFrames = 0;
-      const badSamples = [];
-      for (let f = 0; f < 24; f++) {
-        G.MINI.render(ctx);
-        const pts = [
-          ['top', 90, 0], ['top1', 90, 1],
-          ['seam318', 90, 318], ['seam319', 90, 319], ['seam320', 90, 320], ['seam321', 90, 321],
-          ['bot', 90, cv.height - 1], ['edgeL_mid', 0, 315], ['edgeR_mid', 179, 315],
-          ['edgeL_ext', 0, 350], ['edgeR_ext', 179, 350]
-        ];
-        const miss = pts.filter(([n, x, y]) => ctx.getImageData(x, y, 1, 1).data[3] < 255);
-        if (miss.length) {
-          badFrames++;
-          if (badSamples.length < 3) badSamples.push({ f, miss: miss.map(([n, x, y]) => [n, Array.from(ctx.getImageData(x, y, 1, 1).data)]) });
-        }
+    const check = async (name, fn) => {
+      try {
+        const res = await fn();
+        console.log(`PASS ${name}`, res !== undefined ? JSON.stringify(res) : '');
+        passed++;
+      } catch (e) {
+        console.error(`FAIL ${name}:`, e.message);
+        failed++;
       }
-      G.MINI.home();
-      return { ch: cv.height, badFrames, badSamples };
-    });
-    assert.strictEqual(r.badFrames, 0, 'Found transparent seam/edge pixels during catch shake: ' + JSON.stringify(r.badSamples));
-    return r;
-  });
+    };
 
-  // 7. Capture clean post-toast screenshots of all 5 rooms + verify desktop 1280x800 layout
-  await page.evaluate(() => { const t = document.getElementById('toasts'); if (t) t.innerHTML = ''; });
-  for (const rm of ['zal', 'kitchen', 'bath', 'hall', 'balcony']) {
-    await page.evaluate((id) => window.__game.HOME.goTo(id, true), rm);
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(SHOTS_DIR, `r66_live_${rm}.png`) });
-  }
-
-  await check('7.1 Desktop 1280x800 (.is-desktop) hides #topcap and renders 2-row HUD cleanly', async () => {
-    const dc = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
-    const dp = await dc.newPage();
-    dp.on('console', (m) => { if (m.type() === 'error') consoleErrors.push('desktop: ' + m.text()); });
-    dp.on('pageerror', (e) => consoleErrors.push('desktop: ' + e.message));
-    await dp.goto(targetUrl, { waitUntil: 'networkidle' });
-    await dp.waitForTimeout(450);
-    await dp.evaluate(() => {
+    // Setup normal state (after gift/tut)
+    await page.evaluate(() => {
       const G = window.__game;
-      G.GAME.S.tut = G.DATA.TUT.length;
-      G.GAME.S.phone = true;
-      G.GAME.S.coins = 290;
+      const s = G.GAME.S;
+      s.coins = 290;
+      s.phone = true;
+      s.tut = G.DATA.TUT.length;
+      s.grow.stage = 3;
+      s.st.food = 75; s.st.fun = 86; s.st.energy = 80; s.st.clean = 90;
+      s.home.items.tv = 'hiper';
+      s.home.items.pc = 'tower';
+      s.home.items.ps5 = 1;
+      s.home.items.guitar = 1;
       if (G.DASHA.giftOn()) G.DASHA.openGift();
       G.DASHA.abort();
       window.advanceTime(4500);
       document.querySelectorAll('[data-close]').forEach((el) => el.click());
-      const t = document.getElementById('toasts'); if (t) t.innerHTML = '';
       G.UI.refresh();
     });
-    await dp.waitForTimeout(250);
-    const dr = await dp.evaluate(() => {
-      const box = (sel) => {
-        const el = document.querySelector(sel);
-        if (!el) return null;
-        const b = el.getBoundingClientRect();
-        return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height), disp: getComputedStyle(el).display };
-      };
-      return {
-        isDesktop: document.documentElement.classList.contains('is-desktop') || document.body.classList.contains('is-desktop'),
-        topcap: box('#topcap'),
-        di: box('#h-di'),
-        wl: box('#h-wl'),
-        wr: box('#h-wr'),
-        phone: box('#h-phone'),
-        shop: box('#h-shop'),
-        kg: box('#h-kg'),
-      };
+    await page.waitForTimeout(300);
+
+    // 1. Dasha 2026 birthday event finished on 2026-11-25 + r36 boundary checks
+    await check('1.1 Dasha 2026 birthday event is ended on 2026-11-25', async () => {
+      const r = await page.evaluate(() => {
+        const D = window.__game.DASHA;
+        return {
+          dday: D.bday(),
+          due: D.due(),
+          decor: D.decor(),
+          greeting: D.isGreeting(),
+        };
+      });
+      assert.strictEqual(r.dday, null, 'DASHA.bday() must return null on 2026-11-25, got ' + JSON.stringify(r.dday));
+      assert.strictEqual(r.due, null, 'DASHA.due() must return null');
+      assert.strictEqual(r.decor, false, 'DASHA.decor() must be false');
+      assert.strictEqual(r.greeting, false, 'DASHA.isGreeting() must be false');
+      return r;
     });
-    await dp.screenshot({ path: path.join(SHOTS_DIR, 'r66_live_desktop.png') });
-    await dc.close();
-    assert.strictEqual(dr.isDesktop, true, 'Expected .is-desktop');
-    assert.strictEqual(dr.topcap.disp, 'none', '#topcap must be hidden on desktop');
-    assert(dr.di.r <= dr.phone.l + 1 && dr.phone.r <= dr.shop.l + 1, 'Desktop Row 1 items overlap: ' + JSON.stringify(dr));
-    assert(dr.wl.t >= dr.di.b && dr.wl.r <= dr.wr.l, 'Desktop Row 2 items overlap or wrap badly: ' + JSON.stringify(dr));
-    assert(dr.kg.w > 0, 'Desktop #h-kg must stay visible');
-    return dr;
-  });
 
-  await check('0.0 Zero console/page errors', async () => {
-    assert.deepStrictEqual(consoleErrors, []);
-    return consoleErrors;
-  });
+    await check('1.2 DASHA.bday() boundaries: 2026-11-20 null, 21 active, 24 active, 25 null (from r36)', async () => {
+      const r = await page.evaluate(() => {
+        const D = window.__game.DASHA;
+        return {
+          d20: D.bday(new Date(2026, 10, 20)),
+          d21: D.bday(new Date(2026, 10, 21)),
+          d24: D.bday(new Date(2026, 10, 24)),
+          d25: D.bday(new Date(2026, 10, 25)),
+        };
+      });
+      assert.strictEqual(r.d20, null, '2026-11-20 must be before birthday window');
+      assert(r.d21 && r.d21.diff === 0, '2026-11-21 must be active (diff=0): ' + JSON.stringify(r.d21));
+      assert(r.d24 && r.d24.diff === 3, '2026-11-24 must be active (diff=3): ' + JSON.stringify(r.d24));
+      assert.strictEqual(r.d25, null, '2026-11-25 must be after birthday window');
+      return r;
+    });
 
-  console.log(`\nSummary: ${passed}/${passed + failed} passed, ${failed} failed`);
-  await browser.close();
-  srv.close();
+    // 2. Profile modal
+    await check('2.1 Tapping #h-di opens Profile modal cleanly', async () => {
+      await page.evaluate(() => window.__game.HOME.goTo('kitchen', true));
+      await page.waitForTimeout(200);
+      const r = await page.evaluate(() => {
+        document.getElementById('h-di').click();
+        const hasProf = window.__game.UI.hasModal();
+        const profTitle = document.querySelector('#modal h2') ? document.querySelector('#modal h2').textContent : null;
+        document.querySelectorAll('[data-close]').forEach((el) => el.click());
+        return { hasProf, profTitle };
+      });
+      assert(r.hasProf && r.profTitle, 'Clicking #h-di must open Profile modal');
+      return r;
+    });
+
+    // 5. #cv image-rendering pixelated (no crisp-edges override) & anti-loupe touchstart preventDefault in Catch
+    await check('5.1 Catch blocks touchstart/touchend/touchmove default (anti-loupe) & uses crisp pixelated rendering', async () => {
+      await page.evaluate(() => window.__game.MINI.start('catch', 1));
+      await page.waitForTimeout(250);
+      const r = await page.evaluate(() => {
+        const cv = document.getElementById('cv');
+        const pause = document.getElementById('g-pause');
+        const ts = new Event('touchstart', { bubbles: true, cancelable: true });
+        const tm = new Event('touchmove', { bubbles: true, cancelable: true });
+        const te = new Event('touchend', { bubbles: true, cancelable: true });
+        cv.dispatchEvent(ts);
+        cv.dispatchEvent(tm);
+        cv.dispatchEvent(te);
+        const pts = new Event('touchstart', { bubbles: true, cancelable: true });
+        pause.dispatchEvent(pts);
+        const imgRend = getComputedStyle(cv).imageRendering;
+        return {
+          touchstartPrevented: ts.defaultPrevented,
+          touchmovePrevented: tm.defaultPrevented,
+          touchendPrevented: te.defaultPrevented,
+          pauseTouchPrevented: pts.defaultPrevented,
+          imgRend,
+          ghTop: Math.round(document.getElementById('ghud').getBoundingClientRect().top),
+        };
+      });
+      assert.strictEqual(r.touchstartPrevented, true, 'touchstart on #cv in catch must call preventDefault() to block iOS long-press loupe');
+      assert.strictEqual(r.touchmovePrevented, true, 'touchmove on #cv must call preventDefault()');
+      assert.strictEqual(r.touchendPrevented, true, 'touchend on #cv must call preventDefault() to block iOS double-tap zoom');
+      assert.strictEqual(r.pauseTouchPrevented, false, 'touchstart on #g-pause button must NOT call preventDefault()');
+      assert.strictEqual(r.imgRend, 'pixelated', 'Canvas image-rendering must be pixelated (not overridden by crisp-edges), got ' + r.imgRend);
+      assert(r.ghTop >= 58, '#ghud must clear #topcap (>=58px), got ' + r.ghTop);
+      return r;
+    });
+
+    // 6. Catch bottom floor / edge stripes bug fix during st.trauma > 0
+    await check('6.1 Catch renders zero transparent seams or stripes when coconut hits head (st.trauma > 0)', async () => {
+      const r = await page.evaluate(() => {
+        const G = window.__game;
+        const cv = document.getElementById('cv');
+        const ctx = cv.getContext('2d');
+        const z = G.MINI.G.zone();
+        const midY = (z[0] + z[1]) / 2;
+        G.MINI.G.items.push({ type: 'coconut', x: G.MINI.G.m.x, y: midY, vy: 100, ph: 0 });
+        window.advanceTime(40);
+        const trauma = G.MINI.st.trauma;
+        let badFrames = 0;
+        const badSamples = [];
+        for (let f = 0; f < 24; f++) {
+          G.MINI.render(ctx);
+          const pts = [
+            ['top', 90, 0], ['top1', 90, 1],
+            ['seam318', 90, 318], ['seam319', 90, 319], ['seam320', 90, 320], ['seam321', 90, 321],
+            ['bot', 90, cv.height - 1], ['edgeL_mid', 0, 315], ['edgeR_mid', 179, 315],
+            ['edgeL_ext', 0, 350], ['edgeR_ext', 179, 350]
+          ];
+          const miss = pts.filter(([n, x, y]) => ctx.getImageData(x, y, 1, 1).data[3] < 255);
+          if (miss.length) {
+            badFrames++;
+            if (badSamples.length < 3) badSamples.push({ f, miss: miss.map(([n, x, y]) => [n, Array.from(ctx.getImageData(x, y, 1, 1).data)]) });
+          }
+        }
+        G.MINI.home();
+        return { ch: cv.height, midY, trauma, badFrames, badSamples };
+      });
+      assert(r.trauma > 0, 'Coconut hit must actually trigger trauma shake (got trauma=' + r.trauma + ')');
+      assert.strictEqual(r.badFrames, 0, 'Found transparent seam/edge pixels during catch shake: ' + JSON.stringify(r.badSamples));
+      return r;
+    });
+
+    // 7. Capture optional post-toast screenshots of all 5 rooms + verify desktop 1280x800 layout
+    await page.evaluate(() => { const t = document.getElementById('toasts'); if (t) t.innerHTML = ''; });
+    const SHOTS_DIR = SAVE_SHOTS ? pw.shotsDir() : null;
+    if (SAVE_SHOTS) {
+      for (const rm of ['zal', 'kitchen', 'bath', 'hall', 'balcony']) {
+        await page.evaluate((id) => window.__game.HOME.goTo(id, true), rm);
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: path.join(SHOTS_DIR, `r66_live_${rm}.png`) });
+      }
+    }
+
+    await check('7.1 Desktop 1280x800 (.is-desktop) hides #topcap and renders 2-row HUD cleanly', async () => {
+      const dc = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+      const dp = await dc.newPage();
+      dp.on('console', (m) => { if (m.type() === 'error') consoleErrors.push('desktop: ' + m.text()); });
+      dp.on('pageerror', (e) => consoleErrors.push('desktop: ' + e.message));
+      await dp.goto(targetUrl, { waitUntil: 'load' });
+      await dp.waitForFunction(() => window.__game && window.__game.HOME && window.__game.UI);
+      await dp.evaluate(() => {
+        const G = window.__game;
+        G.GAME.S.tut = G.DATA.TUT.length;
+        G.GAME.S.phone = true;
+        G.GAME.S.coins = 290;
+        if (G.DASHA.giftOn()) G.DASHA.openGift();
+        G.DASHA.abort();
+        window.advanceTime(4500);
+        document.querySelectorAll('[data-close]').forEach((el) => el.click());
+        const t = document.getElementById('toasts'); if (t) t.innerHTML = '';
+        G.UI.refresh();
+      });
+      await dp.waitForTimeout(250);
+      const dr = await dp.evaluate(() => {
+        const box = (sel) => {
+          const el = document.querySelector(sel);
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height), disp: getComputedStyle(el).display };
+        };
+        return {
+          isDesktop: document.documentElement.classList.contains('is-desktop') || document.body.classList.contains('is-desktop'),
+          topcap: box('#topcap'),
+          di: box('#h-di'),
+          wl: box('#h-wl'),
+          wr: box('#h-wr'),
+          phone: box('#h-phone'),
+          shop: box('#h-shop'),
+          kg: box('#h-kg'),
+        };
+      });
+      if (SAVE_SHOTS) await dp.screenshot({ path: path.join(SHOTS_DIR, 'r66_live_desktop.png') });
+      await dc.close();
+      assert.strictEqual(dr.isDesktop, true, 'Expected .is-desktop');
+      assert.strictEqual(dr.topcap.disp, 'none', '#topcap must be hidden on desktop');
+      assert(dr.di.r <= dr.phone.l + 1 && dr.phone.r <= dr.shop.l + 1, 'Desktop Row 1 items overlap: ' + JSON.stringify(dr));
+      assert(dr.wl.t >= dr.di.b && dr.wl.r <= dr.wr.l, 'Desktop Row 2 items overlap or wrap badly: ' + JSON.stringify(dr));
+      assert(dr.kg.w > 0, 'Desktop #h-kg must stay visible');
+      return dr;
+    });
+
+    await check('0.0 Zero console/page errors', async () => {
+      assert.deepStrictEqual(consoleErrors, []);
+      return consoleErrors;
+    });
+
+    console.log(`\nSummary: ${passed}/${passed + failed} passed, ${failed} failed`);
+  } finally {
+    await browser.close();
+    srv.close();
+  }
   process.exit(failed > 0 ? 1 : 0);
 })();

@@ -28,8 +28,15 @@ Instructions for coding agents working on this repository. This is a private, si
 ```bash
 python3 build.py        # rebuild dist/ and site/
 node tools/compat.js    # iOS/Safari 15 compatibility check, must report 0 problems
-bash test/all.sh        # full regression (build + compat + stage1..4 + Playwright/Node checks)
+bash test/all.sh        # full regression (42 steps: build + compat + WebKit/iOS Safari suite)
 ```
+
+Test runner defaults (`test/lib/pw.js`):
+- **Engine:** Strictly Apple Playwright WebKit (iOS/Safari engine). Zero Chromium fallback or dependency.
+- **Zero-CoreAudio silent mode:** Enabled by default so tests never play sound or interrupt host audio (AirPods / YouTube). It neutralizes `navigator.audioSession`, short-circuits `<audio>.play()`, mutes `speechSynthesis.speak`, and replaces `AudioContext` with an `OfflineAudioContext`-backed `VirtualSilentAudioContext`. Set `PW_AUDIO=1` to opt into real hardware audio.
+- **Screenshots:** Gated behind `SAVE_SHOTS=1` (or `--shots`).
+- **Version sync:** `APP_VER` consistency across `build.py`, `src/ui.js`, and `site/` is checked dynamically by `test/verify_stage1_build_pwa.js`.
+- **Headless macOS WebKit note:** `OfflineAudioContext`/`AudioContext.decodeAudioData()` returns `EncodingError` on embedded M4A/AAC clips in the macOS Playwright WebKit build (PCM WAV decodes fine).
 
 Deploy: pushing to `main` triggers `.github/workflows/pages.yml`, which publishes `site/` to GitHub Pages. Pages source is "GitHub Actions" (not a branch).
 

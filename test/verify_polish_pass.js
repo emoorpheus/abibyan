@@ -1,41 +1,12 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = process.env.QA_DIR || '';
 const SAVE_SHOTS = !!QA_DIR;
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== POLISH PASS VERIFICATION (Heist Chair & BGM, Cheeps Sabotage, Duels) ===');
@@ -46,14 +17,9 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await pw.newMobileContext(browser);
   const page = await ctx.newPage();
   page.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
   page.on('console', (msg) => {
@@ -417,7 +383,7 @@ function startServer() {
       const started = FRIENDS.heist('card');
       const activeAtPlan = FRIENDS.heistActive();
       const sawPhases = new Set();
-      let roomSwipedEarly = false, canceledEarly = false, maxZhukRideOutsideHeist = 0;
+      let roomSwipedEarly = false, canceledEarly = false;
       for (let i = 0; i < 1200; i++) {
         const hi = FRIENDS.info().heist;
         if (hi) sawPhases.add(hi.ph);
@@ -459,9 +425,12 @@ function startServer() {
 
   await check('8. Cheeps booger hit waits for active Abibyan speech (no mid-sentence cut-off) & cancels on suspend/room leave', async () => {
     const r = await page.evaluate(() => {
-      const { HOME, CHEEPS, GAME, AUDIO, UI } = window.__game;
+      const { HOME, CHEEPS, GAME, AUDIO, UI, FRIENDS } = window.__game;
       while (UI.hasModal()) UI.closeModal();
       CHEEPS.clearAll(); CHEEPS.cancelPursuit();
+      FRIENDS._reset();
+      GAME.S.friends.visitAt = Date.now() + 9e8;
+      GAME.S.friends.partyDay = GAME.dayStr(new Date());
       HOME.goTo('zal', true);
       GAME.S.wear = {};
       GAME.S.cheeps.furBooger = 0;

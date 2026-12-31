@@ -1,41 +1,12 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v131_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== v131 WAVE 2 VERIFICATION AT 402x874 ===');
@@ -46,27 +17,9 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  await check('1. Static invariants: 0 .rotate( in src/, sw.js v133', async () => {
-    const srcDir = path.join(ROOT, 'src');
-    const rotHits = [];
-    for (const f of pw.listSrcJs(srcDir)) {
-      const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
-      if (txt.includes('.rotate(')) rotHits.push(f);
-    }
-    assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/*.js');
-    const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
-    return { rotHits: 0, sw: 'v133' };
-  });
-
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
+  const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 3 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console.error: ' + m.text()); });

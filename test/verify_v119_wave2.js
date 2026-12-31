@@ -1,46 +1,17 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v119_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
-
 (async () => {
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
+  const ctx = await pw.newMobileContext(browser);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -94,22 +65,12 @@ function startServer() {
         sound: false,
       }));
     });
-    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__game && window.__game.UI && window.__game.DATA && window.__game.GAME);
     await page.waitForTimeout(450);
     await page.evaluate(() => { const { UI } = window.__game; while (UI.hasModal()) UI.closeModal(); });
 
-    await check('1. Static invariants & 5-tier RPG rarity catalog completeness', async () => {
-      const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
-      let rotCount = 0;
-      for (const f of srcFiles) {
-        const txt = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
-        const m = txt.match(/\.rotate\(/g);
-        if (m) rotCount += m.length;
-      }
-      assert.strictEqual(rotCount, 0, 'Zero .rotate( calls allowed in src/');
-      const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-      assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
-
+    await check('1. 5-tier RPG rarity catalog completeness', async () => {
       const cat = await page.evaluate(() => {
         const { DATA } = window.__game;
         const valid = ['common', 'set', 'blue', 'yellow', 'orange'];

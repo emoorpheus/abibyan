@@ -1,41 +1,13 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v132_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== v132 WAVE 3 VERIFICATION AT 402x874 ===');
@@ -46,15 +18,8 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  await check('1. Static invariants: 0 .rotate(, 0 fractional .scale(, 0 beginPath in Bongo/Gym, sw.js v137', async () => {
-    const srcDir = path.join(ROOT, 'src');
-    const rotHits = [];
-    for (const f of pw.listSrcJs(srcDir)) {
-      const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
-      if (txt.includes('.rotate(')) rotHits.push(f);
-    }
-    assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/**/*.js');
-    const gamesDir = path.join(srcDir, 'games');
+  await check('1. Static invariants: 0 fractional .scale( & 0 beginPath in Bongo/Gym', async () => {
+    const gamesDir = path.join(ROOT, 'src', 'games');
     const scaleHits = [];
     for (const gf of pw.listSrcJs(gamesDir)) {
       const gtxt = fs.readFileSync(path.join(gamesDir, gf), 'utf8');
@@ -68,62 +33,57 @@ function startServer() {
       assert(idx >= 0, `Could not isolate ${fnName} in ${file}`);
       assert(!txt.slice(idx).includes('beginPath('), `${fnName} must have 0 beginPath( calls`);
     }
-    const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
-    return { rotHits: 0, scaleHits: scaleHits.length, badScale: 0, sw: 'v133' };
+    return { scaleHits: scaleHits.length, badScale: 0 };
   });
 
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
+  try {
+    const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 3 });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
 
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
-    const items = {
-      tv: 'lg', pc: 'tower', audio: true, sofa: 2, bed: 2, kitchen: 2, carpet: true, lamp: true,
-      router: true, linux: 'minipc', vacuum: 'mijia', soundbar: true, switch2: 1, ps5: 1,
-      balLight: true, balLightBot: true,
-    };
-    const owned = {};
-    for (const k in items) owned[k] = 1;
-    localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
-      v: 9, name: 'Абибян', named: true, created: Date.now() - 864e5 * 20, coins: 9999, totalCoins: 15000,
-      lvl: 10, xp: 1200, grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-17', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 864e5 * 35, party: 0 },
-      room: 'zal', light: true, sleeping: false,
-      st: { food: 90, water: 90, clean: 90, fun: 90, energy: 95 },
-      weight: 0.4, tree: { stage: 4, water: 100, fruitAt: Date.now() + 999e5 },
-      owned, home: { items, bathLight: 2, hallLight: 2, balLight: 2, zalSpots: true },
-      wear: { hat: 'cap', glasses: 'sun', top: 'hoodie', bottom: 'shorts', feet: 'sneakers' },
-      ownedC: { cap: 1, sun: 1, hoodie: 1, shorts: 1, sneakers: 1 },
-      dirtyC: {}, outfits: [], friends: { pusya: { fp: 30, lv: 2 }, monty: { fp: 30, lv: 2 }, mosq: { fp: 30, lv: 2 }, zhuk: { fp: 30, lv: 2 } },
-      inv: {}, phone: true, tut: 99, lastSave: Date.now(),
-      settings: { sfx: false, music: false, screenMode: 'stretch' },
-      ach: { grow1: 1, grow2: 1, grow3: 1, grow4: 1, grow5: 1, grow6: 1, care1: 1, care2: 1, care3: 1 },
-    }));
-  });
+    await page.addInitScript(pw.safeStandaloneScript());
+    await page.addInitScript(() => {
+      const items = {
+        tv: 'lg', pc: 'tower', audio: true, sofa: 2, bed: 2, kitchen: 2, carpet: true, lamp: true,
+        router: true, linux: 'minipc', vacuum: 'mijia', soundbar: true, switch2: 1, ps5: 1,
+        balLight: true, balLightBot: true,
+      };
+      const owned = {};
+      for (const k in items) owned[k] = 1;
+      localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
+        v: 9, name: 'Абибян', named: true, created: Date.now() - 864e5 * 20, coins: 9999, totalCoins: 15000,
+        lvl: 10, xp: 1200, grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-17', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 864e5 * 35, party: 0 },
+        room: 'zal', light: true, sleeping: false,
+        st: { food: 90, water: 90, clean: 90, fun: 90, energy: 95 },
+        weight: 0.4, tree: { stage: 4, water: 100, fruitAt: Date.now() + 999e5 },
+        owned, home: { items, bathLight: 2, hallLight: 2, balLight: 2, zalSpots: true },
+        wear: { hat: 'cap', glasses: 'sun', top: 'hoodie', bottom: 'shorts', feet: 'sneakers' },
+        ownedC: { cap: 1, sun: 1, hoodie: 1, shorts: 1, sneakers: 1 },
+        dirtyC: {}, outfits: [], friends: { pusya: { fp: 30, lv: 2 }, monty: { fp: 30, lv: 2 }, mosq: { fp: 30, lv: 2 }, zhuk: { fp: 30, lv: 2 } },
+        inv: {}, phone: true, tut: 99, lastSave: Date.now(),
+        settings: { sfx: false, music: false, screenMode: 'stretch' },
+        ach: { grow1: 1, grow2: 1, grow3: 1, grow4: 1, grow5: 1, grow6: 1, care1: 1, care2: 1, care3: 1 },
+      }));
+    });
 
-  await page.goto(url, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game && window.__game.MINI && window.__game.HOME && window.__game.FART && window.__game.FRIENDS && window.__game.APP, null, { timeout: 20000 });
-  await page.evaluate(() => {
-    const { UI, ROUTINE, APP } = window.__game;
-    if (ROUTINE) ROUTINE.off = true;
-    for (let i = 0; i < 6; i++) APP.advance(100);
-    while (UI.hasModal()) UI.closeModal();
-    const ts = document.getElementById('toasts'); if (ts) ts.innerHTML = '';
-  });
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__game && window.__game.MINI && window.__game.HOME && window.__game.FART && window.__game.FRIENDS && window.__game.APP, null, { timeout: 20000 });
+    await page.evaluate(() => {
+      const { UI, ROUTINE, APP } = window.__game;
+      if (ROUTINE) ROUTINE.off = true;
+      for (let i = 0; i < 6; i++) APP.advance(100);
+      while (UI.hasModal()) UI.closeModal();
+      const ts = document.getElementById('toasts'); if (ts) ts.innerHTML = '';
+    });
 
-  await check('2. Task 0 (Monty): HOME.lively() active on Balcony & false asleep in Zal, 6-frame motion delta > 0, single big tooth preserved', async () => {
-    const res = await page.evaluate(() => {
-      const { GAME, HOME, FRIENDS, ROOMS, APP, FART } = window.__game;
-      ROOMS.setClock(2.0);
+    await check('2. Task 0 (Monty): HOME.lively() active on Balcony & false asleep in Zal, 6-frame motion delta > 0, single big tooth preserved', async () => {
+      const res = await page.evaluate(() => {
+        const { GAME, HOME, FRIENDS, ROOMS, APP, FART, DUCKS } = window.__game;
+        if (DUCKS && DUCKS._place) DUCKS._place('hall', 90, 1);
+        ROOMS.setClock(2.0);
       HOME.goTo('zal', true);
       GAME.S.sleeping = true;
       for (let i = 0; i < 20; i++) APP.advance(25);
@@ -423,8 +383,10 @@ function startServer() {
     });
   }
 
-  await browser.close();
-  srv.close();
+  } finally {
+    await browser.close();
+    srv.close();
+  }
   console.log(`\nverify_v132_wave3: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
 })();

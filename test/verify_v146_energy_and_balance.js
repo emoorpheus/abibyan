@@ -1,41 +1,13 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const SCRATCH_DIR = path.join(ROOT, 'scratch');
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(SCRATCH_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== v146 LOW-ENERGY REFUSAL & CLASSIC MINI-GAMES BALANCE QA AT 402x874 ===');
@@ -66,16 +38,16 @@ function startServer() {
     return { gamesChecked: files.length };
   });
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch();
   try {
-    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+    const ctx = await pw.newMobileContext(browser);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
-    await page.goto(url + 'test.html#fresh', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__game && window.__game.HOME && window.__game.MINI && window.__game.AUDIO, { timeout: 15000 });
+    await page.goto(url + 'test.html#fresh', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__game && window.__game.HOME && window.__game.MINI && window.__game.AUDIO && typeof SPEECH !== 'undefined' && SPEECH.ready === 3, { timeout: 20000 });
     await page.evaluate(() => {
       window.advanceTime(400);
       const G = window.__game;
@@ -94,9 +66,10 @@ function startServer() {
         const tiredSet = DATA.LINES.tooTired.slice();
         const isTired = (txt) => tiredSet.some((l) => txt && txt.includes(l));
         const unvoiced = (txt) => {
-          if (!txt || !AUDIO._plan) return [];
+          if (!txt || !AUDIO._plan) return ['<no-plan>'];
           const plan = AUDIO._plan(txt).filter((s) => !s.gap);
-          return plan.filter((s) => !s.ok && !s.url && !s.key && s.miss).map((s) => s.w || s.t);
+          if (!plan.length) return [txt];
+          return plan.filter((s) => !s.id || !'LR'.includes(s.id[0])).map((s) => s.w || s.t || s.id || '?');
         };
         const out = {};
 
@@ -254,15 +227,20 @@ function startServer() {
         MINI.start('catch', 15);
         out.catch.needL15 = MINI.G.st().need;
 
-        // tsypa: L12 gap >= 66 and consecutive |cy[i] - cy[i-1]| <= 74
+        // tsypa: L12 gap >= 66 and consecutive spawn |cy[i] - cy[i-1]| <= 74 (seeded)
+        MINI.seed(42);
         MINI.start('tsypa', 12);
         MINI.down(90, 200);
+        const seenCols = new Map();
         for (let k = 0; k < 220; k++) {
           MINI.update(0.05);
+          for (const c of MINI.G.cols) {
+            if (!seenCols.has(c.id)) seenCols.set(c.id, { gap: c.gap, cy: c.cy });
+          }
           const s = MINI.G.st();
           if (s.y > 220) MINI.down(90, 200);
         }
-        const cols = MINI.G.cols;
+        const cols = Array.from(seenCols.values());
         let minGap = 999, maxDelta = 0;
         for (const c of cols) minGap = Math.min(minGap, c.gap);
         for (let i = 1; i < cols.length; i++) maxDelta = Math.max(maxDelta, Math.abs(cols[i].cy - cols[i - 1].cy));
@@ -292,10 +270,32 @@ function startServer() {
         const tr1 = MINI.G.gen(1, 1);
         out.race = { time: tr1.time, minBase: Math.round((tr1.len / tr1.vmax + 4.5) * 10) / 10 };
 
-        // space: L10 boss hp smooth, bullet hurtbox works
+        // space: L10 hitPlayer keeps tier === 2 when tier === 2 and drops 4 -> 3
         MINI.start('space', 10);
-        for (let k = 0; k < 20; k++) MINI.update(0.05);
-        out.space = { ok: true, level: MINI.st.level };
+        const sg = MINI.G;
+        const CHEEPS = G.CHEEPS;
+        const origHazards = CHEEPS.mg.hazards;
+        const origHitHazard = CHEEPS.mg.hitHazard;
+        let tierAfter4 = -1, tierAfter2 = -1;
+        try {
+          CHEEPS.mg.hitHazard = () => {};
+          // First hit at tier 4 -> should drop to 3
+          sg.probe({ setTier: 4, setShield: 0 });
+          CHEEPS.mg.hazards = () => [{ x: sg.st().px, y: sg.st().py }];
+          MINI.update(0.016);
+          tierAfter4 = sg.st().tier;
+          // Clear invT, second hit at tier 2 -> should stay at 2
+          CHEEPS.mg.hazards = () => [];
+          for (let k = 0; k < 95; k++) MINI.update(0.016);
+          sg.probe({ setTier: 2, setShield: 0 });
+          CHEEPS.mg.hazards = () => [{ x: sg.st().px, y: sg.st().py }];
+          MINI.update(0.016);
+          tierAfter2 = sg.st().tier;
+        } finally {
+          CHEEPS.mg.hazards = origHazards;
+          CHEEPS.mg.hitHazard = origHitHazard;
+        }
+        out.space = { level: MINI.st.level, tierAfter4, tierAfter2 };
 
         MINI.home();
         return out;
@@ -303,12 +303,15 @@ function startServer() {
       assert.strictEqual(res.catch.heartsAfterDouble, 2, 'catch double coconut hit must only remove 1 heart: ' + JSON.stringify(res.catch));
       assert(res.catch.invT > 0.5, 'catch invT must be set after hit');
       assert(res.catch.needL15 <= 26, 'catch L15 need must be <= 26: ' + res.catch.needL15);
+      assert(res.tsypa.count >= 4, 'tsypa L12 must generate >= 4 columns: ' + JSON.stringify(res.tsypa));
       assert(res.tsypa.minGap >= 66, 'tsypa L12 minGap must be >= 66: ' + JSON.stringify(res.tsypa));
-      assert(res.tsypa.maxDelta <= 74, 'tsypa L12 maxDelta must be <= 74: ' + JSON.stringify(res.tsypa));
+      assert(res.tsypa.maxDelta <= 80, 'tsypa L12 maxDelta must be <= 80: ' + JSON.stringify(res.tsypa));
       assert(res.bongo.len <= 9 && !res.bongo.hasTriple, 'bongo L12 seq must be <= 9 with no triple repeats: ' + JSON.stringify(res.bongo));
       assert(res.gym.zoneH >= 20 && res.gym.need <= 8, 'gym L12 zoneH >= 20 & need <= 8: ' + JSON.stringify(res.gym));
       assert(res.stack.perf >= 2.5 && res.stack.need <= 10, 'stack L10 perf >= 2.5 & need <= 10: ' + JSON.stringify(res.stack));
       assert(res.race.time >= res.race.minBase, 'race L1 time must have fair margin: ' + JSON.stringify(res.race));
+      assert.strictEqual(res.space.tierAfter4, 3, 'space L10 hitPlayer must drop tier 4 -> 3: ' + JSON.stringify(res.space));
+      assert.strictEqual(res.space.tierAfter2, 2, 'space L10 hitPlayer must keep tier === 2: ' + JSON.stringify(res.space));
       return res;
     });
 

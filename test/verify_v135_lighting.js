@@ -1,41 +1,12 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v135_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== v135 LIGHTING & test.html VERIFICATION AT 402x874 ===');
@@ -46,26 +17,19 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 3 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
-  });
+  await page.addInitScript(pw.safeStandaloneScript());
 
   // 1. Check test.html skips intro gift box & index.html preserves it
   await check('1. test.html skips intro gift box & unlocks items; index.html preserves gift box', async () => {
-    await page.goto(url + 'test.html', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => window.__game && window.__game.HOME && window.__game.DASHA && window.__game.GAME, { timeout: 10000 });
-    await page.waitForTimeout(1400);
+    await page.goto(url + 'test.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__game && window.__game.HOME && window.__game.DASHA && window.__game.GAME && window.__game.APP && typeof window.__game.DASHA.giftOn === 'function', { timeout: 15000 });
+    await page.evaluate(() => { window.__game.APP.advance(200); });
     const tState = await page.evaluate(() => {
       const { DASHA, GAME } = window.__game;
       const it = GAME.S.home.items;
@@ -91,11 +55,10 @@ function startServer() {
     assert.strictEqual(tState.candles, 1);
 
     // Verify fresh index.html still starts with gift box
-    const ctx2 = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const ctx2 = await pw.newMobileContext(browser, { deviceScaleFactor: 3 });
     const p2 = await ctx2.newPage();
-    await p2.goto(url + 'index.html', { waitUntil: 'networkidle' });
-    await p2.waitForFunction(() => window.__game && window.__game.DASHA, { timeout: 10000 });
-    await p2.waitForTimeout(1400);
+    await p2.goto(url + 'index.html', { waitUntil: 'load' });
+    await p2.waitForFunction(() => window.__game && window.__game.DASHA && typeof window.__game.DASHA.giftOn === 'function', { timeout: 15000 });
     const idxGift = await p2.evaluate(() => window.__game.DASHA.giftOn());
     await ctx2.close();
     assert.strictEqual(idxGift, true, 'index.html must preserve gift box for new players');
@@ -191,6 +154,7 @@ function startServer() {
     const zWin = (await avgBox(84, 64, 32, 64)).lum;
     assert(zWin < 65, 'Zal window tulle/sill must stay dark at night lights OFF, got ' + zWin);
 
+    const rmLums = {};
     for (const rm of ['bath', 'hall']) {
       await page.evaluate((r) => {
         const { HOME, GAME, GAGS, APP } = window.__game;
@@ -199,8 +163,106 @@ function startServer() {
         else { HOME.setRoomLight('hall', false); GAME.S.home.sconces = false; }
         APP.advance(100);
       }, rm);
+      rmLums[rm] = (await avgBox(30, 140, 120, 90)).lum;
+      assert(rmLums[rm] < 65, `${rm} must stay dark at night lights OFF, got ${rmLums[rm]}`);
     }
-    return { kDisco, zWin };
+    return { kDisco, zWin, ...rmLums };
+  });
+
+  // 3b. Absorbed from v107/v108: sky darkness curve, Zal curtains, TV glow, PC glow, moonlight
+  await check('3b. Sky darkness curve, Zal curtains, TV/PC night glow & moonlight (from v107/v108)', async () => {
+    const skyProg = await page.evaluate(() => {
+      const { ROOMS } = window.__game;
+      const hrs = [6.5, 13.0, 18.5, 20.5, 0.5];
+      return hrs.map((h) => { ROOMS.setClock(h); const s = ROOMS.skyState(); return { h, dark: +s.dark.toFixed(2), top: s.sky[0] }; });
+    });
+    assert(skyProg[1].dark < 0.05 && skyProg[2].dark > 0.25 && skyProg[3].dark > 0.65 && skyProg[4].dark >= 0.99,
+      'Expected smooth monotonic sky darkness progression: ' + JSON.stringify(skyProg));
+
+    // Zal daytime open-vs-closed curtains darkening
+    await page.evaluate(() => {
+      const { ROOMS, HOME, GAGS, GAME, APP } = window.__game;
+      ROOMS.setClock(13.0);
+      GAGS._reset();
+      GAME.S.sleeping = false;
+      HOME.goTo('zal', true);
+      GAME.S.light = false; GAME.S.home.zalSpots = false;
+      APP.advance(120);
+    });
+    const zalDayOpen = (await avgBox(30, 140, 40, 40, false)).lum;
+    await page.evaluate(() => {
+      const { APP, HOME, ROOMS, GAME } = window.__game;
+      const curtSpot = ROOMS.spots('zal', GAME.S.home.items).curtainL;
+      const ty = HOME.topY();
+      const cx = Math.round(curtSpot[0] + curtSpot[2] / 2);
+      const cy = Math.round(curtSpot[1] + 55 + ty);
+      HOME.down(cx, cy); HOME.up(cx, cy);
+      for (let i = 0; i < 20; i++) APP.advance(100);
+    });
+    const zalDayShut = (await avgBox(30, 140, 40, 40, false)).lum;
+    assert(zalDayShut < zalDayOpen - 35, `Closed curtains during day must darken Zal (open=${zalDayOpen}, shut=${zalDayShut})`);
+
+    // Zal TV night glow (+6)
+    await page.evaluate(() => {
+      const { ROOMS, HOME, GAGS, GAME, APP } = window.__game;
+      ROOMS.setClock(0.5);
+      GAGS._reset();
+      GAME.S.sleeping = false;
+      HOME.goTo('zal', true);
+      GAME.S.light = false; GAME.S.home.zalSpots = false;
+      const sp = ROOMS.spots('zal', GAME.S.home.items);
+      const tx = Math.round(sp.tv[0] + sp.tv[2] / 2), ty = Math.round(sp.tv[1] + sp.tv[3] / 2 + HOME.topY() - HOME.camY);
+      // Ensure TV is OFF first
+      if (HOME.tvOn) { HOME.down(tx, ty); HOME.up(tx, ty); }
+      APP.advance(120);
+    });
+    const zalTvOff = (await avgBox(105, 135, 70, 90, false)).lum;
+    await page.evaluate(() => {
+      const { HOME, ROOMS, GAME, APP } = window.__game;
+      const sp = ROOMS.spots('zal', GAME.S.home.items);
+      const tx = Math.round(sp.tv[0] + sp.tv[2] / 2), ty = Math.round(sp.tv[1] + sp.tv[3] / 2 + HOME.topY() - HOME.camY);
+      HOME.down(tx, ty); HOME.up(tx, ty);
+      APP.advance(120);
+    });
+    const zalTvOn = (await avgBox(105, 135, 70, 90, false)).lum;
+    assert(zalTvOn > zalTvOff + 6, `Zal TV ON at night must cast visible glow (${zalTvOn} vs ${zalTvOff})`);
+
+    // Zal night moonlight (window open vs closed)
+    await page.evaluate(() => {
+      const { HOME, ROOMS, GAME, GAGS, APP } = window.__game;
+      const sp = ROOMS.spots('zal', GAME.S.home.items);
+      const tx = Math.round(sp.tv[0] + sp.tv[2] / 2), ty = Math.round(sp.tv[1] + sp.tv[3] / 2 + HOME.topY() - HOME.camY);
+      if (HOME.tvOn) { HOME.down(tx, ty); HOME.up(tx, ty); }
+      GAGS.winTap('zal');
+      for (let i = 0; i < 25; i++) APP.advance(80);
+    });
+    const zalMoonOpen = (await avgBox(80, 120, 50, 90, false)).lum;
+    await page.evaluate(() => { __game.GAGS.winClose('zal'); for (let i = 0; i < 25; i++) __game.APP.advance(80); });
+    const zalMoonShut = (await avgBox(80, 120, 50, 90, false)).lum;
+    assert(zalMoonOpen > zalMoonShut + 3, `Open Zal window at night must cast cool moonlight (${zalMoonOpen} vs ${zalMoonShut})`);
+
+    // Balcony dark PC glow (+15) & night moonlight
+    await page.evaluate(() => {
+      const { HOME, ROOMS, GAME, GAGS, APP } = window.__game;
+      GAGS._reset();
+      GAME.S.sleeping = false;
+      HOME.setRoomLight('balcony', false);
+      GAME.S.home.items.pc = 'tower';
+      HOME.goTo('balcony', true);
+      ROOMS.setClock(0.5);
+      APP.advance(120);
+    });
+    const balPcGlow = (await avgBox(90, 190, 70, 80, false)).lum;
+    await page.evaluate(() => { __game.GAME.S.home.items.pc = null; __game.APP.advance(120); });
+    const balNoPc = (await avgBox(90, 190, 70, 80, false)).lum;
+    await page.evaluate(() => { __game.GAME.S.home.items.pc = 'tower'; __game.GAGS.winTap('balcony'); for (let i = 0; i < 25; i++) __game.APP.advance(80); });
+    const balMoonOpen = (await avgBox(65, 130, 50, 90, false)).lum;
+    await page.evaluate(() => { __game.GAGS.winClose('balcony'); for (let i = 0; i < 25; i++) __game.APP.advance(80); });
+    const balMoonShut = (await avgBox(65, 130, 50, 90, false)).lum;
+    assert(balPcGlow > balNoPc + 15, `Dark balcony PC glow must brighten desk/floor (${balPcGlow} vs ${balNoPc})`);
+    assert(balMoonOpen > balMoonShut + 2, `Open balcony window at night must cast moonlight (${balMoonOpen} vs ${balMoonShut})`);
+
+    return { skyProg, zalDayOpen, zalDayShut, zalTvOff, zalTvOn, zalMoonOpen, zalMoonShut, balPcGlow, balNoPc, balMoonOpen, balMoonShut };
   });
 
   if (SAVE_SHOTS) {

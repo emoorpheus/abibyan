@@ -1,30 +1,15 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'dist', 'site');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('Not found'); return; }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
+const SITE_DIR = path.join(ROOT, 'site');
 
 (async () => {
   console.log('=== STARTING ROUND 75 AUDIT FIXES VERIFICATION ===');
+  const APP_VER = pw.readAppVer();
   let passed = 0, failed = 0;
   const check = async (name, fn) => {
     try { const r = await fn(); console.log('PASS', name, r !== undefined ? JSON.stringify(r) : ''); passed++; }
@@ -32,7 +17,7 @@ function startServer() {
   };
 
   // Static build artifact checks
-  await check('1.1 Build artifacts: SW v76 hardened, voice1 deduped, ticket lazy in site', async () => {
+  await check(`1.1 Build artifacts: SW v${APP_VER} hardened, voice1 deduped, ticket lazy in site`, async () => {
     const idxH = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
     const testH = fs.readFileSync(path.join(SITE_DIR, 'test.html'), 'utf8');
     const freshH = fs.readFileSync(path.join(SITE_DIR, 'fresh.html'), 'utf8');
@@ -42,7 +27,7 @@ function startServer() {
     assert(!freshH.includes('serviceWorker.register'), 'fresh.html must not register SW');
     assert(!testH.includes('rel="preload" href="voice1.txt'), 'test.html must not preload stale voice1.txt');
     assert(!freshH.includes('rel="preload" href="voice2.txt'), 'fresh.html must not preload stale voice2.txt');
-    assert(sw.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
+    assert(sw.includes(`CACHE = 'abibyan-v${APP_VER}-`), `sw.js CACHE must be v${APP_VER}`);
     assert(sw.includes('res.status === 200'), 'sw.js must check status === 200');
     assert(!sw.includes('catch(() => fetch(r.url))'), 'sw.js must not re-fetch on offline catch');
     assert(sw.includes("new Response('', { status: 503 })"), 'sw.js must return fallback 503 Response');
@@ -51,12 +36,12 @@ function startServer() {
     return { idxKB: Math.round(idxH.length / 1024), v1KB: Math.round(v1.length / 1024) };
   });
 
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
 
   try {
-    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const ctx = await pw.newMobileContext(browser);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
@@ -107,11 +92,10 @@ function startServer() {
       return r;
     });
 
-    await check('3.1 Voice & Audio: OFF_TOPIC[0], 0 unreachable "с" words, lisped words hit W-clips, Version 76', async () => {
-      const r = await page.evaluate(() => {
+    await check(`3.1 Voice & Audio: OFF_TOPIC[0], 0 unreachable "с" words, lisped words hit W-clips, Версия ${APP_VER}`, async () => {
+      const r = await page.evaluate((ver) => {
         const { AUDIO, UI, DATA } = window.__game;
         const planVar = AUDIO._plan('Интереееешный Вариаант');
-        const planNum = AUDIO._plan('7 бананов');
         const fxGiggleLen = SPEECH.fx && SPEECH.fx.giggle ? SPEECH.fx.giggle.length : -1;
         const cWords = Object.keys(SPEECH.words).filter((w) => w.includes('с') || w.includes('С')).length;
         const hasShkuchal = !!(SPEECH.lines['привет я так шкучал']);
@@ -125,11 +109,9 @@ function startServer() {
         UI.closeModal();
         return {
           planVarIds: planVar.map((s) => s.id),
-          planNumIds: planNum.map((s) => s.id),
           fxGiggleLen, cWords, hasShkuchal, hasShem, deadTut,
-          hasV102: setHtml.includes('Версия 146'),
+          hasAppVer: setHtml.includes(`Версия ${ver}`),
           tsypaName: DATA.GAMES.find((g) => g.id === 'tsypa').name,
-          tsypaLines: DATA.LINES.g_tsypa,
           hasTsypaVoice: !!(SPEECH.lines['клюк-клюк'] && SPEECH.lines['клюк-клюк я птичка'] && SPEECH.lines['я не обезьянка я цыпа']),
           catchPay: DATA.GAMES.find((g) => g.id === 'catch').pay,
           spacePay: DATA.GAMES.find((g) => g.id === 'space').pay,
@@ -147,16 +129,16 @@ function startServer() {
             return (G.S.inv.banana || 0) - b0;
           })()
         };
-      });
+      }, APP_VER);
       assert.deepStrictEqual(r.planVarIds, ['Lинтереееешный вариаант']);
       assert.strictEqual(r.fxGiggleLen, 2, 'SPEECH.fx.giggle must not duplicate on voiceText load');
       assert.strictEqual(r.cWords, 0, 'SPEECH.words must have 0 unreachable "с" words');
       assert.strictEqual(r.hasShkuchal, true);
       assert.strictEqual(r.hasShem, true);
       assert.strictEqual(r.deadTut, 0, 'DATA.TUT must not reference removed #nav-L/#nav-R/#a-soap/#a-light');
-      assert.strictEqual(r.hasV102, true, 'Settings must display Версия 146');
+      assert.strictEqual(r.hasAppVer, true, `Settings must display Версия ${APP_VER}`);
       assert.strictEqual(r.tsypaName, 'Обезьянка-цыпа', 'Game must be renamed to Обезьянка-цыпа');
-      assert.strictEqual(r.hasTsypaVoice, true, 'Both tsypa voice lines must be pre-synthesized in SPEECH.lines');
+      assert.strictEqual(r.hasTsypaVoice, true, 'All tsypa voice lines must be pre-synthesized in SPEECH.lines');
       assert(r.catchPay >= 1 && r.catchPay <= 1.25, 'Catch pay must be balanced (<=1.25): ' + r.catchPay);
       assert(r.spacePay >= 1 && r.spacePay <= 1.25, 'Space pay must be balanced (<=1.25): ' + r.spacePay);
       assert(r.superPay >= 1 && r.superPay <= 1.25, 'Super pay must be balanced (<=1.25): ' + r.superPay);

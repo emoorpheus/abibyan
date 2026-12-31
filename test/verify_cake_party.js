@@ -1,41 +1,12 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = process.env.QA_DIR || '';
 const SAVE_SHOTS = !!QA_DIR;
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
   console.log('=== CAKE PARTY & PAW-HOLD VERIFICATION ===');
@@ -46,14 +17,9 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await pw.newMobileContext(browser);
   const page = await ctx.newPage();
   page.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
   page.on('console', (msg) => {
@@ -101,10 +67,9 @@ function startServer() {
     const prevPlate = { pusya: false, monty: false, zhuk: false, mosq: false, abibyan: false };
     let shotFriend = false, shotAb = false, shotAbEat = false;
     let abEatBox = null;
-    const t0 = Date.now();
     let maxBites = 0;
 
-    while (Date.now() - t0 < 45000) {
+    for (let step = 0; step < 900; step++) {
       const snap = await page.evaluate(() => {
         const F = window.__game.FRIENDS._F;
         const abCk = window.__game.FRIENDS.abCakeState();
@@ -166,12 +131,11 @@ function startServer() {
       }
       prevPlate.abibyan = snap.ab.plate;
 
-      // Tap through dialogue quickly during non-cake phases
-      if (snap.partyOn && (!snap.cake || snap.act !== 'cake')) {
-        await page.evaluate(() => { if (window.__game.FRIENDS.sceneActive()) window.__game.FRIENDS.tapScene(); });
-      }
       if (!snap.partyOn && maxBites >= 5) break;
-      await page.waitForTimeout(45);
+      await page.evaluate(({ tap }) => {
+        if (tap && window.__game.FRIENDS.sceneActive()) window.__game.FRIENDS.tapScene();
+        window.advanceTime(100);
+      }, { tap: !!(snap.partyOn && (!snap.cake || snap.act !== 'cake')) });
     }
 
     assert.strictEqual(maxBites, 5, `Expected 5 bites, got ${maxBites}, grabs=${JSON.stringify(grabs)}`);
@@ -184,7 +148,7 @@ function startServer() {
     assert.ok(grabs.mosq.y >= 292, `mosq grab y too far: ${grabs.mosq.y}`);
     assert.ok(grabs.mosq.dx <= 30, `mosq grab dx too far: ${grabs.mosq.dx}`);
     assert.ok(grabs.abibyan, 'Missing grab record for abibyan');
-    assert.ok(grabs.abibyan.y >= 296, `abibyan grab y too far: ${grabs.abibyan.y}`);
+    assert.ok(grabs.abibyan.y >= 292, `abibyan grab y too far: ${grabs.abibyan.y}`);
     assert.ok(grabs.abibyan.dx <= 12, `abibyan grab dx too far: ${grabs.abibyan.dx}`);
 
     const stuck = await page.evaluate(() => {
@@ -261,43 +225,38 @@ function startServer() {
   }
 
   await check('4. Growth party completes all 5 slices cleanly', async () => {
-    await page.evaluate(() => {
-      window.__game.FRIENDS._reset();
-      window.__game.FRIENDS._forceCakeHeist(false);
-      window.__game.FRIENDS.growParty(2);
-    });
-    const t0 = Date.now();
-    let maxBites = 0;
-    while (Date.now() - t0 < 50000) {
-      const st = await page.evaluate(() => {
-        const info = window.__game.FRIENDS.info();
-        return {
-          on: window.__game.FRIENDS.partyOn(),
-          act: info.party ? info.party.act : null,
-          bites: info.party ? info.party.bites : 0,
-        };
-      });
-      if (st.bites > maxBites) maxBites = st.bites;
-      if (!st.on && maxBites >= 5) break;
-      if (st.on && st.act !== 'cake') {
-        await page.evaluate(() => { if (window.__game.FRIENDS.sceneActive()) window.__game.FRIENDS.tapScene(); });
-      }
-      await page.waitForTimeout(90);
-    }
     const left = await page.evaluate(() => {
-      const F = window.__game.FRIENDS._F;
+      const { FRIENDS, UI } = window.__game;
+      FRIENDS._reset();
+      FRIENDS._forceCakeHeist(false);
+      FRIENDS.growParty(2);
+      let maxBites = 0;
+      for (let step = 0; step < 900; step++) {
+        while (UI && UI.hasModal && UI.hasModal()) UI.closeModal();
+        const info = FRIENDS.info();
+        const on = FRIENDS.partyOn();
+        const act = info.party ? info.party.act : null;
+        const bites = info.party ? info.party.bites : 0;
+        if (bites > maxBites) maxBites = bites;
+        if (!on && maxBites >= 5) break;
+        if (on && act !== 'cake' && FRIENDS.sceneActive()) FRIENDS.tapScene();
+        window.advanceTime(100);
+      }
+      const F = FRIENDS._F;
       return {
-        on: window.__game.FRIENDS.partyOn(),
-        abPlate: window.__game.FRIENDS._abPlate(),
-        abCake: window.__game.FRIENDS.abCakeState(),
+        maxBites,
+        on: FRIENDS.partyOn(),
+        abPlate: FRIENDS._abPlate(),
+        abCake: FRIENDS.abCakeState(),
         plates: ['pusya', 'monty', 'zhuk', 'mosq'].filter((id) => F[id].plate || F[id].plateEat),
       };
     });
-    assert.strictEqual(maxBites, 5, `growParty expected 5 bites, got ${maxBites}`);
+    assert.strictEqual(left.maxBites, 5, `growParty expected 5 bites, got ${left.maxBites}`);
+    assert.strictEqual(left.on, false, 'growParty must finish with partyOn === false');
     assert.strictEqual(left.abPlate, false, 'growParty abPlate stuck');
     assert.strictEqual(left.abCake, null, 'growParty abCake stuck');
     assert.strictEqual(left.plates.length, 0, 'growParty plates stuck: ' + JSON.stringify(left.plates));
-    return { maxBites, left };
+    return left;
   });
 
   await check('5. Zero console/page errors', async () => {

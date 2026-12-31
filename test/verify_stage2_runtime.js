@@ -1,42 +1,11 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
-
 (async () => {
-  console.log('=== STAGE 2 VERIFICATION: Runtime Crashes, Audio Ducking, Save Validation, Tree & Tournament Fixes ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  console.log('=== STAGE 2 VERIFICATION: Runtime Crashes, Audio Ducking, Save Validation, Tree, Tournament & R58 Flows ===');
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -57,8 +26,8 @@ function startServer() {
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 1200, lvl: 8, kg: 6.4,
         grow: { pts: 1500, stage: 5, seen: 5, day: '2026-12-09', today: 20, src: {}, capped: 0, days: 16, born: Date.now() - 86400e3 * 16, party: 0 },
@@ -73,7 +42,7 @@ function startServer() {
     });
 
     await page.goto(url, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.__game && window.__game.HOME && typeof SPEECH !== 'undefined' && SPEECH.ready === 3, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game && window.__game.HOME, null, { timeout: 15000 });
     await page.evaluate(() => { __game.AUDIO.init(); while (__game.UI.hasModal()) __game.UI.closeModal(); });
 
     await check('1.1 B-13 & B-09: Tree catches up from stuck stage 1 -> stage 4 on load (days=16), and future timestamps clamp cleanly', async () => {
@@ -242,6 +211,55 @@ function startServer() {
       assert.strictEqual(r.hasMew, true);
       assert.strictEqual(r.hasInvalidMonty, false);
       assert.strictEqual(r.hasInvalidCat, false);
+      return r;
+    });
+
+    await check('6.2 R58 flows: Pusya card synthetic click-through guard, bathroom toilet tap & HOME.feed("banana")', async () => {
+      const r = await page.evaluate(async () => {
+        const { FRIENDS, HOME, GAME, UI } = window.__game;
+        while (UI.hasModal()) UI.closeModal();
+
+        // 1) Pusya friend-card synthetic click-through guard (does not trigger room hotspot underneath)
+        HOME.goTo('kitchen', true);
+        if (FRIENDS._F && FRIENDS._F.pusya && FRIENDS._F.pusya.mode === 'leave') {
+          FRIENDS._F.pusya.mode = 'idle';
+        }
+        FRIENDS.card('pusya');
+        await new Promise((res) => setTimeout(res, 60));
+        const m = document.querySelector('#modal');
+        const pusyaOpenOk = !!m;
+        if (m) {
+          const b = m.querySelector('#fr-duel') || m.querySelector('#fr-feed');
+          if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        }
+        await new Promise((res) => setTimeout(res, 100));
+        const pusyaStayedOpen = !!document.querySelector('#modal');
+        while (UI.hasModal()) UI.closeModal();
+
+        // 2) Bathroom toilet tap starts HOME.trip.kind === 'toilet'
+        await new Promise((res) => setTimeout(res, 400)); // clear modal-close ignoreUntil guard
+        if (window.__game.MINI && window.__game.MINI.active) window.__game.MINI.home();
+        HOME.goTo('bath', true);
+        const ty = HOME.topY ? HOME.topY() : 0;
+        const tapY = ty + 215 - (HOME.camY || 0);
+        const preBath = { room: HOME.room, scene: window.__game.APP.scene, hasModal: UI.hasModal(), camY: HOME.camY, trip: HOME.trip ? HOME.trip.kind : null };
+        HOME.down(20, tapY);
+        HOME.up(20, tapY);
+        await new Promise((res) => setTimeout(res, 100));
+        const toiletTrip = HOME.trip ? HOME.trip.kind : null;
+
+        // 3) HOME.feed('banana') feeds cleanly
+        const food0 = GAME.S.st.food;
+        const fedOk = HOME.feed('banana');
+        const food1 = GAME.S.st.food;
+
+        return { pusyaOpenOk, pusyaStayedOpen, preBath, toiletTrip, fedOk, food0, food1 };
+      });
+      assert.strictEqual(r.pusyaOpenOk, true, 'Pusya card must open cleanly');
+      assert.strictEqual(r.pusyaStayedOpen, true, 'Pusya card must resist synthetic click-through');
+      assert.strictEqual(r.toiletTrip, 'toilet', 'Tapping bathroom toilet must start HOME.trip.kind === "toilet", got ' + JSON.stringify(r.preBath));
+      assert.strictEqual(r.fedOk, true, 'HOME.feed("banana") must succeed');
+      assert(r.food1 >= r.food0, `Food stat must not decrease after feeding (${r.food0} -> ${r.food1})`);
       return r;
     });
 

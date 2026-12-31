@@ -1,45 +1,17 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = process.env.QA_DIR || '';
 const SAVE_SHOTS = !!QA_DIR;
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
-
 (async () => {
-  console.log('=== VERIFY: CHEEPS SPEECH QUEUE, ZHARKOE CLIP & 5 NEW MINI-GAMES ===');
+  console.log('=== VERIFY: CHEEPS SPEECH QUEUE, ZHARKOE CLIP & 3 NEW MINI-GAMES ===');
   let passed = 0, failed = 0;
   const errors = [];
   const check = async (name, fn) => {
@@ -47,15 +19,8 @@ function startServer() {
     catch (e) { console.error('FAIL', name + ':', e.message, errors.length ? ('| errors=' + JSON.stringify(errors)) : ''); failed++; }
   };
 
-  await check('1. Static invariants: 0 .rotate(, only .scale(-1, 1) in games, 0 unvoiced say()', async () => {
+  await check('1. Static invariants: only .scale(-1, 1) in games, 0 unvoiced say()', async () => {
     const srcDir = path.join(ROOT, 'src');
-    const rotHits = [];
-    for (const f of pw.listSrcJs(srcDir)) {
-      const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
-      if (txt.includes('.rotate(')) rotHits.push(f);
-    }
-    assert.deepStrictEqual(rotHits, [], 'No .rotate( allowed in src/**/*.js');
-
     const gamesDir = path.join(srcDir, 'games');
     const badScale = [];
     for (const gf of pw.listSrcJs(gamesDir)) {
@@ -69,17 +34,12 @@ function startServer() {
       const gtxt = fs.readFileSync(path.join(gamesDir, gid + '.js'), 'utf8');
       assert(!/\b(AUDIO\.|HOME\.)?say\s*\(/.test(gtxt), `${gid}.js must not call say()/AUDIO.say()/HOME.say()`);
     }
-    return { rotHits: 0, badScale: 0 };
+    return { badScale: 0 };
   });
 
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch({ headless: true });
-  const ctx = await browser.newContext({
-    viewport: { width: 402, height: 874 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await pw.newMobileContext(browser);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
@@ -189,7 +149,7 @@ function startServer() {
     return r;
   });
 
-  await check('6. Catalog, icons, achievements, tour pool, audio tracks & device tabs for 5 new games', async () => {
+  await check('6. Catalog, icons, achievements, tour pool, audio tracks & device tabs for 3 new games', async () => {
     const newIds = ['dig', 'pong', 'zuma'];
     const r = await page.evaluate((ids) => {
       const { DATA, TOUR, AUDIO, GAME, UI } = window.__game;

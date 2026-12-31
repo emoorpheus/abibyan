@@ -1,27 +1,10 @@
 const fs = require('fs');
-const http = require('http');
 const path = require('path');
 const assert = require('assert');
-const { launch, listSrcJs } = require('./lib/pw');
+const { launch, startServer, newMobileContext } = require('./lib/pw');
 
-const ROOT = path.resolve(__dirname, '..');
-const SITE = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v122_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1';
-
-function startServer() {
-  const mime = { '.html': 'text/html', '.js': 'application/javascript', '.txt': 'text/plain', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml' };
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const u = (req.url || '/').split('?')[0];
-      const fp = path.join(SITE, u === '/' ? 'index.html' : u.slice(1));
-      if (!fs.existsSync(fp)) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'Content-Type': mime[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 async function stitch(shots, outName, cols = 2) {
   if (!SAVE_SHOTS || !shots.length) return;
@@ -57,23 +40,9 @@ async function stitch(shots, outName, cols = 2) {
 
   console.log('=== v122 КОСМО-АБИБЯН (CHICKEN INVADERS + PROJECT WORLD) QA AT 402x874 ===');
 
-  await check('1. Static invariants (0 .rotate(), sw v122)', async () => {
-    const srcDir = path.join(ROOT, 'src');
-    let rotCount = 0;
-    for (const f of listSrcJs(srcDir)) {
-      const txt = fs.readFileSync(path.join(srcDir, f), 'utf8');
-      const m = txt.match(/\.rotate\(/g);
-      if (m) rotCount += m.length;
-    }
-    assert.strictEqual(rotCount, 0, 'Zero .rotate() calls allowed in src/*.js');
-    const swTxt = fs.readFileSync(path.join(ROOT, 'site', 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
-    return { rotCount, sw: 'v122' };
-  });
-
   const { srv, url } = await startServer();
-  const browser = await launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2 });
+  const browser = await launch();
+  const ctx = await newMobileContext(browser);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -97,7 +66,7 @@ async function stitch(shots, outName, cols = 2) {
       ach: { grow1: 1, grow2: 1, grow3: 1, grow4: 1, grow5: 1, grow6: 1, care1: 1, care2: 1, care3: 1 },
     }));
   });
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(url, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__game && window.__game.MINI && window.__game.APP && window.__game.GAME);
   await page.evaluate(() => {
     const { UI, APP } = window.__game;

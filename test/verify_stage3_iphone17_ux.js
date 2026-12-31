@@ -1,43 +1,15 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
-const SHOTS_DIR = pw.shotsDir();
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
+const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
+const SHOTS_DIR = SAVE_SHOTS ? pw.shotsDir() : null;
 
 (async () => {
-  console.log('=== STAGE 3 VERIFICATION: iPhone 17 Standalone Touch Controls, Readability & Fullscreen Layout ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  console.log('=== STAGE 3 VERIFICATION: iPhone 17 Standalone Touch Controls, Readability, R59 Catch & Fullscreen Layout ===');
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -58,8 +30,8 @@ function startServer() {
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 3000, lvl: 10, kg: 6.8,
         grow: { pts: 2400, stage: 5, seen: 5, day: '2026-12-09', today: 20, src: {}, capped: 0, days: 30, born: Date.now() - 86400e3 * 30, party: 0 },
@@ -72,9 +44,14 @@ function startServer() {
       }));
     });
 
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 12, 0));
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__game && window.__game.HOME, null, { timeout: 15000 });
-    await page.evaluate(() => { __game.AUDIO.init(); while (__game.UI.hasModal()) __game.UI.closeModal(); });
+    await page.evaluate(() => {
+      __game.AUDIO.init();
+      while (__game.UI.hasModal()) __game.UI.closeModal();
+      if (__game.ROOMS && __game.ROOMS.setClock) __game.ROOMS.setClock(12);
+    });
 
     await check('1.1 B-11: Wardrobe on iPhone 17 keeps shoes & feet completely visible above #sheet while protecting Dynamic Island', async () => {
       await page.evaluate(() => {
@@ -96,7 +73,7 @@ function startServer() {
         const diPx = Array.from(ctx.getImageData(90, 12, 1, 1).data).slice(0, 3);
         return { camY: Math.round(HOME.camY), feetCss, sheetTopCss: Math.round(sh.top), clearanceCss: Math.round(sh.top - feetCss), headCss, diPx };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_wardrobe_shoes.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_wardrobe_shoes.png') });
       await page.evaluate(() => __game.UI.closeSheet());
       assert(r.clearanceCss >= 16, 'Abibyan feet/shoes must sit >=16 CSS px above #sheet, got ' + JSON.stringify(r));
       assert(r.headCss >= 120, 'Head + crown must remain well below Dynamic Island (62px), got ' + JSON.stringify(r));
@@ -178,7 +155,7 @@ function startServer() {
         const sheetDisp = getComputedStyle(document.getElementById('sheet')).display;
         return { ch: cv.height, thornPx, sheetDisp };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_tsypa.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_tsypa.png') });
       await page.evaluate(() => __game.MINI.home());
       assert.strictEqual(r.ch, 391);
       assert.strictEqual(r.sheetDisp, 'none', '#sheet must be hidden immediately in .ingame');
@@ -201,39 +178,133 @@ function startServer() {
         }
         return { nonBlackPixels };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_space.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_space.png') });
 
-      // Bongo on iPhone 17 (ch = 391): drums lowered to DY = 314, tapping at y = 310 registers hit!
+      // Bongo on iPhone 17 (ch = 391): advance until phase === 'input', then tap lowered drum at y = 310
       const bongoCheck = await page.evaluate(() => {
         const { MINI, GAME } = window.__game;
         MINI.home();
         GAME.S.st.energy = 100;
         MINI.start('bongo', 1);
-        for (let i = 0; i < 240; i++) MINI.update(1 / 60); // wait for 'input' phase
-        const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-        MINI.render(ctx);
         const prog0 = MINI.st.prog;
-        // Tap lowered drum centers at y = 310 (try all 4 X positions until the first sequence note matches or hurt triggers)
-        MINI.down(27, 310);
-        const reacted = MINI.st.prog > prog0 || MINI.st.hearts < 3;
-        return { reacted };
+        let reacted = false, frames = 0;
+        for (let i = 0; i < 600; i++) {
+          MINI.update(1 / 60);
+          frames = i + 1;
+          if (i >= 60 && i % 10 === 0) {
+            MINI.down(27, 310);
+            if (MINI.st.prog > prog0 || MINI.st.hearts < 3) { reacted = true; break; }
+          }
+        }
+        MINI.render(document.getElementById('cv').getContext('2d'));
+        return { reacted, frames };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_bongo.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_bongo.png') });
 
-      // Gym on iPhone 17 (ch = 391)
-      await page.evaluate(() => {
+      // Gym on iPhone 17 (ch = 391): render below y=320 and verify down() interaction
+      const gymCheck = await page.evaluate(() => {
         const { MINI, GAME } = window.__game;
         MINI.home();
         GAME.S.st.energy = 100;
         MINI.start('gym', 1);
-        MINI.render(document.getElementById('cv').getContext('2d'));
+        const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+        for (let i = 0; i < 10; i++) MINI.update(1 / 60);
+        MINI.render(ctx);
+        let nonBlackPixels = 0;
+        for (let x = 16; x < 164; x += 4) {
+          const p = ctx.getImageData(x, 355, 1, 1).data;
+          if (p[3] > 0 && (p[0] + p[1] + p[2]) > 20) nonBlackPixels++;
+        }
+        const st0 = MINI.G.st();
+        MINI.down(90, 320);
+        const st1 = MINI.G.st();
+        return {
+          nonBlackPixels,
+          phase0: st0.phase,
+          phase1: st1.phase,
+          reacted: st1.reps > st0.reps || st1.phase !== st0.phase,
+        };
       });
-      await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_gym.png') });
+      if (SAVE_SHOTS) await page.screenshot({ path: path.join(SHOTS_DIR, 'stage3_iphone17_gym.png') });
       await page.evaluate(() => __game.MINI.home());
 
       assert(spaceCheck.nonBlackPixels > 10, 'Space background below y=320 must be rendered, got ' + JSON.stringify(spaceCheck));
       assert.strictEqual(bongoCheck.reacted, true, 'Tapping lowered Bongo drums at y=310 on iPhone 17 must register');
-      return { spaceCheck, bongoCheck };
+      assert(gymCheck.nonBlackPixels > 10, 'Gym background below y=320 must be rendered, got ' + JSON.stringify(gymCheck));
+      assert.strictEqual(gymCheck.reacted, true, 'Gym down() must advance reps or transition phase, got ' + JSON.stringify(gymCheck));
+      return { spaceCheck, bongoCheck, gymCheck };
+    });
+
+    await check('4.2 R59: Catch edge reach, edge banana catches & loupe/selection defense', async () => {
+      const r = await page.evaluate(() => {
+        const { MINI, GAME } = window.__game;
+        GAME.S.st.energy = 100;
+        MINI.start('catch', 1);
+        const G = MINI.G;
+
+        // Left edge reach (touch at x = 0)
+        G.down(0, 250);
+        for (let i = 0; i < 60; i++) G.update(1 / 60);
+        G.up();
+        const leftX = G.m.x;
+
+        // Right edge reach (touch at x = 180)
+        G.down(180, 250);
+        for (let i = 0; i < 90; i++) G.update(1 / 60);
+        G.up();
+        const rightX = G.m.x;
+
+        // Edge banana catches at x = 2, 8, 172, 178 (check identity so random spawn on same tick cannot flake)
+        const cy = (G.zone()[0] + G.zone()[1]) / 2;
+        const tryCatch = (mx, bx) => {
+          G.m.x = mx; G.m.vx = 0;
+          G.items.length = 0;
+          const it = { type: 'banana', x: bx, y: cy, vy: 80, ph: 0 };
+          G.items.push(it);
+          G.update(1 / 60);
+          return !G.items.includes(it);
+        };
+        const caughtFarLeft = tryCatch(6, 2);
+        const caughtEdgeLeft = tryCatch(6, 8);
+        const caughtFarRight = tryCatch(174, 178);
+        const caughtEdgeRight = tryCatch(174, 172);
+
+        // Loupe & selectionchange defense
+        const ghudPill = document.querySelector('#ghud .pill');
+        const ghudPause = document.querySelector('#g-pause');
+        const pillPE = getComputedStyle(ghudPill).pointerEvents;
+        const pausePE = getComputedStyle(ghudPause).pointerEvents;
+        const range = document.createRange();
+        range.selectNodeContents(ghudPill);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event('selectionchange'));
+        const selectionCleared = sel.rangeCount === 0 || sel.toString() === '';
+
+        MINI.home();
+        return {
+          leftX: +leftX.toFixed(2),
+          rightX: +rightX.toFixed(2),
+          caughtFarLeft,
+          caughtEdgeLeft,
+          caughtFarRight,
+          caughtEdgeRight,
+          pillPE,
+          pausePE,
+          selectionCleared,
+        };
+      });
+      assert(r.leftX <= 7, `Catch monkey must reach left edge (<= 7), got ${r.leftX}`);
+      assert(r.rightX >= 173, `Catch monkey must reach right edge (>= 173), got ${r.rightX}`);
+      assert.strictEqual(r.caughtFarLeft, true, 'Far left banana (x=2) must be caught');
+      assert.strictEqual(r.caughtEdgeLeft, true, 'Edge banana (x=8) must be caught');
+      assert.strictEqual(r.caughtFarRight, true, 'Far right banana (x=178) must be caught');
+      assert.strictEqual(r.caughtEdgeRight, true, 'Edge banana (x=172) must be caught');
+      assert.strictEqual(r.pillPE, 'none', '#ghud .pill pointer-events must be none');
+      assert.strictEqual(r.pausePE, 'auto', '#g-pause pointer-events must be auto');
+      assert.strictEqual(r.selectionCleared, true, 'selectionchange must immediately clear selection');
+      return r;
     });
 
     await check('5.1 iOS input: askName() focuses #nm synchronously and resists Escape dismissal, while Settings dismisses on Escape', async () => {

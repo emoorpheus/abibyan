@@ -1,54 +1,24 @@
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
-const http = require('http');
 const path = require('path');
 const pw = require('./lib/pw');
 
-const ROOT = path.resolve(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1';
 const QA_DIR = '/tmp/abibyan_v117_qa';
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); res.end('Not found'); return; }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
-  const { srv, url } = await startServer();
+  const { srv, url } = await pw.startServer();
   const browser = await pw.launch();
   const errors = [];
 
   try {
-    // 1. Static checks: 0 .rotate(, v117 SW cache
-    const srcFiles = pw.listSrcJs(path.join(ROOT, 'src'));
-    let rotCount = 0;
-    for (const f of srcFiles) {
-      const m = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').match(/\.rotate\(/g);
-      if (m) rotCount += m.length;
-    }
-    assert.strictEqual(rotCount, 0, 'Zero .rotate( calls allowed in src/');
-
-    const swTxt = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
-    assert(swTxt.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
-
-    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 3 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
-    // Seed with legacy v116 save containing merge/pinball/tetris records, achievements, and tournament
+    // Seed with legacy v114/v115/v116 save containing roofs/brick/palmdef/maze/merge/pinball/tetris records, achievements, and tournament
     await page.addInitScript(() => {
       if (localStorage.getItem('martyn_tamagotchi_v1')) return;
       const save = {
@@ -63,15 +33,15 @@ function startServer() {
         dasha: { gift: '2026-01-01', start: '2026-01-01', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
         daily: { last: '2026-12-15', streak: 5 },
         inv: { milk: 4, banana: 5, pancake: 2 },
-        best: { catch: 5, bongo: 4, gym: 4, merge: 9, tetris: 7, pinball: 5, stack: 5, super: 4, race: 4, space: 3 },
-        ach: { first_meal: 1, g_merge: 1, g_tetris: 1, g_pinball: 1 },
+        best: { catch: 5, bongo: 4, gym: 4, roofs: 12, brick: 9, palmdef: 7, maze: 5, merge: 9, tetris: 7, pinball: 5, stack: 5, super: 4, race: 4, space: 3 },
+        ach: { first_meal: 1, g_roofs: 1, g_brick: 1, g_palmdef: 1, g_maze: 1, g_merge: 1, g_tetris: 1, g_pinball: 1 },
         tour: { wk: '2026-12-15', gid: 'merge', ref: 9, fin: { pusya: 8, monty: 7, mosq: 6, zhuk: 5 }, me: 0, wins: 1, res: null },
         friends: { pusya: { fp: 65, md: 85 }, monty: { fp: 55, md: 80 }, mosq: { fp: 55, md: 80 }, zhuk: { fp: 55, md: 80 } },
       };
       localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify(save));
     });
 
-    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__game && window.__game.APP && window.__game.MINI && typeof SPEECH !== 'undefined' && SPEECH.ready === 3, null, { timeout: 15000 });
     await page.waitForTimeout(250);
 
@@ -99,11 +69,11 @@ function startServer() {
       GAME.importCode(snap);
       return {
         anyDeadGame: DATA.GAMES.some((g) => dead.includes(g.id)),
-        anyDeadAch: DATA.ACH.some((a) => ['g_merge', 'g_tetris', 'g_pinball'].includes(a.id)),
+        anyDeadAch: DATA.ACH.some((a) => ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball'].includes(a.id)),
         anyDeadTour: dead.some((id) => TOUR.POOL.includes(id)),
         anyDeadTrack: dead.some((id) => !!AUDIO.TRACKS[id]),
         anyDeadBest: dead.some((id) => Object.prototype.hasOwnProperty.call(GAME.S.best, id)),
-        anyDeadAchSaved: ['g_merge', 'g_tetris', 'g_pinball'].some((k) => Object.prototype.hasOwnProperty.call(GAME.S.ach, k)),
+        anyDeadAchSaved: ['g_roofs', 'g_brick', 'g_palmdef', 'g_maze', 'g_merge', 'g_tetris', 'g_pinball'].some((k) => Object.prototype.hasOwnProperty.call(GAME.S.ach, k)),
         coins: GAME.S.coins, xp: GAME.S.xp, lvl: GAME.S.lvl,
         tourGid: TOUR.cur() ? TOUR.cur().gid : null,
         hasSpace: DATA.GAMES.some((g) => g.id === 'space'),
@@ -410,11 +380,11 @@ function startServer() {
     assert.strictEqual(uiChecks.setsHasWearBtn, true, 'Sets tab must show Надеть сет button');
     assert.strictEqual(uiChecks.outfitHasSetTag, true, 'Outfits tab must highlight active Set');
     assert.strictEqual(uiChecks.profileHasBonuses, true, 'Profile must show Мои бонусы summary');
-    assert.strictEqual(uiChecks.sw2DirectSuper, true, 'Switch 2 must launch Супер Абибян directly');
+    assert.strictEqual(uiChecks.sw2DirectSuper, true, 'Switch 2 must open Супер Абибян intro directly');
     assert.strictEqual(uiChecks.ps5PickerBoth, true, 'PS5 Pro picker must show Race + Space');
 
     assert.strictEqual(errors.length, 0, 'Zero console/page errors: ' + errors.join('; '));
-    console.log('verify_v117_bonuses PASS', { rotCount, cat, uiChecks });
+    console.log('verify_v117_bonuses PASS', { cat, uiChecks });
   } finally {
     await browser.close();
     srv.close();

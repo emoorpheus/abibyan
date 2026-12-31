@@ -64,7 +64,7 @@ function startServer() {
           inv: { banana: 5, milk: 5, roast: 2 },
           owned: { tv: true, pc: true, lava: true, whitebox: true },
           ownedC: { tshirt: { w: 0 } }, wear: { top: 'tshirt' },
-          home: { items: { pc: 'tower', tv: 'lg', lava: 'lava', whitebox: 'whitebox', balLight: true } },
+          home: { items: { pc: 'tower', tv: 'lg', lava: 'lava', whitebox: 'whitebox' } },
           grow: { stage: 4, pts: 999, days: 30, today: 0, day: '', born: Date.now() - 86400e3 * 30 },
           daily: { last: '', streak: 3 }, stats: { fed: 10, levels: 5, washed: 3, slept: 0, photos: 0, petted: 0 },
           friends: { pusya: { fp: 20, md: 80 }, monty: { fp: 20, md: 80 }, mosq: { fp: 20, md: 80 }, zhuk: { fp: 20, md: 80 } },
@@ -80,7 +80,6 @@ function startServer() {
     // 1. Balcony Lamp ON/OFF + evening/night luma & persistence
     await check('1.1 Balcony lantern spot exists & toggles cleanly with zero ghost glow when OFF', async () => {
       const res = await page.evaluate(() => {
-        ROOMS.phase = () => 'night';
         if (ROOMS.setClock) ROOMS.setClock(0.5);
         HOME.goTo('balcony', true);
         if (!HOME.balLanternOn()) HOME.toggleBalLight();
@@ -133,7 +132,6 @@ function startServer() {
         HOME.goTo('balcony', true);
         // deliberately place Abibyan off-center behind Monty's burrow [48, 256]
         HOME.mk.x = 48; HOME.mk.y = 250;
-        HOME.rest.x = 48; HOME.rest.y = 250;
         FRIENDS._party({ kind: 'photo' });
         FRIENDS._stagePhoto();
         FRIENDS._skip(3.5);

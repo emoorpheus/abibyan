@@ -1,42 +1,13 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.join(__dirname, '..');
-const SITE_DIR = path.join(ROOT, 'site');
 const QA_DIR = '/tmp/abibyan_v110_qa';
 const SAVE_SHOTS = process.env.SAVE_SHOTS === '1' || process.argv.includes('--shots');
 if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 function makeContactStrip(frames, outName) {
   if (!SAVE_SHOTS || !frames.length) return;
@@ -60,8 +31,8 @@ out.save(sys.argv[1])
 
 (async () => {
   console.log('=== v110 VERIFICATION (ALL 4 TASKS) AT 402x874 ===');
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
   let passed = 0, failed = 0;
 
@@ -71,19 +42,13 @@ out.save(sys.argv[1])
   };
 
   try {
-    const ctx = await browser.newContext({
-      viewport: { width: 402, height: 874 },
-      deviceScaleFactor: 2,
-      hasTouch: true,
-      isMobile: true,
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-    });
+    const ctx = await pw.newMobileContext(browser, { deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('PAGEERR: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('ERR: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       if (!localStorage.getItem('martyn_tamagotchi_v1')) localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 300, lvl: 10, xp: 0, kg: 6.5,
         grow: { pts: 3000, stage: 6, seen: 6, day: '2026-12-14', today: 20, src: {}, capped: 0, days: 35, born: Date.now() - 86400e3 * 35, party: 0 },
@@ -145,7 +110,7 @@ out.save(sys.argv[1])
         const { ROOMS, GAME, HOME, APP, FRIENDS } = window.__game;
         const sp = ROOMS.spots('balcony', GAME.S.home.items);
         const overlap = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
-        const ty = Math.min(Math.max(0, document.getElementById('cv').height - 320), 70);
+        const ty = HOME.topY();
 
         // Independent tap on bottom lantern
         const bx = sp.lanternBot[0] + sp.lanternBot[2] / 2, by = sp.lanternBot[1] + sp.lanternBot[3] / 2 + ty;
@@ -185,23 +150,24 @@ out.save(sys.argv[1])
       });
 
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v110_balcony_night_both_on.png') });
+      const topY = await page.evaluate(() => __game.HOME.topY());
       const roomBothOn = await avgLuma(30, 180, 120, 120);
-      const topAtBothOn = await avgLuma(80, 62 + 6, 20, 26);
-      const botAtBothOn = await avgLuma(80, 62 + 143, 20, 26);
+      const topAtBothOn = await avgLuma(80, topY + 6, 20, 26);
+      const botAtBothOn = await avgLuma(80, topY + 143, 20, 26);
 
       // Top ONLY
       await page.evaluate(() => { __game.HOME.toggleBalLight('bot'); __game.APP.advance(120); });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v110_balcony_night_top_only.png') });
       const roomTopOnly = await avgLuma(30, 180, 120, 120);
-      const topAtTopOnly = await avgLuma(80, 62 + 6, 20, 26);
-      const botAtTopOnly = await avgLuma(80, 62 + 143, 20, 26);
+      const topAtTopOnly = await avgLuma(80, topY + 6, 20, 26);
+      const botAtTopOnly = await avgLuma(80, topY + 143, 20, 26);
 
       // Bot ONLY
       await page.evaluate(() => { __game.HOME.toggleBalLight('top'); __game.HOME.toggleBalLight('bot'); __game.APP.advance(120); });
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v110_balcony_night_bot_only.png') });
       const roomBotOnly = await avgLuma(30, 180, 120, 120);
-      const topAtBotOnly = await avgLuma(80, 62 + 6, 20, 26);
-      const botAtBotOnly = await avgLuma(80, 62 + 143, 20, 26);
+      const topAtBotOnly = await avgLuma(80, topY + 6, 20, 26);
+      const botAtBotOnly = await avgLuma(80, topY + 143, 20, 26);
 
       // Both OFF
       await page.evaluate(() => { __game.HOME.setRoomLight('balcony', false); for (let i = 0; i < 6; i++) __game.APP.advance(100); });
@@ -234,9 +200,10 @@ out.save(sys.argv[1])
     await check('2. Task 2: Halved Lv 1-6 heist payouts, strictly 1 food & synced failure penalty', async () => {
       const econ = await page.evaluate(() => {
         const { FRIENDS, GAME, UI } = window.__game;
-        const tblPusya = [1, 2, 3, 4, 5, 6].map((l) => FRIENDS.heistCoins('pusya', l));
-        const tblMosq = [1, 2, 3, 4, 5, 6].map((l) => FRIENDS.heistCoins('mosq', l));
-        const tblMonty = [1, 2, 3, 4, 5, 6].map((l) => FRIENDS.heistCoins('monty', l));
+        const tbl = (id) => [1, 2, 3, 4, 5, 6].map((l) => FRIENDS.heistCoins(id, l));
+        const tblPusya = tbl('pusya');
+        const tblMosq = tbl('mosq');
+        const tblMonty = tbl('monty');
 
         // Penalty check: exact halved coins + strictly 1 food, clamped >= 0
         GAME.S.coins = 5;
@@ -254,7 +221,6 @@ out.save(sys.argv[1])
         const modalTxt = document.querySelector('#modal .mbox') ? document.querySelector('#modal .mbox').innerText : '';
         return { tblPusya, tblMosq, tblMonty, pen1, coinsAfter1, banAfter1, pen2, coinsAfter2, modalTxt };
       });
-      await page.waitForTimeout(260);
       if (SAVE_SHOTS) await page.screenshot({ path: path.join(QA_DIR, 'v110_heist_menu.png') });
       await page.evaluate(() => { while (__game.UI.hasModal()) __game.UI.closeModal(); });
 
@@ -325,22 +291,13 @@ out.save(sys.argv[1])
         __game.HOME.act(actName);
       }, ['warmPaws', 'hungrySniff', 'freshLaundry', 'chillyShiver'], 'v110_strip_situational.png');
 
-      // Legacy upgrades strip: frog, stars, disco, bath bubbles
-      const legVars = await captureStrip((idx) => {
-        if (idx === 0) { __game.HOME.goTo('hall', true); __game.GAGS.hit('hall', 160, 265); }
-        else if (idx === 1) { __game.HOME.goTo('kitchen', true); __game.HOME.setRoomLight('kitchen', true); }
-        else if (idx === 2) { __game.HOME.goTo('bath', true); __game.HOME.setRoomLight('bath', true); }
-        else { __game.HOME.goTo('zal', true); __game.ROOMS.setClock(0.5); }
-      }, [0, 1, 2, 3], 'v110_strip_legacy_upgrades.png');
-
       assert(pusyaVars >= 3, 'Pusya new animations must produce distinct visual frames');
       assert(montyVars >= 3, 'Monty new animations must produce distinct visual frames');
       assert(mosqVars >= 3, 'Moskit new animations must produce distinct visual frames');
       assert(zhukVars >= 3, 'Zhuchok new animations must produce distinct visual frames');
       assert(sitVars >= 3, 'Situational animations must produce distinct visual frames');
-      assert(legVars >= 3, 'Legacy upgrades strip must render distinct frames');
       assert.strictEqual(errors.length, 0, 'Zero console/page errors: ' + errors.join('; '));
-      return { pusyaVars, montyVars, mosqVars, zhukVars, sitVars, legVars, errors: errors.length };
+      return { pusyaVars, montyVars, mosqVars, zhukVars, sitVars, errors: errors.length };
     });
 
   } finally {

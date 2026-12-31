@@ -1,57 +1,28 @@
 'use strict';
 const pw = require('./lib/pw');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
 const SITE_DIR = path.join(ROOT, 'site');
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-};
-
-function startServer() {
-  return new Promise((resolve) => {
-    const srv = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
-      const fp = path.join(SITE_DIR, rel);
-      if (!fp.startsWith(SITE_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        res.writeHead(404); res.end('Not found'); return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream' });
-      fs.createReadStream(fp).pipe(res);
-    });
-    srv.listen(0, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/` }));
-  });
-}
 
 (async () => {
-  console.log('=== STAGE 4 VERIFICATION: Gag Album 40/40, Wardrobe UX, Balance, Startup Preload & Version 85 ===');
+  console.log('=== STAGE 4 VERIFICATION: Gag Album 53/53, Wardrobe UX, Balance & Startup Preload ===');
   let passed = 0, failed = 0;
   const check = async (name, fn) => {
     try { const r = await fn(); console.log('PASS', name, r !== undefined ? JSON.stringify(r) : ''); passed++; }
     catch (e) { console.error('FAIL', name + ':', e.message); failed++; }
   };
 
-  await check('1.1 B-22: site/index.html preloads voice1.txt ONLY (no competing 4.6MB voice2.txt preload) and uses v85 SW', async () => {
+  await check('1.1 B-22: site/index.html preloads voice1.txt ONLY (no competing voice2.txt preload)', async () => {
     const idx = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
-    const sw = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
     assert(idx.includes('rel="preload" href="voice1.txt'), 'voice1.txt must remain preloaded');
     assert(!idx.includes('rel="preload" href="voice2.txt'), 'voice2.txt must NOT compete via <link rel="preload">');
-    assert(idx.includes("sw.js?v=146"), 'index.html must register sw.js?v=146');
-    assert(sw.includes("CACHE = 'abibyan-v146-"), 'sw.js CACHE must be v133');
   });
 
-  const { srv, url } = await startServer();
-  const browser = await pw.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const { srv, url } = await pw.startServer();
+  const browser = await pw.launch();
   const errors = [];
 
   try {
@@ -66,8 +37,8 @@ function startServer() {
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
+    await page.addInitScript(pw.safeStandaloneScript());
     await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
       localStorage.setItem('martyn_tamagotchi_v1', JSON.stringify({
         v: 9, name: 'Абибян', named: true, coins: 1500, lvl: 9, xp: 0, kg: 6.5,
         grow: { pts: 2400, stage: 5, seen: 5, day: '2026-12-09', today: 20, src: {}, capped: 0, days: 30, born: Date.now() - 86400e3 * 30, party: 0 },
@@ -80,10 +51,10 @@ function startServer() {
     });
 
     await page.goto(url, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.__game && window.__game.HOME && typeof SPEECH !== 'undefined' && SPEECH.ready === 3, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game && window.__game.HOME, null, { timeout: 15000 });
     await page.evaluate(() => { __game.AUDIO.init(); while (__game.UI.hasModal()) __game.UI.closeModal(); });
 
-    await check('2.1 B-07: 7 obsolete noShop items deleted from DATA.DECOR/home.items, and Album Приколы totals 41 achievable gags', async () => {
+    await check('2.1 B-07: 7 obsolete noShop items deleted from DATA.DECOR/home.items, and Album Приколы totals 53 achievable gags', async () => {
       const r = await page.evaluate(() => {
         const { DATA, GAGS, UI, GAME } = window.__game;
         const removed = ['cactus', 'clock', 'disco', 'poster', 'nightlight', 'garland', 'fern'];
@@ -173,7 +144,7 @@ function startServer() {
         return {
           fertPrice: DATA.FOODS.fertilizer.price,
           fertBalcony: DATA.FOODS.fertilizer.desc.includes('балконе'),
-          techHasRoofsAndTsypa: techHint.includes('Банановый ливень') && techHint.includes('Обезьянка-цыпа') && !techHint.includes('Шарик') && !techHint.includes('Крыши'),
+          techHasBananaRainAndTsypa: techHint.includes('Банановый ливень') && techHint.includes('Обезьянка-цыпа') && !techHint.includes('Шарик') && !techHint.includes('Крыши'),
           tvHintAccurate: tvHint.includes('PS5 Pro') && !tvHint.includes('2–4 раза'),
           talkDesc: talkAch.desc,
           wantRemoved,
@@ -183,7 +154,7 @@ function startServer() {
       });
       assert.strictEqual(r.fertPrice, 8);
       assert.strictEqual(r.fertBalcony, true);
-      assert.strictEqual(r.techHasRoofsAndTsypa, true, 'Tech shop hint must mention Крыши & Обезьянка-цыпа');
+      assert.strictEqual(r.techHasBananaRainAndTsypa, true, 'Tech shop hint must mention Банановый ливень & Обезьянка-цыпа (not Шарик/Крыши)');
       assert.strictEqual(r.tvHintAccurate, true, 'TV games hint must accurately state PS5 Pro 2x reward');
       assert(r.talkDesc.includes('Погладь'), 'talk achievement description must match petted counter');
       assert.strictEqual(r.wantRemoved, true, 'wants UI and .want bubble must be removed');
