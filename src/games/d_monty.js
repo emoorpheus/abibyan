@@ -157,7 +157,7 @@ MINI.register('d_monty', (M) => {
 
   function DuelMonty() {
     let phase, phT, activeHole, decoyHole, decoyHole2, fakePeek, feintHole, feintDone, laughHole, rise, upT, upDur, lockT, bonkT, round, lastHole, cur, curOn, swing, sg, spM = mkSpring();
-    let introT = 0.9, preT = 0, pendingHit = null, streak = 0, golden = false;
+    let introT = 0.9, preT = 0, preBufT = 0, preBufIdx = -1, pendingHit = null, streak = 0, golden = false;
     const gH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const gDy = () => { const ch = gH(); return ch > RH ? Math.min(34, Math.round((ch - RH) * 0.45)) : 0; };
     const centerY = () => 198 + gDy();
@@ -198,6 +198,8 @@ MINI.register('d_monty', (M) => {
       feintDone = false;
       laughHole = -1;
       rise = 0;
+      preBufT = 0;
+      preBufIdx = -1;
     }
 
     function popMonty(forceOpp) {
@@ -209,6 +211,7 @@ MINI.register('d_monty', (M) => {
       decoyHole2 = -1;
       fakePeek = false;
       feintHole = -1;
+      const wasGolden = golden;
       golden = streak >= 2;
       phase = 'pre';
       preT = 0.14;
@@ -219,6 +222,10 @@ MINI.register('d_monty', (M) => {
       const [hx, hy] = holePos(activeHole);
       for (let k = 0; k < 5; k++) {
         fx.spawn('crumb', hx + (rng() - 0.5) * 14, hy + 1, { c: k % 2 ? '#c48a52' : '#7a5030', sz: 2, vx: (rng() - 0.5) * 40, vy: -32 - rng() * 20, g: 180, life: 0.36 });
+      }
+      if (golden && !wasGolden) {
+        api.stars(hx, hy - 14, '#fff48a', 7);
+        flt(hx, hy - 26, 'БОНУС!');
       }
       snd('tab');
     }
@@ -252,6 +259,14 @@ MINI.register('d_monty', (M) => {
       if (introT > 0) {
         // Playful warm-up swing during opening #gmsg beat — zero penalty!
         swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.24, hit: false, warmup: true };
+        snd('whoosh');
+        return;
+      }
+      if (phase === 'pre' && idx === activeHole) {
+        if (preBufT > 0) return;
+        preBufT = 0.18;
+        preBufIdx = idx;
+        swing = { idx, tx: hx, ty: hy, t: 0, dur: 0.28, hit: true };
         snd('whoosh');
         return;
       }
@@ -304,6 +319,8 @@ MINI.register('d_monty', (M) => {
         swing = null;
         introT = 0.9;
         preT = 0;
+        preBufT = 0;
+        preBufIdx = -1;
         pendingHit = null;
         streak = 0;
         golden = false;
@@ -312,6 +329,8 @@ MINI.register('d_monty', (M) => {
       },
       demo() {
         introT = 0;
+        preBufT = 0;
+        preBufIdx = -1;
         pendingHit = null;
         activeHole = 1;
         decoyHole = 4;
@@ -350,10 +369,19 @@ MINI.register('d_monty', (M) => {
 
         if (phase === 'pre') {
           preT -= dt;
+          if (preBufT > 0) preBufT = Math.max(0, preBufT - dt);
           if (preT <= 0) {
             phase = 'up';
             rise = 0.22;
             snd('pop');
+            if (preBufT > 0 && preBufIdx === activeHole) {
+              const [hx, hy] = holePos(activeHole);
+              preBufT = 0;
+              preBufIdx = -1;
+              phase = 'windhit';
+              pendingHit = { idx: activeHole, hx, hy, isGold: golden };
+              if (!swing) swing = { idx: activeHole, tx: hx, ty: hy, t: 0, dur: 0.28, hit: true };
+            }
           }
           return;
         }

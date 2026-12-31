@@ -216,10 +216,17 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #ui.hud-dark:not(.ingame) .bubble.cb .bi{background:rgba(28,34,18,.96);color:#eaf6c6;border-color:#8ca042}
 #ui.hud-dim:not(.ingame) .bubble.cb:after,#ui.hud-dark:not(.ingame) .bubble.cb:after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='%238ca042' d='M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM3 3h1v1H3z'/%3E%3Cpath fill='%231c2212' d='M1 0h5v1H1zM2 1h3v1H2zM3 2h1v1H3z'/%3E%3C/svg%3E") no-repeat;background-size:100% 100%}
 .cheeps-badge{display:inline-block;padding:1u 3u;background:#7e242c;color:#fff4e2;border:1px solid #49561b;border-radius:3px;font-size:6u;font-weight:700;letter-spacing:0.03em;margin-bottom:2u}
+.cheeps-rank{display:inline-block;padding:1u 3u;margin-left:2u;background:#49561b;color:#f6f0c4;border:1px solid #2d360e;border-radius:3px;font-size:5.8u;font-weight:700;letter-spacing:0.02em}
+.cheeps-status{font-size:6u;line-height:1.25;margin:1.5u 0 2u;padding:1.5u 3u;border-radius:3px;background:rgba(101,117,38,.14);border:1px solid rgba(73,86,27,.35);color:#2d360e;font-weight:600}
+.cheeps-status.truce{background:rgba(246,214,59,.22);border-color:#c89820;color:#5a3c0e}
 .cheeps-stats{display:grid;grid-template-columns:1fr 1fr;gap:2u;margin:3u 0;text-align:left;font-size:6.2u}
 .cheeps-stats div{padding:2u 2.5u;background:rgba(101,117,38,.12);border:1px solid rgba(73,86,27,.35);border-radius:3px}
-.cheeps-dossier-port{width:48u;height:50u;image-rendering:pixelated;display:block;margin:2u auto}
+@keyframes cheepsPortBoop{0%{transform:scale(1,1) translateY(0)}25%{transform:scale(1.12,0.88) translateY(2px)}60%{transform:scale(0.94,1.08) translateY(-2px)}100%{transform:scale(1,1) translateY(0)}}
+.cheeps-dossier-port{width:48u;height:50u;image-rendering:pixelated;display:block;margin:2u auto;cursor:pointer;touch-action:manipulation}
+.cheeps-dossier-port.boop{animation:cheepsPortBoop .28s ease-out}
+.cheeps-grudge{min-height:8u;font-size:6u;font-weight:700;color:#7e242c;text-align:center;margin-bottom:1.5u}
 .cheeps-bio{font-size:6.6u;line-height:1.32;text-align:left;margin:2.5u 0;padding:2.5u 3u;background:rgba(101,117,38,.09);border:1px solid rgba(73,86,27,.28);border-radius:3px}
+#ch-bribe{background:#f6d63b;color:#3a2408;border-color:#8a6210}
 @media (prefers-reduced-motion:reduce){.bubble.cb .bi{animation:none!important}}
 .mbox img.fport{height:52u;width:auto;image-rendering:pixelated}
 .mbox .fbt{display:flex;flex-direction:column;gap:1.8u;width:100%}

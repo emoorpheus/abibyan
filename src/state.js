@@ -36,7 +36,7 @@ const GAME = (() => {
     // Round 22: the birthday present — gift: the day the box was opened, start: day 0 of «24 секрета», party/gifts: {year: day done},
     // found: {secret n: ms}, seen: the secrets hint said, more: the last day «new hearts» was told
     dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
-    cheeps: { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 },
+    cheeps: { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0, shooStreak: 0, bestStreak: 0, coinsRecovered: 0, lightsSaved: 0, glassCleaned: 0, mgShooed: 0, lureAt: 0, lurksFound: 0, cakesSaved: 0, bribes: 0, truceUntil: 0, boops: 0, vacShoos: 0 },
     hidden: {},
   });
   let S = DEF(); let storageOK = true; const listeners = [];
@@ -56,8 +56,8 @@ const GAME = (() => {
   }
   // v1 saves (adult «Мартын») start the new growth path as a baby; coins, items and achievements stay
   function normCheeps(s) {
-    if (!isPlainObj(s.cheeps)) s.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0 };
-    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt']) {
+    if (!isPlainObj(s.cheeps)) s.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0, shooStreak: 0, bestStreak: 0, coinsRecovered: 0, lightsSaved: 0, glassCleaned: 0, mgShooed: 0, lureAt: 0, lurksFound: 0, cakesSaved: 0, bribes: 0, truceUntil: 0, boops: 0, vacShoos: 0 };
+    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt', 'shooStreak', 'bestStreak', 'coinsRecovered', 'lightsSaved', 'glassCleaned', 'mgShooed', 'lureAt', 'lurksFound', 'cakesSaved', 'bribes', 'truceUntil', 'boops', 'vacShoos']) {
       if (!Number.isFinite(s.cheeps[ck]) || s.cheeps[ck] < 0) s.cheeps[ck] = 0;
     }
     if (!isPlainObj(s.cheeps.friendBoogers)) s.cheeps.friendBoogers = {};

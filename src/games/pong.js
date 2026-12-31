@@ -430,16 +430,16 @@ MINI.register('pong', (M) => {
 
   // 3D SPX(16, 12) Power-Up Relics (6 total)
   function capSpr(kind) {
-    return once('pgCap_v3_' + kind, () => SPX(16, 12, (a) => {
+    return once('pgCap_v4_' + kind, () => SPX(16, 12, (a) => {
       const bg = kind === 'fire' ? '#d84824'
-        : kind === 'wide' ? '#2ea860'
+        : kind === 'wide' ? '#2a8ce0'
         : kind === 'laser' ? '#2a84d8'
         : kind === 'magnet' ? '#c87e1c'
-        : kind === 'shield' ? '#1e9c7c'
+        : kind === 'shield' ? '#42b8ff'
         : '#d89c20';
       a.rbox(0.5, 0.5, 15.5, 11.5, 3.2, IT, a.mat('cp_' + kind, bg, 2, { spec: 0.65, rim: 0.35 }));
     }, (d) => {
-      d.hline(4, 11, 2, '#fff8d4');
+      d.hline(4, 11, 2, kind === 'shield' ? '#fff2a8' : '#fff8d4');
       if (kind === 'multi') {
         // 3 glowing golden orbs
         d.px(4, 6, '#fff8c8'); d.px(5, 6, '#ffffff'); d.px(4, 7, '#ffd23a'); d.px(5, 7, '#ffd23a');
@@ -451,10 +451,10 @@ MINI.register('pong', (M) => {
         d.hline(5, 10, 5, '#ffd23a'); d.hline(5, 10, 6, '#ff9028');
         d.hline(6, 9, 7, '#ffd23a'); d.px(7, 8, '#fff8d4');
       } else if (kind === 'wide') {
-        // Jade expanding wings
-        d.hline(3, 12, 5, '#ffffff'); d.hline(4, 11, 6, '#c8ffd4');
+        // Royal sapphire/cyan expanding wings
+        d.hline(3, 12, 5, '#ffffff'); d.hline(4, 11, 6, '#78e4ff');
         d.px(3, 4, '#ffffff'); d.px(12, 4, '#ffffff');
-        d.px(3, 6, '#a4ffb8'); d.px(12, 6, '#a4ffb8');
+        d.px(3, 6, '#78e4ff'); d.px(12, 6, '#78e4ff');
       } else if (kind === 'magnet') {
         // Golden vine horseshoe magnet
         d.px(4, 4, '#fff8c8'); d.px(5, 4, '#ffffff'); d.px(10, 4, '#ffffff'); d.px(11, 4, '#fff8c8');
@@ -462,11 +462,11 @@ MINI.register('pong', (M) => {
         d.px(4, 6, '#84e060'); d.px(5, 6, '#ffd23a'); d.px(10, 6, '#ffd23a'); d.px(11, 6, '#84e060');
         d.hline(5, 10, 7, '#ffe888'); d.hline(6, 9, 8, '#fff8d4');
       } else if (kind === 'shield') {
-        // Emerald temple barrier diamond
-        d.hline(6, 9, 3, '#ffffff');
-        d.hline(5, 10, 4, '#9effd8'); d.hline(5, 10, 5, '#3ee09c');
-        d.hline(6, 9, 6, '#9effd8'); d.hline(7, 8, 7, '#ffffff');
-        d.px(7, 4, '#ffffff'); d.px(8, 5, '#d8fff0');
+        // Sky-ice gold-rimmed barrier diamond
+        d.hline(6, 9, 3, '#fff2a8');
+        d.hline(5, 10, 4, '#fff2a8'); d.hline(5, 10, 5, '#42b8ff');
+        d.hline(6, 9, 6, '#fff2a8'); d.hline(7, 8, 7, '#ffffff');
+        d.px(7, 4, '#ffffff'); d.px(8, 5, '#e8f8ff');
       } else {
         // Twin cyan coconut blaster beams
         d.px(5, 3, '#ffffff'); d.px(5, 4, '#9ef4ff'); d.px(5, 5, '#9ef4ff'); d.px(5, 6, '#ffffff');
@@ -704,6 +704,7 @@ MINI.register('pong', (M) => {
     let serveDelay = 0;
     let popFlash = 0;
     let cheepsSlimeT = 0;
+    let slimeSlowT = 0;
     let cheepsModeIdx = 0;
     let bossHitFlash = 0;
     let footDustCd = 0, lastPadDir = 0;
@@ -1305,7 +1306,13 @@ MINI.register('pong', (M) => {
         if (dx * dx + dy * dy <= BALL_R * BALL_R) {
           const pierceFire = (fireT > 0 && br.type === 'wood');
           const pierceSuper = (b.superLeft > 0);
+          const wasSlimed = !!br.slime;
           damageBrick(i, fireT > 0, pierceSuper);
+          if (wasSlimed) {
+            b.vx *= 0.85;
+            b.vy *= 0.85;
+            b.vx += (M.rng() - 0.5) * 28;
+          }
           if (pierceSuper) {
             b.superLeft--;
             api.stars(b.x, b.y, '#ffffff', 4);
@@ -1381,13 +1388,14 @@ MINI.register('pong', (M) => {
           }
         }
         cheepsSlimeT = 0;
+        slimeSlowT = 0;
       },
       init(L) {
         px = 90; prevPx = 90; padVx = 0; stride = 0;
         fireT = 0; wideT = 0; laserT = 0; laserCd = 0; magnetT = 0; shieldCharges = 0;
         powerPop = 0; popCd = 0; popBuf = 0; hurtInv = 0; popFlash = 0;
         combo = 0; medGlow = 0;
-        mood = null; moodT = 0; cheepsSlimeT = 0;
+        mood = null; moodT = 0; cheepsSlimeT = 0; slimeSlowT = 0;
         padDrag = false; didDrag = false; keys = { l: false, r: false };
         padRipples = []; crescents = []; padHitT = 0; padLean = 0;
         bossRecoilX = 0; bossRecoilY = 0; bossBlinkT = 2.6; bossBeamParts = [];
@@ -1403,6 +1411,7 @@ MINI.register('pong', (M) => {
         }
       },
       onLevel(L) {
+        if (L % 3 === 1 && L > 1) api.heal();
         setupLevel(L);
       },
       demo() {
@@ -1481,6 +1490,7 @@ MINI.register('pong', (M) => {
         if (hurtInv > 0) hurtInv = Math.max(0, hurtInv - dt);
         if (bossHitFlash > 0) bossHitFlash = Math.max(0, bossHitFlash - dt);
         if (cheepsSlimeT > 0) cheepsSlimeT = Math.max(0, cheepsSlimeT - dt);
+        if (slimeSlowT > 0) slimeSlowT = Math.max(0, slimeSlowT - dt);
         if (fireT > 0) fireT = Math.max(0, fireT - dt);
         if (magnetT > 0) magnetT = Math.max(0, magnetT - dt);
         if (wideT > 0) {
@@ -1500,7 +1510,7 @@ MINI.register('pong', (M) => {
         }
 
         // Keyboard paddle movement + velocity tracking for run stride & lean
-        const pSpd = 156;
+        const pSpd = slimeSlowT > 0 ? 156 * 0.65 : 156;
         if (keys.l) px -= pSpd * dt;
         if (keys.r) px += pSpd * dt;
         px = clamp(px, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
@@ -1674,7 +1684,7 @@ MINI.register('pong', (M) => {
               api.popnum(cp.x, padY - 12, 'ФУ!', '#9aff44');
               mood = 'hurt'; moodT = 0.55;
               if (wideT > 0) { wideT = Math.max(0, wideT - 2.5); }
-              else { hurtInv = Math.max(hurtInv, 0.5); }
+              else { slimeSlowT = 1.8; }
               continue;
             }
           } else if (cp.y + 6 >= padY - 4 && cp.y - 6 <= padY + 8 && Math.abs(cp.x - px) <= pw / 2 + 6) {
@@ -2139,16 +2149,16 @@ MINI.register('pong', (M) => {
           }
         }
 
-        // Boss vine-pellets
+        // Boss crimson-amber fire/thorn pellets
         for (let i = 0; i < pellets.length; i++) {
           const pl = pellets[i];
           const px0 = Math.round(pl.x), py0 = Math.round(pl.y);
           P.circ(px0 + 1, py0 + 2, 3, SHADOW_COL);
-          P.r(px0 - 3, py0 - 3, 6, 6, '#1f3618');
-          P.r(px0 - 2, py0 - 2, 4, 4, '#64d044');
-          P.p(px0 - 1, py0 - 1, '#c8ff8c');
-          if ((Math.floor(pl.ph) & 1) === 0) P.p(px0 - 3, py0, '#ff6848');
-          else P.p(px0 + 2, py0, '#ff6848');
+          P.r(px0 - 3, py0 - 3, 6, 6, '#5a0818');
+          P.r(px0 - 2, py0 - 2, 4, 4, '#ff2e58');
+          P.p(px0 - 1, py0 - 1, '#ffd23a');
+          if ((Math.floor(pl.ph) & 1) === 0) P.p(px0 - 3, py0, '#ffd23a');
+          else P.p(px0 + 2, py0, '#ffd23a');
         }
 
         // 3D SPX Power-Up Relics with drop shadows & shimmering vertical light aura
@@ -2156,19 +2166,35 @@ MINI.register('pong', (M) => {
           const cp = caps[i];
           const cx = Math.round(cp.x - 8), cy = Math.round(cp.y - 6);
           const col = cp.kind === 'fire' ? '#ff6424'
-            : cp.kind === 'wide' ? '#38c86a'
+            : cp.kind === 'wide' ? '#78e4ff'
             : cp.kind === 'laser' ? '#4ae4ff'
             : cp.kind === 'magnet' ? '#ffd248'
-            : cp.kind === 'shield' ? '#3ee09c'
+            : cp.kind === 'shield' ? '#42b8ff'
             : '#f0b828';
           const shim = 0.5 + 0.5 * Math.sin(t * 8 + cp.ph);
           P.r(cx + 2, cy + 3, 16, 12, SHADOW_COL);
           if (cp.kind === 'booger') {
-            mgDiffuse(ctx, cp.x, cp.y, 12, 9, '#8cff38', 0.32 + shim * 0.14);
-            P.ell(Math.round(cp.x), Math.round(cp.y), 7, 5, '#2d5c10');
-            P.ell(Math.round(cp.x), Math.round(cp.y - 1), 6, 4, '#7cd82a');
-            P.r(Math.round(cp.x - 3), Math.round(cp.y - 3), 3, 2, '#d8ff72');
-            P.r(Math.round(cp.x - 2), Math.round(cp.y + 3), 2, 3, '#7cd82a');
+            const bx0 = Math.round(cp.x), by0 = Math.round(cp.y);
+            const drip = (Math.floor(t * 6 + cp.ph) & 1);
+            mgDiffuse(ctx, cp.x, cp.y, 12, 9, '#8cff38', 0.30 + shim * 0.14);
+            // Asymmetric lumpy toxic lime silhouette with dark-plum outline
+            P.r(bx0 - 6, by0 - 3, 12, 7, '#2a1230');
+            P.r(bx0 - 4, by0 - 5, 6, 3, '#2a1230');
+            P.r(bx0 + 1, by0 - 4, 4, 2, '#2a1230');
+            P.r(bx0 - 5, by0 - 2, 10, 5, '#7cd82a');
+            P.r(bx0 - 3, by0 - 4, 4, 3, '#7cd82a');
+            P.r(bx0 + 1, by0 - 3, 3, 2, '#9aff44');
+            P.r(bx0 - 3, by0 - 3, 2, 2, '#d8ff72');
+            // Lumpy drips below
+            P.r(bx0 - 3, by0 + 3, 2, 3 + drip, '#2a1230');
+            P.p(bx0 - 2, by0 + 3, '#7cd82a');
+            P.p(bx0 - 2, by0 + 4 + drip, '#9aff44');
+            P.r(bx0 + 2, by0 + 3, 2, 2 - drip, '#2a1230');
+            P.p(bx0 + 3, by0 + 3, '#7cd82a');
+            // Rising stink waves
+            const sw = Math.floor(t * 7 + cp.ph) % 3;
+            P.p(bx0 - 4, by0 - 7 - sw, '#a8ff44');
+            P.p(bx0 + 3, by0 - 6 - ((sw + 1) % 3), '#d8ff72');
           } else {
             // Shimmering vertical light aura beam so beneficial relics pop cleanly
             const beamX = Math.round(cp.x);
@@ -2345,6 +2371,16 @@ MINI.register('pong', (M) => {
         else if (popCd <= 0) mgDiffuse(ctx, px, pTop + 6, Math.round(pw * 0.56), 10, '#ffd248', 0.16 + Math.sin(t * 4.2) * 0.04);
         ctx.drawImage(pSpr, pLeft, pTop);
 
+        // Sticky green slime drips on paddle during Cheeps booger debuff
+        if (slimeSlowT > 0) {
+          const sdOff = Math.floor(t * 5) % 2;
+          P.hl(pLeft + 4, pTop + 1, pw - 4, '#8cff38');
+          P.r(pLeft + 6, pTop + 2, 2, 5 + sdOff, '#7cd82a');
+          P.p(pLeft + 6, pTop + 6 + sdOff, '#2a1230');
+          P.r(pLeft + Math.round(pw * 0.5), pTop + 3, 3, 5 - sdOff, '#9aff44');
+          P.r(pLeft + pw - 6, pTop + 2, 2, 4 + sdOff, '#7cd82a');
+        }
+
         // Active Magnet rim glint along top edge of paddle
         if (magnetT > 0) {
           const mPulse = 0.5 + 0.5 * Math.sin(t * 11);
@@ -2519,11 +2555,11 @@ MINI.register('pong', (M) => {
         }
         let rPipY = hudY;
         if (wideT > 0) {
-          P.r(WALL_R - 4 - Math.round((wideT / 8) * 26), rPipY, Math.round((wideT / 8) * 26), 3, '#5cd872');
+          P.r(WALL_R - 4 - Math.round((wideT / 8) * 26), rPipY, Math.round((wideT / 8) * 26), 3, '#78e4ff');
           rPipY += 5;
         }
         if (shieldCharges > 0) {
-          P.r(WALL_R - 14, rPipY, 10, 3, '#3ee09c');
+          P.r(WALL_R - 14, rPipY, 10, 3, '#fff2a8');
         }
       },
       down(x, y) {
@@ -2538,7 +2574,8 @@ MINI.register('pong', (M) => {
         downT = M.gT || 0;
         didDrag = false;
         launchStuckBalls();
-        px = clamp(x, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
+        const tx = slimeSlowT > 0 ? px + (x - px) * 0.65 : x;
+        px = clamp(tx, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
       },
       secondTap() {
         hideTip();
@@ -2553,11 +2590,14 @@ MINI.register('pong', (M) => {
           downY = y;
           didDrag = true;
         }
-        px = clamp(x, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
+        const tx = slimeSlowT > 0 ? px + (x - px) * 0.65 : x;
+        px = clamp(tx, WALL_L + pw / 2 + 1, WALL_R - pw / 2 - 1);
       },
       up() {
         if (padDrag && !didDrag && ((M.gT || 0) - downT) < 0.22) {
-          triggerPowerPop();
+          if (!tall || Math.abs(downX - px) <= pw * 0.7) {
+            triggerPowerPop();
+          }
         }
         padDrag = false;
       },

@@ -178,9 +178,10 @@ const CHEEPS_ART = (() => {
     const bob = (pose === 'scream' || pose === 'flee') ? [0, -2, 0, -1][fr] : [0, 0, 1, 0][fr];
     const isFlee = pose === 'flee';
     const isSteal = pose === 'steal';
+    const isMunch = pose === 'munch';
     const wide = pose === 'scream' || pose === 'shiv' || pose === 'booger' || isSteal;
-    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : (pose === 'shiv' || isSteal) ? 1 : 0;
-    const ly = pose === 'scream' ? -1 : pose === 'booger' && fr < 2 ? -1 : 0;
+    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : (pose === 'shiv' || isSteal) ? 1 : isMunch ? 0 : 0;
+    const ly = pose === 'scream' ? -1 : pose === 'booger' && fr < 2 ? -1 : isMunch ? 1 : 0;
 
     // Strictly native 1:1 pixel density (s: 1) so API geometry and DAPI decals align to the exact pixel!
     const W = 44, H = 46;
@@ -238,6 +239,14 @@ const CHEEPS_ART = (() => {
         const sk = a.matR('chSack', ['#6e4618', '#9c6824', '#c48c34', '#e8b830', '#ffe066', '#fff288'], 1);
         a.ell(bx - 12.5, by - 1.5, 6.2, 7.6, K.TAIL, sk);
         a.ell(bx - 10.5, by - 9.5, 3.2, 2.6, K.TAIL, sk);
+      } else if (isMunch) {
+        const chomp = (fr & 1) ? -1 : 0;
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, by + 15.5, 1.3], [bx - 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, by + 15.5, 1.3], [bx + 6.5, by + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx - 8.5, by - 3, 1.4], [bx - 13.5, by + 1, 1.3], [bx - 15.5, by + 4, 1.7]], K.ARM, bk);
+        a.tube([[bx + 8.5, by - 3, 1.4], [bx + 12.5, by - 3 + chomp, 1.3], [bx + 9.5, by - 4 + chomp, 1.7]], K.ARM, bk);
       } else {
         // idle: plump sheep with dangly arms & legs
         const sw = [0, 1, 0, -1][fr];
@@ -319,6 +328,24 @@ const CHEEPS_ART = (() => {
         drawShiv(d, bx + 12, by - 10 + sh, fr);
       } else if (pose === 'booger' && fr < 2) {
         drawBoogerBlob(d, bx + 16, by - 18, false);
+      } else if (isMunch) {
+        const chomp = (fr & 1) ? -1 : 0;
+        const hy = by - 5 + chomp;
+        // Yellow pixel banana held near mouth
+        d.px(bx + 4, hy + 1, '#5a3c0e'); d.px(bx + 5, hy + 1, '#a67c18');
+        d.px(bx + 5, hy, '#f6d63b'); d.px(bx + 6, hy, '#ffe970'); d.px(bx + 7, hy, '#f6d63b');
+        d.px(bx + 6, hy - 1, '#ffe970'); d.px(bx + 7, hy - 1, '#f6d63b'); d.px(bx + 8, hy - 1, '#d8aa22');
+        d.px(bx + 7, hy - 2, '#f6d63b'); d.px(bx + 8, hy - 2, '#ffe970'); d.px(bx + 9, hy - 2, '#d8aa22');
+        d.px(bx + 8, hy - 3, '#a67c18'); d.px(bx + 9, hy - 3, '#5a3c0e');
+        d.px(bx + 3, hy, '#f8ecc2'); d.px(bx + 4, hy, '#fff7da');
+        // Tiny floating pixel heart above head tuft
+        const hty = by - 22 - (fr & 1);
+        const htx = bx + 8;
+        d.px(htx - 2, hty, '#ff6b8b'); d.px(htx - 1, hty, '#ff9eb5');
+        d.px(htx + 1, hty, '#ff6b8b'); d.px(htx + 2, hty, '#ff6b8b');
+        for (let hx = -2; hx <= 2; hx++) d.px(htx + hx, hty + 1, '#ff5c7c');
+        d.px(htx - 1, hty + 2, '#e84364'); d.px(htx, hty + 2, '#ff6b8b'); d.px(htx + 1, hty + 2, '#e84364');
+        d.px(htx, hty + 3, '#d63354');
       }
     }, { ox: 0, s: 1 });
 
@@ -335,8 +362,22 @@ const CHEEPS_ART = (() => {
 
   function booger(splat) {
     return cached('item_booger|' + (splat ? 1 : 0), () => {
-      const cv = PX.canvas(12, 10), d = Painter(cv.getContext('2d'));
+      const cv = PX.canvas(12, 10), ctx = cv.getContext('2d'), d = Painter(ctx);
       drawBoogerBlob({ px: (x, y, c) => d.p(x, y, c) }, 6, 5, !!splat);
+      // 1px dark-plum outline (#2a1230) so lime hazards pop off green backgrounds
+      const img = ctx.getImageData(0, 0, 12, 10), src = img.data;
+      const out = [];
+      for (let y = 0; y < 10; y++) {
+        for (let x = 0; x < 12; x++) {
+          if (src[(y * 12 + x) * 4 + 3] > 0) continue;
+          const adj = (x > 0 && src[(y * 12 + x - 1) * 4 + 3] > 0) ||
+            (x < 11 && src[(y * 12 + x + 1) * 4 + 3] > 0) ||
+            (y > 0 && src[((y - 1) * 12 + x) * 4 + 3] > 0) ||
+            (y < 9 && src[((y + 1) * 12 + x) * 4 + 3] > 0);
+          if (adj) out.push([x, y]);
+        }
+      }
+      for (let i = 0; i < out.length; i++) d.p(out[i][0], out[i][1], '#2a1230');
       return cv;
     });
   }

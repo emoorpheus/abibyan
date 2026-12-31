@@ -541,7 +541,7 @@ MINI.register('space', (M) => {
     let cheerT = 0, hurtT = 0, invT = 0, bombFlashT = 0, bombX = 90, bombY = 260, courierT = 0, muzzleT = 0;
     let grazeT = 0, grazeFltT = 0, grazeSfxT = 0, grazeCount = 0;
     let waveIdx = 0, totalWaves = 2;
-    let bossCheepsCount = 0, bossCheepsMax = 3, cheepsDrops = [], cheepsSpawned = 0;
+    let bossCheepsCount = 0, bossCheepsMax = 3, cheepsDrops = [], cheepsSpawned = 0, lastBossHeal = 0;
     const keys = { L: 0, R: 0, U: 0, D: 0 };
     const ch0 = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const minY = () => (ch0() > RH ? 64 : 40);
@@ -1056,6 +1056,9 @@ MINI.register('space', (M) => {
       boss.shootT -= dt;
       if (boss.shootT <= 0) executeBossAttack(ez);
 
+      // Solid inset inner-core boss body hitbox even when not dashing
+      if (boss.enterT <= 0 && Math.abs(boss.x - px) < 16 && Math.abs(boss.y - py) < 13) hitPlayer();
+
       if (boss.p2 && Math.floor(step * 10) !== Math.floor((step - dt) * 10)) {
         api.dust(boss.x + rnd(-12, 12), boss.y - 6, '#9098aa', 1);
       }
@@ -1174,7 +1177,7 @@ MINI.register('space', (M) => {
         if (fireT < 0) fireT = 0;
         fireT -= dt;
         if (fireT <= 0 && !clearActive) {
-          const rate = wt === 1 ? 0.175 : wt === 2 ? 0.255 : 0.21;
+          const rate = wt === 1 ? 0.175 : wt === 2 ? 0.255 : (tier === 1 ? 0.18 : 0.21);
           fireT = Math.max(0, fireT + Math.max(0.13, rate - (tier - 1) * 0.012));
           firePlayer();
         }
@@ -2045,8 +2048,10 @@ MINI.register('space', (M) => {
         if (boss && boss.enterT <= 0 && boss.hp > 0 && !clearActive) {
           if (bossCheepsCount >= bossCheepsMax) return { pawTarget: { x: 148, y: minY() + 13 } };
           bossCheepsCount++;
-          const heal = Math.max(4, Math.round(boss.maxHp * 0.14));
+          const heal = Math.max(4, Math.round(boss.maxHp * 0.08));
+          const prevHp = boss.hp;
           boss.hp = Math.min(boss.maxHp, boss.hp + heal);
+          lastBossHeal = boss.hp - prevHp;
           api.prog(clamp(1 - boss.hp / boss.maxHp, 0, 1));
           const bw = Math.max(0, Math.round(152 * (boss.hp / boss.maxHp)));
           const px0 = 14 + bw, py0 = minY() + 13;
@@ -2083,6 +2088,22 @@ MINI.register('space', (M) => {
         }
         return { pawTarget: { x: 90, y: minY() + 18 } };
       },
+      cheepsBonked() {
+        for (let i = 0; i < cheepsDrops.length; i++) {
+          const d = cheepsDrops[i];
+          addExp(d.x, d.y, '#d8ff72');
+          api.stars(d.x, d.y, '#ffe866', 4);
+        }
+        cheepsDrops.length = 0;
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.clearHazards) CHEEPS.mg.clearHazards();
+        if (boss && boss.hp > 0 && lastBossHeal > 0) {
+          const ref = Math.min(lastBossHeal, Math.max(0, boss.hp - 1));
+          boss.hp -= ref;
+          lastBossHeal = 0;
+          api.prog(clamp(1 - boss.hp / boss.maxHp, 0, 1));
+          api.popnum(boss.x, boss.y - 16, '-' + ref, '#ffe866', 0.6);
+        }
+      },
       st: () => ({
         px, py, bank, wt, tier, shield, bombs, combo,
         coins: M.st ? M.st.coins : 0,
@@ -2106,7 +2127,7 @@ MINI.register('space', (M) => {
       bossDeathSeq.length = 0;
       for (let i = 0; i < wingTrail.length; i++) wingTrail[i].age = 1;
       wingTrailT = 0;
-      cheepsDrops = []; cheepsSpawned = 0; bossCheepsCount = 0;
+      cheepsDrops = []; cheepsSpawned = 0; bossCheepsCount = 0; lastBossHeal = 0;
       step = 0; fireT = 0.08; cheerT = 0; hurtT = 0; invT = 0; bombFlashT = 0; bossFlashT = 0; bossWarnT = 0; bossTrailHp = 0; warpBurstT = 0; muzzleT = 0;
       grazeT = 0; grazeFltT = 0; grazeSfxT = 0; grazeCount = 0;
       tipT = 2.5; tipOn = true;

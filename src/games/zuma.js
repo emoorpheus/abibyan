@@ -5,7 +5,7 @@ MINI.register('zuma', (M) => {
   const ORB_D = 12.2;
   const ORB_R = 6;
   const PROJ_SPD = 360;
-  const HIT_R = 11.2;
+  const HIT_R = 11.0;
   const COIN_R = 9.5;
   const CX = 90;
 
@@ -1010,7 +1010,7 @@ MINI.register('zuma', (M) => {
       }
       snd('click');
       burst(proj.x, proj.y, ORB_PAL[proj.col].hi, 4);
-      checkMatch(insIdx, 1);
+      if (!checkMatch(insIdx, 1)) combo = 0;
     }
 
     function fire() {
@@ -1076,7 +1076,7 @@ MINI.register('zuma', (M) => {
         let found = false;
         for (let i = 0; i < chain.length; i++) {
           const [bx, by] = posAt(chain[i].s);
-          if (Math.hypot(px - bx, py - by) <= HIT_R - 0.6) {
+          if (Math.hypot(px - bx, py - by) <= HIT_R) {
             hitX = px; hitY = py;
             hitType = 'orb';
             hitIdx = i;
@@ -1246,11 +1246,12 @@ MINI.register('zuma', (M) => {
         if ((L || 1) === api.st0) {
           tip('Тапай — выстрел · внизу — смена шара');
           tipOn = true;
-          tipT = 3.0;
+          tipT = 3.5;
         }
       },
       onLevel(L) {
         hideTip();
+        if (L % 3 === 1 && L > 1) api.heal();
         setupLevel(L);
       },
       demo() {
@@ -1406,43 +1407,51 @@ MINI.register('zuma', (M) => {
           if (chain[i].insT > 0) chain[i].insT = Math.max(0, chain[i].insT - dt);
         }
 
-        // Projectile updates & collisions
+        // Projectile updates & sub-stepped collisions (<= 5px per step)
         const yTop = tall ? 58 : 34;
         const yBot = tall ? ch - 44 : ch - 24;
+        const projSteps = Math.max(1, Math.ceil(PROJ_SPD * dt / 5));
+        const subDt = dt / projSteps;
         for (let i = projs.length - 1; i >= 0; i--) {
           const pr = projs[i];
           pr.trail.push([pr.x, pr.y]);
           if (pr.trail.length > 5) pr.trail.shift();
-          pr.x += pr.vx * dt;
-          pr.y += pr.vy * dt;
+          let removed = false;
+          for (let st = 0; st < projSteps; st++) {
+            pr.x += pr.vx * subDt;
+            pr.y += pr.vy * subDt;
 
-          // Bonus coin pickup!
-          if (bonusCoin && Math.hypot(pr.x - bonusCoin.x, pr.y - bonusCoin.y) <= COIN_R + 3) {
-            api.coin(2, bonusCoin.x, bonusCoin.y);
-            api.popnum(bonusCoin.x, bonusCoin.y - 6, 'МОНЕТА!', '#ffe066', 0.9);
-            burst(bonusCoin.x, bonusCoin.y, '#ffd838', 12);
-            addRing(bonusCoin.x, bonusCoin.y, 3, 20, '#fff29c', 0.3);
-            bonusCoin = null;
-            projs.splice(i, 1);
-            continue;
-          }
+            // Bonus coin pickup!
+            if (bonusCoin && Math.hypot(pr.x - bonusCoin.x, pr.y - bonusCoin.y) <= COIN_R + 3) {
+              api.coin(2, bonusCoin.x, bonusCoin.y);
+              api.popnum(bonusCoin.x, bonusCoin.y - 6, 'МОНЕТА!', '#ffe066', 0.9);
+              burst(bonusCoin.x, bonusCoin.y, '#ffd838', 12);
+              addRing(bonusCoin.x, bonusCoin.y, 3, 20, '#fff29c', 0.3);
+              bonusCoin = null;
+              projs.splice(i, 1);
+              removed = true;
+              break;
+            }
 
-          // Orb collision
-          let hit = -1;
-          let bestD = HIT_R;
-          for (let j = 0; j < chain.length; j++) {
-            const [ox, oy] = posAt(chain[j].s);
-            const d = Math.hypot(pr.x - ox, pr.y - oy);
-            if (d < bestD) {
-              bestD = d;
-              hit = j;
+            // Orb collision
+            let hit = -1;
+            let bestD = HIT_R;
+            for (let j = 0; j < chain.length; j++) {
+              const [ox, oy] = posAt(chain[j].s);
+              const d = Math.hypot(pr.x - ox, pr.y - oy);
+              if (d < bestD) {
+                bestD = d;
+                hit = j;
+              }
+            }
+            if (hit >= 0) {
+              insertProjectile(pr, hit);
+              projs.splice(i, 1);
+              removed = true;
+              break;
             }
           }
-          if (hit >= 0) {
-            insertProjectile(pr, hit);
-            projs.splice(i, 1);
-            continue;
-          }
+          if (removed) continue;
 
           if (pr.x < -12 || pr.x > RW + 12 || pr.y < yTop - 12 || pr.y > yBot + 12) {
             projs.splice(i, 1);
@@ -1505,7 +1514,7 @@ MINI.register('zuma', (M) => {
           for (let i = 0; i < chain.length - 1; i++) {
             const gap = chain[i + 1].s - chain[i].s;
             if (gap > ORB_D + 0.8) {
-              if (chain[i].col === chain[i + 1].col) {
+              if (chain[i].col === chain[i + 1].col && !chain[i].slimed && !chain[i + 1].slimed) {
                 const pull = Math.min(195, (chain[i + 1].pullSpd || 70) + 260 * dt);
                 chain[i + 1].pullSpd = pull;
                 const move = Math.min(gap - ORB_D, pull * dt);
@@ -1557,8 +1566,8 @@ MINI.register('zuma', (M) => {
           const eat = Math.min(4, chain.length);
           for (let e = 0; e < eat; e++) {
             chain.pop();
-            popped++;
           }
+          spawned = Math.max(0, spawned - eat);
           // Push remaining chain backward safely
           const pushBack = lut.len * 0.32;
           for (let i = 0; i < chain.length; i++) {
@@ -1702,13 +1711,19 @@ MINI.register('zuma', (M) => {
             drawPowerOverlay(ctx, ix, iy, o.power, time);
           }
           if (o.slimed) {
-            ctx.save();
-            ctx.globalAlpha = 0.65;
+            const bub = Math.floor(time * 5 + i) % 3;
+            ctx.fillStyle = '#385418';
+            ctx.fillRect(ix - 5, iy - 6, 10, 1);
+            ctx.fillRect(ix - 5, iy - 5, 1, 3);
+            ctx.fillRect(ix + 4, iy - 5, 1, 3);
+            ctx.fillRect(ix - 5, iy - 2, 10, 1);
             ctx.fillStyle = '#7dff44';
-            ctx.fillRect(ix - 4, iy - 5, 8, 2);
-            ctx.fillRect(ix - 3, iy - 3, 2, 2);
-            ctx.fillRect(ix + 2, iy - 3, 1, 3);
-            ctx.restore();
+            ctx.fillRect(ix - 4, iy - 5, 8, 3);
+            ctx.fillRect(ix - 3, iy - 2, 2, 2);
+            ctx.fillRect(ix + 2, iy - 2, 1, 3);
+            ctx.fillStyle = '#d8ff72';
+            ctx.fillRect(ix - 2 + (bub & 1), iy - 7 - bub, 2, 2);
+            ctx.fillRect(ix + 2, iy - 6 - ((bub + 1) % 3), 1, 1);
           }
         }
 
@@ -2066,11 +2081,16 @@ MINI.register('zuma', (M) => {
           }
           if (last) return { pawTarget: last };
         }
-        // Mode 2: mischievously swap active marble color with a lime puff
+        // Mode 2: mischievously swap marble color (nextCol while aiming so shots aren't unfairly hijacked)
         if (mode === 2) {
           const alive = aliveColors();
-          const alt = alive.filter((c) => c !== curCol);
-          curCol = alt.length ? pick(alt) : ((curCol + 1) % numCols);
+          if (aiming) {
+            const alt = alive.filter((c) => c !== nextCol);
+            nextCol = alt.length ? pick(alt) : ((nextCol + 1) % numCols);
+          } else {
+            const alt = alive.filter((c) => c !== curCol);
+            curCol = alt.length ? pick(alt) : ((curCol + 1) % numCols);
+          }
           burst(CX, cy - 8, '#9aff44', 8);
           api.popnum(CX, cy - 28, 'ПОДМЕНА!', '#9aff66', 0.8);
           snd('whoosh');

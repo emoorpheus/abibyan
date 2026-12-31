@@ -65,11 +65,20 @@ const CHEEPS = (() => {
     balcony: [92, 156],
   };
 
+  const ROOM_PRANK = {
+    hall: 'doorbell',
+    kitchen: 'fridgeRaid',
+    zal: 'curtainSnap',
+    bath: 'bubbleFoam',
+    balcony: 'palmShake',
+  };
   const FRIEND_BOOGER_MS = 15 * 60e3;
   const LURE_COOLDOWN_MS = 20e3;
+  const TRUCE_MS = 5 * 60e3;
+  const TIMED_PRANK_PH = { doorbell: 1, fridgeRaid: 1, curtainSnap: 1, palmShake: 1 };
 
   // ---------- Ambush, Stealth Lurking & Pursuit state ----------
-  let t = 0, st = null, proj = null, glassBooger = null, timers = [], pursuit = null;
+  let t = 0, st = null, proj = null, glassBooger = null, foamBubbles = [], foamCoins = 0, timers = [], pursuit = null;
   let abQ = [], frQ = [], frBusyUntil = 0, abLastStartedAt = -99;
   let lastBub = { x: 0, y: 0, until: 0 }, cbShownAt = -99;
   let nextAmbushAt = 42, nextLurkAt = 10;
@@ -91,6 +100,12 @@ const CHEEPS = (() => {
     if (typeof cs.glassCleaned !== 'number') cs.glassCleaned = 0;
     if (typeof cs.mgShooed !== 'number') cs.mgShooed = 0;
     if (typeof cs.lureAt !== 'number') cs.lureAt = 0;
+    if (typeof cs.lurksFound !== 'number') cs.lurksFound = 0;
+    if (typeof cs.cakesSaved !== 'number') cs.cakesSaved = 0;
+    if (typeof cs.bribes !== 'number') cs.bribes = 0;
+    if (typeof cs.truceUntil !== 'number') cs.truceUntil = 0;
+    if (typeof cs.boops !== 'number') cs.boops = 0;
+    if (typeof cs.vacShoos !== 'number') cs.vacShoos = 0;
     return cs;
   };
   function isRoomLit(r) {
@@ -108,8 +123,16 @@ const CHEEPS = (() => {
     }
     if (typeof GAME !== 'undefined' && GAME.checkAch) GAME.checkAch();
   }
+  function recordShoo(extraField) {
+    const cs = cState();
+    cs.shooed = (cs.shooed || 0) + 1;
+    if (extraField) cs[extraField] = (cs[extraField] || 0) + 1;
+    recordShooStreak(cs);
+    GAME.save();
+    return cs.shooed;
+  }
   const isLurkPh = (ph) => ph === 'lurk' || ph === 'lurkBusted' || ph === 'lurkHide';
-  const active = () => !!(st || proj || (raid && (raid.active || raid.fleeing)));
+  const active = () => !!(st || proj || foamBubbles.length || (raid && (raid.active || raid.fleeing)));
   const inShower = () => !!(st && st.spot && st.spot.inShower && st.room === 'bath' && (st.ph !== 'flee' || st.t < 0.44));
   const showerDoor = () => {
     if (!inShower()) return 0;
@@ -123,7 +146,7 @@ const CHEEPS = (() => {
   };
   function getCollider() {
     if (!st || st.room !== HOME.room || inShower()) return null;
-    if (st.ph === 'popout' || st.ph === 'action' || st.ph === 'lights' || st.ph === 'steal') return { x: st.x, y: st.y, rx: 16, ry: 11 };
+    if (st.ph === 'popout' || st.ph === 'action' || st.ph === 'lights' || st.ph === 'steal' || TIMED_PRANK_PH[st.ph]) return { x: st.x, y: st.y, rx: 16, ry: 11 };
     return null;
   }
   function mirrorSprite(roomId) {
@@ -243,6 +266,7 @@ const CHEEPS = (() => {
   function canAmbush() {
     const s = S();
     if (st || proj || raid || s.sleeping || APP.scene !== 'home') return false;
+    if ((s.cheeps && s.cheeps.truceUntil) > Date.now()) return false;
     if (typeof ROUTINE !== 'undefined' && ROUTINE.off) return false;
     if (typeof UI !== 'undefined' && (UI.hasModal() || UI.sheetOpen)) return false;
     if (typeof HOME !== 'undefined' && (HOME.showerOn && HOME.showerOn() || HOME.trip || HOME.fearT > 0 || (HOME.sleepAnim && HOME.sleepAnim()))) return false;
@@ -590,16 +614,74 @@ const CHEEPS = (() => {
     staggerReactions(hitKind, mx, my, null, true, { replaceUnstarted: ['ambush', 'pursuit'] });
   }
 
+  function prankPoolFor(r) {
+    const pool = ['steal', 'glass', 'booger', 'shiv'];
+    if (SWITCH_AT[r] && typeof HOME !== 'undefined' && HOME.setRoomLight && isRoomLit(r)) pool.push('lights');
+    if (ROOM_PRANK[r]) pool.push(ROOM_PRANK[r]);
+    return pool;
+  }
+
+  function startTimedPrank(r, k, x, y, label, dur, screamKind) {
+    clearAll();
+    const sp = { id: k + '_' + r, label, peek: [x < 90 ? -18 : 198, y], pop: [x, y], dir: x < 90 ? 1 : -1 };
+    st = {
+      room: r, spot: sp, ph: k, t: 0, act: k,
+      x, y, winT: dur, maxWin: dur,
+      didThrow: false, shooed: false, f: 0,
+      target: 'abibyan', isPursuit: false, manual: true, alpha: 1, giggleT: 0,
+    };
+    const cs = cState();
+    cs.encounters++; cs.lastAt = Date.now(); if (!cs.met) cs.met = 1;
+    GAME.save();
+    AUDIO.play('cheeps_scream');
+    showBubble(CHEEPS_LINES.scream(screamKind || k), x, y - 40, Math.round(dur * 1000), true);
+    return true;
+  }
+
   function triggerPrank(kind) {
     const r = HOME.room;
     const canLights = !!(SWITCH_AT[r] && typeof HOME !== 'undefined' && HOME.setRoomLight && isRoomLit(r));
     let k = kind;
-    if (!k) {
-      const pool = ['steal', 'glass', 'booger', 'shiv'];
-      if (canLights) pool.push('lights');
-      k = pick(pool);
-    }
+    if (!k) k = pick(prankPoolFor(r));
     if (k === 'booger' || k === 'shiv') return trigger(r, null, k);
+    if (k === 'doorbell') {
+      const ok = startTimedPrank(r, 'doorbell', 88, 246, 'входная дверь', 1.9, 'doorbell');
+      if (ok) AUDIO.play('bell');
+      return ok;
+    }
+    if (k === 'fridgeRaid') {
+      return startTimedPrank(r, 'fridgeRaid', 126, 248, 'холодильник', 2.1, 'fridgeRaid');
+    }
+    if (k === 'curtainSnap') {
+      return startTimedPrank(r, 'curtainSnap', 90, 244, 'шторы', 1.9, 'curtainSnap');
+    }
+    if (k === 'palmShake') {
+      return startTimedPrank(r, 'palmShake', 96, 286, 'пальма', 2.0, 'palmShake');
+    }
+    if (k === 'bubbleFoam') {
+      clearAll();
+      foamBubbles = [];
+      foamCoins = 0;
+      const count = 4 + (Math.random() < 0.5 ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        foamBubbles.push({
+          room: r,
+          x: 28 + Math.round(rnd(0, 124)),
+          y: 120 + Math.round(rnd(0, 126)),
+          vy: -rnd(8, 15),
+          phase: rnd(0, 6.28),
+          r: 9 + Math.floor(rnd(0, 3)),
+          life: 10,
+        });
+      }
+      const cs = cState();
+      cs.encounters++; cs.lastAt = Date.now(); if (!cs.met) cs.met = 1;
+      GAME.save();
+      AUDIO.play('cheeps_scream');
+      AUDIO.play('pop');
+      showBubble(CHEEPS_LINES.scream('bubbleFoam'), 90, 148, 1800, true);
+      return true;
+    }
     if (k === 'lights') {
       if (!canLights) return triggerPrank('steal');
       clearAll();
@@ -701,6 +783,31 @@ const CHEEPS = (() => {
 
   function tap(x, y) {
     const cs = cState();
+    // 0. Check bathroom bubbleFoam prank popping
+    if (foamBubbles.length) {
+      for (let i = foamBubbles.length - 1; i >= 0; i--) {
+        const fb = foamBubbles[i];
+        if (fb.room !== HOME.room) continue;
+        if (Math.hypot(x - fb.x, y - fb.y) <= fb.r + 12) {
+          foamBubbles.splice(i, 1);
+          AUDIO.play('pop');
+          if (typeof HOME !== 'undefined' && HOME.fx) {
+            for (let k = 0; k < 5; k++) HOME.fx.spawn('spark', fb.x + rnd(-6, 6), fb.y + rnd(-6, 6), { c: k % 2 ? '#b8ff5c' : '#e8fff8', vy: -18, life: 0.4 });
+          }
+          if (foamCoins < 3) {
+            foamCoins++;
+            if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(1, 'cheeps_foam');
+            if (typeof UI !== 'undefined' && UI.toast) UI.toast('Пузырь лопнул! +1 🪙', UI.I ? UI.I('coin') : undefined);
+          }
+          if (!foamBubbles.length) {
+            cs.shooed++;
+            recordShooStreak(cs);
+            GAME.save();
+          }
+          return true;
+        }
+      }
+    }
     // 1. Check 4th-wall glass booger scrubbing
     if (glassBooger && glassBooger.room === HOME.room) {
       if (Math.hypot(x - glassBooger.x, y - glassBooger.y) <= 22) {
@@ -760,12 +867,51 @@ const CHEEPS = (() => {
         return true;
       }
     }
+    // 2b. Check room-signature timed pranks
+    if (st && st.room === HOME.room && TIMED_PRANK_PH[st.ph] && st.giggleT <= 0) {
+      if (Math.hypot(x - st.x, y - (st.y - 20)) <= 32) {
+        const pk = st.ph;
+        cs.shooed++;
+        recordShooStreak(cs);
+        const rew = pk === 'fridgeRaid' ? 3 : 2;
+        if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(rew, 'cheeps_' + pk);
+        AUDIO.play('cheeps_flee');
+        AUDIO.play('pop');
+        for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', st.x + rnd(-10, 10), st.y - rnd(10, 32), { c: '#ffe866', vy: -20, life: 0.48 });
+        let msg = `Поймал Чепса! +${rew} 🪙`;
+        if (pk === 'palmShake' && S().tree && S().tree.n < (GAME.treeMax ? GAME.treeMax() : 3)) {
+          S().tree.t = (S().tree.t || Date.now()) - 15 * 60e3;
+          msg = 'Пальма встряхнута! +2 🪙 -15м';
+        }
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast(msg, UI.I ? UI.I('coin') : undefined);
+        showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1400, true);
+        if (pk === 'curtainSnap') {
+          const cheerWho = (typeof FRIENDS !== 'undefined' && FRIENDS.quip) ? (Math.random() < 0.5 ? 'carrot' : 'pepper') : null;
+          if (cheerWho) {
+            try { FRIENDS.quip(cheerWho, 'Ура! Подушки спасены!', 'happy', { keepMonkey: true, dur: 2200 }); } catch (_) {}
+          }
+          enqueueAbibyan('shoo', { room: st.room, minDelay: 0.25, dur: 2500 });
+        } else {
+          enqueueAbibyan(pk === 'doorbell' ? 'lurkFound' : 'shoo', { room: st.room, minDelay: 0.25, dur: 2500, allowBusy: true });
+        }
+        GAME.save();
+        beginFlee(true);
+        nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+        return true;
+      }
+    }
     // Check stealth peeking head discovery first
     if (st && st.room === HOME.room && st.ph === 'lurk' && st.lurk) {
       if (Math.hypot(x - st.lurk.x, y - (st.lurk.y - 6)) <= 20) {
         st.ph = 'lurkBusted'; st.t = 0; st.shooed = true;
         st.x = st.lurk.x; st.y = st.lurk.y - 4;
+        cs.shooed++;
+        cs.lurksFound = (cs.lurksFound || 0) + 1;
+        recordShooStreak(cs);
+        if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(1, 'cheeps_lurk');
+        GAME.save();
         AUDIO.play('cheeps_scream');
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Нашёл Чепса! +1', UI.I ? UI.I('coin') : undefined);
         showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 26, 1300, true);
         for (let i = 0; i < 4; i++) HOME.fx.spawn('spark', st.x + rnd(-6, 6), st.y - rnd(4, 14), { vy: -16, life: 0.45 });
         const r = st.room;
@@ -893,6 +1039,71 @@ const CHEEPS = (() => {
     hideBubble();
   }
 
+  function bribeBanana() {
+    const s = S();
+    if (!s.inv || !(s.inv.banana > 0)) return false;
+    s.inv.banana--;
+    const cs = cState();
+    cs.bribes = (cs.bribes || 0) + 1;
+    cs.truceUntil = Date.now() + TRUCE_MS;
+    if (!cs.met) cs.met = 1;
+    if (typeof GAME !== 'undefined') {
+      if (GAME.stat) GAME.stat('fun', 10);
+      if (GAME.addCoins) GAME.addCoins(3, 'cheeps_bribe');
+      if (GAME.save) GAME.save();
+    }
+    const r = HOME.room;
+    const fx = 90, fy = r === 'balcony' ? 284 : 238;
+    clearAll();
+    foamBubbles = [];
+    st = {
+      room: r,
+      spot: { id: 'munch_' + r, label: 'банан', peek: [fx, fy + 24], pop: [fx, fy], dir: 1 },
+      ph: 'munch', t: 0, act: 'munch',
+      x: fx, y: fy, didThrow: false, shooed: false, f: 0,
+      target: 'abibyan', isPursuit: false, manual: true, alpha: 1,
+    };
+    AUDIO.play('pop');
+    if (typeof HOME !== 'undefined' && HOME.fx) {
+      for (let i = 0; i < 8; i++) HOME.fx.spawn('spark', fx + rnd(-14, 14), fy - rnd(12, 34), { c: i % 2 ? '#ffe970' : '#ff9eb5', vy: -22, life: 0.55 });
+    }
+    showBubble(CHEEPS_LINES.scream('munch'), fx, fy - 46, 2800, true);
+    enqueueAbibyan('shoo', {
+      room: r, minDelay: 0.35, dur: 2900, allowBusy: true,
+      line: { text: 'Победа! Никто не продавал твоих братьев!', mood: 'happy', textOnly: false },
+    });
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Перемирие 5 мин! +3 🪙', UI.I ? UI.I('coin') : undefined);
+    nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+    nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
+    return true;
+  }
+
+  function onVacuumStart() {
+    if (!st || st.room !== 'hall') return false;
+    if (st.ph !== 'lurk' && st.ph !== 'telegraph' && st.ph !== 'popout' && st.ph !== 'action' && st.ph !== 'lights' && st.ph !== 'steal' && st.ph !== 'doorbell') return false;
+    const cs = cState();
+    cs.vacShoos = (cs.vacShoos || 0) + 1;
+    cs.shooed++;
+    recordShooStreak(cs);
+    if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(3, 'cheeps_vac');
+    GAME.save();
+    AUDIO.play('cheeps_flee');
+    AUDIO.play('pop');
+    if (typeof HOME !== 'undefined' && HOME.fx) {
+      for (let i = 0; i < 8; i++) HOME.fx.spawn('spark', st.x + rnd(-12, 12), st.y - rnd(8, 30), { c: i % 2 ? '#c4f8ff' : '#ffe866', vy: -24, life: 0.5 });
+    }
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Пылесос прогнал Чепса! +3 🪙', UI.I ? UI.I('coin') : undefined);
+    showBubble(CHEEPS_LINES.scream('vacBump'), st.x, st.y - 42, 1600, true);
+    if (st.ph === 'lurk') { st.ph = 'lurkBusted'; st.t = 0; st.shooed = true; }
+    else beginFlee(true);
+    if (typeof DATA !== 'undefined' && DATA.LINES && DATA.LINES.g_vacuum && typeof HOME !== 'undefined' && HOME.say) {
+      HOME.say(DATA.LINES.g_vacuum[0], 'happy', { dur: 2200, face: true });
+    }
+    nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+    nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
+    return true;
+  }
+
   // ---------- Room update & render ----------
   function update(dt) {
     t += dt;
@@ -943,6 +1154,17 @@ const CHEEPS = (() => {
       glassBooger.life -= dt;
       glassBooger.alpha = Math.min(1, Math.max(0, glassBooger.life / 1.5));
       if (glassBooger.life <= 0) glassBooger = null;
+    }
+    if (foamBubbles.length) {
+      for (let i = foamBubbles.length - 1; i >= 0; i--) {
+        const fb = foamBubbles[i];
+        fb.life -= dt;
+        fb.y += fb.vy * dt;
+        fb.x += Math.sin(t * 2.4 + fb.phase) * 9 * dt;
+        if (fb.y < 86) { fb.y = 86; fb.vy = Math.abs(fb.vy) * 0.7; }
+        if (fb.y > 250) { fb.y = 250; fb.vy = -Math.abs(fb.vy) * 0.8; }
+        if (fb.life <= 0 || fb.room !== HOME.room) foamBubbles.splice(i, 1);
+      }
     }
     if (st && (S().sleeping || (typeof FRIENDS !== 'undefined' && ((FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) || (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()))) {
       st = null;
@@ -1032,6 +1254,34 @@ const CHEEPS = (() => {
           beginFlee(false);
           AUDIO.play('cheeps_flee');
           showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1200, true);
+        }
+      } else if (st.ph === 'munch') {
+        if (st.t >= 2.8) { beginFlee(false); }
+      } else if (TIMED_PRANK_PH[st.ph]) {
+        if (st.giggleT > 0) {
+          st.giggleT -= dt;
+          if (st.giggleT <= 0) { beginFlee(false); }
+        } else {
+          st.winT -= dt;
+          if (st.winT <= 0) {
+            const cs = cState();
+            cs.shooStreak = 0;
+            const pk = st.ph;
+            if (pk === 'doorbell') {
+              AUDIO.play('bell');
+              if (typeof DATA !== 'undefined' && DATA.LINES && DATA.LINES.g_nobody && typeof HOME !== 'undefined' && HOME.say) {
+                HOME.say(DATA.LINES.g_nobody[0], 'wide', { dur: 2200, face: true });
+              }
+            } else if (pk === 'fridgeRaid') {
+              AUDIO.play('squeak');
+              showBubble('ЧЕЕЕПС!', st.x, st.y - 40, 1200, true);
+            } else {
+              AUDIO.play('cheeps_scream');
+              showBubble('ХИ-ХИ!', st.x, st.y - 38, 1000, true);
+            }
+            st.giggleT = 0.72;
+            GAME.save();
+          }
         }
       } else if (st.ph === 'lights') {
         if (st.giggleT > 0) {
@@ -1136,11 +1386,11 @@ const CHEEPS = (() => {
 
   function render(c, P, layer) {
     const drawFull = (alpha) => {
-      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'lights' ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
+      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'munch' ? 'munch' : (st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
       const e = CHEEPS_ART.sprite({ pose, f: st.f });
       c.save();
       c.globalAlpha = alpha;
-      if (st.ph === 'lights' && st.giggleT <= 0) {
+      if ((st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) && st.giggleT <= 0) {
         const ratio = Math.max(0, Math.min(1, st.winT / st.maxWin));
         c.save();
         c.globalAlpha = 0.42 + 0.22 * Math.sin(t * 18);
@@ -1156,10 +1406,11 @@ const CHEEPS = (() => {
         c.drawImage(e.cv, Math.round(st.x - e.ox), Math.round(st.y - e.oy));
       }
       c.restore();
-      if (st.ph === 'lights' && st.giggleT <= 0) {
+      if ((st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) && st.giggleT <= 0) {
         const ratio = Math.max(0, Math.min(1, st.winT / st.maxWin));
-        P.r(st.x - 14, st.y - 38, 28, 4, '#1a1020');
-        P.r(st.x - 13, st.y - 37, Math.round(26 * ratio), 2, ratio < 0.38 ? '#ff4a4a' : '#ffe852');
+        const barY = st.ph === 'lights' ? st.y - 38 : st.y - 46;
+        P.r(st.x - 14, barY, 28, 4, '#1a1020');
+        P.r(st.x - 13, barY + 1, Math.round(26 * ratio), 2, ratio < 0.38 ? '#ff4a4a' : '#ffe852');
       }
       if (st.ph === 'action' && st.act === 'shiv') {
         if ((Math.floor(t * 8) & 1) === 0) {
@@ -1207,6 +1458,20 @@ const CHEEPS = (() => {
       return;
     }
     if (layer === 'top') {
+      if (foamBubbles.length) {
+        for (let i = 0; i < foamBubbles.length; i++) {
+          const fb = foamBubbles[i];
+          if (fb.room !== HOME.room) continue;
+          const bx = Math.round(fb.x), by = Math.round(fb.y), br = fb.r;
+          c.save();
+          c.globalAlpha = Math.min(0.9, fb.life < 1.5 ? fb.life / 1.5 : 0.85);
+          P.circ(bx, by, br, '#2a1230');
+          P.circ(bx, by, br - 1, '#7cd82a');
+          P.circ(bx - 1, by - 1, Math.max(2, br - 3), '#b8ff5c');
+          P.r(bx - 3, by - 4, 2, 2, '#ffffff');
+          c.restore();
+        }
+      }
       if (glassBooger && glassBooger.room === HOME.room && CHEEPS_ART.glassBooger) {
         const gb = CHEEPS_ART.glassBooger(28, 26);
         const gx = Math.round(glassBooger.x), gy = Math.round(glassBooger.y);
@@ -1255,14 +1520,28 @@ const CHEEPS = (() => {
   }
 
   // ---------- Dossier Modal ----------
+  function hunterRank(shooed) {
+    if (shooed >= 30) return 'Легенда Анти-Чепса';
+    if (shooed >= 15) return 'Гроза Чепса';
+    if (shooed >= 5) return 'Страж квартиры';
+    return 'Новичок';
+  }
   function openDossier() {
     const cs = cState(), L = CHEEPS_LINES.lore;
+    const rank = hunterRank(cs.shooed || 0);
+    const truceLeft = Math.max(0, Math.ceil(((cs.truceUntil || 0) - Date.now()) / 1000));
+    const statusTxt = truceLeft > 0
+      ? `Перемирие: ${Math.floor(truceLeft / 60)}м ${truceLeft % 60}с`
+      : 'Прячется в квартире…';
+    const hasBanana = !!(S().inv && S().inv.banana > 0);
     const cdLeft = Math.max(0, Math.ceil(((cs.lureAt || 0) + LURE_COOLDOWN_MS - Date.now()) / 1000));
     const lureLbl = cdLeft > 0 ? `Выманить Чепса (${cdLeft}с)` : 'Выманить Чепса!';
     const html = `
-      <span class="cheeps-badge">${UI.esc(L.badge)}</span>
+      <div><span class="cheeps-badge">${UI.esc(L.badge)}</span><span class="cheeps-rank">${UI.esc(rank)}</span></div>
       <h2>${UI.esc(L.name)}</h2>
+      <div class="cheeps-status${truceLeft > 0 ? ' truce' : ''}">${UI.esc(statusTxt)}</div>
       <img class="cheeps-dossier-port" src="${CHEEPS_ART.portrait()}" alt="Чепс">
+      <div class="cheeps-grudge" id="ch-grudge"></div>
       <div class="cheeps-bio">${UI.esc(L.bio)}</div>
       <div class="cheeps-stats">
         <div>Прогнан: <b>${cs.shooed || 0} / ${cs.mgShooed || 0}</b></div>
@@ -1271,12 +1550,40 @@ const CHEEPS = (() => {
         <div>Свет спасён: <b>${cs.lightsSaved || 0}</b></div>
         <div>Стёкол отмыто: <b>${cs.glassCleaned || 0}</b></div>
         <div>Козявок стёрто: <b>${cs.boogers || 0}</b></div>
+        <div>Засад найдено: <b>${cs.lurksFound || 0}</b></div>
+        <div>Тортиков спасено: <b>${cs.cakesSaved || 0}</b></div>
+        <div>Подкупов бананом: <b>${cs.bribes || 0}</b></div>
+        <div>Пылесосом: <b>${cs.vacShoos || 0}</b></div>
       </div>
       <div class="bt">
+        ${hasBanana ? '<button class="btn sm" id="ch-bribe">Угостить бананом 🍌</button>' : ''}
         <button class="btn g sm" id="ch-lure"${cdLeft > 0 ? ' disabled aria-disabled="true"' : ''}>${lureLbl}</button>
         <button class="btn w sm" data-close>Закрыть</button>
       </div>`;
     const m = UI.modal(html, { dismiss: true });
+    const port = m && m.querySelector('.cheeps-dossier-port');
+    const grudgeEl = m && m.querySelector('#ch-grudge');
+    if (port) {
+      port.onclick = () => {
+        port.classList.remove('boop');
+        void port.offsetWidth;
+        port.classList.add('boop');
+        cs.boops = (cs.boops || 0) + 1;
+        AUDIO.play('cheeps_scream');
+        if (grudgeEl && CHEEPS_LINES.grudge) grudgeEl.textContent = CHEEPS_LINES.grudge();
+        if (cs.boops === 5) {
+          if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(5, 'cheeps_boop5');
+          if (typeof UI !== 'undefined' && UI.toast) UI.toast('Тыкнул Чепса ×5! +5 🪙', UI.I ? UI.I('coin') : undefined);
+        }
+        GAME.save();
+      };
+    }
+    const bb = m && m.querySelector('#ch-bribe');
+    if (bb) {
+      bb.onclick = () => {
+        if (bribeBanana()) UI.closeModal(m);
+      };
+    }
     const lb = m && m.querySelector('#ch-lure');
     if (lb) {
       lb.onclick = () => {
@@ -1285,10 +1592,7 @@ const CHEEPS = (() => {
         cs.lureAt = Date.now();
         GAME.save();
         UI.closeModal(m);
-        const r = HOME.room;
-        const pool = ['steal', 'glass', 'booger'];
-        if (SWITCH_AT[r] && isRoomLit(r) && HOME.setRoomLight) pool.push('lights');
-        triggerPrank(pick(pool));
+        triggerPrank(pick(prankPoolFor(HOME.room)));
       };
     }
     return m;
@@ -1487,7 +1791,19 @@ const CHEEPS = (() => {
           mgSt.smudge = 0;
           AUDIO.play('scrub');
           if (aRef && aRef.bonus) aRef.bonus(1, sx, sy);
+          if (aRef && aRef.popnum) aRef.popnum(sx, sy - 10, 'Очистил!', '#d8ff72');
           if (typeof MINI !== 'undefined' && MINI.api && MINI.api.stars) MINI.api.stars(sx, sy, '#d8ff72', 4);
+          return true;
+        }
+      } else if (mgSt.gid === 'stack') {
+        const sx = 90, sy = Math.max(82, ((mgSt.minY || 56) + 26));
+        if (Math.hypot(x - sx, y - sy) <= 24) {
+          mgSt.smudge = 0;
+          mgSt.boost = 0;
+          AUDIO.play('scrub');
+          if (aRef && aRef.bonus) aRef.bonus(1, sx, sy);
+          if (aRef && aRef.popnum) aRef.popnum(sx, sy - 10, 'Очистил!', '#d8ff72');
+          if (aRef && aRef.stars) aRef.stars(sx, sy, '#d8ff72', 4);
           return true;
         }
       }
@@ -1498,6 +1814,8 @@ const CHEEPS = (() => {
         mgSt.bonked = true;
         mgSt.bonkable = false;
         mgSt.meddled = true;
+        mgSt.boost = 0;
+        mgSt.smudge = 0;
         mgSt.pose = 'flee';
         mgSt.ph = 'exit';
         mgSt.t = mgSt.enterDur + mgSt.meddleDur;
@@ -1615,21 +1933,34 @@ const CHEEPS = (() => {
     for (const h of mgSt.hazards) {
       const hx = Math.round(h.x), hy = Math.round(h.y);
       if (h.kind === 'rotten') {
-        c.save();
-        c.globalAlpha = 0.45 + 0.2 * Math.sin(t * 16);
-        P.circ(hx, hy, 8, '#9eff3a');
-        c.restore();
-        P.circ(hx, hy, 6, '#3a6e14');
-        P.circ(hx, hy, 5, '#7ee028');
-        P.r(hx - 2, hy - 3, 2, 2, '#e8ff9a');
-        P.r(hx - 4, hy + 2, 2, 3, '#7ee028');
-        P.r(hx + 2, hy + 3, 2, 2, '#9eff3a');
+        // Distinct dark-olive / purple-brown spoiled peel silhouette
+        P.ell(hx, hy + 1, 7, 5, '#2a1230');
+        P.ell(hx, hy, 6, 4, '#5a4a18');
+        P.r(hx - 4, hy - 2, 8, 3, '#7b6a24');
+        P.r(hx - 5, hy + 2, 3, 2, '#4a2820');
+        P.r(hx + 2, hy + 2, 3, 2, '#4a2820');
+        P.p(hx - 2, hy - 2, '#b2a044');
+        P.p(hx + 1, hy - 1, '#3a2018');
+        P.p(hx, hy - 4, '#362018');
       } else {
         c.save();
         c.globalAlpha = 0.32 + 0.14 * Math.sin(t * 14);
         P.circ(hx, hy, 7, '#a8ff44');
         c.restore();
         c.drawImage(bg, hx - 6, hy - 5);
+      }
+    }
+    // Stack: tappable pulley booger near top crane trolley
+    if (gid === 'stack' && mgSt.smudge > 0) {
+      mgSt.minY = minY || 56;
+      const sx = 90, sy = Math.max(82, (minY || 56) + 26);
+      c.save();
+      c.globalAlpha = Math.min(0.9, 0.4 + mgSt.smudge * 0.35);
+      c.drawImage(CHEEPS_ART.booger(true), sx - 6, sy - 5);
+      c.restore();
+      if ((Math.floor(t * 6) & 1) === 0) {
+        P.r(sx - 8, sy - 7, 3, 1, '#fff9c4'); P.r(sx - 8, sy - 7, 1, 3, '#fff9c4');
+        P.r(sx + 6, sy - 7, 3, 1, '#fff9c4'); P.r(sx + 8, sy - 7, 1, 3, '#fff9c4');
       }
     }
     // Bongo: wipeable drum head smudge + labeled metronome tempo chip
@@ -1800,7 +2131,7 @@ const CHEEPS = (() => {
     SPOTS, SWITCH_AT, allSpots,
     active, inShower, showerDoor, getCollider, mirrorSprite,
     cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX], lurkRange: [LURK_CD_MIN, LURK_CD_MAX], lurkWeight: LURK_SPAWN_WEIGHT }),
-    trigger, triggerPrank, triggerLurk: startLurk, shoo, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
+    trigger, triggerPrank, triggerLurk: startLurk, shoo, recordShoo, bribeBanana, onVacuumStart, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
     glassState: () => glassBooger ? Object.assign({}, glassBooger) : null,
     speechBusy: () => abQ.length > 0 || frQ.length > 0,
     deferredSpeech: () => abQ.length ? { kind: abQ[0].kind, room: abQ[0].room, beatLeft: abQ[0].beatLeft, sawSpeaking: abQ[0].sawSpeaking, queueLen: abQ.length } : null,
@@ -1827,7 +2158,17 @@ const CHEEPS = (() => {
       consumePeel: () => { if (mgSt && mgSt.spawnPeel) { mgSt.spawnPeel = 0; return mgSt.smudgeTarget; } return -1; },
       boostOn: () => !!(mgSt && mgSt.boost > 0),
       smudgeLane: () => (mgSt && mgSt.smudge > 0 ? mgSt.smudgeTarget : -1),
-      clearHazards: () => { if (mgSt) mgSt.hazards = []; },
+      clearHazards: () => {
+        if (!mgSt) return;
+        const api = mgSt.lastApi;
+        if (api && api.stars) {
+          for (let i = 0; i < mgSt.hazards.length; i++) {
+            const h = mgSt.hazards[i];
+            api.stars(Math.round(h.x), Math.round(h.y), '#a8ff44', 4);
+          }
+        }
+        mgSt.hazards = [];
+      },
     },
   };
 })();

@@ -666,7 +666,9 @@ const GAGS = (() => {
   }
   function vacGo(ride) { // the drive itself; ride: he is standing on top
     const isMijia = S().home.items.vacuum === 'mijia';
-    vac = { i: 0, x: VAC_PATH[0][0], y: VAC_PATH[0][1], t: 0, hop: !!ride, ride: !!ride, dx: 0, turnT: 0, lean: -0.7 }; sfx('vacuum'); later(0.3, () => line(ride ? 'g_vacRide' : (isMijia ? 'g_vacMijia' : 'g_vacuum'), 'happy'));
+    vac = { i: 0, x: VAC_PATH[0][0], y: VAC_PATH[0][1], t: 0, hop: !!ride, ride: !!ride, dx: 0, turnT: 0, lean: -0.7 }; sfx('vacuum');
+    const bumpedCheeps = typeof CHEEPS !== 'undefined' && CHEEPS.onVacuumStart && CHEEPS.onVacuumStart();
+    if (!bumpedCheeps) later(0.3, () => line(ride ? 'g_vacRide' : (isMijia ? 'g_vacMijia' : 'g_vacuum'), 'happy'));
   }
   function vacTick(dt) {
     const v = vac, o = V.vac; if (!v) { o.x = VAC_PATH[0][0]; o.y = VAC_PATH[0][1]; o.on = false; o.lean = 0; return; }

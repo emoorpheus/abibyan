@@ -287,7 +287,7 @@ const MINI = (() => {
       d.pxk(4, 3, '#ecd0a0', 1 << 20); d.pxk(5, 3, '#ecd0a0', 1 << 20);
       d.px(5, 5, '#2a1a10'); d.px(5, 6, '#a0784e'); d.px(9, 5, '#2a1a10'); d.px(9, 6, '#a0784e'); d.px(7, 8, '#2a1a10'); d.px(7, 9, '#a0784e');
     })),
-    bee: () => once('bee', () => SPX(16, 13, (a) => { a.ell(8.0, 8.0, 5.4, 3.8, IT, a.mat('bee', '#ffd23a')); }, (d) => {
+    bee: () => once('bee', () => SPX(16, 13, (a) => { a.ell(8.0, 8.0, 6.4, 4.6, IT, a.mat('bee', '#ffd23a')); }, (d) => {
       for (let y = 4; y < 12; y++) { d.pxk(6, y, '#2a1a10', 1 << 20); d.pxk(7, y, '#2a1a10', 1 << 20); d.pxk(10, y, '#2a1a10', 1 << 20); d.pxk(11, y, '#2a1a10', 1 << 20); }
       d.px(4, 6, '#ffffff'); d.px(5, 6, '#2a1a10'); d.px(4, 7, '#2a1a10'); d.px(5, 7, '#2a1a10');
       d.px(3, 4, '#2a1a10'); d.px(2, 3, '#2a1a10');
@@ -403,7 +403,7 @@ const MINI = (() => {
   }
   const HINT = {
     catch: 'веди пальцем или ← →; прыжок — смахни вверх, тапни по Абибяну или ↑',
-    vine: 'держи палец слева/справа или ← →',
+    vine: 'веди пальцем по экрану или ← →',
     tsypa: 'тапай или пробел',
     bongo: 'тапай барабаны или 1–4',
     gym: 'тапай или пробел',
@@ -537,8 +537,13 @@ const MINI = (() => {
     if (st.inBuf) {
       const b = st.inBuf; st.inBuf = null;
       if (!st.over) {
-        if (b.kind === 'down') { if (G.down) G.down(b.a, b.b); }
-        else if (b.kind === 'key') { if (G.key) G.key(b.a, b.b); }
+        if (b.kind === 'down') {
+          if (G.down) G.down(b.a, b.b);
+          if (b.released && G.up) G.up(b.released.a, b.released.b);
+        } else if (b.kind === 'key') {
+          if (G.key) G.key(b.a, b.b);
+          if (b.released && G.key) G.key(b.a, false);
+        }
       }
     }
     gT += dt;
@@ -644,7 +649,7 @@ const MINI = (() => {
     };
     w.querySelector('#r-home').onclick = () => { snd('click'); UI.closeModal(w); home(); };
   }
-  function clearKeys() { if (!G) return; if (G.up) G.up(90, 160); if (G.key) for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Enter']) G.key(k, false); }
+  function clearKeys() { if (st) st.inBuf = null; if (!G) return; if (G.up) G.up(90, 160); if (G.key) for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'Digit4']) G.key(k, false); }
   function home() { if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); if (typeof document !== 'undefined') { const u = document.getElementById('ui'); if (u) u.classList.remove('g-keys', 'g-space'); const gh = document.getElementById('ghud'); if (gh) gh.style.transform = ''; } if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(false, 'pause'); if (AUDIO.setIntensity) AUDIO.setIntensity(0); AUDIO.track('home'); if (AUDIO.setAmbience && typeof HOME !== 'undefined') AUDIO.setAmbience(HOME.room); if (typeof CHEEPS !== 'undefined' && CHEEPS.mg) CHEEPS.mg.reset(''); G = null; st = null; fx.clear(); sfxQ.length = 0; const gm = document.getElementById('gmsg'); if (gm) gm.remove(); if (UI.clearFloats) UI.clearFloats(); UI.gameHud(false); APP.setScene('home'); UI.setBar(HOME.room); UI.refresh(); }
   function pause() {
     if (!st || st.over || st.paused) return; st.paused = true; if (typeof UI !== 'undefined' && UI.mgHideBubble) UI.mgHideBubble(); const gm = document.getElementById('gmsg'); if (gm) gm.remove(); clearKeys(); if (AUDIO.hush) AUDIO.hush(); if (AUDIO.duck) AUDIO.duck(true, 'pause'); const g = DATA.GAMES.find((x) => x.id === st.gid) || DUEL(st.gid);
@@ -689,9 +694,26 @@ const MINI = (() => {
     if (G.down) G.down(x, y);
   };
   const secondTap = (x, y) => { if (G && st && !st.over && !st.paused && G.secondTap) G.secondTap(x, y); };
-  const move = (x, y) => { if (G && st && !st.over && !st.paused && G.move) G.move(x, y); };
-  const up = (x, y) => { if (G && st && !st.over && !st.paused && G.up) G.up(x, y); };
-  const key = (k, d) => { if (k === 'Escape' && d) { pause(); return; } if (G && st && G.key && (!d || (!st.over && !st.paused))) { if (d && st.hitStop > 0) { st.inBuf = { kind: 'key', a: k, b: d, ttl: 0.14 }; return; } G.key(k, d); } };
+  const move = (x, y) => {
+    if (!G || !st || st.over || st.paused) return;
+    if (st.hitStop > 0 && st.inBuf && st.inBuf.kind === 'down') { st.inBuf.a = x; st.inBuf.b = y; }
+    if (G.move) G.move(x, y);
+  };
+  const up = (x, y) => {
+    if (!G || !st || st.over || st.paused) return;
+    if (st.hitStop > 0 && st.inBuf && st.inBuf.kind === 'down') { st.inBuf.released = { a: x, b: y }; return; }
+    if (G.up) G.up(x, y);
+  };
+  const key = (k, d) => {
+    if (k === 'Escape' && d) { pause(); return; }
+    if (G && st && G.key && (!d || (!st.over && !st.paused))) {
+      if (st.hitStop > 0) {
+        if (d) { st.inBuf = { kind: 'key', a: k, b: d, ttl: 0.14 }; return; }
+        if (st.inBuf && st.inBuf.kind === 'key' && st.inBuf.a === k) { st.inBuf.released = { a: k, b: false }; return; }
+      }
+      G.key(k, d);
+    }
+  };
 
   const GAMES = {};
   const CTX = {

@@ -190,6 +190,9 @@ MINI.register('race', (M) => {
     P.p(15, 11, '#fff4a8'); P.p(40, 11, '#fff4a8');
   })); }
   function raPeel() { return once('raPeel2', () => tile(22, 12, (P) => {
+    // Ground hazard shadow & splayed brown/red-orange warning rim for asphalt contrast
+    P.ell(11, 9.2, 10.2, 2.8, '#1a0c14');
+    P.ell(5.5, 8.2, 5.8, 2.9, '#b83c18'); P.ell(16.5, 8.2, 5.8, 2.9, '#b83c18'); P.ell(11, 4.8, 3.6, 4.4, '#8a2c14');
     P.ell(5.5, 8, 5.2, 2.6, '#3b2433'); P.ell(16.5, 8, 5.2, 2.6, '#3b2433'); P.ell(11, 4.8, 3.0, 4.0, '#3b2433');
     P.ell(5.5, 7.6, 4.2, 1.8, '#b07814'); P.ell(16.5, 7.6, 4.2, 1.8, '#b07814'); P.ell(11, 4.8, 2.1, 3.2, '#b07814');
     P.ell(5.8, 7.2, 3.4, 1.3, '#d49b24'); P.ell(16.2, 7.2, 3.4, 1.3, '#d49b24'); P.ell(11, 4.6, 1.4, 2.4, '#e4ae34');
@@ -348,7 +351,7 @@ MINI.register('race', (M) => {
       snapY: 178, TUNE: RA,
       cheepsCooldown() { return rnd(4.4, 6.2); },
       cheepsPickMode(immediate) {
-        if (immediate) return cars.some((c) => !c.side && !c.yank && c.z - z >= 2400 && c.z - z <= 9200) ? 'yank' : 'slick';
+        if (immediate) return cars.some((c) => !c.side && !c.yank && c.z - z >= 3400 && c.z - z <= 9200) ? 'yank' : 'slick';
         return ['yank', 'slick', 'yank', 'smudge'][cheepsModeIdx++ % 4];
       },
       cheepsEdge(side, ch, minY, info) {
@@ -385,7 +388,7 @@ MINI.register('race', (M) => {
         }
         if (mode === 'yank' && phase === 'race') {
           const plL = RA.LANES.indexOf(nearLane(x));
-          const cands = cars.filter((c) => !c.side && !c.yank && c.z - z >= 2400 && c.z - z <= 9200).sort((a, b) => a.z - b.z);
+          const cands = cars.filter((c) => !c.side && !c.yank && c.z - z >= 3400 && c.z - z <= 9200).sort((a, b) => a.z - b.z);
           for (const c of cands) {
             const curL = RA.LANES.indexOf(nearLane(c.x));
             const free = freeLanesNear(c.z, c);
@@ -421,6 +424,16 @@ MINI.register('race', (M) => {
         const ch = raceH();
         const sx = (ev && ev.smudgeTarget === 0) ? 22 : 158;
         return { pawTarget: { x: sx, y: ch > RH ? ch - 46 : ch - 34 }, handledHazards: true };
+      },
+      cheepsBonked() {
+        if (activeYank && activeYank.yank && activeYank.yank.ph !== 'done') {
+          const yk = activeYank.yank;
+          activeYank.yank = { ph: 'pull', t: 0, dur: 0, fromX: activeYank.x, toX: yk.fromX, dir: -yk.dir, side: yk.side, pullT: 0, pullDur: 0.28 };
+          activeYank = null;
+        }
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) CHEEPS.mg.setSmudge(0);
+        turboT = Math.max(turboT, 0.9);
+        api.popnum(carSX(), raceRy0() - 40, 'ТУРБО!', '#74f0ff', 0.55);
       },
       init(L) { crashes = 0; setup(L); },
       onLevel(L) { setup(L); if (L > 1 && L % 2 === 1) api.heal(); },
@@ -729,8 +742,8 @@ MINI.register('race', (M) => {
           }
         }
       },
-      down(sx) { finger = true; tx = (sx - 90) / RA.PX; tipT = 0; tip(null); },
-      move(sx) { if (finger) tx = (sx - 90) / RA.PX; },
+      down(sx) { finger = true; tx = clamp((sx - 90) / (RA.PX * 1.45), -1.08, 1.08); tipT = 0; tip(null); },
+      move(sx) { if (finger) tx = clamp((sx - 90) / (RA.PX * 1.45), -1.08, 1.08); },
       up() { finger = false; tx = nearLane(x); },
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') kl = d; else if (k === 'ArrowRight' || k === 'KeyD') kr = d; else return; if (kl || kr) { tx = null; tipT = 0; tip(null); } else tx = nearLane(x); },
       // test hooks
@@ -786,7 +799,7 @@ MINI.register('race', (M) => {
         if (phase === 'race' && !c.passed && !c.side && c.z < z - 45 && speed > vmax * 0.72) {
           c.passed = 1; overtakes++;
           if (!M.quiet) api.stars(carSX(), raceRy0() - 18, '#9ce8ff', 2);
-          if (overtakes % 3 === 0) { api.bonus(1, carSX(), raceRy0() - 48); flt(carSX(), raceRy0() - 56, 'Обгон! +1'); }
+          if (overtakes % 3 === 0) { api.bonus(1, carSX(), raceRy0() - 48); flt(carSX(), raceRy0() - 56, 'СЕРИЯ ×3! +1'); }
         }
       }
     }

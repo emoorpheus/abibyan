@@ -596,7 +596,7 @@ MINI.register('tsypa', (M) => {
   function Tsypa() {
     let m, cols, passed, started, dead, scroll, nextGold, nextShield, sayCD, talkT;
     let grazeStreak = 0, shield = false, streakPopT = 0, sp = mkSpring(), bAcc = 0;
-    let colSeq = 0, trail = [], trailT = 0;
+    let colSeq = 0, trail = [], trailT = 0, flapCd = 0, headwindT = 0, cheepsModeIdx = 0;
     const BX = 56;
     const playH = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
     const floorY = () => { const ph = playH(); return ph - (ph > RH ? 20 : 10); };
@@ -606,8 +606,7 @@ MINI.register('tsypa', (M) => {
       const pool = (DATA.LINES && DATA.LINES.g_tsypa) || ['Клюк-клюк!', 'Клюк-клюк, я птичка!'];
       const line = pick(pool);
       talkT = 0.75;
-      const minY = playH() > RH ? 76 : 46;
-      flt(clamp(m.x + 22, 42, 138), Math.max(minY, m.y - 18), line);
+      flt(m.x - 10, Math.max(66, m.y - 26), line);
       if (typeof AUDIO !== 'undefined' && AUDIO.say) AUDIO.say(line, { mood: 'happy' });
     };
 
@@ -633,6 +632,8 @@ MINI.register('tsypa', (M) => {
         colSeq = 0;
         trail = [];
         trailT = 0;
+        flapCd = 0;
+        headwindT = 0;
         api.prog(0);
         tip('Тапни, чтобы подлететь!');
       },
@@ -655,31 +656,57 @@ MINI.register('tsypa', (M) => {
         const nc = cols.find((c) => !c.passed && c.x >= 96 && c.x <= RW + 10);
         return nc ? { x: Math.round(nc.x), y: Math.round(nc.cy - nc.gap / 2 - 4) } : { x: 140, y: 120 };
       },
-      cheepsApply() {
+      cheepsApply(ev) {
         tip(null);
+        const mode = (ev && typeof ev.mode === 'number') ? ev.mode % 3 : (cheepsModeIdx++ % 3);
         const ph = playH(), fy = floorY(), topCap = ph > RH ? 60 : 34;
         const nc = cols.find((c) => !c.passed && c.x >= 110 && c.x <= RW + 10);
+        if (mode === 1) {
+          const gy = nc ? Math.round(nc.cy) : Math.round(ph * 0.5);
+          return { pawTarget: { x: 152, y: gy } };
+        }
+        if (mode === 2) {
+          headwindT = 1.6;
+          api.stars(m.x + 14, m.y, '#9aff66', 4);
+          if (!M.quiet) flt(clamp(m.x + 6, 36, 144), Math.max(66, m.y - 26), 'ВЕТЕР!');
+          return { pawTarget: { x: 140, y: Math.round(m.y) }, handledHazards: true };
+        }
         if (started && !dead && nc) {
           const lo = topCap + 14 + nc.gap / 2, hi = fy - 18 - nc.gap / 2;
           const want = clamp(m.y + (Math.random() < 0.5 ? -20 : 20), lo, hi);
           const diff = clamp(want - nc.cy, -18, 18);
           nc.nudgeT = 0.26; nc.nudgeVy = diff / 0.26;
           api.stars(nc.x, nc.cy - nc.gap / 2, '#d8ff72', 3);
-          return { pawTarget: { x: Math.round(nc.x), y: Math.round(nc.cy - nc.gap / 2 - 4) } };
+          return { pawTarget: { x: Math.round(nc.x), y: Math.round(nc.cy - nc.gap / 2 - 4) }, handledHazards: true };
         }
-        return { pawTarget: { x: 140, y: 120 } };
+        return { pawTarget: { x: 140, y: 120 }, handledHazards: true };
+      },
+      cheepsBonked() {
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.clearHazards) CHEEPS.mg.clearHazards();
+        headwindT = 0;
+        if (!shield) {
+          shield = true;
+          api.ring(m.x, m.y, 4, 22, '#88f6ff', 0.34);
+          api.stars(m.x, m.y, '#72f4ff', 8);
+          if (!M.quiet) flt(clamp(m.x + 8, 32, 148), Math.max(66, m.y - 22), 'Щит!');
+        } else {
+          api.bonus(1, m.x, m.y - 14);
+          api.popnum(m.x, m.y - 18, '+1', '#ffe066', 0.55);
+        }
       },
       update(dt) {
         const L = api.level, f = GAME.fat(), ph = playH(), fy = floorY();
         const topCap = ph > RH ? 60 : 34;
         gSpring(sp, 1, 1, 0, dt);
+        if (flapCd > 0) flapCd = Math.max(0, flapCd - dt);
+        if (headwindT > 0) headwindT = Math.max(0, headwindT - dt);
         if (streakPopT > 0) streakPopT = Math.max(0, streakPopT - dt);
         if (!started) {
           m.y = Math.round(ph * 0.46) + Math.sin(M.gT * 3) * 4;
           m.wingT += dt * 7;
           return;
         }
-        const gr = 620 * (1 + 0.25 * f), BSTEP = 1 / 120;
+        const gr = 620 * (1 + 0.25 * f) * (headwindT > 0 ? 1.08 : 1), BSTEP = 1 / 120;
         if (!m.grounded) {
           bAcc = Math.min(0.1, bAcc + dt);
           while (bAcc >= BSTEP) {
@@ -853,13 +880,22 @@ MINI.register('tsypa', (M) => {
           mgDiffuse(ctx, 138, sunY, 34, 28, '#9ec8ff', 0.16 * fl, { core: 0.2 });
         }
 
-        // 3) Subtle air speed wisps
+        // 3) Subtle air speed wisps + Cheeps green headwind streaks
         if (!M.quiet) {
           for (let wi = 0; wi < 3; wi++) {
             const wx = ((200 - ((scroll * 1.35 + wi * 65) % 210)) + 210) % 210 - 15;
             const wy = (ch > RH ? 88 : 72) + wi * 56;
             ctx.globalAlpha = biome === 3 ? 0.18 : 0.32;
             P.r(Math.round(wx), wy, 7, 1, '#ffffff');
+          }
+          if (headwindT > 0) {
+            ctx.globalAlpha = clamp(headwindT / 0.4, 0.2, 0.62);
+            for (let hw = 0; hw < 8; hw++) {
+              const hx0 = Math.round(((RW + 24 - ((M.gT * 210 + hw * 41) % (RW + 36))) + RW + 36) % (RW + 36) - 18);
+              const hy0 = (ch > RH ? 68 : 42) + ((hw * 37) % Math.max(80, ch - 110));
+              P.r(hx0, hy0, 12 + (hw % 3) * 4, 1, hw % 2 ? '#88ff44' : '#c8ff88');
+              if (hw % 3 === 0) P.r(hx0 + 4, hy0 + 2, 6, 1, '#72e83a');
+            }
           }
           ctx.globalAlpha = 1;
         }
@@ -1056,7 +1092,8 @@ MINI.register('tsypa', (M) => {
         }
       },
       down() {
-        if (dead) return;
+        if (dead || flapCd > 0) return;
+        flapCd = 0.045;
         if (!started) tip(null);
         started = true;
         m.vy = -205 * (1 + 0.08 * GAME.fat());
@@ -1109,7 +1146,7 @@ MINI.register('tsypa', (M) => {
         else if (col) {
           const safeY = clamp(col.cy, topCap + 20, fy - 24);
           m.y = m.y + (safeY - m.y) * 0.48;
-          m.vy = m.y > safeY ? -165 : -95;
+          m.vy = m.y > safeY ? -155 : 45;
         } else { m.vy = -135; }
         m.flap = 0.22; bAcc = 0;
         return;
@@ -1142,7 +1179,7 @@ MINI.register('tsypa', (M) => {
       else if (col) {
         const safeY = clamp(col.cy, topCap + 20, fy - 24);
         m.y = m.y + (safeY - m.y) * 0.45;
-        m.vy = m.y > safeY ? -165 : -95;
+        m.vy = m.y > safeY ? -155 : 45;
       } else { m.vy = -135; }
       m.flap = 0.22; bAcc = 0;
     }

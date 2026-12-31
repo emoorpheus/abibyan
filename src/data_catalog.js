@@ -228,7 +228,7 @@ const DATA = (() => {
   const PHONE = { name: 'Телефон', price: 50, rarity: 'common', desc: 'В нём мини-игры. Без телефона игры закрыты!' }; // Round 7: bought in the tutorial with the starting 60 coins
   const GAMES = [
     { id: 'catch', dev: 'phone', pay: 1.00, sec: 15, name: 'Банановый ливень', icon: 'banana', iconKind: 'f', desc: 'Двигай Абибяна и лови бананы, прыгай за высокими. Кокосы бьют больно! Золотой банан — +2 монеты.' },
-    { id: 'vine', dev: 'old', pay: 1.02, sec: 18, age: 'kid', name: 'Лианы', icon: 'tree', iconKind: 'i', desc: 'Прыгай по веткам всё выше. Держи палец слева или справа экрана. Ломкие ветки трескаются!' },
+    { id: 'vine', dev: 'old', pay: 1.02, sec: 18, age: 'kid', name: 'Лианы', icon: 'tree', iconKind: 'i', desc: 'Прыгай по веткам всё выше. Веди пальцем по экрану или ← →. Ломкие ветки трескаются!' },
     { id: 'tsypa', dev: 'old', pay: 1.05, sec: 20, age: 'kid', name: 'Обезьянка-цыпа', icon: 'tsypa', iconKind: 'i', desc: 'Жми, чтобы подлететь. Пролетай обезьянкой-цыпой между колючими лианами!' },
     { id: 'bongo', dev: 'phone', pay: 1.00, sec: 10, name: 'Бонго-память', icon: 'drum', iconKind: 'i', desc: 'Запомни ритм и повтори его на барабанах. С каждым уровнем — длиннее.' },
     { id: 'gym', dev: 'laptop', pay: 1.00, sec: 12, age: 'teen', name: 'Качалка', icon: 'barbell', iconKind: 'i', desc: 'Жми, когда стрелка в зелёной зоне. Сжигает лишние килограммы!' },

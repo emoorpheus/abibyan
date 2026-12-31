@@ -373,65 +373,6 @@ MINI.register('catch', (M) => {
     return J;
   }
 
-  // Pre-cached 4-frame tumbling pixel sprites (zero per-frame allocation, zero canvas transforms)
-  const BANANA_FRAMES_NORM = ['#3a2610', '#8c6a1c', '#d8a628', '#ffd83a', '#fff6a4', '#603a18'];
-  const BANANA_FRAMES_GOLD = ['#4a2e08', '#b87a14', '#f2b824', '#ffe458', '#ffffdc', '#8a5210'];
-  function bananaTumbleFrame(kind, fr) {
-    const f = ((fr | 0) % 4 + 4) % 4;
-    const isGold = kind === 'gold';
-    const pal = isGold ? BANANA_FRAMES_GOLD : BANANA_FRAMES_NORM;
-    return once('catchBan_' + kind + '_' + f, () => tile(14, 14, (P) => {
-      const [out, sh, mid, hi, spk, stem] = pal;
-      if (f === 0) {
-        // Curved crescent tilted up-right
-        P.r(3, 9, 4, 2, out); P.r(5, 7, 5, 3, out); P.r(8, 4, 3, 4, out);
-        P.p(2, 10, stem); P.p(10, 3, stem);
-        P.r(4, 9, 4, 1, mid); P.r(6, 7, 3, 2, hi); P.r(8, 5, 2, 2, hi);
-        P.p(7, 6, spk); P.p(5, 8, hi); P.p(8, 8, sh);
-      } else if (f === 1) {
-        // Vertical tumble curve facing left
-        P.r(4, 2, 4, 3, out); P.r(5, 4, 5, 6, out); P.r(4, 9, 4, 3, out);
-        P.p(5, 1, stem); P.p(5, 12, stem);
-        P.r(6, 4, 3, 5, hi); P.r(5, 3, 2, 2, mid); P.r(5, 9, 2, 2, mid);
-        P.p(7, 5, spk); P.p(8, 7, spk); P.p(5, 6, sh);
-      } else if (f === 2) {
-        // Curved crescent tilted down-left
-        P.r(3, 5, 3, 4, out); P.r(5, 4, 5, 3, out); P.r(7, 3, 4, 2, out);
-        P.p(3, 10, stem); P.p(11, 3, stem);
-        P.r(4, 6, 2, 2, hi); P.r(5, 5, 4, 1, hi); P.r(7, 4, 3, 1, mid);
-        P.p(6, 5, spk); P.p(8, 6, sh); P.p(5, 7, mid);
-      } else {
-        // Sweeping horizontal arc
-        P.r(2, 6, 4, 3, out); P.r(4, 7, 6, 3, out); P.r(8, 6, 4, 3, out);
-        P.p(2, 5, stem); P.p(11, 5, stem);
-        P.r(3, 7, 8, 1, hi); P.r(4, 8, 6, 1, mid);
-        P.p(5, 7, spk); P.p(8, 7, spk); P.p(6, 9, sh);
-      }
-    }));
-  }
-
-  function coconutTumbleFrame(fr) {
-    const f = ((fr | 0) % 4 + 4) % 4;
-    return once('catchCoco_' + f, () => tile(14, 14, (P) => {
-      // Hairy brown shell with cool umber shadow & warm sunlit rim
-      P.ell(7, 7, 5, 5, '#2c180e');
-      P.ell(7, 7, 4, 4, '#6e4226');
-      P.ell(6, 6, 3, 3, '#9a643c');
-      P.p(5, 4, '#cc9462'); P.p(4, 5, '#cc9462');
-      // Rotating cluster of 3 coconut eyes
-      const eyes = [
-        [[5, 5], [7, 5], [6, 7]],
-        [[8, 5], [8, 7], [6, 6]],
-        [[6, 8], [8, 8], [7, 6]],
-        [[5, 7], [5, 5], [7, 6]],
-      ][f];
-      for (const [ex, ey] of eyes) P.p(ex, ey, '#2c180e');
-      // Hairy edge tufts
-      if (f & 1) { P.p(2, 6, '#4a2a16'); P.p(11, 8, '#4a2a16'); }
-      else { P.p(6, 2, '#4a2a16'); P.p(8, 11, '#4a2a16'); }
-    }));
-  }
-
   function cocoHalfSprite(side, fr) {
     const f = ((fr | 0) % 4 + 4) % 4;
     return once('catchCocoHalf_' + side + '_' + f, () => tile(10, 10, (P) => {
@@ -523,22 +464,41 @@ MINI.register('catch', (M) => {
     }
   }
 
-  // Pixel-art leaf umbrella shield hovering over Abibyan when active
-  function drawLeafShield(ctx, P, cx, cy, t) {
+  // Shimmering sapphire-cyan energy shield dome hovering around/above Abibyan when active
+  function drawBlueShield(ctx, P, cx, cy, t) {
     const bob = Math.round(Math.sin(t * 6) * 1.2);
     const x = Math.round(cx), y = Math.round(cy + bob);
-    drawGlow(ctx, x, y, 16, '#7dff78', 0.22 + 0.08 * Math.sin(t * 5));
-    // Curved tropical leaf dome
-    P.r(x - 10, y + 1, 20, 2, '#1c4c24');
-    P.r(x - 8, y - 1, 16, 2, '#2d8236');
-    P.r(x - 5, y - 3, 10, 2, '#52c250');
-    P.hl(x - 4, y - 3, 7, '#a8f888');
-    // Leaf veins
-    P.p(x, y - 2, '#e8ffbe');
-    P.vl(x - 5, y, 2, '#1c4c24');
-    P.vl(x + 5, y, 2, '#1c4c24');
-    // Thin stem down toward shoulder
-    P.vl(x + 7, y + 3, 9, '#38762a');
+    drawGlow(ctx, x, y + 2, 18, '#3cbcff', 0.24 + 0.09 * Math.sin(t * 5));
+    // Translucent sapphire veil curving down around Abibyan's shoulders
+    ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 7);
+    P.ell(x, y + 10, 15, 13, '#2472f2');
+    ctx.globalAlpha = 1;
+    // Protective crest arc: indigo-navy 1px selout, royal sapphire body, electric cyan rim, ice-cyan highlight
+    P.r(x - 13, y + 1, 27, 2, '#0c1b48');
+    P.r(x - 11, y - 1, 23, 2, '#0c1b48');
+    P.r(x - 8, y - 3, 17, 2, '#0c1b48');
+    P.r(x - 4, y - 4, 9, 1, '#0c1b48');
+    // Royal sapphire body & cyan crest bevel
+    P.r(x - 12, y + 1, 25, 1, '#2472f2');
+    P.r(x - 10, y - 1, 21, 2, '#2472f2');
+    P.r(x - 7, y - 2, 15, 2, '#4ce2ff');
+    P.hl(x - 4, y - 3, 9, '#aef4ff');
+    P.hl(x - 10, y, 4, '#4ce2ff');
+    P.hl(x + 7, y, 4, '#4ce2ff');
+    // Side protective energy curve ticks
+    P.vl(x - 13, y + 3, 5, '#0c1b48'); P.vl(x - 12, y + 3, 4, '#4ce2ff');
+    P.vl(x + 13, y + 3, 5, '#0c1b48'); P.vl(x + 12, y + 3, 4, '#2472f2');
+    P.p(x - 11, y + 8, '#4ce2ff'); P.p(x + 11, y + 8, '#2472f2');
+    // Center crest jewel glint
+    P.p(x, y - 2, '#ffffff');
+    P.p(x, y - 1, '#aef4ff');
+    // Orbiting white sparkle glints
+    for (let i = 0; i < 3; i++) {
+      const a = t * 4.5 + i * (Math.PI * 2 / 3);
+      const gx = Math.round(x + Math.cos(a) * 14);
+      const gy = Math.round(y + 4 + Math.sin(a) * 5);
+      P.p(gx, gy, i === 0 ? '#ffffff' : '#aef4ff');
+    }
   }
 
   function Catch() {
@@ -644,6 +604,15 @@ MINI.register('catch', (M) => {
           return { pawTarget: { x: Math.round(sx0), y: 88 }, handledHazards: true };
         }
         return { pawTarget: { x: 90, y: 118 }, handledHazards: true };
+      },
+      cheepsBonked() {
+        if (snatchItem) {
+          snatchItem.snatch = false;
+          snatchItem.vx = 0;
+          snatchItem.vy = Math.max(85, snatchItem.vy || 0);
+          snatchItem = null;
+        }
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.clearHazards) CHEEPS.mg.clearHazards();
       },
       update(dt) {
         const L = api.level, f = GAME.fat();
@@ -751,7 +720,7 @@ MINI.register('catch', (M) => {
           const hitHw = isBad ? Math.max(8, (12 + 4 * f) * K) : hw;
           const snatchReach = (it.snatch && jy > 4) ? 14 : 0;
           const caught = isBad ? Math.abs(it.x - m.x) < hitHw : (Math.abs(it.x - m.x) < hw) || (atLeft && it.x <= m.x + hw) || (atRight && it.x >= m.x - hw);
-          if (!api.over_ && (!isBad || invT <= 0) && it.y > Y - (isBad ? 70 : 76) * K - jy - snatchReach && it.y < Y - 34 * K - jy + snatchReach && caught) {
+          if (!api.over_ && (!isBad || invT <= 0) && it.y > Y - (isBad ? 70 : 76) * K - jy - snatchReach && it.y < Y - (isBad ? 34 : 22) * K - jy + snatchReach && caught) {
             const wasSnatch = !!it.snatch;
             if (snatchItem === it) snatchItem = null;
             items.splice(i, 1);
@@ -1013,7 +982,7 @@ MINI.register('catch', (M) => {
         }
 
         // Items + pulsing red impact telegraphs for coconuts + dynamic ground shadows + top ! warnings
-        const warnY = ch > RH ? 59 : 24;
+        const warnY = ch > RH ? 70 : 34;
         for (const it of items) {
           const isBad = it.type === 'coconut' || it.type === 'bee';
           if (isBad && it.y < 60) {
@@ -1159,9 +1128,9 @@ MINI.register('catch', (M) => {
           const fillCount = Math.min(6, Math.max(Math.floor(caught / 2), combo));
           drawBasket(ctx, P, m.x + bDirPx, basketY, fillCount, 0, fever, true, M.gT);
         }
-        // Active Leaf Umbrella Shield over Abibyan
+        // Active Sapphire-Cyan Shield Dome over Abibyan
         if (shieldOn && !api.over_) {
-          drawLeafShield(ctx, P, m.x, Y - visJy - 56 * K, M.gT);
+          drawBlueShield(ctx, P, m.x, Y - visJy - 56 * K, M.gT);
         }
         if (blinkInv) ctx.restore();
         if (stun > 0) {
@@ -1174,7 +1143,7 @@ MINI.register('catch', (M) => {
         // Crisp upper playfield combo pill & active power-up indicators (below #ghud)
         const hudY = ch > RH ? 58 : 24;
         if (!api.over_ && combo >= 2) {
-          const label = fever ? ('FEVER X' + combo) : ('X' + combo);
+          const label = fever ? ('ЖАРА ×' + combo) : ('×' + combo);
           const pw = label.length * 4 + 7;
           const px = RW - pw - 4;
           P.r(px, hudY, pw, 9, fever ? '#583008' : '#1e2c24');
@@ -1190,9 +1159,10 @@ MINI.register('catch', (M) => {
         }
         if (!api.over_ && shieldOn) {
           const sy = magnetT > 0 ? hudY + 10 : hudY;
-          P.r(4, sy, 11, 8, '#18381c');
-          P.r(6, sy + 2, 7, 4, '#68f278');
-          pxText(P, 'S', 17, sy + 1, '#a8ffaa', 'left', { shadow: '#102414' });
+          P.r(4, sy, 11, 8, '#0c1b48');
+          P.r(5, sy + 1, 9, 6, '#2472f2');
+          P.hl(5, sy + 1, 9, '#4ce2ff');
+          pxText(P, 'S', 17, sy + 1, '#aef4ff', 'left', { shadow: '#0c1b48' });
         }
       },
       down(x, y) { target = x; J.down(x, y); }, secondTap() { J.press(); }, move(x, y) { if (target !== null) target = x; J.move(x, y); }, up() { target = null; J.up(); },
@@ -1213,7 +1183,7 @@ MINI.register('catch', (M) => {
       else if (L >= 2 && !shieldOn && r < bad + 0.205) type = 'shield';
       const isPower = type === 'magnet' || type === 'shield';
       const isHazard = type === 'coconut' || type === 'bee';
-      const v = Math.min(210, (68 + 34 * sq) * rnd(0.88, 1.12)) * (type === 'bee' ? 0.72 : isPower ? 0.82 : 1) * (1 - e * 0.65);
+      const v = Math.min(210, (72 + 28 * Math.sqrt(L - 1)) * rnd(0.88, 1.12)) * (type === 'bee' ? 0.72 : isPower ? 0.82 : 1) * (1 - e * 0.65);
       let x = rnd(8, 172);
       if (isHazard) {
         for (let k = 0; k < 6; k++) {
@@ -1240,9 +1210,10 @@ MINI.register('catch', (M) => {
       api.shake(2);
       snd('happy');
       gSquish(sp, 1.18, 0.84, 0.12);
-      api.ring(hx, hy, 4, 22, '#88ff78', 0.36);
-      for (let k = 0; k < 8; k++) {
-        fx.spawn('crumb', m.x + rnd(-8, 8), Y - 46 * K, { c: k % 2 ? '#58d852' : '#c8ff88', sz: 2, vx: rnd(-48, 48), vy: rnd(-58, -10), g: 180, life: 0.55 });
+      api.ring(hx, hy, 4, 22, '#4ce2ff', 0.36);
+      const sCols = ['#2472f2', '#aef4ff', '#ffffff'];
+      for (let k = 0; k < 9; k++) {
+        fx.spawn('crumb', m.x + rnd(-8, 8), Y - 46 * K, { c: sCols[k % 3], sz: 2, vx: rnd(-48, 48), vy: rnd(-58, -10), g: 180, life: 0.55 });
       }
       flt(m.x, Y - 60 * K, 'ЩИТ!');
     }
@@ -1267,13 +1238,18 @@ MINI.register('catch', (M) => {
       if (it.type === 'shield') {
         shieldOn = true; faceT = 0.4; faceE = 'happy'; snd('happy');
         basketBounce = 2.2; gSquish(sp, 0.92, 1.12);
-        api.ring(it.x, it.y, 4, 20, '#78ff78', 0.34);
-        api.stars(it.x, it.y, '#a8ff88', 6);
+        api.ring(it.x, it.y, 4, 20, '#4ce2ff', 0.34);
+        api.stars(it.x, it.y, '#aef4ff', 4);
+        api.stars(it.x, it.y, '#ffffff', 2);
         flt(it.x, it.y - 14, 'ЩИТ!');
         return;
       }
       faceT = 0.35; faceE = 'happy';
       combo++;
+      if (combo === 5) {
+        snd('star');
+        api.ring(m.x, Y - 34 * K - (J ? J.h() : 0), 6, 28, '#ffe066', 0.42);
+      }
       caught += it.type === 'bunch' ? 3 : 1;
       basketBounce = it.type === 'bunch' ? 3.5 : 2.2;
       catchHop = it.type === 'bunch' || it.type === 'gold' ? 3.0 : 2.4;
@@ -1305,8 +1281,8 @@ MINI.register('catch', (M) => {
       }
       if (it.type === 'banana' || it.type === 'gold') {
         const fr = Math.floor(M.gT * 5.2 + it.ph) & 3;
-        const img = bananaTumbleFrame(it.type, fr);
-        ctx.drawImage(img, x - 7, y - 7);
+        const base = it.type === 'gold' ? ARTG.gold() : ART.food('banana');
+        ctx.drawImage(PX.rot90(base, fr), x - 8, y - 8);
         // Sweeping golden gleam pixel across tumbling banana
         const gleam = Math.floor(M.gT * 9 + it.ph * 2) % 8;
         if (gleam < 3) {
@@ -1315,8 +1291,7 @@ MINI.register('catch', (M) => {
         if (it.type === 'gold' && Math.floor(M.gT * 8 + it.ph) % 4 === 0) ctx.drawImage(FX.G.spark, x + 3, y - 9);
       } else if (it.type === 'coconut') {
         const fr = Math.floor(M.gT * 9 + it.ph) & 3;
-        const img = coconutTumbleFrame(fr);
-        ctx.drawImage(img, x - 7, y - 7);
+        ctx.drawImage(PX.rot90(ARTG.coconut(), fr), x - 8, y - 8);
       } else if (it.type === 'bunch') {
         ctx.drawImage(ARTG.bunch(), x - 12, y - 11);
       } else if (it.type === 'magnet') {
@@ -1330,14 +1305,39 @@ MINI.register('catch', (M) => {
         P.r(x - 4, y - 4, 9, 9, c0);
         P.r(x - 2, y - 2, 5, 5, '#ffffff');
       } else if (it.type === 'shield') {
-        drawGlow(ctx, x, y, 12, '#78ff78', 0.42 + 0.14 * Math.sin(M.gT * 8));
-        // Crisp pixel-art leaf umbrella pickup
-        P.r(x - 6, y - 1, 13, 2, '#1c4c24');
-        P.r(x - 5, y - 3, 11, 2, '#34983e');
-        P.r(x - 3, y - 5, 7, 2, '#68e264');
-        P.hl(x - 2, y - 5, 5, '#c8ffa8');
-        P.vl(x, y + 1, 5, '#5a3a18');
-        P.p(x - 1, y + 5, '#5a3a18');
+        drawGlow(ctx, x, y, 13, '#3cbcff', 0.44 + 0.14 * Math.sin(M.gT * 8));
+        // Symmetrical heraldic heater shield (~13x15px) with #0c1b48 1px selout
+        P.r(x - 6, y - 7, 13, 7, '#0c1b48');
+        P.r(x - 5, y, 11, 2, '#0c1b48');
+        P.r(x - 4, y + 2, 9, 2, '#0c1b48');
+        P.r(x - 3, y + 4, 7, 1, '#0c1b48');
+        P.r(x - 2, y + 5, 5, 1, '#0c1b48');
+        P.r(x - 1, y + 6, 3, 1, '#0c1b48');
+        P.p(x, y + 7, '#0c1b48');
+        // Royal sapphire body tapering to shaded point
+        P.r(x - 5, y - 6, 11, 6, '#2472f2');
+        P.r(x - 4, y, 9, 2, '#2472f2');
+        P.r(x - 3, y + 2, 7, 2, '#2472f2');
+        P.r(x - 2, y + 4, 5, 1, '#1644b8');
+        P.r(x - 1, y + 5, 3, 1, '#1644b8');
+        P.p(x, y + 6, '#1644b8');
+        // Electric cyan top rim & left bevel; sapphire right shadow
+        P.hl(x - 5, y - 6, 11, '#4ce2ff');
+        P.hl(x - 4, y - 5, 9, '#aef4ff');
+        P.vl(x - 5, y - 5, 4, '#4ce2ff');
+        P.p(x - 4, y, '#4ce2ff');
+        P.vl(x + 5, y - 5, 4, '#1644b8');
+        P.p(x + 4, y, '#1644b8');
+        P.p(x + 3, y + 2, '#1644b8');
+        P.p(x + 2, y + 3, '#1644b8');
+        // Crisp white center diamond glint & top-left specular dot
+        P.p(x, y - 3, '#aef4ff');
+        P.hl(x - 1, y - 2, 3, '#ffffff');
+        P.hl(x - 2, y - 1, 5, '#aef4ff');
+        P.p(x, y - 1, '#ffffff');
+        P.hl(x - 1, y, 3, '#ffffff');
+        P.p(x, y + 1, '#aef4ff');
+        P.p(x - 4, y - 5, '#ffffff');
       } else if (it.type === 'bee') {
         const bf = Math.floor(M.gT * 28 + it.ph) & 3, wy = bf === 0 ? y - 6 : bf === 2 ? y - 3 : y - 4;
         ctx.drawImage(ARTG.bee(), x - 8, y - 6);

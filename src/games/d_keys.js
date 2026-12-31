@@ -10,7 +10,7 @@ MINI.register('d_keys', (M) => {
   // game-ai: Жучок is a small FSM (think → go → flip → think2 → go → flip → wait) — the decision layer picks a tag, the motion layer
   // flies him to the board and walks him from tag to tag; he remembers a tag he has seen with a probability that grows with the stage.
   const KCOL = 6, KTW = 24, KTH = 32, KGX = 4, KGY = 6, KX0 = 8, KY0 = 74, KREST = [146, 250];
-  const KICONS = ['keyG', 'keyS', 'banana', 'coin', 'home', 'heart', 'star', 'sprout', 'lock'], KMEM = [0.35, 0.48, 0.6, 0.7, 0.8];
+  const KICONS = ['keyG', 'keyS', 'banana', 'coin', 'home', 'heart', 'star', 'sprout', 'lock'], KMEM = [0.35, 0.46, 0.56, 0.63, 0.68];
   function keyIcon(gold) { return once(gold ? 'keyG' : 'keyS', () => MONKEY.sprite(12, 12, (a) => { const m = gold ? a.mat('gold', '#f2bf33') : a.mat('lockS', '#a7adb8'); a.ell(3.4, 5.6, 3.1, 3.1, MONKEY.K.IT, m); a.box(5.8, 4.8, 11.6, 6.6, MONKEY.K.IT, m); a.box(8.2, 6.2, 9.6, 9.2, MONKEY.K.IT, m); a.box(10.3, 6.2, 11.6, 8.4, MONKEY.K.IT, m); },
     (d) => { d.px(3, 5, '#3b2433'); d.px(3, 6, '#3b2433'); d.px(4, 5, '#3b2433'); d.px(4, 6, '#3b2433'); d.px(2, 3, gold ? '#fff6c0' : '#ffffff'); d.px(7, 5, gold ? '#fff6c0' : '#ffffff'); })); }
   function keyArt(ic) { return ic === 'keyG' ? keyIcon(true) : ic === 'keyS' ? keyIcon(false) : ic === 'banana' ? ART.food('banana') : ART.icon(ic); }
@@ -80,14 +80,20 @@ MINI.register('d_keys', (M) => {
         B = ic.map((icon) => ({ icon, up: false, owner: null, flip: 0, pop: 0, miss: 0 })); turn = 'me'; phase = 'pick'; open = []; resT = 0; mem = {}; pop = 0; cur = 0; curOn = false; idleT = 0; lastWho = null; spM = mkSpring();
         cachedH = -1; ensureCells();
         const dy = keysDy(), restY = isTall() ? (298 + dy) : (KREST[1] + dy);
-        ai = { st: 'rest', x: KREST[0], y: restY, tx: KREST[0], ty: restY, t: 0, pick: -1, face: 0, fly: false, hop: 0, knew: false, tellT: 0 };
+        ai = { st: 'rest', x: KREST[0], y: restY, tx: KREST[0], ty: restY, t: 0, pick: -1, face: 0, fly: false, hop: 0, knew: false, tellT: 0, streak: 0 };
       },
       demo() { const j = B.findIndex((b, k) => k > 0 && b.icon === B[0].icon); for (const i of [0, j]) { B[i].up = true; B[i].owner = 'me'; B[i].flip = 1; } const m = B.findIndex((b, k) => free(k)); B[m].up = true; B[m].flip = 1; const c = cell(m); ai.x = c[0] + c[2] / 2 + 3; ai.y = c[1] + c[3] + 2; ai.st = 'look'; },
       update(dt) {
         for (const b of B) { const to = b.up ? 1 : 0; b.flip += (to - b.flip) * (1 - Math.exp(-14 * dt)); if (Math.abs(to - b.flip) < 0.01) b.flip = to; if (b.pop > 0) b.pop -= dt; if (b.miss > 0) b.miss = Math.max(0, b.miss - dt); }
         gSpring(spM, 1, 1, 0, dt);
         if (pop > 0) pop -= dt; if (ai.face > 0) ai.face -= dt; if (ai.tellT > 0) ai.tellT = Math.max(0, ai.tellT - dt);
-        if (phase === 'res') { resT -= dt; if (resT <= 0) resolve(); }
+        if (phase === 'res') {
+          resT -= dt;
+          if (open.length === 2 && B[open[0]].icon !== B[open[1]].icon && resT <= 0.26 && B[open[0]].miss <= 0) {
+            B[open[0]].miss = B[open[1]].miss = 0.26;
+          }
+          if (resT <= 0) resolve();
+        }
         else if (turn === 'me' && !api.over_) { idleT += dt; if (idleT > 7) { idleT = 0; tip('Открой две карточки — найди одинаковые!'); } }
         stepAI(dt);
       },
@@ -189,9 +195,23 @@ MINI.register('d_keys', (M) => {
         const [x, y] = ctr(a), [x2, y2] = ctr(b);
         for (const [px, py] of [[x, y], [x2, y2]]) { api.stars(px, py, '#58e078', 6); api.ring(px, py, 5, 19, '#58e078', 0.34); }
         if (turn === 'me') { gSquish(spM, 0.86, 1.18); snd('keys'); snd('coin'); flt(x2, y2 - 20, 'Пара! +1'); } else { snd('keys'); snd('chirr'); ai.face = 0.8; }
-        api.duelPts(turn, 1); if (turn === 'fr' && !api.over_) { ai.st = 'think'; ai.t = 0.5 + rng() * 0.3; }
+        api.duelPts(turn, 1);
+        if (turn === 'fr' && !api.over_) {
+          ai.streak = (ai.streak || 0) + 1;
+          if (ai.streak >= 2) {
+            ai.streak = 0;
+            turn = 'me';
+            ai.st = 'home';
+            setT(KREST[0], isTall() ? (304 + keysDy()) : (KREST[1] + keysDy()));
+            msg('Твой ход!');
+          } else {
+            ai.st = 'think';
+            ai.t = 0.5 + rng() * 0.3;
+          }
+        }
       } else {
         B[a].up = B[b].up = false; B[a].miss = B[b].miss = 0.45; snd('nope'); lastWho = turn === 'me' ? 'meMiss' : 'frMiss'; pop = 0.6; if (turn === 'fr') ai.face = 0.6;
+        ai.streak = 0;
         turn = turn === 'me' ? 'fr' : 'me';
         if (turn === 'fr') { ai.st = 'think'; ai.t = 0.6 + rng() * 0.4; msg('Ход Жучка…'); } else { ai.st = 'home'; setT(KREST[0], isTall() ? (304 + keysDy()) : (KREST[1] + keysDy())); msg('Твой ход!'); }
       }

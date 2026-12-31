@@ -208,7 +208,7 @@ MINI.register('gym', (M) => {
     ctx.drawImage(mb.cv, gx, gy);
   }
   function Gym() {
-    let reps, need, cur, prevCur1, prevCur2, dir, zoneY, zoneH, speed, phase, pt, faceT, perfect, perfStreak = 0, clanked = false, drove = false, dropped = false, chalkT = 0, rattleT = 0, sp = mkSpring();
+    let reps, need, cur, prevCur1, prevCur2, dir, zoneY, zoneH, speed, phase, pt, faceT, perfect, perfStreak = 0, clanked = false, drove = false, dropped = false, chalkT = 0, rattleT = 0, aimEase = 0, cheepsModeIdx = 0, clawT = 0, oliveSide = 0, bonkZoneBonus = 0, cheepsBoostSuppressed = false, sp = mkSpring();
     const MX0 = 158;
     const dyOf = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.6) : 0;
     const MY0 = () => 64 + Math.round(dyOf() * 0.45), MY1 = () => 236 + dyOf();
@@ -223,18 +223,49 @@ MINI.register('gym', (M) => {
     const g = {
       snapY: 140,
       cheepsAnchor() { return { x: 46, y: 146 }; },
-      cheepsApply() {
-        if (phase === 'aim' && Math.abs(cur - (zoneY + zoneH / 2)) > zoneH * 1.5) {
-          zoneY = clamp(zoneY + (Math.random() < 0.5 ? -12 : 12), MY0() + 4, MY1() - zoneH - 4);
+      cheepsApply(ev) {
+        const mode = (ev && typeof ev.mode === 'number') ? (ev.mode % 3) : (cheepsModeIdx++ % 3);
+        const dy = dyOf();
+        if (mode === 0) {
+          cheepsBoostSuppressed = false;
+          api.stars(MX0 + 4, Math.round(cur), '#d8ff72', 4);
+          return { pawTarget: { x: 46, y: 146 } };
         }
-        api.stars(MX0 + 4, Math.round(cur), '#d8ff72', 3);
-        return { pawTarget: { x: 46, y: 146 } };
+        if (mode === 1) {
+          clawT = 1.6;
+          if (phase === 'aim') {
+            zoneY = clamp(zoneY + ((ev && ev.side > 0) ? 12 : -12), MY0() + 4, MY1() - zoneH - 4);
+          }
+          api.stars(MX0 + 6, Math.round(zoneY + zoneH / 2), '#ff8866', 4);
+          return { pawTarget: { x: MX0 + 6, y: Math.round(zoneY + zoneH / 2) } };
+        }
+        oliveSide = (ev && ev.side > 0) ? 1 : -1;
+        api.stars(84 + oliveSide * 38, 224 + dy, '#8cf038', 4);
+        snd('cheeps_splat');
+        return { pawTarget: { x: 84 + oliveSide * 38, y: 224 + dy } };
+      },
+      cheepsBonked() {
+        const dy = dyOf();
+        cheepsBoostSuppressed = true;
+        clawT = 0;
+        if (oliveSide) {
+          const ox = 84 + oliveSide * 38;
+          for (let k = 0; k < 4; k++) fx.spawn('drop', ox + rnd(-4, 4), 224 + dy, { c: k % 2 ? '#8cf038' : '#4a7a18', vx: oliveSide * rnd(16, 40), vy: rnd(-42, -16), g: 280, life: 0.5 });
+          oliveSide = 0;
+        }
+        if (bonkZoneBonus < 4) {
+          const add = 4 - bonkZoneBonus;
+          bonkZoneBonus += add;
+          zoneH = Math.min(MY1() - MY0() - 16, zoneH + add);
+          zoneY = clamp(zoneY - add / 2, MY0() + 4, MY1() - zoneH - 4);
+        }
       },
       init(L) { sp = mkSpring(); setup(L); }, onLevel(L) { if (L > 1 && L % 3 === 1) api.heal(); setup(L); flt(90, 120 + dyOf(), '−0,15 кг', UI.I('scale')); },
       update(dt) {
         const y0 = MY0(), y1 = MY1();
         gSpring(sp, 1, 1, 0, dt);
         if (rattleT > 0) rattleT = Math.max(0, rattleT - dt);
+        if (clawT > 0) clawT = Math.max(0, clawT - dt);
         // Subtle idle chalk puff rising from bucket
         chalkT -= dt;
         if (chalkT <= 0 && !M.quiet) {
@@ -243,8 +274,13 @@ MINI.register('gym', (M) => {
         }
         if (phase === 'aim') {
           prevCur2 = prevCur1; prevCur1 = cur;
-          const gBoost = (!M.quiet && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) ? 1.22 : 1;
-          cur += dir * speed * gBoost * dt;
+          const gBoost = (!M.quiet && !api.duel && !cheepsBoostSuppressed && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) ? 1.22 : 1;
+          let easeMul = 1;
+          if (aimEase > 0) {
+            easeMul = 0.45 + 0.55 * (1 - aimEase / 0.20);
+            aimEase = Math.max(0, aimEase - dt);
+          }
+          cur += dir * speed * gBoost * easeMul * dt;
           if (cur < y0) { cur = y0; dir = 1; } if (cur > y1) { cur = y1; dir = -1; }
         }
         else {
@@ -284,7 +320,7 @@ MINI.register('gym', (M) => {
               fx.spawn('puff', 84 + sd * 26, my - 2, { c: '#e8e0cc', r0: 1.8, r1: 5.5, vx: sd * rnd(12, 22), vy: rnd(-12, -5), life: 0.52, alpha: 0.65 });
             }
           }
-          if (phase === 'lift' && pt > 0.66) { phase = 'aim'; if (reps >= need) api.levelUp(); }
+          if (phase === 'lift' && pt > 0.66) { phase = 'aim'; aimEase = 0.20; if (reps >= need) api.levelUp(); }
           if (phase === 'fail' && pt > 0.65) phase = 'aim';
         }
         if (faceT > 0) faceT -= dt;
@@ -503,8 +539,20 @@ MINI.register('gym', (M) => {
         P.r(MX0 - 4, cy - 1, 20, 3, inP ? '#ffe066' : inZ ? '#9cff88' : '#eef6ff');
         P.hl(MX0 - 4, cy - 1, 20, inP ? '#fffce0' : '#ffffff');
         P.p(MX0 - 6, cy, '#14121c'); P.p(MX0 + 17, cy, '#14121c');
+        // Cheeps claw marks on gauge when mode 1 slides the zone
+        if (clawT > 0) {
+          const ca = Math.min(1, clawT / 0.5);
+          ctx.save();
+          ctx.globalAlpha = ca * 0.9;
+          for (let k = 0; k < 3; k++) {
+            const sx = MX0 + 2 + k * 4;
+            P.line(sx, zy - 2, sx + 2, zy + 8, '#d8ff72');
+            P.line(sx + 1, zy - 2, sx + 3, zy + 8, '#4a8c18');
+          }
+          ctx.restore();
+        }
         // Cheeps electric speed-zap beam from left bezel to needle when active (L6+)
-        if (!M.quiet && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) {
+        if (!M.quiet && !api.duel && !cheepsBoostSuppressed && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) {
           ctx.save();
           const zCol = (Math.floor(M.gT * 20) & 1) ? '#d8ff72' : '#7ee028';
           const zx0 = 46, zy0 = 146, zx1 = MX0 - 6, zy1 = cy;
@@ -576,13 +624,19 @@ MINI.register('gym', (M) => {
         const dy = dyOf(), my = 268 + dy;
         const cLo = Math.min(prevCur1, cur), cHi = Math.max(prevCur1, cur);
         if (cHi >= zoneY - 2 && cLo <= zoneY + zoneH + 2) {
-          reps++; perfect = Math.abs(cur - (zoneY + zoneH / 2)) <= perfRad(); perfStreak = perfect ? perfStreak + 1 : 0;
+          const zMid = zoneY + zoneH / 2, pRad = perfRad();
+          reps++; perfect = cHi >= zMid - pRad && cLo <= zMid + pRad; perfStreak = perfect ? perfStreak + 1 : 0;
           phase = 'lift'; pt = 0; clanked = false; drove = false; dropped = false; snd('lift');
           gSquish(sp, 1.16, 0.85);
           api.dust(84, my, '#ece4d0', 5);
           if (perfect) {
             api.stars(84, my - 44, '#ffd23a', 8); api.hitStop(0.04); api.shake(3.4);
             api.popnum(116, 174 + dy, perfStreak >= 2 ? '×' + perfStreak + '!' : '+1', '#ffe066', 0.6);
+            if (oliveSide) {
+              api.bonus(1, 84, 134 + dy);
+              api.popnum(84, 134 + dy, 'ОЛИВКА! +1', '#d8ff72', 0.65);
+              oliveSide = 0;
+            }
             if (perfStreak > 0 && perfStreak % 3 === 0) { api.bonus(1, 60, 140 + dy); api.popnum(84, 156 + dy, 'ПАМП +1', '#ffd23a', 0.7); }
           } else {
             api.popnum(116, 182 + dy, '+1', '#e8fce6', 0.45);
@@ -595,17 +649,28 @@ MINI.register('gym', (M) => {
       key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
       st: () => ({ reps, need, speed, zoneH, zoneY, cur, phase }),
     };
-    function setup(L) { const e = easeOf('gym'); reps = 0; need = Math.min(8, 5 + Math.floor((L - 1) / 3)); speed = Math.min(295, 118 + 46 * Math.sqrt(Math.max(0, L - 1))) * (1 - e * 0.75); zoneH = Math.max(20, 48 - 8.5 * Math.sqrt(Math.max(0, L - 1))) * (1 + e * 0.9); cur = prevCur1 = prevCur2 = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; clanked = false; drove = false; dropped = false; rattleT = 0; newZone(); api.prog(0); }
+    function setup(L) { const e = easeOf('gym'); reps = 0; need = Math.min(8, 5 + Math.floor((L - 1) / 3)); speed = Math.min(295, 118 + 46 * Math.sqrt(Math.max(0, L - 1))) * (1 - e * 0.75); zoneH = Math.max(20, 48 - 8.5 * Math.sqrt(Math.max(0, L - 1))) * (1 + e * 0.9); cur = prevCur1 = prevCur2 = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; clanked = false; drove = false; dropped = false; rattleT = 0; aimEase = 0; clawT = 0; oliveSide = 0; bonkZoneBonus = 0; cheepsBoostSuppressed = false; newZone(); api.prog(0); }
     function newZone() {
+      if (bonkZoneBonus > 0) {
+        zoneH = Math.max(20, zoneH - bonkZoneBonus);
+        bonkZoneBonus = 0;
+      }
       const lo = MY0() + 10, hi = Math.max(lo, MY1() - zoneH - 10);
       const prevMid = typeof zoneY === 'number' ? zoneY + zoneH / 2 : null;
       let best = rnd(lo, hi);
-      if (prevMid !== null) {
-        for (let k = 0; k < 6; k++) {
-          const cand = rnd(lo, hi);
-          if (Math.abs(cand + zoneH / 2 - prevMid) >= 32) { best = cand; break; }
-          if (Math.abs(cand + zoneH / 2 - prevMid) > Math.abs(best + zoneH / 2 - prevMid)) best = cand;
-        }
+      const score = (cand) => {
+        const m = cand + zoneH / 2;
+        return Math.min(Math.abs(m - cur), prevMid !== null ? Math.abs(m - prevMid) : 999);
+      };
+      for (let k = 0; k < 12; k++) {
+        const cand = rnd(lo, hi);
+        const m = cand + zoneH / 2;
+        if (Math.abs(m - cur) >= 28 && (prevMid === null || Math.abs(m - prevMid) >= 32)) { best = cand; break; }
+        if (score(cand) > score(best)) best = cand;
+      }
+      if (Math.abs(best + zoneH / 2 - cur) < 28) {
+        const loD = Math.abs(lo + zoneH / 2 - cur), hiD = Math.abs(hi + zoneH / 2 - cur);
+        best = hiD >= loD ? hi : lo;
       }
       zoneY = best;
     }
@@ -626,14 +691,15 @@ MINI.register('gym', (M) => {
       const cols = plateCols(L, perfStreak);
       const isChampionship = perfStreak >= 3 || L >= 6;
       for (const sd of [-1, 1]) {
+        const sideSag = sag + (oliveSide ? sd * oliveSide * 2 : 0);
         const clX = Math.round(icx + sd * (half - 4 - plates * 6)) - 1;
-        P.r(clX, iy - 3 + sag, 3, 7, '#a8b4c8'); P.p(clX + 1, iy - 2 + sag, '#f4f8ff');
+        P.r(clX, iy - 3 + sideSag, 3, 7, '#a8b4c8'); P.p(clX + 1, iy - 2 + sideSag, '#f4f8ff');
         for (let k = 0; k < plates; k++) {
           const px = Math.round(icx + sd * (half - 5 - k * 6)) - 3;
-          const h = 18 + sizeBoost * 2 - k * 2, py = Math.round(iy + sag - h / 2);
+          const h = 18 + sizeBoost * 2 - k * 2, py = Math.round(iy + sideSag - h / 2);
           const col = cols[safeIdx(k, cols.length)];
           if (isChampionship && (glowing || k === 0)) {
-            mgDiffuse(ctx, px + 3, iy + sag, 8, Math.round(h * 0.65), col, glowing ? 0.36 : 0.18);
+            mgDiffuse(ctx, px + 3, iy + sideSag, 8, Math.round(h * 0.65), col, glowing ? 0.36 : 0.18);
           }
           P.r(px, py, 7, h, '#14121c');
           P.r(px + 1, py + 1, 5, h - 2, col);
@@ -643,7 +709,17 @@ MINI.register('gym', (M) => {
           // Warm golden rim-light bounce from overhead gym lamps
           P.hl(px + 1, py + h - 2, 5, '#ffd898');
           if (glowing) P.p(px + 2, py + 1, '#fffce0');
-          P.r(px + 2, iy + sag - 1, 3, 3, '#e0e6f0'); P.p(px + 3, iy + sag, '#586070');
+          P.r(px + 2, iy + sideSag - 1, 3, 3, '#e0e6f0'); P.p(px + 3, iy + sideSag, '#586070');
+        }
+        // Cheeps olive weight plate hanging off the barbell end
+        if (oliveSide === sd) {
+          const ox = Math.round(icx + sd * (half - 1));
+          const oy = Math.round(iy + sideSag);
+          P.r(ox - 4, oy - 6, 8, 12, '#14200c');
+          P.r(ox - 3, oy - 5, 6, 10, '#6a9828');
+          P.hl(ox - 3, oy - 5, 6, '#b8f058');
+          P.r(ox - 1, oy - 2, 2, 4, '#2e4810');
+          P.p(ox - 2, oy - 4, '#e8ff9a');
         }
       }
     }

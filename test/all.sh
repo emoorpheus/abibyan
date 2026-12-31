@@ -68,6 +68,7 @@ step cheeps_wreath_shower node test/verify_cheeps_wreath_shower.js
 step wave4b node test/verify_wave4b.js
 step cheeps_new5 node test/verify_cheeps_queue_and_new_games.js
 step v146 node test/verify_v146_energy_and_balance.js
+step v147 node test/verify_v147_cheeps_catch_balance.js
 
 echo "=== Finished $count steps in $((SECONDS-t_start)) s (WebKit / iOS Safari) ==="
 [ $bad = 0 ] && echo "ALL GREEN" || { echo "SOME FAILED"; exit 1; }

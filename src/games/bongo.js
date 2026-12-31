@@ -308,6 +308,7 @@ MINI.register('bongo', (M) => {
     let seq, phase, idx, timer, lit, hitT, hitI, faceT, faceM, missI, wantI, missT, hadMiss = false;
     let sp = mkSpring(), lastHit = -1, streak = 0, beatAmp = 0.25, auraT = 0, hitByPlayer = false;
     let ripples = [], drumRecoil = [0, 0, 0, 0], drumVel = [0, 0, 0, 0];
+    let cheepsModeIdx = 0, cheepsBoostSuppressed = false, decoy = null, bonkAuraT = 0;
     const dyOf = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.65) : 0;
     const g = {
       snapY: 160,
@@ -320,8 +321,27 @@ MINI.register('bongo', (M) => {
       cheepsApply(ev) {
         const ch = (!M.quiet && typeof cv !== 'undefined' && cv && cv.height) || RH;
         const dy = ch > RH ? Math.round((ch - RH) * 0.65) : 0;
-        const tgt = (ev && typeof ev.smudgeTarget === 'number') ? ev.smudgeTarget : ((ev && ev.side > 0) ? 2 : 1);
-        return { pawTarget: { x: DX[tgt & 3], y: 268 + dy - 20 } };
+        const mode = (ev && typeof ev.mode === 'number') ? (ev.mode % 2) : (cheepsModeIdx++ % 2);
+        if (mode === 0) {
+          cheepsBoostSuppressed = false;
+          const tgt = (ev && typeof ev.smudgeTarget === 'number') ? ev.smudgeTarget : ((ev && ev.side > 0) ? 2 : 1);
+          if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) CHEEPS.mg.setSmudge(3.2, tgt & 3);
+          return { pawTarget: { x: DX[tgt & 3], y: 268 + dy - 20 } };
+        }
+        const want = (typeof seq[idx] === 'number') ? seq[idx] : 0;
+        const dDrum = (want + 1 + ((ev && ev.side > 0) ? 1 : 0)) % 4;
+        decoy = { i: dDrum, t: 0, life: 0.95 };
+        ripples.push({ i: dDrum, t: 0, life: 0.55, c: '#8cf038', strong: false });
+        api.popnum(DX[dDrum], 268 + dy - 38, 'ЧЕПС!', '#d8ff72', 0.6);
+        snd('cheeps_splat');
+        return { pawTarget: { x: DX[dDrum], y: 268 + dy - 20 } };
+      },
+      cheepsBonked() {
+        cheepsBoostSuppressed = true;
+        decoy = null;
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) CHEEPS.mg.setSmudge(0);
+        auraT = Math.max(auraT, 1.4);
+        bonkAuraT = 1.4;
       },
       init(L) {
         const targetLen = Math.min(9, L + 2);
@@ -332,6 +352,7 @@ MINI.register('bongo', (M) => {
         hadMiss = false; lastHit = -1; streak = 0; beatAmp = 0.25; auraT = 0;
         hitByPlayer = false; ripples = [];
         drumRecoil = [0, 0, 0, 0]; drumVel = [0, 0, 0, 0];
+        cheepsBoostSuppressed = false; decoy = null; bonkAuraT = 0;
         api.prog(0);
       },
       onLevel(L) {
@@ -340,14 +361,15 @@ MINI.register('bongo', (M) => {
           const targetLen = Math.min(9, L + 2);
           while (seq.length < targetLen) seq.push(nextNote(seq));
         } else {
-          seq = [];
-          for (let i = 0; i < 9; i++) seq.push(nextNote(seq));
+          const keep = seq.slice(-6);
+          while (keep.length < 9) keep.push(nextNote(keep));
+          seq = keep.slice(0, 9);
         }
         phase = 'pre'; timer = 0.9; idx = 0; missT = 0; hadMiss = false;
         api.prog(0);
       },
       update(dt) {
-        const L = api.level, chBoost = (!M.quiet && !api.duel && L > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) ? 0.88 : 1;
+        const L = api.level, chBoost = (!M.quiet && !api.duel && !cheepsBoostSuppressed && L > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) ? 0.88 : 1;
         const iv = Math.max(0.30, 0.60 - 0.09 * Math.sqrt(Math.max(0, L - 1))) * (1 + easeOf('bongo') * 0.8) * chBoost;
         for (let i = 0; i < 4; i++) {
           lit[i] = Math.max(0, lit[i] - dt);
@@ -364,6 +386,8 @@ MINI.register('bongo', (M) => {
         if (faceT > 0) faceT -= dt;
         if (missT > 0) missT -= dt;
         if (auraT > 0) auraT -= dt;
+        if (bonkAuraT > 0) bonkAuraT = Math.max(0, bonkAuraT - dt);
+        if (decoy) { decoy.t += dt; if (decoy.t >= decoy.life) decoy = null; }
         for (let r = ripples.length - 1; r >= 0; r--) {
           ripples[r].t += dt;
           if (ripples[r].t >= ripples[r].life) ripples.splice(r, 1);
@@ -373,9 +397,10 @@ MINI.register('bongo', (M) => {
           if (timer <= 0) { phase = 'show'; idx = 0; timer = 0.2; msg('Слушай!'); }
         } else if (phase === 'show') {
           timer -= dt;
-          if (timer <= 0) {
-            if (idx < seq.length) { hit(seq[idx], false, iv); idx++; timer = iv; }
-            else { phase = 'input'; idx = 0; msg('Повтори!'); }
+          if (idx < seq.length) {
+            if (timer <= 0) { hit(seq[idx], false, iv); idx++; timer = iv; }
+          } else if (timer <= iv * 0.55) {
+            phase = 'input'; idx = 0; msg('Повтори!');
           }
         } else if (phase === 'ok') {
           timer -= dt;
@@ -540,6 +565,9 @@ MINI.register('bongo', (M) => {
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.tear = 1; }
         const shScale = hopY < -2 ? 0.80 : 1;
         P.shadow(mkX, my, 30 * GK(1) * sp.sx * shScale, 5, hopY < -2 ? 0.20 : 0.32);
+        if (bonkAuraT > 0) {
+          drawGlow(ctx, mkX, my - 22, 34, '#ffd858', Math.min(0.45, bonkAuraT * 0.4));
+        }
         drawM(ctx, p, mkX, my, sp);
 
         // Directional pixel whack smear frame arcing to struck drum
@@ -580,6 +608,13 @@ MINI.register('bongo', (M) => {
               P.r(drawX - 14, drawY - 22, 2, 1, '#ffffff');
               P.r(drawX + 12, drawY - 22, 2, 1, '#ffffff');
             }
+            ctx.restore();
+          }
+          if (decoy && decoy.i === i) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - decoy.t / decoy.life) * 0.85;
+            P.ell(DX[i], DY - 20, 15, 5, '#8cf038');
+            P.r(DX[i] - 4, DY - 28, 8, 2, '#d8ff72');
             ctx.restore();
           }
           if (missT > 0 && i === missI && (Math.floor(M.gT * 14) & 1)) {
@@ -690,14 +725,14 @@ MINI.register('bongo', (M) => {
         }
       },
       down(x, y) {
-        const minTapY = 185 + Math.round(dyOf() * 0.55);
-        if (phase !== 'input' || y < minTapY) return;
-        let best = -1, bd = 99;
+        const DY = 268 + dyOf();
+        if (phase !== 'input' || y < DY - 42 || y > DY + 28 || x < 0 || x > RW) return;
+        let best = 0, bd = 999;
         for (let i = 0; i < 4; i++) {
           const d = Math.abs(x - DX[i]);
           if (d < bd) { bd = d; best = i; }
         }
-        if (bd < 22) tap(best);
+        tap(best);
       },
       key(k, d) {
         if (!d || phase !== 'input') return;

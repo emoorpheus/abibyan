@@ -72,7 +72,7 @@ MINI.register('vine', (M) => {
   function vineSky(i, ch = RH) { const ci = ((i % VZ.length) + VZ.length) % VZ.length; return once('vsky_' + ci + '_' + ch, () => tile(RW, ch, (P) => mgSkyBand(P, 0, ch, VZ[Math.min(VZ.length - 1, ci)]))); }
   function Vine() {
     let m, plats, camTop, maxH, nextY, birds, bees, golds, pickups, banners, keys = {}, ptr = null, base, lastBird, lastBee, lastGold, lastCop, dead, curH = RH, sp = mkSpring(), vAcc = 0, lastSolidX = 90;
-    let tipT = 3.0, tipJumps = 0, tipOn = true, streakT = 0, jetFxT = 0, wrapGlowT = 0, platSeed = 1, beeSeed = 1;
+    let tipT = 3.0, tipJumps = 0, tipOn = true, streakT = 0, jetFxT = 0, wrapGlowT = 0, platSeed = 1, beeSeed = 1, cheepsModeIdx = 0;
     const hideTip = () => { if (tipOn) { tipOn = false; tip(null); } };
     const LH = 900, GR = 1000;
     const v0 = () => 520 * (1 - 0.08 * GAME.fat()), jumpH = () => v0() * v0() / (2 * GR);
@@ -90,7 +90,22 @@ MINI.register('vine', (M) => {
       },
       cheepsApply(ev) {
         hideTip();
+        const mode = (ev && typeof ev.mode === 'number') ? ev.mode % 3 : (cheepsModeIdx++ % 3);
         const up = plats.find((p) => p.type !== 'b' && !p.broken && (p.y - camTop) >= 72 && (p.y - camTop) <= Math.min(m.y - camTop - 16, curH - 95));
+        if (mode === 1) {
+          return { pawTarget: up ? { x: Math.round(up.x), y: Math.round(up.y - camTop) } : { x: 110, y: 140 } };
+        }
+        if (mode === 2) {
+          const pad = plats.find((p) => p.type === 'n' && !p.broken && !p.spring && (p.y - camTop) >= 56 && (p.y - camTop) <= Math.min(m.y - camTop - 16, curH - 80)) || up;
+          if (pad) {
+            pad.boogerPad = 1;
+            pad.slimeT = 3.2;
+            pad.dip = 4.5; pad.dipT = 0.34;
+            api.stars(pad.x, pad.y - camTop, '#9eff3a', 4);
+            return { pawTarget: { x: Math.round(pad.x), y: Math.round(pad.y - camTop) }, handledHazards: true };
+          }
+          return { pawTarget: { x: 110, y: 140 }, handledHazards: true };
+        }
         if (up) {
           up.slimeFromX = up.x;
           up.slimeT = 1.6;
@@ -98,9 +113,18 @@ MINI.register('vine', (M) => {
           up.yankVx = ((ev && ev.side) || 1) * 78;
           up.yankT = 0.28;
           api.stars(up.x, up.y - camTop, '#d8ff72', 3);
-          return { pawTarget: { x: Math.round(up.x), y: Math.round(up.y - camTop) } };
+          return { pawTarget: { x: Math.round(up.x), y: Math.round(up.y - camTop) }, handledHazards: true };
         }
-        return { pawTarget: { x: 110, y: 140 } };
+        return { pawTarget: { x: 110, y: 140 }, handledHazards: true };
+      },
+      cheepsBonked() {
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.clearHazards) CHEEPS.mg.clearHazards();
+        for (const p of plats) {
+          p.yankT = 0; p.yankVx = 0; p.slimeT = 0; p.slimeFromX = undefined; p.boogerPad = 0;
+        }
+        const gx = clamp(m.x, 18, RW - 18), gy = m.y - 46;
+        golds.push({ x: gx, y: gy });
+        api.stars(gx, gy - camTop, '#ffe066', 6);
       },
       init(L) {
         curH = (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? cv.height : RH;
@@ -155,14 +179,21 @@ MINI.register('vine', (M) => {
         while (vAcc >= VSTEP) {
           vAcc -= VSTEP;
           if (ptr) {
-            const tx = clamp(ptr.x, 4, RW - 4);
-            const dx = tx - m.x;
-            if (Math.abs(dx) <= 0.5) {
-              m.x = tx; m.vx = 0;
+            if (ptr.x <= 6 || ptr.x >= RW - 6) {
+              m.vx = ptr.x <= 6 ? -155 : 155;
+              m.x += m.vx * VSTEP;
+              if (m.x < 0) { m.x += RW; wrapGlowT = 0.25; }
+              if (m.x >= RW) { m.x -= RW; wrapGlowT = 0.25; }
             } else {
-              const stepX = clamp(dx * (1 - Math.exp(-32 * VSTEP)), -420 * VSTEP, 420 * VSTEP);
-              m.x += stepX;
-              m.vx = stepX / VSTEP;
+              const tx = clamp(ptr.x, 4, RW - 4);
+              const dx = tx - m.x;
+              if (Math.abs(dx) <= 0.5) {
+                m.x = tx; m.vx = 0;
+              } else {
+                const stepX = clamp(dx * (1 - Math.exp(-32 * VSTEP)), -420 * VSTEP, 420 * VSTEP);
+                m.x += stepX;
+                m.vx = stepX / VSTEP;
+              }
             }
           } else {
             const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
@@ -220,6 +251,13 @@ MINI.register('vine', (M) => {
                   }
                 }
                 pushBanner(p.x, p.y - camTop - 18, 'СУПЕР-ПРЫЖОК!', '#ffe066');
+              } else if (p.boogerPad) {
+                m.vy = -v0() * 1.32; snd('spring'); m.happy = 0.65;
+                gSquish(sp, 0.76, 1.3); api.kick(0, 1.8);
+                api.ring(p.x, p.y - camTop - 3, 3, 18, '#9eff3a', 0.3);
+                api.stars(p.x, p.y - camTop - 4, '#d8ff72', 5);
+                pushBanner(p.x, p.y - camTop - 18, 'ШЛЁП!', '#9eff3a');
+                p.boogerPad = 0; p.slimeT = 0;
               } else {
                 snd('jump'); gSquish(sp, 0.82, 1.24);
                 api.dust(m.x, p.y - camTop, p.type === 'm' ? '#d8f8b0' : '#a4d49e', 4);
@@ -291,11 +329,12 @@ MINI.register('vine', (M) => {
           lastBee = maxH;
           if (okBee) {
             const bdir = Math.random() < 0.5 ? 1 : -1;
-            bees.push({ x: clamp(rnd(28, RW - 28), 28, RW - 28), y: by, baseY: by, vx: bdir * (30 + Math.min(35, L * 3.2)) * (1 - easeOf('vine') * 0.55), ph: rnd(0, 6.28), id: beeSeed++ });
+            bees.push({ x: clamp(rnd(28, RW - 28), 28, RW - 28), y: by, baseY: by, vx: bdir * (30 + Math.min(35, L * 3.2)) * (1 - easeOf('vine') * 0.55), ph: rnd(0, 6.28), id: beeSeed++, warn: 0.55 });
           }
         }
         for (let i = bees.length - 1; i >= 0; i--) {
           const be = bees[i];
+          if (be.warn > 0) { be.warn = Math.max(0, be.warn - dt); continue; }
           be.x += be.vx * dt;
           if (be.x < 14) { be.x = 14; be.vx = Math.abs(be.vx); }
           else if (be.x > RW - 14) { be.x = RW - 14; be.vx = -Math.abs(be.vx); }
@@ -345,13 +384,26 @@ MINI.register('vine', (M) => {
           }
         }
         for (let i = birds.length - 1; i >= 0; i--) { const b = birds[i]; if (b.warn > 0) { b.warn -= dt; continue; } b.x += b.vx * dt; if (b.x < -30 || b.x > RW + 30 || b.y > camTop + Math.max(RH, curH) + 40) { birds.splice(i, 1); continue; }
-          if (!dead && m.inv <= 0 && m.jet <= 0 && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) {
-            birds.splice(i, 1); snd('flap'); m.inv = 1.15; sp.flash = 0.85;
-            gSquish(sp, 1.24, 0.78, 0.16); api.kick(Math.sign(b.vx) * 2.5, 1.5);
-            for (let k = 0; k < 6; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 200, life: 0.8 });
-            m.vx += Math.sign(b.vx || 1) * 32;
-            m.vy = Math.min(m.vy, -v0() * 0.64);
-            api.hurt();
+          if (!dead && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) {
+            if (m.vy > 0 && m.y < b.y - 2) {
+              birds.splice(i, 1);
+              m.vy = -v0() * 1.45; m.happy = 0.8; m.sq = 0.14;
+              api.hitStop(0.03); api.shake(2.5); api.kick(0, 2.2);
+              gSquish(sp, 0.72, 1.34);
+              snd('spring');
+              api.bonus(2, b.x, b.y - camTop - 10);
+              api.popnum(b.x, b.y - camTop - 14, '+2', '#ffe066', 0.65);
+              api.ring(b.x, b.y - camTop, 3, 20, '#ffe066', 0.34);
+              api.stars(b.x, b.y - camTop, b.c, 6);
+              if (!M.quiet) for (let k = 0; k < 5; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-48, 48), vy: rnd(-35, 25), g: 240, life: 0.65 });
+            } else if (m.inv <= 0 && m.jet <= 0) {
+              birds.splice(i, 1); snd('flap'); m.inv = 1.15; sp.flash = 0.85;
+              gSquish(sp, 1.24, 0.78, 0.16); api.kick(Math.sign(b.vx) * 2.5, 1.5);
+              for (let k = 0; k < 6; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 200, life: 0.8 });
+              m.vx += Math.sign(b.vx || 1) * 32;
+              m.vy = Math.min(m.vy, -v0() * 0.64);
+              api.hurt();
+            }
           }
         }
         // golden banana clusters
@@ -415,7 +467,7 @@ MINI.register('vine', (M) => {
           mgDiffuse(ctx, pk.x, py0, 16, 12, '#7ef8ff', 0.42, { core: 0.3 });
           drawCopter(P, Math.round(pk.x), py0, M.gT * 18);
         }
-        for (const be of bees) drawBee(P, be);
+        for (const be of bees) drawBee(ctx, P, be);
         for (const b of birds) drawBird(P, b);
 
         // Expressive 4-phase Disney climber Abibyan:
@@ -659,7 +711,14 @@ MINI.register('vine', (M) => {
           P.p(lx, ly, flCol); P.p(lx + 1, ly, '#fff8e8'); P.p(lx, ly - 1, flCol);
         }
       }
-      if (p.slimeT > 0) {
+      if (p.boogerPad) {
+        const syB = y + centerBend;
+        P.r(x + 2, syB - 2, w - 4, 3, '#4e9c22');
+        P.hl(x + 3, syB - 2, w - 6, '#9eff3a');
+        P.p(x + 5, syB - 1, '#e8ffbe');
+        P.r(x + 6, syB + 7, 2, 3, '#7ee028');
+        P.r(x + w - 9, syB + 7, 2, 4, '#9eff3a');
+      } else if (p.slimeT > 0) {
         const syC = y + centerBend;
         P.hl(x + 2, syC, w - 4, '#9eff3a');
         P.r(x + 5, syC + 7, 2, 3, '#7ee028');
@@ -685,11 +744,16 @@ MINI.register('vine', (M) => {
         P.p(mx - 3, capY - 2, '#fffaf0'); P.p(mx + 2, capY - 1, '#fffaf0'); P.p(mx, capY - 2, '#ffe888');
       }
     }
-    function drawBee(P, be) {
+    function drawBee(ctx, P, be) {
       const x = Math.round(be.x), y = Math.round(be.y - camTop);
       if (y < -20 || y > Math.max(RH, curH) + 20) return;
       const d = be.vx >= 0 ? 1 : -1;
       const flap = (Math.floor(M.gT * 24 + be.ph) & 1) ? -5 : -3;
+      const fading = be.warn > 0;
+      if (fading) {
+        ctx.save();
+        ctx.globalAlpha = clamp(1 - be.warn / 0.55, 0.25, 0.78);
+      }
       // Translucent fluttering wings
       P.ell(x - d * 2, y + flap, 3, 2, '#d8f8ff');
       P.ell(x + d * 1, y + flap + 1, 2, 1.5, '#ffffff');
@@ -700,6 +764,14 @@ MINI.register('vine', (M) => {
       // Eye highlight & tiny stinger
       P.p(x + d * 3, y - 1, '#2b1822'); P.p(x + d * 3, y - 2, '#ffffff');
       P.r(x - d * 6 - (d > 0 ? 1 : 0), y, 2, 1, '#2b1822');
+      if (fading) {
+        ctx.restore();
+        const bl = Math.floor(M.gT * 14) & 1;
+        const wy = clamp(y - 16, 44, Math.max(80, curH) - 24);
+        P.r(x - 4, wy, 9, 9, '#3b2433');
+        P.r(x - 3, wy + 1, 7, 7, bl ? '#e8453c' : '#ffd23a');
+        pxText(P, '!', x, wy + 2, bl ? '#ffffff' : '#3b2433', 'center');
+      }
     }
     function drawBird(P, b) {
       if (b.warn > 0) {

@@ -149,7 +149,8 @@ MINI.register('d_mosq', (M) => {
 
     function batBubble() {
       if (api.over_ || phase !== 'play' || whiffT > 0) return;
-      if (vy > 0 && by >= catchTop() && by <= catchBot()) {
+      const r = 11 + Math.round(pressure * 10);
+      if (vy > 0 && by + r * 0.55 >= catchTop() && by <= catchBot()) {
         const isPower = pressure >= 0.62 || by >= sweetY();
         swatAnim.t = swatAnim.dur;
         swatAnim.power = isPower;
@@ -178,7 +179,7 @@ MINI.register('d_mosq', (M) => {
         const timingBias = clamp((sweetY() - by) / 28, -1, 1);
         vx = clamp((mosqX - bx) * 0.65 - timingBias * 28 + (rng() - 0.5) * 18, -54, 54);
         lastHitPower = isPower;
-        if (pressure >= popAt) pressure = popAt - 0.04;
+        pressure = Math.min(pressure, popAt - 0.18);
       } else {
         whiffT = 0.20;
         swatAnim.t = 0.22;
@@ -399,7 +400,8 @@ MINI.register('d_mosq', (M) => {
 
         // Dashed catch-zone band cleanly inside dark shower glass frame (6px above floor curb)
         const cTop = catchTop(), cSw = sweetY(), cBot = catchBot();
-        const inZone = phase === 'play' && vy > 0 && by >= cTop && by <= cBot;
+        const bubR = 11 + Math.round(pressure * 10);
+        const inZone = phase === 'play' && vy > 0 && by + bubR * 0.55 >= cTop && by <= cBot;
         const inSweet = inZone && (by >= cSw || pressure >= 0.62);
         ctx.globalAlpha = inSweet ? 0.30 : inZone ? 0.20 : 0.10;
         ctx.fillStyle = inSweet ? '#ffd23a' : '#80dcff';

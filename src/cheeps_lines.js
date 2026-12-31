@@ -19,7 +19,23 @@ const CHEEPS_LINES = (() => {
     booger: ['ЧЕЕЕПС!', 'Я ЧЕЕЕПС!!', 'ЧЕЕЕПС ЧЕЕЕПС!'],
     flee: ['ЧЕЕЕПС ЧЕЕЕПС!', 'ЧЕЕЕПС!!', 'Ч-Е-Е-Е-ПС!'],
     raid: ['Я ЧЕЕЕПС!', 'ЧЕЕЕПС ЧЕЕЕПС ЧЕЕЕПС!'],
+    doorbell: ['ДИНЬ-ЧЕЕЕПС!', 'КТО ТАМ? ЧЕЕЕПС!'],
+    fridgeRaid: ['ЧЕЕЕПС! МОЁ!', 'НЯМ-ЧЕЕЕПС!'],
+    curtainSnap: ['ШУРХ-ЧЕЕЕПС!', 'ХИ-ХИ! ЧЕЕЕПС!'],
+    bubbleFoam: ['БУЛЬ-ЧЕЕЕПС!', 'ПЕНА! ЧЕЕЕПС!'],
+    palmShake: ['БАНАН-ЧЕЕЕПС!', 'ТРЯСЬ-ЧЕЕЕПС!'],
+    munch: ['Ч-Ч-ЧЕПС… НЯМ!', 'НЯМ-НЯМ… ЧЕЕЕПС…'],
+    vacBump: ['АЙ! ЧЕЕЕПС!!', 'ШАЙТАН-КОЛЕСО!!'],
   };
+
+  const grudges = [
+    'Ч-Е-Е-Е-ПС! НЕ ТЫКАЙ!',
+    'ГДЕ ЧИПС И ЧАПС?!',
+    'ЭТО НЕ СМЕШНО! ЧЕЕЕПС!',
+    'БАРАШКИ НЕ ПРОДАЮТСЯ!',
+    'ХВАТИТ! ЩАС КОЗЮЛЕЙ!',
+    'Я ЗАПОМНИЛ ТВОЙ ПАЛЕЦ!',
+  ];
 
   const wreath = [
     V('Ой, какой крашивый рождештвеншкий венок!', 'happy'),
@@ -397,6 +413,9 @@ const CHEEPS_LINES = (() => {
   function scream(kind) {
     return pickBag('sc_' + kind, screams[kind] || screams.pop);
   }
+  function grudge() {
+    return pickBag('gr_boop', grudges);
+  }
   function abibyanLine(kind) {
     const e = pickBag('ab_' + kind, abibyan[kind] || abibyan.ambush);
     return e || V('Ой-ой, Чепш!', 'wide');
@@ -460,5 +479,5 @@ const CHEEPS_LINES = (() => {
     return { abibyan: ab, friends: fr, wreath: wreath.length, cake: ck, total: ab + fr + wreath.length + ck };
   }
 
-  return { lore, screams, wreath, abibyan, friends, cake, pickBag, scream, abibyanLine, friendLine, cakeLine, countAll };
+  return { lore, screams, grudges, wreath, abibyan, friends, cake, pickBag, scream, grudge, abibyanLine, friendLine, cakeLine, countAll };
 })();

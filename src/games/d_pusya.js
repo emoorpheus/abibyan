@@ -86,7 +86,7 @@ MINI.register('d_pusya', (M) => {
 
   function DuelPusya() {
     let phase, phT, y, holding, holdT, wasHolding, grace, resT, round, stepT, stepSide, walkDist, sprintT, sg;
-    let fakeTwitchT = -1, fakeTwitchVis = 0, didDoubleCheck = false, doubleCheckArmed = false, freezeFlashT = 0, sweatT = 0, goalSide = 1;
+    let fakeTwitchT = -1, fakeTwitchVis = 0, didDoubleCheck = false, doubleCheckArmed = false, freezeFlashT = 0, sweatT = 0, goalSide = 1, sprintTickT = 0;
     let spM = mkSpring(), spP = mkSpring();
     const pOpts = { pose: 'idle', eyes: 'closed', look: null, ear: 0, tail: 0, mouth: null, breath: 0, f: 0 };
     const mXf = { sx: 1, sy: 1, rot: 0, flash: 0 };
@@ -156,6 +156,7 @@ MINI.register('d_pusya', (M) => {
       wasHolding = false;
       holdT = 0;
       sprintT = 0;
+      sprintTickT = 0;
       stepT = 0;
       walkDist = 0;
       didDoubleCheck = false;
@@ -183,6 +184,7 @@ MINI.register('d_pusya', (M) => {
         stepSide = 1;
         walkDist = 0;
         sprintT = 0;
+        sprintTickT = 0;
         didDoubleCheck = false;
         doubleCheckArmed = false;
         fakeTwitchT = -1;
@@ -235,7 +237,17 @@ MINI.register('d_pusya', (M) => {
         }
 
         const lim = maxSprint();
-        sprintT += dt;
+        sprintT += dt * (phase === 'watch' ? 0.35 : 1);
+        const rem = lim - sprintT;
+        if (rem > 0 && rem < 2.5) {
+          sprintTickT -= dt;
+          if (sprintTickT <= 0) {
+            sprintTickT = 0.5;
+            snd('tab');
+          }
+        } else {
+          sprintTickT = 0;
+        }
         if (sprintT >= lim) {
           phase = 'hit';
           resT = 0.90;

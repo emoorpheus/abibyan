@@ -345,6 +345,7 @@ MINI.register('stack', (M) => {
     let landSq = mkSpring(), opSq = mkSpring(), swing = 0, swingV = 0, prevVx = 0, sawCut = null, sway = 0, swayV = 0, leverT = 0;
     let recoilT = 0, perfFlash = null, clampOpenT = 0;
     let ripT = -1, ripAmp = 0;
+    let cheepsModeIdx = 0, cheepsSlime = 0, cheepsBoostSuppressed = false;
     const tall = !M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH;
     const sgnd = tall ? cv.height - 24 : SGND;
     const bY = tall ? 114 : 86, hY = bY + 26, stopY = tall ? sgnd - 72 : STOP;
@@ -359,17 +360,40 @@ MINI.register('stack', (M) => {
       snapY: 150,
       cheepsAnchor() { const hp = hookPos(); return { x: hp.swX, y: bY + 8 }; },
       cheepsApply(ev) {
-        if (phase === 'aim') {
-          swingV += ((ev && ev.side) || 1) * 1.35;
-          api.stars(hookPos().swX, bY + 8, '#d8ff72', 3);
+        const hp = hookPos();
+        const mode = (ev && typeof ev.mode === 'number') ? (ev.mode % 3) : (cheepsModeIdx++ % 3);
+        if (mode === 0) {
+          cheepsBoostSuppressed = false;
+          if (phase === 'aim') {
+            swingV += ((ev && ev.side) || 1) * 1.35;
+            api.stars(hp.swX, bY + 8, '#d8ff72', 3);
+          }
+          return { pawTarget: { x: hp.swX, y: bY + 8 } };
         }
-        return { pawTarget: { x: hookPos().swX, y: bY + 8 } };
+        if (mode === 1) {
+          cheepsSlime = 1;
+          api.stars(hp.swX, hp.swY + SCH + 2, '#9eff3a', 4);
+          snd('cheeps_splat');
+          return { pawTarget: { x: hp.swX, y: hp.swY + SCH } };
+        }
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) {
+          CHEEPS.mg.setSmudge(3.2, (ev && ev.side > 0) ? 1 : 0);
+        }
+        api.stars(hp.tx, bY + 4, '#9eff3a', 3);
+        snd('cheeps_splat');
+        return { pawTarget: { x: hp.tx, y: bY + 4 } };
+      },
+      cheepsBonked() {
+        swingV *= 0.2;
+        cheepsSlime = 0;
+        cheepsBoostSuppressed = true;
+        if (typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.setSmudge) CHEEPS.mg.setSmudge(0);
       },
       init(L) {
         tower = []; top = { x: 90 - SBW / 2, w: SBW, y: sgnd }; chips = []; cam = 0; streak = 0;
         landSq = mkSpring(); opSq = mkSpring(); swing = 0; swingV = 0; prevVx = 0;
         sawCut = null; sway = 0; swayV = 0; leverT = 0; recoilT = 0; perfFlash = null;
-        clampOpenT = 0; ripT = -1; ripAmp = 0;
+        clampOpenT = 0; ripT = -1; ripAmp = 0; cheepsSlime = 0; cheepsBoostSuppressed = false;
         setup(L);
       },
       onLevel(L) {
@@ -413,7 +437,7 @@ MINI.register('stack', (M) => {
         { let k = 0; for (let i = 0; i < chips.length; i++) if (chips[i].y + cam < 460) chips[k++] = chips[i]; chips.length = k; }
         if (phase === 'aim') {
           const prevDir = dir;
-          const sBoost = (!M.quiet && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn());
+          const sBoost = (!M.quiet && !api.duel && !cheepsBoostSuppressed && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn());
           hx += dir * v * (sBoost ? 1.18 : 1) * dt;
           if (sBoost) swingV += Math.sin(M.gT * 10) * 0.45 * dt;
           const lo = Math.max(18, w / 2 + 4), hi = Math.min(RW - 18, RW - w / 2 - 4);
@@ -443,13 +467,14 @@ MINI.register('stack', (M) => {
                 fall.hurtDone = true; mood = 'miss'; moodT = 0.9; streak = 0; snd('crate');
                 if (tower.length === 0) api.dust(fall.x + fall.w / 2, sgnd + cam, '#a88a64', 5);
                 api.hurt();
-              } else if (fall.miss && fall.y + cam > sgnd + 30) { phase = 'wait'; pt = 0; break; }
+              } else if (fall.miss && fall.y + cam > (tall ? cv.height : RH) + 14) { phase = 'wait'; pt = 0; cheepsSlime = 0; break; }
             }
           } else if (phase === 'wait') {
             pt += dt;
             if (pt > 0.35 && !api.over_) {
               phase = 'aim';
-              hx = dir > 0 ? Math.max(18, w / 2 + 4) : Math.min(RW - 18, RW - w / 2 - 4);
+              const lo = Math.max(18, w / 2 + 4), hi = Math.min(RW - 18, RW - w / 2 - 4);
+              hx = clamp(hx, lo, hi);
             }
           }
         }
@@ -716,7 +741,7 @@ MINI.register('stack', (M) => {
         drawPennants(P, RW - 20, bY + 4, 3, 5, M.gT, 3.1);
 
         const { tx, swX, swY } = hookPos();
-        const sBoost = (!M.quiet && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn());
+        const sBoost = (!M.quiet && !api.duel && !cheepsBoostSuppressed && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn());
 
         // Undercarriage, cable drum & grooved steel rail wheels
         P.r(tx - 9, bY + 4, 18, 4, '#241c2c');
@@ -773,6 +798,13 @@ MINI.register('stack', (M) => {
           }
           ctx.globalAlpha = 1;
           crate(ctx, P, swX - w / 2, swY + 2, w, swing * 0.85, SCH, streak >= 1, glintPos);
+          if (cheepsSlime) {
+            const slX = Math.round(swX - w / 2) + 1, slY = Math.round(swY + 2 + SCH - 2);
+            P.r(slX, slY, Math.max(4, Math.round(w) - 2), 2, '#62d428');
+            P.r(slX + 1, slY + 1, Math.max(2, Math.round(w) - 4), 1, '#b8ff58');
+            P.p(slX + 2, slY + 2, '#9eff3a');
+            if (w > 12) P.p(slX + Math.round(w) - 5, slY + 2, '#9eff3a');
+          }
         } else {
           // Recoiled cable hook with open metallic clamp jaws when dropping/waiting
           const recoilOff = recoilT > 0 ? Math.round(Math.sin((recoilT / 0.22) * Math.PI) * -5) : 0;
@@ -891,8 +923,13 @@ MINI.register('stack', (M) => {
       api.prog(0);
     }
     function land() {
-      const x = fall.x, l = Math.max(x, top.x), r = Math.min(x + w, top.x + top.w), y = top.y - SCH;
-      if (Math.abs(x - top.x) <= perf) {
+      const hadSlime = cheepsSlime > 0;
+      cheepsSlime = 0;
+      const rawX = fall.x;
+      const isPerf = Math.abs(rawX - top.x) <= perf;
+      const x = (hadSlime && !isPerf) ? rawX + (rawX >= top.x ? 2 : -2) : rawX;
+      const l = Math.max(x, top.x), r = Math.min(x + w, top.x + top.w), y = top.y - SCH;
+      if (isPerf) {
         // Perfect drop chain: snap cleanly; on ×3+ streak recover +2px width (capped at SBW)
         streak++;
         const bonusW = streak >= 4 ? 3 : streak >= 2 ? 2 : 0;
@@ -912,6 +949,7 @@ MINI.register('stack', (M) => {
         const fy = floatY();
         api.popnum(nx + nw / 2, fy + 8, streak >= 2 ? '×' + streak + '!' : '+1', '#ffe066', 0.55);
         flt(nx + nw / 2, fy, streak >= 2 ? 'ТОЧНО! ×' + streak : 'ТОЧНО!');
+        if (hadSlime) { api.bonus(1, nx + nw / 2, fy - 18); api.popnum(nx + nw / 2, fy - 6, 'ЧИСТО! +1', '#d8ff72', 0.65); }
         if (streak % 3 === 0) api.bonus(1, nx + nw / 2, fy - 12);
         api.stars(nx + nw / 2, y + cam, '#ffd23a', streak >= 3 ? 8 : 6);
       } else {

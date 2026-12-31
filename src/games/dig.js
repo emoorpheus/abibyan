@@ -99,7 +99,7 @@ MINI.register('dig', (M) => {
   // 6 Faceted gemstone palettes
   const GEMS = [
     { name: 'ruby', base: '#e63258', hi: '#ffa6ba', sp: '#fff4f8', glow: '#ff4872', shape: 'diamond' },
-    { name: 'emerald', base: '#24c872', hi: '#9affc8', sp: '#f2fff8', glow: '#44ff9c', shape: 'octagon' },
+    { name: 'emerald', base: '#16b8c4', hi: '#72ffff', sp: '#f2ffff', glow: '#48f0ff', shape: 'octagon' },
     { name: 'sapphire', base: '#2c84f0', hi: '#a6dcff', sp: '#f2faff', glow: '#54b4ff', shape: 'spire' },
     { name: 'topaz', base: '#f0b822', hi: '#fff08a', sp: '#fffff4', glow: '#ffd848', shape: 'nugget' },
     { name: 'amethyst', base: '#a448e8', hi: '#e6b8ff', sp: '#faf0ff', glow: '#cc68ff', shape: 'octagon' },
@@ -689,7 +689,7 @@ MINI.register('dig', (M) => {
     let swingT = 0, digDir = 0; // -1 left, 0 down, 1 right
     let bufDir = null;
     let stride = 0;
-    let torch = 1, maxDepth = 0, inv = 0;
+    let torch = 1, torchWarnCd = 0, maxDepth = 0, inv = 0;
     let camY = 0, targetCamY = 0;
     let abSq = mkSpring();
     let ptrDown = false, ptrX = 0, ptrY = 0, ptrDragged = false, ptrMode = null;
@@ -893,6 +893,7 @@ MINI.register('dig', (M) => {
       bufDir = null;
       stride = 0;
       torch = 1;
+      torchWarnCd = 0;
       maxDepth = 1;
       inv = 0;
       camY = 0;
@@ -1037,15 +1038,32 @@ MINI.register('dig', (M) => {
         }
       }
 
-      // Heavy round boulders
+      const isHard = (rr, cc) => (cc < 0 || cc >= COLS || rr >= rows || grid[rr][cc].t === 3 || grid[rr][cc].t === 5);
+      const wouldSealAny = (br, bc) => {
+        const nbrs = [[br - 1, bc], [br, bc - 1], [br, bc + 1]];
+        for (let ni = 0; ni < nbrs.length; ni++) {
+          const ar = nbrs[ni][0], ac = nbrs[ni][1];
+          if (ar < 0 || ar >= targetDepth || ac < 0 || ac >= COLS) continue;
+          if (grid[ar][ac].t === 3 || grid[ar][ac].t === 5) continue;
+          const bL = (ac - 1 === bc && ar === br) || isHard(ar, ac - 1);
+          const bR = (ac + 1 === bc && ar === br) || isHard(ar, ac + 1);
+          const bD = (ar + 1 === br && ac === bc) || isHard(ar + 1, ac);
+          if (bL && bR && bD) return true;
+        }
+        return false;
+      };
+
+      // Heavy round boulders (never on safe path or sealing all 3 exits L/R/D)
       const bCount = Math.min(10, 4 + Math.floor(lv * 0.8));
       let placedB = 0;
       for (let tries = 0; tries < 90 && placedB < bCount; tries++) {
         const r = Math.floor(rnd(2, targetDepth - 1));
         const c = Math.floor(rnd(0, COLS));
         if (r === 2 && c >= 2 && c <= 4) continue;
+        if (safe[r + ',' + c]) continue;
         if (grid[r][c].t === 0 || grid[r][c].t === 3 || grid[r][c].t === 6 || grid[r][c].t === 5 || grid[r][c].t === 8) continue;
         if (r + 1 < rows && grid[r + 1][c].t === 0) continue;
+        if (wouldSealAny(r, c)) continue;
         grid[r][c] = { t: 5, hp: 99, gc: 0, v: 0, bState: 'rest', bTimer: 0, vy: 0, yOff: 0, flash: 0 };
         placedB++;
       }
@@ -1109,6 +1127,23 @@ MINI.register('dig', (M) => {
       api.stars(cellScreenX(pCol) + 11, cellScreenY(pRow) + 11, '#ff5c6c', 6);
       if (pRow > 0 && grid[pRow - 1][pCol].t !== 3 && grid[pRow - 1][pCol].t !== 6) {
         grid[pRow - 1][pCol] = emptyCell();
+      }
+      // Crack any trapping boulder below or adjacent obsidian so recovery never softlocks
+      if (pRow + 1 < targetDepth && grid[pRow + 1][pCol].t === 5) {
+        grid[pRow + 1][pCol] = emptyCell();
+        api.dust(cellScreenX(pCol) + 11, cellScreenY(pRow + 1) + 11, '#c8b8b8', 5);
+      }
+      const adjBlocked = (rr, cc) => (cc < 0 || cc >= COLS || rr >= rows || grid[rr][cc].t === 3 || grid[rr][cc].t === 5);
+      if (adjBlocked(pRow, pCol - 1) && adjBlocked(pRow, pCol + 1) && adjBlocked(pRow + 1, pCol)) {
+        const freeOpts = [[pRow + 1, pCol], [pRow, pCol - 1], [pRow, pCol + 1]];
+        for (let fi = 0; fi < freeOpts.length; fi++) {
+          const fr = freeOpts[fi][0], fc = freeOpts[fi][1];
+          if (fr >= 0 && fr < targetDepth && fc >= 0 && fc < COLS && (grid[fr][fc].t === 3 || grid[fr][fc].t === 5)) {
+            grid[fr][fc] = emptyCell();
+            api.dust(cellScreenX(fc) + 11, cellScreenY(fr) + 11, '#c8b8b8', 5);
+            break;
+          }
+        }
       }
       if (fromBoulder) {
         api.dust(cellScreenX(pCol) + 11, cellScreenY(pRow) + 6, '#c8b8b8', 8);
@@ -1402,9 +1437,19 @@ MINI.register('dig', (M) => {
         api.shake(1.0);
         snd(isSlime ? 'cheeps_splat' : 'pop');
         if (dir === 'D') {
-          pRow = nr; pCol = nc;
-          startSlide();
-          advanceDepth();
+          let beetleNear = false;
+          for (let bi = 0; bi < beetles.length; bi++) {
+            const bt = beetles[bi];
+            if (bt.alive && bt.row === nr && Math.abs(bt.x / TILE - (nc + 0.5)) < 0.8) {
+              beetleNear = true;
+              break;
+            }
+          }
+          if (!beetleNear) {
+            pRow = nr; pCol = nc;
+            startSlide();
+            advanceDepth();
+          }
         }
         return;
       }
@@ -1614,7 +1659,10 @@ MINI.register('dig', (M) => {
           tip('Жми кнопки или смахивай — копай к кладу!');
         }
       },
-      onLevel(lv) { buildLevel(lv); },
+      onLevel(lv) {
+        if (lv % 3 === 1 && lv > 1) api.heal();
+        buildLevel(lv);
+      },
 
       demo() {
         buildLevel(1);
@@ -1809,6 +1857,15 @@ MINI.register('dig', (M) => {
           const e = easeOf('dig');
           const drain = (0.032 + Math.min(0.022, L * 0.002)) * (1 - e * 0.45);
           torch = Math.max(0, torch - drain * dt);
+          if (torch > 0 && torch < 0.25) {
+            torchWarnCd -= dt;
+            if (torchWarnCd <= 0) {
+              snd('tick');
+              torchWarnCd = 0.65;
+            }
+          } else {
+            torchWarnCd = 0;
+          }
           if (torch <= 0) {
             flashT = 0.32;
             torch = 0.85;
