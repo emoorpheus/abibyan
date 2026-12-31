@@ -153,19 +153,30 @@ const CHEEPS_ART = (() => {
   }
 
   function buildPeek(f) {
-    // 26×18 compact peeking sprite: olive head tuft, floppy black ears, glowing bulging white googly eyes
+    // 26×18 compact peeking sprite: olive head tuft, twitching black ears, blinking googly eyes
     const fr = (f | 0) & 3;
+    const blink = fr === 3;
     const lx = [0, 1, 0, -1][fr], ly = fr === 2 ? -1 : 0;
+    const earL = fr === 1 ? -1.5 : 0;
+    const earR = fr === 2 ? -1.5 : 0;
     const cv = MONKEY.sprite(26, 18, (a) => {
       const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
       a.ell(13, 6, 5.2, 4.2, K.TUFT, ol, { sp: { n: 10, a: 1.0, seed: 13 } });
-      a.tube([[9, 7, 1.8], [3, 9.5, 2.0]], K.EAR, bk);
-      a.tube([[17, 7, 1.8], [23, 9.5, 2.0]], K.EAR, bk);
+      a.tube([[9, 7, 1.8], [3, 9.5 + earL, 2.0]], K.EAR, bk);
+      a.tube([[17, 7, 1.8], [23, 9.5 + earR, 2.0]], K.EAR, bk);
       a.ell(13, 12.5, 5.8, 5.0, K.HEAD, bk);
     }, (d) => {
       const FM = bit(K.HEAD, K.TUFT, K.EAR);
       woolCurls(d, 13, 6, 5, 4, bit(K.TUFT), 41, false);
-      drawGooglyEyes(d, lx, ly, 13, 10.5, true, FM);
+      if (blink) {
+        for (const ex of [10, 16]) {
+          d.pxk(ex - 1, 10, '#dfe4ec', FM); d.pxk(ex, 10, '#ffffff', FM);
+          d.pxk(ex - 2, 11, '#22242c', FM); d.pxk(ex - 1, 11, '#2a2228', FM);
+          d.pxk(ex, 11, '#2a2228', FM); d.pxk(ex + 1, 11, '#22242c', FM);
+        }
+      } else {
+        drawGooglyEyes(d, lx, ly, 13, 10.5, true, FM);
+      }
       // tiny ochre nostrils peeking over darkness
       d.pxk(11, 15, '#d68528', FM);
       d.pxk(15, 15, '#d68528', FM);
@@ -175,19 +186,23 @@ const CHEEPS_ART = (() => {
 
   function buildFull(pose, f) {
     const fr = (f | 0) & 3;
-    const bob = (pose === 'scream' || pose === 'flee') ? [0, -2, 0, -1][fr] : [0, 0, 1, 0][fr];
     const isFlee = pose === 'flee';
     const isSteal = pose === 'steal';
     const isMunch = pose === 'munch';
-    const wide = pose === 'scream' || pose === 'shiv' || pose === 'booger' || isSteal;
-    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : (pose === 'shiv' || isSteal) ? 1 : isMunch ? 0 : 0;
+    const isWhisper = pose === 'whisper';
+    const isShiv = pose === 'shiv';
+    const bob = (pose === 'scream' || isFlee) ? [0, -2, 0, -1][fr] : isShiv ? (fr & 1 ? -1 : 0) : isWhisper ? 1 : [0, 0, 1, 0][fr];
+    const wide = pose === 'scream' || isShiv || pose === 'booger' || isSteal;
+    const lx = pose === 'idle' ? [0, 1, 0, -1][fr] : pose === 'scream' ? [0, -1, 1, 0][fr] : isWhisper ? [1, 1, -1, 0][fr] : (isShiv || isSteal) ? 1 : 0;
     const ly = pose === 'scream' ? -1 : pose === 'booger' && fr < 2 ? -1 : isMunch ? 1 : 0;
+    const bxBase = pose === 'booger' ? (fr < 2 ? 21 : 23) : isWhisper ? 23 : 22;
+    const byBase = 25 + bob;
 
     // Strictly native 1:1 pixel density (s: 1) so API geometry and DAPI decals align to the exact pixel!
     const W = 44, H = 46;
     const cv = MONKEY.sprite(W, H, (a) => {
       const ol = a.matR('chOlive', OLIVE, 1), bk = a.matR('chBlk', BLK, 0);
-      const bx = 22, by = 25 + bob;
+      const bx = bxBase, by = byBase;
 
       // 4 long thin dangly black limbs ending in rounded hoof nubs
       if (isFlee) {
@@ -213,10 +228,10 @@ const CHEEPS_ART = (() => {
         a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, by + 15.5, 1.3], [bx + 6.5, by + 18, 1.5]], K.LEG, bk);
         a.ell(bx + 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
         a.tube([[bx - 8.5, by - 3, 1.4], [bx - 14.5, by + 2, 1.3], [bx - 16.5, by + 5, 1.7]], K.ARM, bk);
-        // throwing arm raises high on frames 0-1, extends forward on 2-3
+        // throwing arm raises high on frames 0-1 (wind-up), extends forward on 2-3 (follow-through)
         if (fr < 2) a.tube([[bx + 8.5, by - 4, 1.4], [bx + 14, by - 10, 1.3], [bx + 16.5, by - 15, 1.8]], K.ARM, bk);
-        else a.tube([[bx + 8.5, by - 4, 1.4], [bx + 15.5, by - 2, 1.3], [bx + 19, by + 1, 1.8]], K.ARM, bk);
-      } else if (pose === 'shiv') {
+        else a.tube([[bx + 8.5, by - 4, 1.4], [bx + 14.5, by - 2, 1.3], [bx + 18, by + 1, 1.8]], K.ARM, bk);
+      } else if (isShiv) {
         a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, by + 15.5, 1.3], [bx - 6.5, by + 18, 1.5]], K.LEG, bk);
         a.ell(bx - 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
         a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 7.5, by + 15.5, 1.3], [bx + 8.5, by + 18, 1.5]], K.LEG, bk);
@@ -241,12 +256,21 @@ const CHEEPS_ART = (() => {
         a.ell(bx - 10.5, by - 9.5, 3.2, 2.6, K.TAIL, sk);
       } else if (isMunch) {
         const chomp = (fr & 1) ? -1 : 0;
+        const tap = fr === 2 ? -1 : 0;
         a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, by + 15.5, 1.3], [bx - 6.5, by + 18, 1.5]], K.LEG, bk);
         a.ell(bx - 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
-        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, by + 15.5, 1.3], [bx + 6.5, by + 18, 1.5]], K.LEG, bk);
-        a.ell(bx + 6.5, by + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, by + 15.5 + tap * 0.5, 1.3], [bx + 6.5, by + 18 + tap, 1.5]], K.LEG, bk);
+        a.ell(bx + 6.5, by + 18.5 + tap, 2.2, 1.8, K.FOOT, bk);
         a.tube([[bx - 8.5, by - 3, 1.4], [bx - 13.5, by + 1, 1.3], [bx - 15.5, by + 4, 1.7]], K.ARM, bk);
         a.tube([[bx + 8.5, by - 3, 1.4], [bx + 12.5, by - 3 + chomp, 1.3], [bx + 9.5, by - 4 + chomp, 1.7]], K.ARM, bk);
+      } else if (isWhisper) {
+        // Crouched secretive stance: feet stay planted while body crouches +1px and leans +1px
+        const fy = 25;
+        a.tube([[bx - 5.5, by + 8.5, 1.5], [bx - 6.5, fy + 15.5, 1.3], [bx - 6.5, fy + 18, 1.5]], K.LEG, bk);
+        a.ell(bx - 6.5, fy + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx + 5.5, by + 8.5, 1.5], [bx + 6.5, fy + 15.5, 1.3], [bx + 6.5, fy + 18, 1.5]], K.LEG, bk);
+        a.ell(bx + 6.5, fy + 18.5, 2.2, 1.8, K.FOOT, bk);
+        a.tube([[bx - 8.5, by - 3, 1.4], [bx - 13, by + 2, 1.3], [bx - 14.5, by + 5, 1.7]], K.ARM, bk);
       } else {
         // idle: plump sheep with dangly arms & legs
         const sw = [0, 1, 0, -1][fr];
@@ -263,27 +287,36 @@ const CHEEPS_ART = (() => {
 
       if (isFlee) {
         // Back view: head tuft & trailing floppy ears peeking above fleece, small round curly olive tail on rear!
-        a.tube([[bx - 4, by - 10.5, 1.7], [bx - 10.5, by - 12.5, 2.0], [bx - 14, by - 10.5, 1.5]], K.EAR, bk);
-        a.tube([[bx + 4, by - 10.5, 1.7], [bx + 10.5, by - 12.5, 2.0], [bx + 14, by - 10.5, 1.5]], K.EAR, bk);
+        const earOff = [0, -1, 0, 1][fr];
+        a.tube([[bx - 4, by - 10.5, 1.7], [bx - 10.5, by - 12.5 + earOff, 2.0], [bx - 14, by - 10.5 + earOff, 1.5]], K.EAR, bk);
+        a.tube([[bx + 4, by - 10.5, 1.7], [bx + 10.5, by - 12.5 + earOff, 2.0], [bx + 14, by - 10.5 + earOff, 1.5]], K.EAR, bk);
         a.ell(bx, by - 13.5, 5.4, 4.6, K.TUFT, ol, { sp: { n: 12, a: 0.9, seed: 19 } });
         // Signature round curly olive tail (IMG_8281 / IMG_8283)
-        a.ell(bx, by + 6, 3.6, 3.4, K.TAIL, ol, { sp: { n: 8, a: 0.85, seed: 29 } });
+        a.ell(bx, by + 6 + (fr & 1 ? -1 : 1), 3.6, 3.4, K.TAIL, ol, { sp: { n: 8, a: 0.85, seed: 29 } });
       } else {
         // Front view: fluffy olive head wool tuft behind black snout + horizontal floppy jet-black ears
         a.ell(bx, by - 15.5, 5.2, 4.2, K.TUFT, ol, { sp: { n: 11, a: 0.95, seed: 11 } });
-        const earY = pose === 'scream' ? -14.5 : -12.5;
-        a.tube([[bx - 4, by + earY, 1.8], [bx - 10.5, by + earY - 1.5, 2.2], [bx - 15, by + earY + (pose === 'scream' ? -2 : 1), 1.7]], K.EAR, bk);
-        a.tube([[bx + 4, by + earY, 1.8], [bx + 10.5, by + earY - 1.5, 2.2], [bx + 15, by + earY + (pose === 'scream' ? -2 : 1), 1.7]], K.EAR, bk);
+        const earY = (pose === 'scream' ? -14.5 : isShiv ? -13.5 : -12.5) + (isMunch ? (fr & 1) : 0);
+        const flap = pose === 'scream' ? [-2, 0, -3, -1][fr] : isSteal ? [0, -1, 0, 1][fr] : isShiv ? ((fr & 1 ? -2 : -1)) : 1;
+        const midOff = isSteal ? flap : pose === 'scream' ? Math.round(flap * 0.5) : 0;
+        a.tube([[bx - 4, by + earY, 1.8], [bx - 10.5, by + earY - 1.5 + midOff, 2.2], [bx - 15, by + earY + flap, 1.7]], K.EAR, bk);
+        a.tube([[bx + 4, by + earY, 1.8], [bx + 10.5, by + earY - 1.5 + midOff, 2.2], [bx + 15, by + earY + flap, 1.7]], K.EAR, bk);
         // Elongated jet-black plush snout
         a.ellU([[bx, by - 11.4, 5.1, 4.9], [bx, by - 6.4, 5.3, 4.7]], K.HEAD, bk, { vb: 0.04 });
+        if (isWhisper) {
+          // Drawn after snout so shush hoof cleanly sits in front of mouth
+          const sh = (fr & 1) ? -1 : 0;
+          a.tube([[bx + 8.5, by - 3, 1.4], [bx + 9.5, by - 4 + sh, 1.3], [bx + 2, by - 3.5 + sh, 1.5]], K.ARM, bk);
+          a.ell(bx + 1.5, by - 3.5 + sh, 1.9, 1.6, K.HAND, bk);
+        }
       }
     }, (d) => {
-      const bx = 22, by = 25 + bob;
+      const bx = bxBase, by = byBase;
       const BM = bit(K.BODY, K.TAIL, K.TUFT);
       woolCurls(d, bx, by, 11, 10.2, BM, 71, true);
       if (isFlee) {
         woolCurls(d, bx, by - 13.5, 5.2, 4.4, BM, 83, false);
-        woolCurls(d, bx, by + 6, 3.4, 3.2, BM, 91, false);
+        woolCurls(d, bx, by + 6 + (fr & 1 ? -1 : 1), 3.4, 3.2, BM, 91, false);
         return;
       }
       woolCurls(d, bx, by - 15.5, 5, 3.8, BM, 79, false);
@@ -296,8 +329,27 @@ const CHEEPS_ART = (() => {
       d.pxk(bx + 3, by - 4.5, '#f0a040', FM);
       // Subtle stitched curved smirk underneath (IMG_8279 / IMG_8285)
       if (pose === 'scream') {
-        for (let sx = -3; sx <= 3; sx++) d.pxk(bx + sx, by - 2.5, '#5a1618', FM);
-        for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 1.5, '#2a0808', FM);
+        if ((fr & 1) === 0) {
+          for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 3.5, '#5a1618', FM);
+          for (let sx = -3; sx <= 3; sx++) {
+            d.pxk(bx + sx, by - 2.5, '#2a0808', FM);
+            d.pxk(bx + sx, by - 1.5, '#2a0808', FM);
+          }
+          for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 0.5, '#5a1618', FM);
+        } else {
+          for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 2.5, '#5a1618', FM);
+          for (let sx = -1; sx <= 1; sx++) d.pxk(bx + sx, by - 1.5, '#2a0808', FM);
+        }
+      } else if (isMunch) {
+        if (fr & 1) {
+          for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 2.5, '#5a1618', FM);
+          for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 1.5, '#2a0808', FM);
+          d.pxk(bx + 2, by - 1.5, '#ffe970', FM);
+        } else {
+          d.pxk(bx - 3, by - 2.5, '#d68528', FM);
+          for (let sx = -2; sx <= 2; sx++) d.pxk(bx + sx, by - 1.5, '#f0a040', FM);
+          d.pxk(bx + 3, by - 2.5, '#d68528', FM);
+        }
       } else if (isSteal) {
         // Mischievous wide toothy grin
         for (let sx = -4; sx <= 4; sx++) d.pxk(bx + sx, by - 2.5, '#2a0808', FM);

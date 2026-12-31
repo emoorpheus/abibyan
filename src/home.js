@@ -196,10 +196,10 @@ const HOME = (() => {
     if (s.starWishDay !== today) {
       s.starWishDay = today;
       GAME.addCoins(2, 'star');
-      UI.toast('Загадал желание на падающую звезду! +2 🪙', UI.I('star'), 'gold');
+      UI.toast('Загадал желание на падающую звезду! +2 {coin}', UI.I('star'), 'gold');
       if (typeof ALBUM !== 'undefined' && ALBUM.moment) ALBUM.moment('balcony_star', { title: 'Загадал желание', cap: s.name + ' и звезда', delay: 0.5, room: 'balcony' });
     } else {
-      UI.toast('Звезда желаний сегодня уже сбылась ✨', UI.I('star'));
+      UI.toast('Звезда желаний сегодня уже сбылась', UI.I('star'));
     }
   }
   const tree = [false, false, false, false, false];
@@ -207,7 +207,7 @@ const HOME = (() => {
   let trip = null, stool = 'home', bathStool = 'home', sneaking = false, dashing = false, chairDx = 0, chairMv = false;
   const sneak = (on) => { sneaking = !!on; }; const dash = (on) => { dashing = !!on; };
   const CHAIR_DX = 9;
-  const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, talk: null, eat: null, scrub: 0, dizzy: 0, fearT: 0, fearFxT: 0, fearX: MX, fearY: GY - 20, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0, walkY: 0, walkRot: 0, petTail: 0, hatLag: 0, hatV: 0, hatDx: 0, ear: 0, earT: 2.6, hy: 0 };
+  const mk = { x: MX, y: GY, jy: 0, vy: 0, act: null, face: null, blinkT: 2.5, blink: 0, look: null, lookUntil: 0, glance: null, glanceT: 3, glancePending: null, glanceSwapT: 0, talk: null, eat: null, scrub: 0, dizzy: 0, fearT: 0, fearFxT: 0, fearX: MX, fearY: GY - 20, sp: null, x0: 0, y0: 0, nextIdle: 5, nextTalk: 18, petCD: 0, petSide: 0, petUntil: 0, tickleCD: 0, zT: 0, snoreT: 1.5, flyT: 3, sleepyCD: 0, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, vrot: 0, walkY: 0, walkRot: 0, petTail: 0, hatLag: 0, hatV: 0, hatDx: 0, ear: 0, earT: 2.6, hy: 0 };
   const later = (d, fn) => timers.push({ at: t + d, fn });
   const FOODC = { milk: '#ffffff', puree: '#ffb04a', banana: '#f4d03a', apple: '#e8453c', salad: '#6cc24a', porridge: '#efe0b8', roast: '#c86832', watermelon: '#ef5a6a', coffee: '#8a5a32', icecream: '#fff4e2', kvass: '#c08a3a', doshirak: '#f2c14e', pelmeni: '#f4ead0', shawarma: '#d8a060', burger: '#c8803a', cake: '#ff9ab8', energy: '#59c1ff', tea: '#a8d868', potion: '#c77dff' };
   const kgStr = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
@@ -431,9 +431,10 @@ const HOME = (() => {
       ? (Math.floor(tailPh / (Math.PI / 2)) & 3) * (Math.PI / 2)
       : (Math.floor(tailPh / (Math.PI / 4)) % 8) * (Math.PI / 4);
     p.tailMood = sneaking ? 'sneak' : (dashing || (mk.act && (mk.act.name === 'wow' || mk.act.name === 'hop' || mk.act.name === 'dance'))) ? 'alert' : (GAME.mood() > 75 || mk.petTail > 0) ? 'happy' : 'idle';
-    p.bob = [0, 0.5, 1, 0.5][Math.floor(t * (s.sleeping ? 1.8 : 2.8)) & 3];
+    const b4 = Math.floor(t * (s.sleeping ? 1.8 : 2.8)) & 3;
+    p.bob = [0, 0.5, 1, 0.5][b4];
     p.hy = Math.round(mk.hy || 0);
-    p.ear = mk.ear || 0;
+    p.ear = mk.ear || (!s.sleeping ? [0, 0, 1, 0][b4] : 0);
     p.hatLag = Math.round(Math.max(-2, Math.min(3, mk.hatLag || 0)));
     p.hatDx = Math.round(Math.max(-2, Math.min(2, mk.hatDx || 0)));
     if (cl.hat === 'propeller') {
@@ -445,7 +446,8 @@ const HOME = (() => {
     if (low < 30) p.mouth = 'flat'; if (low < 14) { p.mouth = 'frown'; p.eyes.brow = 'sad'; if (st.fun < 14 || st.food < 14) p.tear = 1; }
     if (st.energy < 25) p.eyes.lid = [-0.05, 0];
     if (GAME.mood() > 82 && low > 50) p.blush = 1;
-    const look = (mk.look && t < mk.lookUntil) ? mk.look : mk.glance; if (look) p.eyes.look = look;
+    const look = (mk.look && t < mk.lookUntil) ? mk.look : mk.glance;
+    if (look) { p.eyes.look = look; if (calmIdle && !phoneOn() && look[0]) p.hx = look[0]; }
     if (mk.act && mk.act.def.pose) mk.act.def.pose(Math.min(1, mk.act.t / mk.act.dur), p, mk.act);
     if (mk.talk) {
       if (mk.talk.env) {
@@ -461,14 +463,31 @@ const HOME = (() => {
       }
     }
     if (mk.face) { if (mk.face.eyes) p.eyes.mode = mk.face.eyes; if (mk.face.mouth) { p.mouth = mk.face.mouth; p.open = mk.face.open || 0; } if (mk.face.blush) p.blush = 1; if (mk.face.pose) p.pose = mk.face.pose; if (mk.face.lid) p.eyes.lid = mk.face.lid; }
-    if (tool && tool.kind === 'food' && !tool.back) { if (tool.near > 0.05) { p.mouth = 'open'; p.open = q3(tool.near * 1.15); p.eyes.mode = tool.near > 0.6 ? 'wide' : 'open'; p.eyes.lid = null; } }
+    if (tool && tool.kind === 'food' && !tool.back) {
+      if (tool.near > 0.05) { p.mouth = 'open'; p.open = q3(tool.near * 1.15); p.eyes.mode = tool.near > 0.6 ? 'wide' : 'open'; p.eyes.lid = null; }
+      if (tool.near > 0.45 && !mk.eat && !mk.act && !trip) {
+        const qu = q3(Math.min(1, (tool.near - 0.45) / 0.55));
+        p.armL = [Math.round(-15 + 3 * qu), Math.round(-18 - 14 * qu)];
+        p.armR = [Math.round(15 - 3 * qu), Math.round(-18 - 14 * qu)];
+        p.ear = 1;
+      }
+    }
     if (mk.scrub > t) { p.eyes.mode = 'happy'; p.mouth = 'laugh'; p.blush = 1; }
     if (showerSt) {
       const shPh = showerSt.ph || 'wash', stT = showerSt.t;
       if (shPh === 'walkIn' || shPh === 'walkBack') {
-        const f6 = Math.floor(t * 11) % 6;
+        const sx0 = shPh === 'walkIn' ? showerSt.x0 : showerSt.exitX;
+        const sy0 = shPh === 'walkIn' ? showerSt.y0 : showerSt.exitY;
+        const dist = Math.hypot(mk.x - sx0, mk.y - sy0);
+        const f6 = ((Math.floor((dist / Math.max(5, 11 * (p.s || 1))) * 1.5) % 6) + 6) % 6;
+        const swT = [0, 0.75, 1, 0, -0.75, -1][f6];
         p.legs = 'w' + f6; p.wdir = shPh === 'walkIn' ? (Math.sign(90 - showerSt.x0) || 1) : (Math.sign(showerSt.rx - 90) || 1);
-        p.eyes.mode = 'happy'; p.mouth = 'smile'; p.bob = [0, 0.5, 1, 0.5][f6 & 3];
+        p.armL = [Math.round(-19 - swT * 5), Math.round(-20 - swT * 11)];
+        p.armR = [Math.round(19 + swT * 5), Math.round(-20 + swT * 11)];
+        p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
+        p.ear = (f6 === 2 || f6 === 5) ? 1 : (f6 === 1 || f6 === 4) ? -1 : 0;
+        p.tail = [0, 1, 2, 0, -1, -2][f6] * (Math.PI / 4);
+        p.eyes.mode = 'happy'; p.mouth = 'smile'; p.bob = [0, 0.5, -0.5, 0, 0.5, -0.5][f6];
       } else if (shPh === 'crouchIn' || shPh === 'crouchOut') {
         p.legs = 'stand'; p.hy = 2;
         p.armL = [-20, -18]; p.armR = [20, -18];
@@ -526,7 +545,7 @@ const HOME = (() => {
           p.mouth = 'o'; p.open = 0.25; p.eyes.mode = 'open'; p.armR = [Math.round(16 - 6 * u), Math.round(-20 - 36 * u), 1];
         } else if (k < dur - 0.18) {
           const ph = Math.floor((k - 0.24) * 8) & 3;
-          p.mouth = ph & 1 ? 'o' : 'smile'; p.open = ph & 1 ? 0.34 : 0; p.hy = -1; p.ear = ph === 2 ? 1 : 0;
+          p.mouth = ph & 1 ? 'o' : 'smile'; p.open = ph & 1 ? 0.34 : 0; p.hy = ph & 1 ? -1 : 0; p.ear = ph === 2 ? 1 : 0;
           p.eyes.mode = mk.eat.yuck ? 'closed' : 'happy';
           p.armL = [-16, -18]; p.armR = [10, -56 - (ph & 1 ? 2 : 0), 1];
         } else {
@@ -551,8 +570,16 @@ const HOME = (() => {
     if (bedHop) {
       p.armL = null; p.armR = null;
       if (bedHop.ph === 'walk') {
-        const f6 = Math.floor(t * 11) % 6;
-        p.legs = 'w' + f6; p.wdir = bedHop.mode === 'toBed' ? -1 : 1; p.bob = [0, 0.5, 1, 0.5][f6 & 3];
+        const dist = bedHop.walkDist !== undefined ? bedHop.walkDist : Math.hypot(mk.x - (bedHop.mode === 'toBed' ? bedHop.x0 : bedHop.bx), mk.y - (bedHop.mode === 'toBed' ? bedHop.y0 : bedHop.by));
+        const f6 = ((Math.floor((dist / Math.max(5, 11 * (p.s || 1))) * 1.5) % 6) + 6) % 6;
+        const swT = [0, 0.75, 1, 0, -0.75, -1][f6] * (bedHop.mode === 'toBed' ? 0.6 : 1);
+        p.legs = 'w' + f6; p.wdir = bedHop.mode === 'toBed' ? -1 : 1;
+        p.armL = [Math.round(-19 - swT * 5), Math.round(-20 - swT * 11)];
+        p.armR = [Math.round(19 + swT * 5), Math.round(-20 + swT * 11)];
+        p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
+        p.ear = (f6 === 2 || f6 === 5) ? 1 : (f6 === 1 || f6 === 4) ? -1 : 0;
+        p.tail = [0, 1, 2, 0, -1, -2][f6] * (Math.PI / 4);
+        p.bob = [0, 0.5, -0.5, 0, 0.5, -0.5][f6];
         if (bedHop.mode === 'toBed') { p.eyes = { mode: 'open', lid: [0.35, 0] }; p.mouth = 'o'; p.open = 0.35; }
         else { p.eyes = { mode: 'happy' }; p.mouth = 'smile'; }
       } else if (bedHop.ph === 'hop') {
@@ -580,13 +607,12 @@ const HOME = (() => {
       } else if (bedHop.ph === 'untuck') {
         p.pose = 'up'; p.eyes = { mode: 'happy' }; p.mouth = 'laugh'; p.legs = 'hidden'; p.tail = -1;
       }
-    } else if (s.sleeping) { p.eyes = { mode: 'sleep' }; p.mouth = (mk.snoreT > 2.4) ? 'o' : 'flat'; p.pose = 'idle'; p.legs = room === 'zal' ? 'hidden' : 'stand'; if (room === 'zal') p.tail = -1; p.blush = 0; p.tear = 0; if (mk.face && t < mk.face.until && mk.face.poke) { p.eyes = { mode: 'open', lid: [0.15, 0] }; p.mouth = 'wavy'; } }
+    } else if (s.sleeping) { p.eyes = { mode: 'sleep' }; if (mk.snoreT > 2.95) p.mouth = 'o'; else if (mk.snoreT > 2.4) { p.mouth = 'open'; p.open = 0.25; } else p.mouth = 'flat'; p.pose = 'idle'; p.legs = room === 'zal' ? 'hidden' : 'stand'; if (room === 'zal') p.tail = -1; p.blush = 0; p.tear = 0; if (mk.face && t < mk.face.until && mk.face.poke) { p.eyes = { mode: 'open', lid: [0.15, 0] }; p.mouth = 'wavy'; } }
     if (mk.blink > 0 && (p.eyes.mode === 'open' || p.eyes.mode === 'wide')) p.eyes.mode = (mk.blink > 0.10 || mk.blink < 0.05) ? 'half' : 'closed';
     if (mk.fearT > 0 && !s.sleeping && !bedHop && !trip) {
       p.eyes = { mode: 'wide', brow: 'up', look: p.eyes && p.eyes.look ? p.eyes.look : [0, 0] };
       p.mouth = (Math.floor(t * 14) & 1) ? 'wavy' : 'o';
       p.open = 0.25;
-      p.hx = (Math.floor(t * 36) & 1) ? 1 : -1;
       p.hy = 1;
       p.ear = -2;
       p.legs = 'tuck';
@@ -611,12 +637,20 @@ const HOME = (() => {
         if (abCk.ph === 'hold' && p.eyes && p.eyes.mode === 'open') p.eyes.look = [0, 1];
       }
     } else if (!trip && phoneOn()) { p.pose = 'hold'; p.armL = null; p.armR = null; p.eyes.look = [0, 1]; if (!mk.talk) p.mouth = 'smile'; }
+    if (!trip && !abCk && !s.sleeping && !phoneOn() && !showerSt && !bedHop && !mk.fearT && !mk.act && !mk.eat && mk.petUntil > t && p.pose === 'idle' && !p.armL && !p.armR) {
+      if (mk.petSide) p.hx = mk.petSide;
+      p.ear = -1;
+      const bArmX = Math.round(17 + p.bob * 1.5), bArmY = Math.round(-15 - p.bob * 3);
+      p.armL = mk.petSide <= 0 ? [-18, -22] : [-bArmX, bArmY];
+      p.armR = mk.petSide >= 0 ? [18, -22] : [bArmX, bArmY];
+    }
     if (!trip && !abCk && !s.sleeping && !phoneOn() && p.pose === 'idle' && !p.armL && !p.armR) {
       const bArmX = Math.round(17 + p.bob * 1.5), bArmY = Math.round(-15 - p.bob * 3);
       p.armL = [-bArmX, bArmY];
       p.armR = [bArmX, bArmY];
       if (p.bob >= 1 && !p.ear) p.ear = 1;
     }
+    if (p.sq === undefined) p.sq = mk.sy < 0.94 ? -1 : mk.sy > 1.06 ? 1 : 0;
     return p;
   }
 
@@ -660,7 +694,8 @@ const HOME = (() => {
     tailPh += dt * (isWalking ? 5.2 : mk.petTail > 0 ? 7.2 : (mk.act && mk.act.def.fast) ? 6 : s.sleeping ? 0.6 : GAME.mood() > 70 ? 2.4 : 1.4);
     if (isWalking) {
       const ph = trip.stepPh * Math.PI * 0.5;
-      const ty = -Math.abs(Math.sin(ph)) * (sneaking ? 1.2 : 2.6);
+      const f6 = ((Math.floor((trip.stepPh || 0) * 1.5) % 6) + 6) % 6;
+      const ty = [0, 0.8, -2.4, 0, 0.8, -2.4][f6] * (sneaking ? 0.5 : dashing ? 1.25 : 1);
       const tr = Math.sin(ph) * (sneaking ? 0.035 : 0.055) + (trip.dir || 1) * (sneaking ? 0.055 : 0.025);
       const kW = 1 - Math.exp(-18 * dt);
       mk.walkY += (ty - mk.walkY) * kW;
@@ -716,7 +751,26 @@ const HOME = (() => {
       if (mk.earT <= 0) { mk.ear = mk.ear ? 0 : pick([-2, 1, 2]); mk.earT = mk.ear ? 0.25 : rnd(2.2, 5.0); }
     }
     mk.blinkT -= dt; if (mk.blinkT <= 0) { mk.blink = 0.15; mk.blinkT = rnd(2.2, 5.5); if (Math.random() < 0.22) later(0.18, () => { mk.blink = 0.11; }); } if (mk.blink > 0) mk.blink -= dt;
-    mk.glanceT -= dt; if (mk.glanceT <= 0) { mk.glance = Math.random() < 0.5 ? null : [pick([-1, 0, 1]), pick([-1, 0, 0, 1])]; mk.glanceT = rnd(1.4, 4); }
+    mk.glanceT -= dt;
+    if (mk.glanceT <= 0) {
+      const next = Math.random() < 0.5 ? null : [pick([-1, 0, 1]), pick([-1, 0, 0, 1])];
+      const curK = mk.glance ? mk.glance[0] + ',' + mk.glance[1] : '';
+      const nxtK = next ? next[0] + ',' + next[1] : '';
+      if (curK !== nxtK) {
+        if (!s.sleeping && !trip && !mk.act && !showerSt && !bedHop && !mk.fearT) {
+          mk.blink = Math.max(mk.blink || 0, 0.11);
+          mk.glancePending = next;
+          mk.glanceSwapT = 0.05;
+        } else {
+          mk.glance = next;
+        }
+      }
+      mk.glanceT = rnd(1.4, 4);
+    }
+    if (mk.glanceSwapT > 0) {
+      mk.glanceSwapT -= dt;
+      if (mk.glanceSwapT <= 0) { mk.glance = mk.glancePending || null; mk.glancePending = null; mk.glanceSwapT = 0; }
+    }
     if (hoverPt && t - hoverPt.t < 1.2) lookAt(hoverPt.x, hoverPt.y, 0.3);
     if (mk.act) { const a = mk.act; a.t += dt; if (a.def.tick) a.def.tick(a, dt); if (a.t >= a.dur) { mk.act = null; if (a.def.end) a.def.end(a); if (a.then) a.then(); } }
     if (mk.face && t > mk.face.until) mk.face = null;
@@ -749,6 +803,7 @@ const HOME = (() => {
           const u = easeIO(bedHop.t / bedHop.dWalk);
           mk.x = bedHop.x0 + (bedHop.bx - bedHop.x0) * u;
           mk.y = bedHop.y0 + (bedHop.by - bedHop.y0) * u;
+          bedHop.walkDist = Math.hypot(mk.x - bedHop.x0, mk.y - bedHop.y0);
           mk.jy = 0; bedHop.tuck = 0; bedHop.arrU = 0; bedHop.capOn = false;
         } else if (bedHop.t < bedHop.dWalk + bedHop.dHop) {
           bedHop.ph = 'hop';
@@ -808,6 +863,7 @@ const HOME = (() => {
           const u = easeIO(Math.min(1, (bedHop.t - bedHop.dUntuck - bedHop.dHop) / bedHop.dWalk));
           mk.x = bedHop.bx + (bedHop.x1 - bedHop.bx) * u;
           mk.y = bedHop.by + (bedHop.y1 - bedHop.by) * u;
+          bedHop.walkDist = Math.hypot(mk.x - bedHop.bx, mk.y - bedHop.by);
           mk.jy = 0; bedHop.tuck = 0; bedHop.capOn = false;
         } else {
           mk.x = bedHop.x1; mk.y = bedHop.y1; mk.jy = 0; bedHop = null; squish(1.06, 0.95);
@@ -1293,7 +1349,7 @@ const HOME = (() => {
         const rUse = inBed ? 0 : mk.rot;
         const leanX = noXform ? 0 : Math.round((rUse || 0) * 8);
         const wy = Math.round(mk.walkY);
-        const sqMode = noXform ? null : (mk.sy < 0.965 ? 'sq' : mk.sy > 1.035 ? 'st' : null);
+        const sqMode = noXform ? null : (mk.sy < 0.87 ? 'sq' : mk.sy > 1.13 ? 'st' : null);
         if (!sqMode) {
           tc.drawImage(sp.cv, x0 + leanX, y0 + wy);
         } else {
@@ -1876,6 +1932,7 @@ const HOME = (() => {
     s.stats.petted++; GAME.stat('fun', 1.2); GAME.care(0.5, 'pet'); GAME.fulfill('pet'); GAME.checkAch();
     if (!mk.eat) face('happy', 'smile', 0.9, { blush: 1 });
     const side = x ? Math.sign(x - mk.x) : 0;
+    mk.petSide = side; mk.petUntil = t + 0.75;
     squish(1.09, 0.92, side * 0.045); mk.petTail = Math.max(mk.petTail || 0, 1.1);
     fx.spawn('heart', (x || mk.x) + rnd(-6, 6), (y || headTop() + 10) - 6, { vy: -24, vx: rnd(-8, 8), life: 1.1, wob: 5 });
     if (Math.random() < 0.3) AUDIO.play('happy'); else AUDIO.play('bubble');
@@ -2287,10 +2344,10 @@ const HOME = (() => {
     const names = ['Саженец', 'Молодая пальма', 'Подросшая пальма', 'Пышная пальма', 'Взрослая пальма'];
     if (res === 'grew') {
       AUDIO.play('star');
-      UI.toast(`Пальма подросла: «${names[stg]}»! (Урожай до ${GAME.treeMax()} бананов) 🌱✨`, UI.I('sprout'), 'gold', 4500);
+      UI.toast(`Пальма подросла: «${names[stg]}»! (Урожай до ${GAME.treeMax()} бананов)`, UI.I('sprout'), 'gold', 4500);
       celebrate();
     } else {
-      UI.toast(`Полито! (${names[stg]}, урожай: до ${GAME.treeMax()} бананов).${nextM > 0 ? ` Следующий банан через ~${nextM} мин` : ' Бананы растут быстрее'} 💧`, UI.I('can'));
+      UI.toast(`Полито! (${names[stg]}, урожай: до ${GAME.treeMax()} бананов).${nextM > 0 ? ` Следующий банан через ~${nextM} мин` : ' Бананы растут быстрее'}`, UI.I('can'));
       face('happy', 'smile', 1.5);
     }
     if (friendInRoom('monty', 'balcony') && t > montyBalCD && typeof FRIENDS !== 'undefined' && FRIENDS.quip && !(FRIENDS.busy && FRIENDS.busy())) {
@@ -2394,8 +2451,17 @@ const HOME = (() => {
   }
   function eatTick(dt) {
     const e = mk.eat; e.t += dt; e.cT -= dt; const m = mouthPos();
+    if (e.drink) {
+      if (e.t >= 0.24 && e.t < e.dur - 0.18) {
+        const b = Math.floor((e.t - 0.24) * 8);
+        if (b !== e.beat) { e.beat = b; if (b & 1) squish(1.06, 0.94); }
+      }
+    } else if (e.t >= 0.28 && e.t < e.dur - 0.2) {
+      const b = Math.floor((e.t - 0.28) * 10.5 / Math.PI);
+      if (b !== e.beat) { e.beat = b; squish(1.06, 0.94); }
+    }
     if (e.cT <= 0 && e.t < e.dur - 0.2) {
-      e.cT = e.drink ? 0.16 : 0.11; squish(1.06, 0.95);
+      e.cT = e.drink ? 0.16 : 0.11;
       if (e.drink) {
         const dc = e.id === 'milk' ? '#f8f6ee' : e.id === 'coffee' ? '#6a4028' : e.id === 'kvass' ? '#9e5420' : e.id === 'potion' ? '#d470ff' : '#bfe6ff';
         fx.spawn('drop', m.x + rnd(-3, 3), m.y + 1, { c: dc, vx: rnd(-12, 12), vy: rnd(8, 22), g: 240, life: 0.45, floor: GY + rnd(-2, 2) });

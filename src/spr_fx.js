@@ -9,7 +9,7 @@ const SPR = (() => {
   function quant(p) {
     const qp = Object.assign({}, p, {
       s: p.s === undefined ? 1 : Math.round(p.s * 100) / 100, f: Math.round((+p.f || 0) * 50) / 50, bob: q2(p.bob), tail: q4(p.tail), open: q4(p.open), t: q4(p.t),
-      hx: q2(p.hx), hy: q2(p.hy), hatLag: q2(p.hatLag), hatDx: q2(p.hatDx),
+      hx: q2(p.hx), hy: q2(p.hy), hatLag: q2(p.hatLag), hatDx: q2(p.hatDx), sq: p.sq ? Math.sign(p.sq) : 0,
     });
     if (p.armL) qp.armL = qA(p.armL);
     if (p.armR) qp.armR = qA(p.armR);
@@ -29,7 +29,7 @@ const SPR = (() => {
     const mo = bk ? '' : (p.mouth || ''), op = bk ? 0 : (p.open || 0), vi = bk ? 0 : (p.vis || 0);
     const fl = bk ? '000' : `${p.blush ? 1 : 0}${p.tear ? 1 : 0}${p.sweat ? 1 : 0}`, ns = bk ? 0 : (p.noStubble ? 1 : 0);
     const gl = bk ? '' : (c.glasses || '');
-    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${p.tailMood || ''}|${em}|${el}|${eld}|${eb}|${es}|${mo}|${op}|${vi}|${c.hat || ''}.${gl}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${fl}|${pt}|${ns}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.hy || 0}|${p.ear || 0}|${hLag}|${hDx}|${bk}|${p.wdir || 0}|${p.armOv ? 1 : 0}`;
+    return `${p.s}|${p.f}|${p.bob || 0}|${p.pose || ''}|${J(p.armL)}|${J(p.armR)}|${p.legs || ''}|${p.tail || 0}|${p.tailMood || ''}|${em}|${el}|${eld}|${eb}|${es}|${mo}|${op}|${vi}|${c.hat || ''}.${gl}.${c.top || ''}.${c.bottom || ''}.${c.neck || ''}.${c.feet || ''}|${p.dirt || 0}|${cd ? `${cd.hat || 0}.${cd.glasses || 0}.${cd.top || 0}.${cd.bottom || 0}.${cd.neck || 0}.${cd.feet || 0}` : 0}|${fl}|${pt}|${ns}|${p.age === undefined ? 1 : p.age}|${p.hx || 0}|${p.hy || 0}|${p.ear || 0}|${hLag}|${hDx}|${bk}|${p.wdir || 0}|${p.armOv ? 1 : 0}|${p.sq || 0}`;
   }
   function get(p, ch = 'main', force) {
     const qp = quant(p), k = key(qp); let e = cache.get(k);

@@ -888,7 +888,7 @@ const GAGS = (() => {
         sfx('washDone');
         sfx('clank');
         for (let i = 0; i < 8; i++) fxs('spark', 46 + rnd(-22, 22), 214 + rnd(-12, 16), { life: 0.8 });
-        UI.toast('Вещи высохли и снова чистые! ✨', UI.I('clean'), 'gold', 4200);
+        UI.toast('Вещи высохли и снова чистые!', UI.I('clean'), 'gold', 4200);
         if (HOME.react) HOME.react(46, 216, 'happy');
         if (HOME.act) HOME.act('freshLaundry');
         line('g_clean', 'happy');

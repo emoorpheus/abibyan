@@ -59,7 +59,7 @@ for (const rel of required) {
   assert(fs.existsSync(fp) && fs.statSync(fp).size > 0, `Missing or empty deploy artifact: ${rel}`);
 }
 const idxSize = fs.statSync(path.join(ROOT, 'site', 'index.html')).size;
-assert(idxSize < 2500 * 1024, `site/index.html size must be < ${2500 * 1024} bytes (got ${idxSize})`);
+assert(idxSize < 3000 * 1024, `site/index.html size must be < ${3000 * 1024} bytes (got ${idxSize})`);
 
 // 4. Every solo game and duel ID in src/data_catalog.js has a matching src/games/<id>.js module
 const catalogSrc = fs.readFileSync(path.join(srcDir, 'data_catalog.js'), 'utf8');

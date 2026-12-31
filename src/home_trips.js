@@ -372,15 +372,36 @@ HOME.register('trips', (H) => {
   function seatY() { const sp = ROOMS.spots('balcony', S().home.items) || {}; return (sp.seat ? sp.seat[1] : 231) + (18.5 - 5.2 * GAME.fat()) * GAME.ageDef().s; }
   function walkTick(tr, dt) { // follow the path with acceleration, deceleration & footplant squash
     const ag = GAME.ageDef(), v = (62 + 30 * ag.s) * (1 - 0.2 * GAME.fat()) * (H.dashing ? 1.55 : H.sneaking ? 0.55 : 1);
-    tr.spd = Math.min(1, (tr.spd || 0.72) + dt * (H.dashing ? 10 : 7.0));
+    tr.spd = Math.min(1, (tr.spd || 0.28) + dt * (H.dashing ? 9.5 : 6.2));
     const lastPt = tr.path[tr.path.length - 1];
     const remD = tr.i === tr.path.length - 1 && lastPt ? Math.hypot(lastPt[0] - tr.mx, lastPt[1] - tr.my) : 99;
-    const decel = remD < 5 ? Math.max(0.7, remD / 5) : 1;
-    let left = v * tr.spd * decel * dt;
+    const decel = remD < 11 ? 0.35 + 0.65 * (remD / 11) : 1;
+    tr.turnT = Math.max(0, (tr.turnT || 0) - dt);
+    const prevX = tr.mx, prevY = tr.my;
+    const curQ = tr.path[tr.i];
+    if (curQ) {
+      const cdx = curQ[0] - tr.mx, cdy = curQ[1] - tr.my, cd = Math.hypot(cdx, cdy);
+      if (Math.abs(cdx) > 0.5) {
+        const nd = Math.sign(cdx);
+        if (tr.dir && nd !== tr.dir) tr.turnT = 0.08;
+        tr.dir = nd;
+      }
+      tr.vert = Math.abs(cdy) > Math.abs(cdx) * 2.2 && cd > 1;
+    } else {
+      tr.vert = false;
+    }
+    let left = tr.turnT > 0 ? 0 : v * tr.spd * decel * dt;
     while (left > 1e-6 && tr.i < tr.path.length) {
-      const q = tr.path[tr.i], dx = q[0] - tr.mx, dy = q[1] - tr.my, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.5) tr.dir = Math.sign(dx);
+      const q = tr.path[tr.i], dx = q[0] - tr.mx, dy = q[1] - tr.my, d = Math.hypot(dx, dy);
+      if (Math.abs(dx) > 0.5) {
+        const nd = Math.sign(dx);
+        if (tr.dir && nd !== tr.dir) { tr.turnT = 0.08; tr.dir = nd; break; }
+        tr.dir = nd;
+      }
+      tr.vert = Math.abs(dy) > Math.abs(dx) * 2.2 && d > 1;
       if (d <= left) { tr.mx = q[0]; tr.my = q[1]; tr.i++; left -= d; } else { tr.mx += dx / d * left; tr.my += dy / d * left; left = 0; }
     }
+    const moved = Math.hypot(tr.mx - prevX, tr.my - prevY);
     if (tr.kind === 'walk') {
       const col = cheepsCol();
       if (col) {
@@ -402,13 +423,18 @@ HOME.register('trips', (H) => {
     if (H.room === 'balcony' && tr.kind === 'walk' && tr.mx < 96 && tr.my < Math.min(284, balClearY() - 1)) {
       tr.my = Math.min(maxWalkY(), 286);
     }
-    tr.stepPh += dt * Math.min(16, v * tr.spd / Math.max(5, 11 * ag.s)); const st = Math.floor(tr.stepPh);
+    tr.stepPh += (moved / Math.max(4.5, 13.0 * ag.s)) * 2;
+    const st = Math.floor(tr.stepPh);
+    const f6 = ((Math.floor(tr.stepPh * 1.5) % 6) + 6) % 6;
     if (st !== tr.step) {
       tr.step = st;
-      if (st % 2 === 0 || H.dashing) {
+      if (st % 2 === 0 || f6 === 0 || f6 === 3) {
         AUDIO.play('step');
         squish(H.dashing ? 1.08 : H.sneaking ? 1.03 : 1.05, H.dashing ? 0.92 : H.sneaking ? 0.97 : 0.96);
-        if (!H.sneaking) fx.spawn('puff', tr.mx - tr.dir * (6 * ag.s), tr.my + 1, { vx: -tr.dir * rnd(10, H.dashing ? 32 : 22), vy: rnd(-8, -2), r0: 1, r1: H.dashing ? 3.2 : 2.5, life: 0.3, c: '#dfd3c0', alpha: 0.5 });
+        if (!H.sneaking) {
+          const pDir = tr.vert ? 0 : tr.dir;
+          fx.spawn('puff', tr.mx - pDir * (6 * ag.s), tr.my + 1, { vx: -pDir * rnd(10, H.dashing ? 32 : 22), vy: rnd(-8, -2), r0: 1, r1: H.dashing ? 3.2 : 2.5, life: 0.3, c: '#dfd3c0', alpha: 0.5 });
+        }
       }
     }
     const done = tr.i >= tr.path.length;
@@ -751,18 +777,32 @@ HOME.register('trips', (H) => {
     }
     if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const phB = tr.t * 14, sB = Math.sin(phB); p.armL = [-16, Math.round(-26 + sB * 4)]; p.armR = [-6, Math.round(-26 - sB * 4)]; return; }
     if (walking) {
+      if (tr.turnT > 0) {
+        p.legs = 'walkPass'; p.wdir = 0; p.hx = 0; p.hy = 1; p.eyes.look = [0, 0];
+        if (((tr.stool && H.stool === 'held') || (tr.bStool && H.bathStool === 'held'))) {
+          const sk = ease(tr.sk || 0), ay = Math.round(-24 - 16 * sk);
+          p.armL = [-15, ay]; p.armR = [15, ay];
+          if (tr.sk < 1) { p.legs = 'stand'; p.bob = 0; p.eyes.look = [tr.dir, 1]; }
+        }
+        return;
+      }
       const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;
       p.legs = H.dashing ? 'rn' + f6 : H.sneaking ? 'sn' + f6 : 'w' + f6;
-      p.wdir = tr.dir;
+      p.wdir = tr.vert ? 0 : tr.dir;
       p.bob = 0;
-      p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
-      p.hx = H.dashing ? tr.dir * 2 : (f6 === 0 || f6 === 3) ? tr.dir : 0;
-      p.eyes.look = [tr.dir, 0];
+      p.hy = [0, 1, -1, 0, 1, -1][f6];
+      p.hx = tr.vert ? 0 : (H.dashing ? tr.dir * 2 : (f6 === 0 || f6 === 3 ? tr.dir : 0));
+      p.ear = [0, -1, 1, 0, -1, 1][f6];
+      p.sq = (f6 === 1 || f6 === 4) ? -1 : ((f6 === 2 || f6 === 5) && H.dashing) ? 1 : 0;
+      p.tail = (f6 * Math.PI) / 3;
+      p.hatLag = [0, 1, -1, 0, 1, -1][f6];
+      p.eyes.look = [tr.vert ? 0 : tr.dir, 0];
       if (H.dashing) p.sweat = 1;
       if (p.pose === 'idle') {
-        const sw = Math.sin((tr.stepPh || 0) * Math.PI * 0.5) * (H.dashing ? 1.35 : 1);
-        p.armL = [Math.round(-19 - sw * 6), Math.round(-20 - sw * 13)];
-        p.armR = [Math.round(19 + sw * 6), Math.round(-20 + sw * 13)];
+        const d = tr.vert ? 1 : tr.dir;
+        const swT = [1.0, 0.5, -0.35, -1.0, -0.5, 0.35][f6] * (H.dashing ? 1.35 : 1);
+        p.armL = [Math.round(-19 - swT * 5 * d), Math.round(-21 - swT * 11)];
+        p.armR = [Math.round(19 + swT * 5 * d), Math.round(-21 + swT * 11)];
       }
       if (H.sneaking) {
         p.armL = (f6 === 0 || f6 === 1) ? [-15, -50] : (f6 === 3 || f6 === 4) ? [-12, -44] : [-13, -46];
@@ -971,12 +1011,12 @@ HOME.register('trips', (H) => {
     if (tr.kind === 'console') { // sitting on the floor with his back to us, the controller in both paws, thumbs going
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) { back(); p.legs = 'hidden'; } return; }
       if (ph === 'back') { p.legs = 'tuck'; return; } // getting up
-      back(); p.legs = 'hidden'; p.bob = 0; const phc = tr.t * (ph === 'do' ? 9 : 3), dy = Math.round(Math.sin(phc) * 2.5); p.hx = Math.round(Math.sin(tr.t * 2.3) * 1.5); p.armL = [-16, -40 + dy]; p.armR = [16, -40 - dy]; return;
+      back(); p.legs = 'hidden'; p.bob = [0, 0.5, 1, 0.5][Math.floor(H.t * 1.6) & 3]; const phc = tr.t * (ph === 'do' ? 9 : 3), dy = Math.round(Math.sin(phc) * 2.5); p.hx = Math.round(Math.sin(tr.t * 2.3) * 1.5); p.armL = [-16, -40 + dy]; p.armR = [16, -40 - dy]; return;
     }
     if (tr.kind === 'pc') {
       if (ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; }
       if (ph === 'back') { p.legs = 'tuck'; return; } // hopping off the chair
-      back(); p.legs = 'hidden'; p.bob = 0; const phP = tr.t * (ph === 'do' ? 16 : 6), spP = Math.sin(phP); p.armL = [-19, Math.round(-41 - spP * 2)]; p.armR = [19, Math.round(-41 + spP * 2)]; return;
+      back(); p.legs = 'hidden'; p.bob = [0, 0.5, 1, 0.5][Math.floor(H.t * 1.6) & 3]; const phP = tr.t * (ph === 'do' ? 16 : 6), spP = Math.sin(phP); p.armL = [-19, Math.round(-41 - spP * 2)]; p.armR = [19, Math.round(-41 + spP * 2)]; return;
     }
     if (tr.climb && ph === 'sit') { p.legs = 'tuck'; if (tr.t / 0.45 > 0.5) back(); return; } // scrambling up onto the chair, turning to the fridge
     if (tr.climb && ph === 'back' && tr.t >= tr.D.lead * 0.4) { p.legs = 'tuck'; return; } // hopping down

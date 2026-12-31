@@ -2,10 +2,15 @@
 // ===== Abibyan home action poses & behaviors =====
 HOME.register('acts', (H) => {
   const { GY, L, face, fx, headTop, hop, mk, pick, q3, rnd, say, squish } = H;
+  const qStep = (k, dur) => { const n = Math.max(12, Math.round(dur * 11)); return Math.floor(k * n) / n; };
   // ---------- actions ----------
   const ACTS = {
     wave: { dur: 1.6, pose: (k, p) => { if (k < 0.14) { p.pose = 'idle'; p.hy = 1; p.armR = [20, -24]; return; } p.pose = 'wave'; const w = Math.sin((k - 0.14) * Math.PI * 7); p.armR = [Math.round(24 + w * 3), Math.round(-83 + w * 4)]; p.ear = 1; p.eyes.mode = 'happy'; p.eyes.brow = 'up'; p.mouth = 'smile'; } },
-    scratch: { dur: 1.6, pose: (k, p) => { p.pose = 'scratch'; const ph = k * Math.PI * 8; p.armR = [Math.round(10 + Math.cos(ph) * 2), Math.round(-83 + Math.sin(ph) * 2), 1]; p.ear = 2; p.hy = 1; p.eyes.look = [-1, -1]; p.mouth = 'flat'; } },
+    scratch: { dur: 1.6, pose: (k, p) => {
+      if (k < 0.12) { const u = q3(k / 0.12); p.armL = [-17, -15]; p.armR = [Math.round(17 - 7 * u), Math.round(-15 - 68 * u), u > 0.5 ? 1 : 0]; p.hy = 1; p.ear = u > 0.5 ? 1 : 0; p.eyes.look = [-1, -1]; p.mouth = 'flat'; return; }
+      if (k > 0.88) { const u = q3((1 - k) / 0.12); p.armL = [-17, -15]; p.armR = [Math.round(17 - 7 * u), Math.round(-15 - 68 * u), u > 0.5 ? 1 : 0]; p.ear = u > 0.5 ? 1 : 0; p.mouth = 'smile'; return; }
+      p.pose = 'scratch'; const ph = qStep(k, 1.6) * Math.PI * 8; p.armR = [Math.round(10 + Math.cos(ph) * 2), Math.round(-83 + Math.sin(ph) * 2), 1]; p.ear = 2; p.hy = 1; p.eyes.look = [-1, -1]; p.mouth = 'flat';
+    } },
     think: { dur: 1.9, pose: (k, p) => {
       if (k < 0.14) { p.hy = 1; p.ear = -1; p.eyes.look = [0, 0]; return; }
       if (k < 0.78) {
@@ -23,9 +28,24 @@ HOME.register('acts', (H) => {
       else { p.eyes.look = [0, 0]; p.hx = 0; p.ear = 1; p.mouth = 'smile'; }
     } },
     yawn: { dur: 1.9, start: () => AUDIO.play('yawn'), pose: (k, p) => { if (k < 0.12) { p.hy = 1; p.ear = -1; return; } p.pose = k < 0.86 ? 'up' : 'idle'; p.hy = k < 0.86 ? -1 : 1; p.mouth = 'open'; p.open = q3(Math.sin(Math.max(0, (k - 0.1) / 0.8) * Math.PI) * 1.2); p.eyes.mode = 'closed'; } },
-    belly: { dur: 1.7, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 6, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-9 + cx), Math.round(-28 + cy), 1]; p.armR = [Math.round(9 - cx), Math.round(-28 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'happy'; p.mouth = 'smile'; } },
-    rub: { dur: 2.4, pose: (k, p) => { p.pose = 'belly'; const ph = k * Math.PI * 5, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-8 + cx), Math.round(-29 + cy), 1]; p.armR = [Math.round(8 - cx), Math.round(-29 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'closed'; p.mouth = 'smile'; } },
-    hop: { dur: 0.9, start: () => { hop(150); if (Math.random() < 0.6) AUDIO.play('happy'); }, pose: (k, p) => { if (mk.jy < -2) { p.pose = 'up'; p.legs = 'tuck'; p.ear = 1; } p.eyes.mode = 'happy'; p.mouth = 'laugh'; } },
+    belly: { dur: 1.7, pose: (k, p) => {
+      if (k < 0.12) { const u = q3(k / 0.12); p.armL = [Math.round(-17 + 8 * u), Math.round(-15 - 13 * u), u > 0.5 ? 1 : 0]; p.armR = [Math.round(17 - 8 * u), Math.round(-15 - 13 * u), u > 0.5 ? 1 : 0]; p.eyes.mode = 'happy'; p.mouth = 'smile'; return; }
+      if (k > 0.88) { const u = q3((1 - k) / 0.12); p.armL = [Math.round(-17 + 8 * u), Math.round(-15 - 13 * u), u > 0.5 ? 1 : 0]; p.armR = [Math.round(17 - 8 * u), Math.round(-15 - 13 * u), u > 0.5 ? 1 : 0]; p.eyes.mode = 'happy'; p.mouth = 'smile'; return; }
+      p.pose = 'belly'; const ph = qStep(k, 1.7) * Math.PI * 6, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-9 + cx), Math.round(-28 + cy), 1]; p.armR = [Math.round(9 - cx), Math.round(-28 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'happy'; p.mouth = 'smile';
+    } },
+    rub: { dur: 2.4, pose: (k, p) => {
+      if (k < 0.12) { const u = q3(k / 0.12); p.armL = [Math.round(-17 + 9 * u), Math.round(-15 - 14 * u), u > 0.5 ? 1 : 0]; p.armR = [Math.round(17 - 9 * u), Math.round(-15 - 14 * u), u > 0.5 ? 1 : 0]; p.eyes.mode = u > 0.5 ? 'closed' : 'half'; p.mouth = 'smile'; return; }
+      if (k > 0.88) { const u = q3((1 - k) / 0.12); p.armL = [Math.round(-17 + 9 * u), Math.round(-15 - 14 * u), u > 0.5 ? 1 : 0]; p.armR = [Math.round(17 - 9 * u), Math.round(-15 - 14 * u), u > 0.5 ? 1 : 0]; p.eyes.mode = u > 0.5 ? 'closed' : 'happy'; p.mouth = 'smile'; return; }
+      p.pose = 'belly'; const ph = qStep(k, 2.4) * Math.PI * 5, cx = Math.cos(ph) * 2, cy = Math.sin(ph) * 2.5; p.armL = [Math.round(-8 + cx), Math.round(-29 + cy), 1]; p.armR = [Math.round(8 - cx), Math.round(-29 - cy), 1]; p.hx = Math.round(Math.sin(ph * 0.5)); p.eyes.mode = 'closed'; p.mouth = 'smile';
+    } },
+    hop: { dur: 0.9, start: (a) => { a.jumped = 0; squish(1.08, 0.92); if (Math.random() < 0.6) AUDIO.play('happy'); },
+      tick: (a) => { if (!a.jumped && a.t >= 0.12) { a.jumped = 1; hop(150); } },
+      pose: (k, p) => {
+        if (k < 0.14) { p.hy = 2; p.legs = 'tuck'; p.sq = -1; p.ear = -1; p.armL = [-18, -12]; p.armR = [18, -12]; p.eyes.mode = 'happy'; p.mouth = 'smile'; return; }
+        if (k > 0.86) { p.hy = 1; p.sq = -1; p.ear = -1; p.armL = [-19, -14]; p.armR = [19, -14]; p.eyes.mode = 'happy'; p.mouth = 'smile'; return; }
+        if (mk.jy < -2) { p.pose = 'up'; p.legs = 'tuck'; p.sq = 1; p.ear = 1; }
+        p.eyes.mode = 'happy'; p.mouth = 'laugh';
+      } },
     // Round 9 #3: on the rug — his own jig: a giggle and a little tune, hops from foot to foot, brown fluff off the rug on every landing,
     // notes popping just over HIS head (by his height), «та-да» with both arms up at the end
     jig: { dur: 3.3, fast: 1, start: (a) => { a.beat = -1; a.air = false; AUDIO.play('giggle'); AUDIO.play('jig'); },
@@ -36,19 +56,31 @@ HOME.register('acts', (H) => {
       },
       end: () => AUDIO.play('tada'),
       pose: (k, p, a) => {
-        if (a.t >= 2.9) { p.pose = 'up'; p.legs = 'stand'; p.ear = 1; }
-        else {
-          const ph = a.t * 3.6, b = Math.floor(ph) % 4, sub = ph - Math.floor(ph);
+        if (k < 0.12) {
+          const u = q3(k / 0.12); p.armL = [Math.round(-17 - 7 * u), Math.round(-15 - 31 * u)]; p.armR = [Math.round(17 + 7 * u), Math.round(-15 - 31 * u)]; p.hy = u < 0.4 ? 1 : 0;
+        } else if (a.t >= 2.9) {
+          if (k > 0.92) { const u = q3((1 - k) / 0.08); p.legs = 'stand'; p.ear = u > 0.4 ? 1 : 0; p.armL = [Math.round(-17 - 6 * u), Math.round(-15 - 75 * u)]; p.armR = [Math.round(17 + 6 * u), Math.round(-15 - 75 * u)]; }
+          else { p.pose = 'up'; p.legs = 'stand'; p.ear = 1; }
+        } else {
+          const ph = qStep(k, 3.3) * 3.3 * 3.6, b = Math.floor(ph) % 4, sub = ph - Math.floor(ph);
           p.pose = b % 2 ? 'hips' : (sub > 0.72 ? 'up' : 'shrug');
           p.legs = b % 2 ? 'spread' : 'stand';
+          const baseA = b % 2 ? [-19, -33] : (sub > 0.72 ? [-23, -90] : [-24, -46]);
+          const sw = Math.round(Math.sin(ph * Math.PI) * 3);
+          p.armL = [baseA[0], baseA[1] - sw]; p.armR = [-baseA[0], baseA[1] + sw];
           p.hx = b === 1 ? 2 : b === 3 ? -2 : 0;
           p.hy = sub < 0.3 ? 1 : 0; p.ear = b % 2 ? 1 : -1;
         }
         p.eyes.mode = 'happy'; p.mouth = 'laugh';
       } },
     dance: { dur: 3.4, fast: 1, start: (a) => { a.beat = -1; if (!a.noMoment && (!FRIENDS.partyKind || FRIENDS.partyKind() !== 'dasha')) ALBUM.moment('dance', { title: 'Первый танец', delay: 1.3, room: H.room }); }, tick: (a) => { const b = Math.floor(a.t * 3.5); if (b !== a.beat) { a.beat = b; if (b % 2 === 0) hop(95); fx.spawn('note', mk.x + rnd(-26, 26), mk.y - rnd(70, 100), { vy: -16, life: 1.3, wob: 4, c: b % 3 }); } }, pose: (k, p, a) => {
-      const ph = a.t * 3.5, b = Math.floor(ph) % 4, sub = ph - Math.floor(ph);
+      if (k < 0.12) { const u = q3(k / 0.12); p.armL = [Math.round(-17 - 6 * u), Math.round(-15 - 55 * u)]; p.armR = [Math.round(17 + 6 * u), Math.round(-15 - 55 * u)]; p.hy = u < 0.4 ? 1 : 0; p.eyes.mode = 'happy'; p.mouth = 'smile'; return; }
+      if (k > 0.88) { const u = q3((1 - k) / 0.12); p.armL = [Math.round(-17 - 3 * u), Math.round(-15 - 22 * u)]; p.armR = [Math.round(17 + 3 * u), Math.round(-15 - 22 * u)]; p.eyes.mode = 'happy'; p.mouth = 'smile'; return; }
+      const ph = qStep(k, 3.4) * 3.4 * 3.5, b = Math.floor(ph) % 4, sub = ph - Math.floor(ph);
+      const baseA = [[-23, -90], [-19, -33], [-24, -46], [-19, -33]][b];
+      const sw = Math.round(Math.sin(ph * Math.PI) * 3);
       p.pose = ['up', 'hips', 'shrug', 'hips'][b]; p.legs = b % 2 ? 'spread' : 'stand';
+      p.armL = [baseA[0] + sw, baseA[1] - sw]; p.armR = [-baseA[0] + sw, baseA[1] + sw];
       p.hx = Math.round(Math.sin(ph * Math.PI) * 1.5); p.hy = sub < 0.25 ? 1 : 0; p.ear = b % 2 ? 1 : -1;
       p.eyes.mode = 'happy'; p.mouth = 'laugh';
     } },
@@ -75,11 +107,14 @@ HOME.register('acts', (H) => {
         if (a.t > 0.2 && a.t < 0.85) { a.fxAcc = (a.fxAcc || 0) + dt; while (a.fxAcc >= 0.05) { a.fxAcc -= 0.05; fx.spawn('spark', mk.x + rnd(-22, 22), mk.y - rnd(20, 82), { vy: -14, life: 0.55 }); } }
       },
       pose: (k, p) => {
-        if (k < 0.16) { p.legs = 'tuck'; p.hy = 1; p.ear = -1; p.armL = [-20, -24]; p.armR = [20, -24]; }
-        else if (k < 0.34) { p.pose = 'hips'; p.hx = 2; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'smile'; }
-        else if (k < 0.66) { p.back = 1; p.pose = 'up'; p.legs = 'spread'; p.hx = k < 0.50 ? 1 : -1; p.ear = 1; }
-        else if (k < 0.82) { p.pose = 'up'; p.hx = -2; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'laugh'; }
-        else { p.pose = 'wave'; p.hx = 0; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; }
+        const kq = qStep(k, 1.15);
+        if (k < 0.12) { const u = q3(k / 0.12); p.legs = 'tuck'; p.hy = 1; p.ear = -1; p.armL = [Math.round(-17 - 3 * u), Math.round(-15 - 9 * u)]; p.armR = [Math.round(17 + 3 * u), Math.round(-15 - 9 * u)]; }
+        else if (kq < 0.16) { p.legs = 'tuck'; p.hy = 1; p.ear = -1; p.armL = [-20, -24]; p.armR = [20, -24]; }
+        else if (kq < 0.34) { p.pose = 'hips'; p.hx = 2; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'smile'; }
+        else if (kq < 0.66) { p.back = 1; p.pose = 'up'; p.legs = 'spread'; p.hx = kq < 0.50 ? 1 : -1; p.ear = 1; }
+        else if (kq < 0.82) { p.pose = 'up'; p.hx = -2; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'laugh'; }
+        else if (k <= 0.88) { p.pose = 'wave'; p.hx = 0; p.ear = 1; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; }
+        else { const u = q3((1 - k) / 0.12); p.pose = 'wave'; p.armL = [-17, -15]; p.armR = [Math.round(17 + 8 * u), Math.round(-15 - 69 * u)]; p.hx = 0; p.ear = u > 0.4 ? 1 : 0; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; }
       } },
     shy: { dur: 1.3, pose: (k, p) => {
       p.blush = 1;
@@ -130,7 +165,9 @@ HOME.register('acts', (H) => {
         }
       } },
     tickle: { dur: 0.9, wig: 1, pose: (k, p) => {
-      const f4 = Math.floor(k * 12) & 3, sq = Math.sin(k * Math.PI * 10);
+      if (k < 0.12) { const u = q3(k / 0.12); p.armL = [Math.round(-17 + 7 * u), Math.round(-15 - 15 * u), u > 0.5 ? 1 : 0]; p.armR = [Math.round(17 - 7 * u), Math.round(-15 - 15 * u), u > 0.5 ? 1 : 0]; p.eyes.mode = 'happy'; p.mouth = 'laugh'; p.open = 0.34; p.blush = 1; return; }
+      if (k > 0.88) { const u = q3((1 - k) / 0.12); p.armL = [Math.round(-17 + 7 * u), Math.round(-15 - 15 * u), u > 0.5 ? 1 : 0]; p.armR = [Math.round(17 - 7 * u), Math.round(-15 - 15 * u), u > 0.5 ? 1 : 0]; p.eyes.mode = 'happy'; p.mouth = 'smile'; p.blush = 1; return; }
+      const kq = Math.floor(k * 12) / 12, f4 = Math.floor(kq * 12) & 3, sq = Math.sin(kq * Math.PI * 10);
       p.pose = 'belly'; p.armL = [Math.round(-10 + sq * 3), [-33, -29, -27, -31][f4], 1]; p.armR = [Math.round(10 - sq * 3), [-27, -31, -33, -29][f4], 1];
       p.hx = [0, 2, 0, -2][f4]; p.ear = [1, 2, -1, 0][f4]; p.eyes.mode = f4 === 1 ? 'closed' : 'happy'; p.mouth = 'laugh'; p.open = f4 & 1 ? 0.67 : 0.34; p.blush = 1;
     } },

@@ -69,32 +69,71 @@ const DUCKS = (() => {
     }
     return o;
   }
-  // 4-phase waddle: f=0..3 (lean + alternating foot pixels + wing flap on f===2)
-  function sprite(kind, f, dir, dark) {
+  // 4-phase waddle: f=0..3 (lean + 2px foot stride + wing flap & 1px tail-tip flick on f===2 + peck/quack/blink)
+  function sprite(kind, f, dir, dark, opts) {
     const useDark = !!(dark && kind === 'mama'), ph = f % 4;
-    const key = kind + ph + dir + (useDark ? 'd' : ''); let c = cache.get(key); if (c) return c;
-    const g = grid(kind, useDark), H = g.length, W = g[0].length, pal = useDark ? BLACK_PAL : PAL; c = PX.canvas(W + 1, H); const x = c.getContext('2d');
-    const K = KIND[kind], lean = ph === 1 || ph === 2 ? 1 : 0;
-    const topExtra = K.tuft ? 1 : 0;
-    const headMinX = Math.floor(K.head[0] - K.head[2]) + 1, headMaxY = Math.ceil(K.head[1] + K.head[3]) + 1 + topExtra;
-    const out = Array.from({ length: H }, () => Array(W + 1).fill('.'));
+    const o = opts || {}, peck = !!o.peck, quack = !!o.quack, blink = !!o.blink;
+    const key = kind + ph + dir + (useDark ? 'd' : '') + (peck ? 'p' : '') + (quack ? 'q' : '') + (blink ? 'b' : '');
+    let c = cache.get(key); if (c) return c;
+    const g = grid(kind, useDark).map((r) => r.slice()), H = g.length, W = g[0].length, pal = useDark ? BLACK_PAL : PAL;
+    const K = KIND[kind], lean = ph === 1 || ph === 2 ? 1 : 0, M = 1, topExtra = K.tuft ? 1 : 0;
+    if (blink) {
+      const ex = K.eye[0] + M, ey = K.eye[1] + M + topExtra;
+      if (g[ey] && ex >= 0 && ex < W) g[ey][ex] = useDark ? 's' : 'o';
+      if ((kind === 'papa' || kind === 'mama') && g[ey + 1] && ex >= 0 && ex < W) g[ey + 1][ex] = 'y';
+    }
+    if (quack && K.beak && K.beak.length >= 2) {
+      for (let b = 1; b < K.beak.length; b++) {
+        const [bx, by, bs] = K.beak[b];
+        for (let i = 0; i < bs.length; i++) if (g[by + M + topExtra]) g[by + M + topExtra][bx + M + i] = '.';
+      }
+      const [bx1, by1, bs1] = K.beak[1];
+      for (let i = 0; i < bs1.length; i++) if (g[by1 + M + topExtra]) g[by1 + M + topExtra][bx1 + M + i] = 'k';
+      for (let b = 1; b < K.beak.length; b++) {
+        const [bx, by, bs] = K.beak[b], ny = by + 1 + M + topExtra;
+        if (g[ny]) for (let i = 0; i < bs.length; i++) g[ny][bx + M + i] = bs[i];
+      }
+    }
+    if (ph === 2) {
+      const ty0 = Math.max(1, Math.floor(K.tail[1] - K.tail[3]) + M + topExtra - 1);
+      const ty1 = Math.min(H - 2, Math.ceil(K.tail[1] + K.tail[3]) + M + topExtra);
+      let tx = -1, ty = -1;
+      for (let x = 0; x <= M + 2 && tx < 0; x++) {
+        for (let y = ty0; y <= ty1; y++) if (g[y] && g[y][x] !== '.') { tx = x; ty = y; break; }
+      }
+      if (tx >= 0 && ty > 0 && g[ty - 1][tx] === '.') {
+        g[ty - 1][tx] = 'o';
+        if (g[ty][tx] === 'o' && g[ty][tx + 1] !== '.' && g[ty + 1] && g[ty + 1][tx] !== '.') g[ty][tx] = 'y';
+      }
+    }
+    const outW = W + (lean && peck ? 2 : 1);
+    c = PX.canvas(outW, H); const x = c.getContext('2d');
+    const headMinX = Math.floor(K.head[0] - K.head[2]) + M, headMaxY = Math.ceil(K.head[1] + K.head[3]) + M + topExtra;
+    const dxH = (lean ? 1 : 0) + (peck ? 1 : 0), dyH = peck ? 1 : 0;
+    const out = Array.from({ length: H }, () => Array(outW).fill('.'));
     g.forEach((r, y) => r.forEach((ch, i) => {
-      if (!pal[ch]) return;
-      const sx = i + (lean && i >= headMinX && y <= headMaxY ? 1 : 0);
+      if (!pal[ch] || (i >= headMinX && y <= headMaxY)) return;
       if (ph === 2 && ch === 'g') {
-        if (!out[y][sx] || out[y][sx] === '.') out[y][sx] = 'y';
-        if (y > 0) out[y - 1][sx] = 'g';
+        if (!out[y][i] || out[y][i] === '.') out[y][i] = 'y';
+        if (y > 0) out[y - 1][i] = 'g';
       } else {
-        out[y][sx] = ch;
+        out[y][i] = ch;
       }
     }));
+    g.forEach((r, y) => r.forEach((ch, i) => {
+      if (!pal[ch] || !(i >= headMinX && y <= headMaxY)) return;
+      const sx = i + dxH, sy = Math.min(H - 1, y + dyH);
+      if (sx < outW) out[sy][sx] = ch;
+    }));
+    const maxX = outW - 1;
     out.forEach((r, y) => r.forEach((ch, i) => {
       if (!pal[ch]) return;
-      x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? W - i : i, y, 1, 1);
+      x.fillStyle = pal[ch]; x.fillRect(dir < 0 ? maxX - i : i, y, 1, 1);
     }));
-    const fx = Math.floor(W * 0.45) + (ph === 1 ? 1 : ph === 3 ? -1 : 0);
+    const fx = Math.floor(W * 0.45) + (ph === 1 ? 2 : ph === 3 ? -2 : 0);
     x.fillStyle = pal.b || '#e87824';
-    x.fillRect(dir < 0 ? W - fx : fx, H - 1, 1, 1);
+    x.fillRect(dir < 0 ? maxX - fx : fx, H - 1, 1, 1);
+    x.fillRect(dir < 0 ? maxX - fx - 1 : fx + 1, H - 1, 1, 1);
     cache.set(key, c); return c;
   }
   const S = () => GAME.S;
@@ -162,8 +201,22 @@ const DUCKS = (() => {
     const p = st(); p.x += p.dir * dx;
     if (p.dir > 0 ? p.x > RW + LEN : p.x < -LEN) { const i = (ROUTE.indexOf(p.room) + 1) % ROUTE.length; p.room = ROUTE[i]; p.dir = i % 2 ? -1 : 1; p.x = p.dir > 0 ? -4 : RW + 4; }
   }
-  let t = 0, hop = null, wave = null;
-  function update(dt) { t += dt; if (hop) { hop.k += dt / 0.45; if (hop.k >= 1) hop = null; } if (wave) { wave.t += dt; if (wave.t > 0.85) wave = null; } if (APP.scene === 'home' && HOME.room === st().room && !S().sleeping) walk(SPEED * dt); }
+  let t = 0, hop = null, settle = null, wave = null, mamaQuackT = 4.2;
+  const quacks = {};
+  const blinkT = LINE.map((_, i) => 1.4 + i * 0.85 + Math.random() * 2.0);
+  function update(dt) {
+    t += dt;
+    if (hop) { hop.k += dt / 0.45; if (hop.k >= 1) { settle = { id: hop.id, t: 0.16, dur: 0.16 }; hop = null; } }
+    if (settle) { settle.t -= dt; if (settle.t <= 0) settle = null; }
+    if (wave) { wave.t += dt; if (wave.t > 0.85) wave = null; }
+    for (const k in quacks) { quacks[k] -= dt; if (quacks[k] <= 0) delete quacks[k]; }
+    for (let i = 0; i < blinkT.length; i++) { blinkT[i] -= dt; if (blinkT[i] < -0.14) blinkT[i] = 3.0 + Math.random() * 2.0; }
+    if (APP.scene === 'home' && HOME.room === st().room && !S().sleeping) {
+      walk(SPEED * dt);
+      mamaQuackT -= dt;
+      if (mamaQuackT <= 0) { quacks.mama = Math.max(quacks.mama || 0, 0.28); mamaQuackT = 5.0 + Math.random() * 5.0; }
+    }
+  }
   function moved() { walk(STEP); } // HOME: he went to another room
   function render(c, P, filterFn) {
     const p = st(); if (HOME.room !== p.room) return;
@@ -179,9 +232,13 @@ const DUCKS = (() => {
         const wk = (wave.t - delay) / 0.36;
         if (dist > 0 && wk > 0 && wk < 1) waveUp = Math.round(Math.sin(wk * Math.PI) * 3.5);
       }
-      const step = Math.floor(t * 4.8 + i * 0.7) % 4, hopping = hop && hop.id === d.id, peck = !hopping && !waveUp && Math.sin(t * 1.3 + i * 2.1) > 0.95 ? 1 : 0, up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (((step === 1 || step === 3) ? 1 : 0) - peck), cv = sprite(d.kind, step, p.dir, isDark);
+      const step = waveUp > 0 ? 2 : Math.floor(t * 4.8 + i * 0.7) % 4;
+      const hopping = hop && hop.id === d.id, settling = !hopping && settle && settle.id === d.id;
+      const peck = !hopping && !settling && !waveUp && Math.sin(t * 1.3 + i * 2.1) > 0.95 ? 1 : 0;
+      const up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (settling && settle.t > settle.dur * 0.4 ? -1 : ((step === 1 || step === 3) ? 1 : 0));
+      const cv = sprite(d.kind, step, p.dir, isDark, { peck, quack: (quacks[d.id] || 0) > 0, blink: blinkT[i] < 0 });
       if (d.x < -d.w || d.x > RW + d.w) return;
-      P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18), 1.5, 0.22);
+      P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18) * (settling ? 1.2 : 1), settling ? 1.8 : 1.5, settling ? 0.28 : 0.22);
       c.drawImage(cv, Math.round(d.x - cv.width / 2), Math.round(d.y - cv.height + 1 - up));
     });
   }
@@ -191,10 +248,13 @@ const DUCKS = (() => {
     if (!d || d.x < -d.w || d.x > RW + d.w) return;
     let waveUp = 0;
     if (wave) { const wk = wave.t / 0.36; if (wk > 0 && wk < 1) waveUp = Math.round(Math.sin(wk * Math.PI) * 3.5); }
-    const step = Math.floor(t * 4.8) % 4, hopping = hop && hop.id === d.id, peck = !hopping && !waveUp && Math.sin(t * 1.3) > 0.95 ? 1 : 0;
-    const up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (((step === 1 || step === 3) ? 1 : 0) - peck), cv = sprite(d.kind, step, p.dir, true);
+    const step = waveUp > 0 ? 2 : Math.floor(t * 4.8) % 4;
+    const hopping = hop && hop.id === d.id, settling = !hopping && settle && settle.id === d.id;
+    const peck = !hopping && !settling && !waveUp && Math.sin(t * 1.3) > 0.95 ? 1 : 0;
+    const up = hopping ? Math.round(Math.sin(hop.k * Math.PI) * 6) : waveUp || (settling && settle.t > settle.dur * 0.4 ? -1 : ((step === 1 || step === 3) ? 1 : 0));
+    const cv = sprite(d.kind, step, p.dir, true, { peck, quack: (quacks[d.id] || 0) > 0, blink: blinkT[0] < 0 });
     const cx = Math.round(d.x), cy = d.y - Math.round(cv.height / 2) + 1 - up, pulse = 0.85 + 0.15 * Math.sin(t * 2.6);
-    P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18), 1.5, 0.22);
+    P.shadow(d.x, d.y + 1, (d.w / 2) * (1 - up / 18) * (settling ? 1.2 : 1), settling ? 1.8 : 1.5, settling ? 0.28 : 0.22);
     const aura = getMamaAura();
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -208,7 +268,7 @@ const DUCKS = (() => {
   function at(x, y) { if (HOME.room !== st().room) return null; const c = pos().filter((q) => Math.abs(x - q.x) <= q.w / 2 + 3 && y <= q.y + 5 && y >= q.y - q.h - 4).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x)); return c.length ? c[0].id : null; }
   function tap(id) {
     const arr = pos(), idx = arr.findIndex((q) => q.id === id), d = arr[idx]; if (!d) return;
-    hop = { id, k: 0 }; wave = { idx, t: 0 }; AUDIO.play('squeak'); HOME.lookAt(d.x, d.y - 8, 1.6);
+    hop = { id, k: 0 }; settle = null; wave = { idx, t: 0 }; quacks[id] = 0.28; AUDIO.play('squeak'); HOME.lookAt(d.x, d.y - 8, 1.6);
     HOME.fx.spawn('ring', d.x, d.y + 1, { r0: 2, r1: 9, life: 0.35, c: '#ffe898', sy: 0.45 });
     HOME.fx.spawn('note', d.x + 2, d.y - d.h - 4, { vy: -22, vx: (Math.random() - 0.5) * 16, life: 0.9 }); // Round 10 #2: a little «кря» note pops up
     if (!GAME.ageDef().babble && Math.random() < 0.7) HOME.say(DATA.LINES.ducks[Math.floor(Math.random() * DATA.LINES.ducks.length)], 'happy');

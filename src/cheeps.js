@@ -131,7 +131,7 @@ const CHEEPS = (() => {
     if (cs.shooStreak > (cs.bestStreak || 0)) cs.bestStreak = cs.shooStreak;
     if (cs.shooStreak > 0 && cs.shooStreak % 3 === 0) {
       if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(5, 'cheeps_streak');
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Охотник на Чепса! ×${cs.shooStreak} (+5 🪙)`, UI.I ? UI.I('coin') : undefined);
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Охотник на Чепса! ×${cs.shooStreak} (+5)`, UI.I ? UI.I('coin') : undefined);
     }
     if (typeof GAME !== 'undefined' && GAME.checkAch) GAME.checkAch();
   }
@@ -325,11 +325,7 @@ const CHEEPS = (() => {
     if (!cs.met) cs.met = 1;
     GAME.save();
     AUDIO.play('pop');
-    showBubble(pick([
-      'Тсс… Жучок, про Чипса и Чапса не знаешь?',
-      'Псс… это всё обезьяна? Тсс…',
-      'Тсс! Ты висел тут — куда он дел барашков?',
-    ]), fx, fy - 44, 3400, true);
+    showBubble(CHEEPS_LINES.scream('whisper'), fx, fy - 44, 3400, true);
     const zhukHere = (typeof FRIENDS !== 'undefined' && FRIENDS._F && FRIENDS._F.zhuk && FRIENDS._F.zhuk.room === 'hall' && FRIENDS._F.zhuk.mode !== 'leave');
     if (zhukHere && typeof FRIENDS.quip === 'function') {
       const zLine = pick([
@@ -540,6 +536,12 @@ const CHEEPS = (() => {
     }
   }
 
+  function pickFriendResponder(room) {
+    if (typeof FRIENDS === 'undefined' || !FRIENDS.targetsInRoom) return null;
+    const tgs = FRIENDS.targetsInRoom(room);
+    return tgs && tgs.length ? pick(tgs).id : null;
+  }
+
   function staggerReactions(kind, cx, cy, skipFriend, skipAbibyan, opts) {
     const r = HOME.room;
     const replaceUnstarted = opts && opts.replaceUnstarted;
@@ -611,17 +613,23 @@ const CHEEPS = (() => {
   function startPopout() {
     if (!st) return;
     st.ph = 'popout'; st.t = 0;
-    st.x = st.spot.pop[0]; st.y = st.spot.pop[1];
-    if (!st.spot.inShower && HOME.room === st.room && Math.abs(st.x - HOME.mk.x) < 22 && Math.abs(st.y - HOME.mk.y) < 14) {
-      const push = st.x < HOME.mk.x ? -1 : 1;
-      st.x = Math.max(20, Math.min(160, HOME.mk.x + push * 28));
+    let popX = st.spot.pop[0], popY = st.spot.pop[1];
+    if (!st.spot.inShower && HOME.room === st.room && Math.abs(popX - HOME.mk.x) < 22 && Math.abs(popY - HOME.mk.y) < 14) {
+      const push = popX < HOME.mk.x ? -1 : 1;
+      popX = Math.max(20, Math.min(160, HOME.mk.x + push * 28));
     }
+    st.leapFrom = [st.x, st.y];
+    st.leapTo = [popX, popY];
+    st.leapT = 0;
+    st.leapDur = 0.18;
+    st.leapH = 0;
+    st.leapLanded = false;
     AUDIO.play('cheeps_scream');
-    showBubble(CHEEPS_LINES.scream('pop'), st.x, st.y - 44, 2400, true);
+    showBubble(CHEEPS_LINES.scream('pop'), popX, popY - 44, 2400, true);
     for (let i = 0; i < 6; i++) {
-      HOME.fx.spawn('puff', st.x + rnd(-10, 10), st.y - rnd(8, 28), { vx: rnd(-24, 24), vy: rnd(-22, -4), r0: 1.5, r1: 4, c: '#d8e4b0', life: 0.5, alpha: 0.7 });
+      HOME.fx.spawn('puff', popX + rnd(-10, 10), popY - rnd(8, 28), { vx: rnd(-24, 24), vy: rnd(-22, -4), r0: 1.5, r1: 4, c: '#d8e4b0', life: 0.5, alpha: 0.7 });
     }
-    staggerReactions('ambush', st.x, st.y);
+    staggerReactions('ambush', popX, popY);
   }
 
   function launchBooger() {
@@ -708,6 +716,11 @@ const CHEEPS = (() => {
     GAME.save();
     AUDIO.play('cheeps_scream');
     showBubble(CHEEPS_LINES.scream(screamKind || k), x, y - 40, Math.round(dur * 1000), true);
+    const responder = pickFriendResponder(r);
+    if (responder) {
+      const frPrank = CHEEPS_LINES.friendLine(responder, 'prank');
+      if (frPrank) enqueueFriend(responder, frPrank, { room: r, minDelay: 0.9, dur: 2700, kind: 'prank' });
+    }
     return true;
   }
 
@@ -753,6 +766,11 @@ const CHEEPS = (() => {
       AUDIO.play('cheeps_scream');
       AUDIO.play('pop');
       showBubble(CHEEPS_LINES.scream('bubbleFoam'), 90, 148, 1800, true);
+      const responder = pickFriendResponder(r);
+      if (responder) {
+        const frPrank = CHEEPS_LINES.friendLine(responder, 'prank');
+        if (frPrank) enqueueFriend(responder, frPrank, { room: r, minDelay: 0.9, dur: 2700, kind: 'prank' });
+      }
       return true;
     }
     if (k === 'lights') {
@@ -871,7 +889,7 @@ const CHEEPS = (() => {
           if (foamCoins < 3) {
             foamCoins++;
             if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(1, 'cheeps_foam');
-            if (typeof UI !== 'undefined' && UI.toast) UI.toast('Пузырь лопнул! +1 🪙', UI.I ? UI.I('coin') : undefined);
+            if (typeof UI !== 'undefined' && UI.toast) UI.toast('Пузырь лопнул! +1', UI.I ? UI.I('coin') : undefined);
           }
           if (!foamBubbles.length) {
             cs.shooed++;
@@ -898,7 +916,7 @@ const CHEEPS = (() => {
             });
           }
         }
-        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Стекло чистое! +1 🪙', UI.I ? UI.I('coin') : undefined);
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Стекло чистое! +1', UI.I ? UI.I('coin') : undefined);
         GAME.save();
         return true;
       }
@@ -914,7 +932,7 @@ const CHEEPS = (() => {
         AUDIO.play('cheeps_flee');
         AUDIO.play('pop');
         for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', st.x + rnd(-10, 10), st.y - 10 + rnd(-8, 8), { c: '#ffe866', vy: -20, life: 0.48 });
-        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Свет спасён! +2 🪙', UI.I ? UI.I('coin') : undefined);
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Свет спасён! +2', UI.I ? UI.I('coin') : undefined);
         showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 34, 1400, true);
         enqueueAbibyan('raidDeflected', { room: st.room, minDelay: 0.25, dur: 2500, allowBusy: true });
         beginFlee(true);
@@ -933,7 +951,7 @@ const CHEEPS = (() => {
         AUDIO.play('cheeps_flee');
         AUDIO.play('pop');
         for (let i = 0; i < 8; i++) HOME.fx.spawn('spark', st.x + rnd(-12, 12), st.y - rnd(10, 32), { c: i % 2 ? '#fff288' : '#e8b830', vy: -24, life: 0.52 });
-        if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Поймал Чепса! +${amt} 🪙`, UI.I ? UI.I('coin') : undefined);
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Поймал Чепса! +${amt}`, UI.I ? UI.I('coin') : undefined);
         showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1400, true);
         enqueueAbibyan('shoo', { room: st.room, minDelay: 0.25, dur: 2500 });
         beginFlee(true);
@@ -952,11 +970,11 @@ const CHEEPS = (() => {
         AUDIO.play('cheeps_flee');
         AUDIO.play('pop');
         for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', st.x + rnd(-10, 10), st.y - rnd(10, 32), { c: '#ffe866', vy: -20, life: 0.48 });
-        let msg = `Поймал Чепса! +${rew} 🪙`;
+        let msg = `Поймал Чепса! +${rew}`;
         if (pk === 'palmShake' && S().tree && S().tree.n < (GAME.treeMax ? GAME.treeMax() : 3)) {
           S().tree.t = (S().tree.t || Date.now()) - 15 * 60e3;
           if (typeof GAME !== 'undefined' && GAME.tickTree) GAME.tickTree();
-          msg = 'Пальма встряхнута! +2 🪙 -15м';
+          msg = 'Пальма встряхнута! +2 -15м';
         }
         if (typeof UI !== 'undefined' && UI.toast) UI.toast(msg, UI.I ? UI.I('coin') : undefined);
         showBubble(CHEEPS_LINES.scream('flee'), st.x, st.y - 44, 1400, true);
@@ -1023,13 +1041,15 @@ const CHEEPS = (() => {
         if (typeof HOME !== 'undefined' && HOME.fx) {
           for (let i = 0; i < 5; i++) HOME.fx.spawn(i % 2 ? 'heart' : 'spark', st.x + rnd(-10, 10), st.y - rnd(14, 34), { c: i % 2 ? '#ff9eb5' : '#ffe970', vy: -20, life: 0.55 });
         }
+        let gaveGift = false;
         if ((cs.bribes || 0) >= 3 && Date.now() - (cs.munchGiftAt || 0) >= MUNCH_GIFT_CD_MS) {
           cs.munchGiftAt = Date.now();
+          gaveGift = true;
           if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(2, 'cheeps_munch_gift');
-          if (typeof UI !== 'undefined' && UI.toast) UI.toast('Чепс поделился монеткой! +2 🪙', UI.I ? UI.I('coin') : undefined);
+          if (typeof UI !== 'undefined' && UI.toast) UI.toast('Чепс поделился монеткой! +2', UI.I ? UI.I('coin') : undefined);
           GAME.save();
         }
-        showBubble(CHEEPS_LINES.scream('munch'), st.x, st.y - 46, 1800, true);
+        showBubble(CHEEPS_LINES.scream(gaveGift ? 'munchGift' : 'munchTap'), st.x, st.y - 46, 1800, true);
         return true;
       }
       return false;
@@ -1045,7 +1065,7 @@ const CHEEPS = (() => {
         if (typeof HOME !== 'undefined' && HOME.fx) {
           for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', st.x + rnd(-10, 10), st.y - rnd(12, 32), { c: '#ffe866', vy: -20, life: 0.48 });
         }
-        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Подслушал шёпот Чепса! +2 🪙', UI.I ? UI.I('coin') : undefined);
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Подслушал шёпот Чепса! +2', UI.I ? UI.I('coin') : undefined);
         showBubble('ТСС! СПАЛИЛИ!', st.x, st.y - 44, 1400, true);
         beginFlee(true);
         nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
@@ -1181,12 +1201,18 @@ const CHEEPS = (() => {
     if (typeof HOME !== 'undefined' && HOME.fx) {
       for (let i = 0; i < 8; i++) HOME.fx.spawn('spark', fx + rnd(-14, 14), fy - rnd(12, 34), { c: i % 2 ? '#ffe970' : '#ff9eb5', vy: -22, life: 0.55 });
     }
-    showBubble(CHEEPS_LINES.scream('munch'), fx, fy - 46, 2800, true);
+    showBubble(CHEEPS_LINES.munchLine(bond().level), fx, fy - 46, 2800, true);
+    const abLine = CHEEPS_LINES.bribeAbLine ? CHEEPS_LINES.bribeAbLine() : { text: 'Победа! Никто не продавал твоих братьев!', mood: 'happy', textOnly: false };
     enqueueAbibyan('shoo', {
       room: r, minDelay: 0.35, dur: 2900, allowBusy: true,
-      line: { text: 'Победа! Никто не продавал твоих братьев!', mood: 'happy', textOnly: false },
+      line: abLine,
     });
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Перемирие 5 мин! +3 🪙', UI.I ? UI.I('coin') : undefined);
+    const responder = pickFriendResponder(r);
+    if (responder) {
+      const frBribe = CHEEPS_LINES.friendLine(responder, 'bribe');
+      if (frBribe) enqueueFriend(responder, frBribe, { room: r, minDelay: 1.0, dur: 2900, kind: 'bribe' });
+    }
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Перемирие 5 мин! +3', UI.I ? UI.I('coin') : undefined);
     nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
     nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
     return true;
@@ -1206,7 +1232,7 @@ const CHEEPS = (() => {
     if (typeof HOME !== 'undefined' && HOME.fx) {
       for (let i = 0; i < 8; i++) HOME.fx.spawn('spark', st.x + rnd(-12, 12), st.y - rnd(8, 30), { c: i % 2 ? '#c4f8ff' : '#ffe866', vy: -24, life: 0.5 });
     }
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Пылесос прогнал Чепса! +3 🪙', UI.I ? UI.I('coin') : undefined);
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Пылесос прогнал Чепса! +3', UI.I ? UI.I('coin') : undefined);
     showBubble(CHEEPS_LINES.scream('vacBump'), st.x, st.y - 42, 1600, true);
     if (st.ph === 'lurk') { st.ph = 'lurkBusted'; st.t = 0; st.shooed = true; }
     else beginFlee(true);
@@ -1294,6 +1320,9 @@ const CHEEPS = (() => {
     if (st) {
       st.t += dt;
       st.f = Math.floor(t * 7) & 3;
+      if (st.ph === 'glass' || (st.ph === 'action' && st.act === 'booger')) {
+        st.f = !st.didThrow ? (st.t < 0.25 ? 0 : 1) : (st.t < 0.55 ? 2 : 3);
+      }
       if (st.ph === 'lurk') {
         const ls = st.lurk;
         const ru = Math.min(1, st.t / 0.42);
@@ -1350,6 +1379,27 @@ const CHEEPS = (() => {
       } else if (st.ph === 'telegraph') {
         if (st.t >= 1.2) startPopout();
       } else if (st.ph === 'popout') {
+        if (st.leapFrom && st.leapTo && !st.leapLanded) {
+          st.leapT = (st.leapT || 0) + dt;
+          const ld = st.leapDur || 0.18;
+          const lu = Math.min(1, st.leapT / ld);
+          const ke = 1 - Math.pow(1 - lu, 2);
+          const arc = Math.sin(lu * Math.PI) * 14;
+          st.leapH = arc;
+          st.x = st.leapFrom[0] + (st.leapTo[0] - st.leapFrom[0]) * ke;
+          st.y = st.leapFrom[1] + (st.leapTo[1] - st.leapFrom[1]) * ke - arc;
+          if (lu >= 1) {
+            st.leapLanded = true;
+            st.leapH = 0;
+            st.x = st.leapTo[0];
+            st.y = st.leapTo[1];
+            if (typeof HOME !== 'undefined' && HOME.fx) {
+              for (let i = 0; i < 3; i++) {
+                HOME.fx.spawn('puff', st.x + rnd(-7, 7), st.y + rnd(-2, 2), { vx: rnd(-18, 18), vy: rnd(-10, -3), r0: 1.5, r1: 3.5, c: '#d8d4c8', life: 0.38, alpha: 0.7 });
+              }
+            }
+          }
+        }
         if (st.t >= 0.85) {
           st.ph = 'action'; st.t = 0;
           if (st.act === 'booger') launchBooger();
@@ -1424,6 +1474,10 @@ const CHEEPS = (() => {
       } else if (st.ph === 'steal') {
         const u = Math.min(1, st.t / st.dashDur);
         st.x = st.sx + (st.ex - st.sx) * u;
+        if (st.f !== st.lastStepF && (st.f === 0 || st.f === 2) && typeof HOME !== 'undefined' && HOME.fx) {
+          HOME.fx.spawn('puff', st.x - st.dashDir * 4, st.y + 1, { vx: -st.dashDir * rnd(8, 16), vy: rnd(-7, -2), r0: 1.2, r1: 3.0, c: '#d8d4c8', life: 0.34, alpha: 0.55 });
+        }
+        st.lastStepF = st.f;
         st.sparkAcc = (st.sparkAcc || 0) + dt;
         if (st.sparkAcc >= 0.14 && typeof HOME !== 'undefined' && HOME.fx) {
           st.sparkAcc = 0;
@@ -1466,6 +1520,10 @@ const CHEEPS = (() => {
           st.x = st.fx0 + (st.tx - st.fx0) * ke;
           st.y = st.fy0 + (st.ty - st.fy0) * ke - Math.sin(u * Math.PI) * 6;
           st.alpha = 1 - Math.max(0, (u - 0.72) / 0.28) * 0.35;
+          if (st.f !== st.lastStepF && (st.f === 0 || st.f === 2) && typeof HOME !== 'undefined' && HOME.fx) {
+            HOME.fx.spawn('puff', st.x + rnd(-3, 3), st.y + 1, { vx: rnd(-10, 10), vy: rnd(-6, -2), r0: 1.0, r1: 2.8, c: '#d8d4c8', life: 0.30, alpha: 0.5 });
+          }
+          st.lastStepF = st.f;
         } else {
           const u = Math.min(1, (st.t - 0.44) / 0.12);
           st.x = st.tx;
@@ -1509,7 +1567,7 @@ const CHEEPS = (() => {
 
   function render(c, P, layer) {
     const drawFull = (alpha) => {
-      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'munch' ? 'munch' : st.ph === 'whisper' ? 'idle' : (st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
+      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'munch' ? 'munch' : st.ph === 'whisper' ? 'whisper' : (st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
       const e = CHEEPS_ART.sprite({ pose, f: st.f });
       c.save();
       c.globalAlpha = alpha;
@@ -1520,7 +1578,10 @@ const CHEEPS = (() => {
         P.ell(st.x, st.y - 10, 18, 19, ratio < 0.38 ? '#ff4a4a' : '#ffe044');
         c.restore();
       }
-      if (st.ph !== 'flee' || st.t < 0.25) P.shadow(st.x, st.y + 1, 12, 3, 0.24);
+      const lift = (st.leapH || 0) + ((pose === 'scream' || pose === 'flee') ? [0, 2, 0, 1][st.f] : pose === 'shiv' ? (st.f & 1 ? 1 : 0) : 0);
+      const shW = Math.max(7, Math.round(12 - lift * 0.28));
+      const shA = Math.max(0.10, 0.24 - lift * 0.008);
+      if (st.ph !== 'flee' || st.t < 0.25) P.shadow(st.x, st.y + (st.leapH || 0) + 1, shW, 3, shA);
       if (st.ph === 'steal' && st.dashDir < 0) {
         c.translate(Math.round(st.x), Math.round(st.y));
         c.scale(-1, 1);
@@ -1680,7 +1741,7 @@ const CHEEPS = (() => {
         <div>Пылесосом: <b>${cs.vacShoos || 0}</b></div>
       </div>
       <div class="bt">
-        ${hasBanana ? '<button class="btn sm" id="ch-bribe">Угостить бананом 🍌</button>' : ''}
+        ${hasBanana ? `<button class="btn sm" id="ch-bribe">${UI.im(UI.F('banana'))}Угостить бананом</button>` : ''}
         <button class="btn g sm" id="ch-lure"${cdLeft > 0 ? ' disabled aria-disabled="true"' : ''}>${lureLbl}</button>
         <button class="btn w sm" data-close>Закрыть</button>
       </div>`;
@@ -1697,7 +1758,7 @@ const CHEEPS = (() => {
         if (grudgeEl && CHEEPS_LINES.grudge) grudgeEl.textContent = CHEEPS_LINES.grudge();
         if (cs.boops === 5) {
           if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(5, 'cheeps_boop5');
-          if (typeof UI !== 'undefined' && UI.toast) UI.toast('Тыкнул Чепса ×5! +5 🪙', UI.I ? UI.I('coin') : undefined);
+          if (typeof UI !== 'undefined' && UI.toast) UI.toast('Тыкнул Чепса ×5! +5', UI.I ? UI.I('coin') : undefined);
         }
         GAME.save();
       };
@@ -1832,8 +1893,13 @@ const CHEEPS = (() => {
       mgSt.truceSkipped = true;
       mgSt.timer = (gObj && typeof gObj.cheepsCooldown === 'function') ? gObj.cheepsCooldown() : rnd(5.5, 8.0);
       const aRef = (opts && opts.api) || mgSt.lastApi;
-      if (aRef && aRef.popnum) aRef.popnum(90, ((opts && opts.minY) || 56) + 34, 'ПЕРЕМИРИЕ! 🍌', '#ffe866', 1.4);
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast('ПЕРЕМИРИЕ! 🍌', UI.I ? UI.I('star') : undefined);
+      const ty = ((opts && opts.minY) || 56) + 34;
+      if (aRef && aRef.stars) aRef.stars(90, ty, '#ffe866', 8);
+      else if (aRef && aRef.fx) aRef.fx(90, ty, '#ffe866', 8);
+      else if (typeof HOME !== 'undefined' && HOME.fx) {
+        for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', 90 + rnd(-12, 12), ty + rnd(-8, 8), { c: '#ffe866', vy: -18, life: 0.5 });
+      }
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast(CHEEPS_LINES.scream('truceSkip'), UI.F ? UI.F('banana') : undefined, 'gold', 2400);
       AUDIO.play('pop');
       return false;
     }

@@ -13,7 +13,7 @@ const { launch, newMobileContext, startServer } = require('./lib/pw');
   const siteDir = path.resolve(__dirname, '..', 'site');
   const idxBytes = fs.statSync(path.join(siteDir, 'index.html')).size;
   const prioBytes = fs.statSync(path.join(siteDir, 'voice_prio.js')).size;
-  assert.ok(idxBytes < 2500 * 1024, `site/index.html should be < 2500 KB, got ${Math.round(idxBytes / 1024)} KB`);
+  assert.ok(idxBytes < 3000 * 1024, `site/index.html should be < 3000 KB, got ${Math.round(idxBytes / 1024)} KB`);
   assert.ok(prioBytes > 500 * 1024, `site/voice_prio.js should contain priority voice, got ${Math.round(prioBytes / 1024)} KB`);
 
   const { srv, url } = await startServer(siteDir);

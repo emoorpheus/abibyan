@@ -1002,7 +1002,7 @@ const GAME = (() => {
     const yieldBananas = 1;
     if (stg === 4 && Math.random() < 0.15) {
       addCoins(3, 'golden_banana');
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast('Золотой банан! +1 банан и 3 монеты! 🍌✨', UI.I('coin'), 'gold');
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast('Золотой банан! +1 {banana} и +3 {coin}', UI.I('coin'), 'gold');
     }
     S.inv.banana = (S.inv.banana || 0) + yieldBananas;
     S.stats.harvested = (S.stats.harvested || 0) + yieldBananas;

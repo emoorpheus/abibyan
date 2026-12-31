@@ -342,7 +342,25 @@ const UI = (() => {
   function showRoomTitle(name) { roomt.textContent = name; roomt.classList.add('show'); clearTimeout(roomt._t); roomt._t = setTimeout(() => roomt.classList.remove('show'), 1100); }
   function homeVisible(v) { hud.classList.toggle('hidden', !v); bar.classList.toggle('hidden', !v); }
   // ---- fx ----
-  function toast(text, icon, cls = '', ms = 3000) { const t = el('div', 'toast notch ' + cls, (icon ? im(icon) : '') + `<span>${esc(text)}</span>`); t.style.setProperty('--toast-d', Math.max(0.5, (ms - 350) / 1000) + 's'); toasts.appendChild(t); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => t.remove(), ms); }
+  const TOAST_ICONS = {
+    coin: () => im(I('coin')),
+    banana: () => im(F('banana')),
+    star: () => im(I('star')),
+    gear: () => im(I('gear')),
+    sprout: () => im(I('sprout')),
+    clean: () => im(I('clean')),
+    can: () => im(I('can')),
+  };
+  function fmtToast(text) {
+    return String(text).split(/(\{(?:coin|banana|star|gear|sprout|clean|can)\})/).map((part) => {
+      if (part.charAt(0) === '{' && part.charAt(part.length - 1) === '}') {
+        const key = part.slice(1, -1);
+        if (Object.prototype.hasOwnProperty.call(TOAST_ICONS, key)) return TOAST_ICONS[key]();
+      }
+      return esc(part);
+    }).join('');
+  }
+  function toast(text, icon, cls = '', ms = 3000) { const t = el('div', 'toast notch ' + cls, (icon ? im(icon) : '') + `<span>${fmtToast(text)}</span>`); t.style.setProperty('--toast-d', Math.max(0.5, (ms - 350) / 1000) + 's'); toasts.appendChild(t); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => t.remove(), ms); }
   function float(x, y, text, icon) { const f = el('div', 'float', (icon ? im(icon) : '') + `<span>${esc(text)}</span>`); f.style.left = UX(x); f.style.top = UY(y); fx.appendChild(f); setTimeout(() => f.remove(), 1150); }
   function clearFloats() { if (!fx) return; fx.querySelectorAll('.float').forEach((f) => f.remove()); }
   // speech bubbles: the monkey's (.bubble) + one for friends/pillows (.bubble.fb), each follows its speaker
@@ -762,7 +780,7 @@ const UI = (() => {
       const dgBonus = (dg && dg.bonus) || 12;
       const dgDone = !!(dg && dg.done);
       const dgHtml = dgGame
-        ? `<div class="dg-card notch${dgDone ? ' done' : ''}" id="dg-card" role="button" tabindex="0">${im(dgGame.iconKind === 'f' ? F(dgGame.icon) : I(dgGame.icon), 'px ic')}<div class="tx"><div class="t1"><span class="dg-tag">Игра дня</span> ${esc(dgGame.name)}</div><div class="t2">${dgDone ? 'Бонус дня уже получен' : `Бонус: +${dgBonus} 🪙`}</div></div>${dgDone ? '<span class="okm">Выполнено ✓</span>' : '<button class="btn g sm" type="button">Играть</button>'}</div>`
+        ? `<div class="dg-card notch${dgDone ? ' done' : ''}" id="dg-card" role="button" tabindex="0">${im(dgGame.iconKind === 'f' ? F(dgGame.icon) : I(dgGame.icon), 'px ic')}<div class="tx"><div class="t1"><span class="dg-tag">Игра дня</span> ${esc(dgGame.name)}</div><div class="t2">${dgDone ? 'Бонус дня уже получен' : `Бонус: +${dgBonus} ${im(I('coin'))}`}</div></div>${dgDone ? '<span class="okm">Выполнено ✓</span>' : '<button class="btn g sm" type="button">Играть</button>'}</div>`
         : '';
       body.innerHTML = `${dgHtml}<div class="list">${list.map((g) => { const al = !GAME.ageOK(g), dv = GAME.devOK(g.id), far = t !== 'phone' && gamesDev !== t;
         const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : (t === 'tv' ? DATA.DEV_NAME[g.dev] + ' · ' : '') + 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
@@ -996,9 +1014,10 @@ const UI = (() => {
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
         <div class="set-ver">Версия /*APP_VER*/ · Озвучка G39 Paced (Qwen3-TTS, 705 фраз), Космо-Абибян, мини-игры, сушилка и балкон</div>
         <details class="upd-notes">
-          <summary>Что нового (v149)</summary>
+          <summary>Что нового (v150)</summary>
           <ul>
-            <li><b>v149:</b> Игра дня (+12 🪙), падающая звезда на балконе, быстрый mute (зажать ⚙), перемирие с Чепсом в HUD, реакции друзей и дата бэкапа.</li>
+            <li><b>v150:</b> пиксельные монетки без эмодзи, много новых фраз про Чепса и банан, улучшенная ходьба и анимации персонажей.</li>
+            <li><b>v149:</b> Игра дня (+12 ${im(I('coin'))}), падающая звезда на балконе, быстрый mute (зажать ${im(I('gear'))}), перемирие с Чепсом в HUD, реакции друзей и дата бэкапа.</li>
             <li><b>v148:</b> Оптимизация 60 FPS, доработка ночного освещения и механик Чепса, полировка жизненного цикла PWA.</li>
             <li><b>v147:</b> Большое обновление Чепса (рейды, перемирие, досье), баланс мини-игр и обновлённые спрайты.</li>
           </ul>

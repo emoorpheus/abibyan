@@ -19,7 +19,7 @@ FRIENDS.register('party', (C) => {
     }
     if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(3, 'cheeps_cake');
     AUDIO.play('cheeps_flee'); AUDIO.play('pop');
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Тортик спасён! +3 🪙', UI.I ? UI.I('coin') : undefined);
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast('Тортик спасён! +3', UI.I ? UI.I('coin') : undefined);
     for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', h.x + rnd(-10, 10), h.y - rnd(8, 30), { vy: -18, life: 0.48 });
     if (typeof UI !== 'undefined' && UI.cbubble && typeof CHEEPS_LINES !== 'undefined') {
       UI.cbubble(CHEEPS_LINES.scream('flee'), h.x, h.y + HOME.topY() - 44, 1400);
