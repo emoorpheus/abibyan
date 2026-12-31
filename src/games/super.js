@@ -497,7 +497,7 @@ MINI.register('super', (M) => {
     const g = {
       snapY: SU.GY - 110, TUNE: SU,
       init(L) { stomps = 0; setup(L); },
-      onLevel(L) { setup(L); },
+      onLevel(L) { setup(L); if (L > 1 && L % 2 === 1) api.heal(); },
       demo() {
         m.x = 120; m.h = 18; m.vy = -205; m.ground = false; m.inv = 0; m.kb = 0; heldBtn = true;
         mood = 'yay'; moodT = 1.6; cam = m.x - 52;
@@ -537,7 +537,7 @@ MINI.register('super', (M) => {
           const hold = heldBtn, ph0 = m.h; phys(m, SSTEP, hold);
           if (m.vy < 0) { const b = blockAt(m.x); if (b && m.h + SU.MH > b.y && m.h < b.y + 10) { m.h = Math.min(m.h, b.y - SU.MH); m.vy = 40; if (b.used) snd('thunk'); else bonk(b); } }
           let floor = groundAt(m.x) ? 0 : -999; const pq = pipeAt(m.x); if (pq) floor = Math.max(floor, pq.h); const bq = blockAt(m.x); if (bq && ph0 >= bq.y + 12 - 1) floor = Math.max(floor, bq.y + 12);
-          if (m.vy >= 0 && m.h <= floor && ph0 >= floor - 0.01) { const air = !m.ground; m.h = floor; m.vy = 0; m.ground = true; coy = 0.06; chain = 0; if (air) { landFx(); if (buf > 0) jump(); } }
+          if (m.vy >= 0 && m.h <= floor && ph0 >= floor - 0.01) { const air = !m.ground; m.h = floor; m.vy = 0; m.ground = true; coy = 0.095; chain = 0; if (air) { landFx(); if (buf > 0) jump(); } }
           else if (m.h > floor + 0.01 || floor < -900) { if (m.ground) { m.ground = false; } }
           if (!m.ground && coy > 0) coy -= SSTEP; if (buf > 0) buf -= SSTEP;
           if (m.h < -34) { pitFall(); return; }
@@ -546,7 +546,7 @@ MINI.register('super', (M) => {
             if (Math.abs(e.x - m.x) < (SU.MW + SU.EW) / 2 - 1 && m.h < SU.EH && m.h + SU.MH > 0) {
               if (m.vy > 0 && ph0 >= SU.EH - 7) stomp(e); else if (m.inv <= 0) { hurt('shroom'); m.kb = 0.3; m.vy = -140; m.ground = false; } } }
           for (const b of bees) { if (b.x - cam > RW + 12) continue; b.x -= 28 * (1 - easeOf('super') * 0.7) * SSTEP; b.ph += SSTEP; b.y = SU.BEE_Y + Math.sin(b.ph * 4.5) * 3.5;
-            if (b.alive && Math.abs(b.x - m.x) < (SU.MW + 9) / 2 && m.h + SU.MH > b.y - 4 && m.h < b.y + 4) { if (m.vy > 0 && ph0 >= b.y + 1) { b.alive = 0; stomp(b); } else if (m.inv <= 0) { hurt('bee'); b.alive = 0; for (let k = 0; k < 5; k++) fx.spawn('crumb', b.x - cam, GY - b.y, { c: '#ffd23a', sz: 2, vx: rnd(-40, 40) - v, vy: rnd(-40, 20), g: 200, life: 0.6 }); } } }
+            if (b.alive && Math.abs(b.x - m.x) < (SU.MW + 9) / 2 && m.h + SU.MH > b.y - 4 && m.h < b.y + 4) { if (m.vy > 0 && ph0 >= b.y - 2) { b.alive = 0; stomp(b); } else if (m.inv <= 0) { hurt('bee'); b.alive = 0; for (let k = 0; k < 5; k++) fx.spawn('crumb', b.x - cam, GY - b.y, { c: '#ffd23a', sz: 2, vx: rnd(-40, 40) - v, vy: rnd(-40, 20), g: 200, life: 0.6 }); } } }
           if (!M.quiet && !api.over_ && !api.duel && api.level > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg) {
             const hz = CHEEPS.mg.hazards(), sx = m.x - cam, sy = GY - m.h;
             for (let hi = hz.length - 1; hi >= 0; hi--) {
@@ -856,7 +856,7 @@ MINI.register('super', (M) => {
           ctx.globalAlpha = 1;
         }
       },
-      down() { if (phase !== 'run') return; hideTip(); heldBtn = true; if (m.ground || coy > 0) jump(); else buf = 0.12; },
+      down() { if (phase !== 'run') return; hideTip(); heldBtn = true; if (m.ground || coy > 0) jump(); else buf = 0.15; },
       up() { heldBtn = false; if (phase !== 'run') return; if (m.vy < -SU.CUT) m.vy = -SU.CUT; },
       key(k, d) { if (k === 'Space' || k === 'ArrowUp' || k === 'Enter' || k === 'KeyW') { if (d) g.down(); else g.up(); } },
       // test hooks
@@ -898,7 +898,7 @@ MINI.register('super', (M) => {
       api.coin(1, sx, sy - 20);
       for (let k = 0; k < 8; k++) fx.spawn('spark', sx + rnd(-6, 6), sy + rnd(-4, 4), { c: k < 2 ? '#ffffff' : k & 1 ? '#ffe066' : '#ff9c44', life: 0.38, vx: rnd(-48, 48) - v * 0.45, vy: rnd(-58, -14) });
       if (chain >= 3) api.bonus(1, sx, sy - 32); }
-    function hurt(why) { mood = 'hurt'; moodT = 0.6; m.inv = 0.85; gSquish(sp, 1.26, 0.76, -0.14); if (api.hurt()) die(); }
+    function hurt(why) { mood = 'hurt'; moodT = 0.6; m.inv = 1.15; gSquish(sp, 1.26, 0.76, -0.14); if (api.hurt()) die(); }
     function pitFall() { const o = lv.obs.find((q) => q.type === 'pit' && m.x > q.x - SU.MW && m.x < q.x + q.w + SU.MW); mood = 'hurt'; moodT = 0.6;
       if (api.hurt()) { die(); return; } m.inv = 1.5; m.x = o ? o.x + o.w + SU.MW : m.x + 30; m.h = 64; m.vy = 0; m.ground = false; m.kb = 0; snd('whoosh'); }
     function die() { phase = 'dead'; m.vy = -260; snd('fail'); }

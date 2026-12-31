@@ -146,7 +146,7 @@ MINI.register('d_pusya', (M) => {
     function enterWatch() {
       phase = 'watch';
       phT = Math.max(0.68, (0.95 + rng() * 0.62) / Math.sqrt(1 + round * 0.06 + sg * 0.06));
-      grace = Math.max(0.07, 0.105 - progress() * 0.02 - round * 0.004);
+      grace = Math.max(0.12, 0.155 - progress() * 0.02 - round * 0.004);
       gSquish(spP, 0.86, 1.18);
     }
 

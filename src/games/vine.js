@@ -75,13 +75,14 @@ MINI.register('vine', (M) => {
     let tipT = 3.0, tipJumps = 0, tipOn = true, streakT = 0, jetFxT = 0, wrapGlowT = 0, platSeed = 1, beeSeed = 1;
     const hideTip = () => { if (tipOn) { tipOn = false; tip(null); } };
     const LH = 900, GR = 1000;
-    const v0 = () => 520 * (1 - 0.12 * GAME.fat()), jumpH = () => v0() * v0() / (2 * GR);
+    const v0 = () => 520 * (1 - 0.08 * GAME.fat()), jumpH = () => v0() * v0() / (2 * GR);
     const pushBanner = (x, y, txt, c) => {
       if (M.quiet) return;
       banners.push({ x: clamp(Math.round(x), 36, RW - 36), y: Math.round(y), txt, c: c || '#ffe066', life: 0.9, age: 0 });
     };
     const g = {
       snapY: 150,
+      onLevel(L) { if (L > 1 && L % 2 === 1) api.heal(); },
       get state() { return m ? { x: m.x, y: m.y, vx: m.vx, vy: m.vy, camTop } : null; },
       cheepsAnchor() {
         const up = plats.find((p) => p.type !== 'b' && !p.broken && (p.y - camTop) >= 72 && (p.y - camTop) <= Math.min(m.y - camTop - 16, curH - 95));
@@ -278,11 +279,20 @@ MINI.register('vine', (M) => {
           } else if (pk.y > camTop + Math.max(RH, curH) + 60) pickups.splice(i, 1);
         }
         // Buzzing Jungle Bees (L2+ patrol; stomp from above for +2 super bounce!)
-        if (L >= 2 && maxH - lastBee > Math.max(240, 520 - L * 22)) {
+        const sqL = Math.sqrt(Math.max(0, L - 1));
+        if (L >= 2 && maxH - lastBee > Math.max(300, 540 - 65 * sqL)) {
+          let by = camTop + rnd(44, 108);
+          for (let k = 0; k < 4; k++) {
+            const clash = bees.some((o) => Math.abs(o.baseY - by) < 54) || birds.some((o) => Math.abs(o.y - by) < 54);
+            if (!clash) break;
+            by = camTop + rnd(44, 116);
+          }
+          const okBee = !bees.some((o) => Math.abs(o.baseY - by) < 54) && !birds.some((o) => Math.abs(o.y - by) < 54);
           lastBee = maxH;
-          const by = camTop + rnd(44, 108);
-          const bdir = Math.random() < 0.5 ? 1 : -1;
-          bees.push({ x: clamp(rnd(28, RW - 28), 28, RW - 28), y: by, baseY: by, vx: bdir * (30 + Math.min(35, L * 3.2)) * (1 - easeOf('vine') * 0.55), ph: rnd(0, 6.28), id: beeSeed++ });
+          if (okBee) {
+            const bdir = Math.random() < 0.5 ? 1 : -1;
+            bees.push({ x: clamp(rnd(28, RW - 28), 28, RW - 28), y: by, baseY: by, vx: bdir * (30 + Math.min(35, L * 3.2)) * (1 - easeOf('vine') * 0.55), ph: rnd(0, 6.28), id: beeSeed++ });
+          }
         }
         for (let i = bees.length - 1; i >= 0; i--) {
           const be = bees[i];
@@ -309,25 +319,38 @@ MINI.register('vine', (M) => {
                 if (!M.quiet) for (let k = 0; k < 5; k++) fx.spawn('crumb', be.x, be.y - camTop, { c: k % 2 ? '#ffd23a' : '#2b1822', sz: 2, vx: rnd(-48, 48), vy: rnd(-35, 25), g: 240, life: 0.65 });
               } else if (m.inv <= 0 && m.jet <= 0) {
                 bees.splice(i, 1);
-                m.inv = 0.9; sp.flash = 0.85;
+                m.inv = 1.15; sp.flash = 0.85;
                 gSquish(sp, 1.24, 0.78, 0.16); api.kick(Math.sign(be.vx || 1) * 2.5, 1.5);
                 if (!M.quiet) for (let k = 0; k < 5; k++) fx.spawn('crumb', be.x, be.y - camTop, { c: k % 2 ? '#ffd23a' : '#2b1822', sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 220, life: 0.7 });
-                m.vx += Math.sign(be.vx || 1) * 55;
-                m.vy = Math.min(m.vy, -80);
+                m.vx += Math.sign(be.vx || 1) * 32;
+                m.vy = Math.min(m.vy, -v0() * 0.64);
                 api.hurt();
               }
             }
           }
         }
         // birds
-        if (L >= 3 && maxH - lastBird > Math.max(260, 620 - L * 30)) { lastBird = maxH; const d = Math.random() < 0.5 ? 1 : -1; birds.push({ x: d > 0 ? -16 : RW + 16, y: camTop + rnd(48, 120), vx: d * (45 + L * 5) * (1 - easeOf('vine') * 0.7), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']), warn: 0.65 }); }
+        if (L >= 3 && maxH - lastBird > Math.max(340, 640 - 80 * sqL)) {
+          let by = camTop + rnd(48, 120);
+          for (let k = 0; k < 4; k++) {
+            const clash = bees.some((o) => Math.abs(o.baseY - by) < 54) || birds.some((o) => Math.abs(o.y - by) < 54);
+            if (!clash) break;
+            by = camTop + rnd(48, 128);
+          }
+          const okBird = !bees.some((o) => Math.abs(o.baseY - by) < 54) && !birds.some((o) => Math.abs(o.y - by) < 54);
+          lastBird = maxH;
+          if (okBird) {
+            const d = Math.random() < 0.5 ? 1 : -1;
+            birds.push({ x: d > 0 ? -16 : RW + 16, y: by, vx: d * (45 + L * 5) * (1 - easeOf('vine') * 0.7), c: pick(['#3a7ad8', '#e8453c', '#7a4ad8']), warn: 0.78 });
+          }
+        }
         for (let i = birds.length - 1; i >= 0; i--) { const b = birds[i]; if (b.warn > 0) { b.warn -= dt; continue; } b.x += b.vx * dt; if (b.x < -30 || b.x > RW + 30 || b.y > camTop + Math.max(RH, curH) + 40) { birds.splice(i, 1); continue; }
           if (!dead && m.inv <= 0 && m.jet <= 0 && Math.abs(b.x - m.x) < 12 && Math.abs(b.y - (m.y - 28 * GK(0.6))) < 16 * (0.5 + 0.5 * GK(0.6))) {
-            birds.splice(i, 1); snd('flap'); m.inv = 0.9; sp.flash = 0.85;
+            birds.splice(i, 1); snd('flap'); m.inv = 1.15; sp.flash = 0.85;
             gSquish(sp, 1.24, 0.78, 0.16); api.kick(Math.sign(b.vx) * 2.5, 1.5);
             for (let k = 0; k < 6; k++) fx.spawn('crumb', b.x, b.y - camTop, { c: b.c, sz: 2, vx: rnd(-40, 40), vy: rnd(-40, 20), g: 200, life: 0.8 });
-            m.vx += Math.sign(b.vx || 1) * 55;
-            m.vy = Math.min(m.vy, -80);
+            m.vx += Math.sign(b.vx || 1) * 32;
+            m.vy = Math.min(m.vy, -v0() * 0.64);
             api.hurt();
           }
         }
@@ -340,8 +363,8 @@ MINI.register('vine', (M) => {
             if (Math.abs(h.x - m.x) < 12 && Math.abs(h.y - (m.y - camTop - 26 * GK(0.6))) < 14) {
               CHEEPS.mg.hitHazard(i);
               if (m.inv <= 0 && m.jet <= 0) {
-                m.inv = 0.9; sp.flash = 0.85;
-                m.vy = Math.min(m.vy, -80);
+                m.inv = 1.15; sp.flash = 0.85;
+                m.vy = Math.min(m.vy, -v0() * 0.64);
                 gSquish(sp, 1.24, 0.78, 0.16); api.kick(0, 2);
                 api.hurt();
               }
@@ -453,21 +476,22 @@ MINI.register('vine', (M) => {
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') { keys.L = d; if (d) hideTip(); } if (k === 'ArrowRight' || k === 'KeyD') { keys.R = d; if (d) hideTip(); } },
     };
     function fill() {
-      const L = Math.max(1, api.level || 1), e = easeOf('vine'); const maxGap = jumpH() * 0.72;
+      const L = Math.max(1, api.level || 1), e = easeOf('vine'), sq = Math.sqrt(Math.max(0, L - 1));
+      const maxGap = jumpH() * 0.68;
       while (nextY > camTop - 60) {
-        const gap = Math.min(maxGap, (30 + L * 3.2) * rnd(0.8, 1.2)); nextY -= gap;
-        const w = Math.max(24, 40 - L * 1.2) * rnd(0.9, 1.1) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
-        if (L >= 2 && r < Math.min(0.4, 0.08 + 0.06 * (L - 1))) type = 'm';
-        const lo = Math.max(w / 2 + 4, lastSolidX - 110), hi = Math.min(RW - w / 2 - 4, lastSolidX + 110);
+        const gap = Math.min(maxGap, (30 + 13 * sq) * rnd(0.84, 1.12)); nextY -= gap;
+        const w = Math.max(28, 42 - 4.2 * sq) * rnd(0.92, 1.08) * (1 + e * 0.6); let type = 'n'; const r = Math.random();
+        if (L >= 2 && r < Math.min(0.36, 0.08 + 0.09 * sq)) type = 'm';
+        const lo = Math.max(w / 2 + 4, lastSolidX - 88), hi = Math.min(RW - w / 2 - 4, lastSolidX + 88);
         const px = rnd(lo, hi); lastSolidX = px;
-        const p = { x: px, y: nextY, w, type, seed: platSeed++, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(80, 25 + L * 5) * (1 - e * 0.7) };
+        const p = { x: px, y: nextY, w, type, seed: platSeed++, vx: (Math.random() < 0.5 ? -1 : 1) * Math.min(68, 25 + L * 5) * (1 - e * 0.7) };
         if (type === 'm') {
           const halfRail = Math.min(48, Math.max(26, Math.round(rnd(26, 48))));
           p.minX = Math.max(w / 2 + 4, Math.round(px - halfRail));
           p.maxX = Math.min(RW - w / 2 - 4, Math.round(px + halfRail));
           if (p.maxX - p.minX < 28) { p.minX = Math.round(w / 2 + 4); p.maxX = Math.round(RW - w / 2 - 4); }
         }
-        if (type === 'n' && Math.random() < 0.085) p.spring = 1;
+        if (type === 'n' && Math.random() < 0.11) p.spring = 1;
         plats.push(p);
         if (L >= 2 && Math.random() < Math.min(0.35, 0.08 * (L - 1))) {
           plats.push({ x: rnd(20, 160), y: nextY - gap * 0.5, w: 30, type: 'b', seed: platSeed++, mini: Math.random() < 0.42 ? 1 : 0 });

@@ -324,7 +324,8 @@ MINI.register('bongo', (M) => {
         return { pawTarget: { x: DX[tgt & 3], y: 268 + dy - 20 } };
       },
       init(L) {
-        seq = []; for (let i = 0; i < L + 2; i++) seq.push(Math.floor(Math.random() * 4));
+        const targetLen = Math.min(9, L + 2);
+        seq = []; for (let i = 0; i < targetLen; i++) seq.push(nextNote(seq));
         lit = [0, 0, 0, 0]; sp = mkSpring();
         phase = 'pre'; timer = 1.2; idx = 0;
         hitT = 0; faceT = 0; missI = -1; wantI = -1; missT = 0;
@@ -334,13 +335,20 @@ MINI.register('bongo', (M) => {
         api.prog(0);
       },
       onLevel(L) {
-        while (seq.length < L + 2) seq.push(Math.floor(Math.random() * 4));
+        if (L > 1 && L % 3 === 1) api.heal();
+        if (L <= 7) {
+          const targetLen = Math.min(9, L + 2);
+          while (seq.length < targetLen) seq.push(nextNote(seq));
+        } else {
+          seq = [];
+          for (let i = 0; i < 9; i++) seq.push(nextNote(seq));
+        }
         phase = 'pre'; timer = 0.9; idx = 0; missT = 0; hadMiss = false;
         api.prog(0);
       },
       update(dt) {
         const L = api.level, chBoost = (!M.quiet && !api.duel && L > 5 && typeof CHEEPS !== 'undefined' && CHEEPS.mg && CHEEPS.mg.boostOn()) ? 0.88 : 1;
-        const iv = Math.max(0.24, 0.62 - L * 0.022) * (1 + easeOf('bongo') * 0.8) * chBoost;
+        const iv = Math.max(0.30, 0.60 - 0.09 * Math.sqrt(Math.max(0, L - 1))) * (1 + easeOf('bongo') * 0.8) * chBoost;
         for (let i = 0; i < 4; i++) {
           lit[i] = Math.max(0, lit[i] - dt);
           // Damped spring recoil for juicy wooden bongo kick & overshoot settle
@@ -366,7 +374,7 @@ MINI.register('bongo', (M) => {
         } else if (phase === 'show') {
           timer -= dt;
           if (timer <= 0) {
-            if (idx < seq.length) { hit(seq[idx], false); idx++; timer = iv; }
+            if (idx < seq.length) { hit(seq[idx], false, iv); idx++; timer = iv; }
             else { phase = 'input'; idx = 0; msg('Повтори!'); }
           }
         } else if (phase === 'ok') {
@@ -696,10 +704,18 @@ MINI.register('bongo', (M) => {
         const map = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
         if (k in map) tap(map[k]);
       },
+      get seq() { return seq.slice(); },
     };
-    function hit(i, byPlayer) {
+    function nextNote(arr) {
+      let n = Math.floor(Math.random() * 4);
+      if (arr.length >= 2 && arr[arr.length - 1] === n && arr[arr.length - 2] === n) {
+        n = (n + 1 + Math.floor(Math.random() * 3)) % 4;
+      }
+      return n;
+    }
+    function hit(i, byPlayer, showDur) {
       const DY = 268 + dyOf();
-      lit[i] = 0.28; hitT = 0.28; hitI = i; lastHit = i; hitByPlayer = !!byPlayer;
+      lit[i] = byPlayer ? 0.28 : Math.min(0.28, (showDur || 0.4) * 0.66); hitT = 0.28; hitI = i; lastHit = i; hitByPlayer = !!byPlayer;
       drumVel[i] = byPlayer ? 56 : 42;
       beatAmp = 1;
       snd('drum', i);

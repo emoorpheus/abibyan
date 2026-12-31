@@ -1,7 +1,7 @@
 'use strict';
 // ===== Abibyan home walk-to trips, guitar, stools, heist rod & parcels =====
 HOME.register('trips', (H) => {
-  const { GY, L, MX, S, CHAIR_DX, balClearY, balRoute, cancelTool, cheepsCol, clampToWalkBounds, clothes, conOf, conOn, ease, face, finishPendingLaundryTrip, fx, headTop, hop, later, lookAt, maxWalkY, mk, noPc, pick, rest, rnd, say, squish, th, whine } = H;
+  const { GY, L, MX, S, CHAIR_DX, balClearY, balRoute, cancelTool, cheepsCol, clampToWalkBounds, clothes, conOf, conOn, ease, face, finishPendingLaundryTrip, fx, headTop, hop, later, lookAt, maxWalkY, mk, noPc, tooTiredToPlay, pick, rest, rnd, say, squish, th, whine } = H;
   function heistRodGeom(tr, sp) {
     const s = (sp && sp.s) || GAME.ageDef().s;
     const hx = Math.round(mk.x - 14 * s), hy = Math.round(mk.y + mk.jy - 48 * s);
@@ -204,6 +204,7 @@ HOME.register('trips', (H) => {
     const D = TRIPS[kind]; if (!D || S().sleeping || H.showerSt || mk.eat || APP.scene !== 'home' || H.trans) return;
     if (kind === 'pc' && !GAME.hasUp('pc')) { noPc(); return; } // Round 6 E: the desk is empty until a computer is bought
     if (kind === 'console' && !conOf(con)) return;
+    if ((kind === 'pc' || kind === 'console') && tooTiredToPlay()) return false;
     if (!quiet) AUDIO.play('click'); mk.act = null; cancelTool();
     if (kind === 'knob' && GAGS.view().knob.st !== 'floor') return false; // only a knob that really lies on the floor
     H.trip = { kind, D, ph: 'go', t: 0, i: 0, mx: mk.x, my: mk.y, path: D.path.map((q) => q.slice()), dir: 1, stepPh: 0, step: 0, door: 0, seat: 0, opened: false, shY: mk.y, fxT: 0.15, sndT: 0, left: false };

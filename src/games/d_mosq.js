@@ -180,7 +180,7 @@ MINI.register('d_mosq', (M) => {
         lastHitPower = isPower;
         if (pressure >= popAt) pressure = popAt - 0.04;
       } else {
-        whiffT = 0.28;
+        whiffT = 0.20;
         swatAnim.t = 0.22;
         swatAnim.power = false;
         swatAnim.whiff = true;

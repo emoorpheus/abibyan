@@ -6,8 +6,8 @@ MINI.register('race', (M) => {
   // the car speeds up by itself; steer by dragging (the car goes under the finger; let go and it keeps to the nearest lane, but a sharp curve still
   // pushes it out) or by holding ← →. Traffic at one speed (never all three lanes at once), bananas (+1 s), golden bananas (+1 coin), peels (a skid)
   // from level 3; off the road is slow, a crash costs a heart and most of the speed; reach the finish before the clock runs out (time left → coins)
-  const RA = { SEG: 200, RWID: 1000, CAMH: 2200, PZ: 1500, D: 112.5, HZ: 128, DRAW: 110, RUMB: 3, LANES: [-0.66, 0, 0.66], PX: 45, CAMF: 0.4, STEER: 2.4, HOLD: 0.8, DRIFT: 0.3, CK: 1.2,
-    OFF: 1.05, XMAX: 1.75, CW: 0.5, ZA: -200, ZB: 300, REL: 3300, OFFV: 0.45, ACC: 1 / 3, BRAKE: 0.7, INV: 1.4, PEEL: 0.3, GRAB: 0.36 };
+  const RA = { SEG: 200, RWID: 1000, CAMH: 2200, PZ: 1500, D: 112.5, HZ: 128, DRAW: 110, RUMB: 3, LANES: [-0.66, 0, 0.66], PX: 45, CAMF: 0.4, STEER: 2.75, HOLD: 0.95, DRIFT: 0.3, CK: 1.2,
+    OFF: 1.05, XMAX: 1.75, CW: 0.5, ZA: -200, ZB: 300, REL: 3300, OFFV: 0.45, ACC: 0.42, BRAKE: 0.7, INV: 1.4, PEEL: 0.3, GRAB: 0.42 };
   const raV = (L) => 6000 + 900 * Math.sqrt(Math.max(0, L - 1)), raT = (v) => Math.max(0.45 * v, v - RA.REL); // top speed; the traffic's speed (he closes in on it at about the same rate on every level)
   const RSP = RA.D / RA.PZ, RY0 = RA.HZ + RSP * RA.CAMH; // the scale (px per world unit) and the screen y of the road at the car
   const ZSEG = { curve: 0, y: 0 };
@@ -41,7 +41,7 @@ MINI.register('race', (M) => {
     for (let k = 0, tries = 0; L >= 3 && k < Math.min(6, L - 2) && tries < 60; tries++) { const pz = Math.round((0.15 + 0.75 * r()) * len), px = RA.LANES[Math.floor(r() * 3)];
       const tp = pz / vmax + 1.5; /* where the cars will be when he gets there at full speed: no peel right by a car */
       if (bananas.some((b) => b.x === px && Math.abs(b.z - pz) < 2500) || peels.some((p) => Math.abs(p.z - pz) < 3000) || cars.some((c) => Math.abs(c.z + vt * tp - pz) < 3500)) continue; peels.push({ z: pz, x: px }); k++; }
-    return { segs, cars, bananas, peels, len, n, vmax, vt, time: Math.round((len / (0.87 * vmax) + 3) * 10) / 10 };
+    return { segs, cars, bananas, peels, len, n, vmax, vt, time: Math.round((len / (0.84 * vmax) + 4.2) * 10) / 10 };
   }
   function raDeco(tr) { // roadside things per segment: palms/cacti, bushes, banana billboards, chevrons on curves, gantries
     const out = []; for (let i = -12; i < tr.segs.length; i++) { const q = [], h = (k) => PX.hash(i, k, 91), c = i >= 0 ? tr.segs[i].curve : 0;
@@ -423,7 +423,7 @@ MINI.register('race', (M) => {
         return { pawTarget: { x: sx, y: ch > RH ? ch - 46 : ch - 34 }, handledHazards: true };
       },
       init(L) { crashes = 0; setup(L); },
-      onLevel(L) { setup(L); },
+      onLevel(L) { setup(L); if (L > 1 && L % 2 === 1) api.heal(); },
       demo() { let i = tr.segs.findIndex((q) => Math.abs(q.curve) >= 2); if (i < 0) i = 40; z = Math.max(4000, i * SEG - 2600); speed = vmax; x = -0.66; tx = -0.66; finger = true;
         cars = [{ z: z + 3800, x: 0, v: tr.vt, type: 1, bump: 0 }, { z: z + 7600, x: 0.66, v: tr.vt, type: 0, bump: 0 }, { z: z + 11000, x: -0.66, v: tr.vt, type: 2, bump: 0 }];
         bananas = [{ z: z + 5600, x: -0.66, gold: false, taken: 0 }, { z: z + 6300, x: -0.66, gold: true, taken: 0 }]; peels = []; },
@@ -461,8 +461,8 @@ MINI.register('race', (M) => {
         if (dir) x += dir * str * dt; else if (tx !== null) { const d = tx - x, m = (finger ? str : RA.HOLD) * dt; x += clamp(d, -m, m); }
         const cv = segAt(Math.floor(z / SEG)).curve; x -= cv * sp * RA.DRIFT * dt; skyOff += cv * sp * dt * 16;
         x = clamp(x, -RA.XMAX, RA.XMAX); off = Math.abs(x) > RA.OFF; vx = (x - x0) / Math.max(dt, 0.001);
-        // speed: up by itself; off the road it slows right down; a skid brakes; turbo briefly adds +8% peak
-        const top = (off ? RA.OFFV : (turboT > 0 ? 1.08 : 1)) * vmax;
+        // speed: up by itself; off the road it slows right down; a skid brakes; turbo briefly adds +13% peak
+        const top = (off ? RA.OFFV : (turboT > 0 ? 1.13 : 1)) * vmax;
         if (spin > 0) speed = Math.max(0, speed - vmax * 0.3 * dt); else if (speed < top) speed = Math.min(top, speed + (turboT > 0 ? 0.65 : RA.ACC) * vmax * dt); else speed = Math.max(top, speed - RA.BRAKE * vmax * dt);
         z += speed * dt; moveCars(dt);
         if (!M.quiet) {
@@ -792,35 +792,35 @@ MINI.register('race', (M) => {
     }
     function crash(c) {
       const ry0 = raceRy0();
-      crashes++; inv = RA.INV; spin = 0.5; speed *= 0.25; c.z = Math.max(c.z, z + RA.ZB + 30); c.bump = 0.5; c.side = c.x > 0.01 ? 1 : c.x < -0.01 ? -1 : (x <= 0 ? 1 : -1); mood = 'hurt'; moodT = 0.9; snd('crash');
+      crashes++; inv = RA.INV; spin = 0.38; speed *= 0.42; c.z = Math.max(c.z, z + RA.ZB + 30); c.bump = 0.5; c.side = c.x > 0.01 ? 1 : c.x < -0.01 ? -1 : (x <= 0 ? 1 : -1); mood = 'hurt'; moodT = 0.9; snd('crash');
       gSquish(carSq, 1.24, 0.78, 0.14); api.hitStop(0.045); api.shake(5.5);
       for (let k = 0; k < 10; k++) fx.spawn('crumb', carSX() + rnd(-10, 10), ry0 - 18 + rnd(-4, 4), { c: pick(['#cfcfd8', '#8a8a96', '#ffd23a', '#ffffff']), sz: 2, vx: rnd(-70, 70), vy: rnd(-90, -20), g: 240, life: 0.7 });
       for (let k = 0; k < 5; k++) fx.spawn('puff', carSX() + rnd(-12, 12), ry0 - 10, { c: '#b8b8c4', r0: 2, r1: 7, vx: rnd(-25, 25), vy: rnd(-40, -15), life: 0.7 });
       if (api.hurt()) { why = 'crash'; phase = 'wreck'; mood = 'sad'; moodT = 9; msg('Авария!'); } else flt(carSX(), ry0 - 40, 'Бам!');
     }
     function grab(b) {
-      const ry0 = raceRy0(); b.taken = 1; time += 1; flash = 0.35;
+      const ry0 = raceRy0(); b.taken = 1; time += 1.2; flash = 0.35;
       turboT = Math.max(turboT, b.gold ? 1.85 : 1.15);
       const sx = carSX(), sy = ry0 - 44;
       gSquish(carSq, 0.92, 1.12);
       api.stars(sx, ry0 - 28, b.gold ? '#fff080' : '#74f0ff', b.gold ? 6 : 4);
       api.ring(sx, ry0 - 24, 4, 20, b.gold ? '#fff080' : '#74e8ff', 0.28, 0.6);
       if (b.gold) { api.bonus(2, sx, sy); mood = 'yay'; moodT = 0.6; flt(sx, sy - 10, 'ТУРБО!'); }
-      else { snd('pop'); flt(sx, sy, '+1 с · ТУРБО!'); }
+      else { snd('pop'); flt(sx, sy, '+1.2 с · ТУРБО!'); }
     }
     function slip(p) {
       p.hit = 1;
       if (p.kind === 'booger') {
         const push = x > 0.2 ? -0.38 : x < -0.2 ? 0.38 : (Math.random() < 0.5 ? -0.38 : 0.38);
         x = clamp(x + push, -RA.XMAX, RA.XMAX);
-        spin = 0.65; speed *= 0.66; mood = 'hurt'; moodT = 0.8;
+        spin = 0.48; speed *= 0.74; mood = 'hurt'; moodT = 0.8;
         gSquish(carSq, 1.22, 0.80, push > 0 ? 0.2 : -0.2);
         api.shake(3.5); snd('cheeps_splat');
         for (let k = 0; k < 6; k++) fx.spawn('crumb', carSX() + rnd(-10, 10), raceRy0() - 12, { c: k % 2 ? '#9eff3a' : '#4eb824', sz: 2, vx: rnd(-40, 40), vy: rnd(-50, -10), g: 200, life: 0.5 });
         flt(carSX(), raceRy0() - 42, 'Слизь!');
         return;
       }
-      spin = 0.7; speed *= 0.6; mood = 'hurt'; moodT = 0.7; gSquish(carSq, 1.18, 0.84, -0.16); api.shake(3); snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!');
+      spin = 0.45; speed *= 0.72; mood = 'hurt'; moodT = 0.7; gSquish(carSq, 1.18, 0.84, -0.16); api.shake(3); snd('skid'); flt(carSX(), raceRy0() - 40, 'Скользко!');
     }
     function finish() { phase = 'fin'; pt = 0; const left = time, n = left >= 8 ? 5 : left >= 4 ? 2 : 1; snd('star'); mood = 'yay'; moodT = 3;
       msg('Финиш!', 'осталось ' + Math.floor(left) + ' с' + (n ? ' · +' + n : '')); if (n) api.bonus(n, 90, raceRy0() - 73);

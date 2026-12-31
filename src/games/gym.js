@@ -212,6 +212,7 @@ MINI.register('gym', (M) => {
     const MX0 = 158;
     const dyOf = () => (!M.quiet && typeof cv !== 'undefined' && cv && cv.height > RH) ? Math.round((cv.height - RH) * 0.6) : 0;
     const MY0 = () => 64 + Math.round(dyOf() * 0.45), MY1 = () => 236 + dyOf();
+    const perfRad = () => Math.max(3.5, Math.min(6, zoneH * 0.22));
     const safeIdx = (i, n) => ((i % n) + n) % n;
     const plateCols = (L, streak) => {
       const sL = Math.max(1, L || 1);
@@ -229,7 +230,7 @@ MINI.register('gym', (M) => {
         api.stars(MX0 + 4, Math.round(cur), '#d8ff72', 3);
         return { pawTarget: { x: 46, y: 146 } };
       },
-      init(L) { sp = mkSpring(); setup(L); }, onLevel(L) { setup(L); flt(90, 120 + dyOf(), '−0,15 кг', UI.I('scale')); },
+      init(L) { sp = mkSpring(); setup(L); }, onLevel(L) { if (L > 1 && L % 3 === 1) api.heal(); setup(L); flt(90, 120 + dyOf(), '−0,15 кг', UI.I('scale')); },
       update(dt) {
         const y0 = MY0(), y1 = MY1();
         gSpring(sp, 1, 1, 0, dt);
@@ -491,7 +492,7 @@ MINI.register('gym', (M) => {
         P.hl(MX0 + 2, midY, 10, critHi);
         P.p(MX0 + 1, midY, '#ffe066'); P.p(MX0 + 12, midY, '#ffe066');
         // Velocity ghost bars + wide glowing metallic needle
-        const cy = Math.round(cur), inZ = phase === 'aim' && cur >= zoneY - 1 && cur <= zoneY + zoneH + 1, inP = inZ && Math.abs(cur - (zoneY + zoneH / 2)) < 3;
+        const cy = Math.round(cur), inZ = phase === 'aim' && cur >= zoneY - 1 && cur <= zoneY + zoneH + 1, inP = inZ && Math.abs(cur - (zoneY + zoneH / 2)) <= perfRad();
         if (phase === 'aim') {
           ctx.globalAlpha = 0.22; P.r(MX0 + 1, Math.round(prevCur2) - 1, 12, 2, '#d8f4ff');
           ctx.globalAlpha = 0.44; P.r(MX0 + 1, Math.round(prevCur1) - 1, 12, 2, '#e8fbff');
@@ -573,8 +574,9 @@ MINI.register('gym', (M) => {
       down() {
         if (phase !== 'aim') return;
         const dy = dyOf(), my = 268 + dy;
-        if (cur >= zoneY - 1 && cur <= zoneY + zoneH + 1) {
-          reps++; perfect = Math.abs(cur - (zoneY + zoneH / 2)) < 3; perfStreak = perfect ? perfStreak + 1 : 0;
+        const cLo = Math.min(prevCur1, cur), cHi = Math.max(prevCur1, cur);
+        if (cHi >= zoneY - 2 && cLo <= zoneY + zoneH + 2) {
+          reps++; perfect = Math.abs(cur - (zoneY + zoneH / 2)) <= perfRad(); perfStreak = perfect ? perfStreak + 1 : 0;
           phase = 'lift'; pt = 0; clanked = false; drove = false; dropped = false; snd('lift');
           gSquish(sp, 1.16, 0.85);
           api.dust(84, my, '#ece4d0', 5);
@@ -591,9 +593,22 @@ MINI.register('gym', (M) => {
         } else { perfStreak = 0; phase = 'fail'; pt = 0; gSquish(sp, 1.24, 0.80); api.kick(0, 2.5); snd('nope'); api.hurt(); }
       },
       key(k, d) { if (d && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) g.down(); },
+      st: () => ({ reps, need, speed, zoneH, zoneY, cur, phase }),
     };
-    function setup(L) { const e = easeOf('gym'); reps = 0; need = 5 + Math.floor(L / 2); speed = Math.min(380, 120 + L * 15) * (1 - e * 0.75); zoneH = Math.max(13, 48 - L * 2.4) * (1 + e * 0.9); cur = prevCur1 = prevCur2 = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; clanked = false; drove = false; dropped = false; rattleT = 0; newZone(); api.prog(0); }
-    function newZone() { zoneY = rnd(MY0() + 4, MY1() - zoneH - 4); }
+    function setup(L) { const e = easeOf('gym'); reps = 0; need = Math.min(8, 5 + Math.floor((L - 1) / 3)); speed = Math.min(295, 118 + 46 * Math.sqrt(Math.max(0, L - 1))) * (1 - e * 0.75); zoneH = Math.max(20, 48 - 8.5 * Math.sqrt(Math.max(0, L - 1))) * (1 + e * 0.9); cur = prevCur1 = prevCur2 = MY1(); dir = -1; phase = 'aim'; pt = 0; faceT = 0; clanked = false; drove = false; dropped = false; rattleT = 0; newZone(); api.prog(0); }
+    function newZone() {
+      const lo = MY0() + 10, hi = Math.max(lo, MY1() - zoneH - 10);
+      const prevMid = typeof zoneY === 'number' ? zoneY + zoneH / 2 : null;
+      let best = rnd(lo, hi);
+      if (prevMid !== null) {
+        for (let k = 0; k < 6; k++) {
+          const cand = rnd(lo, hi);
+          if (Math.abs(cand + zoneH / 2 - prevMid) >= 32) { best = cand; break; }
+          if (Math.abs(cand + zoneH / 2 - prevMid) > Math.abs(best + zoneH / 2 - prevMid)) best = cand;
+        }
+      }
+      zoneY = best;
+    }
     function drawBar(ctx, P, cx, y, span, flex, glowing) {
       const L = Math.max(1, api.level || 1);
       const plates = Math.min(4, 1 + Math.floor((L - 1) / 3) + (perfStreak >= 3 ? 1 : 0));

@@ -388,7 +388,11 @@ const MINI = (() => {
     const g = DATA.GAMES.find((x) => x.id === gid); if (!g) return; const s = S(); const best = s.best[gid] || 0;
     if (!canGo(gid)) return;
     if (!GAME.ageOK(g)) { UI.toast(`Игра откроется на этапе «${DATA.AGES[g.age].name}»`, UI.I('sprout')); return; }
-    if (s.st.energy < 10) { const l = pick(DATA.LINES.tooTired); UI.toast(l + ' Сначала поспи.', UI.I('energy')); HOME.say(l, 'sad'); return; }
+    if (s.st.energy < 10) {
+      if (typeof HOME !== 'undefined' && HOME.tooTiredToPlay) HOME.tooTiredToPlay();
+      else { const l = pick(DATA.LINES.tooTired); snd('nope'); UI.toast(l + ' Сначала поспи.', UI.I('energy')); HOME.say(l, 'sad'); }
+      return;
+    }
     const cps = [1]; for (let L = 6; L <= best; L += 5) cps.push(L); let chosen = cps[cps.length - 1];
     const shot = snapshot(gid);
     const w = UI.modal(`<h2>${g.name}</h2><img class="photo" src="${shot}" alt=""><p>${g.desc}</p><p style="opacity:.75">Рекорд: ${best ? 'ур. ' + best : '—'} · ${HINT[gid]}</p>
@@ -431,7 +435,11 @@ const MINI = (() => {
     const dl = GAME.duelLeft ? GAME.duelLeft(fid) : 0;
     if (dl > 0) { snd('nope'); UI.toast('Дуэль будет доступна через ' + fmtDuelCd(dl), UI.I('game')); return; }
     if (!canGo(D.id)) return;
-    if (s.st.energy < 10) { const l = pick(DATA.LINES.tooTired); UI.toast(l + ' Сначала поспи.', UI.I('energy')); HOME.say(l, 'sad'); return; }
+    if (s.st.energy < 10) {
+      if (typeof HOME !== 'undefined' && HOME.tooTiredToPlay) HOME.tooTiredToPlay();
+      else { const l = pick(DATA.LINES.tooTired); snd('nope'); UI.toast(l + ' Сначала поспи.', UI.I('energy')); HOME.say(l, 'sad'); }
+      return;
+    }
     const shot = snapshot(D.id);
     const w = UI.modal(`<h2>${D.name}</h2><div class="duo"><img class="px" src="${HOME.portrait()}" alt=""><b>VS</b><img src="${FART.portrait(fid)}" alt=""></div><img class="photo" src="${shot}" alt=""><p>${D.desc}</p>
       <p style="opacity:.75">Побед ${rec.w || 0} · поражений ${rec.l || 0} · ${D.hint}</p><div class="bt"><button class="btn g" id="d-go">Дуэль!</button><button class="btn w" data-close>Назад</button></div>`, { dismiss: true });

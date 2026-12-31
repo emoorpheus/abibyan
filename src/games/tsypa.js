@@ -636,6 +636,7 @@ MINI.register('tsypa', (M) => {
         api.prog(0);
         tip('Тапни, чтобы подлететь!');
       },
+      onLevel(L) { if (L > 1 && L % 2 === 1) api.heal(); },
       demo() {
         tip(null);
         started = true;
@@ -708,7 +709,7 @@ MINI.register('tsypa', (M) => {
         if (m.inv > 0) m.inv = Math.max(0, m.inv - dt);
         sayCD -= dt;
         if (sayCD <= 0) { chirp(); sayCD = rnd(4.0, 6.8); }
-        const speed = Math.min(165, 76 + L * 6.5);
+        const speed = Math.min(142, 76 + 22 * Math.sqrt(Math.max(0, L - 1)));
         scroll += speed * dt;
         // Update trailing wind-stream ribbon behind Monkey-Tsypa
         trailT += dt;
@@ -733,16 +734,18 @@ MINI.register('tsypa', (M) => {
           }
         }
         { let w = 0; for (let i = 0; i < cols.length; i++) if (cols[i].x > -30) cols[w++] = cols[i]; cols.length = w; }
-        const spacing = Math.max(84, 114 - L * 3.5);
+        const spacing = Math.max(96, 116 - 6.5 * Math.sqrt(Math.max(0, L - 1)));
         const last = cols[cols.length - 1];
         if (!last || last.x < RW + 20 - spacing) {
           const e = easeOf('tsypa');
-          const gap = (Math.max(58, 92 - L * 3.5) + 5 * f) * (1 + e * 0.5);
+          const gap = (Math.max(66, 94 - 9.5 * Math.sqrt(Math.max(0, L - 1))) + 5 * f) * (1 + e * 0.5);
           const prev = last ? last.cy : Math.round(ph * 0.48);
-          const cy = clamp(prev + rnd(-1, 1) * (66 + L * 5), topCap + 14 + gap / 2, fy - 18 - gap / 2);
+          const dtCol = spacing / speed;
+          const maxDelta = Math.min(72, Math.max(46, Math.round(dtCol * 84)));
+          const cy = clamp(prev + rnd(-1, 1) * maxDelta, topCap + 14 + gap / 2, fy - 18 - gap / 2);
           const c = mkCol(RW + 24, cy, gap);
           if (L >= 2 && Math.random() < Math.min(0.5, 0.16 * (L - 1))) {
-            c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(46, 16 + L * 4) * (1 - e * 0.7);
+            c.vy = (Math.random() < 0.5 ? -1 : 1) * Math.min(36, 14 + 6.5 * Math.sqrt(Math.max(0, L - 1))) * (1 - e * 0.7);
           }
           if (--nextGold <= 0) {
             c.gold = 1;
@@ -754,12 +757,12 @@ MINI.register('tsypa', (M) => {
           cols.push(c);
         }
 
-        const rx = 12, ry = 9.5;
+        const rx = 10.5, ry = 8.5;
         for (const c of cols) {
           if (!c.passed && c.x + 12 < m.x) {
             c.passed = true;
             passed++;
-            if (Math.abs(m.y - c.cy) < c.gap * 0.2) {
+            if (Math.abs(m.y - c.cy) < c.gap * 0.24) {
               grazeStreak++;
               streakPopT = 0.35;
               snd('spLoot', Math.min(8, grazeStreak + 2));

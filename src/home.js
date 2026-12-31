@@ -2000,9 +2000,21 @@ const HOME = (() => {
   const conOf = (con) => { const ok = (k) => GAME.placed(k) && GAME.hasUp('tv'); return con && ok(con) ? con : DATA.CONSOLES.find(ok) || null; };
   function conOn(tr) { tvOn = true; AUDIO.play(tr.con === 'ps5' ? 'bootPs' : 'bootSw'); if (!GAME.ageDef().babble && Math.random() < 0.5) later(0.5, () => { if (!mk.talk) say(pick(DATA.LINES.console), 'happy'); }); }
   const tvGame = () => (trip && trip.kind === 'console' && (trip.ph === 'do' || trip.ph === 'wait') ? 'menu' : null);
+  function tooTiredToPlay() {
+    const s = S();
+    if (!s || s.sleeping || s.st.energy >= 10) return false;
+    const l = pick(DATA.LINES.tooTired);
+    AUDIO.play('nope');
+    face('closed', 'frown', 1.4);
+    say(l, 'sad', { face: true });
+    UI.toast(l + ' Сначала поспи.', UI.I('energy'));
+    return true;
+  }
   function toTv(con, gid) { // «К ТВ» in the phone's console tab: he runs to the zal and sits down at the TV
     if (heistLocked()) return;
-    if (!conOf(con)) return; phoneT = -1; say(pick(DATA.LINES.toTv), 'happy'); goTo('zal', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'zal').name); TR.tripStart('console', con);
+    if (!conOf(con)) return;
+    if (tooTiredToPlay()) { phoneT = -1; return; }
+    phoneT = -1; say(pick(DATA.LINES.toTv), 'happy'); goTo('zal', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'zal').name); TR.tripStart('console', con);
     if (trip && gid) trip.gid = gid;
   }
   function drawPad(c, sp) { // the controller in his paws, seen from behind: a white DualSense / the red and blue Joy-Con grips peek out by his paws
@@ -2014,6 +2026,7 @@ const HOME = (() => {
   function toPc(gid) { // «К ПК» in the phone's computer tab: he runs to the balcony and sits down at the computer
     if (heistLocked()) return;
     if (!GAME.hasUp('pc')) { noPc(); return; }
+    if (tooTiredToPlay()) { phoneT = -1; return; }
     phoneT = -1; say(pick(DATA.LINES.toPc), 'happy'); goTo('balcony', true); UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === 'balcony').name); TR.tripStart('pc');
     if (trip && gid) trip.gid = gid;
   }
@@ -2881,7 +2894,7 @@ const HOME = (() => {
     GY, MX, L, S, rest, mk, fx, th, CHAIR_DX,
     pick, rnd, q3, ease,
     say, face, hop, squish, lookAt, headTop, later, whine,
-    cancelTool, clothes, conOf, conOn, noPc,
+    cancelTool, clothes, conOf, conOn, noPc, tooTiredToPlay,
     balClearY, balRoute, clampToWalkBounds, maxWalkY, cheepsCol, finishPendingLaundryTrip,
     get P() { return P; },
     get t() { return t; },
@@ -2923,7 +2936,7 @@ const HOME = (() => {
     toggleLight, toggleZalSpots, zalSpotsOn, zalCanSleep, onCurtainSleep, setRoomLight, toggleBalLight, balLanternOn, balTopOn, balBotOn, lightMode: (r) => roomLightMode(r), isDark: (r) => roomLightMode(r) === 'dark', lightOn: (r) => roomLightOn(r), roomDarkFactor, syncHud: () => updateCeilColor(room), waterTree, fertilize, shower, showerOn: () => !!showerSt, startTool, setPreview, closeWindow,
     monkeyAt: (x, y) => monkeyPart(x, y), clearTry: () => { tryCloth = null; }, dropFiller, tryOn: (id) => { tryCloth = id; }, tryId: () => tryCloth, feed, act, fx, face, lookAt, hop, headTop, busy, things, whine, tripStart: (kind, con, quiet) => TR.tripStart(kind, con, quiet), parcelTrip: (p, onReveal) => TR.parcelTrip(p, onReveal), stageHero, _params: () => params(), _mk: () => ({ x0: mk.x0, y0: mk.y0, cv: mk.sp && mk.sp.cv }),
     sneak, dash, get sneaking() { return sneaking; }, get dashing() { return dashing; },     get camY() { return camY; }, get tvOn() { return tvOn && GAME.hasUp('tv'); }, get trip() { return trip ? Object.assign({ kind: trip.kind, ph: trip.ph }, trip.climb ? { climb: true } : {}, trip.kind === 'mirror' ? { pose: trip.pose || null } : {}, trip.kind === 'guitar' ? { gp: trip.gp || null } : {}) : null; },
-    phone, toPc, toTv, vacRide: () => TR.vacRide(), rackLift: () => TR.rackLift(), get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = TR.gHeld(); return { a: g.a, sc: g.sc, small: TR.gSmall() }; }, ignoreTapUntil,
+    phone, toPc, toTv, tooTiredToPlay, vacRide: () => TR.vacRide(), rackLift: () => TR.rackLift(), get phoneOn() { return phoneOn(); }, guitarHold: () => { const g = TR.gHeld(); return { a: g.a, sc: g.sc, small: TR.gSmall() }; }, ignoreTapUntil,
     _mirror: (id) => { if (trip && trip.kind === 'mirror' && trip.ph === 'do') { trip.t = 0; TR.mirrorPose(trip, id); } },
     get room() { return room; }, get mk() { return mk; }, get walking() { return !!(trip && trip.kind === 'walk'); }, get rest() { return { x: rest.x, y: rest.y }; }, get chairDx() { return chairDx; }, walkTo, travel, stopTravel, fridgeSnack, heistRaid, setRaidVisual, finishRaid, ovenCook, takeOvenAnim: (fn) => { ovenTake = { t: 0, door: 0, popped: 0, fn }; }, ovenState: () => (trip && trip.kind === 'oven' && trip.oven) ? Object.assign({ ph: trip.ph }, trip.oven) : null, watchTv, tvSpot, get lastPhoto() { return lastPhoto; }, fontsReady: () => ALBUM.fontsReady(), get trans() { return !!trans; }, get off() { return off; }, get foam() { return foam; }, clothes, soapTap, get tool() { return tool; }, topY: () => topY(),
     idleTalk, get fridgeOpen() { return !!(trip && trip.kind === 'fridge' && trip.door > 0.45); }, holdFridge: () => { if (trip && trip.kind === 'fridge' && trip.ph === 'do' && !trip.opened) trip.t = Math.min(trip.t, -0.45); },

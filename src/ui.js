@@ -689,6 +689,7 @@ const UI = (() => {
         if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
         if (!GAME.gamesOpen()) { AUDIO.play('nope'); toast(why, I('phone')); return; }
         if (!GAME.ageOK(g)) { AUDIO.play('nope'); ageToast(g, 'Игра «' + g.name + '»'); return; }
+        if (S().st.energy < 10) { closeSheet(); HOME.tooTiredToPlay(); return; }
         click(); closeSheet(); if (t === 'pc' && gamesDev !== 'pc') { HOME.toPc(gid); return; } if (t === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev, gid); return; } MINI.intro(gid); });
     });
   }
@@ -712,6 +713,7 @@ const UI = (() => {
       if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I('game')); return; }
       if (!open) { AUDIO.play('nope'); toast(why, I('phone')); return; }
       if (!GAME.ageOK(g)) { AUDIO.play('nope'); ageToast(g, 'Игра «' + g.name + '»'); return; }
+      if (S().st.energy < 10) { closeModal(w); HOME.tooTiredToPlay(); return; }
       click(); closeModal(w); MINI.intro(gid);
     });
     const allBtn = w.querySelector('#cp-all');
@@ -723,6 +725,7 @@ const UI = (() => {
     const body = $('#sh-body'); body.innerHTML = TOUR.html(); const b = $('#t-play'); if (!b) return;
     b.onclick = () => { const c = TOUR.cur(), g = c && DATA.GAMES.find((x) => x.id === c.gid); if (!g) return;
       if (!GAME.canPlay(g.id)) { AUDIO.play('nope'); toast(!GAME.devOK(g.id) ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : 'Сначала пройди обучение', I('trophy')); return; }
+      if (S().st.energy < 10) { closeSheet(); HOME.tooTiredToPlay(); return; }
       const w = g.dev === 'phone' ? 'phone' : DATA.CONSOLES.includes(g.dev) ? 'tv' : 'pc'; click(); closeSheet();
       if (w === 'pc' && gamesDev !== 'pc') { HOME.toPc(g.id); return; } if (w === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev, g.id); return; } MINI.intro(g.id); };
   }

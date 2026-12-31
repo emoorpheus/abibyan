@@ -561,7 +561,8 @@ MINI.register('catch', (M) => {
         setup(L);
       },
       zone: () => [Y - 76 * K, Y - 34 * K, (18 + 10 * GAME.fat()) * (0.5 + 0.5 * K)], // Round 10 #7 & Round 59: generous reach for edge-to-edge catching
-      get jy() { return J ? J.h() : 0; }, get m() { return m; }, get items() { return items; },
+      get jy() { return J ? J.h() : 0; }, get m() { return m; }, get items() { return items; }, get invT() { return invT; },
+      st: () => ({ need, caught, invT, stun }),
       cheepsStats: () => Object.assign({}, cheepsStats),
       onLevel(L) { setup(L); api.heal(); },
       demo() { items.push({ type: 'banana', x: 70, y: 210, vy: 0, ph: 0 }, { type: 'coconut', x: 130, y: 190, vy: 0, ph: 0 }, { type: 'gold', x: 40, y: 230, vy: 0, ph: 0 }); },
@@ -647,7 +648,7 @@ MINI.register('catch', (M) => {
       update(dt) {
         const L = api.level, f = GAME.fat();
         spawnT -= dt;
-        if (spawnT <= 0 && !api.over_) { spawn(L); spawnT = Math.max(0.32, 0.95 - L * 0.045) * rnd(0.7, 1.3); }
+        if (spawnT <= 0 && !api.over_) { spawn(L); spawnT = Math.max(0.38, 0.92 - 0.14 * Math.sqrt(Math.max(0, L - 1))) * rnd(0.78, 1.22); }
         const spd = 165 * (1 - 0.3 * f);
         let dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
         if (dir) target = null;
@@ -750,7 +751,7 @@ MINI.register('catch', (M) => {
           const hitHw = isBad ? Math.max(8, (12 + 4 * f) * K) : hw;
           const snatchReach = (it.snatch && jy > 4) ? 14 : 0;
           const caught = isBad ? Math.abs(it.x - m.x) < hitHw : (Math.abs(it.x - m.x) < hw) || (atLeft && it.x <= m.x + hw) || (atRight && it.x >= m.x - hw);
-          if (!api.over_ && it.y > Y - (isBad ? 70 : 76) * K - jy - snatchReach && it.y < Y - 34 * K - jy + snatchReach && caught) {
+          if (!api.over_ && (!isBad || invT <= 0) && it.y > Y - (isBad ? 70 : 76) * K - jy - snatchReach && it.y < Y - 34 * K - jy + snatchReach && caught) {
             const wasSnatch = !!it.snatch;
             if (snatchItem === it) snatchItem = null;
             items.splice(i, 1);
@@ -1148,6 +1149,8 @@ MINI.register('catch', (M) => {
         else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; p.ear = 1; }
         if (jy > 0 && stun <= 0) { p.legs = 'tuck'; p.ear = 1; p.hatLag = 1; }
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'idle'; p.tear = 1; }
+        const blinkInv = invT > 0 && stun <= 0 && !api.over_ && (Math.floor(M.gT * 16) & 1);
+        if (blinkInv) { ctx.save(); ctx.globalAlpha = 0.55; }
         drawM(ctx, p, m.x, Y - visJy, sp);
 
         // Curved woven bamboo harvest basket held cleanly below Abibyan's face/chin
@@ -1160,6 +1163,7 @@ MINI.register('catch', (M) => {
         if (shieldOn && !api.over_) {
           drawLeafShield(ctx, P, m.x, Y - visJy - 56 * K, M.gT);
         }
+        if (blinkInv) ctx.restore();
         if (stun > 0) {
           for (let i = 0; i < 3; i++) {
             const a = M.gT * 5 + i * 2.1;
@@ -1195,11 +1199,12 @@ MINI.register('catch', (M) => {
       key(k, d) { if (k === 'ArrowLeft' || k === 'KeyA') keys.L = d; if (k === 'ArrowRight' || k === 'KeyD') keys.R = d; J.key(k, d); },
     };
 
-    function setup(L) { caught = 0; need = 8 + 2 * L; api.prog(0); }
+    function setup(L) { caught = 0; need = Math.min(26, 8 + Math.round(1.6 * L)); api.prog(0); }
 
     function spawn(L) {
       const e = easeOf('catch');
-      const r = Math.random(), bad = Math.min(0.42, 0.1 + L * 0.03) * (1 - e);
+      const sq = Math.sqrt(Math.max(0, L - 1));
+      const r = Math.random(), bad = Math.min(0.36, 0.11 + 0.065 * sq) * (1 - e);
       let type = 'banana';
       if (r < bad) type = (L >= 4 && Math.random() < 0.4) ? 'bee' : 'coconut';
       else if (r < bad + 0.06) type = 'gold';
@@ -1207,9 +1212,23 @@ MINI.register('catch', (M) => {
       else if (L >= 2 && magnetT <= 0 && r < bad + 0.165) type = 'magnet';
       else if (L >= 2 && !shieldOn && r < bad + 0.205) type = 'shield';
       const isPower = type === 'magnet' || type === 'shield';
-      const v = Math.min(235, (68 + L * 8) * rnd(0.85, 1.15)) * (type === 'bee' ? 0.7 : isPower ? 0.8 : 1) * (1 - e * 0.65);
-      const x = rnd(8, 172);
-      const y0 = (type === 'coconut' || type === 'bee') ? -24 : -14;
+      const isHazard = type === 'coconut' || type === 'bee';
+      const v = Math.min(210, (68 + 34 * sq) * rnd(0.88, 1.12)) * (type === 'bee' ? 0.72 : isPower ? 0.82 : 1) * (1 - e * 0.65);
+      let x = rnd(8, 172);
+      if (isHazard) {
+        for (let k = 0; k < 6; k++) {
+          const cx = rnd(10, 170);
+          x = cx;
+          let ok = true;
+          for (let j = 0; j < items.length; j++) {
+            const o = items[j];
+            if ((o.type === 'coconut' || o.type === 'bee') && o.y < 60 && Math.abs(o.x - cx) < 26) { ok = false; break; }
+            if ((o.type === 'gold' || o.type === 'bunch') && o.y < 40 && Math.abs(o.x - cx) < 18) { ok = false; break; }
+          }
+          if (ok) break;
+        }
+      }
+      const y0 = isHazard ? -24 : -14;
       items.push({ type, x, x0: x, y: y0, vy: v, ph: rnd(0, 6) });
     }
 
@@ -1231,7 +1250,7 @@ MINI.register('catch', (M) => {
     function got(it) {
       if (it.type === 'coconut' || it.type === 'bee') {
         if (shieldOn) { consumeShield(it.x, it.y); return; }
-        stun = 0.75; combo = 0; sp.flash = 0.85; api.kick(0, 3); J.stop(); gSquish(sp, 1.28, 0.74, 0.14);
+        invT = 1.05; stun = 0.48; combo = 0; sp.flash = 0.85; api.kick(0, 3); J.stop(); gSquish(sp, 1.28, 0.74, 0.14);
         for (let k = 0; k < 5; k++) fx.spawn('star', m.x + rnd(-10, 10), Y - 66 * K, { vx: rnd(-40, 40), vy: rnd(-60, -20), g: 200, life: 0.6 });
         api.hurt();
         return;

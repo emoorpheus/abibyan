@@ -373,6 +373,7 @@ MINI.register('stack', (M) => {
         setup(L);
       },
       onLevel(L) {
+        if (L > 1 && L % 2 === 1) api.heal();
         const sx = 90 - SBW / 2 - 2;
         tower.push({ x: sx, w: SBW + 4, y: top.y - 4, slab: 1 });
         top = { x: 90 - SBW / 2, w: SBW, y: top.y - 4 };
@@ -883,9 +884,9 @@ MINI.register('stack', (M) => {
     };
     function setup(L) {
       const e = easeOf('stack');
-      w = SBW; placed = 0; need = Math.min(12, 6 + Math.floor(L / 2));
-      v = Math.min(150, 45 + 8 * L) * (1 - e * 0.75);
-      perf = Math.max(1, 3 - Math.floor(L / 4)) + (e >= 0.04 ? 1 : 0);
+      w = SBW; placed = 0; need = Math.min(10, 6 + Math.floor((L - 1) / 2));
+      v = Math.min(128, 48 + 24 * Math.sqrt(Math.max(0, L - 1))) * (1 - e * 0.75);
+      perf = Math.max(2.5, 4.2 - 0.55 * Math.sqrt(Math.max(0, L - 1))) + (e >= 0.04 ? 0.8 : 0);
       phase = 'aim'; dir = 1; hx = w / 2 + 4; pt = 0; fall = null; mood = null; moodT = 0;
       api.prog(0);
     }
@@ -894,7 +895,7 @@ MINI.register('stack', (M) => {
       if (Math.abs(x - top.x) <= perf) {
         // Perfect drop chain: snap cleanly; on ×3+ streak recover +2px width (capped at SBW)
         streak++;
-        const bonusW = streak >= 3 ? 2 : 0;
+        const bonusW = streak >= 4 ? 3 : streak >= 2 ? 2 : 0;
         const nw = Math.min(SBW, top.w + bonusW);
         const grow = nw - top.w;
         const nx = clamp(top.x - Math.floor(grow / 2), 4, RW - 4 - nw);
@@ -914,13 +915,24 @@ MINI.register('stack', (M) => {
         if (streak % 3 === 0) api.bonus(1, nx + nw / 2, fy - 12);
         api.stars(nx + nw / 2, y + cam, '#ffd23a', streak >= 3 ? 8 : 6);
       } else {
-        const nw = r - l;
-        tower.push({ x: l, w: nw, y, gold: 0 });
-        const cx = x < top.x ? x : r, cw = w - nw;
-        const cutX = x < top.x ? l : r, side = x < top.x ? -1 : 1;
-        chips.push({ x: cx, y, w: cw, vx: side * 46, vy: -72, tumble: 0, vr: side * 3.6 });
-        if (cw >= 8) {
-          chips.push({ x: cx + (side < 0 ? 1 : cw - 4), y: y + 3, w: Math.max(3, Math.floor(cw * 0.42)), vx: side * 74, vy: -48, tumble: 0.4, vr: side * 5.2 });
+        let nw = r - l;
+        if (nw < 3) {
+          mood = 'miss'; moodT = 0.9; streak = 0; snd('crate'); api.hurt();
+          phase = 'wait'; pt = 0; fall = null; return;
+        }
+        let nx = l;
+        if (nw < 5) {
+          nw = 5;
+          nx = Math.min(l, RW - 4 - nw);
+        }
+        tower.push({ x: nx, w: nw, y, gold: 0 });
+        const cx = x < top.x ? x : r, cw = Math.max(0, w - nw);
+        const cutX = x < top.x ? nx : r, side = x < top.x ? -1 : 1;
+        if (cw > 0) {
+          chips.push({ x: cx, y, w: cw, vx: side * 46, vy: -72, tumble: 0, vr: side * 3.6 });
+          if (cw >= 8) {
+            chips.push({ x: cx + (side < 0 ? 1 : cw - 4), y: y + 3, w: Math.max(3, Math.floor(cw * 0.42)), vx: side * 74, vy: -48, tumble: 0.4, vr: side * 5.2 });
+          }
         }
         sawCut = { x: cutX, y, t: 0.26 };
         ripT = 0; ripAmp = 0.8;
@@ -929,8 +941,8 @@ MINI.register('stack', (M) => {
         for (let i = 0; i < 7; i++) fx.spawn('spark', cutX, y + cam + rnd(1, SCH - 1), { vx: side * rnd(20, 66), vy: rnd(-58, -16), life: rnd(0.26, 0.42) });
         for (let i = 0; i < 11; i++) fx.spawn('crumb', cutX, y + cam + rnd(1, SCH - 1), { c: pick(['#c8893a', '#e8b86a', '#a86a28', '#f4e6c8', '#fff2cc']), sz: pick([1, 2]), vx: side * rnd(18, 76), vy: rnd(-78, -14), g: 240, life: rnd(0.32, 0.58) });
         for (let i = 0; i < 5; i++) fx.spawn('crumb', cutX + side * rnd(0, 5), y + cam + rnd(2, SCH - 2), { c: pick(['#f6ebd2', '#e8d4ac', '#ffe5a8']), sz: 2, vx: side * rnd(8, 34), vy: rnd(-34, -8), g: -24, life: rnd(0.34, 0.54) });
-        top = { x: l, w: nw, y }; streak = 0; mood = 'cut'; moodT = 0.62;
-        gSquish(landSq, 1.14, 0.86); api.dust(l + nw / 2, y + cam + SCH, '#d8c8a8', 5);
+        top = { x: nx, w: nw, y }; streak = 0; mood = 'cut'; moodT = 0.62;
+        gSquish(landSq, 1.14, 0.86); api.dust(nx + nw / 2, y + cam + SCH, '#d8c8a8', 5);
         api.hitStop(0.036); api.shake(2.6); api.kick(side * 1.6, 2.6);
         snd('crate'); laterSfx(60, 'saw');
       }

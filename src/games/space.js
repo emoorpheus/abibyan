@@ -689,7 +689,7 @@ MINI.register('space', (M) => {
         api.ring(e.x, e.y, 4, 24, eCol, 0.28);
         if (e.maxHp >= 4) api.ring(e.x, e.y, 2, 14, '#ffffff', 0.2);
       }
-      if (e.kind === 'coco' && api.level >= 5 && !fromBomb) {
+      if (e.kind === 'coco' && api.level >= 5 && !fromBomb && e.y < py - 38) {
         const shardSpd = 68 * (1 - easeOf('space') * 0.35);
         spawnEBullet(e.x, e.y, -42, shardSpd, { kind: 'dot' });
         spawnEBullet(e.x, e.y, 42, shardSpd, { kind: 'dot' });
@@ -773,7 +773,7 @@ MINI.register('space', (M) => {
     function spawnBoss(L) {
       const bi = (Math.floor(L / 3) - 1) % SP_BOSSES.length;
       const spec = SP_BOSSES[bi];
-      const maxHp = Math.round(32 + L * 9 + Math.max(0, L - 6) * 5);
+      const maxHp = Math.round(32 + L * 8.5 + Math.max(0, L - 6) * 3.0);
       boss = {
         id: spec.id, name: spec.name,
         x: 90, y: minY() - 24, ty: minY() + 50, enterT: 0.75,
@@ -781,7 +781,7 @@ MINI.register('space', (M) => {
         shootT: 0.9, hitF: 0, ang: 0,
         atk: 0, atkStep: 0, telT: 0, dashState: 0, dashTx: 90, dashTy: minY() + 50,
         lanes: null, stompX: null, ringDelay: 0,
-        turrets: spec.id === 'fridge' ? [{ dx: -18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }, { dx: 18, dy: 4, hp: 6 + L, maxHp: 6 + L, hitF: 0 }] : null,
+        turrets: spec.id === 'fridge' ? [{ dx: -18, dy: 4, hp: 5 + Math.round(L * 0.8), maxHp: 5 + Math.round(L * 0.8), hitF: 0 }, { dx: 18, dy: 4, hp: 5 + Math.round(L * 0.8), maxHp: 5 + Math.round(L * 0.8), hitF: 0 }] : null,
       };
       bossCheepsCount = 0;
       bossCheepsMax = (Math.floor(L / 3) % 2 === 1) ? 2 : 3;
@@ -817,10 +817,10 @@ MINI.register('space', (M) => {
         else { addB(-3, -2, 0, -305, 1.15, 2); addB(3, -2, 0, -305, 1.15, 2); addB(-9, 3, -18, -290, 0.95, 2); addB(9, 3, 18, -290, 0.95, 2); }
       } else {
         const spR = 16 + tier * 4;
-        if (tier === 1) addB(0, 0, 0, -195, 1.5, 0, spR);
-        else if (tier === 2) { addB(-6, 2, -14, -198, 1.4, 0, spR); addB(6, 2, 14, -198, 1.4, 0, spR); }
-        else if (tier === 3) { addB(0, -2, 0, -205, 1.7, 0, spR); addB(-8, 4, -36, -192, 1.3, 0, spR - 4); addB(8, 4, 36, -192, 1.3, 0, spR - 4); }
-        else { addB(-4, -1, -10, -210, 1.6, 0, spR); addB(4, -1, 10, -210, 1.6, 0, spR); addB(-10, 4, -46, -195, 1.4, 0, spR - 4); addB(10, 4, 46, -195, 1.4, 0, spR - 4); }
+        if (tier === 1) addB(0, 0, 0, -220, 1.75, 0, spR);
+        else if (tier === 2) { addB(-6, 2, -14, -224, 1.65, 0, spR); addB(6, 2, 14, -224, 1.65, 0, spR); }
+        else if (tier === 3) { addB(0, -2, 0, -230, 1.9, 0, spR); addB(-8, 4, -36, -218, 1.5, 0, spR - 4); addB(8, 4, 36, -218, 1.5, 0, spR - 4); }
+        else { addB(-4, -1, -10, -235, 1.85, 0, spR); addB(4, -1, 10, -235, 1.85, 0, spR); addB(-10, 4, -46, -220, 1.6, 0, spR - 4); addB(10, 4, 46, -220, 1.6, 0, spR - 4); }
       }
       muzzleT = 0.055;
       snd('spLaser', wt);
@@ -1070,8 +1070,8 @@ MINI.register('space', (M) => {
         flt(px, py - 14, 'Щит!');
         return false;
       }
-      hurtT = 0.65; invT = 1.1; combo = 0;
-      if (tier > 1) tier--;
+      hurtT = 0.65; invT = 1.25; combo = 0;
+      if (tier > 2) tier--;
       snd('spBoom', 0);
       api.addTrauma(0.08);
       return api.hurt();
@@ -1136,11 +1136,11 @@ MINI.register('space', (M) => {
 
         const ox = px, oy = py;
         if (finger) {
-          const kf = 1 - Math.exp(-16 * dt);
+          const kf = 1 - Math.exp(-22 * dt);
           px += (clamp(finger.x, 14, RW - 14) - px) * kf;
           py += (clamp(finger.y, minY() + 48, maxY()) - py) * kf;
         } else {
-          const sp = 128;
+          const sp = 145;
           px = clamp(px + (keys.R - keys.L) * sp * dt, 14, RW - 14);
           py = clamp(py + (keys.D - keys.U) * sp * dt, minY() + 48, maxY());
         }
@@ -1174,7 +1174,7 @@ MINI.register('space', (M) => {
         if (fireT < 0) fireT = 0;
         fireT -= dt;
         if (fireT <= 0 && !clearActive) {
-          const rate = wt === 1 ? 0.175 : wt === 2 ? 0.285 : 0.21;
+          const rate = wt === 1 ? 0.175 : wt === 2 ? 0.255 : 0.21;
           fireT = Math.max(0, fireT + Math.max(0.13, rate - (tier - 1) * 0.012));
           firePlayer();
         }
@@ -1273,7 +1273,7 @@ MINI.register('space', (M) => {
           if (invT <= 0) {
             const dxp = b.x - px, dyp = b.y - py;
             const d2 = dxp * dxp + dyp * dyp;
-            if (d2 < 30.25) {
+            if (d2 < 23.04) {
               retireEB(i);
               if (hitPlayer()) return;
             } else if (!b.grazed && d2 < 210.25) {
