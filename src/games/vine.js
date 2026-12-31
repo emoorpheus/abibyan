@@ -5,7 +5,7 @@ MINI.register('vine', (M) => {
   // 2) Лианы — Doodle-Jump-style climbing
   // =====================================================================
   const VZ = [
-    ['#0e2e2a', '#154236', '#1e5840', '#2d7248', '#4c8e4c', '#7eae52'],
+    ['#163e3c', '#205648', '#347452', '#6a9e5a', '#c8be6a', '#fae298'],
     ['#1e5a50', '#2b745a', '#429060', '#68aa60', '#9ec66c', '#d8dc96'],
     ['#2a78c8', '#4294de', '#64b2f2', '#8acaf8', '#b4e0fc', '#dff4fe'],
     ['#4c3068', '#8a446e', '#c85e5c', '#ea864c', '#f8b862', '#ffeba8'],
@@ -14,8 +14,8 @@ MINI.register('vine', (M) => {
   ];
   // far jungle (giant trunks + canopy clumps + buttress roots) for depth; tiles vertically, drawn with slow parallax
   const JH = 360;
-  function jungle() { return once('vjungle', () => tile(RW, JH, (P) => {
-    const h = PX.hash, sh = '#081f1c', mid = '#10322c', rim = '#2d6a46', moss = '#589c54', warm = '#8ec05a';
+  function jungle() { return once('vjungle_v2', () => tile(RW, JH, (P) => {
+    const h = PX.hash, sh = '#061c1a', mid = '#0e2e28', rim = '#1e4e3a', moss = '#488c48', warm = '#8ec05a';
     for (let k = 0; k < 6; k++) {
       const tx = Math.floor(8 + h(k, 1, 31) * (RW - 16)), w = 6 + Math.floor(h(k, 2, 31) * 8);
       for (let y = 0; y < JH; y++) {
@@ -687,38 +687,41 @@ MINI.register('vine', (M) => {
         return;
       }
       const x = Math.round(b.x), y = Math.round(b.y - camTop), d = Math.sign(b.vx), wph = Math.floor(M.gT * 10 + b.x * 0.05) & 3, wy = [-5, -2, 2, -2][wph]; P.ell(x, y, 6, 4, '#3b2433'); P.ell(x, y, 5, 3, b.c); P.circ(x + d * 5, y - 2, 3, b.c); P.p(x + d * 6, y - 3, '#ffffff'); P.r(x + d * 8 - (d < 0 ? 2 : 0), y - 2, 3, 2, '#ffb02a'); P.r(x - d * 2 - 1, y + wy, 4, 3, PX.shade(b.c, 0.75)); P.r(x - d * 7 - 1, y - 1, 3, 2, PX.shade(b.c, 0.7)); }
-    const V_LANTERNS = [];
-    const vineHanging = () => once('vvines', () => tile(RW, 400, (P) => {
-      V_LANTERNS.length = 0;
+    const vineHanging = () => once('vvines_v2', () => tile(RW, 400, (P) => {
       for (let k = 0; k < 7; k++) {
-        const x = (k * 37 + 11) % RW, y0 = (k * 97) % 400, len = 54 + (k * 13) % 54;
+        const x = (k * 37 + 11) % RW, y0 = (k * 97) % 400, len = 62 + (k * 13) % 58;
         for (const oy of [0, -400, 400]) {
           if (y0 + oy + len < 0 || y0 + oy > 400) continue;
-          for (let j = 0; j < len; j++) P.p(x + Math.sin((j + k * 9) / 9) * 2, y0 + oy + j, '#163e34');
-          for (let j = 8; j < len; j += 12) {
-            const vx = x + Math.sin((j + k * 9) / 9) * 2;
-            P.ell(vx + 2, y0 + oy + j, 3, 1.5, '#2b6a42');
-            // Blooming hibiscus flowers on alternating vine nodes
-            if ((k + j) % 24 === 0) {
-              const fc = k % 3 === 0 ? '#ff5c6a' : k % 2 ? '#ff88c8' : '#ffd858';
-              const fx0 = Math.round(vx + 3), fy0 = Math.round(y0 + oy + j);
+          // Curved anchor branch silhouette gripping the vine top so nothing floats in mid-air
+          const bx0 = x, by0 = y0 + oy;
+          P.r(bx0 - 6, by0 - 2, 13, 3, '#102c26');
+          P.hl(bx0 - 5, by0 - 2, 10, '#2a6244');
+          P.r(bx0 - 3, by0 + 1, 7, 2, '#163a30');
+          // Continuous braided emerald vine stem
+          for (let j = 0; j < len; j++) {
+            const vx = Math.round(x + Math.sin((j + k * 9) / 10) * 2.2);
+            P.r(vx, by0 + j, j < len - 10 ? 2 : 1, 1, '#12362c');
+            if (j % 2 === 0 && j < len - 12) P.p(vx, by0 + j, '#2e7246');
+          }
+          // Paired leaves & tropical blossoms directly attached to the vine stem
+          for (let j = 10; j < len - 4; j += 14) {
+            const vx = Math.round(x + Math.sin((j + k * 9) / 10) * 2.2);
+            const side = ((k + j) % 28 === 0) ? 1 : -1;
+            P.ell(vx + side * 3, by0 + j, 3, 1.5, '#2b6a42');
+            P.p(vx + side * 4, by0 + j, '#58a854');
+            if ((k + j) % 28 === 0) {
+              const fc = k % 3 === 0 ? '#ff6472' : k % 2 ? '#ff92cc' : '#ffd858';
+              const fx0 = vx + side * 2, fy0 = by0 + j;
               P.p(fx0 - 1, fy0, fc); P.p(fx0 + 1, fy0, fc);
               P.p(fx0, fy0 - 1, fc); P.p(fx0, fy0 + 1, fc);
               P.p(fx0, fy0, '#fff8d0');
             }
           }
-          // Glowing hanging jungle lantern on select vines
-          if ((k === 1 || k === 3 || k === 5) && oy === 0) {
-            const lx = Math.round(x + Math.sin((len + k * 9) / 9) * 2);
-            const ly = Math.round(y0 + len);
-            if (ly >= 8 && ly <= 390) {
-              P.r(lx - 2, ly - 1, 5, 1, '#2a1a18');
-              P.r(lx - 2, ly, 5, 5, '#3b241c');
-              P.r(lx - 1, ly + 1, 3, 3, '#ffaa38');
-              P.p(lx, ly + 2, '#fff4b8');
-              P.r(lx - 2, ly + 5, 5, 1, '#2a1a18');
-              V_LANTERNS.push([lx, ly + 2]);
-            }
+          // Attached tip blossom bud hanging cleanly off the bottom end of the vine
+          const tx = Math.round(x + Math.sin((len + k * 9) / 10) * 2.2), ty = by0 + len;
+          if (ty >= 2 && ty <= 398) {
+            const tc = k % 3 === 0 ? '#ff7482' : k % 2 ? '#ffa0d0' : '#ffe066';
+            P.p(tx - 1, ty, tc); P.p(tx + 1, ty, tc); P.p(tx, ty + 1, tc); P.p(tx, ty, '#fff8d0');
           }
         }
       }
@@ -750,20 +753,9 @@ MINI.register('vine', (M) => {
           ctx.globalAlpha = 1;
         }
         const oy2 = Math.round(((-par) % 400 + 400) % 400), vh = vineHanging();
-        ctx.globalAlpha = zi === 0 ? 0.66 : 0.42;
+        ctx.globalAlpha = zi === 0 ? 0.58 : 0.36;
         ctx.drawImage(vh, 0, oy2 - 400); ctx.drawImage(vh, 0, oy2);
         ctx.globalAlpha = 1;
-        // Pulsing warm amber halos around hanging jungle lanterns
-        if (!M.quiet && V_LANTERNS.length) {
-          const glowA = (zi === 0 ? 0.42 : 0.26) + Math.sin(M.gT * 3.2) * 0.08;
-          for (let i = 0; i < V_LANTERNS.length; i++) {
-            const [lx, ly] = V_LANTERNS[i];
-            for (const oyL of [oy2 - 400, oy2]) {
-              const sy = ly + oyL;
-              if (sy > -20 && sy < ch + 20) mgDiffuse(ctx, lx, sy, 14, 14, '#ffb84a', glowA, { core: 0.3 });
-            }
-          }
-        }
       }
       if (zi >= 1 && zi <= 3) {
         const rimCol = zi === 3 ? '#ffe8b0' : '#fff8e0';

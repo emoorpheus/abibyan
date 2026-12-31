@@ -1979,15 +1979,11 @@ MINI.register('dig', (M) => {
           // Daylight sky peek inside opening
           P.r(openX, entY, openW, 8, '#7ac8f8');
           P.r(openX, entY + 8, openW, 7, '#a8e4ff');
-          P.r(openX, entY + 15, openW, 7, '#ffe8b4');
-          ctx.globalAlpha = 0.28;
-          P.r(openX - 2, entY + 22, openW + 4, 18, '#fff0b8');
-          ctx.globalAlpha = 1;
-          // Soft sunbeam rays angled subtly across entrance
-          ctx.globalAlpha = 0.16;
-          P.r(openX + 10, entY + 4, 12, 34, '#fff8c8');
-          P.r(openX + 36, entY + 4, 10, 32, '#fff8c8');
-          ctx.globalAlpha = 1;
+          P.r(openX, entY + 15, openW, 6, '#ffe8b4');
+          // Soft organic sunlit entrance glow fading into upper cavern shaft (zero hard box seams or bars)
+          const entCX = openX + Math.round(openW / 2);
+          mgDiffuse(ctx, entCX, entY + 18, Math.round(openW * 0.54), 20, '#fff0b8', 0.26);
+          mgDiffuse(ctx, entCX, entY + 11, Math.round(openW * 0.42), 11, '#c8f0ff', 0.16);
 
           // Tiny wooden minecart rails behind Abibyan (cols 3 center)
           const railX = cellScreenX(3) + 5;
@@ -2695,7 +2691,10 @@ MINI.register('dig', (M) => {
         // Floating ×N КОМБО / ЖАР! badge below the top status bar when chaining gems toward Fever Pickaxe
         if (gemChain >= 2 || feverT > 0) {
           const isFever = feverT > 0;
-          const bw = 66, bh = 13;
+          const label = isFever
+            ? '×' + Math.max(3, gemChain) + ' ЖАР!'
+            : '×' + gemChain + ' КОМБО';
+          const bw = Math.max(58, label.length * 6 + 12), bh = 14;
           const bx = Math.round(RW / 2 - bw / 2);
           const by = hY + hH + 2;
           const pulse = Math.floor(timeT * 10) & 1;
@@ -2704,10 +2703,7 @@ MINI.register('dig', (M) => {
           const ratio = isFever ? clamp(feverT / 4.5, 0, 1) : clamp(gemChainTimer / 3.8, 0, 1);
           const barW2 = Math.round((bw - 4) * ratio);
           if (barW2 > 0) P.hl(bx + 2, by + bh - 2, barW2, isFever ? '#ffe852' : '#ffbe38');
-          const label = isFever
-            ? '×' + Math.max(3, gemChain) + ' ЖАР!'
-            : '×' + gemChain + ' КОМБО';
-          pxText(P, label, Math.round(RW / 2), by + 3, isFever ? '#fff8c8' : '#ffe866', 'center', { out: '#160c0a' });
+          pxText(P, label, Math.round(RW / 2), by + 3, isFever ? '#fff8c8' : '#ffe866', 'center', { font: '57', out: '#160c0a' });
         }
 
         // Tactile bottom 3-button Dig-Pad

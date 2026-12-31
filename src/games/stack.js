@@ -15,11 +15,6 @@ MINI.register('stack', (M) => {
     ['#523078', '#984a7c', '#d86c5a', '#f2984a', '#fac86e', '#ffebb6'], // Golden Sunset
     ['#090e24', '#10183a', '#1a2652', '#26366c', '#334884', '#465d9c'], // Starlit Night
   ];
-  const BAL_PALS = [
-    ['#ff5e5b', '#ffd166', '#b82a3c'], // Coral & Gold
-    ['#3ec1d3', '#f7f7e8', '#1f7a8c'], // Teal & Cream
-    ['#ff9f1c', '#ffe66d', '#c45b0e'], // Mango & Sun
-  ];
   // Curated animated window spots inside cityStack towers for live twinkling
   const LIVE_WINS = (() => {
     const out = [];
@@ -187,26 +182,6 @@ MINI.register('stack', (M) => {
         P.circ(bx, 90, br, palm);
       }
     }));
-  }
-  function drawBalloon(P, x, y, pal, t, night) {
-    x = Math.round(x); y = Math.round(y);
-    const [c1, c2, sh] = pal;
-    // Envelope silhouette
-    P.r(x - 3, y - 6, 7, 2, '#3b2433');
-    P.r(x - 4, y - 4, 9, 5, '#3b2433');
-    P.r(x - 3, y, 7, 3, '#3b2433');
-    // Hue-shifted vertical stripe fill
-    P.r(x - 2, y - 5, 5, 7, c1);
-    P.r(x - 3, y - 3, 7, 3, c1);
-    P.vl(x, y - 5, 7, c2);
-    P.vl(x + 2, y - 4, 5, sh);
-    P.p(x - 2, y - 4, '#fff6d8'); // warm key highlight
-    // Burner glow at dusk/night
-    if (night && (Math.floor(t * 4) & 1) === 0) P.p(x, y + 3, '#ffe066');
-    else P.p(x, y + 3, '#5a3c28');
-    // Basket & lines
-    P.r(x - 1, y + 4, 3, 2, '#8c5a32');
-    P.p(x - 1, y + 4, '#c48a4c');
   }
   function drawBlimp(P, x, y, t, night) {
     x = Math.round(x); y = Math.round(y);
@@ -525,15 +500,8 @@ MINI.register('stack', (M) => {
         }
         ctx.globalAlpha = 1;
 
-        // Colorful drifting hot-air balloons & tiny blinking retro blimp
+        // Tiny blinking retro blimp (floating balloon specks removed for clean sky under banner)
         const isNight = altRaw > 0.62;
-        const balY0 = bY + 42 + Math.round(cam * 0.06);
-        for (let bi = 0; bi < 2; bi++) {
-          const bx = ((bi * 104 + M.gT * (3.2 + bi * 1.4)) % 216) - 18;
-          const by = balY0 + bi * 26 + Math.round(Math.sin(M.gT * 1.4 + bi * 2.1) * 3);
-          ctx.globalAlpha = isNight ? 0.85 : 0.96;
-          drawBalloon(P, bx, by, BAL_PALS[(bi + Math.max(0, api.level - 1)) % 3], M.gT + bi, isNight);
-        }
         ctx.globalAlpha = 0.95;
         const blimpX = 204 - ((M.gT * 5.2) % 236);
         const blimpY = bY + 26 + Math.round(Math.sin(M.gT * 1.1) * 2) + Math.round(cam * 0.04);
@@ -852,18 +820,21 @@ MINI.register('stack', (M) => {
           if (streak >= 3) p.ear = 1;
         }
         if (api.over_) { p.pose = 'idle'; p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; }
-        drawM(ctx, p, cabX, bY - 4, opSq);
+        const opSp = drawM(ctx, p, cabX, bY - 4, opSq);
 
-        // Crisp yellow construction hard hat tracked to Abibyan's head bounce + cheering hop
-        const cheerHop = (moodT > 0 && mood === 'perfect') ? ((Math.floor(M.gT * 16) & 1) ? -2 : -1) : 0;
-        const hatSq = (opSq.sy <= 0.9 ? 2 : opSq.sy >= 1.1 ? -2 : 0) + cheerHop;
-        const hx0 = cabX, hy0 = bY - 22 + hatSq;
-        P.r(hx0 - 5, hy0, 10, 1, '#3b2433');       // brim outline
-        P.r(hx0 - 4, hy0 - 3, 8, 3, '#3b2433');    // dome outline
-        P.r(hx0 - 3, hy0 - 2, 6, 2, '#ffd23a');    // dome fill
-        P.hl(hx0 - 2, hy0 - 2, 4, '#fff2a6');      // warm sunlit crown
-        P.r(hx0 - 4, hy0, 9, 1, '#e09a14');        // front brim facing right
-        P.p(hx0 + 2, hy0 - 1, (streak >= 3 && (Math.floor(M.gT * 8) & 1)) ? '#ffe866' : '#ffffff'); // headlamp lens dot
+        // Crisp yellow construction hard hat anchored squarely to Abibyan's head top
+        const cheerHop = (moodT > 0 && mood === 'perfect') ? ((Math.floor(M.gT * 16) & 1) ? -1 : 0) : 0;
+        const sqDy = opSq.sy <= 0.9 ? 2 : opSq.sy >= 1.1 ? -2 : clamp(Math.round((1 - opSq.sy) * 9), -3, 2);
+        const headTopY = (opSp && opSp.head) ? Math.round((bY - 4) + opSp.head.y - opSp.head.ry) : (bY - 44);
+        const hw = (opSp && opSp.head) ? clamp(Math.round(opSp.head.rx), 6, 11) : 8;
+        const hx0 = cabX, hy0 = headTopY + 3 + sqDy + cheerHop;
+        P.r(hx0 - hw, hy0, hw * 2 + 1, 2, '#3b2433');          // brim outline
+        P.r(hx0 - hw + 1, hy0 - 3, hw * 2 - 1, 4, '#3b2433');  // dome outline
+        P.r(hx0 - hw + 2, hy0 - 4, hw * 2 - 3, 2, '#3b2433');  // crown top outline
+        P.r(hx0 - hw + 2, hy0 - 2, hw * 2 - 3, 2, '#ffd23a');  // dome fill
+        P.hl(hx0 - hw + 3, hy0 - 3, Math.max(2, hw * 2 - 5), '#fff2a6'); // warm sunlit crown
+        P.hl(hx0 - hw + 1, hy0, hw * 2, '#e09a14');            // front brim facing right
+        P.p(hx0 + Math.round(hw * 0.45), hy0 - 1, (streak >= 3 && (Math.floor(M.gT * 8) & 1)) ? '#ffe866' : '#ffffff'); // headlamp lens dot
 
         // Waist-high yellow steel bumper plate + caution ticks + corner struts
         P.r(cabX - 11, bY - 9, 22, 6, '#3b2433');

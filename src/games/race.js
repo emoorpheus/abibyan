@@ -166,16 +166,16 @@ MINI.register('race', (M) => {
   function raLampGlow(bi) {
     const b = ((bi % 4) + 4) % 4;
     return once('raLampGlow_' + b, () => tile(32, 38, (P) => {
-      const outer = b === 1 ? '#28a8d8' : '#d89038';
+      const outer = b === 1 ? '#1c88b8' : '#b87424';
       const mid = b === 1 ? '#59f0ff' : '#ffd878';
-      // Crisp stepped pixel halo around bulb (no radial gradient, no blocky square)
-      P.ell(16, 10, 14, 9, outer);
-      P.ell(16, 10, 9, 6, mid);
-      P.ell(16, 10, 5, 3, '#fff8e0');
-      // Tapered downward light cone strips toward the asphalt shoulder
-      for (let i = 0; i < 6; i++) {
+      // Soft stepped halo centered directly on bulb (16, 10) matching raLamp (12, 10)
+      P.ell(16, 10, 12, 8, outer);
+      P.ell(16, 10, 8, 5, mid);
+      P.ell(16, 10, 4, 2, '#fff8e0');
+      // Subtle tapered downward light fan toward the road shoulder (no hard gaps)
+      for (let i = 0; i < 5; i++) {
         const w = 6 + i * 3;
-        P.r(16 - Math.floor(w / 2), 14 + i * 4, w, 3, i < 2 ? mid : outer);
+        P.r(16 - Math.floor(w / 2), 14 + i * 3, w, 3, i < 2 ? mid : outer);
       }
     }));
   }
@@ -574,20 +574,28 @@ MINI.register('race', (M) => {
             else if (lanes && w > 10) { const lw = Math.max(1, w / 28); P.r(cx - w / 3 - lw / 2, y, lw, 1, c.l); P.r(cx + w / 3 - lw / 2, y, lw, 1, c.l); } }
           maxy = Math.min(maxy, y0);
         }
-        // Crisp tapered multi-step headlight light fans on Neon Night City Expressway (zero gradients, zero blocky gray rects)
+        // Additive twin tapered headlight cones illuminating the Neon Night City highway ahead
         if (bi === 1 && !M.quiet && phase === 'race') {
           const sx0 = Math.round(carSX()), ry0 = Math.round(raceRy0());
           const leanShift = Math.round(clamp(vx * 0.42, -1, 1) * 5);
           ctx.save();
-          for (let i = 0; i < 6; i++) {
-            const fy = ry0 - 24 - i * 8;
-            const spread = Math.round(i * 2.2);
-            const hw = 7 + i * 3;
-            const sh = Math.round(leanShift * (i + 1) / 6);
-            ctx.globalAlpha = i < 2 ? 0.13 : i < 4 ? 0.08 : 0.045;
-            const col = i < 2 ? '#fff6d0' : '#74f0ff';
-            P.r(sx0 - 15 - spread + sh, fy, hw, 8, col);
-            P.r(sx0 + 15 + spread - hw + sh, fy, hw, 8, col);
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 7; i++) {
+            const fy = ry0 - 23 - i * 7;
+            const spread = Math.round(i * 2.1);
+            const hw = 6 + i * 3;
+            const sh = Math.round(leanShift * (i + 1) / 7);
+            const col = i < 2 ? '#ffe89a' : '#9cf4ff';
+            ctx.globalAlpha = i < 2 ? 0.20 : i < 4 ? 0.13 : 0.07;
+            P.r(sx0 - 15 - spread + sh, fy, hw, 7, col);
+            P.r(sx0 + 15 + spread - hw + sh, fy, hw, 7, col);
+            // Brighter warm core strip on near beam
+            if (i < 3) {
+              ctx.globalAlpha = i === 0 ? 0.24 : 0.14;
+              const cw = Math.max(2, hw - 4);
+              P.r(sx0 - 15 - spread + sh + 2, fy, cw, 6, '#ffe89a');
+              P.r(sx0 + 15 + spread - hw + sh + 2, fy, cw, 6, '#ffe89a');
+            }
           }
           ctx.restore();
         }
@@ -830,8 +838,10 @@ MINI.register('race', (M) => {
       if (o.lampGlow) {
         const gImg = raLampGlow(o.bi || 1);
         const gw = Math.max(4, Math.round(gImg.width * k)), gh = Math.max(4, Math.round(gImg.height * k));
-        ctx.save(); ctx.globalAlpha = 0.24;
-        ctx.drawImage(gImg, sx + Math.round(w * 0.66 - gw / 2), sy - Math.round(h * 0.04), gw, gh);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.22;
+        ctx.drawImage(gImg, sx + Math.round(w * 0.667 - gw / 2), sy, gw, gh);
         ctx.restore();
       }
       ctx.drawImage(img, sx, sy, w, h);

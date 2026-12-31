@@ -40,9 +40,9 @@ MINI.register('pong', (M) => {
     return src._flash;
   }
 
-  // Rich sunlit jungle temple courtyard background with flagstones, recessed arched alcoves, Mayan sun-disc medallion & lower thumb plinth
+  // Rich sunlit jungle temple courtyard background with flagstones, softly recessed bas-relief alcoves, Mayan sun-disc medallion & lower thumb plinth
   function bgPong(ch, biome, medY) {
-    return once('bgPong_v4_' + ch + '_' + biome + '_' + medY, () => tile(RW, ch, (P) => {
+    return once('bgPong_v5_' + ch + '_' + biome + '_' + medY, () => tile(RW, ch, (P) => {
       const b = biome % 4;
       const pal = BIOME_STONE[b];
       const isTall = ch > RH;
@@ -83,7 +83,7 @@ MINI.register('pong', (M) => {
         }
       }
 
-      // Recessed stepped Mayan arched stone alcoves with glowing jade mosaic reliefs
+      // Softly recessed Mayan bas-relief alcoves pushed back into temple wall depth
       const alcoveYs = isTall ? [TOP_Y + 56, TOP_Y + 148] : [TOP_Y + 52];
       for (let ai = 0; ai < alcoveYs.length; ai++) {
         const ay = alcoveYs[ai];
@@ -91,41 +91,32 @@ MINI.register('pong', (M) => {
         for (let side = 0; side < 2; side++) {
           const ax = side === 0 ? WALL_L + 10 : WALL_R - 10 - aw;
           const acx = ax + Math.round(aw / 2);
-          // Outer carved arch frame
-          P.r(ax - 2, ay + 6, aw + 4, ah - 6, pal.d);
-          P.r(ax, ay + 3, aw, 4, pal.d);
-          P.r(ax + 3, ay, aw - 6, 4, pal.d);
-          P.hl(ax + 3, ay, aw - 6, pal.hi);
-          P.hl(ax, ay + 3, aw, pal.hi);
-          P.vl(ax - 1, ay + 6, ah - 6, pal.hi);
-          P.vl(ax + aw, ay + 6, ah - 6, pal.sh);
-          // Stepped inner recess cavity
-          P.r(ax + 1, ay + 6, aw - 2, ah - 8, pal.mortar);
-          P.r(ax + 3, ay + 4, aw - 6, 3, pal.mortar);
-          P.r(ax + 5, ay + 2, aw - 10, 3, pal.mortar);
-          // Inner top shadow rim
-          P.hl(ax + 5, ay + 2, aw - 10, '#101412');
-          P.hl(ax + 3, ay + 5, aw - 6, '#141816');
-          // Inner stone plinth ledge
-          P.r(ax + 1, ay + ah - 5, aw - 2, 4, pal.b);
-          P.hl(ax + 1, ay + ah - 5, aw - 2, pal.hi);
-          P.hl(ax + 1, ay + ah - 2, aw - 2, pal.d);
-          // Carved jade mosaic relief glyph inside alcove
-          P.r(acx - 5, ay + 12, 10, 20, pal.sh);
-          P.hl(acx - 4, ay + 13, 8, pal.med);
-          P.hl(acx - 4, ay + 30, 8, pal.d);
-          // Diamond mosaic inlay
-          P.r(acx - 2, ay + 17, 4, 10, pal.gem);
-          P.r(acx - 4, ay + 19, 8, 6, pal.gem);
-          P.r(acx - 1, ay + 19, 2, 6, pal.medHi);
-          P.p(acx - 1, ay + 20, '#ffffff');
-          // Flanking gold step notches
-          P.p(acx - 4, ay + 15, pal.trim); P.p(acx + 3, ay + 15, pal.trim);
-          P.p(acx - 4, ay + 28, pal.trim); P.p(acx + 3, ay + 28, pal.trim);
-          // Tiny moss overhang on alcove arch shoulder
-          if (PX.hash(side, ay, b + 5) > 0.3) {
-            P.r(ax + (side === 0 ? 1 : aw - 6), ay + 2, 5, 2, pal.moss);
-            P.p(ax + (side === 0 ? 2 : aw - 5), ay + 2, pal.mossHi);
+          // Subtle carved stone arch lip (blends cleanly into wall tone)
+          P.r(ax - 1, ay + 6, aw + 2, ah - 6, pal.sh);
+          P.r(ax + 1, ay + 3, aw - 2, 4, pal.sh);
+          P.r(ax + 3, ay, aw - 6, 4, pal.sh);
+          P.hl(ax + 3, ay, aw - 6, pal.b);
+          P.hl(ax + 1, ay + 3, aw - 2, pal.tileA);
+          // Shallow muted recess cavity (no dark void hole behind active playfield!)
+          P.r(ax + 1, ay + 6, aw - 2, ah - 8, pal.tileB);
+          P.r(ax + 3, ay + 4, aw - 6, 3, pal.tileB);
+          P.r(ax + 5, ay + 2, aw - 10, 2, pal.sh);
+          // Soft top underside bevel
+          P.hl(ax + 5, ay + 2, aw - 10, pal.mortar);
+          // Muted inner stone plinth ledge
+          P.r(ax + 1, ay + ah - 5, aw - 2, 3, pal.tileA);
+          P.hl(ax + 1, ay + ah - 5, aw - 2, pal.b);
+          // Low-contrast carved glyph bas-relief (zero white/gem pop!)
+          P.r(acx - 4, ay + 13, 8, 18, pal.sh);
+          P.r(acx - 2, ay + 18, 4, 8, pal.tileA);
+          P.r(acx - 3, ay + 20, 6, 4, pal.tileB);
+          P.hl(acx - 3, ay + 14, 6, pal.b);
+          // Subtle corner notch accents
+          P.p(acx - 3, ay + 16, pal.b); P.p(acx + 2, ay + 16, pal.b);
+          P.p(acx - 3, ay + 27, pal.b); P.p(acx + 2, ay + 27, pal.b);
+          // Delicate moss sprig on outer arch shoulder
+          if (PX.hash(side, ay, b + 5) > 0.35) {
+            P.r(ax + (side === 0 ? 2 : aw - 6), ay + 3, 4, 1, pal.moss);
           }
         }
       }

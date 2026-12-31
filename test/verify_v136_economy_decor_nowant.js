@@ -54,13 +54,13 @@ function startServer() {
     const agentsTxt = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8');
     const handoffTxt = fs.readFileSync(path.join(ROOT, 'HANDOFF.md'), 'utf8');
 
-    assert(buildTxt.includes('APP_VER = 144'), 'build.py APP_VER must be 136');
-    assert(swTxt.includes("CACHE = 'abibyan-v144-"), 'sw.js CACHE must be abibyan-v144-');
+    assert(buildTxt.includes('APP_VER = 145'), 'build.py APP_VER must be 136');
+    assert(swTxt.includes("CACHE = 'abibyan-v145-"), 'sw.js CACHE must be abibyan-v145-');
     const siteHtml = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
     assert(uiTxt.includes('Версия /*APP_VER*/'), 'src/ui.js must use Версия /*APP_VER*/');
-    assert(siteHtml.includes('Версия 144'), 'site/index.html must display Версия 144');
+    assert(siteHtml.includes('Версия 145'), 'site/index.html must display Версия 145');
     assert(agentsTxt.includes('site/test.html') && agentsTxt.includes('skipGift: true'), 'AGENTS.md must document site/test.html and skipGift: true');
-    assert(handoffTxt.includes('APP_VER = 144'), 'HANDOFF.md must document APP_VER = 144');
+    assert(handoffTxt.includes('APP_VER = 145'), 'HANDOFF.md must document APP_VER = 145');
 
     let rotCount = 0;
     for (const f of pw.listSrcJs(path.join(ROOT, 'src'))) {

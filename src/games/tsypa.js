@@ -12,7 +12,7 @@ MINI.register('tsypa', (M) => {
       sunCol: '#fff4c4', rayCol: '#fff6d8', rayA: 0.13,
       cloudA: '#fffaf0', cloudB: '#e4eef6', cloudS: '#c2d8ea',
       peakF: '#6a9ab4', peakS: '#4e7c96', peakR: '#b8e2e8',
-      aqBody: '#8a989e', aqShade: '#5c6e78', aqRim: '#d0e2de', waterA: '#64d4e0', waterB: '#c8f8ff',
+      aqBody: '#b8a07c', aqShade: '#7a664c', aqRim: '#f0dfbe', waterA: '#54c8dc', waterB: '#d4fcff',
       hillA: '#70b49c', hillAR: '#a8e0c2', hillB: '#4c9678', hillBR: '#84cc9c',
       bushD: '#226430', bushM: '#36883c', bushL: '#74ce5c', grassA: '#94ec74', grassB: '#52b248',
       soilA: '#6a4424', soilB: '#482c16', soilP: '#8c603a', flower: '#ff7890',
@@ -23,7 +23,7 @@ MINI.register('tsypa', (M) => {
       sunCol: '#fff4b0', rayCol: '#fff0be', rayA: 0.14,
       cloudA: '#ffffff', cloudB: '#ebe8dc', cloudS: '#c6cad6',
       peakF: '#7a8a78', peakS: '#526258', peakR: '#d8cfa4',
-      aqBody: '#9a8c74', aqShade: '#6a5c4a', aqRim: '#e0cfa8', waterA: '#54c8dc', waterB: '#d4fcff',
+      aqBody: '#b69c74', aqShade: '#745e42', aqRim: '#f2dfb0', waterA: '#48c4dc', waterB: '#dcffff',
       hillA: '#7ab076', hillAR: '#b4e08a', hillB: '#4c8e50', hillBR: '#88c866',
       bushD: '#1e5c26', bushM: '#328232', bushL: '#76cc4c', grassA: '#a2ee68', grassB: '#56ac3e',
       soilA: '#6e4220', soilB: '#462812', soilP: '#946238', flower: '#ffd84c',
@@ -110,34 +110,64 @@ MINI.register('tsypa', (M) => {
   }
 
   function aqueductTsypa(biome = 0) {
-    return once('aqTsypa_' + biome, () => tile(RW, 64, (P) => {
+    return once('aqTsypa2_' + biome, () => tile(RW, 64, (P) => {
       const B = TS_BIOMES[biome % 4];
-      // Stone Mayan aqueduct arches across x = 0..179
-      P.r(0, 14, RW, 5, B.aqBody);
+      const mossD = B.hillB, mossM = B.hillA, mossL = B.hillAR;
+      // Stepped sunlit sandstone cornice & water channel parapet
+      P.r(0, 11, RW, 3, B.aqShade);
+      P.hl(0, 11, RW, B.aqRim);
+      P.r(0, 14, RW, 6, B.aqBody);
       P.hl(0, 14, RW, B.aqRim);
-      P.hl(0, 18, RW, B.aqShade);
+      P.hl(0, 19, RW, B.aqShade);
+      // Warm alternating sandstone masonry blocks along deck
+      for (let x = 0; x < RW; x += 12) {
+        if ((x / 12) % 3 === 0) P.r(x + 1, 15, 10, 3, B.aqShade);
+        else if ((x / 12) % 3 === 1) P.hl(x + 1, 15, 9, B.aqRim);
+        P.vl(x, 14, 6, B.aqShade);
+      }
+      // Subtle turquoise water shimmer visible in aqueduct trough gap (aligned with waterfall at x=18)
+      P.r(17, 13, 12, 2, B.waterA);
+      P.hl(18, 13, 10, B.waterB);
+      // Arched sandstone piers with recessed vault shadows & lush moss drapes
       for (let a = 0; a < 5; a++) {
         const px = a * 36;
-        // Pillar pier
-        P.r(px, 19, 10, 45, B.aqBody);
-        P.vl(px, 19, 45, B.aqRim);
-        P.vl(px + 8, 19, 45, B.aqShade);
-        P.vl(px + 9, 19, 45, B.aqShade);
-        // Arch shoulders
-        P.r(px + 10, 19, 5, 4, B.aqShade);
-        P.r(px + 31, 19, 5, 4, B.aqShade);
-        P.r(px + 10, 23, 3, 4, B.aqShade);
-        P.r(px + 33, 23, 3, 4, B.aqShade);
-        // Hanging vine drapes
+        // Pier shaft
+        P.r(px, 20, 10, 44, B.aqBody);
+        P.vl(px, 20, 44, B.aqRim);
+        P.vl(px + 1, 20, 44, B.aqRim);
+        P.vl(px + 8, 20, 44, B.aqShade);
+        P.vl(px + 9, 20, 44, B.aqShade);
+        // Horizontal stone courses on pier
+        for (let y = 26; y < 60; y += 9) {
+          P.hl(px + 1, y, 8, B.aqShade);
+          P.hl(px + 1, y + 1, 5, B.aqRim);
+        }
+        // Stepped pier capital & deep arch vault shadow
+        P.r(px - 1, 20, 12, 2, B.aqRim);
+        P.r(px + 10, 20, 26, 2, B.aqShade);
+        // Rounded arched spandrels with sunlit stone rim + deep interior shadow
+        P.r(px + 10, 22, 6, 3, B.aqBody); P.r(px + 30, 22, 6, 3, B.aqBody);
+        P.r(px + 10, 25, 4, 3, B.aqShade); P.r(px + 32, 25, 4, 3, B.aqShade);
+        P.r(px + 10, 28, 2, 4, B.aqShade); P.r(px + 34, 28, 2, 4, B.aqShade);
+        P.hl(px + 12, 22, 22, B.aqShade);
+        P.hl(px + 15, 21, 16, B.aqRim);
+        // Deep recessed arch inner underside shadow
+        P.r(px + 16, 22, 14, 2, '#243034');
+        P.p(px + 14, 24, '#243034'); P.p(px + 31, 24, '#243034');
+        // Moss cushions & cascading emerald vine drapes
+        P.r(px + 2, 12, 6, 3, mossM); P.hl(px + 2, 12, 5, mossL);
         if (a % 2 === 0) {
-          P.vl(px + 4, 16, 12 + (a * 3) % 7, B.hillB);
-          P.p(px + 4, 15, B.hillAR);
+          P.vl(px + 3, 15, 14 + (a * 3) % 7, mossD);
+          P.vl(px + 4, 15, 9 + (a * 2) % 5, mossM);
+          P.p(px + 4, 15, mossL);
+          P.r(px + 29, 13, 5, 2, mossM);
+          P.vl(px + 31, 15, 6, mossD);
         } else {
-          P.vl(px + 20, 16, 7, B.hillB);
+          P.r(px + 19, 13, 6, 2, mossM); P.p(px + 20, 13, mossL);
+          P.vl(px + 21, 15, 8, mossD);
+          P.vl(px + 6, 15, 10, mossD);
         }
       }
-      // Masonry block seams
-      for (let x = 6; x < RW; x += 12) P.vl(x, 15, 3, B.aqShade);
     }));
   }
 
@@ -609,10 +639,10 @@ MINI.register('tsypa', (M) => {
       demo() {
         tip(null);
         started = true;
-        m.y = 182;
+        m.y = 148;
         m.vy = -195;
         m.flap = 0.2;
-        cols.push(mkCol(148, 160, 88));
+        cols.push(mkCol(148, 152, 88));
       },
       get cols() { return cols; },
       st: () => ({ x: m.x, y: m.y, vy: m.vy, inv: m.inv, dead, started, passed, hearts: api.hearts }),
@@ -875,32 +905,38 @@ MINI.register('tsypa', (M) => {
           }
         }
 
-        // 7) Distant Mayan stone aqueduct (0.34x) + animated cascading waterfall foam
+        // 7) Distant Mayan sandstone aqueduct (0.34x) + rich frothy cascading waterfall
         const ax0 = -((scroll * 0.34) % RW);
         const aqY = ch - 110 - gOff;
         ctx.drawImage(aqueductTsypa(biome), Math.round(ax0), aqY);
         ctx.drawImage(aqueductTsypa(biome), Math.round(ax0 + RW), aqY);
         for (const rep of [0, RW]) {
-          const wx = Math.round(ax0 + rep + 18);
-          if (wx > -16 && wx < RW + 8) {
-            P.r(wx, aqY + 19, 8, 42, B.waterA);
+          const wx = Math.round(ax0 + rep + 17);
+          if (wx > -18 && wx < RW + 8) {
+            P.r(wx, aqY + 14, 11, 47, B.waterA);
+            P.vl(wx, aqY + 14, 47, B.waterB);
+            P.vl(wx + 10, aqY + 14, 47, B.waterB);
             const wfPhase = Math.floor(M.gT * 16);
-            // White tumbling crest foam along aqueduct lip
-            P.hl(wx, aqY + 19, 8, B.waterB);
-            P.p(wx + (wfPhase % 4), aqY + 20, '#ffffff');
-            P.p(wx + 4 + ((wfPhase + 2) % 3), aqY + 20, '#ffffff');
-            for (let wy = 0; wy < 38; wy += 5) {
-              const fy0 = aqY + 21 + ((wy + wfPhase * 2) % 38);
-              P.vl(wx + 1, fy0, 3, B.waterB);
-              P.vl(wx + 4, aqY + 21 + ((wy + wfPhase * 2 + 2) % 38), 3, '#ffffff');
-              P.vl(wx + 6, aqY + 21 + ((wy + wfPhase * 2 + 4) % 38), 2, B.waterB);
+            // Thick tumbling white crest foam over the sandstone lip
+            P.r(wx - 1, aqY + 14, 13, 3, B.waterB);
+            P.hl(wx, aqY + 14, 11, '#ffffff');
+            P.p(wx + (wfPhase % 4), aqY + 17, '#ffffff');
+            P.p(wx + 5 + ((wfPhase + 2) % 4), aqY + 17, '#ffffff');
+            // Layered cascading foam ribbons
+            for (let wy = 0; wy < 40; wy += 6) {
+              const fy0 = aqY + 19 + ((wy + wfPhase * 2) % 38);
+              P.vl(wx + 1, fy0, 4, '#ffffff');
+              P.vl(wx + 4, aqY + 19 + ((wy + wfPhase * 2 + 2) % 38), 3, B.waterB);
+              P.vl(wx + 6, aqY + 19 + ((wy + wfPhase * 2 + 5) % 38), 4, '#ffffff');
+              P.vl(wx + 9, aqY + 19 + ((wy + wfPhase * 2 + 3) % 38), 2, B.waterB);
             }
-            // Billowing splash foam & upward mist droplets at waterfall base
-            ctx.globalAlpha = 0.72;
-            P.r(wx - 2, aqY + 56 + (wfPhase & 1), 12, 3, B.waterB);
-            P.r(wx, aqY + 55, 8, 2, '#ffffff');
-            P.p(wx - 2 + (wfPhase % 3), aqY + 53 - ((wfPhase >> 1) & 1), '#ffffff');
-            P.p(wx + 8 - (wfPhase % 3), aqY + 54 - (wfPhase & 1), B.waterB);
+            // Billowing splash foam & rising mist spray at waterfall base
+            ctx.globalAlpha = 0.80;
+            P.ell(wx + 5, aqY + 57 + (wfPhase & 1), 8, 3, B.waterB);
+            P.r(wx, aqY + 55, 11, 2, '#ffffff');
+            P.p(wx - 3 + (wfPhase % 3), aqY + 53 - ((wfPhase >> 1) & 1), '#ffffff');
+            P.p(wx + 10 - (wfPhase % 3), aqY + 52 - (wfPhase & 1), '#ffffff');
+            P.p(wx + 4, aqY + 52 - ((wfPhase + 1) & 1), B.waterB);
             ctx.globalAlpha = 1;
           }
         }
@@ -1115,29 +1151,7 @@ MINI.register('tsypa', (M) => {
       const mask = mayanMaskSpr(mv), ringB = goldRingBandSpr(mv);
       const cid = c.id || 0;
 
-      // Shimmering animated gap-portal motes inside unpassed gaps
-      if (!c.passed) {
-        const shimmer = 0.12 + 0.07 * Math.sin(M.gT * 5 + cid);
-        ctx.save();
-        ctx.globalAlpha = shimmer;
-        P.r(Math.round(c.x - 3), top + 6, 6, Math.max(0, bot - top - 12), mv ? '#ffda68' : '#ffe878');
-        ctx.globalAlpha = shimmer * 1.45;
-        P.r(Math.round(c.x - 1), top + 8, 2, Math.max(0, bot - top - 16), '#ffffff');
-        // Rising portal motes & center sweet-spot diamond glint
-        const gSpan = Math.max(12, bot - top - 16);
-        for (let mi = 0; mi < 4; mi++) {
-          const mp = (M.gT * 18 + mi * 17 + cid * 7) % gSpan;
-          const my = Math.round(bot - 8 - mp);
-          const mx = Math.round(c.x + Math.sin(M.gT * 4.5 + mi * 1.7 + cid) * 5);
-          ctx.globalAlpha = 0.55 + 0.35 * Math.sin(M.gT * 7 + mi);
-          P.p(mx, my, mi % 2 === 0 ? '#ffffff' : B.rune);
-        }
-        const cyR = Math.round(c.cy);
-        ctx.globalAlpha = 0.42 + 0.25 * Math.sin(M.gT * 6 + cid);
-        P.p(Math.round(c.x - 5), cyR, '#fff4a8');
-        P.p(Math.round(c.x + 5), cyR, '#fff4a8');
-        ctx.restore();
-      }
+      // Clean natural flight path (no vertical beam stripe cutting through the gap)
 
       // Vertical carved Mayan stone + wrapped vine shaft
       for (let y = top - 24; y > -24; y -= 24) ctx.drawImage(tl, x, y);
@@ -1172,6 +1186,21 @@ MINI.register('tsypa', (M) => {
       // Vine caps (drawn IN FRONT of bushes; preserves red thorn pixel at local (3, 1)!)
       ctx.drawImage(cap, x - 3, top - 8);
       ctx.drawImage(cap, x - 3, bot - 4);
+
+      // Subtle pulsing golden corner-glint runes on unpassed top & bottom totem lips
+      if (!c.passed) {
+        const gPulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(M.gT * 4.5 + cid * 1.7));
+        const gCol = gPulse > 0.78 ? '#fff8c8' : gPulse > 0.55 ? '#ffe066' : '#d8a438';
+        ctx.save();
+        ctx.globalAlpha = gPulse;
+        // Top lip left & right corner runes
+        P.r(x - 1, top + 1, 2, 2, '#d8a438'); P.p(x - 1, top + 1, gCol);
+        P.r(x + 25, top + 1, 2, 2, '#d8a438'); P.p(x + 26, top + 1, gCol);
+        // Bottom lip left & right corner runes (keep outer red thorn at (x, bot-3) clear!)
+        P.r(x + 2, bot - 3, 2, 2, '#d8a438'); P.p(x + 2, bot - 2, gCol);
+        P.r(x + 22, bot - 3, 2, 2, '#d8a438'); P.p(x + 23, bot - 2, gCol);
+        ctx.restore();
+      }
 
       // Swaying hanging blossom vines draped from top pillar caps
       for (let vi = 0; vi < 2; vi++) {

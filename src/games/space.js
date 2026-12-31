@@ -79,27 +79,41 @@ MINI.register('space', (M) => {
 
   function spBg(ch = RH, bi = 0) {
     const b = SP_BIOMES[bi] || SP_BIOMES[0];
-    return once('spBg_v144_' + bi + '_' + ch, () => tile(RW, ch, (P, x) => {
-      // Smooth vertical sky gradient with crisp 4x4 Bayer ordered dithering at band seams
+    return once('spBg_v145_' + bi + '_' + ch, () => tile(RW, ch, (P, x) => {
+      // Smooth velvety vertical cosmos with crisp 4x4 Bayer dithering ONLY at narrow band seams
       const stops = b.bg, n = stops.length - 1;
+      const seamHalf = 0.14;
       for (let y = 0; y < ch; y++) {
         const t = (y / Math.max(1, ch - 1)) * n;
         const idx = Math.min(n - 1, Math.floor(t));
         const frac = t - idx;
-        P.r(0, y, RW, 1, stops[idx]);
-        if (frac > 0.06) {
+        const lo = 0.5 - seamHalf, hi = 0.5 + seamHalf;
+        if (frac <= lo) {
+          P.r(0, y, RW, 1, stops[idx]);
+        } else if (frac >= hi) {
+          P.r(0, y, RW, 1, stops[idx + 1]);
+        } else {
+          const u = (frac - lo) / (hi - lo);
           const row = (y & 3) << 2;
+          P.r(0, y, RW, 1, stops[idx]);
           for (let px = 0; px < RW; px++) {
-            if (frac * 16 > SP_BAYER4[row | (px & 3)]) P.p(px, y, stops[idx + 1]);
+            if (u * 16 > SP_BAYER4[row | (px & 3)]) P.p(px, y, stops[idx + 1]);
           }
         }
       }
-      // Subtle diagonal galactic core band
-      x.globalAlpha = 0.24;
-      for (let y = 0; y < ch; y += 2) {
-        const cx = Math.round(RW * 0.5 + Math.sin((y / ch) * Math.PI * 2 + bi * 1.4) * 34);
-        const w = 38 + Math.round(Math.cos(y / 32 + bi) * 10);
-        P.r(cx - w, y, w * 2, 2, b.core);
+      // Subtle painterly diagonal galactic core glow (soft overlapping ellipses, zero scanline stripes)
+      const coreShift = (bi % 2 === 0 ? 1 : -1);
+      const corePts = [
+        [RW * 0.5 - coreShift * 42, ch * 0.16, 46, 34, 0.14],
+        [RW * 0.5 - coreShift * 18, ch * 0.36, 52, 38, 0.16],
+        [RW * 0.5 + coreShift * 12, ch * 0.58, 48, 36, 0.15],
+        [RW * 0.5 + coreShift * 36, ch * 0.80, 44, 32, 0.13],
+      ];
+      for (const [cx, cy, rx, ry, al] of corePts) {
+        x.globalAlpha = al;
+        P.ell(cx, cy, rx, ry, b.core);
+        x.globalAlpha = al * 0.65;
+        P.ell(cx - coreShift * 4, cy - 3, Math.round(rx * 0.58), Math.round(ry * 0.54), b.n0[0]);
       }
       x.globalAlpha = 1;
       // Distant baked micro-starfield specks (zero runtime cost)
@@ -113,45 +127,65 @@ MINI.register('space', (M) => {
 
   function spNeb(layer, ch = RH, bi = 0) {
     const b = SP_BIOMES[bi] || SP_BIOMES[0];
-    return once('spNeb_v144_' + bi + '_' + layer + '_' + ch, () => tile(RW, ch, (P, x) => {
+    return once('spNeb_v145_' + bi + '_' + layer + '_' + ch, () => tile(RW, ch, (P, x) => {
       const cols = layer === 0 ? b.n0 : b.n1;
-      const phase = (layer === 0 ? 0.45 : 2.35) + bi * 1.15;
-      const amp = layer === 0 ? 32 : 28, bw = layer === 0 ? 34 : 24;
-      for (let y = 0; y < ch; y += 2) {
-        const cx = Math.round(RW * 0.5 + Math.sin((y / ch) * Math.PI * 2 + phase) * amp + Math.cos(y / 22 + phase) * 10);
-        const w1 = bw + Math.round(Math.sin(y / 17 + phase) * 7);
-        x.globalAlpha = layer === 0 ? 0.30 : 0.24;
-        P.r(cx - w1, y, w1 * 2, 2, cols[0]);
-        x.globalAlpha = layer === 0 ? 0.26 : 0.20;
-        P.r(cx - Math.round(w1 * 0.66), y, Math.round(w1 * 1.32), 2, cols[1]);
-        x.globalAlpha = layer === 0 ? 0.22 : 0.16;
-        P.r(cx - Math.round(w1 * 0.34), y, Math.round(w1 * 0.68), 2, cols[2]);
-        if ((y & 3) === 0) {
-          x.globalAlpha = layer === 0 ? 0.18 : 0.14;
-          P.r(cx - Math.round(w1 * 0.16) - 2, y, Math.max(4, Math.round(w1 * 0.32)), 2, cols[3]);
-        }
-      }
-      // Painterly SNES cloud puffs (shadow base -> bright body -> warm sunlit crest)
-      const count = layer === 0 ? 9 : 8;
-      for (let k = 0; k < count; k++) {
-        const py0 = Math.round(((k + 0.5) / count) * ch);
-        const px0 = Math.round(((k * 53 + layer * 71 + bi * 37) % (RW - 28)) + 14);
-        const rx = layer === 0 ? 20 + (k % 3) * 7 : 14 + (k % 3) * 5;
-        x.globalAlpha = layer === 0 ? 0.22 : 0.18;
-        P.circ(px0 + 2, py0 + 2, rx, cols[0]);
-        x.globalAlpha = layer === 0 ? 0.20 : 0.16;
-        P.circ(px0, py0, Math.max(5, rx - 3), cols[1]);
-        x.globalAlpha = layer === 0 ? 0.18 : 0.14;
-        P.circ(px0 - 2, py0 - 2, Math.max(4, rx - 8), cols[2]);
-        x.globalAlpha = layer === 0 ? 0.15 : 0.12;
-        P.circ(px0 - 3, py0 - 3, Math.max(2, rx - 13), cols[3]);
-        // Tiny star-nursery diamond glint in bright nebula pocket
-        if (k % 2 === 0) {
-          x.globalAlpha = 0.72;
-          P.r(px0 - 3, py0 - 4, 1, 3, cols[3]);
-          P.r(px0 - 4, py0 - 3, 3, 1, cols[3]);
-          P.p(px0 - 3, py0 - 3, '#ffffff');
-        }
+      const ellW = (cx, cy, rx, ry, col) => {
+        P.ell(cx, cy, rx, ry, col);
+        if (cy - ry < 0) P.ell(cx, cy + ch, rx, ry, col);
+        if (cy + ry > ch) P.ell(cx, cy - ch, rx, ry, col);
+      };
+      const circW = (cx, cy, r, col) => {
+        P.circ(cx, cy, r, col);
+        if (cy - r < 0) P.circ(cx, cy + ch, r, col);
+        if (cy + r > ch) P.circ(cx, cy - ch, r, col);
+      };
+      const glintW = (gx, gy, col) => {
+        const py = ((gy % ch) + ch) % ch;
+        x.globalAlpha = 0.78;
+        P.r(gx, py - 1, 1, 3, col);
+        P.r(gx - 1, py, 3, 1, col);
+        P.p(gx, py, '#ffffff');
+      };
+      // Sparse, dramatic painterly SNES nebula cloud clusters with generous deep-space negative space
+      const clusters = layer === 0
+        ? [
+          { cx: 46 + ((bi * 31) % 36), cy: Math.round(ch * 0.22), rx: 34, ry: 20, dir: 1 },
+          { cx: 132 - ((bi * 23) % 30), cy: Math.round(ch * 0.56), rx: 38, ry: 22, dir: -1 },
+          { cx: 74 + ((bi * 47) % 44), cy: Math.round(ch * 0.87), rx: 30, ry: 18, dir: 1 },
+        ]
+        : [
+          { cx: 136 - ((bi * 29) % 34), cy: Math.round(ch * 0.14), rx: 28, ry: 16, dir: -1 },
+          { cx: 48 + ((bi * 19) % 28), cy: Math.round(ch * 0.44), rx: 26, ry: 15, dir: 1 },
+          { cx: 120 - ((bi * 37) % 32), cy: Math.round(ch * 0.76), rx: 30, ry: 17, dir: -1 },
+        ];
+      const baseA = layer === 0 ? 0.24 : 0.18;
+      for (let i = 0; i < clusters.length; i++) {
+        const c = clusters[i];
+        const d = c.dir;
+        // 1) Deep shadow haze envelope (3 overlapping asymmetric lobes)
+        x.globalAlpha = baseA;
+        ellW(c.cx, c.cy, c.rx, c.ry, cols[0]);
+        ellW(c.cx + d * Math.round(c.rx * 0.48), c.cy - Math.round(c.ry * 0.32), Math.round(c.rx * 0.68), Math.round(c.ry * 0.64), cols[0]);
+        ellW(c.cx - d * Math.round(c.rx * 0.44), c.cy + Math.round(c.ry * 0.28), Math.round(c.rx * 0.62), Math.round(c.ry * 0.58), cols[0]);
+        // 2) Midtone ionized cloud body
+        x.globalAlpha = baseA * 0.86;
+        ellW(c.cx - d * 3, c.cy - 2, Math.round(c.rx * 0.74), Math.round(c.ry * 0.68), cols[1]);
+        ellW(c.cx + d * Math.round(c.rx * 0.30), c.cy - Math.round(c.ry * 0.24), Math.round(c.rx * 0.48), Math.round(c.ry * 0.46), cols[1]);
+        // 3) Bright luminous pocket
+        x.globalAlpha = baseA * 0.76;
+        ellW(c.cx - d * 6, c.cy - 4, Math.round(c.rx * 0.46), Math.round(c.ry * 0.44), cols[2]);
+        circW(c.cx + d * 8, c.cy - 5, Math.max(5, Math.round(c.ry * 0.38)), cols[2]);
+        // 4) Hot sunlit crest core
+        x.globalAlpha = baseA * 0.62;
+        circW(c.cx - d * 7, c.cy - 5, Math.max(4, Math.round(c.ry * 0.26)), cols[3]);
+        // Subtle wispy satellite puff
+        x.globalAlpha = baseA * 0.72;
+        ellW(c.cx - d * Math.round(c.rx * 0.82), c.cy - Math.round(c.ry * 0.42), 11, 7, cols[0]);
+        x.globalAlpha = baseA * 0.58;
+        circW(c.cx - d * Math.round(c.rx * 0.84), c.cy - Math.round(c.ry * 0.44), 5, cols[1]);
+        // Delicate star-nursery diamond glint inside bright pocket
+        glintW(c.cx - d * 7, c.cy - 5, cols[3]);
+        if (i === 1) glintW(c.cx + d * 9, c.cy - 6, cols[3]);
       }
       x.globalAlpha = 1;
     }));
@@ -159,24 +193,29 @@ MINI.register('space', (M) => {
 
   function spAstBelt(ch = RH, bi = 0) {
     const b = SP_BIOMES[bi] || SP_BIOMES[0];
-    return once('spAst_v144_' + bi + '_' + ch, () => tile(RW, ch, (P, x) => {
+    return once('spAst_v145_' + bi + '_' + ch, () => tile(RW, ch, (P, x) => {
       const [cDark, cMid, cRim] = b.ast;
-      for (let k = 0; k < 14; k++) {
-        const ax = (k * 67 + bi * 41 + 19) % (RW - 16) + 8;
-        const ay = Math.round(((k + 0.5) / 14) * ch);
-        const rad = k % 5 === 0 ? 6 : k % 3 === 0 ? 4 : 2;
-        x.globalAlpha = k % 4 === 0 ? 0.58 : 0.40;
+      const drawRock = (ax, ay, rad, al) => {
+        x.globalAlpha = al;
         P.circ(ax, ay, rad, cDark);
         if (rad >= 4) {
           P.circ(ax - 1, ay - 1, rad - 1, cMid);
           P.p(ax - rad + 2, ay - rad + 2, cRim);
           P.p(ax - rad + 3, ay - rad + 1, cRim);
           P.p(ax - 1, ay - rad + 1, cRim);
-          // Tiny crater shadow
           P.p(ax + 1, ay + 1, cDark);
         } else {
           P.p(ax - 1, ay - 1, cRim);
         }
+      };
+      for (let k = 0; k < 12; k++) {
+        const ax = (k * 67 + bi * 41 + 19) % (RW - 18) + 9;
+        const ay = Math.round(((k + 0.5) / 12) * ch);
+        const rad = k % 5 === 0 ? 6 : k % 3 === 0 ? 4 : 2;
+        const al = k % 4 === 0 ? 0.52 : 0.34;
+        drawRock(ax, ay, rad, al);
+        if (ay - rad < 0) drawRock(ax, ay + ch, rad, al);
+        if (ay + rad > ch) drawRock(ax, ay - ch, rad, al);
       }
       x.globalAlpha = 1;
     }));

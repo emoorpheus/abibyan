@@ -453,14 +453,14 @@ MINI.register('catch', (M) => {
     }));
   }
 
-  // Pixel-art woven bamboo banana basket physically gripped by Abibyan's paws
+  // Pixel-art curved woven bamboo harvest basket (~24px wide) physically gripped by Abibyan's paws
   function drawBasket(ctx, P, bx, by, fillCount, bounceY, fever, gripPaws, gT) {
     const x = Math.round(bx), y = Math.round(by + bounceY);
-    // Dynamic pile of golden curved bananas peeking above the basket rim as combo/catches climb
+    // Dynamic mound of golden curved bananas peeking cleanly out above the basket rim
     const pile = clamp(fillCount, 0, 6);
     const spots = [
-      [-5, -2, 0], [3, -2, 1], [-1, -3, 0],
-      [-4, -4, 1], [2, -4, 0], [0, -6, 0],
+      [-7, -2, 0], [5, -2, 1], [-2, -3, 0],
+      [-5, -4, 1], [3, -4, 0], [0, -5, 0],
     ];
     for (let i = 0; i < pile; i++) {
       const [ox, oy, flip] = spots[i];
@@ -473,34 +473,52 @@ MINI.register('catch', (M) => {
         P.p(tx + 1, ty - 2, '#ffffff');
       }
     }
-    // Outer dark selout rim & body
-    P.r(x - 9, y - 1, 18, 2, '#3a2210');
-    P.r(x - 8, y + 1, 16, 5, '#3a2210');
-    P.r(x - 7, y + 6, 14, 1, '#3a2210');
-    // Warm sunlit bamboo top rim
-    P.hl(x - 8, y, 16, '#eec474');
-    P.hl(x - 7, y + 1, 14, '#8c5a28');
-    // Cross-hatch woven bamboo texture
-    P.r(x - 7, y + 2, 14, 4, '#c48e42');
+    // Curved side loop handles (left & right)
+    for (const s of [-1, 1]) {
+      const hx = x + s * 12;
+      P.r(hx + (s < 0 ? -1 : 0), y, 2, 4, '#3a2210');
+      P.p(hx + (s < 0 ? -1 : 1), y + 1, '#c48e42');
+      P.p(hx + (s < 0 ? -1 : 1), y + 2, '#966228');
+    }
+    // Curved harvest basket outer selout silhouette (~24px wide rim tapering smoothly to rounded base)
+    P.r(x - 12, y - 1, 24, 2, '#3a2210');
+    P.r(x - 11, y + 1, 22, 2, '#3a2210');
+    P.r(x - 10, y + 3, 20, 3, '#3a2210');
+    P.r(x - 9, y + 6, 18, 1, '#3a2210');
+    P.r(x - 7, y + 7, 14, 1, '#3a2210');
+    // Warm sunlit woven crosshatch top rim
+    P.hl(x - 11, y, 22, '#eec474');
+    for (let col = 0; col < 22; col += 2) {
+      P.p(x - 11 + col, y, (col & 2) ? '#f6da94' : '#c89242');
+    }
+    P.hl(x - 10, y + 1, 20, '#8c5a28');
+    // Curved body fill + crosshatch bamboo weave
+    P.r(x - 10, y + 2, 20, 1, '#c48e42');
+    P.r(x - 9, y + 3, 18, 3, '#c48e42');
+    P.r(x - 8, y + 6, 16, 1, '#966228');
     for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 14; col += 2) {
+      const span = row === 0 ? 18 : 16;
+      const sx = x - (span >> 1);
+      for (let col = 0; col < span; col += 2) {
         const dark = ((row + (col >> 1)) & 1) === 0;
-        if (dark) P.p(x - 7 + col, y + 2 + row, '#966228');
-        else if (row === 0 || row === 2) P.p(x - 7 + col, y + 2 + row, '#e8bc72');
+        if (dark) P.p(sx + col, y + 2 + row, '#966228');
+        else if (row === 0 || row === 2) P.p(sx + col, y + 2 + row, '#e8bc72');
       }
     }
-    // Cool right-edge shadow & warm left rim highlight
-    P.vl(x + 6, y + 2, 4, '#7a4a1e');
-    P.vl(x - 7, y + 2, 3, '#f4d284');
-    // Physical gripping plush paw fingers wrapping onto left & right bamboo rim
+    // Diagonal rim shadow & warm sunlit left curve highlight
+    P.vl(x + 8, y + 2, 4, '#7a4a1e');
+    P.p(x + 7, y + 6, '#5c3416');
+    P.vl(x - 9, y + 2, 3, '#f4d284');
+    P.p(x - 8, y + 5, '#e8bc72');
+    // Physical gripping plush paw fingers wrapping onto left & right side handles
     if (gripPaws) {
       for (const s of [-1, 1]) {
-        const px = x + s * 8 - (s > 0 ? 1 : 2);
-        P.r(px, y - 1, 3, 4, '#3a2012');
-        P.r(px + (s < 0 ? 0 : 1), y, 2, 2, '#d8a678');
-        P.p(px + 1, y, '#f0c8a0');
+        const px = x + s * 11 - (s > 0 ? 1 : 2);
+        P.r(px, y, 3, 4, '#3a2012');
+        P.r(px + (s < 0 ? 0 : 1), y + 1, 2, 2, '#d8a678');
+        P.p(px + 1, y + 1, '#f0c8a0');
         // Knuckle seam separating tiny fingers
-        P.p(px + 1, y + 2, '#8a5832');
+        P.p(px + 1, y + 3, '#8a5832');
       }
     }
   }
@@ -864,17 +882,17 @@ MINI.register('catch', (M) => {
         const rip = Math.floor(M.gT * 10) % 6;
         ctx.globalAlpha = 0.55;
         P.hl(wfX - 3 - rip, mistY + 1, 19 + rip * 2, B.water[1]);
-        ctx.globalAlpha = 0.42 + 0.14 * Math.sin(M.gT * 4.5);
+        ctx.globalAlpha = 0.28 + 0.10 * Math.sin(M.gT * 4.5);
         const m1 = Math.round(Math.sin(M.gT * 2.8) * 2);
         const m2 = Math.round(Math.cos(M.gT * 3.2) * 2);
-        P.ell(wfX + 6, mistY - 2, 11 + m1, 4, B.water[1]);
-        P.ell(wfX + 1, mistY - 4 - Math.abs(m2), 6, 3, '#ffffff');
-        P.ell(wfX + 11, mistY - 3 - Math.abs(m1), 5, 3, '#ffffff');
-        // Rising mist wisps drifting up beside cliff
+        P.ell(wfX + 6, mistY - 1, 11 + m1, 4, B.water[1]);
+        P.ell(wfX + 1, mistY - 3 - Math.abs(m2), 5, 2, '#ffffff');
+        P.ell(wfX + 11, mistY - 2 - Math.abs(m1), 4, 2, '#ffffff');
+        // Soft rising mist wisps blending into grass & cliff
         for (let w = 0; w < 3; w++) {
           const wt = (M.gT * 0.7 + w * 0.33) % 1;
-          ctx.globalAlpha = (1 - wt) * 0.36;
-          P.ell(wfX + 3 + w * 4 + Math.round(Math.sin(M.gT * 2 + w) * 2), mistY - 4 - Math.round(wt * 14), 3, 2, '#ffffff');
+          ctx.globalAlpha = (1 - wt) * 0.24;
+          P.ell(wfX + 3 + w * 4 + Math.round(Math.sin(M.gT * 2 + w) * 2), mistY - 3 - Math.round(wt * 12), 3, 2, B.water[1]);
         }
         ctx.globalAlpha = 1;
         // Jumping spray droplets near plunge pool
@@ -1118,13 +1136,13 @@ MINI.register('catch', (M) => {
           p.hatDx = -p.wdir;
           p.hy = (f6 === 1 || f6 === 4) ? 1 : 0;
         }
-        // Physically anchor Abibyan's foreground arms onto the woven bamboo basket rim
+        // Physically anchor Abibyan's foreground arms onto the basket's side handles at chest/waist level
         const bDirPx = avx > 20 ? Math.sign(m.vx) * 2 : 0;
         const bDirM = bDirPx / (0.7 * K);
-        const armY = (jy > 0 ? -54 : (eager || faceT > 0) ? -52 : -46) + basketBounce * 1.4;
+        const armY = (jy > 0 ? -32 : (eager || faceT > 0) ? -30 : -28) + basketBounce * 1.4;
         if (holdingBasket) {
-          p.armL = [-12 + bDirM, armY, 1];
-          p.armR = [12 + bDirM, armY, 1];
+          p.armL = [-16 + bDirM, armY, 1];
+          p.armR = [16 + bDirM, armY, 1];
         }
         if (stun > 0) { p.eyes = { mode: 'dizzy' }; p.mouth = 'wavy'; p.pose = 'fall'; p.ear = -1; }
         else if (faceT > 0) { p.eyes = faceE === 'happy' ? { mode: 'happy' } : { mode: 'wide' }; p.mouth = 'laugh'; p.ear = 1; }
@@ -1132,9 +1150,9 @@ MINI.register('catch', (M) => {
         if (api.over_) { p.eyes = { mode: 'closed' }; p.mouth = 'frown'; p.pose = 'idle'; p.tear = 1; }
         drawM(ctx, p, m.x, Y - visJy, sp);
 
-        // Woven bamboo basket physically gripped between Abibyan's catching paws
+        // Curved woven bamboo harvest basket held cleanly below Abibyan's face/chin
         if (holdingBasket) {
-          const basketY = Y - visJy + Math.round(armY * 0.7 * K) - 1;
+          const basketY = Y - visJy + Math.round(armY * 0.7 * K);
           const fillCount = Math.min(6, Math.max(Math.floor(caught / 2), combo));
           drawBasket(ctx, P, m.x + bDirPx, basketY, fillCount, 0, fever, true, M.gT);
         }

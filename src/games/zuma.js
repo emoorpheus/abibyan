@@ -296,25 +296,41 @@ MINI.register('zuma', (M) => {
   }
 
   function pedestalSpr(biomeIdx) {
-    return once('zuma_ped_' + biomeIdx, () => {
+    return once('zuma_ped2_' + biomeIdx, () => {
       const b = biomeAt(biomeIdx);
-      return SPX(34, 34, (a) => {
-        const rim = a.mat('zpr_' + biomeIdx, b.stoneHi, 1, { spec: 0.16, rim: 0.14 });
-        const body = a.mat('zpb_' + biomeIdx, b.stoneA, 1, { rim: 0.08 });
-        const gold = a.mat('zpg', '#e4b242', 0, { spec: 0.36, specPow: 16, rim: 0.18 });
-        a.ell(17, 17, 16.0, 15.2, IT, body);
-        a.ell(17, 16.5, 13.6, 12.8, IT, rim);
-        a.ell(17, 16.5, 11.4, 10.6, IT, gold);
-        a.ell(17, 16.5, 9.6, 9.0, IT, body);
+      return SPX(40, 40, (a) => {
+        const baseSh = a.mat('zps_' + biomeIdx, b.stoneSh, 1, { rim: 0.05 });
+        const stone = a.mat('zpb_' + biomeIdx, b.stoneA, 1, { rim: 0.12 });
+        const jade = a.mat('zpj_' + biomeIdx, biomeIdx === 1 ? '#2e6f52' : biomeIdx === 3 ? '#265c8a' : '#2a5e4a', 1, { spec: 0.22, rim: 0.16 });
+        const gold = a.mat('zpg2', '#e8b442', 0, { spec: 0.44, specPow: 16, rim: 0.24 });
+        const well = a.mat('zpw_' + biomeIdx, b.grooveIn, 1, { rim: 0.04 });
+        // Outer carved shadow plinth
+        a.ell(20, 21, 18.8, 18.4, IT, baseSh);
+        // Sculpted golden outer turntable bezel
+        a.ell(20, 20, 18.2, 17.8, IT, gold);
+        // Inlaid jade circular track ring
+        a.ell(20, 20, 15.8, 15.4, IT, jade);
+        // Inner golden collar ring
+        a.ell(20, 20, 12.6, 12.2, IT, gold);
+        // Recessed dark stone sanctuary well where Abibyan stands
+        a.ell(20, 20, 11.0, 10.6, IT, stone);
+        a.ell(20, 20.5, 9.2, 8.8, IT, well);
       }, (d) => {
-        // Cardinal carved notches
-        d.hline(16, 17, 3, '#fff0b8');
-        d.hline(16, 17, 29, b.stoneSh);
-        d.px(3, 16, '#fff0b8'); d.px(3, 17, '#fff0b8');
-        d.px(30, 16, b.stoneSh); d.px(30, 17, b.stoneSh);
-        // Subtle recessed inner floor shade
-        d.hline(12, 21, 14, b.stoneHi);
-        d.hline(12, 21, 20, b.stoneSh);
+        // Golden rim top specular highlight arc
+        d.hline(16, 23, 2, '#fff4be');
+        d.px(14, 3, '#fff0b0'); d.px(25, 3, '#fff0b0');
+        // 4 cardinal bronze rivets on the jade turntable ring
+        for (const [rx, ry] of [[20, 5], [20, 34], [5, 20], [34, 20]]) {
+          d.px(rx, ry, '#fff0b8');
+          d.px(rx, ry + 1, b.goldSh);
+        }
+        // Subtle 4 diagonal notches on jade ring
+        for (const [nx, ny] of [[9, 9], [30, 9], [9, 30], [30, 30]]) {
+          d.px(nx, ny, b.accent);
+        }
+        // Soft inner well rim bevel
+        d.hline(15, 24, 10, b.stoneHi);
+        d.hline(15, 24, 29, b.stoneSh);
       });
     });
   }
@@ -455,149 +471,186 @@ MINI.register('zuma', (M) => {
     return { lutX, lutY, lutTX, lutTY, len: totalLen };
   }
 
-  // ---------- Cached Arena Background with Recessed Track Groove ----------
+  // ---------- Cached Sculpted Mayan Temple Courtyard + Beveled Track Channel ----------
   function buildArenaTile(biomeIdx, trackIdx, ch, tall, lut) {
-    const key = 'zuma_bg2_' + biomeIdx + '_' + trackIdx + '_' + ch + '_' + (tall ? 1 : 0);
+    const key = 'zuma_bg3_' + biomeIdx + '_' + trackIdx + '_' + ch + '_' + (tall ? 1 : 0);
     return once(key, () => tile(RW, ch, (P, c) => {
       const b = biomeAt(biomeIdx);
-      // Cool indigo-slate base crevice color
-      P.r(0, 0, RW, ch, b.bg);
-
-      // Varied mossy basalt flagstones (warm sunlit top bevels, cool crevices)
-      const fh = 16;
-      for (let gy = 0; gy < ch; gy += fh) {
-        const row = Math.floor(gy / fh);
-        let gx = -((row * 9) % 18);
-        let colIdx = 0;
-        while (gx < RW) {
-          const h = ((gx * 73856093) ^ (gy * 19349663) ^ (biomeIdx * 83492791) ^ (colIdx * 2654435761)) >>> 0;
-          const fw = 18 + (h % 3) * 6; // varied 18 / 24 / 30 px basalt blocks
-          const shadeSel = (h >> 3) & 3;
-          const col = shadeSel === 0 ? b.stoneA : shadeSel === 1 ? b.stoneB : b.stoneC;
-          P.r(gx + 1, gy + 1, fw - 2, fh - 2, col);
-          // Warm sunlit top & left bevels
-          P.hl(gx + 1, gy + 1, fw - 2, b.stoneHi);
-          P.vl(gx + 1, gy + 1, fh - 2, b.stoneHi);
-          // Cool dark bottom & right bevels
-          P.hl(gx + 1, gy + fh - 2, fw - 2, b.stoneSh);
-          P.vl(gx + fw - 2, gy + 1, fh - 2, b.stoneSh);
-          // Subtle surface pitting / weathered basalt texture
-          if ((h & 15) < 5) {
-            const px1 = gx + 3 + ((h >> 5) % (fw - 7));
-            const py1 = gy + 4 + ((h >> 9) % (fh - 8));
-            P.p(px1, py1, b.stoneSh);
-            P.p(px1 + 1, py1 + 1, b.stoneHi);
-          }
-          // Carved Mayan geometric glyph or moss creeping from mortar joints
-          if ((h & 15) === 0 && fw >= 24) {
-            const mx = gx + Math.floor(fw / 2) - 5;
-            P.r(mx, gy + 4, 10, 8, b.stoneSh);
-            P.r(mx + 1, gy + 5, 8, 6, col);
-            P.hl(mx + 2, gy + 7, 6, b.accent);
-            P.p(mx + 4, gy + 6, b.goldHi);
-            P.p(mx + 5, gy + 9, b.accent);
-          } else if (((h >> 4) & 7) === 1 || (biomeIdx === 1 && ((h >> 4) & 3) === 0)) {
-            // Organic moss tufts nestled along basalt joints
-            const mx = gx + 2 + ((h >> 8) % Math.max(2, fw - 8));
-            P.r(mx, gy + 1, 5, 2, b.mossDk);
-            P.p(mx + 1, gy + 1, b.mossHi);
-            P.p(mx + 3, gy + 2, b.mossHi);
-            P.p(mx + 2, gy + 3, b.mossDk);
-          } else if ((h & 15) === 6 && biomeIdx === 2) {
-            P.hl(gx + 3, gy + fh - 1, Math.min(12, fw - 6), '#f5a623');
-          } else if ((h & 15) === 5 && biomeIdx === 3) {
-            P.p(gx + 7, gy + 7, '#6ae8ff');
-            P.p(gx + 10, gy + 10, '#4ca8e8');
-          }
-          gx += fw;
-          colIdx++;
-        }
-      }
-
-      // Aztec outer temple border frame
+      const cy = tall ? 212 : 174;
+      const yScale = tall ? 1.0 : 0.84;
       const yTop = tall ? 60 : 38;
       const yBot = tall ? ch - 48 : ch - 28;
-      P.hl(0, yTop, RW, b.accent);
-      P.hl(0, yTop + 1, RW, b.stoneSh);
-      P.hl(0, yBot, RW, b.accent);
-      P.hl(0, yBot + 1, RW, b.stoneSh);
-      for (let x = 6; x < RW - 6; x += 16) {
-        P.r(x, yTop - 2, 6, 2, b.accent);
-        P.p(x + 1, yTop - 2, b.goldHi);
-        P.r(x, yBot + 1, 6, 2, b.accent);
-        P.p(x + 1, yBot + 1, b.goldHi);
-      }
+      const courtH = yBot - yTop;
 
-      // Subtle ordered 2x2 Bayer vignette dithering at left & right temple walls
-      for (let y = yTop + 2; y < yBot; y++) {
-        for (let x = 0; x < 7; x++) {
-          if (x < 2 || ((x + y) & 1) === 0 && x < 5 || (x === 5 && (y & 1) === 0 && (x & 1) === 1)) {
-            P.p(x, y, b.stoneSh);
-            P.p(RW - 1 - x, y, b.stoneSh);
+      // 1. Deep outer temple floor base
+      P.r(0, 0, RW, ch, b.bg);
+
+      // 2. Smooth recessed courtyard terrace (clean sandstone/jade/obsidian bowl — NO loud brick grid!)
+      P.r(0, yTop, RW, courtH, b.stoneB);
+
+      // Subtle low-contrast Bayer-dithered lighting gradient from center sanctuary toward outer parapet
+      for (let y = yTop; y < yBot; y++) {
+        for (let x = 0; x < RW; x++) {
+          const dx = (x - CX) / 88;
+          const dy = (y - cy) / (128 * yScale);
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const bayer = ((x & 1) * 2 + (y & 1) * 3) & 3;
+          if (dist > 1.02) {
+            if (dist > 1.18 || bayer < 2) P.p(x, y, b.stoneSh);
+          } else if (dist > 0.86) {
+            if (bayer === 0) P.p(x, y, b.stoneSh);
+          } else if (dist < 0.72) {
+            // Smooth lighter raised inner terrace ring
+            if (dist < 0.56) {
+              P.p(x, y, b.stoneC);
+            } else if (bayer > 0) {
+              P.p(x, y, b.stoneA);
+            }
           }
         }
       }
 
-      // Inlaid gold corner medallions
-      for (const [cx0, cy0] of [[2, yTop + 3], [RW - 15, yTop + 3], [2, yBot - 14], [RW - 15, yBot - 14]]) {
-        P.r(cx0, cy0, 13, 11, b.stoneSh);
-        P.r(cx0 + 1, cy0 + 1, 11, 9, b.goldSh);
-        P.r(cx0 + 2, cy0 + 2, 9, 7, b.accent);
-        P.r(cx0 + 3, cy0 + 3, 7, 5, b.stoneSh);
-        P.r(cx0 + 5, cy0 + 4, 3, 3, b.goldHi);
-        P.p(cx0 + 1, cy0 + 1, b.goldHi);
-        P.p(cx0 + 11, cy0 + 1, b.goldHi);
-      }
-
-      // Creeping draped jungle vines from top-left and top-right corners
-      const drawVine = (sx, dir, lenPx) => {
-        for (let i = 0; i < lenPx; i++) {
-          const vx = Math.round(sx + dir * (i * 0.55 + Math.sin(i * 0.28) * 1.8));
-          const vy = Math.round(yTop + 1 + i * 0.72);
-          if (vx >= 1 && vx < RW - 1 && vy >= yTop && vy < yBot - 4) {
-            P.p(vx, vy, b.stoneSh);
-            P.p(vx, vy - 1, b.mossDk);
-            if (i % 4 === 2) {
-              P.p(vx + dir, vy, b.mossHi);
-              P.p(vx + dir * 2, vy + 1, b.mossDk);
-            } else if (i % 4 === 0) {
-              P.p(vx - dir, vy + 1, b.mossDk);
-              P.p(vx, vy, b.mossHi);
+      // 3. Tiered elliptical architectural depth rings around central sanctuary
+      const drawEllRing = (rx, ry, colOuter, colInner, colHi) => {
+        const steps = 160;
+        for (let i = 0; i < steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const cs = Math.cos(a);
+          const sn = Math.sin(a);
+          const x = Math.round(CX + cs * rx);
+          const y = Math.round(cy + sn * ry);
+          if (y >= yTop + 1 && y < yBot - 1 && x >= 1 && x < RW - 1) {
+            if (colOuter) P.p(x, y, colOuter);
+            const ix = Math.round(CX + cs * (rx - 1));
+            const iy = Math.round(cy + sn * (ry - 1));
+            if (colInner) P.p(ix, iy, colInner);
+            // Warm top-left architectural bevel highlight
+            if (colHi && (cs * -0.6 + sn * -0.8) > 0.35) {
+              P.p(x, y, colHi);
             }
           }
         }
       };
-      drawVine(6, 1, 34);
-      drawVine(18, 1, 18);
-      drawVine(RW - 7, -1, 34);
-      drawVine(RW - 19, -1, 18);
 
-      // 3D Recessed stone track trench
-      const len = lut.len;
-      // 1. Offset deep cool outer drop shadow (gives real carved-in depth)
-      for (let s = 0; s <= len; s += 2) {
-        P.circ(Math.round(lut.lutX[s]) + 1, Math.round(lut.lutY[s]) + 1, 9, b.stoneSh);
+      // Outer sunken courtyard rim
+      drawEllRing(82, Math.round(118 * yScale), b.stoneSh, b.stoneC, b.stoneHi);
+      // Mid stepped terrace ring
+      drawEllRing(62, Math.round(90 * yScale), b.stoneSh, b.stoneA, b.stoneHi);
+      // Inner sanctuary bowl halo
+      drawEllRing(40, Math.round(52 * yScale), b.stoneSh, b.stoneB, b.goldSh);
+      drawEllRing(34, Math.round(44 * yScale), b.goldSh, b.grooveMid, b.accent);
+
+      // Subtle filled darker sanctuary bowl right behind the central turntable
+      c.save();
+      c.fillStyle = b.grooveMid;
+      c.globalAlpha = 0.55;
+      c.beginPath();
+      c.ellipse(CX, cy, 32, Math.round(30 * (tall ? 1.0 : 0.94)), 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Subtle carved golden radial compass ticks around the sanctuary bowl
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const r0 = 26;
+        const r1 = (i % 2 === 0) ? 33 : 29;
+        for (let r = r0; r <= r1; r++) {
+          const px = Math.round(CX + Math.cos(a) * r);
+          const py = Math.round(cy + Math.sin(a) * r * (tall ? 1.0 : 0.94));
+          P.p(px, py, i % 2 === 0 ? b.accent : b.goldSh);
+        }
       }
-      // 2. Sculpted beveled outer stone rim
+
+      // Very subtle carved limestone hairline weathering specks (keeps surface organic & calm)
+      for (let i = 0; i < 42; i++) {
+        const h = ((i * 2654435761) ^ (biomeIdx * 83492791) ^ (trackIdx * 19349663)) >>> 0;
+        const sx = 8 + (h % (RW - 16));
+        const sy = yTop + 6 + ((h >> 8) % Math.max(8, courtH - 12));
+        if (Math.hypot(sx - CX, sy - cy) > 36) {
+          P.p(sx, sy, (h & 1) === 0 ? b.stoneSh : b.stoneHi);
+        }
+      }
+
+      // 4. Soft outer vignette shadow framing the courtyard
+      c.save();
+      const gradL = c.createLinearGradient(0, 0, 14, 0);
+      gradL.addColorStop(0, 'rgba(6,3,8,0.52)');
+      gradL.addColorStop(1, 'rgba(6,3,8,0)');
+      c.fillStyle = gradL;
+      c.fillRect(0, yTop, 14, courtH);
+
+      const gradR = c.createLinearGradient(RW, 0, RW - 14, 0);
+      gradR.addColorStop(0, 'rgba(6,3,8,0.52)');
+      gradR.addColorStop(1, 'rgba(6,3,8,0)');
+      c.fillStyle = gradR;
+      c.fillRect(RW - 14, yTop, 14, courtH);
+
+      const gradT = c.createLinearGradient(0, yTop, 0, yTop + 14);
+      gradT.addColorStop(0, 'rgba(6,3,8,0.48)');
+      gradT.addColorStop(1, 'rgba(6,3,8,0)');
+      c.fillStyle = gradT;
+      c.fillRect(0, yTop, RW, 14);
+
+      const gradB = c.createLinearGradient(0, yBot, 0, yBot - 14);
+      gradB.addColorStop(0, 'rgba(6,3,8,0.48)');
+      gradB.addColorStop(1, 'rgba(6,3,8,0)');
+      c.fillStyle = gradB;
+      c.fillRect(0, yBot - 14, RW, 14);
+      c.restore();
+
+      // 5. Carved outer temple parapet ledges with golden trim
+      P.r(0, yTop - 3, RW, 3, b.stoneSh);
+      P.hl(0, yTop - 2, RW, b.stoneHi);
+      P.hl(0, yTop, RW, b.accent);
+      P.hl(0, yTop + 1, RW, b.stoneSh);
+
+      P.r(0, yBot + 1, RW, 3, b.stoneSh);
+      P.hl(0, yBot, RW, b.accent);
+      P.hl(0, yBot + 1, RW, b.goldSh);
+      P.hl(0, yBot + 2, RW, b.stoneSh);
+
+      for (let x = 14; x < RW - 14; x += 24) {
+        P.r(x, yTop - 2, 8, 2, b.goldSh);
+        P.hl(x + 1, yTop - 2, 6, b.goldHi);
+        P.r(x, yBot + 1, 8, 2, b.goldSh);
+        P.hl(x + 1, yBot + 1, 6, b.accent);
+      }
+
+      // 6. Inlaid golden corner temple ornaments
+      for (const [cx0, cy0] of [[2, yTop + 3], [RW - 14, yTop + 3], [2, yBot - 13], [RW - 14, yBot - 13]]) {
+        P.r(cx0, cy0, 12, 10, b.stoneSh);
+        P.r(cx0 + 1, cy0 + 1, 10, 8, b.goldSh);
+        P.r(cx0 + 2, cy0 + 2, 8, 6, b.accent);
+        P.r(cx0 + 3, cy0 + 3, 6, 4, b.grooveIn);
+        P.r(cx0 + 5, cy0 + 4, 2, 2, b.goldHi);
+        P.p(cx0 + 1, cy0 + 1, b.goldHi);
+        P.p(cx0 + 10, cy0 + 1, b.goldHi);
+      }
+
+      // 7. Deeply sculpted high-contrast beveled curved track channel
+      const len = lut.len;
+      // Pass 1: deep carved outer drop shadow
+      for (let s = 0; s <= len; s += 2) {
+        P.circ(Math.round(lut.lutX[s]) + 1, Math.round(lut.lutY[s]) + 2, 9, b.stoneSh);
+      }
+      // Pass 2: warm raised outer rim highlight (top-left bevel)
+      for (let s = 0; s <= len; s += 2) {
+        P.circ(Math.round(lut.lutX[s]) - 1, Math.round(lut.lutY[s]) - 1, 8, b.grooveSpec);
+      }
+      // Pass 3: sculpted beveled outer stone rim
       for (let s = 0; s <= len; s += 2) {
         P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 8, b.grooveRim);
       }
-      // 3. Lower specular lip pixel highlight along bottom edge of rim
-      for (let s = 0; s <= len; s += 3) {
-        const rx = Math.round(lut.lutX[s]);
-        const ry = Math.round(lut.lutY[s]);
-        P.p(rx, ry + 8, b.grooveSpec);
-      }
-      // 4. Recessed inner groove wall
+      // Pass 4: inner recessed groove wall shadow
       for (let s = 0; s <= len; s += 2) {
         P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 7, b.grooveMid);
       }
-      // 5. Deep dark track channel floor
+      // Pass 5: deep dark channel floor (>4:1 figure-ground contrast for jewel marbles!)
       for (let s = 0; s <= len; s += 2) {
         P.circ(Math.round(lut.lutX[s]), Math.round(lut.lutY[s]), 6, b.grooveIn);
       }
-      // 6. Carved directional stone chevrons inside the groove (point toward skull!)
-      for (let s = 22; s < len - 20; s += 24) {
+      // Pass 6: subtle carved directional chevrons guiding toward skull
+      for (let s = 22; s < len - 20; s += 26) {
         const sx = lut.lutX[s];
         const sy = lut.lutY[s];
         const tx = lut.lutTX[s];
@@ -607,14 +660,14 @@ MINI.register('zuma', (M) => {
         P.p(Math.round(sx + tx * 2), Math.round(sy + ty * 2), b.grooveRim);
         P.p(Math.round(sx - tx + nx * 2), Math.round(sy - ty + ny * 2), b.grooveMid);
         P.p(Math.round(sx - tx - nx * 2), Math.round(sy - ty - ny * 2), b.grooveMid);
-        P.p(Math.round(sx + nx * 1.4), Math.round(sy + ny * 1.4), b.accent);
-        P.p(Math.round(sx - nx * 1.4), Math.round(sy - ny * 1.4), b.accent);
+        P.p(Math.round(sx + nx), Math.round(sy + ny), b.goldSh);
+        P.p(Math.round(sx - nx), Math.round(sy - ny), b.goldSh);
       }
-      // 7. Tiny golden center distance studs between chevrons
-      for (let s = 10; s < len - 18; s += 24) {
+      // Pass 7: tiny recessed golden center studs
+      for (let s = 10; s < len - 18; s += 26) {
         const sx = Math.round(lut.lutX[s]);
         const sy = Math.round(lut.lutY[s]);
-        P.p(sx, sy, b.stud);
+        P.p(sx, sy, b.goldSh);
       }
     }));
   }
@@ -713,9 +766,9 @@ MINI.register('zuma', (M) => {
 
     function swapBtnRect() {
       if (tall) {
-        return { x: 46, y: ch - 42, w: 88, h: 30 };
+        return { x: 42, y: ch - 42, w: 96, h: 30 };
       }
-      return { x: 52, y: ch - 25, w: 76, h: 21 };
+      return { x: 46, y: ch - 25, w: 88, h: 21 };
     }
 
     function brazierCoords() {
@@ -965,8 +1018,8 @@ MINI.register('zuma', (M) => {
       if (fireCd > 0 || levelDone || api.over_) return;
       const dx = Math.cos(aimAng);
       const dy = Math.sin(aimAng);
-      const sx = CX + dx * 15;
-      const sy = cy - 8 + dy * 15;
+      const sx = CX + dx * 16;
+      const sy = (cy - 2) + dy * 16;
       projs.push({
         x: sx,
         y: sy,
@@ -998,8 +1051,8 @@ MINI.register('zuma', (M) => {
     function raycastAim() {
       const dx = Math.cos(aimAng);
       const dy = Math.sin(aimAng);
-      const ox = CX + dx * 15;
-      const oy = cy - 8 + dy * 15;
+      const ox = CX + dx * 16;
+      const oy = (cy - 2) + dy * 16;
       const maxD = laserT > 0 ? 280 : 190;
       const step = 3;
       let hitX = ox + dx * maxD;
@@ -1224,7 +1277,7 @@ MINI.register('zuma', (M) => {
         nextCol = 3; // Gold next
         // Aim squarely at the ruby pair near chain[5..6]
         const [tx, ty] = posAt(chain[6].s);
-        aimAng = Math.atan2(ty - (cy - 8), tx - CX);
+        aimAng = Math.atan2(ty - (cy - 2), tx - CX);
         bonusCoin = { x: CX + 34, y: cy - 36 * yScale, life: 8, max: 8 };
         projs = [];
         parts = [];
@@ -1690,49 +1743,68 @@ MINI.register('zuma', (M) => {
           ctx.drawImage(bonusCoinSpr(cf), bx - 6, by - 6);
         }
 
-        // 9. Central Mayan Turret Pedestal + glowing brass compass marker
-        ctx.drawImage(pedestalSpr(biomeIdx), CX - 17, cy - 17);
+        // 9. Sculpted Golden-Jade Turntable Pedestal + Directional Pointer Beak
+        const pivX = CX;
+        const pivY = cy - 2;
         const dirX = Math.cos(aimAng);
         const dirY = Math.sin(aimAng);
-        const markX = Math.round(CX + dirX * 15);
-        const markY = Math.round(cy + dirY * 14);
-        ctx.fillStyle = '#24140a';
-        ctx.fillRect(markX - 2, markY - 2, 5, 5);
-        ctx.fillStyle = '#ffe066';
-        ctx.fillRect(markX - 1, markY - 1, 3, 3);
+        const perpDX = -dirY;
+        const perpDY = dirX;
+        const lunge = recoilT > 0.12;
+        const push = lunge ? 3 : recoilT > 0 ? 1 : aiming ? -1 : 0;
 
-        // Next orb socket on front lip of pedestal
-        const sockX = CX;
-        const sockY = cy + 13;
+        ctx.drawImage(pedestalSpr(biomeIdx), CX - 20, cy - 20);
+
+        // Sleek golden directional pointer beak extending past the forward marble nozzle
+        const beakTipR = 25 + push;
+        const beakBaseR = 17 + push;
+        const beakHalfW = 4.2;
         ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(Math.round(pivX + dirX * beakTipR), Math.round(pivY + dirY * beakTipR));
+        ctx.lineTo(Math.round(pivX + dirX * beakBaseR + perpDX * beakHalfW), Math.round(pivY + dirY * beakBaseR + perpDY * beakHalfW));
+        ctx.lineTo(Math.round(pivX + dirX * beakBaseR - perpDX * beakHalfW), Math.round(pivY + dirY * beakBaseR - perpDY * beakHalfW));
+        ctx.closePath();
         ctx.fillStyle = '#180c08';
-        ctx.fillRect(CX - 5, cy + 9, 10, 9);
-        if (swapAnim <= 0) {
-          ctx.drawImage(orbSpr(nextCol, 0), CX - 6, cy + 7);
-        }
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(Math.round(pivX + dirX * (beakTipR - 1)), Math.round(pivY + dirY * (beakTipR - 1)));
+        ctx.lineTo(Math.round(pivX + dirX * beakBaseR + perpDX * (beakHalfW - 1.4)), Math.round(pivY + dirY * beakBaseR + perpDY * (beakHalfW - 1.4)));
+        ctx.lineTo(Math.round(pivX + dirX * beakBaseR - perpDX * (beakHalfW - 1.4)), Math.round(pivY + dirY * beakBaseR - perpDY * (beakHalfW - 1.4)));
+        ctx.closePath();
+        ctx.fillStyle = '#f2c44c';
+        ctx.fill();
         ctx.restore();
 
-        // 10. Expressive Animated Abibyan Turret (Disney anticipation, lunge-throw, follow-through!)
-        // Quantize arm targets to keep SPR cache fast & hitch-free
-        const qAng = Math.round(aimAng / (Math.PI / 6)) * (Math.PI / 6);
-        const qdx = Math.cos(qAng);
-        const qdy = Math.sin(qAng);
-        const lunge = recoilT > 0.12;
-        const push = lunge ? 5 : recoilT > 0 ? 2 : aiming ? -2 : 0;
-        const handDist = 14 + push;
-        const perpX = -qdy * (aiming ? 5 : 6);
-        const perpY = qdx * (aiming ? 5 : 6);
-        const axL = clamp(Math.round((qdx * handDist + perpX) * 1.15), -24, 24);
-        const ayL = clamp(Math.round(-44 + (qdy * handDist + perpY) * 1.1), -74, -20);
-        const axR = clamp(Math.round((qdx * handDist - perpX) * 1.15), -24, 24);
-        const ayR = clamp(Math.round(-44 + (qdy * handDist - perpY) * 1.1), -74, -20);
+        // Inlaid rear socket on opposite side of turntable rim (aimAng + Math.PI, r = 14)
+        const sockX = Math.round(pivX - dirX * 14);
+        const sockY = Math.round(pivY - dirY * 14);
+        ctx.save();
+        ctx.fillStyle = '#140808';
+        ctx.beginPath();
+        ctx.arc(sockX, sockY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = b.accent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(sockX, sockY, 5.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
 
+        // 10. Expressive Abibyan Centered Inside Turntable (100% unobstructed face tracking aimAng!)
         const lookX = Math.round(dirX);
         const lookY = Math.round(dirY);
         const wdir = dirX < -0.22 ? -1 : dirX > 0.22 ? 1 : 0;
         const abBob = aiming ? 1 : lunge ? -1 : 0;
         const earLag = recoilT > 0 ? -Math.sign(dirX || 1) : swapAnim > 0 ? 1 : 0;
-        const p = mp(0.44, {
+        const qAng = Math.round(aimAng / (Math.PI / 6)) * (Math.PI / 6);
+        const qdx = Math.cos(qAng);
+        const qdy = Math.sin(qAng);
+        const axL = clamp(Math.round(qdx * 8 - qdy * 5), -16, 16);
+        const ayL = clamp(Math.round(-42 + qdy * 6 + qdx * 5), -64, -24);
+        const axR = clamp(Math.round(qdx * 8 + qdy * 5), -16, 16);
+        const ayR = clamp(Math.round(-42 + qdy * 6 - qdx * 5), -64, -24);
+        const p = mp(0.38, {
           legs: 'stand',
           wdir,
           hx: Math.round(dirX * 1.2),
@@ -1744,30 +1816,34 @@ MINI.register('zuma', (M) => {
           mouth: lunge ? 'o' : recoilT > 0 ? 'open' : aiming ? 'grin' : 'smile',
           eyes: { mode: lunge ? 'happy' : 'open', look: [lookX, lookY] },
         });
-        const sprM = drawM(ctx, p, CX + Math.round(dirX * (lunge ? 3 : 1.5)), cy + 5 + abBob, abSq);
+        drawM(ctx, p, CX, cy + 7 + abBob, abSq);
 
-        // Live glowing current orb cradled between Abibyan's paws (or spinning toss arc during swap!)
-        const curX = Math.round(CX + dirX * (15 + push));
-        const curY = Math.round(cy - 8 + abBob + dirY * (15 + push));
+        // Active loaded marble on forward nozzle rim (r = 16) & next marble on rear socket (r = 14)
+        const curX = Math.round(pivX + dirX * (16 + push));
+        const curY = Math.round(pivY + dirY * (16 + push));
         if (swapAnim > 0) {
           const sf = 1 - clamp(swapAnim / 0.24, 0, 1);
           const arc = Math.sin(sf * Math.PI);
-          // New curCol arcs up from pedestal socket -> paws (curving left)
-          const upX = Math.round(sockX + (curX - sockX) * sf - arc * 10);
-          const upY = Math.round(sockY + (curY - sockY) * sf - arc * 8);
-          // Old curCol (now nextCol) arcs down from paws -> pedestal socket (curving right)
-          const dnX = Math.round(curX + (sockX - curX) * sf + arc * 10);
-          const dnY = Math.round(curY + (sockY - curY) * sf - arc * 4);
+          // Swing around opposite sides of the turntable so neither marble crosses Abibyan's face!
+          const upX = Math.round(sockX + (curX - sockX) * sf + perpDX * arc * 15);
+          const upY = Math.round(sockY + (curY - sockY) * sf + perpDY * arc * 15);
+          const dnX = Math.round(curX + (sockX - curX) * sf - perpDX * arc * 15);
+          const dnY = Math.round(curY + (sockY - curY) * sf - perpDY * arc * 15);
           const spinF = Math.floor(sf * 10) % 6;
-          mgDiffuse(ctx, upX, upY, 12, 12, aimPal.hi, 0.24);
+          mgDiffuse(ctx, upX, upY, 12, 12, aimPal.hi, 0.26);
           ctx.drawImage(orbSpr(nextCol, (spinF + 3) % 6), dnX - 6, dnY - 6);
           ctx.drawImage(orbSpr(curCol, spinF), upX - 6, upY - 6);
         } else {
-          if (sprM && sprM.handL && sprM.handR) {
-            mgDiffuse(ctx, curX, curY, 12, 12, aimPal.hi, 0.24);
-          } else {
-            mgDiffuse(ctx, curX, curY, 12, 12, aimPal.hi, 0.20);
-          }
+          // Next marble cleanly inset in opposite rear rim socket (slightly smaller visual weight via shadow rim)
+          ctx.drawImage(orbSpr(nextCol, 0), sockX - 6, sockY - 6);
+          // Subtle golden nozzle cradle around active loaded marble
+          ctx.save();
+          ctx.fillStyle = '#180c08';
+          ctx.beginPath();
+          ctx.arc(curX, curY, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          mgDiffuse(ctx, curX, curY, 13, 13, aimPal.hi, 0.26);
           ctx.drawImage(orbSpr(curCol, Math.floor(time * 5) % 6), curX - 6, curY - 6);
         }
 
@@ -1902,11 +1978,18 @@ MINI.register('zuma', (M) => {
         P.hl(btn.x + 2, btn.y + 1 + pressY, btn.w - 4, b.accent);
         P.hl(btn.x + 2, btn.y + 2 + pressY, btn.w - 4, b.uiHi);
         P.hl(btn.x + 2, btn.y + btn.h - 2, btn.w - 4, b.stoneSh);
-        // Tiny color swatch preview next to label
-        const swCol = ORB_PAL[nextCol].base;
-        P.r(btn.x + 8, btn.y + Math.floor(btn.h / 2) - 3 + pressY, 6, 6, '#140a08');
-        P.r(btn.x + 9, btn.y + Math.floor(btn.h / 2) - 2 + pressY, 4, 4, swCol);
-        pxText(P, 'ОБМЕН', btn.x + Math.floor(btn.w / 2) + 5, btn.y + Math.floor(btn.h / 2) - 2 + pressY, '#fff6d8', 'center', { shadow: '#140a08' });
+        // Crisp color orb preview recessed inside the left side of the button
+        const orbBx = btn.x + 13;
+        const orbBy = btn.y + Math.floor(btn.h / 2) + pressY;
+        ctx.save();
+        ctx.fillStyle = '#140a08';
+        ctx.beginPath();
+        ctx.arc(orbBx, orbBy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.drawImage(orbSpr(nextCol, 0), orbBx - 6, orbBy - 6);
+        // Crisp 5x7 Cyrillic label so 'М' is razor-sharp!
+        pxText(P, 'ОБМЕН', btn.x + Math.floor(btn.w / 2) + 8, btn.y + Math.floor((btn.h - 7) / 2) + pressY, '#fff6d8', 'center', { font: '57', shadow: '#140a08' });
       },
       down(x, y) {
         hideTip();
@@ -1922,11 +2005,11 @@ MINI.register('zuma', (M) => {
           return;
         }
         aiming = true;
-        aimAng = Math.atan2(y - (cy - 8), x - CX);
+        aimAng = Math.atan2(y - (cy - 2), x - CX);
       },
       move(x, y) {
         if (!aiming) return;
-        aimAng = Math.atan2(y - (cy - 8), x - CX);
+        aimAng = Math.atan2(y - (cy - 2), x - CX);
       },
       up(x, y) {
         hideTip();
@@ -1935,7 +2018,7 @@ MINI.register('zuma', (M) => {
         const btn = swapBtnRect();
         if (x >= btn.x - 4 && x <= btn.x + btn.w + 4 && y >= btn.y - 4 && y <= btn.y + btn.h + 4) return;
         if (Math.hypot(x - CX, y - cy) < 20) return;
-        aimAng = Math.atan2(y - (cy - 8), x - CX);
+        aimAng = Math.atan2(y - (cy - 2), x - CX);
         fire();
       },
       key(k, d) {

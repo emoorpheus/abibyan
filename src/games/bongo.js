@@ -9,7 +9,7 @@ MINI.register('bongo', (M) => {
   const DX = [27, 69, 111, 153];
   const CONFETTI_COLS = ['#ff5c6c', '#ffd23a', '#3fdc7a', '#59c1ff', '#ff9ee0', '#fff0a8'];
 
-  function bgBongo(ch = RH) { return once('bgBongo_v144_' + ch, () => tile(RW, ch, (P, x) => {
+  function bgBongo(ch = RH) { return once('bgBongo_v145_' + ch, () => tile(RW, ch, (P, x) => {
     const tall = ch > RH;
     const dy = tall ? Math.round((ch - RH) * 0.65) : 0, flY = 236 + dy, flH = ch - flY;
     const valY = tall ? 50 : 0, ly = valY + 20;
@@ -37,20 +37,11 @@ MINI.register('bongo', (M) => {
         }
       }
     }
-    // Twinkling backdrop starfield / stage curtain sequins
-    for (let k = 0; k < 34; k++) {
-      const sx = Math.floor(PX.hash(k, 1, 72) * RW);
-      const sy = ly + 8 + Math.floor(PX.hash(k, 2, 72) * Math.max(40, flY - ly - 24));
-      P.p(sx, sy, k % 3 === 0 ? '#a882cc' : k % 5 === 0 ? '#d8a6ff' : '#654684');
-    }
-    // Subtle vertical golden star-curtain wires behind the stage
-    for (let c = 0; c < 11; c++) {
-      const cx0 = 24 + c * 13;
-      const topY = valY + 15;
-      const botY = flY - 18 - ((c * 7) % 14);
-      for (let yy = topY; yy < botY; yy += 6) {
-        P.p(cx0, yy, '#4e2c52');
-      }
+    // Subtle twinkling backdrop starfield (calm atmosphere, zero vertical dot clutter)
+    for (let k = 0; k < 20; k++) {
+      const sx = 28 + Math.floor(PX.hash(k, 1, 72) * (RW - 56));
+      const sy = ly + 10 + Math.floor(PX.hash(k, 2, 72) * Math.max(36, flY - ly - 38));
+      P.p(sx, sy, k % 3 === 0 ? '#9c78c4' : '#5e407e');
     }
     // Overhead lighting truss bar
     P.r(10, valY + 11, RW - 20, 3, '#1e1626');
@@ -72,8 +63,11 @@ MINI.register('bongo', (M) => {
         if (i === 28 || i === 29) P.vl(xx, valY, cLen, i === 28 ? '#f0c438' : '#b8821c');
       }
       const tx0 = sd ? RW - 13 : 4, ty0 = Math.round((valY + flY) * 0.56);
-      P.r(tx0, ty0, 9, 2, '#f4cc44'); P.r(tx0 + (sd ? 0 : 7), ty0 + 2, 2, 5, '#d8a224');
-      P.r(tx0 + (sd ? 0 : 7), ty0 + 7, 2, 2, '#ffe88a');
+      P.r(tx0, ty0, 9, 2, '#f4cc44');
+      P.hl(tx0, ty0, 9, '#fff0a4');
+      P.r(tx0 + (sd ? 0 : 7), ty0 + 2, 2, 5, '#d8a224');
+      P.r(tx0 + (sd ? -1 : 6), ty0 + 7, 4, 3, '#f4cc44');
+      P.hl(tx0 + (sd ? -1 : 6), ty0 + 9, 4, '#ffe88a');
     }
     // Dark backstage proscenium above valance so #ghud sits cleanly on top
     if (valY > 0) {
@@ -128,10 +122,13 @@ MINI.register('bongo', (M) => {
       const fx0 = DX[k] - 5;
       P.r(fx0, flY - 2, 10, 3, '#221620'); P.r(fx0 + 1, flY - 1, 8, 1, '#8c7868');
     }
-    // Dark audience pit band at bottom edge
-    const pitH = tall ? 28 : 16;
-    P.r(0, ch - pitH, RW, pitH, '#12081a');
-    P.hl(0, ch - pitH, RW, '#3a2234');
+    // Dark velvet plum-indigo backlit audience floor band at bottom edge
+    const pitH = tall ? 32 : 20;
+    P.r(0, ch - pitH, RW, pitH, '#200e32');
+    P.r(0, ch - pitH, RW, 5, '#2b1442');
+    P.r(0, ch - pitH + 5, RW, 4, '#25113a');
+    P.hl(0, ch - pitH, RW, '#5e3876');
+    P.hl(0, ch - pitH + 1, RW, '#3a1f52');
   })); }
 
   function coneSpr(col, wTop, wBot, h) {
@@ -175,97 +172,7 @@ MINI.register('bongo', (M) => {
         }
       }
     }
-    // Pulsing golden star-curtain synced to the beat
-    for (let c = 0; c < 11; c++) {
-      const cx0 = 24 + c * 13;
-      const topY = valY + 18;
-      const botY = flY - 22 - ((c * 7) % 14);
-      const colWave = 0.45 + 0.55 * Math.sin(t * 4.2 + c * 0.9);
-      for (let yy = topY; yy < botY; yy += 18) {
-        const tw = 0.35 + 0.65 * Math.sin(t * 6.8 + c * 1.7 + yy * 0.21);
-        const lit = tw > 0.55 || okPhase || (fever && tw > 0.3);
-        const sy = yy + ((c * 5) % 9);
-        ctx.globalAlpha = Math.min(1, (lit ? 0.58 : 0.22) * pulse * (0.65 + colWave * 0.35));
-        ctx.fillStyle = (okPhase || beatAmp > 0.80) ? '#fff6d8' : (lit ? '#ffd23a' : '#c88c32');
-        ctx.fillRect(cx0, sy, 1, 1);
-        if (lit && (c + yy) % 2 === 0 && tw > 0.72) {
-          // Tiny 4-point pixel star sparkle on beat peaks
-          ctx.globalAlpha *= 0.75;
-          ctx.fillRect(cx0 - 1, sy, 3, 1);
-          ctx.fillRect(cx0, sy - 1, 1, 3);
-        }
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawDiscoCoconut(ctx, P, cx, cy, valY, flY, t, beatAmp, cCol, fever) {
-    // Mounting chain from overhead truss bar
-    P.vl(cx, valY + 13, Math.max(4, cy - 7 - (valY + 13)), '#685e78');
-    P.r(cx - 2, cy - 8, 5, 2, '#b8821c');
-    P.hl(cx - 2, cy - 8, 5, '#ffe88a');
-
-    // Soft disco halo glow behind coconut ball
-    mgDiffuse(ctx, cx, cy, 14 + Math.round(beatAmp * 5), 14 + Math.round(beatAmp * 5), fever ? '#ffd23a' : cCol, 0.22 + beatAmp * 0.16);
-
-    // Base dark plum-silver coconut sphere
-    P.circ(cx, cy, 7, '#1d1228');
-    P.circ(cx, cy, 6, '#3a2d4c');
-
-    // Spinning mirror-facet grid (horizontal phase shift gives 3D spin illusion, pure fillRect)
-    const spin = t * 2.4;
-    const tilePalette = ['#fff8dc', '#ffd23a', '#7ce6ff', '#ff96e0', '#b8f0ff', '#a8ff8e'];
-    for (let dy = -5; dy <= 5; dy += 2) {
-      const halfW = Math.round(Math.sqrt(Math.max(0, 36 - dy * dy)));
-      const rowPhase = dy * 0.35;
-      for (let dx = -halfW; dx <= halfW - 1; dx += 2) {
-        const u = (dx + halfW) / Math.max(1, halfW * 2);
-        const angle = (u - 0.5) * 3.14 + spin + rowPhase;
-        const spec = Math.pow(Math.max(0, Math.cos(angle)), 3);
-        const colIdx = Math.abs(Math.floor(angle * 1.4 + dy)) % tilePalette.length;
-        const baseBright = dy < -1 ? 0.55 : dy < 2 ? 0.38 : 0.22;
-        if (spec > 0.62 || (beatAmp > 0.7 && spec > 0.42)) {
-          P.r(cx + dx, cy + dy, 2, 1, spec > 0.85 ? '#ffffff' : tilePalette[colIdx]);
-        } else if (baseBright + spec * 0.35 > 0.45) {
-          P.r(cx + dx, cy + dy, 2, 1, dy < 0 ? '#a89ac4' : '#7a6c94');
-        } else {
-          P.r(cx + dx, cy + dy, 1, 1, '#584a70');
-        }
-      }
-    }
-    // Crisp top-left coconut rim gleam
-    P.p(cx - 3, cy - 4, '#ffffff');
-    P.p(cx - 2, cy - 5, '#fff4b8');
-    // Star glint flare when hit or fever
-    if (beatAmp > 0.68 || fever) {
-      const gl = beatAmp > 0.82 ? 3 : 2;
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.95, 0.45 + beatAmp * 0.5);
-      ctx.fillStyle = '#fffce8';
-      ctx.fillRect(cx - gl - 2, cy - 3, gl * 2 + 1, 1);
-      ctx.fillRect(cx - 2, cy - 3 - gl, 1, gl * 2 + 1);
-      ctx.restore();
-    }
-
-    // Orbiting shimmering pixel light flecks scattered across the stage
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const fleetCount = fever ? 16 : 12;
-    for (let i = 0; i < fleetCount; i++) {
-      const band = i % 3;
-      const spd = 0.55 + band * 0.25;
-      const ph = t * spd + i * (Math.PI * 2 / fleetCount);
-      const sx = Math.round(90 + Math.sin(ph) * (54 + band * 16));
-      const sy = Math.round(valY + 34 + band * Math.max(24, (flY - valY - 48) * 0.34) + Math.cos(ph * 1.7 + i) * 14);
-      const tw = 0.35 + 0.65 * Math.sin(t * 7.5 + i * 2.1);
-      if (tw < 0.25) continue;
-      ctx.globalAlpha = Math.min(0.88, tw * (0.38 + beatAmp * 0.42));
-      ctx.fillStyle = (i % 4 === 0) ? cCol : tilePalette[(i + Math.floor(t * 2)) % tilePalette.length];
-      ctx.fillRect(sx, sy, tw > 0.78 ? 2 : 1, 1);
-      if (tw > 0.88 && (i & 1) === 0) {
-        ctx.fillRect(sx, sy - 1, 1, 3);
-      }
-    }
+    // Calm atmospheric glowing palm edges only (no vertical dot curtain clutter)
     ctx.restore();
   }
 
@@ -326,53 +233,73 @@ MINI.register('bongo', (M) => {
   }
 
   function drawAudienceFriend(P, kind, ax, ay, cheer, rimCol, waveT, idx) {
-    const sil = '#12081a';
-    const rim = cheer ? '#ffe89a' : (rimCol || '#ffbe6b');
-    const rimMid = '#9e5d48';
+    const out = '#11061c';
+    const body = '#2e1648';
+    const rim = cheer ? '#fff0a4' : (rimCol || '#ffbe6b');
+    const rimMid = '#b87250';
+    const eyeCol = cheer ? '#fffce0' : '#ffe89a';
     const waveOff = Math.round(Math.sin(waveT * (cheer ? 13 : 5.5) + idx * 1.4) * (cheer ? 2 : 1));
-    // Shoulders with warm stage-bounce rim highlight
-    P.ell(ax, ay + 7, 10, 7, sil);
+    // Shoulders with dark outline, dark-violet fill & warm stage-bounce rim highlight
+    P.ell(ax, ay + 7, 11, 8, out);
+    P.ell(ax, ay + 7, 10, 7, body);
     P.hl(ax - 7, ay + 1, 14, rimMid);
     P.hl(ax - 4, ay, 8, rim);
     if (kind === 0) {
       // Pusya (pointed cat ears + round head)
-      P.circ(ax, ay - 2, 6, sil);
-      P.r(ax - 6, ay - 7, 3, 4, sil); P.r(ax - 5, ay - 10, 2, 3, sil); P.p(ax - 5, ay - 11, sil);
-      P.r(ax + 3, ay - 7, 3, 4, sil); P.r(ax + 3, ay - 10, 2, 3, sil); P.p(ax + 4, ay - 11, sil);
-      // Warm rim on ear tips and crown
+      P.circ(ax, ay - 2, 7, out);
+      P.r(ax - 7, ay - 8, 4, 5, out); P.r(ax - 6, ay - 11, 3, 4, out);
+      P.r(ax + 3, ay - 8, 4, 5, out); P.r(ax + 3, ay - 11, 3, 4, out);
+      P.circ(ax, ay - 2, 6, body);
+      P.r(ax - 6, ay - 7, 3, 4, body); P.r(ax - 5, ay - 10, 2, 3, body);
+      P.r(ax + 3, ay - 7, 3, 4, body); P.r(ax + 3, ay - 10, 2, 3, body);
       P.p(ax - 5, ay - 11, rim); P.p(ax + 4, ay - 11, rim);
-      P.p(ax - 4, ay - 9, rimMid); P.p(ax + 4, ay - 9, rimMid);
+      P.p(ax - 4, ay - 9, rimMid); P.p(ax + 3, ay - 9, rimMid);
     } else if (kind === 1) {
       // Monty (round ears + wider head)
-      P.circ(ax, ay - 2, 6, sil);
-      P.circ(ax - 6, ay - 6, 3, sil); P.circ(ax + 6, ay - 6, 3, sil);
-      // Warm rim tracing top arcs of both round ears
+      P.circ(ax, ay - 2, 7, out);
+      P.circ(ax - 6, ay - 6, 4, out); P.circ(ax + 6, ay - 6, 4, out);
+      P.circ(ax, ay - 2, 6, body);
+      P.circ(ax - 6, ay - 6, 3, body); P.circ(ax + 6, ay - 6, 3, body);
       P.hl(ax - 7, ay - 9, 3, rim); P.hl(ax + 5, ay - 9, 3, rim);
       P.p(ax - 8, ay - 8, rimMid); P.p(ax + 8, ay - 8, rimMid);
     } else if (kind === 2) {
       // Mosq (floppy-eared pup / rounded crown)
-      P.circ(ax, ay - 2, 6, sil);
-      P.ell(ax - 6, ay - 1, 2, 4, sil); P.ell(ax + 6, ay - 1, 2, 4, sil);
+      P.circ(ax, ay - 2, 7, out);
+      P.ell(ax - 6, ay - 1, 3, 5, out); P.ell(ax + 6, ay - 1, 3, 5, out);
+      P.circ(ax, ay - 2, 6, body);
+      P.ell(ax - 6, ay - 1, 2, 4, body); P.ell(ax + 6, ay - 1, 2, 4, body);
       P.hl(ax - 7, ay - 4, 2, rimMid); P.hl(ax + 6, ay - 4, 2, rimMid);
       P.p(ax - 6, ay - 4, rim); P.p(ax + 6, ay - 4, rim);
     } else {
       // Zhuk (beetle feelers / glowing cheering antennae)
-      P.circ(ax, ay - 2, 5, sil);
-      P.vl(ax - 3, ay - 10, 4, sil); P.vl(ax + 3, ay - 10, 4, sil);
+      P.circ(ax, ay - 2, 6, out);
+      P.vl(ax - 3, ay - 10, 4, out); P.vl(ax + 3, ay - 10, 4, out);
+      P.circ(ax, ay - 2, 5, body);
+      P.vl(ax - 3, ay - 9, 3, body); P.vl(ax + 3, ay - 9, 3, body);
       P.p(ax - 3, ay - 11, cheer ? '#fff8c8' : '#ffe066');
       P.p(ax + 3, ay - 11, cheer ? '#fff8c8' : '#ffe066');
       P.p(ax - 3, ay - 10, rimMid); P.p(ax + 3, ay - 10, rimMid);
     }
-    // Raised waving paws (subtle groove wave always, energetic double-wave on cheer)
+    // Tiny glowing cheering eyes looking up at the stage
+    if (cheer) {
+      P.hl(ax - 3, ay - 3, 2, eyeCol);
+      P.hl(ax + 2, ay - 3, 2, eyeCol);
+    } else {
+      P.p(ax - 2, ay - 3, eyeCol);
+      P.p(ax + 2, ay - 3, eyeCol);
+    }
+    // Raised waving paws with dark outline & warm golden rim tips
     const lpY = (cheer ? ay - 6 : ay - 2) + waveOff;
     const rpY = (cheer ? ay - 6 : ay - 2) - waveOff;
-    P.r(ax - 9, lpY, 2, 6, sil);
-    P.r(ax + 7, rpY, 2, 6, sil);
+    P.r(ax - 10, lpY - 1, 4, 8, out);
+    P.r(ax + 6, rpY - 1, 4, 8, out);
+    P.r(ax - 9, lpY, 2, 6, body);
+    P.r(ax + 7, rpY, 2, 6, body);
     P.hl(ax - 9, lpY - 1, 2, rim);
     P.hl(ax + 7, rpY - 1, 2, rim);
     P.p(ax - 9, lpY, rimMid);
     P.p(ax + 8, rpY, rimMid);
-    // Warm top head rim highlight
+    // Warm top head crown rim highlight
     P.hl(ax - 3, ay - 8, 6, rim);
     P.p(ax - 4, ay - 7, rimMid); P.p(ax + 3, ay - 7, rimMid);
   }
@@ -481,30 +408,30 @@ MINI.register('bongo', (M) => {
           ctx.save(); ctx.globalAlpha = 0.16; P.r(0, valY + 10, RW, flY - valY - 20, '#0a0416'); ctx.restore();
         }
 
-        // 4 color-matched overhead moving spotlight beams snapping to active drum
+        // 4 warm sweeping color-matched overhead spotlight beams snapping to active drum
         const coneH = Math.max(82, my - valY + 10);
-        const sw = Math.round(Math.sin(M.gT * 1.15) * 6);
+        const sw = Math.round(Math.sin(M.gT * 1.15) * 7);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let k = 0; k < 4; k++) {
           const on = lit[k] > 0;
-          const beamAlpha = on ? Math.min(0.95, 0.45 + lit[k] * 2.2) : (phase === 'ok' ? 0.55 : 0.18);
-          const spr = coneSpr(D_COLS[k], on ? 16 : 8, on ? 56 : 30, coneH);
-          const drift = on ? 0 : Math.round(Math.sin(M.gT * 1.6 + k * 1.5) * 4) + (k < 2 ? sw * 0.2 : -sw * 0.2);
+          const beamAlpha = on ? Math.min(0.95, 0.48 + lit[k] * 2.2) : (phase === 'ok' ? 0.58 : 0.24);
+          const spr = coneSpr(D_COLS[k], on ? 16 : 9, on ? 58 : 34, coneH);
+          const drift = on ? 0 : Math.round(Math.sin(M.gT * 1.5 + k * 1.5) * 5) + (k < 2 ? sw * 0.25 : -sw * 0.25);
           ctx.globalAlpha = beamAlpha;
           ctx.drawImage(spr, Math.round(DX[k] - spr.width / 2 + drift), valY + 13);
         }
-        // Dust motes dancing inside overhead beams
-        for (let m0 = 0; m0 < 7; m0++) {
-          const mx = 24 + ((m0 * 23 + M.gT * 7) % 132);
-          const my0 = valY + 26 + ((m0 * 41 + Math.sin(M.gT + m0) * 16) % Math.max(60, my - valY - 36));
-          ctx.globalAlpha = 0.20 + 0.15 * Math.sin(M.gT * 2.4 + m0);
-          ctx.fillStyle = activeIdx >= 0 ? D_RIMS[activeIdx] : '#fff4c8';
-          ctx.fillRect(Math.round(mx), Math.round(my0), 1, 1);
-        }
         ctx.restore();
 
-        // Overhead lamp lens glow + active beam bloom
+        // Rich glowing marquee string lights along canopy + overhead lamp lens bloom
+        const ly = valY + 20;
+        for (let k = 0; k < 9; k++) {
+          const bx = 14 + k * 19;
+          const twinkle = 0.55 + 0.45 * Math.sin(M.gT * 4.5 + k * 1.15);
+          const bCol = (k % 2) ? '#ffd23a' : '#ff8ad0';
+          mgDiffuse(ctx, bx, ly, 9, 7, bCol, (0.14 + beatAmp * 0.14) * twinkle);
+          P.p(bx, ly - 1, '#fffce8');
+        }
         for (let k = 0; k < 4; k++) {
           const on = lit[k] > 0;
           P.r(DX[k] - 3, valY + 15, 6, 2, on ? '#ffffff' : D_COLS[k]);
@@ -512,13 +439,6 @@ MINI.register('bongo', (M) => {
             mgDiffuse(ctx, DX[k], valY + 16, 18, 12, D_COLS[k], 0.42);
             mgDiffuse(ctx, DX[k], my + 6, 28, 10, D_COLS[k], 0.26);
           }
-        }
-        // Spinning shimmering disco-coconut mirror ball scattering orbiting pixel light flecks
-        drawDiscoCoconut(ctx, P, 90, valY + 31, valY, flY, M.gT, beatAmp, cCol, fever);
-
-        // Overhead sparkles for festive amphitheater atmosphere
-        for (let s0 = 0; s0 < 5; s0++) {
-          ROOMS.sparkle(P, 38 + s0 * 26, valY + 28 + (s0 % 2) * 24, M.gT, s0 * 0.65, '#ffe69a', 2.8);
         }
 
         // Warm flickering stage footlights along front edge (snap to drum color on hit)
@@ -741,9 +661,9 @@ MINI.register('bongo', (M) => {
         const bounce = cheer ? Math.round(Math.abs(Math.sin(M.gT * 11)) * 4) : (hitT > 0.10 ? 2 : 0);
         const rimCol = activeIdx >= 0 ? D_RIMS[activeIdx] : (fever ? '#ffe88a' : '#ffbe6b');
         if (tall) {
-          // Full friend silhouettes (Pusya, Monty, Mosq, Zhuk) on tall screens (!M.quiet)
-          const fxList = [20, 56, 90, 124, 160];
-          const kinds = [0, 1, 2, 3, 0];
+          // 4 distinct cheering friends (Pusya, Monty, Mosq, Zhuk) on tall screens (!M.quiet)
+          const fxList = [30, 70, 110, 150];
+          const kinds = [0, 1, 2, 3];
           for (let a = 0; a < fxList.length; a++) {
             const ax = fxList[a] + Math.round(Math.sin(M.gT * 2.2 + a * 1.3) * 1.5);
             const beatBob = (a === lastHit || (hitT > 0 && (a & 1) === (hitI & 1)) || cheer) ? bounce : 0;
@@ -751,15 +671,13 @@ MINI.register('bongo', (M) => {
             drawAudienceFriend(P, kinds[a], ax, ay, cheer || fever, rimCol, M.gT, a);
           }
         } else {
-          // Compact cozy silhouettes with warm stage rim for 180x320 snapshot
-          for (let a = 0; a < 6; a++) {
-            const ax = 18 + a * 29;
+          // Compact cozy silhouettes with dark-violet bodies, outlines, rim & glowing eyes for 180x320 snapshot
+          const fxList = [30, 70, 110, 150];
+          for (let a = 0; a < fxList.length; a++) {
+            const ax = fxList[a];
             const bob = Math.round(Math.sin(M.gT * 3 + a * 1.4) * 0.8) + (a === lastHit || (hitT > 0 && (a & 1) === (hitI & 1)) ? bounce : 0);
-            const ay = ch - 9 - bob;
-            P.ell(ax, ay + 6, 11, 8, '#12081a');
-            P.hl(ax - 5, ay - 1, 10, '#7c4838');
-            P.circ(ax, ay - 2, 6, '#12081a');
-            P.hl(ax - 3, ay - 7, 6, '#e69f5c');
+            const ay = ch - 10 - bob;
+            drawAudienceFriend(P, a, ax, ay, cheer || fever, rimCol, M.gT, a);
           }
         }
       },

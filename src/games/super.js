@@ -498,7 +498,18 @@ MINI.register('super', (M) => {
       snapY: SU.GY - 110, TUNE: SU,
       init(L) { stomps = 0; setup(L); },
       onLevel(L) { setup(L); },
-      demo() { m.h = 26; m.vy = -40; m.ground = false; m.x = 120; cam = m.x - 52; const p0 = lv.obs.find((o) => o.type === 'pipe'); if (p0) { p0.x = 150; p0.h = SU.TALL; } en.push({ x: 196, vx: -18, alive: 1, flat: 0, step: 0 }); lv.blocks.push({ x: 104, y: SU.BLOCK }); },
+      demo() {
+        m.x = 120; m.h = 18; m.vy = -205; m.ground = false; m.inv = 0; m.kb = 0; heldBtn = true;
+        mood = 'yay'; moodT = 1.6; cam = m.x - 52;
+        lv.obs = [{ type: 'pipe', x: 170, w: SU.PW, h: SU.SHORT }];
+        lv.blocks = [{ x: 202, y: SU.BLOCK, used: false, bump: 0 }];
+        en = [{ x: 236, vx: -18, alive: 1, flat: 0, step: 0 }];
+        bees = [];
+        hop = [
+          { x: 174, y: 28, t: -0.32, dur: 0.62, arc: 24, dx: 4 },
+          { x: 202, y: SU.BLOCK + 12, t: -0.40, dur: 0.62, arc: 26, dx: 0 },
+        ];
+      },
       update(dt) {
         step += dt; if (moodT > 0) moodT -= dt; if (stompT > 0) stompT -= dt;
         if (tipOn) {
@@ -646,83 +657,85 @@ MINI.register('super', (M) => {
         }
         // Ground: organic non-repeating 240px subterranean cavern texture sliced per contiguous ground segment
         const cavTex = suCavernTex(cavH, bi);
-        const x0 = Math.floor(cam / 12) * 12, xEnd = cam + RW + 12;
+        const x0 = Math.floor(cam / 12) * 12, xEnd = Math.ceil((cam + RW + 12) / 12) * 12;
         let segStart = null;
+        const flushSeg = (endX) => {
+          // Blit seamless world-anchored slices of the 240px organic cavern texture
+          let cur = segStart;
+          while (cur < endX) {
+            const srcX = ((cur % CAV_W) + CAV_W) % CAV_W;
+            const chunk = Math.min(endX - cur, CAV_W - srcX);
+            const dstX = Math.round(cur - cam);
+            if (chunk > 0 && dstX + chunk > -2 && dstX < RW + 2) {
+              ctx.drawImage(cavTex, srcX, 0, chunk, cavH, dstX, GY, chunk, cavH);
+            }
+            cur += chunk;
+          }
+          // Crisp pit wall rims & overhanging moss lips
+          const lx = Math.round(segStart - cam), rx = Math.round(endX - cam) - 1;
+          if (!groundTile(segStart - 12)) { P.r(lx, GY - 1, 1, cavH + 1, '#3a1a08'); P.p(lx + 1, GY + 4, w.grass[0]); P.p(lx + 1, GY + 6, w.grass[2]); }
+          if (!groundTile(endX)) { P.r(rx, GY - 1, 1, cavH + 1, '#3a1a08'); P.p(rx - 1, GY + 4, w.grass[0]); P.p(rx - 1, GY + 6, w.grass[2]); }
+          // Animated subterranean cavern life inside visible organic slices (!M.quiet && ch > RH)
+          if (!M.quiet && ch > RH) {
+            const firstTile = Math.floor(segStart / CAV_W) * CAV_W;
+            for (let base = firstTile; base < endX; base += CAV_W) {
+              // 1) Animated waterfall foam inside recessed alcove (x=106 in CAV_W)
+              const wfWorld = base + 106;
+              if (wfWorld > segStart + 6 && wfWorld < endX - 6 && cavH > 58) {
+                const sxw = Math.round(wfWorld - cam);
+                if (sxw > -6 && sxw < RW + 6) {
+                  for (let k = 0; k < 5; k++) {
+                    const fy = GY + 44 + Math.floor((step * 28 + k * 14) % Math.max(10, cavH - 46));
+                    P.vl(sxw - 1 + (k & 1) * 2, fy, 4, w.foam);
+                  }
+                }
+              }
+              // 2) Pulsing crystal geode glows & sparkle twinkles
+              for (const [gxOff, gyOff] of [[46, 76], [198, 72], [82, 116]]) {
+                const gw = base + gxOff;
+                if (gw > segStart + 4 && gw < endX - 4 && gyOff < cavH - 4) {
+                  const sxG = Math.round(gw - cam), syG = GY + gyOff;
+                  if (sxG > -14 && sxG < RW + 14) {
+                    const pulse = 0.14 + 0.1 * Math.sin(step * 2.8 + gxOff);
+                    drawGlow(ctx, sxG, syG, 11, w.gem[0], pulse);
+                    if (Math.sin(step * 4.2 + gw) > 0.72) P.p(sxG - 1, syG - 4, '#ffffff');
+                  }
+                }
+              }
+              // 3) Soft bioluminescent underground mushroom glows
+              for (const [mxOff, myOff] of [[126, 87], [176, 118]]) {
+                const mw = base + mxOff;
+                if (mw > segStart + 4 && mw < endX - 4 && myOff < cavH - 3) {
+                  const sxM = Math.round(mw - cam), syM = GY + myOff;
+                  if (sxM > -14 && sxM < RW + 14) {
+                    drawGlow(ctx, sxM, syM, 10, w.mush[0], 0.16 + 0.08 * Math.sin(step * 2.1 + mxOff));
+                  }
+                }
+              }
+              // 4) Occasional animated water drip falling from hanging stalactite
+              const dripWorld = base + 126;
+              if (dripWorld > segStart + 6 && dripWorld < endX - 6 && cavH > 88) {
+                const sxD = Math.round(dripWorld - cam);
+                if (sxD > -4 && sxD < RW + 4) {
+                  const dt0 = (step * 0.9 + (base * 0.01)) % 2.4;
+                  if (dt0 < 0.75) {
+                    const dk = dt0 / 0.75;
+                    const dy = Math.round(GY + 74 + dk * dk * 22);
+                    P.p(sxD, dy, '#c8f4ff');
+                    if (dk < 0.85) P.p(sxD, dy - 1, w.water);
+                  }
+                }
+              }
+            }
+          }
+          segStart = null;
+        };
         for (let x = x0; x <= xEnd; x += 12) {
           const hasG = x < xEnd && groundTile(x);
           if (hasG && segStart === null) segStart = x;
-          else if (!hasG && segStart !== null) {
-            // Blit seamless world-anchored slices of the 240px organic cavern texture
-            let cur = segStart;
-            while (cur < x) {
-              const srcX = ((cur % CAV_W) + CAV_W) % CAV_W;
-              const chunk = Math.min(x - cur, CAV_W - srcX);
-              const dstX = Math.round(cur - cam);
-              if (chunk > 0 && dstX + chunk > -2 && dstX < RW + 2) {
-                ctx.drawImage(cavTex, srcX, 0, chunk, cavH, dstX, GY, chunk, cavH);
-              }
-              cur += chunk;
-            }
-            // Crisp pit wall rims & overhanging moss lips
-            const lx = Math.round(segStart - cam), rx = Math.round(x - cam) - 1;
-            if (!groundTile(segStart - 12)) { P.r(lx, GY - 1, 1, cavH + 1, '#3a1a08'); P.p(lx + 1, GY + 4, w.grass[0]); P.p(lx + 1, GY + 6, w.grass[2]); }
-            if (!groundTile(x)) { P.r(rx, GY - 1, 1, cavH + 1, '#3a1a08'); P.p(rx - 1, GY + 4, w.grass[0]); P.p(rx - 1, GY + 6, w.grass[2]); }
-            // Animated subterranean cavern life inside visible organic slices (!M.quiet && ch > RH)
-            if (!M.quiet && ch > RH) {
-              const firstTile = Math.floor(segStart / CAV_W) * CAV_W;
-              for (let base = firstTile; base < x; base += CAV_W) {
-                // 1) Animated waterfall foam inside recessed alcove (x=106 in CAV_W)
-                const wfWorld = base + 106;
-                if (wfWorld > segStart + 6 && wfWorld < x - 6 && cavH > 58) {
-                  const sxw = Math.round(wfWorld - cam);
-                  if (sxw > -6 && sxw < RW + 6) {
-                    for (let k = 0; k < 5; k++) {
-                      const fy = GY + 44 + Math.floor((step * 28 + k * 14) % Math.max(10, cavH - 46));
-                      P.vl(sxw - 1 + (k & 1) * 2, fy, 4, w.foam);
-                    }
-                  }
-                }
-                // 2) Pulsing crystal geode glows & sparkle twinkles
-                for (const [gxOff, gyOff] of [[46, 76], [198, 72], [82, 116]]) {
-                  const gw = base + gxOff;
-                  if (gw > segStart + 4 && gw < x - 4 && gyOff < cavH - 4) {
-                    const sxG = Math.round(gw - cam), syG = GY + gyOff;
-                    if (sxG > -14 && sxG < RW + 14) {
-                      const pulse = 0.14 + 0.1 * Math.sin(step * 2.8 + gxOff);
-                      drawGlow(ctx, sxG, syG, 11, w.gem[0], pulse);
-                      if (Math.sin(step * 4.2 + gw) > 0.72) P.p(sxG - 1, syG - 4, '#ffffff');
-                    }
-                  }
-                }
-                // 3) Soft bioluminescent underground mushroom glows
-                for (const [mxOff, myOff] of [[126, 87], [176, 118]]) {
-                  const mw = base + mxOff;
-                  if (mw > segStart + 4 && mw < x - 4 && myOff < cavH - 3) {
-                    const sxM = Math.round(mw - cam), syM = GY + myOff;
-                    if (sxM > -14 && sxM < RW + 14) {
-                      drawGlow(ctx, sxM, syM, 10, w.mush[0], 0.16 + 0.08 * Math.sin(step * 2.1 + mxOff));
-                    }
-                  }
-                }
-                // 4) Occasional animated water drip falling from hanging stalactite
-                const dripWorld = base + 126;
-                if (dripWorld > segStart + 6 && dripWorld < x - 6 && cavH > 88) {
-                  const sxD = Math.round(dripWorld - cam);
-                  if (sxD > -4 && sxD < RW + 4) {
-                    const dt0 = (step * 0.9 + (base * 0.01)) % 2.4;
-                    if (dt0 < 0.75) {
-                      const dk = dt0 / 0.75;
-                      const dy = Math.round(GY + 74 + dk * dk * 22);
-                      P.p(sxD, dy, '#c8f4ff');
-                      if (dk < 0.85) P.p(sxD, dy - 1, w.water);
-                    }
-                  }
-                }
-              }
-            }
-            segStart = null;
-          }
+          else if (!hasG && segStart !== null) flushSeg(x);
         }
+        if (segStart !== null) flushSeg(xEnd);
         // Lush mossy grass lip + swaying multi-blade grass tufts & bobbing flowers
         for (let x = x0; x < cam + RW + 12; x += 12) {
           if (!groundTile(x)) continue;
@@ -825,18 +838,20 @@ MINI.register('super', (M) => {
         }
         // Sleek translucent «ПРЫЖОК ▲» touch zone cue inside lower underground cavern on tall screens
         if (!M.quiet && ch > RH && phase === 'run') {
-          const bw = 68, bh = 20, bx = Math.round((RW - bw) / 2), by = Math.round(Math.min(ch - 36, GY + (ch - GY) * 0.52) - bh / 2) + (heldBtn ? 1 : 0);
-          const pulse = heldBtn ? 0.5 : 0.24 + 0.08 * Math.sin(step * 3.2);
+          const bw = 72, bh = 21, bx = Math.round((RW - bw) / 2), by = Math.round(Math.min(ch - 36, GY + (ch - GY) * 0.52) - bh / 2) + (heldBtn ? 1 : 0);
+          const pulse = heldBtn ? 0.72 : 0.48 + 0.06 * Math.sin(step * 3.2);
           ctx.globalAlpha = pulse;
-          P.r(bx, by, bw, bh, '#0e1020');
-          ctx.globalAlpha = heldBtn ? 0.92 : 0.55;
+          P.r(bx + 1, by + 1, bw - 2, bh - 2, '#0c0f1d');
+          ctx.globalAlpha = heldBtn ? 0.95 : 0.68;
           P.hl(bx + 1, by, bw - 2, heldBtn ? '#ffe066' : '#c8e4ff');
-          P.hl(bx + 1, by + bh - 1, bw - 2, '#3a4a6c');
+          P.hl(bx + 1, by + bh - 1, bw - 2, '#2d3b59');
           P.vl(bx, by + 1, bh - 2, heldBtn ? '#ffe066' : '#7a96c0');
           P.vl(bx + bw - 1, by + 1, bh - 2, heldBtn ? '#ffe066' : '#7a96c0');
-          const tc = heldBtn ? '#ffe066' : '#eef6ff';
-          pxText(P, 'ПРЫЖОК', bx + 28, by + 7, tc, 'center', { shadow: '#0c0e18' });
-          const tx = bx + 53, ty = by + 7;
+          ctx.globalAlpha = heldBtn ? 1 : 0.92;
+          const tc = heldBtn ? '#ffe066' : '#f4f8ff';
+          pxText(P, 'ПРЫЖОК', bx + 31, by + 7, tc, 'center', { font: '57', shadow: '#0c0e18' });
+          const tx = bx + 53, ty = by + 8;
+          P.p(tx + 3, ty + 1, '#0c0e18'); P.r(tx + 2, ty + 2, 3, 1, '#0c0e18'); P.r(tx + 1, ty + 3, 5, 2, '#0c0e18');
           P.p(tx + 2, ty, tc); P.r(tx + 1, ty + 1, 3, 1, tc); P.r(tx, ty + 2, 5, 2, tc);
           ctx.globalAlpha = 1;
         }

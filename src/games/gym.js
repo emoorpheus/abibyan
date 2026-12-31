@@ -54,7 +54,7 @@ MINI.register('gym', (M) => {
     if (bY + 11 < 50 + dy) {
       P.rbox(67, bY - 1, 46, 13, ['#14121c', '#1e1622', '#2e2230', '#443242']);
       for (const [rx, ry] of [[69, bY + 1], [110, bY + 1], [69, bY + 9], [110, bY + 9]]) P.p(rx, ry, '#6e5c72');
-      pxText(P, 'ЗАЛ', 90, bY + 3, '#ff6884', 'center', { out: '#3a1020' });
+      pxText(P, 'ЗАЛ', 90, bY + 2, '#ff6884', 'center', { font: '57', out: '#3a1020' });
     }
     // Compact red LED wall rep counter bezel (upper right, clear of Dynamic Island & mirror)
     const tmY = ch > RH ? 74 : 22;
@@ -156,12 +156,6 @@ MINI.register('gym', (M) => {
       }
     }
   })); }
-  const GYM_BAYER = [
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5]
-  ];
   const GYM_DUST = [];
   for (let i = 0; i < 18; i++) {
     GYM_DUST.push({
@@ -173,43 +167,6 @@ MINI.register('gym', (M) => {
       sz: (i % 5 === 0) ? 2 : 1,
       tw: i * 2.31
     });
-  }
-  function gymCone(ch = RH) {
-    return once('gymCone_' + ch, () => tile(RW, ch, (P, x) => {
-      const dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, lampY = ch > RH ? 74 : 22, my = 268 + dy;
-      const y0 = lampY + 4, y1 = my + 14;
-      const h = Math.max(1, y1 - y0);
-      // Silky 4x4 Bayer ordered-dithered golden spotlight cones converging on the platform
-      for (let y = y0; y < y1; y++) {
-        const u = (y - y0) / h;
-        const vFade = 1 - u * 0.42;
-        const brow = GYM_BAYER[y & 3];
-        const lcx = 48 + u * 30, rcx = 132 - u * 40, hw = 10 + u * 42;
-        const xStart = Math.max(0, Math.floor(Math.min(lcx, rcx) - hw));
-        const xEnd = Math.min(RW - 1, Math.ceil(Math.max(lcx, rcx) + hw));
-        for (let px = xStart; px <= xEnd; px++) {
-          const dl = Math.abs(px - lcx) / hw;
-          const dr = Math.abs(px - rcx) / hw;
-          const d = Math.min(dl, dr);
-          if (d >= 1) continue;
-          // Smooth quadratic falloff so beam edges dissolve organically via Bayer threshold
-          const strength = (1 - d * d) * vFade;
-          const thr = (brow[px & 3] + 0.5) / 16;
-          if (strength < thr * 0.78) continue;
-          if (strength > 0.62) {
-            x.globalAlpha = 0.085;
-            P.p(px, y, '#fff3c8');
-          } else if (strength > 0.34) {
-            x.globalAlpha = 0.068;
-            P.p(px, y, '#ffd480');
-          } else {
-            x.globalAlpha = 0.048;
-            P.p(px, y, '#d89c52');
-          }
-        }
-      }
-      x.globalAlpha = 1;
-    }));
   }
   // Pre-allocated offscreen mirror buffer (96x88) — zero vector path clipping
   let _mirrorBuf = null, _mirrorCtx = null, _mirrorP = null;
@@ -335,11 +292,12 @@ MINI.register('gym', (M) => {
         const cvEl = ctx.canvas, ch = (cvEl && cvEl.height) || RH, dy = ch > RH ? Math.round((ch - RH) * 0.6) : 0, py0 = ch > RH ? 60 : 44, lampY = ch > RH ? 74 : 22;
         const y0 = 64 + Math.round(dy * 0.45), y1 = 236 + dy, my = 268 + dy;
         ctx.drawImage(bgGym(ch), 0, 0);
-        // 2 dramatic warm overhead spotlight halos + floor bounce light
-        mgDiffuse(ctx, 48, lampY + 6, 36, 20, '#ffdfa0', 0.24);
-        mgDiffuse(ctx, 132, lampY + 6, 36, 20, '#ffdfa0', 0.24);
-        mgDiffuse(ctx, 84, my + 2, 62, 18, '#ffd488', 0.20, { bounce: [84, my - 24, 34, 28, 0.14, '#ffe8b8'] });
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(gymCone(ch), 0, 0); ctx.restore();
+        // Silky warm golden tungsten spotlight pools & oak platform bounce light
+        mgDiffuse(ctx, 48, lampY + 6, 42, 26, '#ffe2a4', 0.28, { bounce: [62, lampY + 58, 36, 44, 0.11, '#ffd480'] });
+        mgDiffuse(ctx, 132, lampY + 6, 42, 26, '#ffe2a4', 0.28, { bounce: [118, lampY + 58, 36, 44, 0.11, '#ffd480'] });
+        mgDiffuse(ctx, 48, lampY + 4, 18, 10, '#fff4cc', 0.34);
+        mgDiffuse(ctx, 132, lampY + 4, 18, 10, '#fff4cc', 0.34);
+        mgDiffuse(ctx, 84, my + 2, 68, 20, '#ffd488', 0.26, { bounce: [84, my - 26, 38, 32, 0.16, '#ffe8b8'] });
         // Warm animated rim-light bounce shimmer on the oak platform & steel drop plates
         const rimPulse = 0.22 + 0.05 * Math.sin(M.gT * 2.4);
         ctx.save();
@@ -382,7 +340,7 @@ MINI.register('gym', (M) => {
           const neonPulse = (hot ? 0.34 : 0.22) + 0.10 * Math.sin(M.gT * 4.6) + (flick ? 0.05 : -0.06);
           mgDiffuse(ctx, 90, bY + 5, hot ? 34 : 30, 11, hot ? '#ff5890' : '#ff406c', Math.max(0.10, neonPulse));
           if (hot) mgDiffuse(ctx, 90, bY + 5, 22, 7, '#ffe088', 0.18 + 0.08 * Math.sin(M.gT * 9));
-          pxText(P, 'ЗАЛ', 90, bY + 3, flick ? (hot ? '#ffe0ec' : '#ff98b4') : '#d83862', 'center', { out: '#3a0e20' });
+          pxText(P, 'ЗАЛ', 90, bY + 2, flick ? (hot ? '#ffe0ec' : '#ff98b4') : '#d83862', 'center', { font: '57', out: '#3a0e20' });
         }
         // Crisp red LED rep counter display
         const tmY = ch > RH ? 74 : 22;
@@ -604,14 +562,12 @@ MINI.register('gym', (M) => {
           for (const [rx, ry] of [[bx + 4, py + 4], [bx + bw - 6, py + 4], [bx + 4, py + bh - 7], [bx + bw - 6, py + bh - 7]]) {
             P.r(rx, ry, 2, 2, inZ ? '#fffce0' : '#2c1820');
           }
-          // Razor-sharp faux-bold double-stroke pixel lettering
+          // Razor-sharp 5x7 Cyrillic lettering
           const label = inP ? 'ИДЕАЛЬНО!' : 'ЖИМ!';
           const tx = Math.round(RW / 2), ty = py + 10;
           const tCol = inP ? '#fffce0' : '#ffffff';
           const tOut = inP ? '#3a2204' : inZ ? '#0e2c14' : '#260c14';
-          pxText(P, label, tx, ty + 1, tOut, 'center', { out: tOut });
-          pxText(P, label, tx + 1, ty, tCol, 'center', { out: tOut });
-          pxText(P, label, tx, ty, tCol, 'center', { out: tOut });
+          pxText(P, label, tx, ty, tCol, 'center', { font: '57', out: tOut, shadow: tOut });
         }
       },
       down() {
