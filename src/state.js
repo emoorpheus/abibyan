@@ -36,8 +36,10 @@ const GAME = (() => {
     // Round 22: the birthday present — gift: the day the box was opened, start: day 0 of «24 секрета», party/gifts: {year: day done},
     // found: {secret n: ms}, seen: the secrets hint said, more: the last day «new hearts» was told
     dasha: { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' },
-    cheeps: { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0, shooStreak: 0, bestStreak: 0, coinsRecovered: 0, lightsSaved: 0, glassCleaned: 0, mgShooed: 0, lureAt: 0, lurksFound: 0, cakesSaved: 0, bribes: 0, truceUntil: 0, boops: 0, vacShoos: 0 },
+    cheeps: { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0, shooStreak: 0, bestStreak: 0, coinsRecovered: 0, lightsSaved: 0, glassCleaned: 0, mgShooed: 0, lureAt: 0, lurksFound: 0, cakesSaved: 0, bribes: 0, truceUntil: 0, boops: 0, vacShoos: 0, munchGiftAt: 0 },
     hidden: {},
+    dailyGame: { day: '', gid: '', done: 0 },
+    lastBackupAt: 0,
   });
   let S = DEF(); let storageOK = true; const listeners = [];
   let xpRem = 0, fpRem = 0;
@@ -56,8 +58,8 @@ const GAME = (() => {
   }
   // v1 saves (adult «Мартын») start the new growth path as a baby; coins, items and achievements stay
   function normCheeps(s) {
-    if (!isPlainObj(s.cheeps)) s.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0, shooStreak: 0, bestStreak: 0, coinsRecovered: 0, lightsSaved: 0, glassCleaned: 0, mgShooed: 0, lureAt: 0, lurksFound: 0, cakesSaved: 0, bribes: 0, truceUntil: 0, boops: 0, vacShoos: 0 };
-    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt', 'shooStreak', 'bestStreak', 'coinsRecovered', 'lightsSaved', 'glassCleaned', 'mgShooed', 'lureAt', 'lurksFound', 'cakesSaved', 'bribes', 'truceUntil', 'boops', 'vacShoos']) {
+    if (!isPlainObj(s.cheeps)) s.cheeps = { met: 0, encounters: 0, shooed: 0, boogers: 0, raidsBusted: 0, raidsDeflected: 0, furBooger: 0, clothBooger: 0, friendBoogers: {}, lastAt: 0, shooStreak: 0, bestStreak: 0, coinsRecovered: 0, lightsSaved: 0, glassCleaned: 0, mgShooed: 0, lureAt: 0, lurksFound: 0, cakesSaved: 0, bribes: 0, truceUntil: 0, boops: 0, vacShoos: 0, munchGiftAt: 0 };
+    for (const ck of ['met', 'encounters', 'shooed', 'boogers', 'raidsBusted', 'raidsDeflected', 'furBooger', 'clothBooger', 'lastAt', 'shooStreak', 'bestStreak', 'coinsRecovered', 'lightsSaved', 'glassCleaned', 'mgShooed', 'lureAt', 'lurksFound', 'cakesSaved', 'bribes', 'truceUntil', 'boops', 'vacShoos', 'munchGiftAt']) {
       if (!Number.isFinite(s.cheeps[ck]) || s.cheeps[ck] < 0) s.cheeps[ck] = 0;
     }
     if (!isPlainObj(s.cheeps.friendBoogers)) s.cheeps.friendBoogers = {};
@@ -122,6 +124,8 @@ const GAME = (() => {
     if (!S.ownedC || typeof S.ownedC !== 'object') S.ownedC = {};
     if (!S.gags || typeof S.gags !== 'object') S.gags = { sofa: '', parcel: '', blin: '', desk: '', seen: {}, where: {} };
     if (!S.dasha || typeof S.dasha !== 'object') S.dasha = { gift: '', start: '', party: {}, gifts: {}, found: {}, seen: 0, more: '' };
+    if (!S.dailyGame || typeof S.dailyGame !== 'object') S.dailyGame = { day: '', gid: '', done: 0 };
+    if (!Number.isFinite(S.lastBackupAt) || S.lastBackupAt < 0) S.lastBackupAt = 0;
     normCheeps(S);
     if (S.laundry && typeof S.laundry !== 'object') S.laundry = null;
     if (S.laundry && !['wash', 'sink', 'wet', 'drying'].includes(S.laundry.st)) S.laundry = null;
@@ -322,7 +326,8 @@ const GAME = (() => {
   function applyImportedObj(o) {
     if (!isPlainObj(o) || !Number.isFinite(o.coins) || o.coins < 0 || !Number.isFinite(o.kg) || o.kg <= 0 || !isPlainObj(o.st)) return false;
     for (const k of ['food', 'fun', 'energy', 'clean']) { if (o.st[k] !== undefined && !Number.isFinite(o.st[k])) return false; }
-    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'best', 'ach', 'gags', 'settings', 'dasha', 'cheeps', 'clothDirt', 'hidden']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
+    for (const k of ['grow', 'home', 'friends', 'stats', 'wear', 'inv', 'owned', 'ownedC', 'tasks', 'tree', 'daily', 'dailyGame', 'best', 'ach', 'gags', 'settings', 'dasha', 'cheeps', 'clothDirt', 'hidden']) { if (o[k] !== undefined && !isPlainObj(o[k])) return false; }
+    if (o.lastBackupAt !== undefined && (!Number.isFinite(o.lastBackupAt) || o.lastBackupAt < 0)) return false;
     if (o.home && o.home.items !== undefined && !isPlainObj(o.home.items)) return false;
     if (o.tasks && o.tasks.list !== undefined && !Array.isArray(o.tasks.list)) return false;
     if (o.outfits !== undefined && !Array.isArray(o.outfits)) return false;
@@ -576,7 +581,9 @@ const GAME = (() => {
       if (S.cheeps.truceUntil > n + 10 * 60e3) S.cheeps.truceUntil = n + 5 * 60e3;
       if (S.cheeps.lureAt > n) S.cheeps.lureAt = n;
       if (S.cheeps.lastAt > n) S.cheeps.lastAt = n;
+      if (S.cheeps.munchGiftAt > n) S.cheeps.munchGiftAt = n;
     }
+    S.lastBackupAt = Math.min(S.lastBackupAt || 0, n);
   }
   function catchUp() {
     clampClock();
@@ -915,6 +922,41 @@ const GAME = (() => {
     const coins = (10 + 5 * Math.min(7, S.daily.streak)) * (ageDef().legend ? 2 : 1); let food = null; if (S.daily.streak >= 3) { const pool = ['icecream', 'pelmeni', 'watermelon', 'cake', 'burger'].filter((id) => ageOK(DATA.FOODS[id])); food = pool[Math.floor(Math.random() * pool.length)]; S.inv[food] = (S.inv[food] || 0) + 1; }
     addCoins(coins, 'daily'); care(5, 'daily'); checkAch(); save(true); return { coins, food, streak: S.daily.streak };
   }
+  function dailyGameInfo() {
+    const day = dayStr(new Date());
+    const list = (DATA && DATA.GAMES) ? DATA.GAMES : [];
+    let gid = '';
+    if (list.length) {
+      let h = 2166136261;
+      for (let i = 0; i < day.length; i++) {
+        h ^= day.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      gid = list[(h >>> 0) % list.length].id;
+    }
+    if (!S.dailyGame || typeof S.dailyGame !== 'object') S.dailyGame = { day: '', gid: '', done: 0 };
+    if (S.dailyGame.day !== day || S.dailyGame.gid !== gid) {
+      S.dailyGame.day = day;
+      S.dailyGame.gid = gid;
+      S.dailyGame.done = 0;
+    }
+    return { day, gid, done: S.dailyGame.done ? 1 : 0, reward: 12, xp: 8 };
+  }
+  function claimDailyGame(gid, doneLevels) {
+    const info = dailyGameInfo();
+    if (!gid || gid !== info.gid || S.dailyGame.done) return false;
+    if (doneLevels != null && !(doneLevels > 0)) return false;
+    S.dailyGame.done = 1;
+    addCoins(info.reward, 'daily_game');
+    addXP(info.xp);
+    save(true);
+    return true;
+  }
+  function markBackup() {
+    S.lastBackupAt = Date.now();
+    save(true);
+    return S.lastBackupAt;
+  }
   function treeStage() {
     if (!S || !S.tree) return 0;
     if (S.tree.stage !== undefined) return Math.min(4, Math.max(0, S.tree.stage | 0));
@@ -1153,7 +1195,7 @@ const GAME = (() => {
   }
   function mood() { const s = S.st; return (s.food + s.fun + s.energy + s.clean) / 4; }
   return { giftCloth, saveKey: () => KEY, bakKey: () => BAK_KEY, albumKey: () => KEY + '_album', hasPhone, tutDone, gamesOpen, devLvl, gameDev, devOK, canPlay, buyPhone, tutSet, TUT_AT, isSkuf, skufKg, load, save, reset, exportCode, exportCodeAsync, exportFileAsync, importCode, importCodeAsync, on, emit, simulate, catchUp, addCoins, spend, addXP, stat, setKg, fat, form, eat, care, dayRoll, nextAge, ageDef, little, ageOK, adult, hasUp, bonuses, wearSet, get mods() { return bonuses().vals; },
-    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, duelLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
+    tasksRoll, taskProg, taskReady, tasksReady, claimTask, claimBonus, buyFood, feedFriend, buyCloth, wear, tryCloth, outfitsList, saveOutfit, overwriteOutfit, renameOutfit, applyOutfit, clearOutfit, outfitMatches, menuProgress, buyDecor, place, placed, canHideDecor, hasItem, isHidden, itemVisible, setHidden, toggleHidden, upgrade, upgradeInfo, gameReward, tickWant, wish, fulfill, checkAch, dailyAvailable, claimDaily, dailyGameInfo, claimDailyGame, markBackup, harvest, water, fertilize, ovenInfo, startOven, checkOven, takeOven, OVEN_MS, laundryInfo, startLaundry, collectWetLaundry, hangLaundry, collectDryLaundry, checkLaundry, rackOpen, setRackOpen, WASH_MS, SINK_WASH_MS, DRY_MS, heistLevel, setHeistLevel, applyHeistPenalty, mood, clamp, takeRefund, spLeft, duelLeft, friendChat, friendSpecial, duelReward, friendship, fgain, friendPenalty, fmood, moodAdd, partyReward, dayStr, crave, taste, friendGift, giftToday,
     treeStage, treeMax, treeNextMin, checkTreeGrow, tickTree,
     clothDirt, clothDirtTier, isClothDirty, dirtyClothes, wornDirt, soilCloth, soilWorn, washClothes,
     _ownAll: () => { ownAll(); emit('home'); }, // tests: every Round 9 #2 thing owned and in its place (the old tests' world)

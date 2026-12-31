@@ -161,6 +161,47 @@ const HOME = (() => {
   const fx = FX.make();
   let t = 0, room = 'zal', trans = null, camY = 0, camT = 0, preview = false, tvOn = true, tryCloth = null, flash = 0, tailPh = 0;
   let tool = null, press = null, taps = [], timers = [], foam = [], falling = [], showerSt = null, shSteam = [], shBubbles = [], watering = null, lastSay = 0, hoverPt = null, bubbleOn = false, portraitC = new Map(), balCeilC = null;
+  const WARM_ORDER = ['hall', 'kitchen', 'bath', 'balcony', 'zal'];
+  let warmIdle = 0, warmCool = 0;
+  const warmBuilt = {};
+  let fireQuipCD = 0, montyBalCD = 0, mosqLightCD = 0;
+  function warmSig(H, roomH) {
+    const ph = (typeof ROOMS !== 'undefined' && ROOMS.phase) ? ROOMS.phase() : '';
+    const ik = (typeof ROOMS !== 'undefined' && ROOMS.itemsKey) ? ROOMS.itemsKey(H && H.items) : '';
+    const sCur = (typeof SEASONS !== 'undefined' && SEASONS.cur) ? (SEASONS.cur() || '') : '';
+    return ph + '|' + roomH + '|' + ik + '|' + sCur;
+  }
+  function friendInRoom(id, r = room) {
+    if (typeof FRIENDS === 'undefined' || !FRIENDS.hereCoords) return false;
+    return FRIENDS.hereCoords(r).some((f) => f.id === id);
+  }
+  function mosqLightQuip(r) {
+    if ((r !== 'hall' && r !== 'bath') || !friendInRoom('mosq', r) || t <= mosqLightCD) return;
+    if (typeof FRIENDS === 'undefined' || !FRIENDS.quip || (FRIENDS.busy && FRIENDS.busy())) return;
+    mosqLightCD = t + 6;
+    FRIENDS.quip('mosq', pick(['О, светло стало!', 'Ярковато, но уютно!', 'Сразу всё видно!']), 'happy', { keepMonkey: true });
+  }
+  function getBalStar() {
+    if (typeof BALCONY !== 'undefined' && BALCONY.starAt) return BALCONY.starAt();
+    if (typeof ROOMS !== 'undefined' && ROOMS.balcony && ROOMS.balcony.starAt) return ROOMS.balcony.starAt();
+    return null;
+  }
+  function wishStar(st) {
+    if (room !== 'balcony' || !st) return;
+    const s = S();
+    const today = GAME.dayStr ? GAME.dayStr(new Date()) : new Date().toISOString().slice(0, 10);
+    AUDIO.play('star');
+    for (let i = 0; i < 6; i++) fx.spawn('spark', st.x + rnd(-6, 6), st.y + rnd(-6, 6), { life: 0.7, vy: -8 });
+    if (!s.sleeping && !busy()) { lookAt(st.x, st.y, 1.4); face('happy', 'smile', 1.2); }
+    if (s.starWishDay !== today) {
+      s.starWishDay = today;
+      GAME.addCoins(2, 'star');
+      UI.toast('Загадал желание на падающую звезду! +2 🪙', UI.I('star'), 'gold');
+      if (typeof ALBUM !== 'undefined' && ALBUM.moment) ALBUM.moment('balcony_star', { title: 'Загадал желание', cap: s.name + ' и звезда', delay: 0.5, room: 'balcony' });
+    } else {
+      UI.toast('Звезда желаний сегодня уже сбылась ✨', UI.I('star'));
+    }
+  }
   const tree = [false, false, false, false, false];
   let ACTS = {}, TR = null;
   let trip = null, stool = 'home', bathStool = 'home', sneaking = false, dashing = false, chairDx = 0, chairMv = false;
@@ -349,7 +390,7 @@ const HOME = (() => {
     if (room === 'zal' && s.sleeping) wakeUp(false, true);
     if (showerSt) { showerSt = null; shSteam = []; shBubbles = []; AUDIO.stop('shower'); for (const q of fx.list) if (q.type === 'drop' || q.type === 'puff' || q.layer === 2 || q.layer === 3) q.dead = 1; fx.list.splice(0, fx.list.length, ...fx.list.filter((q) => !q.dead)); }
     foam.length = 0; timers.length = 0;
-    cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null; th.palmWet = 0; th.palmBounce = 0;
+    cancelTool(); trip = null; stool = 'home'; bathStool = 'home'; chairDx = 0; chairMv = false; room = r; s.room = r; press = null; falling = []; watering = null; th.palmWet = 0; th.palmBounce = 0; warmIdle = 0; warmCool = 0;
     if (r === 'zal' && !s.light && !zalSpotsOn()) { s.light = true; s.home.zalSpots = true; }
     if (r === 'balcony') { syncTree(true); const [bx, by] = balClamp(mk.x, mk.y); rest.x = mk.x = bx; rest.y = mk.y = by; }
     UI.setBar(r); updateCeilColor(r); if (typeof AUDIO !== 'undefined' && AUDIO.setAmbience) AUDIO.setAmbience(r); if (!instant) UI.showRoomTitle(DATA.ROOMS.find((x) => x.id === r).name); GAME.save();
@@ -833,6 +874,38 @@ const HOME = (() => {
       mk.nextIdle -= dt; if (mk.nextIdle <= 0) { idleAct(); mk.nextIdle = rnd(2.8, 6.0); }
       mk.nextTalk -= dt; if (mk.nextTalk <= 0) { if (!FRIENDS.busy()) idleTalk(); mk.nextTalk = rnd(14, 24); } // not over a friend's scene
     }
+    if (APP.scene !== 'home' || trans || preview || tool || press || showerSt || (trip && !trip.filler) || UI.sheetOpen || UI.hasModal()) {
+      warmIdle = 0; warmCool = 0;
+    } else {
+      warmIdle += dt;
+      if (warmIdle >= 1.1) {
+        warmCool -= dt;
+        if (warmCool <= 0) {
+          warmCool = 0.45;
+          const roomH2 = curH - topY();
+          const wSig = warmSig(s.home, roomH2);
+          for (let i = 0; i < WARM_ORDER.length; i++) {
+            const wr = WARM_ORDER[i];
+            if (wr === room) { warmBuilt[wr] = wSig; continue; }
+            if (warmBuilt[wr] === wSig) continue;
+            if (typeof ROOMS !== 'undefined') {
+              if (ROOMS.isBuilt && ROOMS.isBuilt(wr, s.home, roomH2)) { warmBuilt[wr] = wSig; continue; }
+              if (ROOMS.prewarm) ROOMS.prewarm(wr, s.home, roomH2);
+              else if (ROOMS.build) ROOMS.build(wr, s.home, roomH2);
+              warmBuilt[wr] = wSig;
+            }
+            break;
+          }
+        }
+      }
+    }
+    if (APP.scene === 'home' && !trans && !preview && !s.sleeping && !(s.moments && s.moments.full_house)) {
+      if (typeof FRIENDS !== 'undefined' && FRIENDS.hereCoords && typeof DUCKS !== 'undefined' && DUCKS.active && DUCKS.active()) {
+        if (FRIENDS.hereCoords(room).length >= 3 && typeof ALBUM !== 'undefined' && ALBUM.moment) {
+          ALBUM.moment('full_house', { title: 'Полный дом!', cap: s.name + ', друзья и утки', delay: 1.0, room });
+        }
+      }
+    }
     if (s.st.clean < 30 && !showerSt) { mk.flyT -= dt; if (mk.flyT <= 0) { mk.flyT = rnd(4, 8); AUDIO.play('fly'); } }
     fx.update(dt, (p) => { if (p.type === 'drop' && Math.random() < 0.5) fx.spawn('crumb', p.x, p.y, { c: '#bfe6ff', vx: rnd(-20, 20), vy: rnd(-30, -10), g: 300, life: 0.25, layer: p.layer || 0 }); });
     if (flash > 0) flash = Math.max(0, flash - dt * 3);
@@ -1110,6 +1183,7 @@ const HOME = (() => {
     c.clearRect(0, -ty, RW, curH);
     const roomH = curH - ty;
     const bgCv = ROOMS.build(room, H, roomH);
+    warmBuilt[room] = warmSig(H, roomH);
     const pp = params(), sp = mk.sp = SPR.get(pp), lDark = roomDarkFactor(room);
     const wcLid = (trip && trip.kind === 'toilet') ? (trip.ph === 'sit' ? ease(trip.t / 0.45) : trip.ph === 'do' ? 1 : trip.ph === 'back' ? 1 - ease(trip.t / ((trip.D && trip.D.lead) || 0.35)) : 0) : 0;
     const oAnim = (trip && trip.kind === 'oven' && trip.oven) ? trip.oven : (ovenTake ? { door: ovenTake.door, pot: ovenTake.popped ? 'none' : 'idle', heat: 0 } : null);
@@ -1511,6 +1585,7 @@ const HOME = (() => {
   let ignoreUntil = 0;
   function ignoreTapUntil(ts) { ignoreUntil = Math.max(ignoreUntil, ts); }
   function down(x, y, e) {
+    warmIdle = 0; warmCool = 0;
     if (performance.now() < ignoreUntil) { press = null; return; }
     if (typeof CHEEPS !== 'undefined' && CHEEPS.raidTap && CHEEPS.raidTap(x, sceneY(y))) { press = null; AUDIO.init(); return; }
     if (typeof FRIENDS !== 'undefined' && FRIENDS.cakeHeistTap && FRIENDS.cakeHeistTap(x, sceneY(y))) { press = null; AUDIO.init(); return; }
@@ -1852,6 +1927,7 @@ const HOME = (() => {
     else if (r === 'hall') { th.plafond = v; th.sconces = v; }
     else if (r === 'balcony') { S().home.balLight = v; S().home.balLightBot = v; }
     else if (r === 'zal') { S().light = v; S().home.zalSpots = v; }
+    if (v && r === room) mosqLightQuip(r);
     updateCeilColor(room);
   }
   function toggleBalLight(which) {
@@ -2090,8 +2166,8 @@ const HOME = (() => {
     }
     if (room === 'hall') {
       const sc = (sp.sconces || []).find((r) => inR(x, y, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4));
-      if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; fx.spawn('spark', sc[0] + sc[2] / 2, sc[1] + 4, { life: 0.45, vy: -8 }); updateCeilColor(room); } };
-      return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; fx.spawn('spark', sp.plafond[0] + sp.plafond[2] / 2, sp.plafond[1] + 4, { life: 0.45, vy: -8 }); updateCeilColor(room); if (th.plafond && GAGS.mothTap) GAGS.mothTap(); })
+      if (sc) return { fn: () => { AUDIO.play('switch'); th.sconces = !th.sconces; fx.spawn('spark', sc[0] + sc[2] / 2, sc[1] + 4, { life: 0.45, vy: -8 }); if (th.sconces) mosqLightQuip('hall'); updateCeilColor(room); } };
+      return H(sp.plafond, () => { AUDIO.play('switch'); th.plafond = !th.plafond; fx.spawn('spark', sp.plafond[0] + sp.plafond[2] / 2, sp.plafond[1] + 4, { life: 0.45, vy: -8 }); if (th.plafond) mosqLightQuip('hall'); updateCeilColor(room); if (th.plafond && GAGS.mothTap) GAGS.mothTap(); })
         || H(sp.wardrobe, () => { if (trip && trip.kind === 'wardrobe') TR.tripOpen(); else TR.tripStart('wardrobe'); })
         || H(sp.mirror, () => TR.tripStart('mirror'))
         || H(sp.doormat, () => wipePawsOn(90, 240, { wet: false, say: pick(DATA.LINES.g_feet) }));
@@ -2108,8 +2184,8 @@ const HOME = (() => {
     }
     if (room === 'bath') {
       const ts = (sp.topSconces || []).find((r) => inR(x, y, ...r));
-      if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; fx.spawn('spark', ts[0] + ts[2] / 2, ts[1] + 4, { life: 0.45, vy: -8 }); updateCeilColor(room); } };
-      return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; fx.spawn('spark', 90, 14, { life: 0.45, vy: -8 }); updateCeilColor(room); })
+      if (ts) return { fn: () => { AUDIO.play('switch'); bathLight = !bathLight; fx.spawn('spark', ts[0] + ts[2] / 2, ts[1] + 4, { life: 0.45, vy: -8 }); if (bathLight) mosqLightQuip('bath'); updateCeilColor(room); } };
+      return H(sp.light, () => { AUDIO.play('switch'); bathLight = !bathLight; fx.spawn('spark', 90, 14, { life: 0.45, vy: -8 }); if (bathLight) mosqLightQuip('bath'); updateCeilColor(room); })
         || H(sp.mirror, () => {
           if (th.bathSteam > 0.15) {
             th.bathSteam = 0; AUDIO.play('scrub');
@@ -2127,6 +2203,8 @@ const HOME = (() => {
         || (bathStool === 'home' ? H(sp.bathStool, () => GAGS.sinkTap(sp, it)) : null);
     }
     if (room === 'balcony') {
+      const star = getBalStar();
+      if (star && typeof star.x === 'number' && typeof star.y === 'number' && Math.hypot(x - star.x, y - star.y) <= 22) return { fn: () => wishStar(star) };
       const bi = treeAt(x, y); if (bi >= 0) return { fn: () => harvestAt(bi) };
       return H(sp.lantern, () => toggleBalLight('top')) || H(sp.lanternBot, () => toggleBalLight('bot'))
       || H(sp.palm, () => {
@@ -2177,6 +2255,10 @@ const HOME = (() => {
     const [bx, by] = bananaRect(k); falling.push({ x: bx + 5, y: by + 6, vx: rnd(-8, 14), vy: -30, rot: 0, vr: rnd(-6, 6), st: 'fall', t: 0, bounced: 0 });
     AUDIO.play('pop'); for (let i = 0; i < 3; i++) fx.spawn('leaf', bx + 5, by, { vx: rnd(-20, 20), vy: rnd(0, 30), g: 40, life: 1.2, wob: 6 });
     lookAt(bx, by, 1.2); face('wide', 'o', 0.6);
+    if (friendInRoom('monty', 'balcony') && t > montyBalCD && typeof FRIENDS !== 'undefined' && FRIENDS.quip && !(FRIENDS.busy && FRIENDS.busy())) {
+      montyBalCD = t + 7;
+      FRIENDS.quip('monty', pick(['Спелый бананчик!', 'Отличный урожай!', 'Бананчики поспели!']), 'happy', { keepMonkey: true });
+    }
   }
   function fallTick(dt) {
     for (let i = falling.length - 1; i >= 0; i--) {
@@ -2210,6 +2292,10 @@ const HOME = (() => {
     } else {
       UI.toast(`Полито! (${names[stg]}, урожай: до ${GAME.treeMax()} бананов).${nextM > 0 ? ` Следующий банан через ~${nextM} мин` : ' Бананы растут быстрее'} 💧`, UI.I('can'));
       face('happy', 'smile', 1.5);
+    }
+    if (friendInRoom('monty', 'balcony') && t > montyBalCD && typeof FRIENDS !== 'undefined' && FRIENDS.quip && !(FRIENDS.busy && FRIENDS.busy())) {
+      montyBalCD = t + 7;
+      FRIENDS.quip('monty', pick(['О, поливаешь пальму!', 'Свежая водичка!', 'Скоро будут бананы!']), 'happy', { keepMonkey: true });
     }
     syncTree();
   }
@@ -2548,6 +2634,10 @@ const HOME = (() => {
     AUDIO.play('sizzle'); later(0.12, () => AUDIO.play('pop'));
     for (let i = 0; i < 9; i++) fx.spawn('spark', x + w / 2 + rnd(-w / 2.5, w / 2.5), y + h - 10 - rnd(0, 10), { vx: rnd(-16, 16), vy: rnd(-55, -25), life: 0.6 + rnd(0, 0.4) });
     if (!S().sleeping && t > fireCD) { fireCD = t + 6; later(0.4, () => say(pick(['Тёпленько!', 'Трещит!', 'Люблю камин.', 'Уютно у наш.']))); }
+    if (friendInRoom('pusya', 'zal') && t > fireQuipCD && typeof FRIENDS !== 'undefined' && FRIENDS.quip && !(FRIENDS.busy && FRIENDS.busy())) {
+      fireQuipCD = t + 8;
+      FRIENDS.quip('pusya', pick(['Мур, как тепло у камина!', 'Уютный огонёк…', 'Тёпленько!']), 'happy', { keepMonkey: true });
+    }
   }
   // ---------- bedroom: sleep (v107 Req #8: BOTH chandelier & 3 ceiling spots must be OFF to sleep; v112: daytime also requires closed curtains) ----------
   function zalCanSleep() {

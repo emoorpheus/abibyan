@@ -1,5 +1,5 @@
 import re, base64, pathlib, json, hashlib, shutil, zipfile, subprocess
-APP_VER = 148
+APP_VER = 149
 root = pathlib.Path(__file__).resolve().parent; src = root / 'src'; dist = root / 'dist'  # Round 26: the folder build.py is in (a copy of the repo builds into its own dist/)
 _KEEP_MARKERS = ('/*PRIO_LINES*/', '/*PRIO_FX*/', '/*APP_VER*/')
 _REGEX_PREV = frozenset(('', '(', '[', '{', ',', ';', ':', '=', '!', '&', '|', '?', '+', '-', '*', '%', '^', '~', '<', '>',
@@ -157,7 +157,7 @@ def load_voice_payload():
     sp_p = src / 'speech.js'; rec_p = src / 'voice_rec.js'
     sp_st = sp_p.stat(); rec_st = rec_p.stat()
     prio_hash = hashlib.sha1(json.dumps(PRIORITY_KEYS, ensure_ascii=False).encode('utf-8')).hexdigest()
-    meta_key = (1, prio_hash, sp_st.st_mtime_ns, sp_st.st_size, rec_st.st_mtime_ns, rec_st.st_size)
+    meta_key = (2, prio_hash, sp_st.st_mtime_ns, sp_st.st_size, rec_st.st_mtime_ns, rec_st.st_size)
     cache_p = dist / '.voice_cache'
     def read_cache():
         try: return json.loads(cache_p.read_text('utf-8'))
@@ -168,7 +168,7 @@ def load_voice_payload():
         return cached
     sp_bytes = sp_p.read_bytes(); rec_bytes = rec_p.read_bytes()
     sp_sha = hashlib.sha1(sp_bytes).hexdigest(); rec_sha = hashlib.sha1(rec_bytes).hexdigest()
-    if cached and cached.get('v') == 1 and cached.get('prio_hash') == prio_hash and cached.get('sp_sha') == sp_sha and cached.get('rec_sha') == rec_sha:
+    if cached and cached.get('v') == 2 and cached.get('prio_hash') == prio_hash and cached.get('sp_sha') == sp_sha and cached.get('rec_sha') == rec_sha:
         cached['meta_key'] = list(meta_key)
         try:
             dist.mkdir(exist_ok=True)
@@ -188,10 +188,15 @@ def load_voice_payload():
     assert '</script' not in ''.join(V1)
     voice1_txt = '\n'.join(V1)
     vblocks = ''.join('<script type="text/plain" class="vb" data-g="1">%s</script>' % c for c in V1) + '<script>AUDIO.voiceInline(1)</script>\n'
+    prio_lines_json = json.dumps(prio_lines, ensure_ascii=False)
+    prio_fx_json = json.dumps(prio_fx, ensure_ascii=False)
+    voice_prio_js = 'window.__ABI_PRIO={lines:%s,fx:%s};' % (prio_lines_json, prio_fx_json)
     payload = {
-        'v': 1, 'meta_key': list(meta_key), 'prio_hash': prio_hash, 'sp_sha': sp_sha, 'rec_sha': rec_sha,
-        'prio_lines_json': json.dumps(prio_lines, ensure_ascii=False),
-        'prio_fx_json': json.dumps(prio_fx, ensure_ascii=False),
+        'v': 2, 'meta_key': list(meta_key), 'prio_hash': prio_hash, 'sp_sha': sp_sha, 'rec_sha': rec_sha,
+        'prio_lines_json': prio_lines_json,
+        'prio_fx_json': prio_fx_json,
+        'voice_prio_js': voice_prio_js,
+        'prio_ver': hashlib.sha1(voice_prio_js.encode('utf-8')).hexdigest()[:10],
         'prio_lines_n': len(prio_lines), 'prio_fx_n': len(prio_fx),
         'vblocks': vblocks, 'voice1_txt': voice1_txt,
         'voice_ver': hashlib.sha1(voice1_txt.encode()).hexdigest()[:10],
@@ -207,15 +212,17 @@ VP = load_voice_payload()
 
 order = ['pixel', 'sprite_engine', 'monkey', 'items', 'rooms', 'zal', 'hall', 'kitchen', 'bath', 'balcony', 'data_catalog', 'data_lines', 'voicebank', 'audio', 'state', 'ui', 'friends_art', 'friends_core', 'friends_heist', 'friends_party', 'cheeps_lines', 'cheeps_art', 'cheeps', 'gags', 'album', 'tour', 'ducks', 'seasons', 'dasha', 'spr_fx', 'home', 'home_acts', 'home_trips', 'games/core', 'games/catch', 'games/vine', 'games/tsypa', 'games/bongo', 'games/gym', 'games/stack', 'games/super', 'games/race', 'games/space', 'games/dig', 'games/pong', 'games/zuma', 'games/d_keys', 'games/d_pusya', 'games/d_monty', 'games/d_mosq', 'tut', 'routine', 'fill', 'main']
 # Round 25 (restored 2026-11-08 from the live build 43ac3ef): fill.js + <canvas id="ext"> — FILL, the room's surroundings over the rest of the phone's screen
-js = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
-assert '/*PRIO_LINES*/{}' in js
-assert '/*PRIO_FX*/{}' in js
-assert '/*APP_VER*/' in js
-js = js.replace('/*PRIO_LINES*/{}', VP['prio_lines_json'], 1)
-js = js.replace('/*PRIO_FX*/{}', VP['prio_fx_json'], 1)
-js = js.replace('/*APP_VER*/', str(APP_VER))
-print('priority voice: %d lines, %d fx embedded (zero-latency)' % (VP['prio_lines_n'], VP['prio_fx_n']))
-subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
+js_raw = strip_js('\n'.join((src / f'{n}.js').read_text() for n in order))
+assert '/*PRIO_LINES*/{}' in js_raw
+assert '/*PRIO_FX*/{}' in js_raw
+assert '/*APP_VER*/' in js_raw
+js_base = js_raw.replace('/*APP_VER*/', str(APP_VER))
+js_inline = js_base.replace('/*PRIO_LINES*/{}', VP['prio_lines_json'], 1).replace('/*PRIO_FX*/{}', VP['prio_fx_json'], 1)
+js_site = js_base.replace('/*PRIO_LINES*/{}', '{}', 1).replace('/*PRIO_FX*/{}', '{}', 1)
+print('priority voice: %d lines, %d fx (%d KB external voice_prio.js, embedded in dist)' % (VP['prio_lines_n'], VP['prio_fx_n'], len(VP['voice_prio_js']) // 1024))
+subprocess.run(['node', '--check', '-'], input=js_inline.encode('utf-8'), check=True)
+subprocess.run(['node', '--check', '-'], input=js_site.encode('utf-8'), check=True)
+subprocess.run(['node', '--check', '-'], input=VP['voice_prio_js'].encode('utf-8'), check=True)
 vblocks = VP['vblocks']
 css = strip_css((src / 'style.css').read_text())
 css = re.sub(r'(?<![\w.#-])(-?\d+(?:\.\d+)?)u(?![a-zA-Z])', lambda m: f'calc(var(--u)*{m.group(1)})', css)
@@ -225,7 +232,8 @@ def ff(file, w, fam='Pixelify Sans', fmt='woff'):
     return f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:block;src:url(data:font/{fmt};base64,{b}) format('{fmt}')}}"
 # offline Cyrillic-fixed Pixelify Sans (400 + 700, fixed Е/Ё/е/Б/б/7/8 + clean digits)
 fonts = ff('pix400.woff', 400) + ff('pix700.woff', 700)
-html = f'''<!doctype html>
+def render_html(js_bundle, prio_tag=''):
+    return f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -280,8 +288,8 @@ html = f'''<!doctype html>
   }}, 8000);
 }})();
 </script>
-<script>
-{js}
+{prio_tag}<script>
+{js_bundle}
 </script>
 <script>
 // when hosted on a website: installable app (manifest + offline cache); skipped for a local file
@@ -347,11 +355,14 @@ if (/^https?:$/.test(location.protocol)) {{
   pwa();
 }}
 </script></body></html>'''
-ver = hashlib.sha1((html + vblocks).encode()).hexdigest()[:10]
+prio_ver = VP['prio_ver']
+html = render_html(js_inline)
+html_site_raw = render_html(js_site, f'<script src="voice_prio.js?v=v36_{prio_ver}"></script>\n')
+ver = hashlib.sha1((html_site_raw + VP['voice_prio_js'] + vblocks).encode('utf-8')).hexdigest()[:10]
 preloads = f'<link rel="manifest" href="manifest.webmanifest">\n<link rel="preload" href="voice1.txt?v=v36_{ver}" as="fetch" crossorigin>\n'
-html_site = html.replace('</head>', preloads + '</head>', 1)
+html_site = html_site_raw.replace('</head>', preloads + '</head>', 1)
 html_site = html_site.replace('<script>\n', f"<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_{ver}';</script>\n<script>\n", 1) # the website: voice1.txt
-assert "ABI_VOICE = 'files'" in html_site
+assert "ABI_VOICE = 'files'" in html_site and f'voice_prio.js?v=v36_{prio_ver}' in html_site
 html = html.replace('</script></body></html>', '</script>\n' + vblocks + '</body></html>', 1); assert 'class="vb"' in html
 (root / 'dist').mkdir(exist_ok=True)  # Round 26: a fresh clone (or a copy of the repo) has no dist/ yet
 out = root / 'dist' / 'index.html'; out.write_text(html); (root / 'dist' / 'abibyan.html').write_text(html)  # the one-file game to send (r22: never a stale copy)
@@ -401,6 +412,7 @@ site = root / 'dist' / 'site'; shutil.rmtree(site, ignore_errors=True); site.mkd
 (site / 'test.html').write_text(testify(html_site)) # Round 23: …/abibyan/test.html — the rehearsal on the phone (https → the microphone works)
 (site / 'fresh.html').write_text(testify(html_site, coins=0, top=False, key='martyn_tamagotchi_fresh_v1', reset_token='20261112_clean1', title='Абибян — 21.11 (чистый запуск)', skip_gift=False))
 (site / 'voice1.txt').write_text(VP['voice1_txt'])
+(site / 'voice_prio.js').write_text(VP['voice_prio_js'], 'utf-8')
 icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 for n in icons: shutil.copy(root / 'assets' / 'icons' / n, site / n)
 manifest = {
@@ -412,25 +424,31 @@ manifest = {
 (site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
 voice_ver = VP['voice_ver']
 sw = '''const CACHE = 'abibyan-v%d-%s';
-const VOICE_CACHE = 'abibyan-voice-%s';
+const VOICE_CACHE = 'abibyan-voice-%s-%s';
+const PRIO_VOICE_URL = './voice_prio.js?v=v36_%s';
 const CORE = ['./index.html', './manifest.webmanifest', %s];
 const cleanHtml = (res) => (res && res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
 const offlinePage = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#1d1622;color:#fff4e2;font-family:sans-serif;text-align:center;padding:40px"><h3>Нет связи</h3><p>Проверь интернет и нажми «Обновить».</p><button onclick="location.reload()" style="padding:10px 18px;font-weight:700">Обновить</button></body>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
+self.addEventListener('install', (e) => {
+  e.waitUntil(Promise.all([
+    caches.open(CACHE).then((c) => c.addAll(CORE)),
+    caches.open(VOICE_CACHE).then((vc) => vc.match(PRIO_VOICE_URL).then((hit) => hit || vc.add(PRIO_VOICE_URL))).catch(() => {})
+  ]));
+});
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.endsWith('/test.html') || u.pathname.endsWith('/fresh.html')) return;
-  if (u.pathname.endsWith('/voice1.txt')) {
+  if (u.pathname.endsWith('/voice1.txt') || u.pathname.endsWith('/voice_prio.js')) {
     e.respondWith(
       caches.open(VOICE_CACHE).then((vc) => vc.match(r).then((cached) => {
         if (cached) return cached;
         return fetch(r).then((res) => {
           if (res && res.status === 200 && !res.redirected) {
             const copy = res.clone();
-            vc.keys().then((ks) => Promise.all(ks.filter((k) => k.url !== r.url).map((k) => vc.delete(k)))).then(() => vc.put(r, copy)).catch(() => {});
+            vc.keys().then((ks) => Promise.all(ks.filter((k) => new URL(k.url).pathname === u.pathname && k.url !== r.url).map((k) => vc.delete(k)))).then(() => vc.put(r, copy)).catch(() => {});
           }
           return res;
         }).catch(() => vc.match(r, { ignoreSearch: true }).then((c) => c || new Response('', { status: 503 })));
@@ -469,7 +487,8 @@ self.addEventListener('fetch', (e) => {
     return net.then((res) => res || caches.match(r, { ignoreSearch: true }).then((c) => c || new Response('', { status: 503 })));
   })).catch(() => new Response('', { status: 503 })));
 });
-''' % (APP_VER, ver, voice_ver, ', '.join("'./%s'" % n for n in icons))
+''' % (APP_VER, ver, voice_ver, prio_ver, prio_ver, ', '.join("'./%s'" % n for n in icons))
+subprocess.run(['node', '--check', '-'], input=sw.encode('utf-8'), check=True)
 (site / 'sw.js').write_text(sw)
 (site / '.nojekyll').write_text('')
 zp = root / 'dist' / 'moy-abibyan-site.zip'

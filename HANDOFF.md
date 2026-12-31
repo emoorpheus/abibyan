@@ -1,6 +1,6 @@
 # Абибян — справочник архитектуры (`v137`)
 
-Актуально на **31 декабря 2026 г.** (`APP_VER = 148`, озвучка `G39 Paced`, полный прогон `bash test/all.sh`: 44 шага на Playwright WebKit / iOS Safari).
+Актуально на **31 декабря 2026 г.** (`APP_VER = 149`, озвучка `G39 Paced`, полный прогон `bash test/all.sh`: 45 шагов на Playwright WebKit / iOS Safari).
 
 Тамагочи в пиксельной графике (`RW = 180`, растяжка до `180×391` на iPhone 17 `402×874` OLED, 60 FPS) — однопользовательская PWA-игра без сторонних рантайм-зависимостей на HTML5 Canvas и Web Audio API.
 
@@ -9,17 +9,18 @@
 ## 1. Сборка и артефакты
 
 Единый сборочный скрипт: `build.py`. Собирает модули `src/*.js` и `src/style.css` в строгом порядке в `dist/` и `site/`:
-- `site/index.html` — основная игра (с интро-коробкой Даши для первого запуска).
+- `site/index.html` — основная игра (облегчённый бандл `~1.6 МБ` без вшитого priority-банка, с интро-коробкой Даши для первого запуска).
 - `site/test.html` — **песочница разработчика** (`skipGift: true`, `100 000` монет, все комнаты, техника, декор и одежда открыты, Абибян сразу в комнате без коробки). Именно на `site/test.html` проводятся все Playwright-проверки и визуальная приёмка.
 - `site/fresh.html` — чистый старт (для проверки онбординга и интро).
-- `site/sw.js` — Service Worker (`CACHE = 'abibyan-v148-...'`).
+- `site/sw.js` — Service Worker (`CACHE = 'abibyan-v149-...'`, `VOICE_CACHE = 'abibyan-voice-...'` с раздельным per-pathname хранением `voice1.txt` и `voice_prio.js`).
+- `site/voice_prio.js` — вынесенный синхронный priority-банк озвучки (`window.__ABI_PRIO`), подключаемый до основного `<script>` и очищаемый после инициализации `SPEECH` (`dist/*.html` остаётся однофайловым со встроенным priority-банком).
 - `site/voice1.txt` — единый банк озвучки `G39 Paced` (`705` клипов: `599` база + `69` новых реплик Абибяна + `37` защищённых = `697` `SPEECH.lines` + `8` `SPEECH.fx`), охраняется `test/verify_r74.js` (locked SHA-256).
 
 Ключевые команды:
 ```bash
 python3 build.py        # пересборка dist/ и site/
 node tools/compat.js    # проверка совместимости с iOS Safari 15+ (0 проблем)
-bash test/all.sh        # полный регресс (44 проверки: статика + Playwright WebKit / iOS Safari, беззвучный zero-CoreAudio режим)
+bash test/all.sh        # полный регресс (45 проверок: статика + Playwright WebKit / iOS Safari, беззвучный zero-CoreAudio режим)
 ```
 
 Параметры тестового раннера (`test/lib/pw.js`):
@@ -40,7 +41,7 @@ bash test/all.sh        # полный регресс (44 проверки: ст
 | `state.js` | Игровое состояние `GAME.S` (`martyn_tamagotchi_v1`), `DEF()`, `migrate()`, `compactSaveSnapshot()`, экспорт/импорт `ABIBYAN1:`/`ABIBYAN2:`, `bonuses()`, `S.hidden` (`hasItem`, `isHidden`, `itemVisible`, `setHidden`, `toggleHidden`), голосовые желания `S.want` (`tickWant`, `wish`, `fulfill`). |
 | `audio.js` | Процедурные SFX + фоновые мелодии на Web Audio API (`AUDIO`). |
 | `speech.js` | Озвученные фразы `SPEECH.lines` и `SPEECH.fx` (`G38 Final Tempo`, НЕ изменять без явного указания; проверка `test/verify_r74.js`: строго `0` неозвученных вызовов `say()`). |
-| `voicebank.js` | Загрузчик и индекс встроенного голосового банка (`site/voice1.txt` + priority inline банк → воспроизведение клипов по ключу фразы). |
+| `voicebank.js` | Загрузчик и индекс голосового банка (`window.__ABI_PRIO` из `site/voice_prio.js` с fallback на inline `PRIO_LINES`/`PRIO_FX`, очистка `window.__ABI_PRIO` после чтения + дозагрузка `site/voice1.txt`). |
 | `voice_rec.js` | Тонкая обёртка/стаб `SPEECH.rec = {}` для совместимости (100% нейросетевой банк без записей владельца). |
 | `items.js` | Спрайты еды, иконок HUD/магазина/достижений (`16×16` с отступами от обрезки контуров). |
 | `sprite_engine.js` | Общий 3D-пиксельный растеризатор (`SPRITE_ENGINE`): `K`, `M`, `mats`, типизированные буферы, проходы освещения/контуров и билдер `sprite(...)`. |
@@ -64,7 +65,7 @@ bash test/all.sh        # полный регресс (44 проверки: ст
 | `home.js` | Ядро сцены дома (`HOME`): игровой цикл, физика/параметры `mk`, рендер комнаты, ввод/навигация, свет и темы HUD, душ, сон, кормление, пальма, фото/портрет, `HOME.register(kind, init)` с живым контекстом `H`. |
 | `home_acts.js` | Таблица поз и коротких действий Абибяна (`ACTS`), регистрируется через `HOME.register('acts', ...)`. |
 | `home_trips.js` | Походы по квартире (`TRIPS`, `walkTick`, `ovenTrip`, `vacTrip`, `rackTrip`, `guitarTick`/`drawGuitar`, табуретки, удочка для вылазки, `parcelTrip`, `tripStart`/`tripTick`/`tripBusy`/`tripPose`), регистрируется через `HOME.register('trips', ...)`. |
-| `games/` | Движок `MINI` (разбит через `MINI.register(id, init)`): `core.js` (фреймворк, экономика `calcRunCoins`/`calcDuelCoins`, `RUN_CAP = 26`, общие хелперы `CTX`), 9 сольных мини-игр (`catch.js`, `vine.js`, `tsypa.js`, `bongo.js`, `gym.js`, `stack.js`, `super.js`, `race.js`, `space.js`) и 4 уникальные дуэли (`d_pusya.js`, `d_monty.js`, `d_mosq.js`, `d_keys.js`). |
+| `games/` | Движок `MINI` (разбит через `MINI.register(id, init)`): `core.js` (фреймворк, экономика `calcRunCoins`/`calcDuelCoins`, `RUN_CAP = 26`, общие хелперы `CTX`), 12 сольных мини-игр (`catch.js`, `vine.js`, `tsypa.js`, `bongo.js`, `gym.js`, `stack.js`, `super.js`, `race.js`, `space.js`, `dig.js`, `pong.js`, `zuma.js`) и 4 уникальные дуэли (`d_pusya.js`, `d_monty.js`, `d_mosq.js`, `d_keys.js`). |
 | `tour.js`, `album.js`, `tut.js` | Еженедельные турниры, фотоальбом моментов, обучение/онбординг. |
 | `ui.js`, `main.js`, `style.css` | DOM HUD, модалки, магазин с тумблером «Видно / Скрыто» (`.vis-tog`), гардероб, адаптивный OLED `#ui.hud-dim` / `#ui.hud-dark`, composite-анимации, `>= 44px` зоны нажатия. |
 
@@ -89,3 +90,5 @@ bash test/all.sh        # полный регресс (44 проверки: ст
   - **Wave 4B:** единая полировка UI/эргономики (карточки равной высоты, пергаментные бейджи редкости, кнопка «Одежда» в шапке магазина, камера «Дом» с видимым Абибяном, `.dtag` ниже шапки, `::before` зоны `>= 44px`, календарь с точкой 21.11 Дашулика, закреплённая строка «Вы» в турнире, `✕` на карточке друга, подтверждение удаления образа, отдельный тумблер «Голос Абибяна», обновлённый `HELP`, чистка 6 сиротских ключей гэгов), мастеринг `audio.js` (`-1 dBTP` лимитер, `MusicDuck` `-12 dB`, кроссфейд на двух шинах `25ms/100ms`, трек `TRACKS.d_keys` `118 BPM`, пентатоника/3-слойные удары, варьирование питча, шина ambience `ambG`, лимит `SP.cache` `24 MB / 64 клипа`), регресс `test/verify_wave4b.js`.
   - **Миграция тестов на чистый WebKit и zero-CoreAudio (`58 → 42` шагов):** раннер `test/lib/pw.js` переведён строго на Apple Playwright WebKit (Chromium полностью удалён), добавлен локальный HTTP-сервер `startServer()`, динамическая проверка `APP_VER` в `verify_stage1_build_pwa.js`, `18` устаревших/дублирующихся тестов архивированы в `test/legacy/`, добавлены `test/verify_webkit_ios_safari.js` и `test/verify_ui_art_invariants.js`, включён беззвучный zero-CoreAudio режим по умолчанию (не прерывает AirPods / YouTube на macOS).
   - **`v147` — расширение Чепса, возврат спрайтов и синий щит в ловле, баланс и геймфил всех игр:** в `catch.js` возвращены оригинальные полноразмерные `ART.food('banana')`/`ARTG.gold()` (`16×16`), `ARTG.coconut()` (`15×15`) и `ARTG.bee()` (`16×13`) через `PX.rot90`, введён контрастный сапфирово-синий щит во всех 5 точках (пикап, купол, HUD, сбор/поломка), сглажена скорость L1→L2, локализована `ЖАРА ×`; исправлен буфер отпускания `hitStop` в `core.js`; Чепс получил награду за луркеров, 5 комнатных пакостей (`doorbell`, `fridgeRaid`, `curtainSnap`, `bubbleFoam`, `palmShake`), перемирие бананом (`#ch-bribe`, поза `munch`, 5 мин), ранг охотника и boop портрета в досье, контр-пакость пылесосом, синк спасения торта, тёмно-сливовый контур на козюлях и `cheepsBonked()` во всех 12 мини-играх; поправлены P0/P1 баги и баланс в `pong` (цветовая развязка капсул/босса и `slimeSlowT`), `dig` (защита от софтлока и аква-кристалл), `zuma` (субстеппинг, фикс автопобеды черепа и сброс комбо), `tsypa` (восстановление вниз от верхней колонны), `vine` (edge-wrap и телеграф пчёл), `super` (фикс петли нокбэка о трубы), `gym` (swept `perfect`), `bongo`, `stack`, `race`, `space` и всех 4 дуэлях (`d_monty`, `d_mosq`, `d_pusya`, `d_keys`). Регресс: `test/verify_v147_cheeps_catch_balance.js` (43 шага).
+  - **`v148` — сквозная отладка игры, фиксы Чепса и 60 FPS оптимизация кэшей:** исправлены крайние сценарии Чепса (`bribeBanana()` с чисткой нулевых ключей `S.inv` и синхронизацией карусели кухни, безопасный тап по жующему Чепсу, сброс пены/козюль при уходе и сне), добавлен клампинг системного времени, кросс-новогодний ключ сезона, оптимизирован рендер комнат и LRU-кэша спрайтов до стабильных 60 FPS во всех 5 комнатах. Регресс: `test/verify_v148_whole_game_polish.js` (44 шага).
+  - **`v149` — вынос `site/voice_prio.js` и облегчение `site/index.html`:** priority-банк вынесен из HTML в `site/voice_prio.js` (`window.__ABI_PRIO` с очисткой после чтения в `voicebank.js`), `build.py` собирает два JS-бандла (`js_inline` для однофайлового `dist/` и `js_site` для `site/*.html` — `~1.6 МБ` вместо `~5.3 МБ`), `sw.js` предварительно кэширует `voice_prio.js` и чистит `VOICE_CACHE` строго по pathname; усилен `test/verify_ci_static.js` (проверка размера `site/index.html`, наличия `site/voice_prio.js` и модулей `src/games/<id>.js` для всех 12 игр и 4 дуэлей). Регресс: 45 шагов.

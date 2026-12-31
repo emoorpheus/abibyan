@@ -392,13 +392,13 @@ const BALCONY = (() => {
     const v = (st && (st[key] || st.balLanternPop)) || 0;
     return v > 0 ? Math.round(Math.sin((v / 0.35) * Math.PI)) : 0;
   };
-  let feedCv = null, feedCtx = null, feedP = null;
+  let feedCv = null, feedCtx = null, feedP = null, lastStar = null;
   function outdoor(ctx, P, H, t, st) {
     const it = H.items, ph = R.phase();
     const ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : ph === 'evening' ? 0.5 : 0, sunVis: 0, ambA: 0 };
     const ssn = balSeason();
     R.drawSky(ctx, P, GL[0], GL[1], GL[2], GL[3], ph, true);
-    if (ph !== 'night') { ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2], 50); ctx.clip(); ctx.globalAlpha = 0.92;
+    if (ph !== 'night') { lastStar = null; ctx.save(); ctx.beginPath(); ctx.rect(GL[0], GL[1], GL[2], 50); ctx.clip(); ctx.globalAlpha = 0.92;
       for (let k = 0; k < 3; k++) { const x = ((t * (2 + k) + k * 70) % (RW + 60)) - 30; R.cloud(P, x, 44 + k * 10, 0.5 + k * 0.12, ss); }
       if (ssn === 'spring' || ssn === 'summer') {
         for (let b = 0; b < 2; b++) {
@@ -415,9 +415,12 @@ const BALCONY = (() => {
         ctx.globalAlpha = 0.45 + 0.45 * Math.sin(t * (2.0 + k * 0.25) + k * 1.7); P.p(sx, sy, k % 2 ? '#ffffff' : '#c8d6ff');
       }
       const stPh = t % 9;
-      if (stPh < 0.65) {
-        const u = stPh / 0.65, sx = GL[0] + 20 + u * 48, sy = GL[1] + 8 + u * 16;
-        ctx.globalAlpha = 1 - u; P.p(Math.round(sx), Math.round(sy), '#ffffff'); P.p(Math.round(sx - 1), Math.round(sy - 1), '#c8e4ff');
+      if (stPh >= 0 && stPh < 0.90) {
+        const u = stPh / 0.90, sx = GL[0] + 20 + u * 48, sy = GL[1] + 8 + u * 16;
+        lastStar = { x: Math.round(sx), y: Math.round(sy) };
+        ctx.globalAlpha = 1 - u; P.p(lastStar.x, lastStar.y, '#ffffff'); P.p(lastStar.x - 1, lastStar.y - 1, '#c8e4ff');
+      } else {
+        lastStar = null;
       }
       ctx.restore();
       ctx.globalAlpha = 1;
@@ -830,5 +833,5 @@ const BALCONY = (() => {
       desk: [DESK[0], DESK[1], 70, 66], window: [SASH[1][0], 32, SASH[1][1] - SASH[1][0], 96], lava: it.lava ? [LAVA[0], LAVA[1], 14, 36] : null, radio: it.radio ? [RADIO[0], RADIO[1], 26, 18] : null, whitebox: it.whitebox ? [WHITEBOX[0], WHITEBOX[1], 18, 20] : null, soil: [64, BOX[1] + 2, 10, 12], chair: [CHAIR[0], CHAIR[1], 44, 92], seat: [CHAIR[0] + 22, CHAIR[1] + 57], monty: [MONTY[0], MONTY[1], MONTY[1]], visit: [134, 284], visitFly: [130, 280, 84], party: { pusya: [134, 284], mosq: [112, 282, 94], zhuk: [44, 290] } };
   }
   R.register('balcony', { bg, outdoor, floor, dyn, front, night, spots, thumbs: { pc: (v) => spr(PCS[v] ? v : 'old'), hammock: () => spr('hammock'), feeder: () => spr('feeder'), flowers: () => spr('flowers'), telescope: () => spr('telescope'), lava: () => { const s = spr('lava'), c = PX.canvas(s.width, s.height), cx = c.getContext('2d'); cx.drawImage(s, 0, 0); cx.save(); cx.translate(-LAVA[0], -LAVA[1]); lava(cx, Painter(cx), 0.7, true, 'night', true); cx.restore(); return c; }, radio: () => spr('radio'), whitebox: () => spr('whitebox'), lantern: () => spr('lantern', 1) } });
-  return { spots, slots: treeSlotsPos, boxFront, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4) };
+  return { spots, slots: treeSlotsPos, boxFront, treeStage: () => (typeof GAME !== 'undefined' && GAME.treeStage ? GAME.treeStage() : 4), starAt: () => lastStar };
 })();

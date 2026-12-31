@@ -309,7 +309,6 @@ const APP = (() => {
     try {
       if (scene === 'game') { MINI.update(dt); MINI.render(ctx); } else { HOME.update(dt); DASHA.update(dt); HOME.render(ctx); }
     } catch (e) { console.error(e); }
-    try { FILL.draw(dt, scene, cv); } catch (e) { console.error(e); } // Round 25
     if (typeof window !== 'undefined') window.__appFirstFrame = true;
     if (typeof TUT !== 'undefined') TUT.tick(dt); // Round 13: «Точно пропустить?» times out
     if (growWait > 0) {

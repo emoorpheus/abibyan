@@ -51,6 +51,11 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .ibtn{position:relative;width:16u;height:16u;padding:0;display:flex;align-items:center;justify-content:center;background:var(--cream);border:1px solid var(--bdr);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 var(--cream3),0 1px 0 rgba(74,49,58,.2);cursor:pointer;touch-action:manipulation}
 #h-shop{grid-row:1;grid-column:4;justify-self:end;background:var(--yel);border-color:var(--yelB);box-shadow:inset 0 1px 0 var(--yelH),inset 0 -2px 0 var(--yelD),0 1px 0 rgba(74,49,58,.2)}
 .upd-dot{position:absolute;top:-1.5u;right:-1.5u;width:4.5u;height:4.5u;background:var(--grn);border:1px solid var(--grnB);border-radius:1px;animation:updPulse 1.8s ease-in-out infinite}
+.truce-dot{position:absolute;top:-1u;right:-1.5u;width:4.5u;height:4.5u;background:#ffd23a;border:1px solid #a87812;border-radius:1px;box-shadow:0 1px 0 rgba(74,49,58,.3);pointer-events:none}
+#h-set{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#hud #h-set.muted{background:#eadbd4;border-color:#b27874;opacity:0.88}
+#hud #h-set.muted img{opacity:0.52;filter:grayscale(0.9)}
+#hud #h-set.muted::after{content:'✕';position:absolute;bottom:0.6u;right:0.8u;font-size:4.6u;font-weight:700;line-height:1;color:var(--red);text-shadow:0 1px 0 #fff;pointer-events:none}
 @keyframes updPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.22);opacity:1}}
 .ibtn img{width:11u;height:11u}
 #hud .ibtn{width:max(16u,34px);height:max(16u,34px)}
@@ -73,7 +78,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .carousel .slot.empty img{opacity:.25}
 .carousel .arr{position:relative;width:13u;height:19u;padding:0;background:var(--yel);border:1px solid var(--yelB);box-shadow:inset 0 1px 0 var(--yelH),inset 0 -2px 0 var(--yelD),0 1px 0 rgba(74,49,58,.22);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .carousel .arr img{width:5u;height:8u}
-.carousel .arr::before,.x::before,#ghud #g-pause::before,.card .btn::before,#hud .ibtn::before,#hud .stat::before,#h-di::before,.tabs .tab::before,.li .btn::before,.cal-nav::before,.cal-d:not(.empty)::before,.outfit-btns .btn::before,.mbox .btn::before,.sh-nav::before{content:'';position:absolute;left:50%;top:50%;min-width:44px;min-height:44px;width:100%;height:100%;transform:translate(-50%,-50%)}
+.carousel .arr::before,.x::before,#ghud #g-pause::before,.card .btn::before,#hud .ibtn::before,#hud .stat::before,#h-di::before,.tabs .tab::before,.li .btn::before,.dg-card .btn::before,.cal-nav::before,.cal-d:not(.empty)::before,.outfit-btns .btn::before,.mbox .btn::before,.sh-nav::before{content:'';position:absolute;left:50%;top:50%;min-width:44px;min-height:44px;width:100%;height:100%;transform:translate(-50%,-50%)}
 #h-coins,#sh-coins,#g-coins,.hi-time,.trow .sc,.trow .pz{font-variant-numeric:tabular-nums}
 .kb-nav button:focus,.kb-nav [role="button"]:focus,.kb-nav .tab:focus,.kb-nav .card:focus{outline:2px solid #ffd966;outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.ibtn:hover,.btn:hover,.tab:hover,.card:hover,.cal-d:not(.empty):hover{filter:brightness(1.05)}}
@@ -479,6 +484,7 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .mode-stretch #hud{top:max(calc(env(safe-area-inset-top,0px) + 18px),80px)!important;left:max(7px,calc(env(safe-area-inset-left,0px) + 5px))!important;right:max(7px,calc(env(safe-area-inset-right,0px) + 5px))!important;bottom:auto!important;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;align-items:center;gap:4px 4px}
 .mode-stretch #h-di{position:relative;grid-row:1;grid-column:1 / 3;justify-self:start;transform:none;height:36px;padding:0;background:none;border:none;box-shadow:none;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .mode-stretch #h-di .h-prof-tag{display:inline-flex;align-items:center}
+.mode-stretch #h-di .truce-dot{top:0;right:-4px;width:9px;height:9px}
 .mode-stretch #h-di .lvl{width:32px;height:32px;padding:0;font-size:13px;color:var(--ink)!important}
 .mode-stretch #h-di .lvl img{width:32px;height:32px}
 .mode-stretch #h-di .xp{width:44px;height:10px;padding:1.5px;background:rgba(255,247,234,.82);border:1px solid var(--bdr);box-shadow:0 1px 0 rgba(74,49,58,.18);outline:none}
@@ -848,6 +854,40 @@ img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #ui.hud-dim:not(.ingame) .h-prof-tag,#ui.hud-dark:not(.ingame) .h-prof-tag{background:rgba(38,29,46,.9);color:#c8b6c4;border-color:#5a4664;text-shadow:0 1px 0 rgba(8,6,14,.85)}
 #ui.hud-dim:not(.ingame) .sh-nav,#ui.hud-dark:not(.ingame) .sh-nav{background:#2c2338;color:#f0e3d4;border-color:#5a4664;text-shadow:0 1px 0 rgba(8,6,14,.85)}
 #ui.hud-dim:not(.ingame) .card .nm.rar,#ui.hud-dim:not(.ingame) .set-head b.rar,#ui.hud-dim:not(.ingame) .outfit-tags span.rar,#ui.hud-dark:not(.ingame) .card .nm.rar,#ui.hud-dark:not(.ingame) .set-head b.rar,#ui.hud-dark:not(.ingame) .outfit-tags span.rar{text-shadow:0 1px 0 rgba(0,0,0,.7)}
+
+/* v149: Daily game card, quick mute, truce badge, backup metadata & collapsible changelog */
+.dg-card{display:flex;align-items:center;gap:2.8u;padding:2.4u 3u;margin-bottom:2.2u;min-height:44px;background:#fff4cf;border:1px solid #e2bc58;border-radius:3px;box-shadow:inset 0 1px 0 #fff8df,inset 0 -2px 0 #f2d884;cursor:pointer;touch-action:manipulation}
+.dg-card.done{background:#ebf8e2;border-color:#9dd086;box-shadow:inset 0 1px 0 #f6fff0,inset 0 -2px 0 #d2edc2}
+.dg-card img.ic{width:21u;height:21u;flex:none}
+.dg-card .tx{flex:1;min-width:0}
+.dg-card .t1{font-size:7.4u;font-weight:700;color:var(--ink);line-height:1.2;display:flex;align-items:center;flex-wrap:wrap;gap:1.4u;text-shadow:0 1px 0 #fff}
+.dg-card .t2{font-size:6u;color:var(--ink2);line-height:1.2;margin-top:0.5u}
+.dg-card .okm{font-size:6.2u;font-weight:700;color:var(--grnD);white-space:nowrap}
+.dg-tag{display:inline-block;font-size:5.2u;font-weight:700;line-height:1.1;padding:0.5u 1.4u;background:var(--yel);color:#5c3808;border:1px solid var(--yelB);border-radius:2px;text-transform:uppercase;letter-spacing:0.03em;text-shadow:none}
+.dg-card.done .dg-tag{background:#d4f0c4;border-color:#8ec472;color:#285e1a}
+.backup-meta{font-size:5.8u;color:var(--ink2);margin:1.6u 0 0;line-height:1.25}
+.upd-notes{margin:1.6u 0 0;padding:1.6u 2u;background:rgba(255,247,234,.72);border:1px solid var(--bdrS);border-radius:3px;text-align:left;font-size:5.8u;color:var(--ink)}
+.upd-notes summary{cursor:pointer;font-weight:700;font-size:6.2u;min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+.upd-notes summary::-webkit-details-marker{display:none}
+.upd-notes summary::after{content:'▾';font-size:6u;opacity:0.75}
+.upd-notes[open] summary::after{content:'▴'}
+.upd-notes ul{margin:0.8u 0 0;padding-left:3.4u;display:flex;flex-direction:column;gap:0.8u}
+.upd-notes li{line-height:1.28;color:var(--ink2)}
+.upd-notes li b{color:var(--ink)}
+#ui.hud-dim:not(.ingame) .truce-dot,#ui.hud-dark:not(.ingame) .truce-dot{border-color:#e6b848}
+#ui.hud-dim:not(.ingame) #h-wr #h-set.muted,#ui.hud-dark:not(.ingame) #h-wr #h-set.muted{background:#2d2028;border-color:#844c54;opacity:0.9}
+#ui.hud-dim:not(.ingame) #h-wr #h-set.muted::after,#ui.hud-dark:not(.ingame) #h-wr #h-set.muted::after{color:#ff8a8a;text-shadow:0 1px 0 #140c14}
+#ui.hud-dim:not(.ingame) .dg-card,#ui.hud-dark:not(.ingame) .dg-card{background:#30261b;border-color:#7c5e28;color:#f4e2be;box-shadow:inset 0 1px 0 rgba(255,236,206,.08),inset 0 -2px 0 #1f1810}
+#ui.hud-dim:not(.ingame) .dg-card.done,#ui.hud-dark:not(.ingame) .dg-card.done{background:#1c3223;border-color:#42804a;box-shadow:inset 0 -2px 0 #132218}
+#ui.hud-dim:not(.ingame) .dg-card .t1,#ui.hud-dark:not(.ingame) .dg-card .t1{color:#f4e2be;text-shadow:0 1px 0 rgba(8,6,14,.85)}
+#ui.hud-dim:not(.ingame) .dg-card .t2,#ui.hud-dark:not(.ingame) .dg-card .t2{color:#cbb8c8}
+#ui.hud-dim:not(.ingame) .dg-card .okm,#ui.hud-dark:not(.ingame) .dg-card .okm{color:#7ee076}
+#ui.hud-dim:not(.ingame) .dg-tag,#ui.hud-dark:not(.ingame) .dg-tag{background:#6a4c16;border-color:#a8802c;color:#fff0c4}
+#ui.hud-dim:not(.ingame) .dg-card.done .dg-tag,#ui.hud-dark:not(.ingame) .dg-card.done .dg-tag{background:#22442a;border-color:#4c9054;color:#c6f6be}
+#ui.hud-dim:not(.ingame) .mbox .backup-meta,#ui.hud-dark:not(.ingame) .mbox .backup-meta{color:#cbb8c8}
+#ui.hud-dim:not(.ingame) .mbox .upd-notes,#ui.hud-dark:not(.ingame) .mbox .upd-notes{background:#271f33;border-color:#4e3d5a;color:#f2e6d8}
+#ui.hud-dim:not(.ingame) .mbox .upd-notes li,#ui.hud-dark:not(.ingame) .mbox .upd-notes li{color:#cbb8c8}
+#ui.hud-dim:not(.ingame) .mbox .upd-notes li b,#ui.hud-dark:not(.ingame) .mbox .upd-notes li b{color:#f2e6d8}
 #ui.hud-dim:not(.ingame) .rar-common,#ui.hud-dark:not(.ingame) .rar-common{color:#f4eee6!important;background:#2c2131!important;border-color:#6b5f73!important}
 #ui.hud-dim:not(.ingame) .rar-set,#ui.hud-dark:not(.ingame) .rar-set{color:#74f27e!important;background:#1f3322!important;border-color:#3a8a48!important}
 #ui.hud-dim:not(.ingame) .rar-blue,#ui.hud-dark:not(.ingame) .rar-blue{color:#74c8ff!important;background:#1c2d42!important;border-color:#3a78b8!important}

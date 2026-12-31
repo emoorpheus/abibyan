@@ -75,6 +75,7 @@ const CHEEPS = (() => {
   const FRIEND_BOOGER_MS = 15 * 60e3;
   const LURE_COOLDOWN_MS = 20e3;
   const TRUCE_MS = 5 * 60e3;
+  const MUNCH_GIFT_CD_MS = 30 * 60e3;
   const TIMED_PRANK_PH = { doorbell: 1, fridgeRaid: 1, curtainSnap: 1, palmShake: 1 };
 
   // ---------- Ambush, Stealth Lurking & Pursuit state ----------
@@ -106,8 +107,19 @@ const CHEEPS = (() => {
     if (typeof cs.truceUntil !== 'number') cs.truceUntil = 0;
     if (typeof cs.boops !== 'number') cs.boops = 0;
     if (typeof cs.vacShoos !== 'number') cs.vacShoos = 0;
+    if (typeof cs.munchGiftAt !== 'number') cs.munchGiftAt = 0;
     return cs;
   };
+  function truceLeft() {
+    return Math.max(0, (cState().truceUntil || 0) - Date.now());
+  }
+  function bond() {
+    const bribes = cState().bribes || 0;
+    if (bribes >= 6) return { label: 'Банановый кореш', level: 3, bribes };
+    if (bribes >= 3) return { label: 'Почти приятель', level: 2, bribes };
+    if (bribes >= 1) return { label: 'Помнит банан', level: 1, bribes };
+    return { label: 'Вредина', level: 0, bribes };
+  }
   function isRoomLit(r) {
     if (typeof HOME === 'undefined') return false;
     if (typeof HOME.lightOn === 'function') return !!HOME.lightOn(r);
@@ -257,8 +269,12 @@ const CHEEPS = (() => {
     } else if (pursuit && pursuit.room !== r) {
       pursuit.room = r;
       pursuit.delay = 0.55;
-    } else if (!st && !proj && !raid && !pursuit && t >= nextLurkAt && canAmbush() && Math.random() < 0.52) {
-      startLurk(r);
+    } else if (!st && !proj && !raid && !pursuit) {
+      if (r === 'hall' && canWhisper() && Math.random() < 0.08) {
+        triggerWhisper();
+      } else if (t >= nextLurkAt && canAmbush() && Math.random() < 0.52) {
+        startLurk(r);
+      }
     }
   }
 
@@ -277,6 +293,58 @@ const CHEEPS = (() => {
     if (typeof HOME !== 'undefined' && (HOME.showerOn && HOME.showerOn() || HOME.trip || HOME.fearT > 0 || (HOME.sleepAnim && HOME.sleepAnim()))) return false;
     if (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) return false;
     if (typeof FRIENDS !== 'undefined' && (FRIENDS.hosting && FRIENDS.hosting() || FRIENDS.busy && FRIENDS.busy())) return false;
+    return true;
+  }
+
+  function canWhisper() {
+    const s = S();
+    if (st || proj || raid || pursuit || foamBubbles.length || s.sleeping || APP.scene !== 'home') return false;
+    if (typeof ROUTINE !== 'undefined' && ROUTINE.off) return false;
+    if (typeof UI !== 'undefined' && (UI.hasModal() || UI.sheetOpen)) return false;
+    if (typeof HOME !== 'undefined' && ((HOME.showerOn && HOME.showerOn()) || HOME.trip || HOME.fearT > 0 || (HOME.sleepAnim && HOME.sleepAnim()))) return false;
+    if (typeof DASHA !== 'undefined' && DASHA.busy && DASHA.busy()) return false;
+    if (typeof FRIENDS !== 'undefined' && ((FRIENDS.hosting && FRIENDS.hosting()) || (FRIENDS.busy && FRIENDS.busy()) || (FRIENDS.partyOn && FRIENDS.partyOn()) || (FRIENDS.heistActive && FRIENDS.heistActive()))) return false;
+    return true;
+  }
+
+  function triggerWhisper() {
+    if (HOME.room !== 'hall') HOME.goTo('hall', true);
+    clearAll();
+    pursuit = null;
+    const fx = 110, fy = 246;
+    st = {
+      room: 'hall',
+      spot: { id: 'whisper_hall', label: 'прихожая', peek: [44, 248], pop: [fx, fy], dir: 1 },
+      ph: 'whisper', t: 0, act: 'whisper',
+      x: fx, y: fy, didThrow: false, shooed: false, f: 0,
+      target: 'zhuk', isPursuit: false, manual: true, alpha: 1,
+    };
+    const cs = cState();
+    cs.encounters++;
+    cs.lastAt = Date.now();
+    if (!cs.met) cs.met = 1;
+    GAME.save();
+    AUDIO.play('pop');
+    showBubble(pick([
+      'Тсс… Жучок, про Чипса и Чапса не знаешь?',
+      'Псс… это всё обезьяна? Тсс…',
+      'Тсс! Ты висел тут — куда он дел барашков?',
+    ]), fx, fy - 44, 3400, true);
+    const zhukHere = (typeof FRIENDS !== 'undefined' && FRIENDS._F && FRIENDS._F.zhuk && FRIENDS._F.zhuk.room === 'hall' && FRIENDS._F.zhuk.mode !== 'leave');
+    if (zhukHere && typeof FRIENDS.quip === 'function') {
+      const zLine = pick([
+        'Жу-жу… тише, я только ключи сторожу!',
+        'Псс… барашки? Не видел, чес-слово!',
+        'Тсс! Тут только пылесос и роутер!',
+      ]);
+      later(1.2, () => {
+        if (st && st.ph === 'whisper' && st.room === 'hall' && HOME.room === 'hall') {
+          try { FRIENDS.quip('zhuk', zLine, 'idle', { keepMonkey: true, dur: 2500 }); } catch (_) {}
+        }
+      });
+    }
+    nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+    nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
     return true;
   }
 
@@ -955,12 +1023,38 @@ const CHEEPS = (() => {
         if (typeof HOME !== 'undefined' && HOME.fx) {
           for (let i = 0; i < 5; i++) HOME.fx.spawn(i % 2 ? 'heart' : 'spark', st.x + rnd(-10, 10), st.y - rnd(14, 34), { c: i % 2 ? '#ff9eb5' : '#ffe970', vy: -20, life: 0.55 });
         }
+        if ((cs.bribes || 0) >= 3 && Date.now() - (cs.munchGiftAt || 0) >= MUNCH_GIFT_CD_MS) {
+          cs.munchGiftAt = Date.now();
+          if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(2, 'cheeps_munch_gift');
+          if (typeof UI !== 'undefined' && UI.toast) UI.toast('Чепс поделился монеткой! +2 🪙', UI.I ? UI.I('coin') : undefined);
+          GAME.save();
+        }
         showBubble(CHEEPS_LINES.scream('munch'), st.x, st.y - 46, 1800, true);
         return true;
       }
       return false;
     }
-    if (!st || st.ph === 'flee' || st.ph === 'munch' || isLurkPh(st.ph) || st.room !== HOME.room) return false;
+    if (st && st.ph === 'whisper' && st.room === HOME.room) {
+      if (Math.hypot(x - st.x, y - (st.y - 20)) <= 28) {
+        cs.shooed = (cs.shooed || 0) + 1;
+        recordShooStreak(cs);
+        if (typeof GAME !== 'undefined' && GAME.addCoins) GAME.addCoins(2, 'cheeps_whisper');
+        GAME.save();
+        AUDIO.play('cheeps_flee');
+        AUDIO.play('pop');
+        if (typeof HOME !== 'undefined' && HOME.fx) {
+          for (let i = 0; i < 6; i++) HOME.fx.spawn('spark', st.x + rnd(-10, 10), st.y - rnd(12, 32), { c: '#ffe866', vy: -20, life: 0.48 });
+        }
+        if (typeof UI !== 'undefined' && UI.toast) UI.toast('Подслушал шёпот Чепса! +2 🪙', UI.I ? UI.I('coin') : undefined);
+        showBubble('ТСС! СПАЛИЛИ!', st.x, st.y - 44, 1400, true);
+        beginFlee(true);
+        nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
+        nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
+        return true;
+      }
+      return false;
+    }
+    if (!st || st.ph === 'flee' || st.ph === 'munch' || st.ph === 'whisper' || isLurkPh(st.ph) || st.room !== HOME.room) return false;
     const hitR = st.ph === 'telegraph' ? 20 : 28;
     const cy = st.ph === 'telegraph' ? st.y - 6 : st.y - 22;
     if (Math.hypot(x - st.x, y - cy) <= hitR) {
@@ -1118,6 +1212,9 @@ const CHEEPS = (() => {
     else beginFlee(true);
     if (typeof DATA !== 'undefined' && DATA.LINES && DATA.LINES.g_vacuum && typeof HOME !== 'undefined' && HOME.say) {
       HOME.say(DATA.LINES.g_vacuum[0], 'happy', { dur: 2200, face: true });
+    }
+    if (typeof ALBUM !== 'undefined' && ALBUM.moment) {
+      ALBUM.moment('cheeps_vac', { title: 'Пылесос против Чепса', cap: 'Шайтан-колесо в прихожей!', delay: 0.4, room: 'hall' });
     }
     nextAmbushAt = t + rnd(COOLDOWN_MIN, COOLDOWN_MAX);
     nextLurkAt = t + rnd(LURK_CD_MIN, LURK_CD_MAX);
@@ -1279,6 +1376,8 @@ const CHEEPS = (() => {
         }
       } else if (st.ph === 'munch') {
         if (st.t >= 2.8) { beginFlee(false); }
+      } else if (st.ph === 'whisper') {
+        if (st.t >= 4.2) { beginFlee(false); }
       } else if (TIMED_PRANK_PH[st.ph]) {
         if (st.giggleT > 0) {
           st.giggleT -= dt;
@@ -1410,7 +1509,7 @@ const CHEEPS = (() => {
 
   function render(c, P, layer) {
     const drawFull = (alpha) => {
-      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'munch' ? 'munch' : (st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
+      const pose = st.ph === 'flee' ? 'flee' : st.ph === 'popout' ? 'scream' : st.ph === 'munch' ? 'munch' : st.ph === 'whisper' ? 'idle' : (st.ph === 'lights' || TIMED_PRANK_PH[st.ph]) ? (st.giggleT > 0 ? 'peek' : 'idle') : st.ph === 'steal' ? 'steal' : st.ph === 'glass' ? 'booger' : st.act;
       const e = CHEEPS_ART.sprite({ pose, f: st.f });
       c.save();
       c.globalAlpha = alpha;
@@ -1553,9 +1652,10 @@ const CHEEPS = (() => {
   function openDossier() {
     const cs = cState(), L = CHEEPS_LINES.lore;
     const rank = hunterRank(cs.shooed || 0);
-    const truceLeft = Math.max(0, Math.ceil(((cs.truceUntil || 0) - Date.now()) / 1000));
-    const statusTxt = truceLeft > 0
-      ? `Перемирие: ${Math.floor(truceLeft / 60)}м ${truceLeft % 60}с`
+    const bd = bond();
+    const truceSec = Math.ceil(truceLeft() / 1000);
+    const statusTxt = truceSec > 0
+      ? `Перемирие: ${Math.floor(truceSec / 60)}м ${truceSec % 60}с`
       : 'Прячется в квартире…';
     const hasBanana = !!(S().inv && S().inv.banana > 0);
     const cdLeft = Math.max(0, Math.ceil(((cs.lureAt || 0) + LURE_COOLDOWN_MS - Date.now()) / 1000));
@@ -1563,7 +1663,7 @@ const CHEEPS = (() => {
     const html = `
       <div><span class="cheeps-badge">${UI.esc(L.badge)}</span><span class="cheeps-rank">${UI.esc(rank)}</span></div>
       <h2>${UI.esc(L.name)}</h2>
-      <div class="cheeps-status${truceLeft > 0 ? ' truce' : ''}">${UI.esc(statusTxt)}</div>
+      <div class="cheeps-status${truceSec > 0 ? ' truce' : ''}">${UI.esc(statusTxt)} · ${UI.esc(bd.label)}</div>
       <img class="cheeps-dossier-port" src="${CHEEPS_ART.portrait()}" alt="Чепс">
       <div class="cheeps-grudge" id="ch-grudge"></div>
       <div class="cheeps-bio">${UI.esc(L.bio)}</div>
@@ -1703,6 +1803,7 @@ const CHEEPS = (() => {
       meddled: false,
       bonked: false,
       bonkable: false,
+      truceSkipped: false,
       curPx: null, curPy: null,
       lastG: null, lastApi: null,
       pawTarget: null,
@@ -1727,6 +1828,15 @@ const CHEEPS = (() => {
     if (!(level > 5)) return false;
     if (!mgSt || mgSt.gid !== gid) mgReset(gid);
     const gObj = opts && opts.g;
+    if (!mgSt.truceSkipped && truceLeft() > 0) {
+      mgSt.truceSkipped = true;
+      mgSt.timer = (gObj && typeof gObj.cheepsCooldown === 'function') ? gObj.cheepsCooldown() : rnd(5.5, 8.0);
+      const aRef = (opts && opts.api) || mgSt.lastApi;
+      if (aRef && aRef.popnum) aRef.popnum(90, ((opts && opts.minY) || 56) + 34, 'ПЕРЕМИРИЕ! 🍌', '#ffe866', 1.4);
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast('ПЕРЕМИРИЕ! 🍌', UI.I ? UI.I('star') : undefined);
+      AUDIO.play('pop');
+      return false;
+    }
     if (gObj && typeof gObj.cheepsCanTrigger === 'function' && !gObj.cheepsCanTrigger(opts)) return false;
     const ch = (opts && opts.ch) || 391;
     const minY = (opts && opts.minY) || 56;
@@ -2155,7 +2265,7 @@ const CHEEPS = (() => {
     SPOTS, SWITCH_AT, allSpots,
     active, inShower, showerDoor, getCollider, mirrorSprite,
     cooldown: () => ({ nextAmbushAt, nextLurkAt, t, baseRange: [COOLDOWN_MIN, COOLDOWN_MAX], lurkRange: [LURK_CD_MIN, LURK_CD_MAX], lurkWeight: LURK_SPAWN_WEIGHT }),
-    trigger, triggerPrank, triggerLurk: startLurk, shoo, recordShoo, bribeBanana, onVacuumStart, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
+    trigger, triggerPrank, triggerLurk: startLurk, triggerWhisper, truceLeft, bond, shoo, recordShoo, bribeBanana, onVacuumStart, tap, clearAll, cancelPursuit, cancelDeferredSpeech, enqueueAbibyan, enqueueFriend, onLeaveHome, onRoomChange, update, positionUI, render,
     glassState: () => glassBooger ? Object.assign({}, glassBooger) : null,
     speechBusy: () => abQ.length > 0 || frQ.length > 0,
     deferredSpeech: () => abQ.length ? { kind: abQ[0].kind, room: abQ[0].room, beatLeft: abQ[0].beatLeft, sawSpeaking: abQ[0].sawSpeaking, queueLen: abQ.length } : null,
@@ -2174,7 +2284,7 @@ const CHEEPS = (() => {
       draw: mgDraw,
       tap: mgTap,
       triggerNow: mgTriggerNow,
-      state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, mode: mgSt.mode, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget, curPx: mgSt.curPx, curPy: mgSt.curPy, bonkable: !!mgSt.bonkable } : null,
+      state: () => mgSt ? { gid: mgSt.gid, active: mgSt.active, ph: mgSt.ph, mode: mgSt.mode, hazards: mgSt.hazards.length, smudge: mgSt.smudge, boost: mgSt.boost, meddled: !!mgSt.meddled, pawTarget: mgSt.pawTarget, curPx: mgSt.curPx, curPy: mgSt.curPy, bonkable: !!mgSt.bonkable, truceSkipped: !!mgSt.truceSkipped } : null,
       hazards: () => (mgSt ? mgSt.hazards : []),
       addHazard: (h) => { if (mgSt && h) mgSt.hazards.push(h); },
       setSmudge: (dur, lane) => { if (mgSt) { mgSt.smudge = Math.max(0, dur || 0); if (lane !== undefined) mgSt.smudgeTarget = lane; } },

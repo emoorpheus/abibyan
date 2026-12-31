@@ -999,6 +999,9 @@ const GAGS = (() => {
     if (HOME.holdFridge) HOME.holdFridge();
     if (!zzz()) { HOME.hop(85); HOME.face('wide', 'o', 0.9); HOME.lookAt(147, 178, 1.8); }
     later(0.25, () => line('g_fridgeMouse', 'happy'));
+    if (typeof FRIENDS !== 'undefined' && FRIENDS._F && FRIENDS._F.pusya && FRIENDS._F.pusya.room === 'kitchen' && FRIENDS._F.pusya.mode !== 'leave' && FRIENDS.quip) {
+      FRIENDS.quip('pusya', 'Эй, это моя мышка!', 'happy', { keepMonkey: true, dur: 2200 });
+    }
   }
 
   // ---------- tick ----------

@@ -3,6 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -50,11 +51,28 @@ const required = [
   'site/fresh.html',
   'site/sw.js',
   'site/voice1.txt',
+  'site/voice_prio.js',
   'site/manifest.webmanifest',
 ];
 for (const rel of required) {
   const fp = path.join(ROOT, rel);
   assert(fs.existsSync(fp) && fs.statSync(fp).size > 0, `Missing or empty deploy artifact: ${rel}`);
 }
+const idxSize = fs.statSync(path.join(ROOT, 'site', 'index.html')).size;
+assert(idxSize < 2500 * 1024, `site/index.html size must be < ${2500 * 1024} bytes (got ${idxSize})`);
 
-console.log(`PASS verify_ci_static: APP_VER=${ver}, ${srcFiles.length} src JS files, 0 .rotate(, ${required.length}/${required.length} deploy artifacts ok`);
+// 4. Every solo game and duel ID in src/data_catalog.js has a matching src/games/<id>.js module
+const catalogSrc = fs.readFileSync(path.join(srcDir, 'data_catalog.js'), 'utf8');
+const DATA = vm.runInNewContext(`${catalogSrc}\nDATA;`, {});
+assert(Array.isArray(DATA.GAMES) && DATA.GAMES.length > 0, 'DATA.GAMES must be non-empty');
+assert(Array.isArray(DATA.DUELS) && DATA.DUELS.length > 0, 'DATA.DUELS must be non-empty');
+for (const g of DATA.GAMES) {
+  const fp = path.join(srcDir, 'games', `${g.id}.js`);
+  assert(fs.existsSync(fp) && fs.statSync(fp).size > 0, `Missing solo game module: src/games/${g.id}.js`);
+}
+for (const d of DATA.DUELS) {
+  const fp = path.join(srcDir, 'games', `${d.id}.js`);
+  assert(fs.existsSync(fp) && fs.statSync(fp).size > 0, `Missing duel module: src/games/${d.id}.js`);
+}
+
+console.log(`PASS verify_ci_static: APP_VER=${ver}, ${srcFiles.length} src JS files, 0 .rotate(, ${required.length}/${required.length} deploy artifacts ok, site/index.html=${Math.round(idxSize / 1024)} KB, ${DATA.GAMES.length} solo + ${DATA.DUELS.length} duel modules ok`);

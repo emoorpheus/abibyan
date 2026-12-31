@@ -998,14 +998,36 @@ const ZAL = (() => {
     if (typeof SEASONS !== 'undefined' && SEASONS.night && curtainK() < 0.5) SEASONS.night(ctx, P, 'zal', t);
   }
   // blanket pulled up to the chest when he sleeps (drawn over the monkey), then the footboard / rail stay in front
+  let bedCv = null, bedKey = '';
   function bedFront(ctx, P, cx, tuck) {
     const tk = tuck === undefined ? 1 : Math.max(0, Math.min(1, tuck));
     const bed = spr('bed'), x0 = 2, x1 = 82, y1 = 214;
-    const y0 = Math.round(y1 - (y1 - 199) * tk);
-    const bump = (x) => (tk > 0.1 ? Math.max(0, (3 - Math.abs(x - cx) / 9) * tk) : 0);
     if (tk > 0.02) {
-      for (let x = x0; x < x1; x++) { const top = Math.round(y0 - bump(x)) + (x === x0 || x === x1 - 1 ? 1 : 0); if (top < y1) { P.r(x, top, 1, y1 - top, '#c7b293'); P.p(x, top, '#e8dcc4'); if (top + 1 < y1) P.p(x, top + 1, '#d9cab0'); if (top + 2 < y1) P.p(x, top + 2, '#a8957a'); } }
-      for (let y = y0 + 5; y < y1; y += 3) for (let x = x0 + 3 + ((y / 3) % 2) * 2; x < x1 - 2; x += 4) { P.p(x, y, '#b09a7a'); P.p(x + 1, y - 1, '#d6c4a6'); }
+      const k = Math.round(cx) + '|' + Math.round(tk * 16);
+      if (!bedCv || bedKey !== k) {
+        if (!bedCv) bedCv = PX.canvas(80, 20);
+        const bc = bedCv.getContext('2d'), bP = Painter(bc);
+        bc.clearRect(0, 0, 80, 20);
+        const y0 = Math.round(y1 - (y1 - 199) * tk);
+        const bump = (x) => (tk > 0.1 ? Math.max(0, (3 - Math.abs(x - cx) / 9) * tk) : 0);
+        const by0 = y1 - 20;
+        for (let x = x0; x < x1; x++) {
+          const top = Math.round(y0 - bump(x)) + (x === x0 || x === x1 - 1 ? 1 : 0);
+          if (top < y1) {
+            const lx = x - x0, lt = top - by0;
+            bP.r(lx, lt, 1, y1 - top, '#c7b293');
+            bP.p(lx, lt, '#e8dcc4');
+            if (top + 1 < y1) bP.p(lx, lt + 1, '#d9cab0');
+            if (top + 2 < y1) bP.p(lx, lt + 2, '#a8957a');
+          }
+        }
+        for (let y = y0 + 5; y < y1; y += 3) for (let x = x0 + 3 + ((y / 3) % 2) * 2; x < x1 - 2; x += 4) {
+          bP.p(x - x0, y - by0, '#b09a7a');
+          bP.p(x + 1 - x0, y - 1 - by0, '#d6c4a6');
+        }
+        bedKey = k;
+      }
+      ctx.drawImage(bedCv, x0, y1 - 20);
     }
     ctx.drawImage(bed, 0, 44, 104, 26, BED[0], BED[1] + 44, 104, 26);   // rail + legs
     ctx.drawImage(bed, 80, 0, 24, 70, BED[0] + 80, BED[1], 24, 70);     // footboard

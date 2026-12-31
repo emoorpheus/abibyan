@@ -718,6 +718,38 @@ const HALL = (() => {
     }
     ctx.restore();
   }
+  function goldAchCount() {
+    if (typeof GAME === 'undefined' || !GAME.S || !GAME.S.ach || typeof DATA === 'undefined') return 0;
+    const achMap = GAME.S.ach;
+    const list = DATA.achList ? DATA.achList(GAME.S) : DATA.ACH;
+    if (!list || !list.length) return 0;
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (a && a.tier === 'gold' && achMap[a.id]) {
+        n++;
+        if (n >= 5) break;
+      }
+    }
+    return n;
+  }
+  function wardPlaques(P, t, lit) {
+    const n = goldAchCount();
+    if (!n) return;
+    for (let i = 0; i < n; i++) {
+      const px = WARD[0] + 4 + i * 6, py = WARD[1] + 2;
+      P.r(px, py, 3, 4, '#d49a24');
+      P.r(px, py, 2, 1, '#ffe98a');
+      P.p(px, py, '#fff9d6');
+      P.p(px, py + 1, '#f4c842');
+      P.p(px + 1, py + 1, '#ffe070');
+      P.p(px + 1, py + 2, '#f4c842');
+      P.r(px + 2, py + 1, 1, 2, '#8a5610');
+      P.r(px, py + 3, 3, 1, '#70420c');
+      P.p(px + 2, py + 3, '#583208');
+      if (lit && R.sparkle) R.sparkle(P, px + 1, py + 1, t, i * 0.85, '#fff8c8', 3.4);
+    }
+  }
   function dyn(ctx, P, H, t, st) {
     const g = st.g || {}, scOn = st.sconces !== false, plOn = st.plafond !== false;
     const ln = (typeof GAME !== 'undefined' && GAME.laundryInfo) ? GAME.laundryInfo() : { st: 'idle' };
@@ -730,6 +762,7 @@ const HALL = (() => {
       const sh = ((t * 14) % (gh + 50)) - 20;
       if (sh > 0 && sh < gh) { ctx.globalAlpha = 0.14; P.line(gx + 1, gy + sh, gx + Math.min(gw - 2, 16), gy + Math.max(1, sh - 10), '#ffffff'); ctx.globalAlpha = 1; }
     }
+    wardPlaques(P, t, (scOn || plOn) && (st.lDark || 0) < 0.35);
     frontDoor(ctx, st); rack(ctx, P, g.rack, t, ln); figs(ctx, P, g, t, H.items);
     const ph = R.phase(), ss = R.skyState ? R.skyState() : { dark: ph === 'night' ? 1 : 0, starA: 0 };
     if (ss.dark > 0.08 || !plOn) {

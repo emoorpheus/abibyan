@@ -115,7 +115,7 @@ const UI = (() => {
     root.innerHTML = `
       <div id="topcap" class="np"></div>
       <div id="hud">
-        <div class="h-di" id="h-di" role="button" tabindex="0" aria-label="Профиль"><div class="lvl" id="h-lvl">${im(I('star'))}<b>1</b></div><div class="xp notch" id="h-xp"><i></i></div><div class="name" id="h-name"></div><div class="pill notch" id="h-coins">${im(I('coin'))}<span>0</span></div><span class="h-prof-tag" aria-hidden="true">Профиль</span></div>
+        <div class="h-di" id="h-di" role="button" tabindex="0" aria-label="Профиль"><div class="lvl" id="h-lvl">${im(I('star'))}<b>1</b></div><div class="xp notch" id="h-xp"><i></i></div><div class="name" id="h-name"></div><div class="pill notch" id="h-coins">${im(I('coin'))}<span>0</span></div><span class="h-prof-tag" aria-hidden="true">Профиль</span><span class="truce-dot hidden" id="truce-dot" title="Перемирие с Чепсом"></span></div>
         <div class="h-wl" id="h-wl"><button type="button" class="stat notch" id="s-food" title="Еда" aria-label="Еда"><div class="f"></div>${im(I('food'))}</button><button type="button" class="stat notch" id="s-fun" title="Веселье" aria-label="Веселье"><div class="f"></div>${im(I('fun'))}</button><button type="button" class="stat notch" id="s-energy" title="Энергия" aria-label="Энергия"><div class="f"></div>${im(I('energy'))}</button><button type="button" class="stat notch" id="s-clean" title="Чистота" aria-label="Чистота"><div class="f"></div>${im(I('clean'))}</button></div>
         <div class="h-wr" id="h-wr"><button class="ibtn notch gbtn" id="h-grow" aria-label="Рост и задания">${im(I('sprout'))}<i class="gb"><b></b></i><span class="badge hidden">0</span></button><div class="pill notch" id="h-kg" style="cursor:pointer">${im(I('scale'))}<span>6 кг</span></div><button class="ibtn notch" id="h-ach" aria-label="Достижения">${im(I('trophy'))}</button><button class="ibtn notch" id="h-set" aria-label="Настройки">${im(I('gear'))}<span class="upd-dot hidden" id="upd-dot"></span></button></div>
         <button class="ibtn notch" id="h-phone" aria-label="Телефон">${im(I('phone'))}</button><button class="ibtn notch" id="h-shop" aria-label="Магазин">${im(I('shop'))}</button>
@@ -134,7 +134,7 @@ const UI = (() => {
       coins: $('#h-coins'), coinsSpan: $('#h-coins span'), lvl: $('#h-lvl'), lvlB: $('#h-lvl b'),
       xp: $('#h-xp'), xpI: $('#h-xp i'), name: $('#h-name'), kgSpan: $('#h-kg span'),
       grow: $('#h-grow'), growB: $('#h-grow .gb b'), growBadge: $('#h-grow .badge'),
-      updDot: $('#upd-dot'), stats: {},
+      updDot: $('#upd-dot'), truceDot: $('#truce-dot'), setBtn: $('#h-set'), stats: {},
     };
     ['food', 'fun', 'energy', 'clean'].forEach((k) => { const e = $('#s-' + k); hudR.stats[k] = { el: e, f: e.firstChild, col: '', low: null }; });
     const heistBlock = () => typeof FRIENDS !== 'undefined' && FRIENDS.heistActive && FRIENDS.heistActive();
@@ -142,7 +142,46 @@ const UI = (() => {
     $('#h-phone').onclick = () => { if (heistBlock()) return; click(); HOME.phone(); };
     $('#h-ach').onclick = () => { if (heistBlock()) return; click(); openAch(); };
     $('#h-grow').onclick = () => { if (heistBlock()) return; click(); openGrow(); };
-    $('#h-set').onclick = () => { if (heistBlock()) return; click(); openSettings(); };
+    const setBtn = $('#h-set');
+    let setHoldT = null, setHoldFired = false, setHoldResetT = null, setStartX = 0, setStartY = 0;
+    const clearSetHold = () => { if (setHoldT) { clearTimeout(setHoldT); setHoldT = null; } };
+    setBtn.addEventListener('pointerdown', (e) => {
+      if (heistBlock()) return;
+      clearSetHold();
+      if (setHoldResetT) { clearTimeout(setHoldResetT); setHoldResetT = null; }
+      setHoldFired = false;
+      setStartX = e.clientX || 0;
+      setStartY = e.clientY || 0;
+      setHoldT = setTimeout(() => {
+        setHoldT = null;
+        setHoldFired = true;
+        toggleQuickMute();
+      }, 460);
+    });
+    setBtn.addEventListener('pointermove', (e) => {
+      if (setHoldT && Math.hypot((e.clientX || 0) - setStartX, (e.clientY || 0) - setStartY) > 10) clearSetHold();
+    });
+    const endSetHold = () => {
+      clearSetHold();
+      if (setHoldFired && !setHoldResetT) {
+        setHoldResetT = setTimeout(() => { setHoldResetT = null; setHoldFired = false; }, 350);
+      }
+    };
+    setBtn.addEventListener('pointerup', endSetHold);
+    setBtn.addEventListener('pointercancel', endSetHold);
+    setBtn.addEventListener('pointerleave', clearSetHold);
+    setBtn.onclick = (e) => {
+      if (setHoldFired) {
+        setHoldFired = false;
+        if (setHoldResetT) { clearTimeout(setHoldResetT); setHoldResetT = null; }
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (heistBlock()) return;
+      click();
+      openSettings();
+    };
     $('#h-kg').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
     $('#h-name').onclick = () => { if (heistBlock()) return; click(); openProfile(); };
     $('#h-di').onclick = (e) => { if (heistBlock()) return; if (e.target && e.target.closest && e.target.closest('button')) return; click(); openProfile(); };
@@ -159,6 +198,36 @@ const UI = (() => {
       updNotified = true;
       toast('Доступна новая версия! Открой Настройки → Обновить', I('star'), 'gold', 4500);
     }
+  }
+  let preMute = null;
+  function toggleQuickMute() {
+    const s = S();
+    const isMuted = !!(s.settings && !s.settings.sfx && !s.settings.music && s.settings.voice === false);
+    if (isMuted) {
+      const next = (preMute && (preMute.sfx || preMute.music || preMute.voice))
+        ? preMute
+        : { sfx: true, music: true, voice: true };
+      s.settings.sfx = !!next.sfx;
+      s.settings.music = !!next.music;
+      s.settings.voice = next.voice !== false;
+      preMute = null;
+      AUDIO.set('sfx', s.settings.sfx);
+      AUDIO.set('music', s.settings.music);
+      AUDIO.set('voice', s.settings.voice);
+      AUDIO.play('click');
+      toast('Звук включён', I('star'));
+    } else {
+      preMute = { sfx: !!s.settings.sfx, music: !!s.settings.music, voice: s.settings.voice !== false };
+      s.settings.sfx = false;
+      s.settings.music = false;
+      s.settings.voice = false;
+      AUDIO.set('sfx', false);
+      AUDIO.set('music', false);
+      AUDIO.set('voice', false);
+      toast('Звук выключен', I('gear'));
+    }
+    GAME.save(true);
+    refresh();
   }
   const click = () => AUDIO.play('click');
   // HUD reward feedback (skill: maximizing-game-feel — counters tick up, the pill pops; spending gives a small nudge)
@@ -229,6 +298,14 @@ const UI = (() => {
     if (sheetKind && shCoinsSpan) {
       const cT = String(s.coins);
       if (shCoinsSpan.textContent !== cT) shCoinsSpan.textContent = cT;
+    }
+    if (hudR.setBtn) {
+      const muted = !!(s.settings && !s.settings.sfx && !s.settings.music && s.settings.voice === false);
+      hudR.setBtn.classList.toggle('muted', muted);
+    }
+    if (hudR.truceDot) {
+      const tl = (typeof CHEEPS !== 'undefined' && CHEEPS.truceLeft) ? CHEEPS.truceLeft() : 0;
+      hudR.truceDot.classList.toggle('hidden', !(tl > 0));
     }
   }
   // ---- bottom bar per room ----
@@ -679,19 +756,36 @@ const UI = (() => {
       if (t === 'tour') { tourTab(); return; }
       const s = S(), body = $('#sh-body'), open = GAME.gamesOpen(), list = DATA.GAMES.filter((g) => where(g) === t);
       const why = !s.phone ? 'Сначала купи телефон' : 'Сначала пройди обучение';
-      body.innerHTML = `<div class="list">${list.map((g) => { const al = !GAME.ageOK(g), dv = GAME.devOK(g.id), far = t !== 'phone' && gamesDev !== t;
+      const dg = (typeof GAME !== 'undefined' && GAME.dailyGameInfo) ? GAME.dailyGameInfo() : null;
+      const dgId = dg && (dg.gid || dg.id);
+      const dgGame = (dg && dg.game) || (dgId ? DATA.GAMES.find((x) => x.id === dgId) : null);
+      const dgBonus = (dg && dg.bonus) || 12;
+      const dgDone = !!(dg && dg.done);
+      const dgHtml = dgGame
+        ? `<div class="dg-card notch${dgDone ? ' done' : ''}" id="dg-card" role="button" tabindex="0">${im(dgGame.iconKind === 'f' ? F(dgGame.icon) : I(dgGame.icon), 'px ic')}<div class="tx"><div class="t1"><span class="dg-tag">Игра дня</span> ${esc(dgGame.name)}</div><div class="t2">${dgDone ? 'Бонус дня уже получен' : `Бонус: +${dgBonus} 🪙`}</div></div>${dgDone ? '<span class="okm">Выполнено ✓</span>' : '<button class="btn g sm" type="button">Играть</button>'}</div>`
+        : '';
+      body.innerHTML = `${dgHtml}<div class="list">${list.map((g) => { const al = !GAME.ageOK(g), dv = GAME.devOK(g.id), far = t !== 'phone' && gamesDev !== t;
         const t2 = !dv ? 'Нужен: ' + DATA.DEV_NAME[g.dev] : !open ? why : al ? 'Откроется на этапе «' + DATA.AGES[g.age].name + '»' : (t === 'tv' ? DATA.DEV_NAME[g.dev] + ' · ' : '') + 'Рекорд: ' + (s.best[g.id] ? 'ур. ' + s.best[g.id] : '—');
         const btn = !dv || !open ? `<button class="btn sm" disabled>${im(I('lock'))}</button>` : al ? `<button class="btn sm" disabled>${im(I('sprout'))}</button>` : far ? (t === 'tv' ? '<button class="btn sm" data-totv="1">К ТВ</button>' : '<button class="btn sm" data-topc="1">К ПК</button>') : '<button class="btn g sm" data-play="1">Играть</button>';
         return `<div class="li notch ${!dv || !open || al ? 'locked' : ''}" data-g="${g.id}">${im(g.iconKind === 'f' ? F(g.icon) : I(g.icon), 'px ic')}<div class="tx"><div class="t1">${g.name}</div><div class="t2">${t2}</div></div>${btn}</div>`; }).join('')}</div>
         <div class="bt"><button class="btn sm" id="g-shop">${im(I('shop'))}Магазин техники</button></div>
         <div class="hint">${t === 'phone' ? 'Игры в телефоне — где угодно.' : t === 'tv' ? 'Эти игры — на приставках у телевизора в зале (Switch 2 и PS5 Pro).' : 'Эти игры — на компьютере на балконе. Чем мощнее компьютер, тем больше игр.'} Награда ~10 монет/мин и растёт от уровня и мастерства. Игры тратят энергию и пачкают шерсть.</div>`;
-      $('#g-shop').onclick = () => { click(); closeSheet(); openShop('tech'); };
-      body.querySelectorAll('.li').forEach((r) => r.onclick = (e) => { const gid = r.dataset.g, g = DATA.GAMES.find((x) => x.id === gid);
-        if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(t === 'tv' ? 'game' : 'pc')); return; }
+      const launchGame = (gid) => {
+        const g = DATA.GAMES.find((x) => x.id === gid); if (!g) return;
+        const gt = where(g);
+        if (!GAME.devOK(gid)) { AUDIO.play('nope'); toast('Нужен: ' + DATA.DEV_NAME[g.dev], I(gt === 'tv' ? 'game' : 'pc')); return; }
         if (!GAME.gamesOpen()) { AUDIO.play('nope'); toast(why, I('phone')); return; }
         if (!GAME.ageOK(g)) { AUDIO.play('nope'); ageToast(g, 'Игра «' + g.name + '»'); return; }
         if (S().st.energy < 10) { closeSheet(); HOME.tooTiredToPlay(); return; }
-        click(); closeSheet(); if (t === 'pc' && gamesDev !== 'pc') { HOME.toPc(gid); return; } if (t === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev, gid); return; } MINI.intro(gid); });
+        click(); closeSheet(); if (gt === 'pc' && gamesDev !== 'pc') { HOME.toPc(gid); return; } if (gt === 'tv' && gamesDev !== 'tv') { HOME.toTv(g.dev, gid); return; } MINI.intro(gid);
+      };
+      const dgEl = $('#dg-card', body);
+      if (dgEl && dgGame) {
+        dgEl.onclick = () => launchGame(dgGame.id);
+        dgEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launchGame(dgGame.id); } });
+      }
+      $('#g-shop').onclick = () => { click(); closeSheet(); openShop('tech'); };
+      body.querySelectorAll('.li').forEach((r) => r.onclick = () => launchGame(r.dataset.g));
     });
   }
   function openConsolePicker(con) {
@@ -863,6 +957,20 @@ const UI = (() => {
   function plat() { if (platC) return platC; const n = navigator, ua = n.userAgent || ''; const ios = /iPad|iPhone|iPod/.test(ua) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
     let sa = false; try { sa = n.standalone === true || (!!window.matchMedia && matchMedia('(display-mode: standalone)').matches); } catch (e) { }
     return (platC = { ios, standalone: sa, web: /^https?:$/.test(location.protocol) }); }
+  function fmtBackupMeta(s) {
+    const ts = (s && (s.lastBackupAt || (s.settings && s.settings.lastBackupAt) || (s.stats && s.stats.lastBackupAt))) || 0;
+    if (!ts) return 'Бэкап ещё не делали';
+    try {
+      const d = new Date(ts);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `Последний бэкап: ${dd}.${mm}.${d.getFullYear()} ${hh}:${mi}`;
+    } catch (e) {
+      return 'Бэкап сохранён';
+    }
+  }
   function openSettings() {
     const s = S();
     const w = modal(`<h2>Настройки</h2>
@@ -877,6 +985,7 @@ const UI = (() => {
         <div class="set-h">Сейв и данные</div>
         <p style="font-size:${U(6.2)};opacity:.78;margin:0 0 ${U(1.2)}">Перенос прогресса на другое устройство:</p>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-exp">Сохранить / передать</button><button class="btn" id="t-imp">Загрузить прогресс</button></div>
+        <div class="backup-meta">${esc(fmtBackupMeta(s))}</div>
         <div class="bt"><button class="btn r" id="t-reset">Сброс</button></div>
         ${window.ABI_TEST ? '<div class="bt"><button class="btn g" id="t-again">Начать репетицию заново</button></div>' : ''}
         ${GAME.storageOK ? '' : `<p class="err-tx" style="font-size:${U(6.2)};margin:${U(1.4)} 0 0">Сохранение недоступно в этом окне — прогресс пропадёт после закрытия.</p>`}
@@ -886,9 +995,17 @@ const UI = (() => {
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
         <div class="set-ver">Версия /*APP_VER*/ · Озвучка G39 Paced (Qwen3-TTS, 705 фраз), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <details class="upd-notes">
+          <summary>Что нового (v149)</summary>
+          <ul>
+            <li><b>v149:</b> Игра дня (+12 🪙), падающая звезда на балконе, быстрый mute (зажать ⚙), перемирие с Чепсом в HUD, реакции друзей и дата бэкапа.</li>
+            <li><b>v148:</b> Оптимизация 60 FPS, доработка ночного освещения и механик Чепса, полировка жизненного цикла PWA.</li>
+            <li><b>v147:</b> Большое обновление Чепса (рейды, перемирие, досье), баланс мини-игр и обновлённые спрайты.</li>
+          </ul>
+        </details>
       </div>
       <button class="btn w" data-close>Закрыть</button>`, { dismiss: true });
-    const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; }; };
+    const tg = (id, key) => { const b = $('#' + id, w); b.onclick = () => { const v = (s.settings[key] = !s.settings[key]); AUDIO.set(key, v); AUDIO.play('click'); GAME.save(true); b.className = 'btn sm ' + (v ? 'g' : 'w'); b.textContent = v ? 'Вкл' : 'Выкл'; refresh(); }; };
     tg('t-sfx', 'sfx'); tg('t-voice', 'voice'); tg('t-mus', 'music');
     $('#t-name', w).onclick = () => { click(); closeModal(w); askName(); };
     $('#t-help', w).onclick = () => { click(); closeModal(w); help(); };
@@ -937,12 +1054,13 @@ const UI = (() => {
         const a = document.createElement('a'); a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+        if (GAME.markBackup) GAME.markBackup();
         toast(plat().ios ? 'Файл открыт — сохрани его через «Поделиться» → «Файлы»' : 'Файл сохранён!');
       } catch (e) { toast('Нажми «Отправить файл» или скопируй код'); }
     };
     const copyTxt = (code) => {
-      const fb = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => toast('Код скопирован!'), fb); else fb();
+      const fb = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } if (ok && GAME.markBackup) GAME.markBackup(); toast(ok ? 'Код скопирован!' : 'Выдели код и скопируй вручную'); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(() => { if (GAME.markBackup) GAME.markBackup(); toast('Код скопирован!'); }, fb); else fb();
     };
     (GAME.exportFileAsync ? GAME.exportFileAsync() : Promise.resolve({ code: GAME.exportCode(), name: 'abibyan-save.txt', file: null })).then(({ code, name, file }) => {
       if (!w.isConnected) return;
@@ -954,11 +1072,13 @@ const UI = (() => {
       bShare.onclick = () => {
         click();
         if (canFileShare) {
+          if (GAME.markBackup) GAME.markBackup();
           navigator.share({ files: [file], title: 'Сохранение «Мой Абибян»' }).catch((err) => {
             if (err && err.name === 'AbortError') return;
             dlFile(code, name);
           });
         } else if (typeof navigator !== 'undefined' && navigator.share) {
+          if (GAME.markBackup) GAME.markBackup();
           navigator.share({ title: 'Сохранение «Мой Абибян»', text: code }).catch(() => {});
         } else {
           dlFile(code, name);
@@ -1043,9 +1163,12 @@ const UI = (() => {
       ['Стрик входов', s.daily.streak + ' дн.'],
     ];
     const showCheeps = !!(s.cheeps && s.cheeps.met > 0);
+    const tl = (typeof CHEEPS !== 'undefined' && CHEEPS.truceLeft) ? CHEEPS.truceLeft() : 0;
+    const truceMs = tl > 0 ? ((s.cheeps && s.cheeps.truceUntil > Date.now()) ? (s.cheeps.truceUntil - Date.now()) : (tl > 600 ? tl : tl * 1000)) : 0;
+    const truceMin = truceMs > 0 ? Math.max(1, Math.ceil(truceMs / 60000)) : 0;
     const w = modal(`<h2>${esc(s.name)}</h2><img class="px hero" src="${hero}" alt=""><div class="pkv">${stats.map(([k, v]) => `<div class="pkv-it"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
       ${bHtml}
-      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button>${showCheeps ? '<button class="btn w" id="p-cheeps">Чепс</button>' : ''}<button class="btn" data-close>Ок</button></div>`, { dismiss: true });
+      <p style="font-size:${U(6.2)};opacity:.75">${skufNote()}</p><div class="bt"><button class="btn g" id="p-album">Альбом</button>${showCheeps ? `<button class="btn w" id="p-cheeps">Чепс${truceMin > 0 ? ` (${truceMin} мин)` : ''}</button>` : ''}<button class="btn" data-close>Ок</button></div>`, { dismiss: true });
     $('#p-album', w).onclick = () => { click(); closeModal(w); openAlbum(); };
     const chBtn = $('#p-cheeps', w);
     if (chBtn) chBtn.onclick = () => { click(); closeModal(w); if (typeof CHEEPS !== 'undefined' && CHEEPS.openDossier) CHEEPS.openDossier(); };
