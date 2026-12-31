@@ -854,7 +854,7 @@ a.btn{text-decoration:none}
     <button onclick="location.href=location.pathname+'?_t='+Date.now()" style="width:100%;padding:10px 12px;background:#fff4e2;color:#3b2433;border:2px solid #3b2433;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">Перезагрузить</button>
   </div>
 </div>
-<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_601fa1a221';</script>
+<script>window.ABI_VOICE = 'files'; window.ABI_REV = 'v36_d2aa320db7';</script>
 <script>window.ABI_TEST = {"date": [2026, 11, 21], "resetToken": "20261111_test_v137", "coins": 100000, "top": true, "skipGift": true};
 (function () { var T = window.ABI_TEST; if (!T || !T.date || window.ABI_NODATE || /nodate/.test(location.hash)) return;
   var R = Date, now = R.now(), d = new R(now), off = new R(T.date[0], T.date[1] - 1, T.date[2], d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime() - now;
@@ -1508,6 +1508,7 @@ tube(pts.map(([x, y, r]) => [x * m, y, r]), K.TAIL, M.fur, { jit: 1.0, seed: 11 
 };
 if (!back) tail();
 let lAnk = [-ankX, -6], rAnk = [ankX, -6];
+let is34Walk = false, d34 = 0, nearSide = -1, farSide = 1, nearHipX = -hipX, farHipX = hipX, nearAnk = null, farAnk = null;
 if (legs === 'tuck') { lAnk = [-ankX - 2, -13]; rAnk = [ankX + 2, -13]; }
 else if (legs === 'spread') { lAnk = [-ankX - 5, -7]; rAnk = [ankX + 5, -7]; }
 else if (legs === 'kick') { lAnk = [-ankX - 1, -6]; rAnk = [ankX + 3, -12]; }
@@ -1516,31 +1517,37 @@ else if (legs === 'walkR') { lAnk = [-ankX - wd * 3.5 - (wd ? 0 : 2.0), -4.5]; r
 else if (legs === 'walkPass') { lAnk = [-ankX * 0.55 + wd * 1.2, -7.5]; rAnk = [ankX * 0.55 + wd * 1.2, -7.5]; }
 else if (legs === 'sneakL') { lAnk = [-ankX + wd * 4.0, -16.5]; rAnk = [ankX - wd * 3.0, -9.5]; }
 else if (legs === 'sneakR') { lAnk = [-ankX - wd * 3.0, -9.5]; rAnk = [ankX + wd * 4.0, -16.5]; }
-else if (/^(w|sn|rn)[0-5]$/.test(legs)) {
-const ph = +legs[legs.length - 1], kind = legs.slice(0, -1), phR = (ph + 3) % 6;
+else if (/^(w|sn|rn)([0-7])$/.test(legs)) {
+const m = /^(w|sn|rn)([0-7])$/.exec(legs);
+const ph = +m[2], kind = m[1], phF = (ph + 4) % 8;
 if (!wd) {
-const yTbl = kind === 'sn'
-? [-8.0, -8.5, -14.8, -8.5, -8.0, -10.0]
+const yV = kind === 'sn'
+? [-7.5, -7.2, -7.8, -9.2, -11.5, -13.2, -11.0, -8.5]
 : kind === 'rn'
-? [-5.5, -6.5, -16.5, -6.5, -5.5, -9.5]
-: [-5.0, -5.5, -12.0, -5.5, -5.0, -7.0];
-const xSpread = kind === 'sn' ? 0.82 : kind === 'rn' ? 0.80 : 0.85;
-lAnk = [-ankX * xSpread, yTbl[ph]];
-rAnk = [ankX * xSpread, yTbl[phR]];
+? [-5.5, -5.2, -6.5, -9.5, -13.5, -15.5, -12.0, -7.5]
+: [-5.5, -5.2, -6.0, -7.5, -10.5, -11.5, -9.5, -7.0];
+lAnk = [-ankX * 0.82, yV[ph]];
+rAnk = [ankX * 0.82, yV[phF]];
 } else {
-const d = wd;
-const xTbl = kind === 'sn'
-? [5.2, 1.4, -2.8, -5.2, -1.6, 2.2]
+const d = wd > 0 ? 1 : -1;
+const xMul = kind === 'sn' ? 0.78 : kind === 'rn' ? 1.32 : 1.0;
+const xBase = [5.0, 2.0, -1.5, -4.5, -5.0, -2.0, 1.5, 4.5];
+const yBase = kind === 'sn'
+? [-7.5, -7.2, -7.6, -8.4, -9.2, -12.0, -13.0, -10.0]
 : kind === 'rn'
-? [8.8, 2.4, -4.8, -8.8, -2.7, 3.7]
-: [6.6, 1.8, -3.6, -6.6, -2.0, 2.8];
-const yTbl = kind === 'sn'
-? [-7.8, -8.0, -8.5, -9.2, -14.2, -15.6]
-: kind === 'rn'
-? [-5.2, -6.5, -8.0, -9.5, -15.5, -17.5]
-: [-5.0, -5.0, -5.4, -6.2, -11.8, -13.2];
-lAnk = [xTbl[ph] * d - ankX * 0.45, yTbl[ph]];
-rAnk = [xTbl[phR] * d + ankX * 0.45, yTbl[phR]];
+? [-5.5, -5.4, -6.0, -7.5, -9.0, -13.5, -14.8, -9.8]
+: [-5.5, -5.2, -5.5, -6.5, -7.2, -10.5, -11.5, -8.0];
+const wHip = 2.0 + 4.2 * f;
+nearHipX = -d * wHip;
+farHipX = d * wHip;
+nearAnk = [xBase[ph] * xMul * d - d * (1.2 * f), yBase[ph]];
+farAnk = [xBase[phF] * xMul * d + d * (1.2 * f), yBase[phF] - 1.2];
+nearSide = -d;
+farSide = d;
+if (nearSide < 0) { lAnk = nearAnk; rAnk = farAnk; }
+else { lAnk = farAnk; rAnk = nearAnk; }
+is34Walk = true;
+d34 = d;
 }
 }
 else if (legs === 'hidden') { lAnk = null; }
@@ -1551,10 +1558,18 @@ polyPart([[-w0, -50 + sBob], [w0, -50 + sBob], [w1, -9.5], [w1 * 0.58, -8.0], [w
 };
 if (!back) capeCloth();
 if (lAnk) {
+if (is34Walk) {
+const farLift = farAnk[1] < -8.5, nearLift = nearAnk[1] < -8.5;
+tube([[farHipX, -24, 5 + 1.3 * f], [farAnk[0], farAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: farSide < 0 ? 21 : 22, side: farSide, vb: -0.07 });
+ell(farAnk[0] + d34 * 1.4, farAnk[1] + 2.6, farLift ? 6.2 + 0.6 * f : 7.2 + 0.8 * f, farLift ? 4.4 : 3.9, K.FOOT, M.skinD, { side: farSide, vb: -0.07 });
+tube([[nearHipX, -24, 5 + 1.3 * f], [nearAnk[0], nearAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: nearSide < 0 ? 21 : 22, side: nearSide });
+ell(nearAnk[0] + d34 * 1.4, nearAnk[1] + 2.6, nearLift ? 6.2 + 0.6 * f : 7.2 + 0.8 * f, nearLift ? 4.4 : 3.9, K.FOOT, M.skinD, { side: nearSide });
+} else {
 tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
 tube([[hipX, -24, 5 + 1.3 * f], [rAnk[0], rAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 22, side: 1 });
 ell(lAnk[0] - 1, lAnk[1] + 2.6, 7 + 0.8 * f, 4.3, K.FOOT, M.skinD, { side: -1 });
 ell(rAnk[0] + 1, rAnk[1] + 2.6, 7 + 0.8 * f, 4.3, K.FOOT, M.skinD, { side: 1 });
+}
 }
 const hood = () => { if (top && top.hood) tube([[-13 - 4 * f, -52 + sBob, 4.6], [0, -48 + sBob, 5], [13 + 4 * f, -52 + sBob, 4.6]], K.HOOD, M[top.mat], { edge: 1 }); };
 const arm = (hand, side) => {
@@ -1573,6 +1588,7 @@ const aL = [armL[0] - (armL[1] > -45 ? af : 0), armL[1] + bob], aR = [armR[0] + 
 const armsInfo = {};
 if (back) { armsInfo.l = arm(aL, -1); armsInfo.r = arm(aR, 1); }
 else hood();
+if (!back) { if (armL[2] === -1) armsInfo.l = arm(aL, -1); if (armR[2] === -1) armsInfo.r = arm(aR, 1); }
 ell(bc[0], bc[1], br[0], br[1], K.BODY, M.fur, { sp: { n: 18, a: 1.6, seed: 5, mask: (t) => (t < -2.2 || t > -0.9) ? 1 : 0.15 } });
 if (f > 0.12 && !back) ell(ec[0], ec[1], er[0], er[1], K.BELLY, M.furL, { edge: 1, em: bit(K.LEG, K.FOOT, K.TAIL), vb: 0.05 });
 if (back) { hood(); tail(); capeCloth(); }
@@ -1613,7 +1629,7 @@ const sm = M.red, sy0 = -47.6 + 1.8 * f + sBob;
 tube([[-10 - 3.2 * f, sy0 - 1.2, 2.3], [0, sy0, 2.4], [10 + 3.2 * f, sy0 - 1.2, 2.3]], K.ACC, sm, { edge: 1 });
 if (!back) tube([[5.5, sy0, 2.3], [7.5, sy0 + 9, 2.2]], K.ACC, sm, { edge: 1 });
 }
-if (!back) { if (armL[2]) armsInfo.l = arm(aL, -1); if (armR[2]) armsInfo.r = arm(aR, 1); }
+if (!back) { if (armL[2] === 1) armsInfo.l = arm(aL, -1); if (armR[2] === 1) armsInfo.r = arm(aR, 1); }
 const waist = -23 + 1.5 * f;
 const hem = (top && top.long && top.coverBelly) ? Math.max(-17.5 - 3.5 * smooth(0.3, 1.0, f), waist - 1.5 - 2.0 * smooth(0.5, 1.0, f))
 : (top && top.long) ? (-17.5 - 3.5 * smooth(0.3, 1.0, f))
@@ -13235,10 +13251,11 @@ const w = modal(`<h2>Настройки</h2>
         <div class="set-h">Об игре</div>
         <div class="bt" style="margin-top:0"><button class="btn g" id="t-update">${im(I('star'))}${typeof window !== 'undefined' && window.__pwaUpdateReady ? 'Обновить приложение (есть обнова!)' : 'Обновить приложение'}</button><button class="btn" id="t-clearcache">Очистить кэш</button></div>
         ${plat().ios ? `<p style="font-size:${U(6)};opacity:.78;margin:${U(1.5)} 0 0">${plat().web && !plat().standalone ? 'Чтобы сохранение не стёрлось: «Поделиться» → «На экран „Домой“». ' : ''}Нет звука — выключи режим «Без звука».</p>` : ''}
-        <div class="set-ver">Версия 150 · Озвучка G39 Paced (Qwen3-TTS, 705 фраз), Космо-Абибян, мини-игры, сушилка и балкон</div>
+        <div class="set-ver">Версия 151 · Озвучка G39 Paced (Qwen3-TTS, 705 фраз), Космо-Абибян, мини-игры, сушилка и балкон</div>
         <details class="upd-notes">
-          <summary>Что нового (v150)</summary>
+          <summary>Что нового (v151)</summary>
           <ul>
+            <li><b>v151:</b> полностью переделана походка Абибяна — плавный 8-кадровый шаг в 3/4, естественные махи руками и спокойный ритм.</li>
             <li><b>v150:</b> пиксельные монетки без эмодзи, много новых фраз про Чепса и банан, улучшенная ходьба и анимации персонажей.</li>
             <li><b>v149:</b> Игра дня (+12 ${im(I('coin'))}), падающая звезда на балконе, быстрый mute (зажать ${im(I('gear'))}), перемирие с Чепсом в HUD, реакции друзей и дата бэкапа.</li>
             <li><b>v148:</b> Оптимизация 60 FPS, доработка ночного освещения и механик Чепса, полировка жизненного цикла PWA.</li>
@@ -22954,6 +22971,28 @@ const capSleep = S().sleeping ? (!bedHop || bedHop.capOn) : (bedHop && bedHop.mo
 if (capSleep) w.hat = 'nightcap';
 return w;
 }
+function applyWalk8(p, dist, dir) {
+const stridePx = Math.max(11, 29 * GAME.ageDef().s);
+const f8 = ((Math.floor((dist / stridePx) * 4) % 8) + 8) % 8;
+const sArr = [1.0, 0.72, 0.0, -0.72, -1.0, -0.72, 0.0, 0.72];
+const sw = sArr[f8];
+const ampX = 5.0;
+const liftBase = -16.5;
+const arcY = sw * sw * 3.5;
+const zL = sw * dir < 0 ? 1 : 0;
+const zR = sw * dir > 0 ? 1 : 0;
+p.legs = 'w' + f8;
+p.wdir = dir;
+p.bob = 0;
+p.hx = dir;
+p.hy = [0, 1, 0, 0, 0, 1, 0, 0][f8];
+p.ear = [0, -1, 0, 1, 0, -1, 0, 1][f8];
+p.tail = [0.0, 0.35, 0.6, 0.35, 0.0, -0.35, -0.6, -0.35][f8];
+p.hatLag = [0, 1, 0, 0, 0, 1, 0, 0][f8];
+p.sq = 0;
+p.armL = [Math.round(-18 - sw * ampX * dir), Math.round(liftBase - arcY), zL];
+p.armR = [Math.round(18 + sw * ampX * dir), Math.round(liftBase - arcY), zR];
+}
 function params() {
 const s = S(), st = s.st; const f = Math.round(GAME.fat() * 50) / 50;
 const ag = GAME.ageDef(), cl = clothes(); const p = { s: ag.s, age: ag.age, f, cloth: cl, pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
@@ -23011,15 +23050,9 @@ if (shPh === 'walkIn' || shPh === 'walkBack') {
 const sx0 = shPh === 'walkIn' ? showerSt.x0 : showerSt.exitX;
 const sy0 = shPh === 'walkIn' ? showerSt.y0 : showerSt.exitY;
 const dist = Math.hypot(mk.x - sx0, mk.y - sy0);
-const f6 = ((Math.floor((dist / Math.max(5, 11 * (p.s || 1))) * 1.5) % 6) + 6) % 6;
-const swT = [0, 0.75, 1, 0, -0.75, -1][f6];
-p.legs = 'w' + f6; p.wdir = shPh === 'walkIn' ? (Math.sign(90 - showerSt.x0) || 1) : (Math.sign(showerSt.rx - 90) || 1);
-p.armL = [Math.round(-19 - swT * 5), Math.round(-20 - swT * 11)];
-p.armR = [Math.round(19 + swT * 5), Math.round(-20 + swT * 11)];
-p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
-p.ear = (f6 === 2 || f6 === 5) ? 1 : (f6 === 1 || f6 === 4) ? -1 : 0;
-p.tail = [0, 1, 2, 0, -1, -2][f6] * (Math.PI / 4);
-p.eyes.mode = 'happy'; p.mouth = 'smile'; p.bob = [0, 0.5, -0.5, 0, 0.5, -0.5][f6];
+const dir = shPh === 'walkIn' ? (Math.sign(90 - showerSt.x0) || 1) : (Math.sign(showerSt.rx - 90) || 1);
+applyWalk8(p, dist, dir);
+p.eyes.mode = 'happy'; p.mouth = 'smile';
 } else if (shPh === 'crouchIn' || shPh === 'crouchOut') {
 p.legs = 'stand'; p.hy = 2;
 p.armL = [-20, -18]; p.armR = [20, -18];
@@ -23103,15 +23136,7 @@ if (bedHop) {
 p.armL = null; p.armR = null;
 if (bedHop.ph === 'walk') {
 const dist = bedHop.walkDist !== undefined ? bedHop.walkDist : Math.hypot(mk.x - (bedHop.mode === 'toBed' ? bedHop.x0 : bedHop.bx), mk.y - (bedHop.mode === 'toBed' ? bedHop.y0 : bedHop.by));
-const f6 = ((Math.floor((dist / Math.max(5, 11 * (p.s || 1))) * 1.5) % 6) + 6) % 6;
-const swT = [0, 0.75, 1, 0, -0.75, -1][f6] * (bedHop.mode === 'toBed' ? 0.6 : 1);
-p.legs = 'w' + f6; p.wdir = bedHop.mode === 'toBed' ? -1 : 1;
-p.armL = [Math.round(-19 - swT * 5), Math.round(-20 - swT * 11)];
-p.armR = [Math.round(19 + swT * 5), Math.round(-20 + swT * 11)];
-p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
-p.ear = (f6 === 2 || f6 === 5) ? 1 : (f6 === 1 || f6 === 4) ? -1 : 0;
-p.tail = [0, 1, 2, 0, -1, -2][f6] * (Math.PI / 4);
-p.bob = [0, 0.5, -0.5, 0, 0.5, -0.5][f6];
+applyWalk8(p, dist, bedHop.mode === 'toBed' ? -1 : 1);
 if (bedHop.mode === 'toBed') { p.eyes = { mode: 'open', lid: [0.35, 0] }; p.mouth = 'o'; p.open = 0.35; }
 else { p.eyes = { mode: 'happy' }; p.mouth = 'smile'; }
 } else if (bedHop.ph === 'hop') {
@@ -23223,11 +23248,10 @@ const isWalking = !!(trip && (trip.ph === 'go' || (trip.ph === 'back' && trip.t 
 mk.petTail = Math.max(0, (mk.petTail || 0) - dt);
 tailPh += dt * (isWalking ? 5.2 : mk.petTail > 0 ? 7.2 : (mk.act && mk.act.def.fast) ? 6 : s.sleeping ? 0.6 : GAME.mood() > 70 ? 2.4 : 1.4);
 if (isWalking) {
-const ph = trip.stepPh * Math.PI * 0.5;
-const f6 = ((Math.floor((trip.stepPh || 0) * 1.5) % 6) + 6) % 6;
-const ty = [0, 0.8, -2.4, 0, 0.8, -2.4][f6] * (sneaking ? 0.5 : dashing ? 1.25 : 1);
-const tr = Math.sin(ph) * (sneaking ? 0.035 : 0.055) + (trip.dir || 1) * (sneaking ? 0.055 : 0.025);
-const kW = 1 - Math.exp(-18 * dt);
+const f8 = ((Math.floor((trip.stepPh || 0) * 4) % 8) + 8) % 8;
+const ty = [0, 1.0, -0.4, -1.6, 0, 1.0, -0.4, -1.6][f8] * (sneaking ? 0.55 : dashing ? 1.25 : 1);
+const tr = Math.sin(trip.stepPh * Math.PI) * (sneaking ? 0.025 : 0.04) + (trip.dir || 1) * (sneaking ? 0.04 : 0.02);
+const kW = 1 - Math.exp(-16 * dt);
 mk.walkY += (ty - mk.walkY) * kW;
 mk.walkRot += (tr - mk.walkRot) * kW;
 } else {
@@ -26178,11 +26202,11 @@ if (tr.auto) { tr.food = tr.auto.pick(); if (tr.food) fx.spawn('img', mk.x, head
 if (!UI.sheetOpen && !UI.hasModal() && APP.scene === 'home') tr.D.open(tr); }
 function seatY() { const sp = ROOMS.spots('balcony', S().home.items) || {}; return (sp.seat ? sp.seat[1] : 231) + (18.5 - 5.2 * GAME.fat()) * GAME.ageDef().s; }
 function walkTick(tr, dt) {
-const ag = GAME.ageDef(), v = (62 + 30 * ag.s) * (1 - 0.2 * GAME.fat()) * (H.dashing ? 1.55 : H.sneaking ? 0.55 : 1);
-tr.spd = Math.min(1, (tr.spd || 0.28) + dt * (H.dashing ? 9.5 : 6.2));
+const ag = GAME.ageDef(), v = (44 + 22 * ag.s) * (1 - 0.18 * GAME.fat()) * (H.dashing ? 1.65 : H.sneaking ? 0.55 : 1);
+tr.spd = Math.min(1, (tr.spd || 0.30) + dt * (H.dashing ? 8.5 : 5.0));
 const lastPt = tr.path[tr.path.length - 1];
 const remD = tr.i === tr.path.length - 1 && lastPt ? Math.hypot(lastPt[0] - tr.mx, lastPt[1] - tr.my) : 99;
-const decel = remD < 11 ? 0.35 + 0.65 * (remD / 11) : 1;
+const decel = remD < 12 ? 0.35 + 0.65 * (remD / 12) : 1;
 tr.turnT = Math.max(0, (tr.turnT || 0) - dt);
 const prevX = tr.mx, prevY = tr.my;
 const curQ = tr.path[tr.i];
@@ -26230,18 +26254,16 @@ tr.i = tr.path.length;
 if (H.room === 'balcony' && tr.kind === 'walk' && tr.mx < 96 && tr.my < Math.min(284, balClearY() - 1)) {
 tr.my = Math.min(maxWalkY(), 286);
 }
-tr.stepPh += (moved / Math.max(4.5, 13.0 * ag.s)) * 2;
+const stridePx = Math.max(11, (H.dashing ? 35 : H.sneaking ? 23 : 29) * ag.s);
+tr.stepPh = (tr.stepPh || 0) + moved / stridePx;
 const st = Math.floor(tr.stepPh);
-const f6 = ((Math.floor(tr.stepPh * 1.5) % 6) + 6) % 6;
 if (st !== tr.step) {
 tr.step = st;
-if (st % 2 === 0 || f6 === 0 || f6 === 3) {
 AUDIO.play('step');
-squish(H.dashing ? 1.08 : H.sneaking ? 1.03 : 1.05, H.dashing ? 0.92 : H.sneaking ? 0.97 : 0.96);
+squish(H.dashing ? 1.06 : 1.03, H.dashing ? 0.94 : 0.97);
 if (!H.sneaking) {
 const pDir = tr.vert ? 0 : tr.dir;
-fx.spawn('puff', tr.mx - pDir * (6 * ag.s), tr.my + 1, { vx: -pDir * rnd(10, H.dashing ? 32 : 22), vy: rnd(-8, -2), r0: 1, r1: H.dashing ? 3.2 : 2.5, life: 0.3, c: '#dfd3c0', alpha: 0.5 });
-}
+fx.spawn('puff', tr.mx - pDir * (6 * ag.s), tr.my + 1, { vx: -pDir * rnd(8, H.dashing ? 28 : 18), vy: rnd(-7, -2), r0: 1, r1: H.dashing ? 3.0 : 2.3, life: 0.28, c: '#dfd3c0', alpha: 0.45 });
 }
 }
 const done = tr.i >= tr.path.length;
@@ -26567,7 +26589,7 @@ const tr = H.trip, ph = tr.ph, walking = ph === 'go' || (ph === 'back' && tr.t >
 const back = () => { p.back = 1; p.eyes = { mode: 'open' }; p.mouth = 'smile'; p.open = 0; p.blush = 0; p.tear = 0; p.sweat = 0; p.pose = 'idle'; p.hx = 0; };
 if (tr.kind === 'oven') {
 if (tr.ph === 'prep') { back(); const phO = tr.t * 14; p.bob = Math.round(Math.sin(phO) * 0.7); p.armL = [Math.round(-10 + Math.cos(phO) * 2), Math.round(-70 + Math.sin(phO) * 4)]; p.armR = [Math.round(12 - Math.cos(phO) * 2), Math.round(-70 - Math.sin(phO) * 4)]; return; }
-if (tr.ph === 'carry') { const f6 = Math.floor((tr.stepPh || 0) * 1.5) % 6; p.legs = 'w' + f6; p.wdir = tr.dir || 1; p.hy = (f6 === 1 || f6 === 4) ? 1 : 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
+if (tr.ph === 'carry') { const f8 = ((Math.floor((tr.stepPh || 0) * 4) % 8) + 8) % 8; p.legs = 'w' + f8; p.wdir = tr.dir || 1; p.hy = (f8 === 1 || f8 === 5) ? 1 : 0; p.armL = [-14, -36]; p.armR = [14, -36]; p.eyes.look = [1, 0]; return; }
 if (tr.ph === 'open') { back(); p.armR = [18, -56]; p.armL = [-14, -22]; return; }
 if (tr.ph === 'load') { back(); if (tr.t < 0.45) { p.armL = [4, -46]; p.armR = [20, -46]; } else if (tr.t < 0.80) { p.armR = [18, -50]; p.armL = [-12, -24]; } else { p.armR = [20, -68]; p.armL = [-14, -20]; } return; }
 }
@@ -26583,7 +26605,7 @@ return;
 if (tr.kind === 'heistBurrow' && (ph === 'do' || ph === 'wait')) { p.legs = 'tuck'; p.back = 0; p.eyes.look = [-1, 1]; const phB = tr.t * 14, sB = Math.sin(phB); p.armL = [-16, Math.round(-26 + sB * 4)]; p.armR = [-6, Math.round(-26 - sB * 4)]; return; }
 if (walking) {
 if (tr.turnT > 0) {
-p.legs = 'walkPass'; p.wdir = 0; p.hx = 0; p.hy = 1; p.eyes.look = [0, 0];
+p.legs = 'walkPass'; p.wdir = 0; p.hx = 0; p.hy = 0; p.eyes.look = [0, 0];
 if (((tr.stool && H.stool === 'held') || (tr.bStool && H.bathStool === 'held'))) {
 const sk = ease(tr.sk || 0), ay = Math.round(-24 - 16 * sk);
 p.armL = [-15, ay]; p.armR = [15, ay];
@@ -26591,27 +26613,41 @@ if (tr.sk < 1) { p.legs = 'stand'; p.bob = 0; p.eyes.look = [tr.dir, 1]; }
 }
 return;
 }
-const f6 = ((Math.floor((tr.stepPh || 0) * 1.5) % 6) + 6) % 6;
-p.legs = H.dashing ? 'rn' + f6 : H.sneaking ? 'sn' + f6 : 'w' + f6;
+const f8 = ((Math.floor((tr.stepPh || 0) * 4) % 8) + 8) % 8;
+p.legs = H.dashing ? 'rn' + f8 : H.sneaking ? 'sn' + f8 : 'w' + f8;
 p.wdir = tr.vert ? 0 : tr.dir;
 p.bob = 0;
-p.hy = [0, 1, -1, 0, 1, -1][f6];
-p.hx = tr.vert ? 0 : (H.dashing ? tr.dir * 2 : (f6 === 0 || f6 === 3 ? tr.dir : 0));
-p.ear = [0, -1, 1, 0, -1, 1][f6];
-p.sq = (f6 === 1 || f6 === 4) ? -1 : ((f6 === 2 || f6 === 5) && H.dashing) ? 1 : 0;
-p.tail = (f6 * Math.PI) / 3;
-p.hatLag = [0, 1, -1, 0, 1, -1][f6];
+p.sq = 0;
+p.hx = tr.vert ? 0 : tr.dir;
+p.hy = [0, 1, 0, 0, 0, 1, 0, 0][f8];
+p.ear = [0, -1, 0, 1, 0, -1, 0, 1][f8];
+p.hatLag = [0, 1, 0, 0, 0, 1, 0, 0][f8];
+p.tail = [0.0, 0.35, 0.6, 0.35, 0.0, -0.35, -0.6, -0.35][f8];
 p.eyes.look = [tr.vert ? 0 : tr.dir, 0];
 if (H.dashing) p.sweat = 1;
 if (p.pose === 'idle') {
-const d = tr.vert ? 1 : tr.dir;
-const swT = [1.0, 0.5, -0.35, -1.0, -0.5, 0.35][f6] * (H.dashing ? 1.35 : 1);
-p.armL = [Math.round(-19 - swT * 5 * d), Math.round(-21 - swT * 11)];
-p.armR = [Math.round(19 + swT * 5 * d), Math.round(-21 + swT * 11)];
+const sArr = [1.0, 0.72, 0.0, -0.72, -1.0, -0.72, 0.0, 0.72];
+if (tr.vert) {
+const sw = sArr[f8] * (H.dashing ? 1.25 : 1.0);
+p.armL = [-17, Math.round(-17 - sw * 3.5)];
+p.armR = [17, Math.round(-17 + sw * 3.5)];
+} else {
+const d = tr.dir || 1;
+const sNear = -sArr[f8], sFar = sArr[f8];
+const ampX = H.dashing ? 6.6 : 5.0;
+const liftBase = H.dashing ? -23.5 : -16.5;
+const arcY = (s) => Math.round(liftBase - Math.abs(s) * (H.dashing ? 3.5 : 2.8));
+const sL = (d > 0 ? sNear : sFar);
+const zL = (d < 0 && sL < -0.5) ? -1 : 0;
+p.armL = [Math.round(-16.5 + d * sL * ampX), arcY(sL), zL];
+const sR = (d > 0 ? sFar : sNear);
+const zR = (d > 0 && sR < -0.5) ? -1 : 0;
+p.armR = [Math.round(16.5 + d * sR * ampX), arcY(sR), zR];
+}
 }
 if (H.sneaking) {
-p.armL = (f6 === 0 || f6 === 1) ? [-15, -50] : (f6 === 3 || f6 === 4) ? [-12, -44] : [-13, -46];
-p.armR = (f6 === 0 || f6 === 1) ? [12, -44] : (f6 === 3 || f6 === 4) ? [15, -50] : [13, -46];
+p.armL = (f8 === 0 || f8 === 1) ? [-15, -50] : (f8 === 4 || f8 === 5) ? [-12, -44] : [-13, -46];
+p.armR = (f8 === 0 || f8 === 1) ? [12, -44] : (f8 === 4 || f8 === 5) ? [15, -50] : [13, -46];
 const scan = Math.sin(H.t * 1.4);
 p.eyes.look = [scan > 0.35 ? tr.dir : scan < -0.35 ? -tr.dir : 0, 0];
 p.mouth = 'flat';

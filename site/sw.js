@@ -1,4 +1,4 @@
-const CACHE = 'abibyan-v150-601fa1a221';
+const CACHE = 'abibyan-v151-d2aa320db7';
 const VOICE_CACHE = 'abibyan-voice-253b67f153-2e2612a800';
 const PRIO_VOICE_URL = './voice_prio.js?v=v36_2e2612a800';
 const CORE = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];

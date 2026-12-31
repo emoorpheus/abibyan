@@ -268,7 +268,7 @@ if (SAVE_SHOTS) fs.mkdirSync(QA_DIR, { recursive: true });
         FRIENDS._reset(); GAME.S.friends.mosqOutAt = 0;
         const ok = FRIENDS.outingMosq();
         let sawRaid = false;
-        for (let i = 0; i < 140; i++) {
+        for (let i = 0; i < 220; i++) {
           APP.advance(250);
           const inf = FRIENDS.info();
           if (HOME.room === 'bath' && inf.heist && inf.heist.ph === 'aid' && HOME.trip && HOME.trip.ph === 'do') { sawRaid = true; break; }

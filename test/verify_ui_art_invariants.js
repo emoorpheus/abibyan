@@ -338,17 +338,17 @@ const ROOT = path.join(__dirname, '..');
         HOME.walkTo(40, 290);
         for (let i = 0; i < 30; i++) APP.advance(80);
         HOME.toPc();
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 90; i++) {
           APP.advance(80);
           if (HOME.mk.x < 94 && HOME.mk.y < 282) violations++;
         }
         UI.closeSheet();
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 90; i++) {
           APP.advance(80);
           if (HOME.mk.x < 94 && HOME.mk.y < 282) violations++;
         }
         HOME.walkTo(46, 288);
-        for (let i = 0; i < 45; i++) APP.advance(80);
+        for (let i = 0; i < 90; i++) APP.advance(80);
         return { violations, y: Math.round(HOME.mk.y) };
       });
       assert.strictEqual(col.violations, 0, 'Monkey must never enter balcony planter box (x < 94 && y < 282)');

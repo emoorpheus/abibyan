@@ -422,6 +422,28 @@ const HOME = (() => {
     if (capSleep) w.hat = 'nightcap';
     return w;
   }
+  function applyWalk8(p, dist, dir) {
+    const stridePx = Math.max(11, 29 * GAME.ageDef().s);
+    const f8 = ((Math.floor((dist / stridePx) * 4) % 8) + 8) % 8;
+    const sArr = [1.0, 0.72, 0.0, -0.72, -1.0, -0.72, 0.0, 0.72];
+    const sw = sArr[f8];
+    const ampX = 5.0;
+    const liftBase = -16.5;
+    const arcY = sw * sw * 3.5;
+    const zL = sw * dir < 0 ? 1 : 0;
+    const zR = sw * dir > 0 ? 1 : 0;
+    p.legs = 'w' + f8;
+    p.wdir = dir;
+    p.bob = 0;
+    p.hx = dir;
+    p.hy = [0, 1, 0, 0, 0, 1, 0, 0][f8];
+    p.ear = [0, -1, 0, 1, 0, -1, 0, 1][f8];
+    p.tail = [0.0, 0.35, 0.6, 0.35, 0.0, -0.35, -0.6, -0.35][f8];
+    p.hatLag = [0, 1, 0, 0, 0, 1, 0, 0][f8];
+    p.sq = 0;
+    p.armL = [Math.round(-18 - sw * ampX * dir), Math.round(liftBase - arcY), zL];
+    p.armR = [Math.round(18 + sw * ampX * dir), Math.round(liftBase - arcY), zR];
+  }
   function params() {
     const s = S(), st = s.st; const f = Math.round(GAME.fat() * 50) / 50;
     const ag = GAME.ageDef(), cl = clothes(); const p = { s: ag.s, age: ag.age, f, cloth: cl, pose: 'idle', legs: 'stand', eyes: { mode: 'open' }, mouth: 'smile', open: 0 };
@@ -479,15 +501,9 @@ const HOME = (() => {
         const sx0 = shPh === 'walkIn' ? showerSt.x0 : showerSt.exitX;
         const sy0 = shPh === 'walkIn' ? showerSt.y0 : showerSt.exitY;
         const dist = Math.hypot(mk.x - sx0, mk.y - sy0);
-        const f6 = ((Math.floor((dist / Math.max(5, 11 * (p.s || 1))) * 1.5) % 6) + 6) % 6;
-        const swT = [0, 0.75, 1, 0, -0.75, -1][f6];
-        p.legs = 'w' + f6; p.wdir = shPh === 'walkIn' ? (Math.sign(90 - showerSt.x0) || 1) : (Math.sign(showerSt.rx - 90) || 1);
-        p.armL = [Math.round(-19 - swT * 5), Math.round(-20 - swT * 11)];
-        p.armR = [Math.round(19 + swT * 5), Math.round(-20 + swT * 11)];
-        p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
-        p.ear = (f6 === 2 || f6 === 5) ? 1 : (f6 === 1 || f6 === 4) ? -1 : 0;
-        p.tail = [0, 1, 2, 0, -1, -2][f6] * (Math.PI / 4);
-        p.eyes.mode = 'happy'; p.mouth = 'smile'; p.bob = [0, 0.5, -0.5, 0, 0.5, -0.5][f6];
+        const dir = shPh === 'walkIn' ? (Math.sign(90 - showerSt.x0) || 1) : (Math.sign(showerSt.rx - 90) || 1);
+        applyWalk8(p, dist, dir);
+        p.eyes.mode = 'happy'; p.mouth = 'smile';
       } else if (shPh === 'crouchIn' || shPh === 'crouchOut') {
         p.legs = 'stand'; p.hy = 2;
         p.armL = [-20, -18]; p.armR = [20, -18];
@@ -571,15 +587,7 @@ const HOME = (() => {
       p.armL = null; p.armR = null;
       if (bedHop.ph === 'walk') {
         const dist = bedHop.walkDist !== undefined ? bedHop.walkDist : Math.hypot(mk.x - (bedHop.mode === 'toBed' ? bedHop.x0 : bedHop.bx), mk.y - (bedHop.mode === 'toBed' ? bedHop.y0 : bedHop.by));
-        const f6 = ((Math.floor((dist / Math.max(5, 11 * (p.s || 1))) * 1.5) % 6) + 6) % 6;
-        const swT = [0, 0.75, 1, 0, -0.75, -1][f6] * (bedHop.mode === 'toBed' ? 0.6 : 1);
-        p.legs = 'w' + f6; p.wdir = bedHop.mode === 'toBed' ? -1 : 1;
-        p.armL = [Math.round(-19 - swT * 5), Math.round(-20 - swT * 11)];
-        p.armR = [Math.round(19 + swT * 5), Math.round(-20 + swT * 11)];
-        p.hy = (f6 === 1 || f6 === 4) ? 1 : (f6 === 2 || f6 === 5) ? -1 : 0;
-        p.ear = (f6 === 2 || f6 === 5) ? 1 : (f6 === 1 || f6 === 4) ? -1 : 0;
-        p.tail = [0, 1, 2, 0, -1, -2][f6] * (Math.PI / 4);
-        p.bob = [0, 0.5, -0.5, 0, 0.5, -0.5][f6];
+        applyWalk8(p, dist, bedHop.mode === 'toBed' ? -1 : 1);
         if (bedHop.mode === 'toBed') { p.eyes = { mode: 'open', lid: [0.35, 0] }; p.mouth = 'o'; p.open = 0.35; }
         else { p.eyes = { mode: 'happy' }; p.mouth = 'smile'; }
       } else if (bedHop.ph === 'hop') {
@@ -693,11 +701,10 @@ const HOME = (() => {
     mk.petTail = Math.max(0, (mk.petTail || 0) - dt);
     tailPh += dt * (isWalking ? 5.2 : mk.petTail > 0 ? 7.2 : (mk.act && mk.act.def.fast) ? 6 : s.sleeping ? 0.6 : GAME.mood() > 70 ? 2.4 : 1.4);
     if (isWalking) {
-      const ph = trip.stepPh * Math.PI * 0.5;
-      const f6 = ((Math.floor((trip.stepPh || 0) * 1.5) % 6) + 6) % 6;
-      const ty = [0, 0.8, -2.4, 0, 0.8, -2.4][f6] * (sneaking ? 0.5 : dashing ? 1.25 : 1);
-      const tr = Math.sin(ph) * (sneaking ? 0.035 : 0.055) + (trip.dir || 1) * (sneaking ? 0.055 : 0.025);
-      const kW = 1 - Math.exp(-18 * dt);
+      const f8 = ((Math.floor((trip.stepPh || 0) * 4) % 8) + 8) % 8;
+      const ty = [0, 1.0, -0.4, -1.6, 0, 1.0, -0.4, -1.6][f8] * (sneaking ? 0.55 : dashing ? 1.25 : 1);
+      const tr = Math.sin(trip.stepPh * Math.PI) * (sneaking ? 0.025 : 0.04) + (trip.dir || 1) * (sneaking ? 0.04 : 0.02);
+      const kW = 1 - Math.exp(-16 * dt);
       mk.walkY += (ty - mk.walkY) * kW;
       mk.walkRot += (tr - mk.walkRot) * kW;
     } else {

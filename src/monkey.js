@@ -196,6 +196,7 @@ const MONKEY = (() => {
     if (!back) tail();
     // legs
     let lAnk = [-ankX, -6], rAnk = [ankX, -6];
+    let is34Walk = false, d34 = 0, nearSide = -1, farSide = 1, nearHipX = -hipX, farHipX = hipX, nearAnk = null, farAnk = null;
     if (legs === 'tuck') { lAnk = [-ankX - 2, -13]; rAnk = [ankX + 2, -13]; }
     else if (legs === 'spread') { lAnk = [-ankX - 5, -7]; rAnk = [ankX + 5, -7]; }
     else if (legs === 'kick') { lAnk = [-ankX - 1, -6]; rAnk = [ankX + 3, -12]; }
@@ -204,31 +205,37 @@ const MONKEY = (() => {
     else if (legs === 'walkPass') { lAnk = [-ankX * 0.55 + wd * 1.2, -7.5]; rAnk = [ankX * 0.55 + wd * 1.2, -7.5]; }
     else if (legs === 'sneakL') { lAnk = [-ankX + wd * 4.0, -16.5]; rAnk = [ankX - wd * 3.0, -9.5]; }
     else if (legs === 'sneakR') { lAnk = [-ankX - wd * 3.0, -9.5]; rAnk = [ankX + wd * 4.0, -16.5]; }
-    else if (/^(w|sn|rn)[0-5]$/.test(legs)) {
-      const ph = +legs[legs.length - 1], kind = legs.slice(0, -1), phR = (ph + 3) % 6;
+    else if (/^(w|sn|rn)([0-7])$/.test(legs)) {
+      const m = /^(w|sn|rn)([0-7])$/.exec(legs);
+      const ph = +m[2], kind = m[1], phF = (ph + 4) % 8;
       if (!wd) {
-        const yTbl = kind === 'sn'
-          ? [-8.0, -8.5, -14.8, -8.5, -8.0, -10.0]
+        const yV = kind === 'sn'
+          ? [-7.5, -7.2, -7.8, -9.2, -11.5, -13.2, -11.0, -8.5]
           : kind === 'rn'
-            ? [-5.5, -6.5, -16.5, -6.5, -5.5, -9.5]
-            : [-5.0, -5.5, -12.0, -5.5, -5.0, -7.0];
-        const xSpread = kind === 'sn' ? 0.82 : kind === 'rn' ? 0.80 : 0.85;
-        lAnk = [-ankX * xSpread, yTbl[ph]];
-        rAnk = [ankX * xSpread, yTbl[phR]];
+            ? [-5.5, -5.2, -6.5, -9.5, -13.5, -15.5, -12.0, -7.5]
+            : [-5.5, -5.2, -6.0, -7.5, -10.5, -11.5, -9.5, -7.0];
+        lAnk = [-ankX * 0.82, yV[ph]];
+        rAnk = [ankX * 0.82, yV[phF]];
       } else {
-        const d = wd;
-        const xTbl = kind === 'sn'
-          ? [5.2, 1.4, -2.8, -5.2, -1.6, 2.2]
+        const d = wd > 0 ? 1 : -1;
+        const xMul = kind === 'sn' ? 0.78 : kind === 'rn' ? 1.32 : 1.0;
+        const xBase = [5.0, 2.0, -1.5, -4.5, -5.0, -2.0, 1.5, 4.5];
+        const yBase = kind === 'sn'
+          ? [-7.5, -7.2, -7.6, -8.4, -9.2, -12.0, -13.0, -10.0]
           : kind === 'rn'
-            ? [8.8, 2.4, -4.8, -8.8, -2.7, 3.7]
-            : [6.6, 1.8, -3.6, -6.6, -2.0, 2.8];
-        const yTbl = kind === 'sn'
-          ? [-7.8, -8.0, -8.5, -9.2, -14.2, -15.6]
-          : kind === 'rn'
-            ? [-5.2, -6.5, -8.0, -9.5, -15.5, -17.5]
-            : [-5.0, -5.0, -5.4, -6.2, -11.8, -13.2];
-        lAnk = [xTbl[ph] * d - ankX * 0.45, yTbl[ph]];
-        rAnk = [xTbl[phR] * d + ankX * 0.45, yTbl[phR]];
+            ? [-5.5, -5.4, -6.0, -7.5, -9.0, -13.5, -14.8, -9.8]
+            : [-5.5, -5.2, -5.5, -6.5, -7.2, -10.5, -11.5, -8.0];
+        const wHip = 2.0 + 4.2 * f;
+        nearHipX = -d * wHip;
+        farHipX = d * wHip;
+        nearAnk = [xBase[ph] * xMul * d - d * (1.2 * f), yBase[ph]];
+        farAnk = [xBase[phF] * xMul * d + d * (1.2 * f), yBase[phF] - 1.2];
+        nearSide = -d;
+        farSide = d;
+        if (nearSide < 0) { lAnk = nearAnk; rAnk = farAnk; }
+        else { lAnk = farAnk; rAnk = nearAnk; }
+        is34Walk = true;
+        d34 = d;
       }
     }
     else if (legs === 'hidden') { lAnk = null; }
@@ -239,10 +246,18 @@ const MONKEY = (() => {
     };
     if (!back) capeCloth();
     if (lAnk) {
-      tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
-      tube([[hipX, -24, 5 + 1.3 * f], [rAnk[0], rAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 22, side: 1 });
-      ell(lAnk[0] - 1, lAnk[1] + 2.6, 7 + 0.8 * f, 4.3, K.FOOT, M.skinD, { side: -1 });
-      ell(rAnk[0] + 1, rAnk[1] + 2.6, 7 + 0.8 * f, 4.3, K.FOOT, M.skinD, { side: 1 });
+      if (is34Walk) {
+        const farLift = farAnk[1] < -8.5, nearLift = nearAnk[1] < -8.5;
+        tube([[farHipX, -24, 5 + 1.3 * f], [farAnk[0], farAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: farSide < 0 ? 21 : 22, side: farSide, vb: -0.07 });
+        ell(farAnk[0] + d34 * 1.4, farAnk[1] + 2.6, farLift ? 6.2 + 0.6 * f : 7.2 + 0.8 * f, farLift ? 4.4 : 3.9, K.FOOT, M.skinD, { side: farSide, vb: -0.07 });
+        tube([[nearHipX, -24, 5 + 1.3 * f], [nearAnk[0], nearAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: nearSide < 0 ? 21 : 22, side: nearSide });
+        ell(nearAnk[0] + d34 * 1.4, nearAnk[1] + 2.6, nearLift ? 6.2 + 0.6 * f : 7.2 + 0.8 * f, nearLift ? 4.4 : 3.9, K.FOOT, M.skinD, { side: nearSide });
+      } else {
+        tube([[-hipX, -24, 5 + 1.3 * f], [lAnk[0], lAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 21, side: -1 });
+        tube([[hipX, -24, 5 + 1.3 * f], [rAnk[0], rAnk[1], 4.6 + f]], K.LEG, M.fur, { jit: 1.0, seed: 22, side: 1 });
+        ell(lAnk[0] - 1, lAnk[1] + 2.6, 7 + 0.8 * f, 4.3, K.FOOT, M.skinD, { side: -1 });
+        ell(rAnk[0] + 1, rAnk[1] + 2.6, 7 + 0.8 * f, 4.3, K.FOOT, M.skinD, { side: 1 });
+      }
     }
     const hood = () => { if (top && top.hood) tube([[-13 - 4 * f, -52 + sBob, 4.6], [0, -48 + sBob, 5], [13 + 4 * f, -52 + sBob, 4.6]], K.HOOD, M[top.mat], { edge: 1 }); };
     // arms
@@ -262,6 +277,7 @@ const MONKEY = (() => {
     const armsInfo = {};
     if (back) { armsInfo.l = arm(aL, -1); armsInfo.r = arm(aR, 1); } // from behind both arms are behind the body: only what sticks out shows
     else hood(); // hood (behind head)
+    if (!back) { if (armL[2] === -1) armsInfo.l = arm(aL, -1); if (armR[2] === -1) armsInfo.r = arm(aR, 1); }
     // body + belly
     ell(bc[0], bc[1], br[0], br[1], K.BODY, M.fur, { sp: { n: 18, a: 1.6, seed: 5, mask: (t) => (t < -2.2 || t > -0.9) ? 1 : 0.15 } });
     if (f > 0.12 && !back) ell(ec[0], ec[1], er[0], er[1], K.BELLY, M.furL, { edge: 1, em: bit(K.LEG, K.FOOT, K.TAIL), vb: 0.05 });
@@ -306,7 +322,7 @@ const MONKEY = (() => {
       tube([[-10 - 3.2 * f, sy0 - 1.2, 2.3], [0, sy0, 2.4], [10 + 3.2 * f, sy0 - 1.2, 2.3]], K.ACC, sm, { edge: 1 });
       if (!back) tube([[5.5, sy0, 2.3], [7.5, sy0 + 9, 2.2]], K.ACC, sm, { edge: 1 });
     }
-    if (!back) { if (armL[2]) armsInfo.l = arm(aL, -1); if (armR[2]) armsInfo.r = arm(aR, 1); }
+    if (!back) { if (armL[2] === 1) armsInfo.l = arm(aL, -1); if (armR[2] === 1) armsInfo.r = arm(aR, 1); }
 
     // ----- clothing recolor (before shading) -----
     const waist = -23 + 1.5 * f;
